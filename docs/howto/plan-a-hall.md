@@ -1,5 +1,6 @@
 ---
 index: 111
+group: "Spaces and data halls"
 summary: "from one TOML file and a building model to ranked data hall layouts, a plan of the best and advice on what would fit more, with one command."
 ---
 
@@ -23,13 +24,22 @@ and what makes one better. `hall.toml` says the rest:
 
 | Data | In `hall.toml` | Notes |
 |---|---|---|
-| The room | `[room]` | `ifc`, and `space` for one room of a building. Without a model, its size, `column`s and `door`s |
+| The room | `[room]` | `ifc`, and `space` for one room of a building. Without a model, its size, `column`s and `door`s. For [an L-shaped room, or columns nobody knows yet](room-shapes.md), its `outline` and a `column_grid` |
 | What a pod is made of | `[pods]` | The cabinets of a scalable unit in order from the corridor, how many units, the racks they share, the MDAs |
-| Each cable assembly | `[[assembly]]` | A name and [the line that describes it](../reference/cabling/build.md). `od_mm`, the maker's cable diameter, wins over the line's |
+| Each cable assembly | `[[assembly]]` | A name and [the line that describes it](../reference/cabling/build.md). `od_mm`, the maker's cable diameter, wins over the line's. `lengths_m`, the stock lengths it comes in, is for [the cables to buy](cable-bom.md) |
 | Which cabinets send how many cables to which | `[[cable]]` | `*` stands for any letters. `within` an `su`, a `pod` or the `hall` |
-| The cabinet and the trays | `cabinet`, `[trays]` | A 600 by 1070 mm cabinet, and 24 and 30 in basket trays, when left out |
+| The cabinet and the trays | `cabinet`, `[trays]` | A 600 by 1070 mm cabinet, and 24 and 30 in basket trays, when left out. `held_by = "center-hanger"` hangs the trays [by one rod](tray-supports.md#in-the-hall-planner) where they are narrow enough |
 | Closed aisles | `[containment]` | [Hot or cold aisles to close](close-the-aisles.md). None are when it is left out |
+| What the doors are for | `[doors]` | [Check-in, emergency exits and equipment](hall-doors.md), and who may use them. Every door is only a way out when it is left out |
 | What has to move | `[equipment]` | [Cabinets, lifts and the doors they use](equipment-routes.md). No routes are checked when it is left out |
+| Several fabrics, and which are on | `fabric` on each `[[cable]]`, `fabric_maps`, `[[scenario]]` | [Production, storage and management](fabric-maps.md) over one hall. One fabric, when left out |
+| Which rows each area may use | `[distribution]` | [The MDA in the first rows of a pod](area-rules.md), and the like. Any row, when it is left out |
+| What to keep free | `[grid]`, `[[area]]` | The floor's tiles, and [areas reserved](reserve-floor-areas.md) for a lift, staging or later growth. None are when it is left out |
+| Racking on the floor | `[racking]` | [Posts and beams that carry the trays](hall-racking.md). They hang from the building when it is left out |
+| Ceiling grids | `[ceiling]` | The [makers' ceiling grids](ceiling-grid.md#compare-the-makers-ceilings) that hold the hung trays at their full rated load, the fewest hangers first |
+| A raised floor | `[raised_floor]` | [Its height and panel, and what each cabinet weighs full](raised-floor-hall.md). The cabinets stand on the slab when it is left out |
+| What carries the hall | `[structure]` | [The slab, the structural engineer's ratings and what the cabinets weigh](structural-loads.md#check-them-from-the-halls-file). The structural loads aren't checked when it is left out |
+| Cameras, Wi-Fi and lights | `[cameras]`, `[wireless]`, `[lights]` | [What each must do](hall-devices.md); the best layout then gets them. None are placed when they are left out |
 | How to search | `[search]` | Which way the rows run, slack at the cable ends, how many layouts to keep |
 
 Every number in the example is made up. Replace them with your project's, and give the building model
@@ -54,23 +64,35 @@ Layout  Pods  Fullest tray (%)  Longest walk to a door (m)  Pods left out
 5       7     22.3              37.693                      0
 
 No layout under these rules can hold more than 9 pods.
+
+Cables to buy for layout 1:
+Assembly   Listed by  Stock (m)  Longest run (m)  Quantity
+---------  ---------  ---------  ---------------  --------
+MPO cord   routed                18.09            55296
+MPO trunk  routed                37.39            768
 Note: the room is made up: give a building model (ifc) before relying on it.
-Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg
+Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
+Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8. Diverse paths are preferred; the hall's availability requirement says whether they are required.
+Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv, hall-1/layouts/layout-1-overhead.svg
 ```
 
 Without `--quiet`, it says how far it is on standard error. `--workers 4` shares a large hall between four
 processors and finds the same layouts. The folder then holds:
 
 - `layout-1.json` and so on: each layout as [a record](../standards/records.md), best first, to open in
-  Python with `ictdesign.serialize.load`, check, change or [export to IFC](ifc.md);
+  Python with `ictdesign.serialize.load`, check, change, [count and load into NetBox](hall-netbox.md) or
+  [give back to the architect as IFC](hall-ifc.md);
 - `layout-1.svg`: a plan of the best, its trays shaded by how much of their fill limit is used;
+- `layout-1-bom.csv`: [the cables to buy](cable-bom.md) for the best, by assembly and length;
+- `layout-1-overhead.svg`: [a section](overhead-section.md) through the row with the most over it, with the
+  clear height over the cabinets and in the aisles;
 - `searched`: what was tried, so that the same question is answered at once the next time.
 
 [Compare two hall layouts](compare-hall-layouts.md) scores any of them: its GPUs and megawatts, its
 cables, its walks and its floor load, on its own or beside another.
 
-The notes at the end are what to look at before you rely on a layout: a made-up room, or an assembly
-shorter than its longest run.
+The notes at the end are what to look at before you rely on a layout: a made-up room, an assembly
+shorter than its longest run, or [MDAs whose trunks don't run apart](diverse-trunks.md).
 
 ## Ask for more
 
@@ -88,13 +110,21 @@ Layout  Pods  Fullest tray (%)  Longest walk to a door (m)  Pods left out
 
 No layout under these rules can hold more than 9 pods.
 
+Cables to buy for layout 1:
+Assembly   Listed by  Stock (m)  Longest run (m)  Quantity
+---------  ---------  ---------  ---------------  --------
+MPO cord   routed                18.09            55296
+MPO trunk  routed                37.39            768
+
 Pods: 8 under the rules as they are; 9 asked for.
 - Narrowest aisle from 1829 to 1676 mm: reaches 9. Ask: owner.
 - Narrowest corridor from 1830 to 1524 mm: no layout found reaches it, and none can pass 9.
 - Widest corridor from 3050 to 3660 mm: no layout found reaches it, and none can pass 9.
 - Widest aisle from 2440 to 3050 mm: no layout found reaches it, and none can pass 9.
 Note: the room is made up: give a building model (ifc) before relying on it.
-Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg
+Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
+Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8. Diverse paths are preferred; the hall's availability requirement says whether they are required.
+Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv, hall-1/layouts/layout-1-overhead.svg
 ```
 
 Only the changes that `rules.toml` lists under `try` are tested, and `ask` says who has to agree.
@@ -108,19 +138,20 @@ Python, the same file gives the arguments of a search:
 
 ```pycon
 >>> from ictdesign.planning.floor.hall_file import load, write_example
->>> from ictdesign.planning.floor.pod_cables import add_fills
+>>> from ictdesign.planning.floor.hall_results import plan
 >>> from ictdesign.planning.floor.search import search
->>> from ictdesign.spaces.floor import floor_plan
 >>> files = write_example("hall-2")
 >>> hall = load("hall-2/hall.toml")
 >>> found = search(**hall.request())
 >>> found.best.goals
 {'pods': 8, 'tray-room': 22.3}
->>> d = add_fills(floor_plan(found.best.layout, clearances=False, problems=False), found.best.cabling)
+>>> d = plan(hall, found.best)
 ```
 
 <!-- output: d as plan-a-hall.svg -->
 ![The example hall with eight pods either side of two main corridors, the two MDAs in blue, rows clear of the three columns, and every tray shaded by how much of its fill limit is used](images/plan-a-hall.svg)
 
-This is the drawing the command writes to `layout-1.svg`. [Put power and cooling on a hall plan](power-and-cooling.md)
-says whether those pods can be fed and cooled.
+This is the drawing the command writes to `layout-1.svg`.
+[Put power and cooling on a hall plan](power-and-cooling.md) says whether those pods can be fed and
+cooled, and [Check a hall's structural loads](structural-loads.md) what they put on the floor and hang
+overhead. An agent can plan a hall too, with [the `hall_plan` tool](mcp-server.md#plan-a-data-hall).

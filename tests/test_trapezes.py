@@ -3,16 +3,25 @@
 import doctest
 import math
 from dataclasses import replace
+from itertools import pairwise
 
 import pytest
 
 from ictdesign.parts.assembly import Placement
 from ictdesign.pathways import trapezes as module
 from ictdesign.pathways.assemblies import bom, occurrences
-from ictdesign.pathways.components import ComponentError, check_supports, components, rods
+from ictdesign.pathways.components import (
+    ComponentError,
+    check_supports,
+    components,
+    product,
+    rods,
+)
 from ictdesign.pathways.trapezes import (
     TrapezeParts,
     check_trapezes,
+    fit_trapezes,
+    is_over,
     rated_kg_per_m,
     trapezes,
     tributaries_mm,
@@ -62,7 +71,7 @@ def test_stacked_and_side_by_side_trays_share(turn):
     assert {tuple(h.pathway for h in t.holds) for t in found} == {("Top", "Side", "Low"), ("Far",)}
     t = found[0]
     assert [m.z_mm for m in t.frame.members] == [3400, 3000]
-    assert t.frame.members[0].length_mm == pytest.approx(500 + 304.8 + 150)
+    assert t.frame.members[0].length_mm == pytest.approx(500 + 304.8 + 254)
     # Each tray sits on the strut where it is in plan.
     for h in t.holds:
         c = next(c for c in supports if c.key == h.key)
@@ -86,6 +95,77 @@ def test_sharing_clears_the_rods_that_ran_through_the_tray_above():
     lay.pathways[0] = replace(lay.pathways[0], width_mm=609.6)
     assert "support-clash" in {p.kind for p in check_supports(lay)}
     assert "support-clash" not in {p.kind for p in check_supports(lay, share=True)}
+
+
+def busway(name, side, z=3300, start=300, wide=100):
+    """A busway along x whose supports don't line up with those of ``hall``."""
+    return Pathway(name, ((start, side), (8500, side)), wide, z, service="power", depth_mm=230)
+
+
+def turned(way):
+    return replace(way, points=tuple((y, x) for x, y in way.points))
+
+
+def of_tray(lay, **kw):
+    """The shared trapezes that hold the tray alone, and their checks."""
+    return [(t, r) for t, r in check_trapezes(lay, share=True, **kw)
+            if {h.pathway for h in t.holds} == {"A"}]  # fmt: skip
+
+
+@pytest.mark.parametrize("turn", [False, True])
+@pytest.mark.parametrize("sides", [(2250,), (1750,), (1750, 2250), (2250, 2380), (2200, 2350)])
+def test_a_rod_passes_outside_a_busway_over_its_tray(sides, turn):
+    lay = hall(("A", 2000, 3000, LADDER), turn=turn)
+    bars = [busway(f"B{i}", s) for i, s in enumerate(sides)]
+    lay.pathways += [turned(b) for b in bars] if turn else bars
+    assert "support-clash" in {p.kind for p in check_supports(lay)}
+    assert "support-clash" not in {p.kind for p in check_supports(lay, share=True)}
+    found = of_tray(lay)
+    assert found
+    strut = 304.8 + 2 * 127
+    for t, r in found:
+        across = [p[0] if turn else p[1] for p in t.rods]
+        for s in sides:  # room for the rod and its nuts beside each
+            assert all(abs(q - s) >= 50 + module.ROD_GAP_MM / 2 for q in across)
+        # Only the side with a busway goes out, and the tray stays where it is in plan.
+        assert (min(across) == pytest.approx(1750.6)) == (min(sides) > 2000)
+        assert (max(across) == pytest.approx(2249.4)) == (max(sides) < 2000)
+        [bar], [h] = t.frame.members, t.holds
+        assert bar.length_mm > strut
+        x, y = t.at.point((h.start_mm + h.end_mm - bar.length_mm) / 2, 0)
+        assert (x if turn else y) == pytest.approx(2000, abs=0.01)
+        assert not [c for c in r.checks if c.value > c.limit]
+
+
+@pytest.mark.parametrize("other", [
+    busway("Clear", 2000),  # over the middle of the tray, between its rods
+    busway("Under", 2250, z=2500),  # below the ends of the rods
+    Pathway("Under floor", ((300, 2250), (8500, 2250)), 100, 0, kind="underfloor"),
+    Pathway("Across", ((4000, 300), (4000, 8500)), 100, 3300),
+], ids=lambda w: w.name)  # fmt: skip
+def test_a_trapeze_is_no_wider_than_it_has_to_be(other):
+    lay = hall(("A", 2000, 3000, LADDER))
+    lay.pathways.append(other)
+    found = of_tray(lay)
+    assert found
+    assert all(t.frame.members[0].length_mm == pytest.approx(558.8) for t, _ in found)
+
+
+def test_only_the_trapezes_a_busway_passes_are_wider():
+    lay = hall(("A", 2000, 3000, LADDER))
+    lay.pathways.append(busway("Late", 2250, start=5100))
+    wide = {t.at.x_mm: t.frame.members[0].length_mm > 559 for t, _ in of_tray(lay)}
+    assert set(wide.values()) == {False, True}
+    assert all(w == (x > 5000) for x, w in wide.items())
+
+
+def test_a_rod_between_trays_stays_out_of_a_busway_over_the_gap():
+    lay = hall(("A", 2000, 3000, LADDER), ("B", 2400, 3000, LADDER))
+    parts = TrapezeParts(gap_rods=True)
+    assert {len(t.rods) for t in trapezes(lay, share=True, made_of=parts)} == {3}
+    lay.pathways.append(busway("Over the gap", 2200))
+    assert {len(t.rods) for t in trapezes(lay, share=True, made_of=parts)
+            if {h.pathway for h in t.holds} == {"A", "B"}} == {2}  # fmt: skip
 
 
 def test_every_support_carries_its_share_of_the_run():
@@ -114,6 +194,50 @@ def test_the_load_is_the_trays_full_rating_and_reaches_the_anchors():
     strong = check_trapezes(lay, parts, share=True,
                             made_of=TrapezeParts(size="1/2", anchor="channel-insert"))  # fmt: skip
     assert not [p for _, r in strong for p in r.problems]
+
+
+def test_a_busway_knows_its_own_weight():
+    track = product("busway:track-1000a")
+    assert track.kg_per_m == pytest.approx(18.62 * 0.45359237 / 0.3048, abs=0.01)
+    lay = hall(("B", 2000, 3000, track.name))
+    lay.pathways[0] = replace(lay.pathways[0], service="power")
+    parts = components(lay)
+    found = check_trapezes(lay, parts)
+    assert not [p for _, r in found for p in r.problems]
+    # 8 m of busway, the struts and the rods, by hand.
+    steel = sum(m.length_mm / 1000 * m.section.weight_kg_per_m for t, _ in found
+                for m in t.frame.members)  # fmt: skip
+    steel += sum(h.length_mm / 1000 * 0.432 for t, _ in found for h in t.frame.hangers)
+    total = sum(a.load_kg for _, r in found for a in r.anchors)
+    assert total == pytest.approx(8 * track.kg_per_m + steel, rel=0.002)
+    # Tap boxes can be put on it, over the same 8 m.
+    more = check_trapezes(lay, parts, kg_per_m={"B": 5})
+    assert sum(a.load_kg for _, r in more for a in r.anchors) == pytest.approx(total + 40, abs=1.5)
+    at = sorted(c.points[0][0] for c in parts if c.kind == "support")
+    assert max(b - a for a, b in pairwise(at)) <= 1524
+    with pytest.raises(ComponentError, match="track-250a"):
+        product("busway:track-9a")
+
+
+def test_each_trapeze_gets_the_lightest_parts_that_hold_it():
+    lay = hall(("A", 2000, 3400, LADDER), ("B", 2000, 3000, LADDER), ("C", 5000, 3000, LADDER))
+    lay.pathways[2] = replace(lay.pathways[2], product="", carrier="basket", width_mm=100)
+    before = check_trapezes(lay, share=True)
+    after = fit_trapezes(lay, share=True)
+    assert [t.at for t, _ in before] == [t.at for t, _ in after]
+    assert any(is_over(r) for _, r in before)
+    assert not any(is_over(r) for _, r in after)
+    for (_, r), (t, _) in zip(before, after, strict=True):
+        assert (t.frame.hangers[0].size != "3/8") == is_over(r)
+
+
+def test_what_nothing_holds_keeps_its_problems():
+    lay = hall(("A", 2000, 3400, LADDER))
+    [*found] = fit_trapezes(lay, kg_per_m={"A": 5000})
+    assert all(is_over(r) for _, r in found)
+    assert {(t.frame.hangers[0].size, t.frame.members[0].profile) for t, _ in found} == {
+        ("3/4", "41x41-12ga-double")
+    }
 
 
 def test_a_conduits_weight_has_to_be_given():

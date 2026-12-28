@@ -1,6 +1,6 @@
 [project]
 name = "ictdesign"
-version = "0.6.0"
+version = "0.6.1"
 description = "Calculations and reference data for ICT design: pathways, cabling, optical links and networks."
 readme = "README.md"
 license = "Apache-2.0"
@@ -9,6 +9,7 @@ license-files = [
     "NOTICE",
     "src/ictdesign/data/LICENSE-ezdxf.txt",
     "src/ictdesign/draw/fonts/LICENSE-DejaVu.txt",
+    "src/ictdesign/draw/fonts/LICENSE-IBM-Plex.txt",
 ]
 authors = [{ name = "Eron Lloyd" }]
 requires-python = ">=3.12"

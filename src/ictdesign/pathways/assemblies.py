@@ -74,6 +74,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from functools import cache
 from typing import TYPE_CHECKING, cast
 
@@ -82,9 +83,19 @@ from ..parts.assembly import AssemblyType, Line, Occurrence, PartType, Placement
 from ..parts.assembly import bom as _bom
 from ..precision import EPS
 from ..units import in_to_mm
-from .components import SNAP_MM, Component, carrier_of, components, fitting_kinds
+from .components import (
+    ALONG,
+    SNAP_MM,
+    Component,
+    accessories,
+    carrier_of,
+    components,
+    fitting_kinds,
+)
 from .jhooks import open_supports
 from .trapezes import trapeze_of, trapezes
+from .tray_supports import lines as support_lines
+from .tray_supports import support, supports
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw import Drawing
@@ -195,6 +206,9 @@ def _piece(c: Component) -> PartType:
     """The piece itself, sized by its product."""
     if c.kind in ("segment", "riser"):
         return _sized(c, "straight", "Straight section")
+    if c.kind == "blind-end" or (c.kind == "waterfall" and c.fitted):
+        slug = c.fitted[0] if c.fitted else c.kind
+        return _sized(c, slug, accessories()[slug]["label"], "accessory")
     if c.kind in ("jhook", "waterfall"):
         other = open_supports().get(c.product.slug)
         label = fitting_kinds().get(c.kind, {}).get("label", other.name if other else "J-hook")
@@ -256,6 +270,22 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
         name = f"Straight section{' and joint' if joint else ''}"
         return AssemblyType(slug, name, "segment", tuple(lines),
                             ifc_class="IfcCableCarrierSegment")  # fmt: skip
+    if kind == "support" and c.mount.startswith("racking:"):
+        # The racking itself is counted once, as an occurrence of its own.
+        lines = _lines("trapeze", c) + sized
+        what = f"{carrier}-{c.product.slug}" if sized else carrier
+        return AssemblyType(f"generic:racking-place-{what}-{_q(c.width_mm)}mm", "Place on racking",
+                            "support", tuple(lines) or (Line(_piece(c)),),
+                            ifc_class="IfcElementAssembly",
+                            ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
+    if kind == "support" and c.mount in {s.slug for s in supports()}:
+        lines = support_lines(c) + _lines("trapeze", c) + sized
+        drop_mm = abs(c.points[0][2] - c.points[1][2])
+        what = f"{carrier}-{c.product.slug}" if sized else carrier
+        size = f"{_q(c.width_mm)}{f'x{_q(drop_mm)}' if drop_mm else ''}mm"
+        return AssemblyType(f"generic:{c.mount}-place-{what}-{size}", support(c.mount).name,
+                            "support", tuple(lines), ifc_class="IfcElementAssembly",
+                            ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
     if kind == "support":
         on = "stand" if c.mount == "stand" else "trapeze"
         drop_m = abs(c.points[0][2] - c.points[1][2]) / 1000 if len(c.points) > 1 else 0.0
@@ -270,10 +300,23 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
         return AssemblyType(f"generic:{on}-{what}-{size}", name, "support",
                             tuple(lines) or (Line(_piece(c)),), ifc_class="IfcElementAssembly",
                             ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
+    if kind == "riser-support":
+        return AssemblyType(f"generic:wall-support-{carrier}-{_q(c.width_mm)}mm", "Wall support",
+                            "support", tuple(_lines("riser-support", c)),
+                            ifc_class="IfcElementAssembly",
+                            ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
     if kind in ("jhook", "waterfall"):
         lines = [Line(_piece(c))]
         lines += _lines(kind, c)
         return AssemblyType(f"{_piece(c).slug}-assembly", _piece(c).name, kind, tuple(lines))
+    if kind == "blind-end":
+        return AssemblyType(f"{_piece(c).slug}-assembly", _piece(c).name, kind, (Line(_piece(c)),),
+                            level="accessory")  # fmt: skip
+    if "hinged-splice" in c.fitted:
+        return AssemblyType(f"generic:hinged-turn-{c.product.slug}-{_angle(c)}",
+                            f"Hinged turn {_angle(c)}°", "connector",
+                            tuple(_lines("hinged-turn", c)), ifc_class="IfcCableCarrierFitting",
+                            ifc_predefined="CONNECTOR")  # fmt: skip
     if kind == "connector":
         lines = _lines("connector", c) + sized
         if not lines:
@@ -394,31 +437,98 @@ def _is_body(layout: Layout, c: Component) -> bool:
         for b in layout.pathway_items)  # fmt: skip
 
 
+def _along(c: Component) -> list[Line]:
+    """What is fitted along a piece (``Component.fitted``): by the meter on a straight length or a
+    riser, and one made for each fitting."""
+    out = []
+    straight = c.kind in ("segment", "riser")
+    for slug in c.fitted:
+        row = accessories()[slug]
+        if row["on"] not in ALONG:
+            continue
+        what = f"{slug}-straight" if straight else f"{slug}-{c.kind}"
+        turn = f"-{_angle(c)}" if c.kind == "bend" or c.vertical else ""
+        piece = _piece(c).name
+        label = f"{row['label']}, " + (c.product.name if straight else piece[0].lower() + piece[1:])
+        name = c.product.slug or c.carrier
+        part = PartType(f"generic:{name}-{what}{turn}", label, slug, "accessory",
+                        "m" if straight else "each", source=row["source"])  # fmt: skip
+        pairs = 2 if row["on"] == "sides" else 1
+        out.append(Line(part, _q(c.length_mm / 1000 * pairs) if straight else pairs))
+    return out
+
+
+def _with_fitted(t: AssemblyType, c: Component) -> AssemblyType:
+    if not c.fitted:
+        return t
+    size = f"-{_q(c.length_mm)}mm" if c.kind in ("segment", "riser") else ""
+    return replace(t, slug=f"{t.slug}-{'-'.join(c.fitted)}{size}", lines=(*t.lines, *_along(c)))
+
+
 def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
                 field_turns: Sequence[str] = FIELD_TURNS,
-                share: bool = False) -> list[Occurrence]:  # fmt: skip
+                share: bool = False, bonding: bool = False) -> list[Occurrence]:  # fmt: skip
     """One occurrence for each component of the layout (or of ``parts``), in their order,
     keyed by the component's key; then the ends and pull boxes of the conduit pathways among
     them. With ``share``, pathways that line up hang from shared trapezes
     (``pathways.trapezes``), each an occurrence of its own keyed ``trapeze:`` and the first
-    support it stands for."""
+    support it stands for. With ``bonding``, the expansion splices and bonding jumpers of
+    ``pathways.joints`` are counted too, the jumpers of each joint an occurrence keyed
+    ``joint:``."""
     parts = components(layout) if parts is None else parts
-    out = [Occurrence(c.key, assembly_type(c, field_turns, framed=not share), _placement(c))
-           for c in parts if not _is_body(layout, c)]  # fmt: skip
+    out = [Occurrence(c.key, _with_fitted(assembly_type(c, field_turns, framed=not share), c),
+                      _placement(c)) for c in parts if not _is_body(layout, c)]  # fmt: skip
     if share:
         out += [Occurrence(t.frame.name, cast("AssemblyType", t.frame), t.at)
                 for t in trapezes(layout, parts, share=True)]  # fmt: skip
-    return out + _conduit_ends(layout, parts)
+    out += [Occurrence(f"racking:{r.name}", cast("AssemblyType", r)) for r in layout.racking]
+    if bonding:
+        out = _bonding(layout, out)
+    return out + _conduit_ends(layout, parts) + _sleeves(layout)
+
+
+def _sleeves(layout: Layout) -> list[Occurrence]:
+    """The sleeves and firestop devices that name their product (``pathways.sleeves``)."""
+    from .drops import Sleeve
+    from .sleeves import assembly
+
+    return [Occurrence(f"sleeve:{s.tag}", assembly(s),
+                       Placement(_q(s.x_mm), _q(s.y_mm), _q(s.elevation_mm or 0.0),
+                                 _q(s.facing_deg) % 360))
+            for s in layout.pathway_items if isinstance(s, Sleeve) and s.product]  # fmt: skip
+
+
+def _bonding(layout: Layout, out: list[Occurrence]) -> list[Occurrence]:
+    """``out`` with each splice that ``pathways.joints`` finds must slide made an expansion splice,
+    and then the jumpers each joint takes."""
+    from .joints import joints
+
+    known = part_types()
+    found = joints(layout)
+    slides = {j.refs[-1]: Line(known["generic:expansion-splice-kit"])
+              for j in found if j.kind == "expansion"}  # fmt: skip
+    out = [replace(o, type=replace(o.type, slug=f"{o.type.slug}-expansion", lines=tuple(
+               slides[o.key] if line.part.kind == "splice-kit" else line for line in o.type.lines)))
+           if o.key in slides and isinstance(o.type, AssemblyType) else o for o in out]  # fmt: skip
+    for joint in found:
+        if joint.jumpers:
+            x, y, z = joint.at
+            t = AssemblyType(f"generic:jumpers-{joint.jumpers}", "Bonding jumpers", "jumper",
+                             (Line(known["generic:bonding-jumper"], joint.jumpers),),
+                             level="accessory")  # fmt: skip
+            out.append(Occurrence(joint.key, t, Placement(_q(x), _q(y), _q(z))))
+    return out
 
 
 def bom(layout: Layout, parts: Sequence[Component] | None = None, *,
         field_turns: Sequence[str] = FIELD_TURNS,
         levels: Iterable[str] = ("element", "accessory", "hardware"),
-        share: bool = False) -> list[tuple]:  # fmt: skip
+        share: bool = False, bonding: bool = False) -> list[tuple]:  # fmt: skip
     """The layout's pathway bill of materials, as ``parts.assembly.bom`` gives it: (quantity,
     unit, part, name, level) lines, elements first; with ``share``, on shared
-    trapezes."""
-    return _bom(occurrences(layout, parts, field_turns=field_turns, share=share), tuple(levels))
+    trapezes, and with ``bonding``, with the jumpers and expansion splices its joints take."""
+    return _bom(occurrences(layout, parts, field_turns=field_turns, share=share,
+                            bonding=bonding), tuple(levels))  # fmt: skip
 
 
 _LEVEL_HEADINGS = {"element": "Pathway pieces", "accessory": "Accessories",

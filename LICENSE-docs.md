@@ -11,5 +11,5 @@ licensed under the Apache License 2.0 in [`LICENSE`](LICENSE), like the library,
 copy it into your own work under those terms.
 
 Generated reference sheets have their own notice: see [`LICENSE-sheets.md`](LICENSE-sheets.md).
-Logos and the ictdesign.dev name are not covered by either license. Standards and maker data
-the documentation cites remain the property of their publishers.
+Logos, the ictdesign.dev name and photos of people are not covered by either license. Standards
+and maker data the documentation cites remain the property of their publishers.

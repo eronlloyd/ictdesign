@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..draw.shapes import Polyline, Rect, Text
 from ..draw.text import text_width
@@ -94,9 +94,17 @@ class TerminalStrip(Element):
     obstacle = True
     legend_text = "Terminal strip"
 
-    def __init__(self, name: str = "TB-1", terminals: int | Sequence[str] = 4, *,
-                 first: int = 1, side: str = "east", pitch_mm: float | None = None,
-                 label: str = "", **kw):  # fmt: skip
+    def __init__(
+        self,
+        name: str = "TB-1",
+        terminals: int | Sequence[str] = 4,
+        *,
+        first: int = 1,
+        side: str = "east",
+        pitch_mm: float | None = None,
+        label: str = "",
+        **kw: Any,
+    ):
         if isinstance(terminals, int):
             if terminals < 1:
                 raise SchematicError("A terminal strip has one terminal or more.")
@@ -114,7 +122,7 @@ class TerminalStrip(Element):
         self.pitch_mm = pitch_mm
         self.data.setdefault("terminals", len(uses))
 
-    def legend(self):
+    def legend(self) -> tuple[str, Element] | None:
         return self.legend_text, TerminalStrip("TB", 2)
 
     @property
@@ -191,8 +199,17 @@ class Conductor(Element):
     rotates = False
     ends = ("start", "end")
 
-    def __init__(self, a: Point, b: Point, color: str = "BK", gauge_awg: int = 18, *,
-                 via_x: float | None = None, label: str = "", **kw):  # fmt: skip
+    def __init__(
+        self,
+        a: Point,
+        b: Point,
+        color: str = "BK",
+        gauge_awg: int = 18,
+        *,
+        via_x: float | None = None,
+        label: str = "",
+        **kw: Any,
+    ):
         self.base, self.stripe = _display(color)
         if gauge_awg <= 0:
             raise SchematicError(f"A conductor's gauge is a positive AWG size, not {gauge_awg!r}.")
@@ -205,7 +222,7 @@ class Conductor(Element):
         self.color, self.gauge_awg = color.upper(), gauge_awg
         self.at(self.points[0])
 
-    def legend(self):
+    def legend(self) -> tuple[str, Element] | None:
         return None  # each conductor is labeled at its ends
 
     def local(self, ctx: Context, length_mm: float) -> tuple[list, dict[str, Point]]:
@@ -246,7 +263,7 @@ class Board(Box):
     obstacle = False
     moves = False
 
-    def __init__(self, name: str = "", w_mm: float = 40.0, h_mm: float = 30.0, **kw):
+    def __init__(self, name: str = "", w_mm: float = 40.0, h_mm: float = 30.0, **kw: Any):
         super().__init__("", w_mm, h_mm, **kw)
         self.name = name
 

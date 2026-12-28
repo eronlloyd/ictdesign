@@ -208,6 +208,10 @@ IZE_RE = re.compile(rf"^(?:{'|'.join(sorted(set(IZE)))})is{IZE_ENDINGS}$")
 
 # Lines that keep a British spelling on purpose: (path, text on the line, why).
 ALLOWED = [
+    ("docs/resources/design-guides/cable-tray/elevations.md", "tnb.ca.abb.com", "ABB's address"),
+    ("docs/resources/design-guides/cable-tray/fittings.md", "tnb.ca.abb.com", "ABB's address"),
+    ("docs/resources/design-guides/cable-tray/splicing.md", "tnb.ca.abb.com", "ABB's address"),
+    ("docs/resources/design-guides/cable-tray/strength.md", "tnb.ca.abb.com", "ABB's address"),
     ("docs/contributing.md", "(not *fibre*)", "the policy names the spelling it rules out"),
     ("docs/contributing.md", "`FibreError`", "the policy shows how identifiers are split"),
     ("docs/contributing.md", "both give *fibre*", "the policy shows how identifiers are split"),
@@ -216,6 +220,12 @@ ALLOWED = [
     ("src/ictdesign/ifc/write.py", '"IfcColourRgb"', "an IFC schema name"),
     ("tests/test_ifc_materials.py", "shading.SurfaceColour", "an IFC schema attribute"),
     ("src/ictdesign/ifc/write.py", '"IfcBuildingStorey"', "an IFC schema name"),
+    ("src/ictdesign/ifc/beside.py", '"IfcBuildingStorey"', "an IFC schema name"),
+    ("src/ictdesign/ifc/beside.py", '"METRE"', "an IFC schema name"),
+    ("tests/test_ifc_beside.py", "IfcBuildingStorey", "an IFC schema name"),
+    ("tests/test_ifc_beside.py", 'METRE"', "an IFC schema name"),
+    ("docs/howto/hall-ifc.md", "IfcBuildingStorey", "an IFC schema name"),
+    ("docs/howto/hall-ifc.md", '"METRE"', "an IFC schema name"),
     ("src/ictdesign/ifc/read.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("src/ictdesign/ifc/site.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/ifc_building.py", '"IfcBuildingStorey"', "an IFC schema name"),
@@ -257,6 +267,7 @@ SKIP_FILES = {"uv.lock", "tests/test_spelling.py"}
 
 WORD_RE = re.compile(r"[A-Za-z]+")
 CAMEL_RE = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])")
+DATA_RE = re.compile(r"(?<=;base64,)[A-Za-z0-9+/=]+")  # a font or picture in an SVG, not words
 TICKS_RE = re.compile(r"`[^`\n]*`")
 
 
@@ -353,7 +364,7 @@ def test_repository_uses_american_spelling():
     found = []
     for name, path in tracked_files():
         try:
-            text = path.read_text(encoding="utf-8")
+            text = DATA_RE.sub("", path.read_text(encoding="utf-8"))
         except UnicodeDecodeError:
             continue
         found += british(name, text)

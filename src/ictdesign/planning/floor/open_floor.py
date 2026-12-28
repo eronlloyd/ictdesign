@@ -5,6 +5,7 @@
 keepout, the way in at a door, or a corridor. A corridor is a gap between racks that runs clear
 across the floor, and is no wider than ``corridor_mm``; a wider one is open floor with racks on both
 sides. Every rectangle is looked at, to the millimeter, so nothing larger is missed.
+``floor_left_m2`` adds up all of the open floor.
 
 A rule file reads its area as the measure ``open_floor_m2`` (``planning.floor.rules``).
 
@@ -27,7 +28,7 @@ from ...spaces.floor import Layout
 from .rules import RuleError
 from .walks import _doorstep, _merged, _outside, _whole
 
-__all__ = ["open_floor"]
+__all__ = ["floor_left_m2", "open_floor"]
 
 
 def open_floor(layout: Layout, *, shortest_side_mm: float = 0, work_mm: float = 1200,
@@ -60,8 +61,60 @@ def open_floor(layout: Layout, *, shortest_side_mm: float = 0, work_mm: float = 
     """
     if min(shortest_side_mm, work_mm, door_mm, corridor_mm) < 0:
         raise RuleError("The sizes of open floor can't be negative.")
+    room = _whole(layout.floor.bounds, out=False)
+    best, most = None, 0.0
+    for a, b, c, d in _rectangles(room, _needed(layout, room, work_mm, door_mm, corridor_mm)):
+        area = (c - a) * (d - b)
+        if min(c - a, d - b) < shortest_side_mm or area < most:
+            continue
+        if best is None or area > most or (b, a) < (best[1], best[0]):
+            best, most = (a, b, c, d), area
+    return best
+
+
+def floor_left_m2(layout: Layout, *, work_mm: float = 1200, door_mm: float = 3000,
+                  corridor_mm: float = 3050) -> float:  # fmt: skip
+    """All the floor nothing needs, in every piece of it, however small.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    work_mm, door_mm, corridor_mm
+        As ``open_floor`` has them.
+
+    Returns
+    -------
+    float
+        The floor in m². A reserved area is needed, so it isn't counted.
+
+    Raises
+    ------
+    RuleError
+        As ``open_floor``.
+    """
+    if min(work_mm, door_mm, corridor_mm) < 0:
+        raise RuleError("The sizes of open floor can't be negative.")
+    room = _whole(layout.floor.bounds, out=False)
+    x0, y0, x1, y1 = room
+    boxes = sorted((b for b in _needed(layout, room, work_mm, door_mm, corridor_mm)
+                    if b[0] < x1 and b[2] > x0), key=lambda b: b[0])  # fmt: skip
+    ys = sorted({y0, y1, *(min(max(v, y0), y1) for b in boxes for v in b[1::2])})
+    left = 0.0
+    for low, high in pairwise(ys):
+        open_, x = 0.0, x0
+        for a, b, c, d in boxes:
+            if b < high and d > low:
+                open_ += max(a - x, 0)
+                x = max(x, c)
+        left += (open_ + max(x1 - x, 0)) * (high - low)
+    return left / 1e6
+
+
+def _needed(layout: Layout, room: Box, work_mm: float, door_mm: float,
+            corridor_mm: float) -> list[Box]:  # fmt: skip
+    """The floor something needs: racks, the floor around them, keepouts, ways in, corridors."""
     floor = layout.floor
-    room = _whole(floor.bounds, out=False)
     racks = _merged(_whole(r.box_mm) for r in layout.racks)
     taken = _outside(floor.outline)
     taken += [_whole(grow_box(b, work_mm)) for b in racks]
@@ -75,14 +128,7 @@ def open_floor(layout: Layout, *, shortest_side_mm: float = 0, work_mm: float = 
             (x, y), (wx, wy) = _doorstep(box, floor.outline, door_mm)
             taken.append((box[0], min(y, wy), box[2], max(y, wy)) if x == wx
                          else (min(x, wx), box[1], max(x, wx), box[3]))  # fmt: skip
-    best, most = None, 0.0
-    for a, b, c, d in _rectangles(room, taken):
-        area = (c - a) * (d - b)
-        if min(c - a, d - b) < shortest_side_mm or area < most:
-            continue
-        if best is None or area > most or (b, a) < (best[1], best[0]):
-            best, most = (a, b, c, d), area
-    return best
+    return taken
 
 
 def _corridors(layout: Layout, room: Box, widest_mm: float) -> list[Box]:

@@ -60,6 +60,22 @@ A legend sits in an open corner (bottom right preferred) with whitespace round i
 - **Data:** `data/legibility.toml`
 - **Source:** ictdesign design convention
 
+### model-view-order
+
+In a 3D view, every part hides exactly what is behind it: faces are ordered where they cover each other, never by their middles.
+
+- **Basis:** convention, reported as error by default
+- **Enforced by:** `ictdesign.geometry.visible.paint_order`, `tests/test_visible.py::test_a_pod_on_racking_hides_what_is_behind_it`
+- **Source:** ictdesign design convention
+
+### model-view-true-size
+
+In a 3D view, every part is drawn the size it is: a line that closes a gap between two parts of a face stays on the face, however thin it is.
+
+- **Basis:** convention, reported as error by default
+- **Enforced by:** `tests/test_visible.py::test_a_cut_face_is_drawn_no_bigger_than_it_is`
+- **Source:** ictdesign design convention
+
 ### hall-template
 
 A hall study's room, rows, corridor, aisles, network row, rack size and trays are fields of one hall template (or its TOML file), never constants in a script, so the study rebuilds on another footprint.
@@ -96,6 +112,35 @@ A column grid's first lines are A and 1: letters and numbers start at the first 
 - **Basis:** convention, reported as warning by default
 - **Exceptions:** A grid read from a room model keeps the model's own names.
 - **Enforced by:** `tests/test_structural.py::test_the_first_column_lines_are_a_and_1`
+- **Source:** ictdesign design convention
+
+### exit-arrow-out
+
+On a plan, the arrow at a door that people only leave by points out of the room; at any other door in an outside wall it points in.
+
+- **Basis:** convention, reported as warning by default
+- **Enforced by:** `ictdesign.spaces.floor.floor_plan`, `tests/test_floor_doors.py::test_an_exits_arrow_points_out`
+- **Source:** ictdesign design convention
+
+## Spaces
+
+### hall-doors-on-corridors
+
+A data hall has one check-in door for people; its other doors are emergency exits or for equipment. Each door opens onto a corridor, in line with its middle, and access is restricted.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** The check-in door may bring equipment in too. How far off the middle a door may stand is a rule of the hall.
+- **Enforced by:** `tests/test_planning_floor_doors.py::test_w4_one_way_in`, `tests/test_planning_floor_doors.py::test_w5_a_door_in_line_with_its_corridor`, `tests/test_planning_floor_doors.py::test_w6_a_door_that_opens_onto_an_aisle`
+- **Source:** ictdesign design convention
+
+### mda-trunks-apart
+
+The trunks of a hall's two MDAs preferably run on diverse paths, with no tray, fitting or main corridor in common. The hall's availability requirement says whether that is required.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** Where the availability requirement asks for diverse paths, each is an error (problems(required=True)), or the hall's rule file limits shared_tray_m to 0.
+- **Problem kinds:** `mda-corridor`, `mda-tray`, `mda-fitting`, `mda-trunks`
+- **Enforced by:** `ictdesign.planning.floor.diverse_paths.diverse_paths`, `tests/test_planning_floor_diverse_paths.py::test_shared_paths_warn_unless_they_are_required`, `tests/test_planning_floor_diverse_paths.py::test_the_measure_is_the_checks_length`
 - **Source:** ictdesign design convention
 
 ## Trays and pathways
@@ -139,6 +184,59 @@ A row tray sits over its cabinets with the waterfall on its front (patching) edg
 - **Problem kinds:** `waterfall-front`
 - **Enforced by:** `ictdesign.pathways.components.check_waterfalls`, `tests/test_pathways_detail.py::test_waterfalls_drop_at_the_cabinet_front`
 - **Source:** ictdesign design convention
+
+### service-openings
+
+Every service over a cabinet ends at an opening in its roof that takes it, bends no tighter than its hose or cable allows, stays over its own cabinet, and shares an opening with another kind of service only when there is no other.
+
+- **Basis:** convention, reported as error by default
+- **Applies to:** data-hall
+- **Exceptions:** Where services go over a row is the design's to say (pathways.services). Cabinets fed from below need no roof openings.
+- **Problem kinds:** `no-opening`, `no-connection`, `connection-moved`, `opening-shared`
+- **Enforced by:** `ictdesign.pathways.connections.check_connections`, `tests/test_row_services.py::test_connections_bend_no_tighter_and_go_round_what_is_there`, `tests/test_row_services.py::test_openings_are_shared_only_when_they_run_out`
+- **Data:** `data/racks.toml`, `data/row_services.toml`
+- **Source:** ictdesign convention, set in design review on 2026-12-27
+
+### telecom-cable-entry
+
+Telecom goes to a cabinet's vertical cable managers, inside or outside, shared evenly between them; a cabinet with none takes it over the front, one bundle to each horizontal manager.
+
+- **Basis:** convention, reported as error by default
+- **Applies to:** data-hall, telecom-room
+- **Exceptions:** Expect two vertical managers a cabinet. The Open Rack V3 has a cable zone at each side of its front.
+- **Problem kinds:** `manager-clash`
+- **Enforced by:** `ictdesign.pathways.connections.check_connections`, `tests/test_row_services.py::test_cables_go_to_both_vertical_managers_of_an_open_rack`, `tests/test_row_services.py::test_with_no_vertical_manager_cables_flow_over_the_front`
+- **Data:** `data/racks.toml`, `data/row_services.toml`
+- **Source:** ictdesign convention, set in design review on 2026-12-27; OCP Meta Open Rack Frame V3 Specification, Revision 1.3, sections 7.7 and 12.4
+
+### pipe-drip-pan
+
+A coolant pipe that runs over power or telecom has a drip pan.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Problem kinds:** `pipe-above`
+- **Enforced by:** `ictdesign.pathways.services.check_services`, `tests/test_row_services.py::test_services_that_clash_or_drip_are_found`
+- **Source:** ictdesign convention; Vertiv CoolChip fluid network data sheet SL-80583 offers drip pans for overhead headers
+
+### power-tray
+
+A row's power tray runs below its telecom tray and over the rear of the cabinets, unless the design says where else it goes, and has no waterfalls.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** Its place varies by design: give check_power_trays the tier and the side yours uses. Busways are not trays; the hall planner stacks them above the telecom trays.
+- **Problem kinds:** `power-tray-tier`, `power-tray-side`
+- **Enforced by:** `ictdesign.pathways.components.check_power_trays`, `tests/test_power_trays.py::test_power_runs_below_telecom_at_the_rear`, `tests/test_power_trays.py::test_the_design_says_where_power_runs`, `tests/test_power_trays.py::test_a_power_tray_has_no_waterfalls`
+- **Source:** ictdesign design convention
+
+### trapeze-width
+
+A trapeze's strut runs 5 in past each side of what it carries, with room for a hold-down clamp between the tray and the rod, and its rods pass through it inside its ends.
+
+- **Basis:** convention, reported as warning by default
+- **Enforced by:** `ictdesign.supports.frames.trapeze`, `tests/test_supports.py::test_a_trapeze_is_as_long_as_a_makers_kit`
+- **Source:** ictdesign convention, set in design review on 2026-12-27; as long as one maker's trapeze kits by tray width (Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. H-13; needs validation, pending)
 
 ### junction-fittings
 
@@ -262,6 +360,56 @@ Cables that change height in a tray are drawn in a sweeping S-curve, bent up and
 - **Enforced by:** `tests/test_pathways_bridges.py::test_the_cables_climb_to_the_plate_in_an_s_curve`
 - **Source:** ictdesign design convention
 
+### tray-finish
+
+Cable tray is aluminum, or black for basket and runway, unless the design names another finish; power trays stay red in the views that show services.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** A pathway's finish or its product's material says otherwise.
+- **Enforced by:** `ictdesign.pathways.components.material_of`, `tests/test_tray_moves.py::test_trays_are_aluminum_or_black`
+- **Data:** `data/pathway_components.toml`
+- **Source:** ictdesign design convention
+
+### tray-made-angles
+
+A tray turns and climbs at the angles makers offer: 30, 45, 60 or 90 degrees.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** A basket is cut and bent on site, at any angle.
+- **Problem kinds:** `tray-angle`, `tray-slope`, `tray-short`
+- **Enforced by:** `ictdesign.pathways.moves.check_moves`, `tests/test_tray_moves.py::test_an_odd_angle_is_told_but_not_on_a_basket`
+- **Data:** `data/tray_fittings.toml`
+- **Source:** ictdesign design convention
+
+### tray-riser-straight
+
+A riser does not twist: the trays above and below it leave along one line, and turn on the level.
+
+- **Basis:** convention, reported as warning by default
+- **Problem kinds:** `tray-twist`
+- **Enforced by:** `ictdesign.pathways.moves.check_moves`, `tests/test_tray_moves.py::test_a_riser_cannot_twist`
+- **Source:** ictdesign design convention
+
+### tray-joint-bonding
+
+Every splice, expansion joint, site-made turn and gap in a metal tray is found, and those that can't be counted on to conduct take a bonding jumper.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** Fiberglass tray has nothing to bond.
+- **Problem kinds:** `tray-gap`, `tray-expansion`
+- **Enforced by:** `ictdesign.pathways.joints.check_joints`, `tests/test_tray_joints.py::test_a_gap_is_between_two_trays_that_face_each_other`, `tests/test_tray_joints.py::test_a_hotter_place_takes_more_expansion_splices`
+- **Data:** `data/tray_joints.toml`
+- **Source:** ictdesign design convention
+
+### route-review
+
+A pathway's whole route is reviewed at once, and each issue is marked where it is: a point, a line or an area.
+
+- **Basis:** convention, reported as warning by default
+- **Problem kinds:** `tray-obstructed`, `tray-width`, `tray-load`
+- **Enforced by:** `ictdesign.pathways.review.route`, `tests/test_route_review.py::test_every_issue_is_in_its_place`
+- **Source:** ictdesign design convention
+
 ## Routing
 
 ### no-square-turns
@@ -354,6 +502,20 @@ Bend radius drawings are to scale and dimension every bend, so a technician can 
 - **Basis:** convention, reported as warning by default
 - **Enforced by:** `ictdesign.cabling.bends.bend_drawing`, `tests/test_bends.py::test_drawing_dimensions_every_bend`, `tests/test_bends.py::test_drawing_is_to_scale`
 - **Data:** `data/bend_radius.toml`
+- **Source:** ictdesign design convention
+
+## Physical security
+
+### camera-pole
+
+A security camera hangs from the ceiling on one rigid support pole, never on the rods and strut of a trapeze.
+
+- **Basis:** convention, reported as error by default
+- **Applies to:** data-hall
+- **Exceptions:** In a closed aisle a camera is fixed to the aisle's roof.
+- **Problem kinds:** `pole-length`, `pole-load`
+- **Enforced by:** `ictdesign.planning.floor.hang.check_drops`, `tests/test_hall_parts.py::test_a_camera_is_on_a_pole_and_never_on_rods`, `tests/test_hall_parts.py::test_a_pole_too_long_or_too_weak_is_an_error`
+- **Data:** `data/device_poles.toml`
 - **Source:** ictdesign design convention
 
 ## Terms

@@ -207,7 +207,8 @@ agree with the design's to a hundredth of a decibel:
 <!-- output: d as pon-plant-ftth.svg -->
 ![The generated 40-parcel neighborhood carried over: the CO, hand holes HH-1 to HH-3, the cabinet FDH-1 with splitters FDH-1-S1 and S2, eight FAT pedestals with the ONTs each serves, and duct routes D-1 to D-12, with OLT-1/1's and OLT-1/2's fibers traced along them](../images/pon-plant-ftth.svg)
 
-Designs routed on pole lines (`guide="aerial"`) don't carry over yet; that comes next.
+A design routed on pole lines (`guide="aerial"`) carries over the same way, with its cables
+lashed to the spans and its hubs, splice cases and FATs on the poles.
 
 ## Learn more
 

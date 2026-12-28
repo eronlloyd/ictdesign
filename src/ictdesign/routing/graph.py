@@ -55,20 +55,22 @@ import itertools
 import json
 import math
 from dataclasses import dataclass, field
+from typing import Any
 
 from .. import precision
 from ..errors import ICTDesignError
 from ..pathways.components import SNAP_MM, Component, components, fitting_radius
-from ..spaces.floor import Layout, polygon_area
+from ..spaces.floor import Keepout, Layout, polygon_area
 from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
+from ..units import in_to_mm
 
-ALGORITHM_VERSION = 9  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 12  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
-_NOT_FITTINGS = ("segment", "riser", "support", "jhook", "waterfall")
+_NOT_FITTINGS = ("segment", "riser", "support", "riser-support", "jhook", "waterfall")
 _BEARINGS = {0: "east", 90: "south", 180: "west", 270: "north"}  # plan: y runs south
 
 
@@ -179,7 +181,7 @@ class Graph:
 # Every data file a route depends on, read when the graph is built or a route is judged: its
 # rows go into every graph's stamp, so a changed row changes every stamp it could change.
 DATA_FILES = ("routing_rules", "bend_radius", "pathway_components", "tray_fittings",
-              "tray_sections", "support_rules", "ceiling_assumptions", "cables",
+              "tray_sections", "tray_accessories", "support_rules", "ceiling_assumptions", "cables",
               "conduit_dimensions", "conduit_fittings")  # fmt: skip
 
 
@@ -194,7 +196,7 @@ def data_stamp() -> str:
     return digest({"rows": rows, "tray_fill": {k: repr(v) for k, v in sorted(STANDARDS.items())}})
 
 
-def digest(data) -> str:
+def digest(data: Any) -> str:
     """The SHA-256 of ``data`` written as canonical JSON (``serialize.digest``)."""
     from ..serialize import digest as canonical_digest
 
@@ -215,8 +217,13 @@ def inputs(layout: Layout) -> str:
     facts = {k: sorted(json.dumps(x, default=repr) if not dataclasses.is_dataclass(x)
                        else row(x) for x in getattr(layout, k, ()))
              for k in ("barriers", "plenums", "pathway_items")}  # fmt: skip
-    keep = [json.dumps(dataclasses.asdict(k), sort_keys=True, default=repr)
-            for k in layout.floor.keepouts]  # fmt: skip
+
+    def kept(k: Keepout) -> str:  # what a door is for and who may use it change no route
+        said = dataclasses.asdict(k)
+        del said["uses"], said["access"]
+        return json.dumps(said, sort_keys=True, default=repr)
+
+    keep = [kept(k) for k in layout.floor.keepouts]
     return digest({"pathways": sorted(row(w) for w in layout.pathways), "racks": sorted(racks),
                    "spaces": spaces, "keepouts": sorted(keep), **facts})  # fmt: skip
 
@@ -297,7 +304,7 @@ def _directions(c: Component) -> list[tuple[str, tuple[float, float, float]]]:
         out.append((_BEARINGS.get(deg, f"{deg}deg"), (a[0], a[1], 0.0)))
     out.sort()
     if c.vertical:
-        out.append((c.vertical, (0.0, 0.0, 1.0 if c.vertical == "up" else -1.0)))
+        out.append((c.vertical, c.slope))
     return out
 
 
@@ -355,7 +362,7 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     mj = (x + dj[0] * reach, y + dj[1] * reach, z + dj[2] * reach + (lift if dj[2] else 0.0))
     if turn < math.radians(1):
         return 2 * reach, 0, None, "", [mi, mj]
-    vertical = abs(di[2]) > 0.5 or abs(dj[2]) > 0.5
+    vertical = bool(di[2] or dj[2])
     inside = c.radius_mm or 0.0
     plane = "vertical" if vertical else "plan"
     if inside <= 0:  # square: the cable goes through the corner
@@ -363,7 +370,7 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     r = inside + (c.depth_mm if vertical else c.width_mm) / 2  # centerline radius
     t = min(r * math.tan(turn / 2), reach)
     length = 2 * (reach - t) + r * turn
-    if vertical:  # the vertical arm's mouth is on the centerline, lift above the plan arm's
+    if vertical and not c.sloped:  # its mouth is on the centerline, lift above the plan
         length += lift
     length = max(length, math.dist(mi, mj))  # never shorter than the way between its mouths
     ti = (x + di[0] * t, y + di[1] * t, z + di[2] * t + (lift if di[2] else 0.0))
@@ -421,7 +428,7 @@ def build(layout: Layout, *, system: str | None = None) -> Graph:
         on, in the layout's order; ``display_names`` maps them back.
     """
     members = _members(layout, system)
-    layout = _told_apart(layout)
+    layout = told_apart(layout)
     parts = sorted((c for c in components(layout) if c.service != "power"
                     and (members is None or members & {c.pathway, *c.pathways})),
                    key=lambda c: (c.kind in _NOT_FITTINGS, c.key))  # fmt: skip
@@ -547,7 +554,7 @@ def _risk_tagger(layout: Layout, parts: list[Component]):
     return tag
 
 
-def _told_apart(layout: Layout) -> Layout:
+def told_apart(layout: Layout) -> Layout:
     """``layout``, or a copy whose pathways that share a name are named ``name#2`` and so on,
     so their runs and fittings stay apart in the graph."""
     seen: dict[str, int] = {}
@@ -575,7 +582,7 @@ def display_names(layout: Layout) -> dict[str, str]:
     >>> display_names(lay)
     {'Tray': 'Tray', 'Tray#2': 'Tray'}
     """
-    told = _told_apart(layout)
+    told = told_apart(layout)
     return {a.name: w.name for a, w in zip(told.pathways, layout.pathways, strict=True)}
 
 
@@ -619,7 +626,16 @@ def _drops(
         for here in heres:
             for heading, run in _headings(b, here, w.name, fitted):
                 _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
-                          w.kind == "overhead", fall, fall_radius, p.box_mm)  # fmt: skip
+                          w.kind == "overhead", fall,
+                          _radius(fall, fall_radius), p.box_mm)  # fmt: skip
+
+
+def _radius(fall: Component | None, usual_mm: float) -> float:
+    """The radius cables fall over: a fiber raceway's exit has its own."""
+    from ..pathways.components import accessories
+
+    own = next((accessories()[a].get("radius_in") for a in fall.fitted), None) if fall else None
+    return usual_mm if own is None else in_to_mm(own)
 
 
 def _nearest_each_way(b: _Builder, w, point) -> list[str]:
@@ -771,16 +787,19 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
             start = found
             nx, ny, sz = b.nodes[start].at
             px, py = nx + hx * ahead, ny + hy * ahead
-            want = (x + hx * (along - r), y + hy * (along - r))
-            if not ahead and math.dist((px, py), want) > SNAP_MM / 2:
-                # the sweep snapped to a node (a joint) up to SNAP_MM short of where it
-                # starts: start it there anyway, or it leaves a kink at the lip that no
-                # cable can turn, and reach it straight along the run
-                (px, py), ahead = want, math.dist((px, py), want)
-            lead = [(px + hx * r * math.sin(t) + ux * r * (1 - math.cos(t)),
-                     py + hy * r * math.sin(t) + uy * r * (1 - math.cos(t)), sz)
-                    for t in _quarter()]  # fmt: skip
-            if ahead:
+            lead = _sweep(px, py, sz, heading, (ux, uy), r)
+            # where it has to end: on the waterfall's line, or it leaves a kink at the lip that
+            # no cable can turn. ``start`` is in whole mm, and may be a joint up to SNAP_MM away,
+            # so a sweep set out from it can end a whole mm to the side (#951)
+            qx, qy = ex - ux * (side - r), ey - uy * (side - r)
+            if _i(lead[-1]) != _i((qx, qy, sz)):
+                cx, cy = qx - (hx + ux) * r, qy - (hy + uy) * r
+                lead = [*_sweep(cx, cy, sz, heading, (ux, uy), r)[:-1], (qx, qy, sz)]
+                ahead = (cx - nx) * hx + (cy - ny) * hy
+                if ahead <= 0:  # it begins behind ``start``: from there on, never back to it
+                    ahead = 0.0
+                    lead.pop(0)
+            if _i(lead[0]) != b.nodes[start].at:
                 lead.insert(0, b.nodes[start].at)
             sweep = r
         lip = f"{name}/lip"
@@ -804,6 +823,21 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
            points=[*lead, *arc, end], rise_mm=round(vertical))  # fmt: skip
 
 
+def _sweep(
+    x: float,
+    y: float,
+    z: float,
+    heading: tuple[float, float],
+    toward: tuple[float, float],
+    radius_mm: float,
+) -> list[tuple[float, float, float]]:
+    """A level quarter sweep from (``x``, ``y``), along ``heading`` and round ``toward``."""
+    (hx, hy), (ux, uy), r = heading, toward, radius_mm
+    return [(x + hx * r * math.sin(t) + ux * r * (1 - math.cos(t)),
+             y + hy * r * math.sin(t) + uy * r * (1 - math.cos(t)), z)
+            for t in _quarter()]  # fmt: skip
+
+
 def _quarter():
     """The angles of a quarter turn, every 15 degrees, for drawing."""
     return (math.radians(k * 15) for k in range(7))
@@ -822,4 +856,5 @@ __all__ = [
     "digest",
     "display_names",
     "inputs",
+    "told_apart",
 ]

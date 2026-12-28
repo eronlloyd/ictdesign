@@ -3,8 +3,18 @@ the plan."""
 
 from dataclasses import replace
 
+import pytest
+
 from ictdesign.planning import Hall, Requirement, compose, drift, evaluate, fit_layout, search
-from ictdesign.spaces.capacity import CapacityPlan, Floor, Parameter, RackProfile, Row, Space
+from ictdesign.spaces.capacity import (
+    CapacityError,
+    CapacityPlan,
+    Floor,
+    Parameter,
+    RackProfile,
+    Row,
+    Space,
+)
 
 GB200 = Requirement("GB200", system="dgx-gb200", gpus=4608, availability="F3", utility_kw=20000,
                     phases=2)  # fmt: skip
@@ -125,3 +135,19 @@ def test_halls_split_by_the_hall_module_fit_side_by_side():
     halls = [fit.rooms[n] for n in ("DH-1", "DH-2", "DH-3")]
     xs = [min(x for x, _ in h.outline) for h in halls]
     assert xs == sorted(xs) and len(set(xs)) == 3
+
+
+def test_a_row_of_an_unknown_profile_is_named():
+    """A plan that names a profile it doesn't have is told so, not failed on an attribute."""
+    plan = compose(Requirement("B200", system="dgx-b200", sus=4, availability="F3"))
+    next(s for s in plan.spaces if s.rows).rows[0].profile = "missing"
+    with pytest.raises(CapacityError, match="missing"):
+        fit_layout(plan)
+
+
+def test_an_option_that_was_not_composed_says_why():
+    from ictdesign.planning import PlanningError
+    from ictdesign.planning.sweep import Option
+
+    with pytest.raises(PlanningError, match="not composed: too few racks"):
+        Option({}, None, None, error="too few racks").built()

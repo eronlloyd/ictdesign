@@ -58,6 +58,7 @@ from .layout import (
     LICENSE_URL,
     YEAR,
     ReferenceSheetError,
+    place_logo,
 )
 from .layout import notice as default_notice
 
@@ -91,6 +92,10 @@ def _fit(d: Drawing, body: Drawing, box: tuple[float, float, float, float],
         d.add(*items)
     else:
         d.add(Group(tuple(items), clip=(bx + 0.4, by + 0.4, bw - 0.8, bh - 0.8)))
+
+
+LOGO_MM = 30.0  # the footer logo's width: 120 px of the card's 1200
+MASTHEAD_LOGO_MM = 50.0  # the logo's width over a release card's version: 200 px
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,8 +171,7 @@ class LinkCard:
         d.add(Line(m, rule, w - m, rule, stroke=EDGE, width=0.3, layer="frame"))
         d.add(Text(m, foot, self.notice_text(), 4.0, color=MUTED, anchor="start",
                    valign="baseline", layer="frame"))  # fmt: skip
-        d.add(Text(w - m, foot, "www.ictdesign.dev", 4.0, color=ACCENT, anchor="end",
-                   valign="baseline", layer="frame", meta=Meta(href=CREDIT_URL)))  # fmt: skip
+        place_logo(d, w - m - LOGO_MM, (rule + h) / 2, LOGO_MM, styles)
         top = m + 1.0
         text_w = w - 2 * m if self.body is None else 0.4 * (w - 2 * m)
         y = top
@@ -261,7 +265,7 @@ class ReleaseCard:
     layout
         One of ``LAYOUTS``: ``grid``, ``hero`` or ``strip``.
     kicker
-        A short line over the version, by default the library's name.
+        A short line over the version, in place of the logo, which then goes in the footer.
     alt
         What the card shows, for its metadata; by default the version, headline and labels.
     year
@@ -274,7 +278,7 @@ class ReleaseCard:
     headline: str
     highlights: tuple[Highlight, ...] | list[Highlight]
     layout: str = "grid"
-    kicker: str = "ictdesign"
+    kicker: str = ""
     alt: str = ""
     year: str = YEAR
     notice: str = ""
@@ -304,7 +308,7 @@ class ReleaseCard:
 
     def alt_text(self) -> str:
         labels = "; ".join(h.label for h in self.highlights)
-        return self.alt or f"{self.kicker} {self.title}. Highlights: {labels}."
+        return self.alt or f"{self.kicker or 'ictdesign'} {self.title}. Highlights: {labels}."
 
     def metadata(self) -> dict[str, str]:
         """What the SVG's and PNG's metadata say of the card."""
@@ -326,16 +330,28 @@ class ReleaseCard:
         foot = h - 6.0
         d.add(Text(m, foot, self.notice_text(), 3.6, color=GROUND_MUTED, anchor="start",
                    valign="baseline", layer="frame"))  # fmt: skip
-        d.add(Text(w - m, foot, "www.ictdesign.dev", 4.6, color=GROUND_ACCENT, anchor="end",
-                   valign="baseline", layer="frame", meta=Meta(href=CREDIT_URL)))  # fmt: skip
+        if self.kicker:
+            place_logo(d, w - m - LOGO_MM, h - 6.3, LOGO_MM, styles, dark=True)
+        else:
+            d.add(Text(w - m, foot, "www.ictdesign.dev", 4.6, color=GROUND_ACCENT, anchor="end",
+                       valign="baseline", layer="frame", meta=Meta(href=CREDIT_URL)))  # fmt: skip
         return d, styles, foot - 7.0
 
-    def _masthead(self, d: Drawing, x: float, y: float, width: float, *,
-                  version_mm: float = 30.0, sizes=(8.0, 7.0, 6.0)) -> float:  # fmt: skip
-        """The kicker, the version and the headline in a column; the y under them."""
-        d.add(Text(x, y, self.kicker, 6.0, color=GROUND_ACCENT, anchor="start", valign="top",
-                   layer="labels"))  # fmt: skip
-        y += 9.0
+    def _brand(self, d: Drawing, styles: dict[str, Style], x: float, y: float) -> float:
+        """The logo, or the kicker given in its place, at the top of the card; the y the
+        version starts at."""
+        if self.kicker:
+            d.add(Text(x, y, self.kicker, 6.0, color=GROUND_ACCENT, anchor="start", valign="top",
+                       layer="labels"))  # fmt: skip
+            return y + 9.0
+        place_logo(d, x, y + 6.2, MASTHEAD_LOGO_MM, styles, dark=True)
+        return y + 20.0
+
+    def _masthead(self, d: Drawing, styles: dict[str, Style], x: float, y: float,
+                  width: float, *, version_mm: float = 30.0,
+                  sizes=(8.0, 7.0, 6.0)) -> float:  # fmt: skip
+        """The logo, the version and the headline in a column; the y under them."""
+        y = self._brand(d, styles, x, y)
         _bold(d, x - version_mm * 0.04, y, self.version, version_mm, GROUND_TEXT,
               anchor="start", valign="top")  # fmt: skip
         y += version_mm * 0.78 + 6.0
@@ -373,7 +389,7 @@ class ReleaseCard:
         w, m = CARD.width_mm, MARGIN_MM
         top = m + 1.0
         col = 82.0
-        self._masthead(d, m, top, col)
+        self._masthead(d, styles, m, top, col)
         hs = self.highlights
         x0 = m + col + 8.0
         cols = 2
@@ -403,7 +419,7 @@ class ReleaseCard:
         self._label(d, m, rule - label_h + 2.5, hero_w, lead.label, 6.4)
         x = m + hero_w + 9.0
         col = w - m - x
-        y = self._masthead(d, x, top, col, version_mm=26.0, sizes=(6.6, 6.0, 5.4)) + 3.0
+        y = self._masthead(d, styles, x, top, col, version_mm=26.0, sizes=(6.6, 6.0, 5.4)) + 3.0
         gap = 3.0
         th = (rule - y - gap * (len(rest) - 1)) / len(rest)
         tw = min(th * 1.6, col * 0.46)
@@ -418,10 +434,8 @@ class ReleaseCard:
         d, styles, rule = self._ground()
         w, m = CARD.width_mm, MARGIN_MM
         top = m + 1.0
-        d.add(Text(m, top, self.kicker, 6.0, color=GROUND_ACCENT, anchor="start", valign="top",
-                   layer="labels"))  # fmt: skip
         version_mm = 20.0
-        vy = top + 8.0
+        vy = self._brand(d, styles, m, top) - 1.0
         _bold(d, m - 0.8, vy, self.version, version_mm, GROUND_TEXT, anchor="start",
               valign="top")  # fmt: skip
         hx = m + text_width(self.version, version_mm) * 1.06 + 8.0

@@ -14,7 +14,7 @@ for each maker's line) with its products under [[<catalog>.products]]; a product
 Every row has a source. "Typical" marks a size or span that makers commonly publish and a
 project should confirm against the product it buys.
 
-Fields: carrier (ladder, ventilated, solid, basket, channel, runway, wireway, jhook),
+Fields: carrier (ladder, ventilated, solid, basket, channel, runway, wireway, raceway, jhook),
 width_in and depth_in (inside), span_ft (the support span the sizes are rated or installed
 at), for J-hooks the hook's diameter_in and spacing_ft, and optionally material (a key of
 pathways.components.MATERIALS; left out, the carrier's usual finish, a design default)

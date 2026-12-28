@@ -29,6 +29,9 @@ shared groups first, then the engine's tie order summed over the routes. Without
 they fall back to the edge-diverse flow and name what its routes share; ``Diverse.method`` and
 ``Diverse.note`` say which was used.
 
+**Checking routes already chosen.** ``shared(ones, others)`` names what two groups of routes have
+in common, whatever racks they join, such as the trunks of two distribution areas.
+
 **What-if.** ``fail(graph, routes, risk)`` takes out every component tagged ``risk`` and
 reroutes each route it cut, or reports it lost (row D4).
 
@@ -43,11 +46,17 @@ reroutes each route it cut, or reports it lost (row D4).
 
 import heapq
 import importlib.util
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from .graph import Edge, Graph, RoutingError
 from .search import ENDS, Cost, Route, _route, edge_cost, moves, start
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..cabling.cables import CableLine
+    from .search import Judge
+
 
 BY = ("edge", "node", "risk")
 _PARTS = ("violations", "cost_mm", "length_mm", "mated_pairs", "penetrations", "hops")
@@ -218,9 +227,49 @@ def _shared(routes: Sequence[Route], of) -> tuple[str, ...]:
     return tuple(sorted(g for g, k in count.items() if k > 1))
 
 
-def diverse(graph: Graph, a: str, b: str, *, n: int = 2, by: str = "edge", slack_mm: int = 0,
-            cable=None, bend_radius_mm: float | None = None, rules=None,
-            exact: bool | None = None, seed: int = 0) -> Diverse:  # fmt: skip
+def shared(
+    ones: Iterable[Route],
+    others: Iterable[Route],
+    *,
+    kinds: Sequence[str] = ("tray", "fitting", "riser", "hanger"),
+) -> tuple[str, ...]:
+    """The shared-risk tags that a route of each of two groups carries. The routes may join any
+    racks, so this checks a design whose routes are already chosen.
+
+    Parameters
+    ----------
+    ones
+        The first group's routes, found on one graph (``routing.build``).
+    others
+        The second group's routes, on the same graph.
+    kinds
+        The kinds of tag to compare: ``tray``, ``fitting``, ``riser``, ``hanger``, ``wall`` or
+        ``room``. Rooms and walls are left out by default, since racks of one room share them.
+
+    Returns
+    -------
+    tuple[str, ...]
+        The tags, sorted; empty when one event can't take a route of both groups.
+    """
+    a, b = ({t for r in g for e in r.edges for t in e.risks if t.split(":", 1)[0] in kinds}
+            for g in (ones, others))  # fmt: skip
+    return tuple(sorted(a & b))
+
+
+def diverse(
+    graph: Graph,
+    a: str,
+    b: str,
+    *,
+    n: int = 2,
+    by: str = "edge",
+    slack_mm: int = 0,
+    cable: "CableLine | None" = None,
+    bend_radius_mm: float | None = None,
+    rules: "Judge | None" = None,
+    exact: bool | None = None,
+    seed: int = 0,
+) -> Diverse:
     """``n`` routes from rack ``a`` to rack ``b`` that share as little of kind ``by`` as they
     can, found together.
 
@@ -425,7 +474,9 @@ def _exact(graph: Graph, first: tuple, arcs: list, b: str, n: int, of, rules,
     return paths
 
 
-def fail(graph: Graph, routes: Sequence[Route], risk: str, *, rules=None) -> Failure:
+def fail(
+    graph: Graph, routes: Sequence[Route], risk: str, *, rules: "Judge | None" = None
+) -> Failure:
     """What losing ``risk`` (a shared-risk tag, ``tray:Row A:1``, or a component's key) does to
     ``routes``: every component that carries it is taken out, and each route that used one is
     routed again round it, keeping its bend radius and slack.
@@ -461,4 +512,4 @@ def fail(graph: Graph, routes: Sequence[Route], risk: str, *, rules=None) -> Fai
     return Failure(risk, lost, tuple(out))
 
 
-__all__ = ["BY", "Diverse", "Failure", "diverse", "fail"]
+__all__ = ["BY", "Diverse", "Failure", "diverse", "fail", "shared"]

@@ -1,5 +1,6 @@
 ---
 index: 155
+group: "Networks and PON"
 summary: "ONTs at the work areas or in zones, splitters and attenuators in the room, PoE from the ONTs, and the floor's switched LAN compared with it option by option."
 ---
 

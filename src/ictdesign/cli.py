@@ -32,11 +32,13 @@ import tempfile
 import time
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from . import __version__
+from .precision import fmt
 
 PASS, FAIL, USAGE = 0, 1, 2
+_SHOWN = 10  # as many changes as hall-ifc prints
 
 
 class InputError(Exception):
@@ -117,7 +119,7 @@ def _write_atomic(cat, out: Path, page: str, pdf: bool | None) -> list[Path]:
     return final
 
 
-def cmd_catalog(args, out, err, stdin) -> int:
+def cmd_catalog(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling import catalog
 
     fmt = args.format or ("csv" if args.skus.lower().endswith(".csv") else "toml")
@@ -191,18 +193,24 @@ def _power_text(r, wavelength_nm: int | None = None) -> str:
     at = f" at {wavelength_nm} nm" if wavelength_nm else ""
     rows = [
         ("Equipment", r.preset.label),
-        ("Path attenuation", f"{r.inp.attenuation_max_db:.2f} dB{at}"),
-        ("Supported attenuation", f"{r.min_attenuation_db:.2f} to {r.max_attenuation_db:.2f} dB"),
-        ("Received power", f"{r.rx_power_min_dbm:.2f} to {r.rx_power_max_dbm:.2f} dBm"),
-        ("Sensitivity margin", f"{r.sensitivity_margin_db:.2f} dB"),
-        ("Budget used", f"{r.used_pct:.0f} %"),
+        ("Path attenuation", f"{fmt(r.inp.attenuation_max_db, 'db')}{at}"),
+        (
+            "Supported attenuation",
+            f"{fmt(r.min_attenuation_db, 'db', unit=False)} to {fmt(r.max_attenuation_db, 'db')}",
+        ),
+        (
+            "Received power",
+            f"{fmt(r.rx_power_min_dbm, 'dbm', unit=False)} to {fmt(r.rx_power_max_dbm, 'dbm')}",
+        ),
+        ("Sensitivity margin", fmt(r.sensitivity_margin_db, "db")),
+        ("Budget used", fmt(r.used_pct, "pct")),
         ("Result", "pass" if r.passes else f"FAIL: {r.problem}"),
     ]
     w = max(len(k) for k, _ in rows)
     return "\n".join(f"{k.ljust(w)}  {v}" for k, v in rows)
 
 
-def cmd_budget(args, out, err, stdin) -> int:
+def cmd_budget(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .optical.budget import POWER_PRESETS
 
     if args.list:
@@ -234,7 +242,7 @@ def _budget_loss(ch, preset: str, waves) -> tuple[int, float]:
     return max(((int(nm), ch.total_loss(int(nm))) for nm in waves), key=lambda w: w[1])
 
 
-def cmd_channel(args, out, err, stdin) -> int:
+def cmd_channel(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling.catalog import channel, wavelengths_for
 
     spec = _toml(_read(args.file, stdin), args.file)
@@ -259,8 +267,8 @@ def cmd_channel(args, out, err, stdin) -> int:
             }
         )
         lines += ["", f"Loss at {nm} nm (TIA-568.3 maxima)"]
-        lines += [f"  {r.what}: {r.db:.2f} dB" for r in rows]
-        lines.append(f"  Total: {total:.2f} dB")
+        lines += [f"  {r.what}: {fmt(r.db, 'db')}" for r in rows]
+        lines.append(f"  Total: {fmt(total, 'db')}")
     ok = not problems
     preset = args.preset or spec.get("preset")
     if preset and not problems:
@@ -300,7 +308,7 @@ def _traces(paths, what: str, analyze: bool = False, splitters: bool = False) ->
     return out
 
 
-def cmd_otdr(args, out, err, stdin) -> int:
+def cmd_otdr(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling.catalog import channel
     from .optical import otdr
 
@@ -342,7 +350,7 @@ def cmd_otdr(args, out, err, stdin) -> int:
 # --- grid --------------------------------------------------------------------------------------
 
 
-def cmd_grid(args, out, err, stdin) -> int:
+def cmd_grid(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .optical import grid
 
     if args.kind == "cwdm":
@@ -366,12 +374,12 @@ def cmd_grid(args, out, err, stdin) -> int:
 # --- markups -----------------------------------------------------------------------------------
 
 
-def cmd_markups_scan(args, out, err, stdin) -> int:
+def cmd_markups_scan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .markups import MarkupError, scan
 
     shown = [0.0]
 
-    def progress(done: int, total: int, result) -> None:
+    def progress(done: int, total: int, result: Any) -> None:
         now = time.monotonic()
         if args.quiet or (done < total and now - shown[0] < 1.0):
             return
@@ -400,7 +408,7 @@ def cmd_markups_scan(args, out, err, stdin) -> int:
     return FAIL if args.fail_on_error and run.failed else PASS
 
 
-def cmd_markups_export(args, out, err, stdin) -> int:
+def cmd_markups_export(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .markups import MarkupError, Store
 
     if not Path(args.db).is_file():
@@ -433,7 +441,7 @@ def cmd_markups_export(args, out, err, stdin) -> int:
     return PASS
 
 
-def cmd_markups(args, out, err, stdin) -> int:
+def cmd_markups(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from dataclasses import replace
 
     from .markups import (
@@ -504,7 +512,7 @@ def cmd_markups(args, out, err, stdin) -> int:
 # --- plan --------------------------------------------------------------------------------------
 
 
-def cmd_plan(args, out, err, stdin) -> int:
+def cmd_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .planning import case as cases
     from .planning.reference import PlanningError
 
@@ -553,7 +561,7 @@ def cmd_plan(args, out, err, stdin) -> int:
 # --- tray-study --------------------------------------------------------------------------------
 
 
-def cmd_tray_study(args, out, err, stdin) -> int:
+def cmd_tray_study(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .routing.density_report import density_pdf
     from .routing.graph import RoutingError
     from .routing.tray_records import TrayRecords, example_text, layout_of, run
@@ -631,10 +639,11 @@ def _hall(path: str):
 # --- hall-plan ----------------------------------------------------------------------------------
 
 
-def cmd_hall_plan(args, out, err, stdin) -> int:
+def cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .errors import ICTDesignError
     from .planning.floor.advice import advise
     from .planning.floor.hall_file import load, write_example
+    from .planning.floor.hall_results import finish
     from .planning.floor.search import search
 
     if args.workers < 1 or args.together < 1:
@@ -646,6 +655,10 @@ def cmd_hall_plan(args, out, err, stdin) -> int:
             return PASS
         if not args.hall:
             raise InputError("give the hall's file, or --example FOLDER to write one to start from")
+        if args.model:
+            if not args.out:
+                raise InputError("--model needs --out FOLDER to write to")
+            _needs_ifc()
         hall = load(args.hall)
         how: dict[str, Any] = hall.request() | {"workers": args.workers}
         if args.out:
@@ -669,8 +682,9 @@ def cmd_hall_plan(args, out, err, stdin) -> int:
             found = advice.now
     except (ICTDesignError, OSError) as e:
         raise InputError(str(e)) from None
-    files = _hall_files(hall, found.designs, args) if args.out else []
-    data, text = _hall_data(hall, how["rules"], found, advice)
+    made = finish(hall, found.designs, how["rules"])
+    files = _hall_files(hall, made, args) if args.out else []
+    data, text = _hall_data(hall, how["rules"], found, made, advice)
     data["files"] = files
     if files:
         text += f"\nWritten: {', '.join(files)}"
@@ -682,75 +696,124 @@ def _goals(rules, got) -> str:
     return ", ".join(f"{g.name.lower()} {got[g.id]:g}" for g in rules.goals)
 
 
-ROUTE_COLORS = ("#7c3aed", "#0f766e", "#be185d", "#4d7c0f")
-
-
-def _hall_files(hall, designs, args) -> list[str]:
-    """Each layout as a record, and a plan of the best with how full its trays are."""
+def _hall_files(hall, made, args) -> list[str]:
+    """Each layout as a record, a plan of the best with how full its trays are, its bill of cables,
+    a list of every cable when the hall has fabrics, and a section through what is overhead."""
     from .draw import svg_file
-    from .planning.floor.equipment import add_route
-    from .planning.floor.pod_cables import add_fills
+    from .planning.floor.fabrics import cable_list
+    from .planning.floor.hall_results import bill, device_plans, every_cable, loads_plan, plan
+    from .planning.floor.overhead import overhead_section
     from .serialize import dumps
-    from .spaces.floor import floor_plan
 
     folder, files = Path(args.out), []
     try:
         folder.mkdir(parents=True, exist_ok=True)
     except OSError as e:
         raise InputError(f"cannot write {folder}: {e.strerror}") from None
-    for n, d in enumerate(designs, 1):
+    for n, m in enumerate(made, 1):
         files.append(str(folder / f"layout-{n}.json"))
-        _write(files[-1], (dumps(hall.close(d.layout)) + "\n").encode())
-    n = len(designs)
+        _write(files[-1], (dumps(m.layout) + "\n").encode())
+    n = len(made)
     while (old := folder / f"layout-{(n := n + 1)}.json").is_file():  # an earlier, longer list
         old.unlink()
-    if designs:
-        best = designs[0]
-        closed = hall.close(best.layout)
-        plan = add_fills(floor_plan(closed, clearances=False, problems=False), best.cabling)
-        for n, routes in enumerate(hall.equipment_routes(closed)):
-            if routes.longest:
-                add_route(plan, routes.longest, color=ROUTE_COLORS[n % len(ROUTE_COLORS)])
+    for name in ("layout-1-cables.csv", "layout-1-bom.csv"):  # an earlier search's
+        (folder / name).unlink(missing_ok=True)
+    if made:
         files.append(str(folder / "layout-1.svg"))
-        _write(files[-1], svg_file(plan))
+        _write(files[-1], svg_file(plan(hall, made[0].design, made[0])))
+        plans = device_plans(made[0])
+        if loads := loads_plan(hall, made[0]):
+            plans["loads"] = loads
+        for name, d in plans.items():
+            files.append(str(folder / f"layout-1-{name}.svg"))
+            _write(files[-1], svg_file(d))
+        tables: dict[str, list[tuple]] = {}
+        if hall.fabrics():
+            tables["layout-1-cables.csv"] = cable_list(every_cable(hall, made[0].design))
+        if hall.cables():
+            tables["layout-1-bom.csv"] = bill(hall, made[0].design).rows()
+        for name, rows in tables.items():
+            files.append(str(folder / name))
+            table = io.StringIO()
+            csv.writer(table, lineterminator="\n").writerows(rows)
+            _write(files[-1], table.getvalue().encode())
+        files.append(str(folder / "layout-1-overhead.svg"))
+        _write(files[-1], svg_file(overhead_section(made[0].layout)))
+        if args.model:
+            files += _hall_model(folder, made[0])
     return files
 
 
-def _hall_data(hall, rules, found, advice) -> tuple[dict, str]:
+def _needs_ifc() -> None:
+    """Stop before a long search when the building model it ends in can't be written."""
+    from .ifc import require_ifcopenshell
+
+    try:
+        require_ifcopenshell()
+    except ImportError as e:
+        raise InputError(str(e)) from None
+
+
+def _hall_model(folder: Path, best) -> list[str]:
+    """The best layout's parts list and its building model."""
+    from .ifc.write import model_to_ifc
+    from .parts.assembly import BOM_HEADER
+    from .planning.floor.hall_parts import materials, model
+
+    listed, built = folder / "layout-1-parts.csv", folder / "layout-1.ifc"
+    text = io.StringIO()
+    csv.writer(text, lineterminator="\n").writerows([BOM_HEADER, *materials(best)])
+    _write(str(listed), text.getvalue().encode())
+    _write(str(built), model_to_ifc(model(best)).to_string().encode())
+    return [str(listed), str(built)]
+
+
+def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
     """What a search found, as data and as text."""
+    from .planning.floor.hall_results import results
     from .planning.floor.rules import measures
 
+    data = results(hall, rules, found, made)
     unit = {m.name: "" if m.unit in ("areas", "racks") else f" ({m.unit})"
             for m in measures().values()}  # fmt: skip
     asked = [(g.measure, dict(g.args)) for g in rules.goals]
     more = [x for x in rules.limits if (x.measure, dict(x.args)) not in asked]  # each once
-    layouts, rows, notes = [], [], []
-    for n, d in enumerate(found.designs, 1):
-        layouts.append({"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
-                        "left_out": d.left_out, "start": d.start})  # fmt: skip
+    rows = []
+    for n, d in enumerate((m.design for m in made), 1):
         got = [d.goals[g.id] for g in rules.goals] + [d.limits[x.id] for x in more]
-        rows.append((n, *(f"{v:.5g}" for v in got), d.left_out))
-    if hall.room.assumed:
-        notes.append("the room is made up: give a building model (ifc) before relying on it.")
-    if found.designs:
-        notes += _too_short(found.designs[0].cabling)
-        notes += _closed(hall, rules, found.designs[0].layout)
-        notes += _moved(hall, found.designs[0].layout)
-    data = {"hall": hall.name, "rules": rules.digest, "search": found.digest,
-            "most_pods_possible": found.at_most, "layouts": layouts,
-            "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
+        row = [n, *(f"{v:.5g}" for v in got), d.left_out]
+        if hall.racking:
+            r = data["layouts"][n - 1]["racking"]
+            row += [r["posts"], f"{r['steel_kg']:.0f}"] if r else ["none works", ""]
+        rows.append(tuple(row))
     if rows:
         head = [x.name + unit[x.measure] for x in (*rules.goals, *more)]
-        text = _table(rows, ("Layout", *head, "Pods left out"))
+        steel = ("Posts", "Steel (kg)") if hall.racking else ()
+        text = _table(rows, ("Layout", *head, "Pods left out", *steel))
         text += (
             f"\n\nNo layout under these rules can hold more than {_count(found.at_most, 'pod')}."
         )
     else:
-        text = f"No layout found meets every limit. {found.why}".rstrip()
+        text = f"No layout found meets every limit. {found.reason}".rstrip()
     broke = {x.id: x.name for x in rules.limits}
     if found.broken:
         by = ", ".join(f"{broke[k]} ({n})" for k, n in found.broken.items())
         text += f"\nPlans ruled out by a limit: {by}."
+    if every := data.get("scenarios"):
+        lines = [(x["scenario"], x["cables"], x["tray"], x["tray_tier"], f"{x['fill_pct']:.4g}",
+                  "" if x["limit_pct"] is None else f"{x['limit_pct']:g}",
+                  "yes" if x["keeps"] else "no", x["adds_most"]) for x in every]  # fmt: skip
+        text += f"\n\nFabrics in layout 1, planned for {data['planned_for']}:\n"
+        text += _table(lines, ("Scenario", "Cables", "Tray nearest its limit", "Tray tier",
+                               "Fill (%)", "Limit (%)", "Keeps it", "Adds most"))  # fmt: skip
+    if bought := data.get("bill"):
+        cables = [(x["fabric"], x["assembly"], x["listed_by"],
+                   "" if x["stock_m"] is None else f"{x['stock_m']:g}",
+                   f"{x['longest_run_m']:.4g}", x["quantity"]) for x in bought]  # fmt: skip
+        columns = ("Fabric", "Assembly", "Listed by", "Stock (m)", "Longest run (m)", "Quantity")
+        some = 0 if any(x["fabric"] for x in bought) else 1  # no column when there are no fabrics
+        text += "\n\nCables to buy for layout 1:\n"
+        text += _table([x[some:] for x in cables], columns[some:])
     if advice is not None:
         text += f"\n\n{advice}"
         data["advice"] = {
@@ -762,23 +825,228 @@ def _hall_data(hall, rules, found, advice) -> tuple[dict, str]:
                          "most_pods_possible": o.at_most, "plans_broken": dict(o.broken)}
                         for o in advice.options],
         }  # fmt: skip
-    return data, "\n".join([text, *(f"Note: {n}" for n in notes)])
+    return data, "\n".join([text, *(f"Note: {n}" for n in data["notes"])])
 
 
-def _too_short(cabling) -> list[str]:
-    """The assemblies that don't reach where the best layout runs them."""
-    need: dict[str, float] = {}
-    for x in cabling.loads:
-        need[x.assembly] = max(need.get(x.assembly, 0), cabling.routes[x.route].length_mm / 1000)
-    return [f"{name} is {a.length_m:g} m long, and its longest run is {need[name]:.1f} m."
-            for name, a in cabling.assemblies.items()
-            if a.length_m is not None and need.get(name, 0) > a.length_m]  # fmt: skip
+# --- hall-brief ---------------------------------------------------------------------------------
+
+
+def cmd_hall_brief(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from dataclasses import asdict
+
+    from .errors import ICTDesignError
+    from .planning.floor.hall_brief import LEAVES_OUT, BriefDoor, HallBrief
+    from .units import length_mm
+
+    sizes = {"length_mm": args.length, "width_mm": args.width, "ceiling_mm": args.ceiling,
+             "column_bay_mm": args.column_bay, "column_mm": args.column_size}  # fmt: skip
+    rules = {}
+    for text in args.rule:
+        rule, _, value = text.partition("=")
+        try:
+            rules[rule.strip()] = float(value)
+        except ValueError:
+            raise InputError(f"--rule {text}: give a rule's id and a number: walk=60") from None
+    try:
+        brief = HallBrief(
+            **{k: length_mm(v) for k, v in sizes.items()},
+            column_rows=args.column_rows, doors=tuple(BriefDoor.read(d) for d in args.door),
+            system=args.system, pod_sus=args.pod_sus, mda_cabinets=args.mda,
+            cooling=args.cooling, rules=rules, name=args.name,
+        )  # fmt: skip
+        every = brief.assumptions()
+        files = [str(p) for p in brief.write(args.folder)]
+        more = _another_door(brief, err) if args.another_door else None
+    except (ICTDesignError, ValueError, OSError) as e:
+        raise InputError(str(e)) from None
+    text = _table([(a.how, a.name, a.value, a.ask, a.rule) for a in every],
+                  ("How", "What", "Value", "Confirm with", "Rule"))  # fmt: skip
+    text += f"\n\nWritten: {', '.join(files)}\nNext: ictutils hall-plan {files[0]} -o "
+    text += str(Path(args.folder) / "layouts")
+    text += "\nAn early plan. It leaves out:\n" + "\n".join(f"- {x}" for x in LEAVES_OUT)
+    data: dict[str, Any] = {"files": files, "pod_gpus": brief.pod_gpus,
+                            "leaves_out": list(LEAVES_OUT),
+                            "assumptions": [asdict(a) for a in every]}  # fmt: skip
+    if more:
+        data |= more[0]
+        text += f"\n{more[1]}"
+    _emit(out, data, args.json, text)
+    return PASS
+
+
+def _another_door(brief, err) -> tuple[dict, str]:
+    """What one more door would do for the hall, as data and as text."""
+    err.write("Searching the hall as it is, then with a door in each wall\n")
+    try:
+        now = brief.search().designs if brief.doors else ()
+    except ValueError as e:
+        raise InputError(str(e)) from None
+    pods = len(now[0].plan.pods) if now else 0
+    has = f"The hall holds {_count(pods, 'pod')}" if pods else "No layout meets every limit"
+    if not (found := brief.another_door(pods)):
+        data = {"pods": pods, "another_door": None}
+        return data, f"{has}, and one more door in the middle of a wall doesn't help."
+    door, with_it = found
+    data = {"wall": door.wall, "at_mm": door.at_mm, "pods": with_it}
+    return {"pods": pods, "another_door": data}, (
+        f"{has}. One more door in the {door.wall} wall, {door.at_mm / 1000:g} m along, "
+        f"gives {with_it}."
+    )
+
+
+# --- hall-ifc -----------------------------------------------------------------------------------
+
+
+def _layout(path: str, stdin: TextIO):
+    from .serialize import SerializationError, loads
+    from .spaces.floor import Layout
+
+    try:
+        layout = loads(_read(path, stdin))
+    except (SerializationError, ValueError) as e:
+        raise InputError(f"{path} is not a layout: {e}") from None
+    if not isinstance(layout, Layout):
+        raise InputError(f"{path} is a {type(layout).__name__}, not a layout, such as the "
+                         "layout-1.json that hall-plan writes")  # fmt: skip
+    return layout
+
+
+def cmd_hall_ifc(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from dataclasses import asdict
+
+    from .errors import ICTDesignError
+    from .ifc.beside import change_counts, change_rows, part_changes, write_ifc_beside
+
+    if args.changes and not args.since:
+        raise InputError("--changes lists what changed since a layout: give that one with --since")
+    layout = _layout(args.layout, stdin)
+    since = _layout(args.since, stdin) if args.since else None
+    if not Path(args.building).is_file():
+        raise InputError(f"cannot read {args.building}: no such file")
+    try:
+        host = write_ifc_beside(layout, args.out, args.building, story=args.story,
+                                scope=args.scope, schema=args.schema or "", since=since,
+                                issued=args.date, notice=args.notice)  # fmt: skip
+        changes = part_changes(since, layout, host.scope) if since is not None else []
+    except (ICTDesignError, ValueError, OSError) as e:
+        raise InputError(str(e)) from None
+    files = [args.out]
+    on = f"{host.story.name}, {host.space}" if host.space else host.story.name
+    text = (f"{_count(len(layout.racks), 'cabinet')} and {_count(len(layout.pathways), 'pathway')} "
+            f"on {on} of {host.file}")  # fmt: skip
+    if since is not None:
+        counts = [f"{part}, {kind}: {n:,}" for (part, kind), n in change_counts(changes).items()]
+        text += f"\nSince {args.since}: " + ("; ".join(counts) or "no changes")
+        if changes:
+            text += "\n" + _table([(c.kind, c.message, c.global_id) for c in changes[:_SHOWN]],
+                                  ("Change", "What changed", "GlobalId"))  # fmt: skip
+        if len(changes) > _SHOWN:
+            text += f"\n{len(changes) - _SHOWN:,} more lines: --changes writes them all"
+    if args.changes:
+        table = io.StringIO()
+        csv.writer(table, lineterminator="\n").writerows(change_rows(changes))
+        _write(args.changes, table.getvalue().encode())
+        files.append(args.changes)
+    data = {"building": host.file, "story": host.story.name, "space": host.space,
+            "scope": host.scope, "cabinets": len(layout.racks), "pathways": len(layout.pathways),
+            "changes": None if since is None else [asdict(c) for c in changes],
+            "files": files}  # fmt: skip
+    _emit(out, data, args.json, f"{text}\nWritten: {', '.join(files)}")
+    return PASS
+
+
+# --- hall-netbox and hall-bom ------------------------------------------------------------
+
+
+def _csv_file(path: str, rows) -> None:
+    table = io.StringIO()
+    csv.writer(table, lineterminator="\n").writerows(rows)
+    _write(path, table.getvalue().encode())
+
+
+def cmd_hall_netbox(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from .errors import ICTDesignError
+    from .planning.floor.hall_netbox import hall_netbox, import_tables, left_to_add
+
+    layout = _layout(args.layout, stdin)
+    there = [_layout(x, stdin) for x in args.after]
+    try:
+        data = hall_netbox(layout, args.site, hall=args.hall, status=args.status)
+        data = left_to_add(data, [hall_netbox(x, args.site) for x in there])
+        folder = Path(args.out)
+        folder.mkdir(parents=True, exist_ok=True)
+    except ICTDesignError as e:
+        raise InputError(str(e)) from None
+    except OSError as e:
+        raise InputError(f"cannot write {args.out}: {e.strerror}") from None
+    if any(folder.iterdir()):
+        raise InputError(f"{args.out} has files in it: give a new or empty folder, so no file of "
+                         "an earlier export is imported with these")  # fmt: skip
+    rows, files = [], []
+    for name, table in import_tables(data).items():
+        files.append(str(folder / name))
+        _csv_file(files[-1], table)
+        rows.append((name, len(table) - 1))
+    text = _table(rows, ("Import in this order", "Objects"))
+    text += f"\nThe site {args.site} has to be in NetBox first."
+    if n := len(data.get("devices", [])):
+        text += f"\n{_count(n, 'device')} in the cabinets left out: their types come first."
+    _emit(out, {"site": args.site, "objects": {k: len(v) for k, v in data.items()},
+                "files": files}, args.json, f"{text}\nWritten in {args.out}")  # fmt: skip
+    return PASS
+
+
+def cmd_hall_bom(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from dataclasses import asdict
+
+    from .errors import ICTDesignError
+    from .parts.prices import PriceList
+    from .planning.floor.cable_bom import read_bill
+    from .planning.floor.quantities import priced_rows, quantities
+
+    layout = _layout(args.layout, stdin)
+    try:
+        bill = read_bill(_read(args.cables, stdin)) if args.cables else None
+        got = quantities(layout, bill)
+        priced = got.priced(PriceList.from_csv(_read(args.prices, stdin))) if args.prices else None
+    except ICTDesignError as e:
+        raise InputError(str(e)) from None
+    table = got.rows() if priced is None else priced_rows(priced)
+    notes = list(got.notes)
+    if priced is not None:
+        bare = [str(p.refs[0]) for p in priced.problems if p.kind == "no-price"]
+        if bare:
+            notes.append(f"{_count(len(bare), 'part')} with no price in the list: "
+                         f"{'; '.join(bare)}.")  # fmt: skip
+        notes += [p.message for p in priced.problems if p.kind != "no-price"]
+    data: dict[str, Any] = {"lines": [asdict(x) for x in got.lines], "notes": notes, "files": []}
+    if priced is None:
+        lines = [(x.section, f"{round(x.quantity, 1):,}", x.unit, x.part, x.used_for)
+                 for x in got.lines]  # fmt: skip
+        text = _table(lines, ("Section", "Quantity", "Unit", "Part", "For"))
+    else:
+        data["totals"] = {k: str(v) for k, v in priced.totals.items()}
+        data["complete"] = priced.complete
+        text = _table([(r.line.part, f"{round(r.line.quantity, 1):,}", r.line.unit,
+                        *((f"{r.price.unit_price:,}", f"{r.amount:,}", r.price.currency)
+                          if r.price and r.amount is not None else ("", "", "")))
+                       for r in priced.rows],
+                      ("Part", "Quantity", "Unit", "Unit price", "Amount", "Currency"))  # fmt: skip
+        whole = "" if priced.complete else ", without the parts that have no price"
+        text += "".join(f"\nTotal: {v:,} {k}{whole}" for k, v in sorted(priced.totals.items()))
+    text += "".join(f"\nNote: {n}" for n in notes)
+    if args.out:
+        _csv_file(args.out, table)
+        data["files"] = [args.out]
+        text += f"\nWritten: {args.out}"
+    _emit(out, data, args.json, text)
+    return PASS
 
 
 # --- hall-score ---------------------------------------------------------------------------------
 
 
-def cmd_hall_score(args, out, err, stdin) -> int:
+def cmd_hall_score(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .errors import ICTDesignError
     from .planning.floor.hall_file import load
     from .planning.floor.search import search
@@ -854,41 +1122,6 @@ def _weights(given: list[str]) -> dict[str, float]:
     return out
 
 
-def _closed(hall, rules, layout) -> list[str]:
-    """What closing the best layout's aisles takes, and the first thing of each kind in its way."""
-    from .spaces.containment import closures, open_rows
-
-    if hall.containment is None:
-        return []
-    kind, closed = hall.containment.aisle, hall.close(layout)
-    aisles, left = closures(closed), len(open_rows(closed, kind))
-    blanks = sum(len(c.blanks) for c in aisles)
-    notes = [f"{_count(len(aisles), f'{kind} aisle')} closed, "
-             f"with {_count(blanks, 'blanking panel')}; "
-             f"{_count(left, 'row')} with no {kind} aisle to close."]  # fmt: skip
-    return notes + _first(hall.check_closed(closed, rules))
-
-
-def _first(problems) -> list[str]:
-    """The first problem of each kind, and how many more there are."""
-    kinds: dict[str, list[str]] = {}
-    for p in problems:
-        kinds.setdefault(p.kind, []).append(p.message)
-    return [m[0] + (f" So for {len(m) - 1} more." if m[1:] else "") for m in kinds.values()]
-
-
-def _moved(hall, layout) -> list[str]:
-    """How far each load of equipment goes in the best layout, and what is in its way."""
-    notes = []
-    for routes in hall.equipment_routes(hall.close(layout)):
-        if far := routes.longest:
-            notes.append(f"{routes.load.name}: the longest route is {far.length_m:.1f} m, from "
-                         f"{far.door} to {far.rack}; its tightest place is "
-                         f"{far.pinch.width_mm:g} mm wide.")  # fmt: skip
-        notes += _first(routes.problems)
-    return notes
-
-
 # --- packages -----------------------------------------------------------------------------------
 
 
@@ -918,7 +1151,7 @@ def _said(p, where: str, args, out, err) -> int:
     return FAIL if found else PASS
 
 
-def cmd_pack(args, out, err, stdin) -> int:
+def cmd_pack(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import package
 
     p = _open_package(args.folder)
@@ -927,7 +1160,7 @@ def cmd_pack(args, out, err, stdin) -> int:
     return _said(p, where, args, out, err)
 
 
-def cmd_unpack(args, out, err, stdin) -> int:
+def cmd_unpack(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import package
 
     p = _open_package(args.file)
@@ -963,7 +1196,7 @@ def _line(v) -> str:
     return "  ".join(x for x in said if x)
 
 
-def cmd_version(args, out, err, stdin) -> int:
+def cmd_version(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import versions
 
     p = _open_package(args.file)
@@ -984,7 +1217,7 @@ def _record_data(v) -> dict:
     return serialize.to_dict(v)
 
 
-def cmd_versions(args, out, err, stdin) -> int:
+def cmd_versions(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import versions
 
     p = _open_package(args.file)
@@ -1000,7 +1233,7 @@ def cmd_versions(args, out, err, stdin) -> int:
     return FAIL if wrong else PASS
 
 
-def cmd_diff(args, out, err, stdin) -> int:
+def cmd_diff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from dataclasses import asdict
 
     from . import versions
@@ -1023,7 +1256,7 @@ def cmd_diff(args, out, err, stdin) -> int:
     return PASS
 
 
-def cmd_restore(args, out, err, stdin) -> int:
+def cmd_restore(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import versions
 
     p = _open_package(args.file)
@@ -1119,7 +1352,7 @@ def _recovery(args, out, data: bytes) -> int:
     return PASS if r.designs or r.source else FAIL
 
 
-def cmd_design(args, out, err, stdin) -> int:
+def cmd_design(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .draw import embed
     from .serialize import model_name
 
@@ -1241,7 +1474,7 @@ def _quantities_csv(quantities) -> str:
     return text.getvalue()
 
 
-def cmd_takeoff(args, out, err, stdin) -> int:
+def cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .takeoff import markup, recreate
 
     if args.csv == "-" and args.json:
@@ -1492,10 +1725,89 @@ def parser() -> argparse.ArgumentParser:
                    help="with --target, the most rules to change at once (default: 1)")  # fmt: skip
     p.add_argument("--workers", type=int, default=1, metavar="N",
                    help="how many processes to run (default: 1)")  # fmt: skip
+    p.add_argument("--model", action="store_true",
+                   help="with --out, also write the best layout's parts list (CSV) and building "
+                   "model (IFC), with the cameras, access points and lights")  # fmt: skip
     p.add_argument("--quiet", action="store_true", help="don't say how far the search is")
     p.add_argument("--example", metavar="FOLDER",
                    help="write an example hall and its rules there, to start from")  # fmt: skip
     p.set_defaults(run=cmd_hall_plan)
+
+    p = command("hall-brief", "Write a data hall's file from a short brief.")
+    p.add_argument("folder", help="where to write hall.toml and rules.toml")
+    p.add_argument("--length", required=True, metavar="SIZE", help="west to east, such as '50 m'")
+    p.add_argument("--width", required=True, metavar="SIZE", help="north to south")
+    p.add_argument("--ceiling", default="4 m", metavar="SIZE",
+                   help="the clear height (default: 4 m)")  # fmt: skip
+    p.add_argument("--door", action="append", default=[], metavar="PLACE",
+                   help="a door's wall and how far along it: 'west 0.8 m'; repeat it")  # fmt: skip
+    p.add_argument("--column-rows", type=int, default=0, metavar="N",
+                   help="rows of columns along the length (default: none)")  # fmt: skip
+    p.add_argument("--column-bay", default="12.5 m", metavar="SIZE",
+                   help="from one column to the next (default: 12.5 m)")  # fmt: skip
+    p.add_argument("--column-size", default="400 mm", metavar="SIZE",
+                   help="a column's side (default: 400 mm)")  # fmt: skip
+    p.add_argument("--system", default="dgx-gb200", metavar="NAME",
+                   help="the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 "
+                   "(default: dgx-gb200)")  # fmt: skip
+    p.add_argument("--pod-sus", type=int, default=4, metavar="N",
+                   help="the scalable units in a pod (default: 4)")  # fmt: skip
+    p.add_argument("--mda", type=int, default=8, metavar="N",
+                   help="the cabinets in each of two distribution areas (default: 8)")  # fmt: skip
+    p.add_argument("--cooling", choices=("rows", "outside"), default="rows",
+                   help="where the cooling units stand (default: rows)")  # fmt: skip
+    p.add_argument("--rule", action="append", default=[], metavar="ID=VALUE",
+                   help="your own value for a rule, such as walk=60; repeat it")  # fmt: skip
+    p.add_argument("--name", default="Hall 1", help="the hall's name (default: Hall 1)")
+    p.add_argument("--another-door", action="store_true",
+                   help="also search the hall with one more door in each wall")  # fmt: skip
+    p.set_defaults(run=cmd_hall_brief)
+
+    p = command("hall-ifc", "Write a hall's layout as an IFC file that lies on the architect's.")
+    p.add_argument("layout", help="the layout, JSON, as hall-plan writes it")
+    p.add_argument(
+        "--building",
+        required=True,
+        metavar="FILE",
+        help="the architect's IFC file that the hall was read from; it is only read",
+    )
+    p.add_argument("-o", "--out", required=True, metavar="FILE", help="the IFC file to write")
+    p.add_argument("--since", metavar="LAYOUT",
+                   help="the layout as it was last issued, JSON: say what changed, and mark it in "
+                   "the model")  # fmt: skip
+    p.add_argument("--changes", metavar="FILE", help="with --since, write the changes, CSV")
+    p.add_argument("--story", metavar="NAME", help="the story it is on, by name or GlobalId "
+                   "(default: the one its room is on)")  # fmt: skip
+    p.add_argument("--scope", default="", metavar="GLOBALID",
+                   help="make its GlobalIds with this one and not the room's, for a second layout "
+                   "to open in the same room")  # fmt: skip
+    p.add_argument("--schema", choices=("IFC4", "IFC4X3_ADD2"),
+                   help="the IFC schema (default: the building's)")  # fmt: skip
+    p.add_argument("--date", metavar="YYYY-MM-DD", help="the date of issue (default: now)")
+    p.add_argument("--notice", default="", metavar="WORDS", help="a copyright notice of your own")
+    p.set_defaults(run=cmd_hall_ifc)
+
+    p = command("hall-netbox", "Write a hall's pods, rows and cabinets as NetBox import files.")
+    p.add_argument("layout", help="the layout, JSON, as hall-plan writes it")
+    p.add_argument("--site", required=True, metavar="SLUG", help="the NetBox site it is in")
+    p.add_argument("-o", "--out", required=True, metavar="FOLDER", help="a new or empty folder")
+    p.add_argument("--hall", default="", metavar="NAME",
+                   help="what its rows' names start with (default: the hall's name)")  # fmt: skip
+    p.add_argument("--status", default="planned", metavar="STATUS",
+                   help="the racks' status in NetBox (default: planned)")  # fmt: skip
+    p.add_argument("--after", action="append", default=[], metavar="LAYOUT",
+                   help="another hall that is imported before this one: leave out what they share; "
+                   "give it once for each")  # fmt: skip
+    p.set_defaults(run=cmd_hall_netbox)
+
+    p = command("hall-bom", "Count what a hall takes: cabinets, trays, supports and cables.")
+    p.add_argument("layout", help="the layout, JSON, as hall-plan writes it")
+    p.add_argument("--cables", metavar="FILE",
+                   help="its bill of cables, CSV, as hall-plan writes it")  # fmt: skip
+    p.add_argument("--prices", metavar="FILE", help="your price list, CSV, with the columns part, "
+                   "unit, unit_price, currency and date")  # fmt: skip
+    p.add_argument("-o", "--out", metavar="FILE", help="write the list, CSV")
+    p.set_defaults(run=cmd_hall_bom)
 
     p = command("hall-score", "Say what a hall's layout yields, or compare two layouts.")
     p.add_argument("halls", nargs="+", metavar="hall",
@@ -1626,7 +1938,12 @@ def parser() -> argparse.ArgumentParser:
     return top
 
 
-def main(argv: list[str] | None = None, out=None, err=None, stdin=None) -> int:
+def main(
+    argv: list[str] | None = None,
+    out: TextIO | None = None,
+    err: TextIO | None = None,
+    stdin: TextIO | None = None,
+) -> int:
     """Run ``ictutils`` with ``argv``; returns the exit code.
 
     Parameters

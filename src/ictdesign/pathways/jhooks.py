@@ -43,7 +43,7 @@ from typing import TYPE_CHECKING
 
 from .. import data
 from ..errors import ICTDesignError
-from ..precision import EPS
+from ..precision import EPS, fmt
 from ..problems import Problem
 from ..units import in2_to_mm2, in_to_mm, lb_to_kg
 
@@ -393,9 +393,10 @@ def check_hook(size_in: float, lines: Sequence[CableLine], spacing_m: float = SP
     held = _fastener(fastener, maker)
     found, problems = _check_one(size_in, lines, spacing_m, held, maker, name, fill_pct)
     if found.cable_kg > held.load_kg + EPS:
-        problems.append(Problem("fastener-load", f"{name}: {found.cable_kg:.1f} kg of cable on its "
-                                f"{_lower(held.name)}, over the {held.load_kg:.1f} kg rating: "
-                                "bring the hooks closer or use another fastener.", (name,),
+        problems.append(Problem("fastener-load", f"{name}: {fmt(found.cable_kg, 'kg')} of cable on "
+                                f"its {_lower(held.name)}, over the "
+                                f"{fmt(held.load_kg, 'kg')} rating: bring the hooks closer or "
+                                "use another fastener.", (name,),
                                 source=held.source))  # fmt: skip
     return replace(found, problems=tuple(problems))
 
@@ -434,15 +435,15 @@ def check_open(slug: str, lines: Sequence[CableLine], spacing_m: float = SPACING
                                 source=one.source))  # fmt: skip
     if one.load_kg is None and n:
         problems.append(Problem("load-unknown", f"{label}: its maker publishes no load "
-                                f"rating, and it carries {kg:.1f} kg: ask for one.", (name,),
+                                f"rating, and it carries {fmt(kg, 'kg')}: ask for one.", (name,),
                                 "warning", one.source))  # fmt: skip
     elif one.load_kg is not None and kg > one.load_kg + EPS:
-        problems.append(Problem("hook-load", f"{label}: {kg:.1f} kg of cable, over its "
-                                f"{one.load_kg:.1f} kg rating: bring the supports closer or add a "
-                                "parallel run.", (name,), source=one.source))  # fmt: skip
+        problems.append(Problem("hook-load", f"{label}: {fmt(kg, 'kg')} of cable, over its "
+                                f"{fmt(one.load_kg, 'kg')} rating: bring the supports closer or add "
+                                "a parallel run.", (name,), source=one.source))  # fmt: skip
     if spacing_m > MAX_SPACING_M + EPS:
-        problems.append(Problem("hook-spacing", f"{name}: supports {spacing_m:.2f} m apart, more "
-                                f"than {MAX_SPACING_M:g} m.", (name,),
+        problems.append(Problem("hook-spacing", f"{name}: supports {fmt(spacing_m, 'm')} apart, "
+                                f"more than {MAX_SPACING_M:g} m.", (name,),
                                 source=SPACING_SOURCE))  # fmt: skip
     return HookCheck(name, one.width_in, n, most, spacing_m, kg, one.load_kg, one.load_kg,
                      tuple(problems))  # fmt: skip
@@ -469,13 +470,13 @@ def _check_one(size_in: float, lines: Sequence[CableLine], spacing_m: float, hel
                                 f"holds {most}: use a larger hook or add a parallel run.",
                                 (name,), source=rated.source))  # fmt: skip
     if kg > rated.load_kg + EPS:
-        problems.append(Problem("hook-load", f"{name}: {kg:.1f} kg of cable on the "
-                                f"{size} hook, over its {rated.load_kg:.1f} kg rating: "
+        problems.append(Problem("hook-load", f"{name}: {fmt(kg, 'kg')} of cable on the "
+                                f"{size} hook, over its {fmt(rated.load_kg, 'kg')} rating: "
                                 "bring the hooks closer or add a parallel run.", (name,),
                                 source=rated.source))  # fmt: skip
     if spacing_m > MAX_SPACING_M + EPS:
-        problems.append(Problem("hook-spacing", f"{name}: hooks {spacing_m:.2f} m apart, more "
-                                f"than {MAX_SPACING_M:g} m.", (name,),
+        problems.append(Problem("hook-spacing", f"{name}: hooks {fmt(spacing_m, 'm')} apart, more "
+                                f"than {fmt(MAX_SPACING_M, 'm')}.", (name,),
                                 source=SPACING_SOURCE))  # fmt: skip
     if held.largest_hook_in and size_in > held.largest_hook_in + EPS:
         problems.append(Problem("hook-fastener", f"{name}: the {_lower(held.name)} is made for "
@@ -539,8 +540,8 @@ def check_tree(tree: str, tiers: Sequence[Sequence[tuple[float, Sequence[CableLi
                                 source=kind.source))  # fmt: skip
     kg, most = round(sum(h.cable_kg for h in found), 2), kind.load_kg(len(found))
     if kg > most + EPS:
-        problems.append(Problem("tree-load", f"{name}: {kg:.1f} kg of cable, over the "
-                                f"{most:.1f} kg the whole tree may carry.", (name,),
+        problems.append(Problem("tree-load", f"{name}: {fmt(kg, 'kg')} of cable, over the "
+                                f"{fmt(most, 'kg')} the whole tree may carry.", (name,),
                                 source=kind.source))  # fmt: skip
     return TreeCheck(name, tuple(found), kg, round(most, 2), tuple(problems))
 
@@ -613,9 +614,9 @@ def check_hooks(layout: Layout, cables: Mapping[str, Sequence[CableLine]], *,
         if worst > most + EPS:
             others = f" with {', '.join(sharing)}" if sharing else ""
             problems.append(Problem("tree-load" if shared else "fastener-load",
-                                    f"{name}{others}: {worst:.1f} kg of cable on one {on}, over "
-                                    f"the {most:.1f} kg rating: bring the hooks closer or use "
-                                    "another fastener.", (name, *sharing),
+                                    f"{name}{others}: {fmt(worst, 'kg')} of cable on one {on}, "
+                                    f"over the {fmt(most, 'kg')} rating: bring the hooks closer or "
+                                    "use another fastener.", (name, *sharing),
                                     source=source))  # fmt: skip
         out.append(replace(one, problems=tuple(problems)))
     return sorted(out, key=lambda c: c.name)

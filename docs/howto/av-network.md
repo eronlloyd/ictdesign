@@ -1,5 +1,6 @@
 ---
 index: 399
+group: "A/V"
 summary: "PoE from the A/V switch, addresses for the IP planner and the system as NetBox objects."
 ---
 

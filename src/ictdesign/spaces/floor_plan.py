@@ -2,7 +2,7 @@
 marks. The names are re-exported from ``spaces.floor``.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from itertools import combinations, pairwise
 from math import cos, dist, hypot, radians, sin
 from typing import TYPE_CHECKING
@@ -15,6 +15,7 @@ from ..draw import (
     Dim,
     Drawing,
     Group,
+    Layer,
     Line,
     Meta,
     Polygon,
@@ -38,6 +39,7 @@ from ..geometry.plan import (
     grow_box,
     line_spans,
 )
+from ..precision import fmt
 from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack, Space
 from .floor_capacity import Candidate
 
@@ -226,6 +228,80 @@ def _containment(d: Drawing, layout: Layout) -> None:
                            title=f"{c.label}: door"))  # fmt: skip
 
 
+def _reserved_names(d: Drawing, layout: Layout) -> None:
+    """The name and the size of each reserved area: in it where they fit, else beside it."""
+    x0, _, x1, y1 = layout.floor.bounds
+    big = min(max(0.005 * (x1 - x0), 150), 260)
+    for k in layout.floor.keepouts:
+        if k.kind != "reserved":
+            continue
+        a, b, c, e = bounding_box(k.outline)
+        sides = f"{c - a:,.10g} × {e - b:,.10g} mm"
+        turned = e - b > 1.5 * (c - a)
+        long, high = (e - b, c - a) if turned else (c - a, e - b)
+        size = min(fit_size(t, big, long * 0.92, smallest=90) or 0 for t in (k.name, sides))
+        if size and high >= size * 2.8:
+            mx, my, off = (a + c) / 2, (b + e) / 2, size * 0.65
+            spots = [(mx - off, my), (mx + off, my)] if turned else [(mx, my - off), (mx, my + off)]
+            for text, (x, y) in zip((k.name, sides), spots, strict=True):
+                d.add(Text(x, y, text, size, style="reserved-label",
+                           rotate=-90.0 if turned else 0.0))  # fmt: skip
+            continue
+        size, said = 160.0, f"{k.name}, {sides}"
+        y = e + size if e + 2 * size < y1 else b - size
+        right = (a + c) / 2 > (x0 + x1) / 2
+        d.add(Text(c - 40 if right else a + 40, y, said, size, anchor="end" if right else "start",
+                   halo="#ffffff", style="reserved-label"))  # fmt: skip
+
+
+def _racking(d: Drawing, layout: Layout) -> None:
+    """The beams of each racking overhead; its posts are keepouts of the floor."""
+    d.styles["racking-beam"] = Style(stroke="#495057", width=14.0, dash=True,
+                                     layer="spaces/racking")  # fmt: skip
+    for r in layout.racking:
+        for a, b in dict.fromkeys((a, b) for a, b, _ in r.pieces):
+            d.add(Line(*a, *b, style="racking-beam", title=f"{r.name}: beams overhead"))
+
+
+_SERVICE_LOOKS = {"ac-busway": ("#b02a37", "AC busway"), "dc-busbar": ("#b02a37", "DC busbar"),
+                  "coolant-supply": ("#1c7ed6", "Coolant supply"),
+                  "coolant-return": ("#15aabf", "Coolant return")}  # fmt: skip
+
+
+def _services(d: Drawing, layout: Layout) -> None:
+    """Busways, busbars and pipes over the rows, and the openings they are connected to."""
+    from .keys import rack_name
+
+    for kind in dict.fromkeys(r.kind for r in layout.service_runs):
+        color = _SERVICE_LOOKS[kind][0]
+        d.styles[f"service-{kind}"] = Style(fill=color, stroke=color, width=8.0, opacity=0.45,
+                                            layer="pathways/services")  # fmt: skip
+    for r in layout.service_runs:
+        x0, y0, x1, y1 = r.box_mm
+        d.add(Rect(x0, y0, x1 - x0, y1 - y0, style=f"service-{r.kind}",
+                   title=f"{r.name} · {r.elevation_mm:g} AFF"))  # fmt: skip
+    used = {(c.rack, c.opening) for c in layout.connections}
+    if not used:
+        return
+    d.styles["rack-opening"] = Style(fill="#212529", stroke=INK, width=4.0,
+                                     layer="pathways/services")  # fmt: skip
+    for p in layout.racks:
+        name = rack_name(layout, p)
+        for o in p.rack.rack_type.openings:
+            if (name, o.name) in used:
+                w, h = o.width_mm / 2, o.depth_mm / 2
+                d.add(
+                    Polygon(
+                        tuple(
+                            p.local(o.left_mm + u * w, o.back_mm + v * h)
+                            for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+                        ),
+                        style="rack-opening",
+                        title=f"{name}: {o.name} opening",
+                    )
+                )
+
+
 def _swings(layout: Layout) -> dict[tuple[str, str], float]:
     """How far the doors of each aisle's containment swing out."""
     if not layout.containment:
@@ -262,6 +338,10 @@ def _coordination(d: Drawing, layout: Layout, sections, elevations=()) -> None:
                    style="zone-label"))  # fmt: skip
     if layout.containment:
         _containment(d, layout)
+    if layout.racking:
+        _racking(d, layout)
+    if layout.service_runs or layout.connections:
+        _services(d, layout)
     for sl in sections:
         (ax, ay), (bx_, by_) = sl.start, sl.end
         ux, uy = sl.direction
@@ -729,10 +809,20 @@ def _apart(a: "Riser", b: "Riser") -> float:
     return hypot(a.x_mm - b.x_mm, a.y_mm - b.y_mm)
 
 
+def _band(a: Point, b: Point, half: float) -> tuple[Point, ...]:
+    """The outline of a run from ``a`` to ``b``, ``half`` wide on each side."""
+    size = dist(a, b)
+    nx, ny = -(b[1] - a[1]) / size * half, (b[0] - a[0]) / size * half
+    return ((a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny), (b[0] - nx, b[1] - ny),
+            (a[0] - nx, a[1] - ny))  # fmt: skip
+
+
 def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
+                                            dict[tuple[str, int], tuple[Point, Point, float]],
                                             list[tuple[str, str, tuple[Point, ...]]]]:  # fmt: skip
     """The plan outlines of the layout's overhead trays as installed: each straight run's box
-    trimmed to the fittings at its ends, by pathway name and run (counted from 1), and each
+    trimmed to the fittings at its ends, by pathway name and run (counted from 1), the ends and
+    half width of each run at an angle to the walls, and each
     bend, tee and cross as its outline swept round its inside radius
     (``pathways.components.fitting_outline``), with its key and its pathway's name. A run
     with no straight segment (conduit, J-hooks) keeps its plain box."""
@@ -742,8 +832,9 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
     try:
         parts = components(layout)
     except ICTDesignError:  # a layout the pieces can't be worked out for: plain boxes
-        return {}, []
+        return {}, {}, []
     runs: dict[tuple[str, int], Box] = {}
+    slants: dict[tuple[str, int], tuple[Point, Point, float]] = {}
     # an imported pathway's one run has a key with no number of its own
     keys: dict[str, tuple[str, int]] = {}
     for w in layout.pathways:
@@ -758,6 +849,10 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
             name, n = keys[run]
             (x0, y0), (x1, y1) = plan[0], plan[-1]
             h = c.width_mm / 2
+            if abs(y1 - y0) > 1 and abs(x1 - x0) > 1:
+                first = slants.get((name, n), (plan[0],))[0]
+                slants[(name, n)] = (first, plan[-1], h)
+                continue
             if abs(y1 - y0) <= abs(x1 - x0):
                 box = (min(x0, x1), min(y0, y1) - h, max(x0, x1), max(y0, y1) + h)
             else:
@@ -777,16 +872,19 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
             outline, _edges = fitting_outline(c)
             if len(outline) >= 3:
                 fittings.append((c.key, c.pathway, tuple(outline)))
-    return runs, fittings
+    return runs, slants, fittings
 
 
 _DOOR_NUMBER = 8  # the longest name taken for a door's number, such as 1-104A
+_DOOR_COLORS = {"check-in": "#1c5aa3", "emergency": "#15803d", "equipment": "#b45309"}
 
 
 def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     """A door known only by its opening: a gap in the wall between two jambs. In an outside wall
-    it also gets a mark pointing in and a tag with its name or number; between two rooms, a tag
-    alone, when its name is as short as a door number. Which way it swings is not known."""
+    it also gets a mark pointing in, or out of an exit, and a tag with its name or number;
+    between two rooms, a tag alone, when its name is as short as a door number. Which way it
+    swings is not known. The tag of a door with ``uses`` says them too, with its access, and the
+    mark has their color."""
     x0, y0, x1, y1 = bounding_box(k.outline)
     upright = y1 - y0 > x1 - x0  # in a wall that runs north and south
     near, far, a, b = (x0, x1, y0, y1) if upright else (y0, y1, x0, x1)
@@ -804,21 +902,46 @@ def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
         d.add(Line(*at(near, v), *at(far, v), style="door-jamb"))
     mid = (a + b) / 2
     d.add(Line(*at((near + far) / 2, a), *at((near + far) / 2, b), style="door-line"))
-    if wall is None and len(k.name) > _DOOR_NUMBER:
+    if wall is None and len(k.name) > _DOOR_NUMBER and not k.uses:
         return
     way = 1 if wall in (None, walls[0]) else -1
     tip = far if way > 0 else near
     if wall is not None:
         tip += way * 420
-        d.add(Polygon((at(tip, mid), at(tip - way * 300, mid - 200),
-                       at(tip - way * 300, mid + 200)), style="door-mark"))  # fmt: skip
-    half, deep = text_width(k.name, 200) / 2 + 80, 320
+        point, back = (tip - way * 300, tip) if k.leads_out else (tip, tip - way * 300)
+        d.add(Polygon((at(point, mid), at(back, mid - 200), at(back, mid + 200)),
+                      style=_door_mark(d, k)))  # fmt: skip
+    said = f"{' and '.join(k.uses)}, {k.access}" if k.uses else ""
+    half, deep = max(text_width(k.name, 200), text_width(said, 150)) / 2 + 80, 320
+    deep += 220 if said else 0
     lo = min(tip + way * 80, tip + way * (80 + deep))
     x, y = at(lo, mid - half)
     w, h = at(deep, 2 * half)
     d.add(Rect(x, y, w, h, rx=80, style="door-tag"))
-    d.add(Text(*at(lo + deep / 2, mid), k.name, 200, rotate=90.0 if upright else 0.0,
-               style="door-label"))  # fmt: skip
+    turn = 90.0 if upright else 0.0
+    # its name first, as it is read: from the west when it is turned
+    middle = lo + deep / 2 if not said else lo + 160
+    d.add(Text(*at(middle, mid), k.name, 200, rotate=turn, style="door-label"))
+    if said:
+        d.add(Text(*at(lo + 385, mid), said, 150, rotate=turn, style="door-label"))
+
+
+def _door_mark(d: Drawing, k: Keepout) -> str:
+    """The style of a door's mark: the color of its first use."""
+    if not k.uses:
+        return "door-mark"
+    style = f"door-mark-{k.uses[0]}"
+    d.styles.setdefault(style, Style(layer="spaces/keepouts", fill=_DOOR_COLORS.get(
+        k.uses[0], "#1c5aa3")))  # fmt: skip
+    return style
+
+
+def _door_keys(doors: Sequence[Keepout]) -> list[tuple[str, str]]:
+    """The legend of the doors: one line for each use."""
+    said = {"check-in": "Check-in door", "emergency": "Emergency exit",
+            "equipment": "Equipment door"}  # fmt: skip
+    return [("door-mark", "Doorway") if not k.uses else
+            (f"door-mark-{k.uses[0]}", said.get(k.uses[0], k.uses[0])) for k in doors]  # fmt: skip
 
 
 @keywords(
@@ -983,7 +1106,7 @@ def floor_plan(
     title: str | None = None,
     sections: list | None = None,
     elevations: list | None = None,
-    coverage=None,
+    coverage: Group | None = None,
     outlets: bool = True,
     links: bool = False,
     devices: bool = True,
@@ -1187,6 +1310,15 @@ def floor_plan(
                 d.add(Rect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1], style=style, title=w.name,
                            meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
             ways[w.name] = d.items[at:]
+    if layout.racking:
+        d.styles["keepout-racking-post"] = Style(layer="spaces/racking", fill="#495057",
+                                                 stroke=INK, width=8.0)  # fmt: skip
+    reserved = any(k.kind == "reserved" for k in fl.keepouts)
+    if reserved:
+        d.styles["keepout-reserved"] = Style(layer="spaces/reserved", fill="#fde8c8",
+                                             stroke="#b45309", width=16.0)  # fmt: skip
+        d.styles["reserved-label"] = Style(layer="reserved-areas", color="#7c3a03")
+        d.layers["reserved-areas"] = Layer(label="Reserved areas")
     for k in sorted(fl.keepouts, key=lambda k: k.kind == "door"):  # doors go over their walls
         if k.kind == "door" and k.on_floor:
             _doorway(d, k, fl.bounds, ids.meta(keepout_key(k), "keepout"))
@@ -1197,7 +1329,7 @@ def floor_plan(
         d.add(Polygon(k.outline, style=style, title=k.name,
                       meta=ids.meta(keepout_key(k), "keepout")))  # fmt: skip
         parts.append((d.items[-1].meta, k.name, d.items[-1:]))
-        if not k.on_floor:
+        if not k.on_floor or k.kind == "reserved":  # these are named last, over the trays
             continue
         bx = bounding_box(k.outline)
         kw, kh = bx[2] - bx[0], bx[3] - bx[1]
@@ -1266,7 +1398,7 @@ def floor_plan(
         racked[rack_key(layout, p)] = its
         if p.group:
             rows.setdefault(p.group.name, []).extend(its)
-    runs, fittings = _swept_outlines(layout)
+    runs, slants, fittings = _swept_outlines(layout)
     drawn: set[str] = set()
     groups: dict[str, list[PlacedRack]] = {}
     for p in racks:
@@ -1283,9 +1415,13 @@ def floor_plan(
         if w.kind == "overhead":
             style = "power" if w.service == "power" else "overhead"
             for n, plain in enumerate(w.boxes(), 1):
+                meta = ids.meta(run_key(w, n), "pathway")
+                if (w.name, n) in slants:  # a run at an angle to the walls
+                    d.add(Polygon(_band(*slants[w.name, n]), style=style, title=w.name, meta=meta))
+                    continue
                 pb = runs.get((w.name, n), plain)  # trimmed to the fittings at its ends
                 d.add(Rect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1], style=style, title=w.name,
-                           meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
+                           meta=meta))  # fmt: skip
             for key, name, outline in fittings:  # swept round their inside radius
                 if name == w.name and key not in drawn:
                     drawn.add(key)
@@ -1353,7 +1489,7 @@ def floor_plan(
                        title=f"{layout.label(layout.racks[r.a])} to "
                              f"{layout.label(layout.racks[r.b])}: {r.length_m:g} m"))  # fmt: skip
         b = layout.racks[r.a].box_mm
-        text = f"{r.length_m:.1f} m"
+        text = fmt(r.length_m, "length_m", places=1)
         tw = text_width(text, 130) + 80
         cx, ty = (b[0] + b[2]) / 2, b[1] - 170  # a tag just north of the rack
         d.add(Rect(cx - tw / 2, ty - 110, tw, 220, rx=40, style=f"{key}-tag"))
@@ -1466,9 +1602,18 @@ def floor_plan(
     if any(k.kind == "working-space" for k in fl.keepouts):
         keys.append(("keepout-working-space", "Electrical working space"))
     if any(k.on_floor and k.kind == "door" for k in fl.keepouts):
-        keys.append(("door-mark", "Doorway"))
-    if any(k.on_floor and k.kind != "door" for k in fl.keepouts):
+        keys += dict.fromkeys(_door_keys([k for k in fl.keepouts
+                                          if k.on_floor and k.kind == "door"]))  # fmt: skip
+    if any(k.on_floor and k.kind not in ("door", "racking-post", "reserved") for k in fl.keepouts):
         keys.append(("keepout", "Keepout"))
+    if reserved:
+        keys.append(("keepout-reserved", "Reserved area"))
+    if layout.racking:
+        keys += [("keepout-racking-post", "Racking post"), ("racking-beam", "Racking beam")]
+    keys += [(f"service-{k}", _SERVICE_LOOKS[k][1])
+             for k in dict.fromkeys(r.kind for r in layout.service_runs)]  # fmt: skip
+    if layout.connections:
+        keys.append(("rack-opening", "Opening in a cabinet's roof"))
     if any(not k.on_floor for k in fl.keepouts):
         keys.append(("keepout-overhead", "Overhead keepout"))
     for kind in dict.fromkeys(z.kind for z in layout.zones):
@@ -1499,6 +1644,7 @@ def floor_plan(
         d.add(Rect(nx - 220, ly, 440, 260, style=style, layer="notes"))
         d.add(Text(nx + 380, ly + 130, name, 150, anchor="start", style="note"))
         ly += 420
+    _reserved_names(d, layout)
     sx, sy = x0, y1 + 1700
     for i in range(5):
         d.add(Rect(sx + i * 1000, sy, 1000, 120, style="scale-dark" if i % 2 == 0 else

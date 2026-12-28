@@ -21,7 +21,8 @@ the layout and plant they were made from.
 
 What a file does not carry comes back at its default: rack group and role colors, rack tags
 and clearances, a space's ``served_by``, floor grids and structure, and the ``Plant``'s
-devices that are not racked.
+devices that are not racked. A raised floor gives the structure its height and tile size, and
+``ifc.raised.read_raised_floor`` gives the floor itself.
 
 >>> import importlib.util
 >>> if importlib.util.find_spec("ifcopenshell"):
@@ -438,7 +439,7 @@ class _Reader:
         return m
 
 
-def from_ifc(file, *, story: str | None = None, kernel: bool = False) -> IfcModel:
+def from_ifc(file: Any, *, story: str | None = None, kernel: bool = False) -> IfcModel:
     """An ``ifcopenshell.file`` as an ``IfcModel``: its first story, or the one named
     ``story``; the site, for a file with no story (an outside plant model, ``ifc.osp``). With
     ``kernel``, a body ``ifc.read`` does not read itself (a boundary representation, a swept
@@ -567,9 +568,11 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
         RackGroup,
         RackRole,
         Space,
+        Structure,
     )
     from ..spaces.netbox import slugify
     from ..spaces.racks import Device, Rack, device_type, rack_type
+    from .raised import read_raised_floor
 
     fp = {name: {k: v[1] for k, v in values} for name, values in model.story_psets}
     floor_props = fp.get("ICT_Floor", {})
@@ -613,6 +616,9 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
     floor = Floor(model.story, outline, keepouts=keepouts, ceiling_mm=float(ceiling),
                   code=floor_props.get("Code", ""), elevation_mm=model.elevation_mm,
                   level=floor_props.get("Level"))  # fmt: skip
+    raised = read_raised_floor(model)
+    if raised is not None:  # its ratings are the panels', for ``RaisedFloor.structure``
+        floor.structure = Structure(raised_floor_mm=raised.height_mm, tile_mm=raised.grid.pitch_mm)
     layout = Layout(floor, list(spaces.values()),
                     name=model.project if model.project != model.story else "")  # fmt: skip
 
@@ -666,9 +672,21 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
                                        tenant=rp.get("Tenant", ""), facility_id=e.tag,
                                        space=spaces.get(e.space)))  # fmt: skip
 
+    from ..pathways.racking import put_up
     from ..spaces.hall import Containment, CoordinationZone
+    from ..supports.racking import Joist, Racking
 
     for e in model.elements:
+        r = _props(e).get("ICT_Racking")
+        if r is not None:
+            xs, ys, levels, *more = (tuple(float(v) for v in r.get(k, "").split()) for k in (
+                "Xs", "Ys", "Levels", "Without", "Joists", "Broken"))  # fmt: skip
+            without, joists, broken = (list(zip(v[::2], v[1::2], strict=True)) for v in more)
+            layout = put_up(layout, Racking(
+                e.name, xs, ys, levels, r["Post"], r["Beam"], tuple(without),
+                tuple(Joist(*p) for p in zip(joists[::2], joists[1::2], strict=True)),
+                tuple(zip(broken[::2], broken[1::2], strict=True)),
+                r.get("Footing", "slab")))  # fmt: skip
         c = _props(e).get("ICT_Containment")
         if c is not None:
             layout.containment.append(Containment(c["RowA"], c["RowB"], c.get("Kind", "cold"),

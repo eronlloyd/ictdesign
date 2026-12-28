@@ -1,5 +1,6 @@
 ---
 index: 360
+group: "Drawings and sheets"
 summary: "web, email and sheet-to-sheet links in SVG and PDF, a sheet index that jumps to its sheets, and bubbles that jump to their views."
 ---
 
@@ -121,6 +122,7 @@ they name, and keep the link when the plan is placed on a sheet:
 
 ```python
 from ictdesign.draw import Drawing, Rect
+from ictdesign.draw.logos import ictdesign_logo
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 
 plan = Drawing(view=(0, 0, 12000, 8000)).add(Rect(0, 0, 12000, 8000, stroke="#0b0b0b"))
@@ -128,7 +130,12 @@ sheets = [
     Sheet("T-101", "Plan", [View(plan, (40, 40, 400, 260), "1:50", "Plan", "1")]),
     Sheet("T-501", "Details"),
 ]
-project = Project("Demo hall", firm="Example Engineering", url="https://www.ictdesign.dev/")
+project = Project(
+    "Demo hall",
+    firm="Example Engineering",
+    url="https://www.ictdesign.dev/",
+    logo=ictdesign_logo(),
+)
 ss = SheetSet(project, sheets, paper="A3")
 pages = ss.pages()
 assert [p.anchor for p in pages] == ["T-000", "T-001", "T-101", "T-501"]

@@ -42,7 +42,7 @@ from __future__ import annotations
 import copy as _copy
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..ifc.mapping import resolve
 from ..ifc.model import Element, ElementType, Group, IfcModel, ifc_model
@@ -150,7 +150,7 @@ def _member_keys(layout: Layout, flat: dict[str, object], model: IfcModel) -> di
 
 def module_ifc(layout: Layout, copies: Iterable[Occurrence], *, plant: Plant | None = None,
                schema: str = "IFC4X3_ADD2", project: str = "", site: str = "",
-               building: str = "", basis=None) -> IfcModel:  # fmt: skip
+               building: str = "", basis: Any = None) -> IfcModel:  # fmt: skip
     """The IFC model of a floor with copies of modules on it.
 
     Parameters

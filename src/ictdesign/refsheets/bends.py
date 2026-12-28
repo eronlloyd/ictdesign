@@ -106,7 +106,7 @@ def bends_to_scale() -> Drawing:
     return d.add(head, Group(tuple(bends.items), translate(0, top)))
 
 
-def bends_drawing():
+def bends_drawing() -> Drawing:
     """The rules table, the bends to scale, and the fiber classes."""
     rules = Table("Least bend radius (inside of the bend)",
                   [Column("Cable", 74), Column("Example OD", 24, "end"),
@@ -150,7 +150,7 @@ def bend_radius() -> ReferenceSheet:
     return ReferenceSheet(
         slug="bend-radius",
         title="Bend radius and G.657 fiber classes",
-        revision=2,  # a row for twinax direct attach cables
+        revision=5,  # r5: lines end inside their arrowheads
         lede=(
             "A bend radius is measured to the inside of the bend. A cable is pulled at a larger "
             "radius than it rests at, because tension presses it into the bend: twice as large "

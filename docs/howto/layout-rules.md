@@ -1,5 +1,6 @@
 ---
 index: 108
+group: "Spaces and data halls"
 summary: "keep what a hall must meet and what makes it better in one TOML file: limits with their basis and who can change them, goals in order, and several designs of the trays judged and ranked by them."
 ---
 
@@ -164,13 +165,15 @@ A rule can name any of these. `measures()` gives them with their units and argum
 | `tray_fill_pct` | The fullest tray's fill | `pathway`, `tray_tier` |
 | `limit_used_pct` | The most any tray uses of its own limit | `pathway`, `tray_tier` |
 | `cable_length_m` | The longest, average or total cable | `assembly`, `stat` |
+| `shared_tray_m` | Tray that [two groups of racks both use](diverse-trunks.md), such as two MDAs | `a`, `b` |
 | `gap_m` | Clear floor between two groups of racks | `a`, `b` |
 | `racks` | How many racks | `name` |
 | `areas` | How many areas, such as pods | `name` |
 | `walk_m` | The longest walk to a door | `doors`, `way_mm`, `one_blocked` |
+| `check_in_walk_m` | The walk from [the check-in door](hall-doors.md) to a pod: the longest, or the average | `stat`, `name`, `way_mm` |
 | `open_floor_m2` | The largest rectangle of floor nothing needs | `shortest_side_mm`, `work_mm`, `door_mm`, `corridor_mm` |
 
-The first three need cables: a tray study, or the
+The first four need cables: a tray study, or the
 [cables of a plan's pods](pods-and-trays.md#fill-the-trays). The others also take a layout on its own,
 such as [a hall with its pods placed](pods-and-trays.md#measure-the-walk-out-and-the-open-floor).
 

@@ -1,8 +1,8 @@
 {
- "algorithm_version": 9,
+ "algorithm_version": 12,
  "fixtures": {
   "B1": {
-   "graph": "3a954dd2d39dfffe01e1496b6e62b53bb9fdd08007715cd194631cd9e971bcbe",
+   "graph": "640cc3668587bf79d100c17b36d2c5243bbe3457baf50a4393da867b3febccd6",
    "route": {
     "cost": [
      0,
@@ -25,11 +25,11 @@
      "rack:B01"
     ],
     "length_mm": 15920,
-    "stamp": "fc7adc528368bcb7321a7352d9f754715c6a97488887eeaffb0c70ff0453cb62"
+    "stamp": "b768a0b5fd639382885bedee5af1ef27904f426302644fc2d143a4a9a76324d1"
    }
   },
   "D1": {
-   "graph": "ce9a2dadc0ed6c6ac0670396b24f89e0347de2e144810430a47198765465822f",
+   "graph": "68e7aaae62e52b437aec599d26d4787c996d4ed6a3d952965fa45d907f59a1cb",
    "route": {
     "cost": [
      0,
@@ -53,11 +53,11 @@
      "rack:CORE"
     ],
     "length_mm": 13808,
-    "stamp": "0cb3893002f5e9ce3df7be4bf2cdb449b37777a3a3876a749bae99a891e7fc9c"
+    "stamp": "e7bdd973734102527a33abbf434b700817420775f0d8cbbb490ce5f1d4da4683"
    }
   },
   "D2": {
-   "graph": "d027896cdbafa8aa2fd959728ca1136e5e4b16f9ec9e50a323d24f12029698fb",
+   "graph": "2c7ed4978fb319e2d94cc94cecd3cfa5dd8cfd3c097f994c1763c6de4a9bf350",
    "route": {
     "cost": [
      0,
@@ -81,11 +81,11 @@
      "rack:CORE"
     ],
     "length_mm": 13308,
-    "stamp": "c17b3addf38381a43f7e75141eea2d41254e14dbb435f940931de14bd39bd0e2"
+    "stamp": "62b8017848b57847a8ca73668575f113ea2a995bb82750deaf1e5105830b879b"
    }
   },
   "D3": {
-   "graph": "f1b4216ef089d96e69c95bfb00651ec4a74e12bb09434b17f1c71f204731803d",
+   "graph": "ef9e79b3041e7804bf8a7559fc4864a810e327c545f3d418040bab374e67f87d",
    "route": {
     "cost": [
      0,
@@ -103,11 +103,11 @@
      "rack:LEAF"
     ],
     "length_mm": 10093,
-    "stamp": "65420b3d7a131af9ff5651c49948ec65ee73faa19173b73555c2ccf6f86d03d1"
+    "stamp": "51d4b9f9760f8f74b928ce22d05712f74fd46cf22704869825c8dea836a8b061"
    }
   },
   "D4": {
-   "graph": "ce9a2dadc0ed6c6ac0670396b24f89e0347de2e144810430a47198765465822f",
+   "graph": "68e7aaae62e52b437aec599d26d4787c996d4ed6a3d952965fa45d907f59a1cb",
    "route": {
     "cost": [
      0,
@@ -131,11 +131,11 @@
      "rack:CORE"
     ],
     "length_mm": 13808,
-    "stamp": "0cb3893002f5e9ce3df7be4bf2cdb449b37777a3a3876a749bae99a891e7fc9c"
+    "stamp": "e7bdd973734102527a33abbf434b700817420775f0d8cbbb490ce5f1d4da4683"
    }
   },
   "F1": {
-   "graph": "2cf4cdf312c955f87eba1faec61054d14073695f0841d649bbf16547f87dc003",
+   "graph": "d7d89b7d9b11b7f007a436b9c620791c7c2720dfab1ed4020f18a7e6f5ca98f5",
    "placed": {
     "C1": 9394,
     "C10": 9394,
@@ -228,10 +228,10 @@
     "C9": 10900,
     "C90": 10900
    },
-   "stamp": "9bde911b28482e67e82dff09f66bb879b728926a74d2abdde8ef3e9c8b0a6072"
+   "stamp": "96227d1be1af2c4803685e7787a14e56ede7834f8e8a0b3bda1dba95137742be"
   },
   "F2": {
-   "graph": "a4d25698494230f7edbc89ca46ec93700ff880f176890fd972b1109e54953a0e",
+   "graph": "c5215675daeaac3c2e7bd2b6bfe84a1f52e3b478ca2bec423fbbe2c36d998b9c",
    "placed": {
     "C1": 5974,
     "C10": 5974,
@@ -458,10 +458,10 @@
      "stacking-depth"
     ]
    },
-   "stamp": "c8aa4e2bd6341e4f5b486ff12125d728803090082208c1918ab115b83422fa63"
+   "stamp": "816e51b0e7c0d82206482cd8e70487cc798daeffb0426fc1ae5b52c73b3b60a1"
   },
   "F3": {
-   "graph": "ed550243eca5939beb9ced5f7b6daaec224a3f8c294bf0fc58d043d3843a30c6",
+   "graph": "ef14393ef4a42cfc68cbefb9b8989484dcfea72ec4a207b3c2ce5beeaf039926",
    "placed": {
     "C1": 8093,
     "C2": 8093,
@@ -473,10 +473,10 @@
      "fill"
     ]
    },
-   "stamp": "77f32bc3f8c1dc7e2e301aba9694f78f37991c6fdb8bdf881028b17a7790e7a6"
+   "stamp": "39e62401e9c5014dbe8ac625cff91da68d23e16015ee57f70396c54f3c58b40d"
   },
   "F4": {
-   "graph": "497f753a9746279d35a121b205bcd2f7483934a01c6ac6a9557681059a18a7cd",
+   "graph": "f35f90751d9b9abecd2e29f84ee48129ae29687ced4c7c143264a5fe71566ed7",
    "placed": {
     "C1": 9300,
     "C10": 9300,
@@ -679,10 +679,10 @@
     "C98": 9300,
     "C99": 9300
    },
-   "stamp": "26431c562a5b0a555bc1fc3d85adf89ba9703a39ed143a94399ca24457bd9cdf"
+   "stamp": "01f4c27273ea902af661113c34dd934c7934fcacd794fcb3e681010ba4bc262a"
   },
   "F5": {
-   "graph": "adec7504fe1a9492780e87be64302271c8458c2f490f3e99441ee3fba8c8f978",
+   "graph": "a1acaa871142858f2703c01f1afd2a3be2f5ef711b4ce2af68a2f52b8f7f8140",
    "placed": {
     "C1": 9394,
     "C10": 9394,
@@ -775,10 +775,10 @@
     "C9": 10964,
     "C90": 10964
    },
-   "stamp": "91d8e011f16cdb39fb4f71ee9950c4e8c0dec173042f9facaa3fbe639365eb84"
+   "stamp": "2e8b34fa1ed2a82fc59990ae41bae09f4c049457f0111e5e2c08c9f39183dd81"
   },
   "G1": {
-   "graph": "1e7d0d08c0cd7b6177648af4bbf7c7c012ea3a4c4129ecce9b9e529474f48362",
+   "graph": "807572200efa67af645f17b0b9148fa8d6b30bd0fb4978f808ecc5211650f658",
    "route": {
     "cost": [
      0,
@@ -795,15 +795,15 @@
      "rack:A02"
     ],
     "length_mm": 12092,
-    "stamp": "282c945c87ae0b307b805cb094c60eedf4947f61f798cd4b54cafd114b8de00a"
+    "stamp": "c3bd739781129d00534efe2238240377a34e7f8c61fb31a6fa5520959331299b"
    }
   },
   "G2": {
    "error": "No pathway route joins rack:A01 and rack:B01.",
-   "graph": "e2b87daa01cf06f50a6729d900ec728329870a50aac246fe927ae66eb5b48790"
+   "graph": "1b02d3c38f32acc207b65704a3323ae6f43acd53f4eb838dbed3af6bf8a0012f"
   },
   "G3": {
-   "graph": "52470122df708545cfb6e97694dc415bc69b08b8098781b62a07cd42c8f9925c",
+   "graph": "b96510ebdffcd925376e4c8185fa88f30d7e5431f3f1c72c825012134404b494",
    "route": {
     "cost": [
      0,
@@ -826,11 +826,11 @@
      "rack:B01"
     ],
     "length_mm": 15724,
-    "stamp": "4f549b81c472856267ca7628806db5b9f74400fdcb86355f69a91e3f4ea1f087"
+    "stamp": "e41c3cfdab71fced2bbcc93c3149e7d535f8ec453f99faed63eb3b411015b56c"
    }
   },
   "G4": {
-   "graph": "daba0de455934cb3fb08e9c956c571cffc780087feebefff7df665cbb51e84dc",
+   "graph": "0f3f2ed9aeb52a51446cac8c82caaeb10fea8189218675a2c9fdb4ede4783343",
    "route": {
     "cost": [
      0,
@@ -851,11 +851,11 @@
      "rack:B01"
     ],
     "length_mm": 13932,
-    "stamp": "ae5b4c67a035fe41d6c40f41920d47cd30928fccd0953e9f75f4559f4e9171a8"
+    "stamp": "8a3538c62ab17190743a679ecb216b948435e5e34b1c835cf88735a6835294dd"
    }
   },
   "G5": {
-   "graph": "f3e28655e97b25fe334bff3bbafe60bbaa420ae817c51317de44261d2d516746",
+   "graph": "22f45e736f5075ee58439eb24bf7320aa3963111428b588954c7ba70c7c4b61a",
    "route": {
     "cost": [
      0,
@@ -872,11 +872,11 @@
      "rack:B01"
     ],
     "length_mm": 3350,
-    "stamp": "9a98bcf133d0e421c467b791e4396231f97069b51f4e2c837a0396955575a8bd"
+    "stamp": "b3eec0f8863c940428280f6f2d839b17b6e9c0eb204a665aa5e90cbc0e31a9ff"
    }
   },
   "G6": {
-   "graph": "40791e81298f8fc43c3aac561ab7c56096d1e975671159f6d9d6522f59e1e13c",
+   "graph": "8079df7d7ce122eaf9ace8219ce85ff5cfd17f5979b3a112211925a89724156c",
    "route": {
     "cost": [
      0,
@@ -893,11 +893,11 @@
      "rack:A02"
     ],
     "length_mm": 6092,
-    "stamp": "59e9f7217de33686a7355ff7fc3fa46c7ebeabb1ebd2be5a239dcd34763103c1"
+    "stamp": "5589fc341c0e46463c03080d0c29be5fd96d3967683cadc2e5d2c398fcb6739f"
    }
   },
   "G7": {
-   "graph": "51058f1fdfad2c3016100093078cce73c510e432b61177fcb0309c91be06cb29",
+   "graph": "d2e45a92e9d87b7f32e0fc1457a017e2761446e4c296b1cf776a545248c73e52",
    "route": {
     "cost": [
      0,
@@ -915,35 +915,34 @@
      "rack:A02"
     ],
     "length_mm": 7342,
-    "stamp": "e0aff4bbbfb058f5cc9881d1922b5ee9dc3c5ad9ab2dc81c3139dbdaf7c878ef"
+    "stamp": "5205cc93f725f121ecf68f9dcbd3cbc9516042452d51995f16dec430cc7d861c"
    }
   },
   "G9": {
-   "graph": "07bf8e566953f04ee53e95c9d4069edb3e8a3d9962dc62617e426f1547616809",
+   "graph": "b478eea6dfeb5d0ba2b43619d5396831ca2294bdb20fab34ec27f4da99dcba34",
    "route": {
     "cost": [
      0,
-     8093,
-     8093,
+     8092,
+     8092,
      0,
      0,
-     8
+     7
     ],
     "keys": [
      "rack:A01",
      "pathway:Tray A:1:s1",
      "pathway:Tray A:1:s2",
-     "fitting:Tray A:v1+Tray B:v0",
      "pathway:Tray B:1:s1",
      "rack:B01"
     ],
-    "length_mm": 8093,
-    "stamp": "806ff628be56d6f4e9c22601a1e44c24d17add97b60d97ea4b5ad07ffc8d56d6"
+    "length_mm": 8092,
+    "stamp": "33155464970c032b49f310a8e4ef09afcad88d7fe2a77baa33687da2981d7bf9"
    }
   },
   "G9b": {
    "error": "No pathway route joins rack:A01 and rack:B01.",
-   "graph": "9fcddc277151e635cb5b5118ea5ed93cf0c730f87a09b24f7e59d0d78e500929"
+   "graph": "c1a461fa508cc51db2b608c7ba43b8f59bfa122e95d514fa075d2fc269680764"
   },
   "H1": {
    "links": {
@@ -1099,7 +1098,7 @@
    "stamp": "1f6829cfaf30587cbef387835f588c33cd43b91068908b267c48c159e7a64af2"
   },
   "M1": {
-   "graph": "b8fd40abac99493b981244dfbfd95b76774962e279cb5f49dfd714a8f553d3d9",
+   "graph": "42d279eb9ba4d5c580ebdf31d39164e8bc291717ca0f0c50a5003e745c9a14c3",
    "route": {
     "cost": [
      0,
@@ -1122,11 +1121,11 @@
      "rack:MDA"
     ],
     "length_mm": 14274,
-    "stamp": "d1c0b6a28d9d3e4ba3bb36a006ea3c171e7b668a1dad884b92726b5055a455e8"
+    "stamp": "ef721b534594daccad699e64e3d7dc4794fdb4d55eb31b8cdcb909b2168a79df"
    }
   },
   "M2": {
-   "graph": "e82a12c19c46d1548789e387ae632cf515c86d2529f1131a3c639510af42e3a9",
+   "graph": "aa067878f2f4d815dadb647146b08482142bf007183c78412c82ce1648a814c0",
    "route": {
     "cost": [
      0,
@@ -1149,11 +1148,11 @@
      "rack:MDA"
     ],
     "length_mm": 14274,
-    "stamp": "3a73aebb5aac0b2f660d01abbba253c05c1cb1f4b1980a6ca7e64162244d7c45"
+    "stamp": "a8fd85a320b6e135ed34485a804baa4a67f2794b6303694f653487da4fcdf097"
    }
   },
   "S1": {
-   "graph": "657065c113b7e561063279253f95e7d53b0cb532ff0504d64f23c839c1d93cb1",
+   "graph": "d4eb9795a4cce8855fabf296e7c46b63bdeac571f7f75218fae9382ce93f0daa",
    "route": {
     "cost": [
      0,
@@ -1174,11 +1173,11 @@
      "rack:A02"
     ],
     "length_mm": 9300,
-    "stamp": "ff4d561b8fa2f94a7acc262d1439e3022d165819df58e5ee4ffe6afa0fb7221b"
+    "stamp": "2cde8245c2b56747598e3fb3b9c9660dffa88e741dad38cb46189ea428462565"
    }
   },
   "S2": {
-   "graph": "df09b72dccd19d69126bc709a6f3e1c03aae3ad2bb1e1099046b2ce717c41bbb",
+   "graph": "1c0e6a37b841e2eeaafe9380f3630efcf0e0b0e3ad66a23dd3a5b1f5a5384b4b",
    "route": {
     "cost": [
      0,
@@ -1199,11 +1198,11 @@
      "rack:A02"
     ],
     "length_mm": 9300,
-    "stamp": "47112082cf5873300406812cc8d187dd13f5b6afd062bf2b459e037f96cb8a76"
+    "stamp": "5a5981d97bf3f4a72d2f72f535f84135c01aec4633cf11c153b9b34e928ca52b"
    }
   },
   "S3": {
-   "graph": "3fb9f26581abb13b31a69b02d4b42aa1f618adbd21711f63fe333027efa49a44",
+   "graph": "7620f46439402f535408f130b33fc6116fa8d8353ba941c5b234a154ee42fe4b",
    "route": {
     "cost": [
      0,
@@ -1224,11 +1223,11 @@
      "rack:A02"
     ],
     "length_mm": 9300,
-    "stamp": "c080d00e02e16a67fb6f4a623a8bde7114ad41a5f48abd8616699dd529aafb0c"
+    "stamp": "7df03e34f53271f4c104578268f0e766fb709f6a389ccdd34a1be243238e1e74"
    }
   },
   "S4": {
-   "graph": "66d020d350a863953de772b35f5fb13ea727d7947f05b8e8a8691d6505eb84ec",
+   "graph": "103a2167c74b89a867350f5f5b055e54ebac41d07e41aa9de3f64c76307fa984",
    "route": {
     "cost": [
      0,
@@ -1245,11 +1244,11 @@
      "rack:A02"
     ],
     "length_mm": 6092,
-    "stamp": "b0bd69ad0c2f50be47dbce75299fa2dc7e057d0fbc3f8f5dfda237eddb6d8062"
+    "stamp": "0ab6d7833fff449bba53965fc3186b3b6ba8b44fbed88216506888e4d95cad10"
    }
   },
   "S5": {
-   "graph": "1e7d0d08c0cd7b6177648af4bbf7c7c012ea3a4c4129ecce9b9e529474f48362",
+   "graph": "807572200efa67af645f17b0b9148fa8d6b30bd0fb4978f808ecc5211650f658",
    "route": {
     "cost": [
      1,
@@ -1266,11 +1265,11 @@
      "rack:A02"
     ],
     "length_mm": 6092,
-    "stamp": "5803037e872e8c1dcc70a39a63f2ceae8295654b768695b89df74c0df2d62a8b"
+    "stamp": "b916d1e7a9fd0cb313564b73c89e2fa77b6406c3a0892eeb5bac00b484547621"
    }
   },
   "S6": {
-   "graph": "497f753a9746279d35a121b205bcd2f7483934a01c6ac6a9557681059a18a7cd",
+   "graph": "f35f90751d9b9abecd2e29f84ee48129ae29687ced4c7c143264a5fe71566ed7",
    "route": {
     "cost": [
      0,
@@ -1291,11 +1290,11 @@
      "rack:A02"
     ],
     "length_mm": 9300,
-    "stamp": "b24408c78850f620f74d171b588c8a7db5a36aecf8fe303ade0df15a442b03c3"
+    "stamp": "6c468f17f397092b691f35572ca592c550f5c72f19076a3cc37f5a60e2cf27b4"
    }
   },
   "S7": {
-   "graph": "7bc38e38f2beffb987237f48f53eb00436953f5f6a4eca9e0859273487675b8d",
+   "graph": "7649ebc053b96dafa7ec1de9ee65a2e23cab031569f36eb9dd6afa5126584fc1",
    "route": {
     "cost": [
      0,
@@ -1316,11 +1315,11 @@
      "rack:A02"
     ],
     "length_mm": 10900,
-    "stamp": "97e8e455a27d5a1e5783cca7c365e497828b534f4022c02692350bb8a0a89e9c"
+    "stamp": "06b131026fa11d2ac61eab22583321d680acf37d1241aa95915b7afae008feee"
    }
   },
   "S8": {
-   "graph": "a92585cd6e817cd90de239b3b62c411ccb54df3da5ead446cfda53553dddb92c",
+   "graph": "405a5ca9c410a3f857a1683c7d87971c2b75916a5a68e14be30033d7bf62077f",
    "route": {
     "cost": [
      0,
@@ -1341,11 +1340,11 @@
      "rack:MDA"
     ],
     "length_mm": 21094,
-    "stamp": "a488ba8d9fbe774142647ee6dc03b420db87385efda9c8341930d4b3fe26bcea"
+    "stamp": "c4b22110a384bcde4dcbbca184145c229355765d8c77625596e1a044ce39ddc7"
    }
   },
   "X0": {
-   "graph": "172657a3f655726738c43f3520b90f152fe0bb8bfc87cecf22532f421db4b77e",
+   "graph": "d5fc34008cc7f425afa4068dceb008e8c963c8fdff17fc913c950f9c20ed416d",
    "route": {
     "cost": [
      0,
@@ -1368,11 +1367,11 @@
      "rack:MDA"
     ],
     "length_mm": 14274,
-    "stamp": "f0e288a6c1e98438bd0eb680011fecba8831fd0fff75deecc1d7fe695da50ecc"
+    "stamp": "4f34283f1c8d03de7345746b50288fe1cba7c19cfc6b30665b77d2d243b1d5a3"
    }
   },
   "X1": {
-   "graph": "172657a3f655726738c43f3520b90f152fe0bb8bfc87cecf22532f421db4b77e",
+   "graph": "d5fc34008cc7f425afa4068dceb008e8c963c8fdff17fc913c950f9c20ed416d",
    "route": {
     "cost": [
      0,
@@ -1395,11 +1394,11 @@
      "rack:MDA"
     ],
     "length_mm": 14274,
-    "stamp": "f0e288a6c1e98438bd0eb680011fecba8831fd0fff75deecc1d7fe695da50ecc"
+    "stamp": "4f34283f1c8d03de7345746b50288fe1cba7c19cfc6b30665b77d2d243b1d5a3"
    }
   },
   "X2": {
-   "graph": "9e928e194ca04113ecd5bc78b7a540d357ba5750fb9b76233a5d7750e01aa346",
+   "graph": "405af19e2a9cc9506ba32365d3fba8488f1a14554be97302bf07f494cce36674",
    "route": {
     "cost": [
      0,
@@ -1422,11 +1421,11 @@
      "rack:MDA"
     ],
     "length_mm": 14274,
-    "stamp": "8ab696c036104e9a381671045bfb901e01bf8fa871f6e685fc8cfcb73c0eeb75"
+    "stamp": "ce6e539919e6d1d85ab28131ec0bd9964e64f5827f372dda6344e9cbea2a2254"
    }
   },
   "X3": {
-   "graph": "497f753a9746279d35a121b205bcd2f7483934a01c6ac6a9557681059a18a7cd",
+   "graph": "f35f90751d9b9abecd2e29f84ee48129ae29687ced4c7c143264a5fe71566ed7",
    "route": {
     "cost": [
      0,
@@ -1447,7 +1446,7 @@
      "rack:A02"
     ],
     "length_mm": 9300,
-    "stamp": "d2ad38a50bf0905b5e98f0ff6824b006632014e5eff8a39a1fad2406688f97ed"
+    "stamp": "b9f239dcd3288335f1fa181766f8877be7a6cfadb4cacee4a01f30a5be5951e2"
    }
   }
  }

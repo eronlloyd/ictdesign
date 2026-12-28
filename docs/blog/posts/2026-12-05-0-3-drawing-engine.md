@@ -97,9 +97,9 @@ its box without a browser to measure it:
 ```pycon
 >>> from ictdesign.draw import fit_size, truncate
 >>> round(fit_size("Main distribution area", 4.0, 30.0), 2)
-2.73
+3.07
 >>> truncate("Main distribution area", 4.0, 30.0)
-'Main distribu…'
+'Main distributi…'
 ```
 
 ### Parts a page can select

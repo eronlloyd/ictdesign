@@ -32,11 +32,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from itertools import pairwise
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .. import data
 from ..errors import ICTDesignError
-from ..precision import EPS
+from ..precision import EPS, fmt
 from ..problems import Problem
 from ..units import in_to_mm, lb_to_kg, mm_to_in
 from .components import Component, Product, carrier_of, components, product
@@ -117,7 +117,8 @@ def _conduit(of: str | Product) -> Product:
 
 
 @cache
-def _load_lb(slug: str, conduit: str, size: int, od_in: float) -> tuple[dict, float] | None:
+def _load_lb(slug: str, conduit: str, size: int,
+             od_in: float) -> tuple[dict[str, Any], float] | None:  # fmt: skip
     """The row that gives a support for a conduit, and its load in pounds."""
     for r in data.rows("conduit_supports", "support"):
         if r["support"] != slug:
@@ -183,13 +184,13 @@ def _check(prod: Product, slug: str, lines: Sequence[CableLine], spacing_m: floa
                                 "the load is too low: give weight_kg_per_m.", (name,),
                                 "warning"))  # fmt: skip
     if kg > held.load_kg + EPS:
-        problems.append(Problem("support-load", f"{name}: {kg:.1f} kg of conduit and cable on the "
-                                f"{what}, over its {held.load_kg:.1f} kg rating: bring the "
+        problems.append(Problem("support-load", f"{name}: {fmt(kg, 'kg')} of conduit and cable on "
+                                f"the {what}, over its {fmt(held.load_kg, 'kg')} rating: bring the "
                                 "supports closer or use a stronger one.", (name,),
                                 source=held.source))  # fmt: skip
     if spacing_m > prod.span_m + EPS:
-        problems.append(Problem("support-span", f"{name}: supports {spacing_m:.2f} m apart, more "
-                                f"than the {prod.span_m:.2f} m allowed.", (name,),
+        problems.append(Problem("support-span", f"{name}: supports {fmt(spacing_m, 'm')} apart, "
+                                f"more than the {fmt(prod.span_m, 'm')} allowed.", (name,),
                                 source=prod.source))  # fmt: skip
     if held.ultimate:
         problems.append(Problem("support-ultimate", f"{name}: the {what}'s rating is the load at "
@@ -354,7 +355,7 @@ def check_expansion(layout: Layout, *, low_c: float, high_c: float,
             if e.fittings:
                 n = f"{e.fittings} expansion fitting{'s' if e.fittings > 1 else ''}"
                 out.append(Problem("expansion", f"{w.name}, straight run {i}: "
-                                   f"{length_mm / 1000:.1f} m of PVC changes by "
-                                   f"{e.change_mm:.0f} mm from {low_c:g} to {high_c:g} °C: "
+                                   f"{fmt(length_mm / 1000, 'm')} of PVC changes by "
+                                   f"{fmt(e.change_mm, 'mm')} from {low_c:g} to {high_c:g} °C: "
                                    f"put in {n}.", (w.name,), "warning", e.source))  # fmt: skip
     return out

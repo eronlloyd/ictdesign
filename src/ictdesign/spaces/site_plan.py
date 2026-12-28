@@ -82,6 +82,7 @@ from ..precision import EPS
 
 if TYPE_CHECKING:
     from ..cabling.osp import Placement
+    from ..pathways.underground import DuctRoute
     from .site import Site
 
 __all__ = ["SitePlanError", "SITE_STYLES", "LEGEND", "site_plan", "legend", "strand_map",
@@ -528,7 +529,7 @@ def _route(site: Site, route):
     raise SitePlanError(f"{site.name} has no duct route {route!r}.")
 
 
-def duct_profile(site: Site, route, *, vertical_scale: float = 10.0,
+def duct_profile(site: Site, route: DuctRoute | str, *, vertical_scale: float = 10.0,
                  title: str | None = None) -> Drawing:  # fmt: skip
     """A duct route's profile: finished grade and the formation's top and bottom along its
     stations, heights stretched ``vertical_scale`` times so the cover reads, with the station,

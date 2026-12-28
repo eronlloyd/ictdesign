@@ -1,0 +1,310 @@
+"""What a planned hall takes, counted: its cabinets, trays with their fittings and supports, and
+cables by stock length, in one list you can price (#980).
+
+``quantities`` counts what is on the layout, with the bills of materials the library already has:
+the pathways' (``pathways.assemblies.bom``) and the cables' (``planning.floor.cable_bom``). A
+planned tray names no product, so its pieces are listed by carrier and size, the same size of every
+tray in one line.
+
+``Quantities.priced`` puts your own prices on the lines (``parts.prices``). The library has none.
+
+The counts are what the design holds, with nothing added for spares or waste, and each count of a
+tray's parts is typical and needs validation. What the layout has that is not counted, such as aisle
+containment, is in ``Quantities.notes``, so nothing is left out unsaid.
+
+>>> from ictdesign.planning.floor.hall_file import example
+>>> from ictdesign.planning.floor.pod_fit import fit_pods
+>>> from ictdesign.planning.floor.rows import Room, Spacing
+>>> hall = example()
+>>> rules = hall.ruleset()
+>>> ask = hall.request(rules)
+>>> plan = fit_pods(Room.of(ask["room"]), Spacing.of(rules), ask["racks"]).best
+>>> q = quantities(plan.place(ask["room"], ask["rack"]))
+>>> for x in q.lines[:5]:
+...     print(x)
+320 × generic-cabinet-42u-600x1070 (Scalable unit)
+32 × generic-cabinet-42u-600x1070 (Network)
+16 × generic-cabinet-42u-600x1070 (MDA)
+44 × generic:basket-30x6-straight
+100 × generic:basket-24x6-straight
+>>> q.notes
+('The cables are not counted: give the hall\\'s bill of cables.',)
+"""
+
+from __future__ import annotations
+
+import math
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from datetime import date
+from typing import TYPE_CHECKING, Any
+
+from ...parts.prices import BomLine, PricedBom, PriceList, price_bom
+from ...pathways.assemblies import bom
+from ...pathways.components import carrier_of
+from ...precision import fmt
+from ...spaces.netbox import slugify
+from ...units import mm_to_in
+from .cable_bom import NOT_COVERED, STOCK, CableBill
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ...draw import Drawing
+    from ...draw.sheets import Table
+    from ...spaces.floor import Layout, Pathway
+
+__all__ = [
+    "CABINETS",
+    "CABLES",
+    "EQUIPMENT",
+    "SECTIONS",
+    "Quantities",
+    "Quantity",
+    "priced_rows",
+    "quantities",
+]
+
+CABINETS, EQUIPMENT, TRAYS, FITTED, HARDWARE, CABLES = SECTIONS = (
+    "Cabinets", "Equipment", "Pathway pieces", "Accessories", "Hardware", "Cables"
+)  # fmt: skip
+LEVELS = {"element": TRAYS, "accessory": FITTED, "hardware": HARDWARE}
+COLUMNS = ("section", "part", "description", "for", "quantity", "unit")
+NOT_COUNTED = {"containment": "aisle containment", "service_runs": "busways and pipes",
+               "devices": "cameras, access points and lights", "outlets": "outlets",
+               "perforated": "perforated tiles", "bonding": "bonding"}  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class Quantity:
+    """A line of the list: ``quantity`` of one ``part``, in ``unit`` (``each`` or ``m``), under its
+    ``section``. ``used_for`` is a cabinet's role or a cable's fabric; a part used for two things
+    has two lines, and they are priced as one part."""
+
+    section: str
+    part: str
+    description: str
+    quantity: float
+    unit: str = "each"
+    used_for: str = ""
+
+    def __str__(self) -> str:
+        unit = "" if self.unit == "each" else f" {self.unit}"
+        return (f"{round(self.quantity, 1):,}{unit} × {self.part}"
+                f"{f' ({self.used_for})' if self.used_for else ''}")  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class Quantities:
+    """Everything counted (``lines``), section by section, and what was not (``notes``)."""
+
+    lines: tuple[Quantity, ...]
+    notes: tuple[str, ...] = ()
+
+    def rows(self) -> list[tuple[str | float, ...]]:
+        """The lines for a file, after the names of the columns."""
+        return [COLUMNS, *((x.section, x.part, x.description, x.used_for, x.quantity, x.unit)
+                           for x in self.lines)]  # fmt: skip
+
+    def bom_lines(self) -> list[BomLine]:
+        """The lines to price, one for each part."""
+        out: dict[tuple[str, str], BomLine] = {}
+        for x in self.lines:
+            had = out.get((x.part, x.unit))
+            much = round(x.quantity + (had.quantity if had else 0), 3)
+            out[x.part, x.unit] = BomLine(x.part, much, x.unit,
+                                          had.description if had else x.description)  # fmt: skip
+        return list(out.values())
+
+    def priced(self, prices: PriceList, *, on: date | None = None,
+               max_age_days: int | None = None) -> PricedBom:  # fmt: skip
+        """The parts at your own prices, with a problem for each that has none.
+
+        Parameters
+        ----------
+        prices
+            Your price list, by ``part``.
+        on
+            The budget's date, for the prices' ages.
+        max_age_days
+            How old a price may be on that date.
+
+        Returns
+        -------
+        PricedBom
+            Every part, priced where it can be. ``parts.prices.budget_table`` makes it a table.
+        """
+        return price_bom(self.bom_lines(), prices, on=on, max_age_days=max_age_days)
+
+    def table(self, *, title: str = "Quantities", size_mm: float = 2.0) -> Table:
+        """The list as a schedule for a sheet, a heading over each section and the notes under it.
+
+        Parameters
+        ----------
+        title
+            The table's title.
+        size_mm
+            The text height.
+
+        Returns
+        -------
+        Table
+            The schedule; its ``draw`` puts it on a sheet.
+        """
+        from ...draw.sheets import Column, Heading, Table
+
+        rows: list[Any] = []
+        for name in SECTIONS:
+            held = [x for x in self.lines if x.section == name]
+            if held:
+                rows.append(Heading(name))
+            rows += [(f"{round(x.quantity, 1):,}", x.unit, x.part, x.description, x.used_for)
+                     for x in held]  # fmt: skip
+        columns = [Column("Qty", 18, "end"), Column("Unit", 12), Column("Part", 66),
+                   Column("Description", 104), Column("For", 30)]  # fmt: skip
+        return Table(title, columns, rows, size_mm, [TYPICAL, *self.notes])
+
+    def drawing(self, *, title: str = "Quantities") -> Drawing:
+        """``table`` drawn on its own, to place on a sheet or show in a page.
+
+        Parameters
+        ----------
+        title
+            The table's title.
+
+        Returns
+        -------
+        Drawing
+            The drawing.
+        """
+        from ...draw import Drawing
+
+        t = self.table(title=title)
+        return Drawing(view=(0, 0, t.width, t.height()), units="mm", stroke=0.25, font=2.0,
+                       title=title).add(*t.draw(0, 0))  # fmt: skip
+
+
+TYPICAL = ("Nothing is added for spares or waste. The parts of a tray are typical counts: confirm "
+           "them against the product bought (needs validation, pending).")  # fmt: skip
+
+
+def quantities(layout: Layout, cables: CableBill | None = None, *, share: bool = False
+               ) -> Quantities:  # fmt: skip
+    """What the hall takes.
+
+    Parameters
+    ----------
+    layout
+        The hall's layout, with its cabinets and trays placed.
+    cables
+        Its bill of cables, from ``cable_bom.cable_bill`` or ``read_bill``.
+    share
+        Hang trays that line up from one trapeze (``pathways.trapezes``).
+
+    Returns
+    -------
+    Quantities
+        The list.
+    """
+    lines = [*_cabinets(layout), *_pathways(layout, share)]
+    notes = []
+    if cables is None:
+        notes.append("The cables are not counted: give the hall's bill of cables.")
+    else:
+        lines += _cables(cables)
+        notes += cables.notes()
+    left = [what for name, what in NOT_COUNTED.items() if getattr(layout, name)]
+    if layout.floor.structure.raised_floor_mm:
+        left.append("the raised floor")
+    if left:
+        notes.append(f"On the layout but not counted: {', '.join(left)}.")
+    lines.sort(key=lambda x: SECTIONS.index(x.section))
+    return Quantities(tuple(lines), tuple(notes))
+
+
+def priced_rows(priced: PricedBom) -> list[tuple[str | float, ...]]:
+    """A priced list for a file, after the names of the columns. A part with no price has an empty
+    amount.
+
+    Parameters
+    ----------
+    priced
+        The list, from ``Quantities.priced``.
+
+    Returns
+    -------
+    list[tuple[str | float, ...]]
+        The rows.
+    """
+    head = ("part", "description", "quantity", "unit", "unit_price", "amount", "currency",
+            "price_date")  # fmt: skip
+    return [head, *((r.line.part, r.line.description, r.line.quantity, r.line.unit,
+                     *((str(r.price.unit_price), str(r.amount), r.price.currency,
+                        str(r.price.date)) if r.price else ("", "", "", "")))
+                    for r in priced.rows)]  # fmt: skip
+
+
+def _cabinets(layout: Layout) -> list[Quantity]:
+    racks: Counter[tuple[str, str, str]] = Counter()
+    devices: Counter[tuple[str, str]] = Counter()
+    for p in layout.racks:
+        t = p.rack.rack_type
+        racks[t.slug or slugify(t.model), t.model, p.role.name if p.role else ""] += 1
+        for d in p.rack.devices:
+            devices[d.device_type.slug or slugify(d.device_type.model), d.device_type.model] += 1
+    return [*(Quantity(CABINETS, part, model, n, used_for=role)
+              for (part, model, role), n in racks.most_common()),
+            *(Quantity(EQUIPMENT, part, model, n)
+              for (part, model), n in devices.most_common())]  # fmt: skip
+
+
+def _pathways(layout: Layout, share: bool) -> list[Quantity]:
+    """The pathway bill, with the pieces of trays that name no product listed by carrier and
+    size."""
+    own = sorted((w for w in layout.pathways if not w.product), key=lambda w: -len(w.name))
+    long_m: defaultdict[str, float] = defaultdict(float)
+    for w in own:
+        long_m[_size(w)[0]] += sum(map(math.dist, w.points, w.points[1:])) / 1000
+    out: dict[tuple[str, str], Quantity] = {}
+    for n, unit, part, name, level in bom(layout, share=share):
+        tray = next((w for w in own if part.startswith(f"pathway:{w.name}-")), None)
+        if tray is not None:
+            size, words = _size(tray)
+            what = part.removeprefix(f"pathway:{tray.name}-")
+            part = f"{size}-{what}"
+            name = name.replace(f"pathway:{tray.name}", words)
+            if what == "straight":
+                name += f", for {fmt(long_m[size], 'length_m', places=1)} of tray"
+        had = out.get((part, unit))
+        much = round(n + (had.quantity if had else 0), 3)
+        out[part, unit] = Quantity(LEVELS[level], part, name, much, unit)
+    # Straight sections first, then the other pieces; accessories and hardware as the bill has them.
+    return sorted(out.values(), key=lambda x: (list(LEVELS.values()).index(x.section),
+                                               not x.part.endswith("-straight")))  # fmt: skip
+
+
+def _size(w: Pathway) -> tuple[str, str]:
+    """A tray's part name by its carrier and size, as the generic catalog writes one, and the same
+    in words."""
+    carrier, made = carrier_of(w)
+    sides = [round(mm_to_in(v), 2) for v in (made.width_mm, made.depth_mm)]
+    return (f"generic:{carrier}-{'x'.join(f'{v:g}' for v in sides)}",
+            f"{carrier} {made.width_mm:g} × {made.depth_mm:g} mm "
+            f"({' × '.join(f'{v:g}' for v in sides)} in)")  # fmt: skip
+
+
+def _cables(bill: CableBill) -> list[Quantity]:
+    """The bill's lines. A cable with no stock length is listed by its assembly alone, and one that
+    no stock length covers says so, so neither takes the price of a stock cable."""
+    out = []
+    for x in bill.summary():
+        runs = fmt(x.longest_run_m, "length_m", places=1)
+        if x.listed_by == STOCK:
+            part, said = f"{x.assembly}, {x.stock_m:g} m", f"for runs up to {runs}"
+        elif x.listed_by == NOT_COVERED:
+            part, said = f"{x.assembly}, not covered", f"no stock length reaches: runs up to {runs}"
+        else:
+            part, said = (
+                f"{x.assembly}, cut to length",
+                f"runs up to {runs}, no stock lengths given",
+            )
+        out.append(Quantity(CABLES, part, f"{x.assembly}, {said}", x.quantity, used_for=x.fabric))
+    return out

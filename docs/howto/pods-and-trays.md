@@ -1,5 +1,6 @@
 ---
 index: 107
+group: "Spaces and data halls"
 summary: "whole pods and the MDAs dealt onto the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the columns, the most pods the hall can hold, how full its cables make each tray, the walk out and the open floor, and all of it as a layout to draw, check and route cables in."
 ---
 
@@ -205,7 +206,8 @@ it. A plan with a row crossing gives its cables more than one way: study that on
 engine.
 
 Where an intersection is congested, [a cable bridge](cable-bridges.md) is an optional accessory that
-keeps the flows apart.
+keeps the flows apart. [Check that two MDAs' trunks run apart](diverse-trunks.md) shows which trays carry
+both.
 
 ## Measure the walk out and the open floor
 

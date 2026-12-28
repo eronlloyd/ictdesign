@@ -28,7 +28,7 @@ class TestCatalog:
     def test_every_row_loads_with_netbox_fields(self):
         assert rack_types() and device_types() and roles()
         for rt in rack_types().values():
-            assert rt.source and rt.u_height > 0 and rt.width == 19
+            assert rt.source and rt.u_height > 0 and rt.width in (19, 21)
         for dt in device_types().values():
             assert dt.source and dt.role is not None
             assert dt.airflow in (None, "passive", "front-to-rear")

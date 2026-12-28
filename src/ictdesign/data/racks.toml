@@ -42,6 +42,9 @@
 # Layout.check warns that a 3D export uses a derived height. Give outer_height for the
 # product you buy.
 
+[checks]
+zero = { side_edge_mm = "an Open Rack's front cable zone is at the frame's side", end_edge_mm = "and at its front", inset_mm = "as are the managers in it" }
+
 [[role]]
 slug = "patching"
 name = "Patching"
@@ -86,6 +89,53 @@ source = "ictdesign"
 
 # --- racks and cabinets ------------------------------------------------------------------------
 
+# [[openings]]: the openings in a rack's roof, named by a rack type's `openings`: one at each
+# side, at each of its `ends` (front, rear). width across the rack, depth from front to rear,
+# side_edge and end_edge from the opening to the rack's side and end, and what they take
+# (telecom, power, coolant).
+#
+# [[managers]]: a pair of vertical cable managers, named by a rack type's `managers`: one at each
+# side, inside the rack or `outside` it, at its front or rear `face`, `inset` from that face.
+
+[[openings]]
+slug = "corners"
+width_mm = 100
+depth_mm = 225
+side_edge_mm = 40
+end_edge_mm = 40
+ends = ["front", "rear"]
+takes = ["telecom", "power", "coolant"]
+source = "Chatsworth Products, EuroFrame Gen 2 data sheet: four brush-covered openings of 100 x 225 mm in the top panel, one in each corner; the edges are an ictdesign.dev estimate (needs validation, pending)"
+
+[[openings]]
+slug = "ocp-front"
+width_mm = 28.3
+depth_mm = 110
+side_edge_mm = 0
+end_edge_mm = 0
+ends = ["front"]
+takes = ["telecom"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 7.7.5: openings in the rack's top for cables to pass; the text gives no size, so ictdesign.dev makes them the size of the front cable zone under them (needs validation, pending)"
+
+[[openings]]
+slug = "ocp-rear"
+width_mm = 100
+depth_mm = 200
+side_edge_mm = 40
+end_edge_mm = 40
+ends = ["rear"]
+takes = ["power", "coolant"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 7.7.4: passages at the top and the bottom for four power cables with connector housings up to 68 x 24 mm; rear for power after the OCP colocation facility guidelines, Appendix F. Their size, their place and coolant hoses sharing them are ictdesign.dev estimates (needs validation, pending)"
+
+[[managers]]
+slug = "ocp-front-zone"
+width_mm = 28.3
+depth_mm = 110
+face = "front"
+outside = false
+inset_mm = 0
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 7.7.1 and 12.4: a cable zone at each side of the front, with 3090 mm² for cables a side. Width from the 600 mm frame less the 543.4 mm between its inner vertical members (Open Rack V3 Base Specification, Revision 1.1, figure 6.1.1), halved; depth from the area over that width (ictdesign.dev, needs validation, pending)"
+
 [[rack_type]]
 slug = "generic-2-post-45u"
 model = "2-post rack, 45U"
@@ -116,6 +166,7 @@ outer_height_mm = 2000
 outer_depth_mm = 1070
 mounting_depth_mm = 750
 max_weight_kg = 1000
+openings = ["corners"]
 source = "Generic: EIA/ECA-310 19 in rails; common server cabinet size and static load rating"
 
 [[rack_type]]
@@ -129,7 +180,23 @@ outer_height_mm = 2130
 outer_depth_mm = 1200
 mounting_depth_mm = 900
 max_weight_kg = 1300
+openings = ["corners"]
 source = "Generic: EIA/ECA-310 19 in rails; common network cabinet size and static load rating"
+
+[[rack_type]]
+slug = "ocp-orv3-44ou"
+model = "Open Rack V3, 44 OU, 600 × 1068 mm"
+form_factor = "4-post-frame"
+width = 21
+u_height = 44
+unit_mm = 48
+outer_width_mm = 600
+outer_height_mm = 2286
+outer_depth_mm = 1068
+max_weight_kg = 1400
+openings = ["ocp-front", "ocp-rear"]
+managers = "ocp-front-zone"
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 6.1 and 6.2: 44 OU of 48 mm, 600 x 1068 x 2286 mm, 1400 kg"
 
 [[rack_type]]
 slug = "generic-wall-cabinet-12u"

@@ -6,13 +6,13 @@
 Strut channel framing for overhead mounting: channel profiles, hole patterns, hanger rods,
 channel nuts, and what holds a hanger to the structure. Read by ictdesign.supports.
 
-[[profile]]: a 1-5/8 in wide steel channel by height and gauge, its section about the axis it
-bends on with the open side up or down, its allowable bending moment, and for channels welded
-back to back the most total uniform load their welds take (weld_load_lb).
-`lateral_factors` multiply the beam load where the channel is not braced sideways, for each
-unbraced length of [[lateral]] `spans_in`.
-[[hole]]: the share of a solid channel's beam load a pierced one carries.
-[[rod]]: threaded rod by nominal size, with its load at a safety factor of 5.
+[[profile]]: a 1-5/8 in wide channel, steel unless `material` says fiberglass, by height and
+gauge, its section about the axis it bends on with the open side up or down, its allowable
+bending moment, and for channels welded back to back the most total uniform load their welds
+take (weld_load_lb). `lateral_factors` multiply the beam load where the channel is not braced
+sideways, for each unbraced length of [[lateral]] `spans_in`. [[hole]]: the share of a solid
+channel's beam load a pierced one carries. [[rod]]: threaded rod by nominal size, with its
+load at a safety factor of 5.
 [[nut]]: a channel nut's pull-out and slip by rod size and channel gauge, the lower of two makers
 where both were read, else the one its source names.
 [[anchor]]: what holds a hanger rod to the structure, by rod size.
@@ -25,20 +25,24 @@ and the code in force (needs validation, pending).
 
 ## `[[profile]]`
 
-10 rows.
+14 rows.
 
-| `slug` | `name` | `height_in` | `width_in` | `thickness_in` | `gauge` | `double` | `weight_lb_per_ft` | `area_in2` | `inertia_in4` | `section_modulus_in3` | `moment_lb_in` | `lateral_factors` | `weld_load_lb` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 41x41-12ga | Strut channel, 1-5/8 x 1-5/8 in, 12 gauge | 1.625 | 1.625 | 0.105 | 12 | false | 1.89 | 0.555 | 0.185 | 0.202 | 5070 | [1, 0.94, 0.88, 0.82, 0.78, 0.75, 0.71, 0.69, 0.66, 0.61, 0.55, 0.51, 0.47, 0… |  | [1] |
-| 41x41-14ga | Strut channel, 1-5/8 x 1-5/8 in, 14 gauge | 1.625 | 1.625 | 0.075 | 14 | false | 1.42 | 0.418 | 0.145 | 0.162 | 4060 | [1, 0.89, 0.78, 0.68, 0.59, 0.52, 0.47, 0.43, 0.4, 0.36, 0.32, 0.3, 0.28, 0.26] |  | [2] |
-| 41x35-12ga | Strut channel, 1-5/8 x 1-3/8 in, 12 gauge | 1.375 | 1.625 | 0.105 | 12 | false | 1.7 | 0.5 | 0.12 | 0.153 | 3850 | [1, 0.96, 0.91, 0.88, 0.84, 0.82, 0.79, 0.77, 0.75, 0.7, 0.66, 0.62, 0.58, 0.54] |  | [3] |
-| 41x22-12ga | Strut channel, 1-5/8 x 7/8 in, 12 gauge | 0.875 | 1.625 | 0.105 | 12 | false | 1.34 | 0.395 | 0.037 | 0.072 | 1800 | [1, 1, 1, 0.98, 0.97, 0.96, 0.94, 0.93, 0.92] |  | [4] |
-| 41x62-12ga | Strut channel, 1-5/8 x 2-7/16 in, 12 gauge | 2.4375 | 1.625 | 0.105 | 12 | false | 2.47 | 0.726 | 0.522 | 0.39 | 9820 | [0.99, 0.89, 0.77, 0.67, 0.58, 0.51, 0.46, 0.42, 0.4, 0.36, 0.32, 0.3, 0.28, … |  | [5] |
-| 41x83-12ga | Strut channel, 1-5/8 x 3-1/4 in, 12 gauge | 3.25 | 1.625 | 0.105 | 12 | false | 3.05 | 0.897 | 1.098 | 0.627 | 15770 | [0.98, 0.85, 0.7, 0.55, 0.44, 0.38, 0.33, 0.3, 0.28, 0.24, 0.22, 0.21, 0.19, … |  | [6] |
-| 41x41-12ga-double | Strut channel, 1-5/8 x 3-1/4 in, 12 gauge, back to back | 3.25 | 1.625 | 0.105 | 12 | true | 3.78 | 1.111 | 0.928 | 0.571 | 14360 | [1, 1, 1, 0.97, 0.93, 0.89, 0.85, 0.81, 0.78, 0.7, 0.63, 0.56, 0.49, 0.44] | 3500 | [7] |
-| 41x35-12ga-double | Strut channel, 1-5/8 x 2-3/4 in, 12 gauge, back to back | 2.75 | 1.625 | 0.105 | 12 | true | 3.4 | 1 | 0.591 | 0.43 | 10810 | [1, 1, 1, 0.98, 0.95, 0.92, 0.88, 0.85, 0.82, 0.76, 0.7, 0.64, 0.58, 0.52] | 2960 | [8] |
-| 41x22-12ga-double | Strut channel, 1-5/8 x 1-3/4 in, 12 gauge, back to back | 1.75 | 1.625 | 0.105 | 12 | true | 2.69 | 0.79 | 0.176 | 0.201 | 5060 | [1, 1, 1, 1, 0.97, 0.95, 0.92, 0.9, 0.87, 0.82] |  | [9] |
-| 41x83-12ga-double | Strut channel, 1-5/8 x 6-1/2 in, 12 gauge, back to back | 6.5 | 1.625 | 0.105 | 12 | true | 6.1 | 1.793 | 6.227 | 1.916 | 48180 | [1, 1, 0.97, 0.9, 0.83, 0.76, 0.68, 0.61, 0.54, 0.43, 0.35, 0.3, 0.27, 0.24] | 6890 | [10] |
+| `slug` | `name` | `height_in` | `width_in` | `thickness_in` | `gauge` | `double` | `weight_lb_per_ft` | `area_in2` | `inertia_in4` | `section_modulus_in3` | `moment_lb_in` | `lateral_factors` | `weld_load_lb` | `material` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 41x41-12ga | Strut channel, 1-5/8 x 1-5/8 in, 12 gauge | 1.625 | 1.625 | 0.105 | 12 | false | 1.89 | 0.555 | 0.185 | 0.202 | 5070 | [1, 0.94, 0.88, 0.82, 0.78, 0.75, 0.71, 0.69, 0.66, 0.61, 0.55, 0.51, 0.47, 0… |  |  | [1] |
+| 41x41-14ga | Strut channel, 1-5/8 x 1-5/8 in, 14 gauge | 1.625 | 1.625 | 0.075 | 14 | false | 1.42 | 0.418 | 0.145 | 0.162 | 4060 | [1, 0.89, 0.78, 0.68, 0.59, 0.52, 0.47, 0.43, 0.4, 0.36, 0.32, 0.3, 0.28, 0.26] |  |  | [2] |
+| 41x35-12ga | Strut channel, 1-5/8 x 1-3/8 in, 12 gauge | 1.375 | 1.625 | 0.105 | 12 | false | 1.7 | 0.5 | 0.12 | 0.153 | 3850 | [1, 0.96, 0.91, 0.88, 0.84, 0.82, 0.79, 0.77, 0.75, 0.7, 0.66, 0.62, 0.58, 0.54] |  |  | [3] |
+| 41x22-12ga | Strut channel, 1-5/8 x 7/8 in, 12 gauge | 0.875 | 1.625 | 0.105 | 12 | false | 1.34 | 0.395 | 0.037 | 0.072 | 1800 | [1, 1, 1, 0.98, 0.97, 0.96, 0.94, 0.93, 0.92] |  |  | [4] |
+| 41x62-12ga | Strut channel, 1-5/8 x 2-7/16 in, 12 gauge | 2.4375 | 1.625 | 0.105 | 12 | false | 2.47 | 0.726 | 0.522 | 0.39 | 9820 | [0.99, 0.89, 0.77, 0.67, 0.58, 0.51, 0.46, 0.42, 0.4, 0.36, 0.32, 0.3, 0.28, … |  |  | [5] |
+| 41x83-12ga | Strut channel, 1-5/8 x 3-1/4 in, 12 gauge | 3.25 | 1.625 | 0.105 | 12 | false | 3.05 | 0.897 | 1.098 | 0.627 | 15770 | [0.98, 0.85, 0.7, 0.55, 0.44, 0.38, 0.33, 0.3, 0.28, 0.24, 0.22, 0.21, 0.19, … |  |  | [6] |
+| 41x41-12ga-double | Strut channel, 1-5/8 x 3-1/4 in, 12 gauge, back to back | 3.25 | 1.625 | 0.105 | 12 | true | 3.78 | 1.111 | 0.928 | 0.571 | 14360 | [1, 1, 1, 0.97, 0.93, 0.89, 0.85, 0.81, 0.78, 0.7, 0.63, 0.56, 0.49, 0.44] | 3500 |  | [7] |
+| 41x35-12ga-double | Strut channel, 1-5/8 x 2-3/4 in, 12 gauge, back to back | 2.75 | 1.625 | 0.105 | 12 | true | 3.4 | 1 | 0.591 | 0.43 | 10810 | [1, 1, 1, 0.98, 0.95, 0.92, 0.88, 0.85, 0.82, 0.76, 0.7, 0.64, 0.58, 0.52] | 2960 |  | [8] |
+| 41x22-12ga-double | Strut channel, 1-5/8 x 1-3/4 in, 12 gauge, back to back | 1.75 | 1.625 | 0.105 | 12 | true | 2.69 | 0.79 | 0.176 | 0.201 | 5060 | [1, 1, 1, 1, 0.97, 0.95, 0.92, 0.9, 0.87, 0.82] |  |  | [9] |
+| 41x83-12ga-double | Strut channel, 1-5/8 x 6-1/2 in, 12 gauge, back to back | 6.5 | 1.625 | 0.105 | 12 | true | 6.1 | 1.793 | 6.227 | 1.916 | 48180 | [1, 1, 0.97, 0.9, 0.83, 0.76, 0.68, 0.61, 0.54, 0.43, 0.35, 0.3, 0.27, 0.24] | 6890 |  | [10] |
+| 41x41-frp-polyester | Fiberglass strut channel, 1-5/8 x 1-5/8 in, polyester | 1.625 | 1.625 | 0.25 |  | false | 0.63 |  | 0.2333 |  | 2580 | [1, 1, 1, 1, 1, 1, 1] |  | fiberglass | [11] |
+| 41x41-frp-polyester-double | Fiberglass strut channel, 1-5/8 x 3-1/4 in, polyester, back to back | 3.25 | 1.625 | 0.25 |  | true | 1.17 |  | 1.1858 |  | 7620 | [1, 1, 1, 1, 1, 1, 1] |  | fiberglass | [12] |
+| 41x41-frp-vinylester | Fiberglass strut channel, 1-5/8 x 1-5/8 in, vinylester | 1.625 | 1.625 | 0.25 |  | false | 0.63 |  | 0.2624 |  | 3240 | [1, 1, 1, 1, 1, 1, 1] |  | fiberglass | [13] |
+| 41x41-frp-vinylester-double | Fiberglass strut channel, 1-5/8 x 3-1/4 in, vinylester, back to back | 3.25 | 1.625 | 0.25 |  | true | 1.17 |  | 1.3316 |  | 9540 | [1, 1, 1, 1, 1, 1, 1] |  | fiberglass | [14] |
 
 **Sources**
 
@@ -52,6 +56,10 @@ and the code in force (needs validation, pending).
 8. Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P3001; lateral factors from the P3001 load table, unistrutohio.com product page (needs validation, pending)
 9. Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P3301; lateral factors from the P3301 load table, unistrutohio.com product page (needs validation, pending)
 10. Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P5001; lateral factors from the P5001 load table, unistrutohio.com product page (needs validation, pending)
+11. ABB Thomas & Betts, nonmetallic cable tray catalog (tnb.ca.abb.com, B-tnb-nonmetallic.pdf), p. B52 weights and p. B61 channel loading chart, NM-SSP-158, polyester, at a safety factor of 2: moment from the 24 in load, inertia worked back from the 240 lb that sags 0.25 in over 36 in at the fiberglass row's modulus; wall thickness for drawing only; the chart gives no sideways bracing factors (needs validation, pending)
+12. ABB Thomas & Betts, nonmetallic cable tray catalog (tnb.ca.abb.com, B-tnb-nonmetallic.pdf), p. B52 weights and p. B61 channel loading chart, NM-SSP-158-D, polyester, at a safety factor of 2: moment from the 24 in load, inertia worked back from the 1220 lb that sags 0.25 in over 36 in at the fiberglass row's modulus; wall thickness for drawing only; the chart gives no sideways bracing factors (needs validation, pending)
+13. ABB Thomas & Betts, nonmetallic cable tray catalog (tnb.ca.abb.com, B-tnb-nonmetallic.pdf), p. B52 weights and p. B61 channel loading chart, NM-SSP-158, vinylester, at a safety factor of 2: moment from the 24 in load, inertia worked back from the 270 lb that sags 0.25 in over 36 in at the fiberglass row's modulus; wall thickness for drawing only; the chart gives no sideways bracing factors (needs validation, pending)
+14. ABB Thomas & Betts, nonmetallic cable tray catalog (tnb.ca.abb.com, B-tnb-nonmetallic.pdf), p. B52 weights and p. B61 channel loading chart, NM-SSP-158-D, vinylester, at a safety factor of 2: moment from the 24 in load, inertia worked back from the 1370 lb that sags 0.25 in over 36 in at the fiberglass row's modulus; wall thickness for drawing only; the chart gives no sideways bracing factors (needs validation, pending)
 
 ## `[[lateral]]`
 
@@ -67,15 +75,17 @@ and the code in force (needs validation, pending).
 
 ## `[[material]]`
 
-1 row.
+2 rows.
 
 | `slug` | `modulus_psi` | Source |
 |---|---|---|
 | steel | 29500000 | [1] |
+| fiberglass | 2500000 | [2] |
 
 **Sources**
 
 1. AISI S100, North American Specification for the Design of Cold-Formed Steel Structural Members: modulus of elasticity of steel; it gives back the deflections of Atkore Unistrut, General Engineering Catalog No. 17 (needs validation, pending)
+2. Nominal, for pultruded glass fiber sections: each fiberglass profile's inertia is worked back from its maker's published deflection at this modulus, so the two together give that deflection (needs validation, pending)
 
 ## `[[hole]]`
 

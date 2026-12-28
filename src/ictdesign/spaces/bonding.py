@@ -37,11 +37,17 @@ and bonds, and ``spaces.floor.floor_plan`` draws them.
 
 import itertools
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from .._compat import alias
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from ..units import m_to_ft
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.sheets import Table
+    from .floor import Layout, Pathway, Space
+
 
 __all__ = [
     "BondedRoom", "Backbone", "Building", "Problem", "BondingReport",
@@ -439,9 +445,11 @@ class Bond:
     """A bonding conductor on the floor plan, from ``busbar`` (a busbar's tag) to ``to``: a
     rack (its name or label) for an ``rbc``, a pathway's name for a ``pathway`` bond, another
     busbar's tag for a ``bbc``, and any name (``TBB-1``, ``Electrical service``, ``Panel L2A``)
-    for the rest. ``kind`` is one of ``BOND_KINDS``. ``size`` is the conductor chosen (empty:
-    ``check`` reports the smallest it may be); ``points`` route it on the plan after the busbar,
-    ending at its target when the layout has it; ``rise_m`` adds its vertical run."""
+    for the rest. A rack or pathway bonded to the grid under a raised floor names a ``grid`` bond's
+    tag as its ``busbar`` and starts at its first point. ``kind`` is one of
+    ``BOND_KINDS``. ``size`` is the conductor chosen (empty: ``check`` reports the smallest it may
+    be); ``points`` route it on the plan after the busbar, ending at its target when the layout has
+    it; ``rise_m`` adds its vertical run."""
 
     tag: str
     kind: str
@@ -459,7 +467,7 @@ class Bond:
             self.size = conductor_size(self.size)
 
 
-def busbars(layout) -> list[Busbar]:
+def busbars(layout: "Layout") -> list[Busbar]:
     """The layout's busbars (``layout.bonding``).
 
     Parameters
@@ -475,7 +483,7 @@ def busbars(layout) -> list[Busbar]:
     return [b for b in layout.bonding if isinstance(b, Busbar)]
 
 
-def bonds(layout) -> list[Bond]:
+def bonds(layout: "Layout") -> list[Bond]:
     """The layout's bonding conductors (``layout.bonding``).
 
     Parameters
@@ -491,7 +499,7 @@ def bonds(layout) -> list[Bond]:
     return [b for b in layout.bonding if isinstance(b, Bond)]
 
 
-def busbar_space(layout, bar: Busbar):
+def busbar_space(layout: "Layout", bar: Busbar) -> "Space | None":
     """The space a busbar serves: the one named by its ``space``, else the bonded space (one of
     ``BONDED_SPACES``) that holds its point; None when there is none.
 
@@ -529,7 +537,7 @@ def _pathway_in(w, space) -> bool:
     return False
 
 
-def needs_bond(w) -> bool:
+def needs_bond(w: "Pathway") -> bool:
     """Whether TIA-607 has a pathway bonded to the busbar of a room it is in: a metallic cable
     tray, runway, wireway or conduit for telecom; not J-hooks, nonmetallic conduit or a power
     pathway.
@@ -552,6 +560,15 @@ def needs_bond(w) -> bool:
     if carrier == "jhook":
         return False
     return not (carrier == "conduit" and prod.conduit.startswith("pvc"))
+
+
+def _bar_of(layout, bond: Bond) -> str:
+    """The tag of the busbar a bond reaches: its own, or where it starts at a bonding grid's bond
+    (``raised_floor_bonding``), that one's."""
+    for b in bonds(layout):
+        if b.kind == "grid" and b.tag == bond.busbar and b is not bond:
+            return b.busbar
+    return bond.busbar
 
 
 def _target(layout, bond: Bond) -> tuple[float, float] | None:
@@ -592,7 +609,7 @@ def _bar_point(layout, bond: Bond) -> tuple[float, float] | None:
     return None
 
 
-def bond_path(layout, bond: Bond) -> tuple[tuple[float, float], ...]:
+def bond_path(layout: "Layout", bond: Bond) -> tuple[tuple[float, float], ...]:
     """A bond's path on the plan: from its busbar, through its ``points``, to its target where
     the layout has one.
 
@@ -616,7 +633,7 @@ def bond_path(layout, bond: Bond) -> tuple[tuple[float, float], ...]:
     return tuple(pts)
 
 
-def bond_length_m(layout, bond: Bond) -> float:
+def bond_length_m(layout: "Layout", bond: Bond) -> float:
     """A bond's length: its path on the plan plus its ``rise_m``, to 0.1 m.
 
     Parameters
@@ -638,7 +655,7 @@ def bond_length_m(layout, bond: Bond) -> float:
     return round(plan / 1000 + bond.rise_m, 1)
 
 
-def rooms(layout) -> list[BondedRoom]:
+def rooms(layout: "Layout") -> list[BondedRoom]:
     """The layout's bonded rooms, for ``check`` on a ``Building``: one for each busbar, named
     for its space, on the floor's ``level`` (1 if it has none), with the racks in the space and
     those with an RBC, its panelboard and steel and whether a bond reaches each, and whether
@@ -658,7 +675,7 @@ def rooms(layout) -> list[BondedRoom]:
     level = layout.floor.level or 1
     for bar in busbars(layout):
         s = busbar_space(layout, bar)
-        mine = [b for b in bonds(layout) if b.busbar == bar.tag]
+        mine = [b for b in bonds(layout) if _bar_of(layout, b) == bar.tag]
         racks = [r for r in layout.racks if s is not None and _rack_in(layout, r, s)]
         rbc = {b.to for b in mine if b.kind == "rbc"}
         bonded = [r for r in racks if {r.rack.name, layout.label(r)} & rbc]
@@ -673,7 +690,7 @@ def rooms(layout) -> list[BondedRoom]:
     return out
 
 
-def plan_check(layout) -> list[Problem]:
+def plan_check(layout: "Layout") -> list[Problem]:
     """What is wrong with the bonding on a floor plan: a busbar in no bonded space (``busbar``),
     a bonded space with racks but no busbar (``busbar``), a bond from no busbar of the layout or
     to a rack or pathway it doesn't have (``target``), a rack with no RBC (``rack``), a pathway
@@ -709,7 +726,7 @@ def plan_check(layout) -> list[Problem]:
     racks = {n for r in layout.racks for n in (r.rack.name, layout.label(r)) if n}
     ways = {w.name for w in layout.pathways}
     for b in bonds(layout):
-        if b.busbar not in bars:
+        if _bar_of(layout, b) not in bars:
             out.append(Problem("target", f"{b.tag} starts at {b.busbar}, no busbar on this plan.",
                                (b.tag,)))  # fmt: skip
         elif (b.kind == "rbc" and b.to not in racks) or (b.kind == "pathway" and b.to not in ways):
@@ -718,7 +735,7 @@ def plan_check(layout) -> list[Problem]:
                                "on this plan.", (b.tag,)))  # fmt: skip
     for name, bars_ in served.items():
         space = next(s for s in layout.spaces if s.name == name)
-        mine = [b for b in bonds(layout) if b.busbar in {x.tag for x in bars_}]
+        mine = [b for b in bonds(layout) if _bar_of(layout, b) in {x.tag for x in bars_}]
         rbc = {b.to for b in mine if b.kind == "rbc"}
         for r in layout.racks:
             if _rack_in(layout, r, space) and not {r.rack.name, layout.label(r)} & rbc:
@@ -747,7 +764,7 @@ KIND_NAMES = {"tbb": "TBB", "tbc": "TBC", "bbc": "BBC", "rbc": "Rack bonding con
               "grid": "Bonding grid", "equipment": "Equipment bond"}  # fmt: skip
 
 
-def schedule(layout) -> list[tuple]:
+def schedule(layout: "Layout") -> list[tuple]:
     """The bonding schedule: a row for each busbar, then each bond, with the columns of
     ``SCHEDULE_HEADER``. A bond with no ``size`` shows the least it may be.
 
@@ -777,7 +794,7 @@ def schedule(layout) -> list[tuple]:
     return out
 
 
-def schedule_csv(layout) -> str:
+def schedule_csv(layout: "Layout") -> str:
     """The bonding schedule as CSV text: a header row, then ``schedule``'s rows.
 
     Parameters
@@ -800,7 +817,9 @@ def schedule_csv(layout) -> str:
     return buffer.getvalue()
 
 
-def schedule_table(layout, *, text_mm: float = 2.0, title: str = "Bonding schedule"):
+def schedule_table(
+    layout: "Layout", *, text_mm: float = 2.0, title: str = "Bonding schedule"
+) -> "Table":
     """The bonding schedule as a ``draw.sheets.Table``, to place on a sheet.
 
     Parameters

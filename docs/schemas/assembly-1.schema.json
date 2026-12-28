@@ -279,7 +279,7 @@
     "Profile": {
       "type": "object",
       "title": "Profile",
-      "description": "Connectors and positions on each end, as a NetBox cable profile.",
+      "description": "Connectors and positions on each end, as a NetBox cable profile. ``fibers`` is how many fibers the cable has when they don't fill its plugs' positions, as in a cord for parallel optics: eight fibers between two MPO-12 plugs, or from one to two of four fibers each.",
       "properties": {
         "a_connectors": {
           "type": "integer"
@@ -292,6 +292,16 @@
         },
         "b_positions": {
           "type": "integer"
+        },
+        "fibers": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

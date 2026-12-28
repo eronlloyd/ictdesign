@@ -144,7 +144,7 @@ def test_a_material_colors_the_model_view_with_its_edges_and_transparency():
     svg = to_svg(d)
     assert d.styles["see-through-25"].opacity == 0.75
     faces = [it for it in d.items if getattr(it, "style", "") == "see-through-25"]
-    assert faces and all(f.stroke in ("#000000", f.fill) for f in faces)
+    assert faces and all(f.stroke in ("#000000", None) for f in faces)  # cut in two: no seam
     rgb = [tuple(int(f.fill[i : i + 2], 16) for i in (1, 3, 5)) for f in faces]
     assert all(r > g > b == 0 for r, g, b in rgb)  # orange, shaded
     assert svg.count("#000000") > 10

@@ -1,0 +1,341 @@
+"""Fiber raceway: the closed plastic duct that carries patch cords over cabinets, sold as a kit of
+sections, fittings and exits (#1081).
+
+A ``spaces.floor.Pathway`` with a raceway ``product`` (``generic:raceway-12x4``, 12 in wide and 4 in
+deep) is one. It is cut into sections and fittings, drawn, counted and written to IFC like a tray
+(``pathways.components``), with a junction kit at every joint, and over each rack an *exit*: a hood
+that clips over the side wall and lets cords down outside it. A pathway's ``fitted`` names the exit,
+``side-exit-2`` or ``side-exit-4``; the smaller one is the default.
+
+``size_for`` picks the raceway for a count of cords. Makers advise filling a new one to a quarter
+of its section, and no more than half later:
+
+>>> from ictdesign.cabling.cables import CableLine
+>>> cords = [CableLine.custom(2.0, 1200, label="Duplex cord")]
+>>> size_for(cords).name, round(fill_pct("generic:raceway-6x4", cords), 1)
+('generic:raceway-6x4', 24.3)
+
+An exit takes only so many cords, fewer of thick ones:
+
+>>> exit_share("side-exit-2", [CableLine.custom(2.0, 175, label="Cord")])
+0.5
+
+``check`` finds the fittings a design needs that no one makes in its size, such as a 90 degree
+elbow 24 in wide, and with the cables' routes the exits that have too many cords.
+
+The figures are in ``data/raceways.toml`` and ``data/tray_accessories.toml``, facts from makers'
+public documents that need validation. The working load of a size no maker gives is taken in
+proportion to its section, which fits the sizes that are published.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import cache
+from typing import TYPE_CHECKING, Any
+
+from .. import data
+from .._compat import keywords
+from ..errors import ICTDesignError
+from ..precision import EPS, fmt
+from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from collections.abc import Sequence
+
+    from ..cabling.cables import CableLine
+    from ..spaces.floor import Layout
+    from .components import Component, Product
+    from .routing import CablePlan, Problem
+    from .tray import LoadInput
+
+__all__ = ["RacewayError", "RacewaySize", "sizes", "size_of", "fill_pct", "size_for", "rating",
+           "exit_share", "exit_for", "check"]  # fmt: skip
+
+SPAN_M = ft_to_m(5.0)  # the span the published loads are for
+_NAMES = {"bend": "flat elbow", "up": "elbow that turns up", "down": "elbow that turns down",
+          "tee": "tee", "cross": "cross"}  # fmt: skip
+
+
+class RacewayError(ICTDesignError):
+    """Cords no raceway or exit takes, or a size that is not in the data."""
+
+
+@dataclass(frozen=True, slots=True)
+class RacewaySize:
+    """One size of fiber raceway: its ``product``, inside ``width_mm`` and ``depth_mm``, the
+    ``fittings`` makers sell in it (``bend-90``, ``up-45``, ``tee``) and its working load over a
+    5 ft span (``load_kg_per_m``), where one is published."""
+
+    slug: str
+    product: str
+    width_mm: float
+    depth_mm: float
+    fittings: tuple[str, ...]
+    load_kg_per_m: float | None
+    source: str
+
+
+@cache
+def sizes() -> tuple[RacewaySize, ...]:
+    """Every size, from the smallest section to the largest.
+
+    Returns
+    -------
+    tuple[RacewaySize, ...]
+        The sizes.
+    """
+    from .components import product
+
+    out = []
+    for r in data.rows("raceways", "size"):
+        p, load = product(r["product"]), r.get("load_lb_per_ft")
+        out.append(RacewaySize(r["slug"], r["product"], p.width_mm, p.depth_mm,
+                               tuple(r["fittings"]),
+                               None if load is None else lb_per_ft_to_kg_per_m(load),
+                               r["source"]))  # fmt: skip
+    return tuple(sorted(out, key=lambda s: s.width_mm * s.depth_mm))
+
+
+def size_of(product: str) -> RacewaySize:
+    """A raceway product's size.
+
+    Parameters
+    ----------
+    product
+        Its name, such as ``generic:raceway-12x4``.
+
+    Returns
+    -------
+    RacewaySize
+        The size.
+    """
+    found = next((s for s in sizes() if s.product == product), None)
+    if found is None:
+        raise RacewayError(f"“{product}” is not a fiber raceway; use one of "
+                           f"{', '.join(s.product for s in sizes())}.")  # fmt: skip
+    return found
+
+
+def fill_pct(product: str, lines: Sequence[CableLine]) -> float:
+    """How much of a raceway's section some cords take.
+
+    Parameters
+    ----------
+    product
+        The raceway.
+    lines
+        The cords.
+
+    Returns
+    -------
+    float
+        The share in percent.
+    """
+    s = size_of(product)
+    return 100 * sum(line.area_total_mm2 for line in lines) / (s.width_mm * s.depth_mm)
+
+
+@keywords("most_pct")
+def size_for(lines: Sequence[CableLine], *, most_pct: float | None = None) -> Product:
+    """The smallest raceway for some cords.
+
+    Parameters
+    ----------
+    lines
+        The cords.
+    most_pct
+        The most of its section they may take; when not given, what makers advise for a new one
+        (``[fill]`` in ``data/raceways.toml``).
+
+    Returns
+    -------
+    Product
+        The raceway.
+    """
+    from .components import product
+
+    limit = float(data.load("raceways")["fill"]["design_pct"]) if most_pct is None else most_pct
+    for s in sizes():
+        if fill_pct(s.product, lines) <= limit + EPS:
+            return product(s.product)
+    big = sizes()[-1]
+    raise RacewayError(f"{sum(line.count for line in lines)} cords fill the largest raceway, "
+                       f"{big.product}, to {fmt(fill_pct(big.product, lines), "pct", places=0)}, "
+                       f"over {fmt(limit, 'pct', places=0)}. "
+                       "Run two.")  # fmt: skip
+
+
+def rating(width_mm: float, depth_mm: float, span_m: float) -> LoadInput:
+    """A raceway's working load, for ``pathways.tray.calculate``: the published one for its size,
+    else in proportion to its section.
+
+    Parameters
+    ----------
+    width_mm
+        Its inside width.
+    depth_mm
+        Its inside depth.
+    span_m
+        The distance between its supports.
+
+    Returns
+    -------
+    LoadInput
+        The rating.
+    """
+    from .tray import LoadInput
+
+    given = [s for s in sizes() if s.load_kg_per_m is not None]
+    same = _size_at(width_mm, depth_mm)
+    if same is not None and same.load_kg_per_m is not None:
+        load, basis = same.load_kg_per_m, "a maker's working load for this size at a 5 ft span"
+    else:
+        per_mm2 = min((s.load_kg_per_m or 0.0) / (s.width_mm * s.depth_mm) for s in given)
+        load = per_mm2 * width_mm * depth_mm
+        basis = "in proportion to its section, from the sizes makers rate at a 5 ft span"
+    return LoadInput(span_m=span_m, rating_kg_per_m=load, rating_span_m=SPAN_M, rating_basis=basis)
+
+
+def _size_at(width_mm: float, depth_mm: float) -> RacewaySize | None:
+    return next((s for s in sizes() if abs(s.width_mm - width_mm) < 1
+                 and abs(s.depth_mm - depth_mm) < 1), None)  # fmt: skip
+
+
+def _exits() -> dict[str, dict[str, Any]]:
+    from .components import accessories
+
+    return {k: r for k, r in accessories().items() if "cords" in r}
+
+
+def exit_share(exit_slug: str, lines: Sequence[CableLine]) -> float:
+    """How much of what an exit takes some cords use: 1.0 is a full one. A cord counts by the
+    maker's figure for its size or the next one up, and one thicker than any it lists by its area.
+
+    Parameters
+    ----------
+    exit_slug
+        ``side-exit-2`` or ``side-exit-4``.
+    lines
+        The cords.
+
+    Returns
+    -------
+    float
+        The share.
+    """
+    known = _exits()
+    if exit_slug not in known:
+        raise RacewayError(f"“{exit_slug}” is not an exit; use one of {', '.join(known)}.")
+    table = sorted((float(od), float(n)) for od, n in known[exit_slug]["cords"])
+    share = 0.0
+    for line in lines:
+        fits = next((n for od, n in table if line.od_mm <= od + EPS), None)
+        if fits is None:
+            od, n = table[-1]
+            fits = n * (od / line.od_mm) ** 2
+        share += line.count / fits
+    return share
+
+
+def exit_for(lines: Sequence[CableLine]) -> tuple[str, int]:
+    """The exit, and how many of it, for the cords of one rack: the smallest that takes them all,
+    or as many of the largest as they need.
+
+    Parameters
+    ----------
+    lines
+        The cords.
+
+    Returns
+    -------
+    tuple[str, int]
+        The exit's slug and the count.
+    """
+    slugs = sorted(_exits(), key=lambda k: _exits()[k]["opening_in"])
+    for slug in slugs:
+        if exit_share(slug, lines) <= 1 + EPS:
+            return slug, 1
+    share = exit_share(slugs[-1], lines)
+    return slugs[-1], int(-(-(share - EPS) // 1))
+
+
+def _fitting(c: Component) -> str:
+    """The fitting a component is, as ``data/raceways.toml`` names it, or "" for another piece."""
+    if c.kind in ("tee", "cross"):
+        return c.kind
+    way = {"bend": "bend", "vertical-outside-bend": "down", "vertical-inside-bend": "up",
+           "vertical-tee": "vertical-tee"}.get(c.kind)  # fmt: skip
+    if way is None or way == "vertical-tee":
+        return way or ""
+    return f"{way}-{90 if c.angle_deg is None else round(c.angle_deg)}"
+
+
+def check(layout: Layout, plan: CablePlan | None = None) -> list[Problem]:
+    """What is wrong with a layout's fiber raceways: a size or a fitting no one makes, and,
+    with the cables' routes, an exit with more cords than it takes. Its fill and load are among the
+    plan's own problems, and its supports in ``components.check_supports``.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    plan
+        The cables routed through it (``pathways.routing.route_cables``).
+
+    Returns
+    -------
+    list[Problem]
+        The problems, of kinds ``raceway-size``, ``raceway-fitting`` and ``raceway-exit``.
+    """
+    from .components import carrier_of, components
+    from .routing import Problem
+
+    out: list[Problem] = []
+    if not any(carrier_of(w)[0] == "raceway" for w in layout.pathways):
+        return out
+    parts = [c for c in components(layout) if c.carrier == "raceway"]
+    unmade: set[str] = set()
+    for c in parts:
+        size, need = _size_at(c.product.width_mm, c.product.depth_mm), _fitting(c)
+        if size is None and c.pathway not in unmade:
+            unmade.add(c.pathway)
+            wide, deep = (fmt(v, "mm", places=0, unit=False)
+                          for v in (c.product.width_mm, c.product.depth_mm))  # fmt: skip
+            out.append(Problem("raceway-size", f"{c.pathway} is {wide} mm wide and {deep} mm deep, "
+                               "a size fiber raceway is not made in: use one of "
+                               f"{', '.join(s.product for s in sizes())}.",
+                               (c.pathway,), "error"))  # fmt: skip
+        if size is None or not need or need in size.fittings:
+            continue
+        kind, _, turn = need.partition("-")
+        what = f"{turn} degree {_NAMES[kind]}" if kind in _NAMES else "vertical tee"
+        two = kind in ("bend", "up", "down") and f"{kind}-45" in size.fittings and turn == "90"
+        met = [name for name in dict.fromkeys(c.pathways) if name != c.pathway]
+        where = f"{c.pathway}, where it meets {' and '.join(met)}," if met else c.pathway
+        out.append(Problem("raceway-fitting", f"{where} needs a {what}, which is not made for "
+                           f"{size.product}: "
+                           + ("turn in two 45 degree elbows." if two else "change the route."),
+                           (c.key,), "error", size.source,
+                           (round(c.points[0][0], 1), round(c.points[0][1], 1))))  # fmt: skip
+    if plan is None:
+        return out
+    through: dict[str, list[CableLine]] = {}
+    for rc in plan.cables:
+        for key in rc.waterfalls:
+            through.setdefault(key, []).append(rc.cable.line)
+    for c in parts:
+        lines = through.get(c.key)
+        if c.kind != "waterfall" or not lines or c.fitted[0] not in _exits():
+            continue
+        share = exit_share(c.fitted[0], lines)
+        if share <= 1 + EPS:
+            continue
+        slug, n = exit_for(lines)
+        opening = fmt(in_to_mm(_exits()[c.fitted[0]]["opening_in"]), "mm", places=0)
+        out.append(Problem("raceway-exit", f"{sum(line.count for line in lines)} cords leave "
+                           f"{c.pathway} for {c.mount.removeprefix('rack:')} by one exit of "
+                           f"{opening}, {share:.1f} times what it takes: use {n} of {slug}.",
+                           (c.key,), "error", _exits()[c.fitted[0]]["source"],
+                           (round(c.points[0][0], 1), round(c.points[0][1], 1))))  # fmt: skip
+    return out

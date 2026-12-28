@@ -1,5 +1,6 @@
 ---
 index: 35
+group: "Cabling and fiber"
 summary: "direct-attach copper, active optical and breakout cables as assemblies with module ends, part numbers and drawings."
 ---
 

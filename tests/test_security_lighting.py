@@ -24,12 +24,12 @@ def test_mode_steps_down_with_the_light_and_the_margin():
 
 
 def test_infrared_must_reach_the_far_end_of_the_task_band():
-    # Identify runs to 4.9 m and recognize to 10.1 m along the floor for this camera.
+    # Identify runs to 4.9 m and recognize to 10.14 m along the floor for this camera.
     short = Sensitivity(color_lux=0.5, ir_range_m=8)
     assert check(C1, short, lux=0, task="identify") == []
     (p,) = check(C1, short, lux=0, task="recognize")
     assert p.kind == "ir-range" and p.refs == ("C1", "recognize")
-    assert "10.1 m" in p.message
+    assert "10.14 m" in p.message
     assert check(C1, short, lux=1, task="recognize") == []  # lit: infrared not needed
 
 

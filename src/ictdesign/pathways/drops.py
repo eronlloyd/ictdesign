@@ -39,6 +39,7 @@ import csv
 import io
 import itertools
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 
@@ -60,7 +61,7 @@ __all__ = ["CONDUIT_BODIES", "DROP_KINDS", "SLEEVE_KINDS", "BARRIERS", "DropErro
            "schedule_table"]  # fmt: skip
 
 DROP_KINDS = ("in-wall", "conduit", "surface", "pole", "ceiling")
-SLEEVE_KINDS = ("sleeve", "slot", "core", "poke-through")
+SLEEVE_KINDS = ("sleeve", "slot", "core", "poke-through", "device")
 BARRIERS = ("wall", "floor")
 
 
@@ -132,7 +133,7 @@ def _cable_key(media: str) -> str:
     return media
 
 
-def cables_of(layout: Layout, outlets) -> list[CableLine]:
+def cables_of(layout: Layout, outlets: Iterable[str]) -> list[CableLine]:
     """The horizontal cables of ``outlets`` (tags): one for each cabled jack, grouped by the
     cable its media stands for (``data/drops.toml``). A jack whose media has no row counts as
     a Category 6A cable.
@@ -172,6 +173,18 @@ def cables_of(layout: Layout, outlets) -> list[CableLine]:
 
 def _area_mm2(lines: list[CableLine]) -> float:
     return sum(ln.area_total_mm2 for ln in lines)
+
+
+def _inside_mm(product: str) -> float:
+    """The inside diameter of a sleeve's product, or a round hole as large as a square one."""
+    if product.startswith("conduit:"):
+        from .components import product as conduit
+
+        return conduit(product).width_mm
+    from .sleeves import device
+
+    d = device(product)
+    return d.inner_mm[0] if d.round else round(math.sqrt(4 * d.area_mm2 / math.pi), 1)
 
 
 def _check_outlets(tag: str, outlets) -> tuple[str, ...]:
@@ -238,9 +251,16 @@ class Drop:
 class Sleeve:
     """An opening through a ``barrier`` (a wall or the floor) at (``x_mm``, ``y_mm``): a
     ``sleeve`` or a ``core`` of ``diameter_mm`` inside, a ``slot`` of ``width_mm`` by
-    ``depth_mm``, or a ``poke-through`` (a fire-rated floor fitting of ``diameter_mm``).
+    ``depth_mm``, a ``poke-through`` (a fire-rated floor fitting of ``diameter_mm``) or a
+    firestop ``device`` that is opened to add a cable.
     ``rated`` marks a fire-rated barrier, where it takes firestop. ``extra`` counts cables
-    through it beyond those of its ``outlets`` (backbone, other systems)."""
+    through it beyond those of its ``outlets`` (backbone, other systems).
+
+    A ``product`` makes it a part (``pathways.sleeves``): a conduit such as ``conduit:emt-103``,
+    which sets ``diameter_mm``, or a device's slug, with ``ways`` of them side by side. It is then
+    in the bill of materials and in 3D, ``barrier_mm`` being how thick the wall or floor is,
+    ``facing_deg`` the way through a wall on the plan (0 east, 90 north) and ``elevation_mm`` the
+    height of its middle, or of the floor's top."""
 
     tag: str
     x_mm: float
@@ -253,10 +273,24 @@ class Sleeve:
     outlets: tuple[str, ...] = ()
     rated: bool = False
     extra: tuple[CableLine, ...] = ()
+    product: str = ""
+    ways: int = 1
+    barrier_mm: float = 0.0
+    facing_deg: float = 0.0
+    elevation_mm: float | None = None
 
     def __post_init__(self):
         if not self.tag:
             raise DropError("A sleeve needs a tag.")
+        if (self.kind == "device") != bool(self.product and ":" not in self.product):
+            raise DropError(
+                f"{self.tag}: a firestop device is of kind device and names its product."
+            )
+        if self.ways < 1 or self.barrier_mm < 0:
+            raise DropError(f"{self.tag}: it has one way or more, and a barrier's thickness is "
+                            "0 or more.")  # fmt: skip
+        if self.product:
+            self.diameter_mm = _inside_mm(self.product)
         if self.kind not in SLEEVE_KINDS:
             raise DropError(f"{self.tag}: unknown kind {self.kind!r}; one of "
                             f"{', '.join(SLEEVE_KINDS)}.")  # fmt: skip
@@ -275,7 +309,11 @@ class Sleeve:
         """Its inside area."""
         if self.kind == "slot":
             return self.width_mm * self.depth_mm
-        return math.pi / 4 * self.diameter_mm**2
+        if self.kind == "device":
+            from .sleeves import device
+
+            return self.ways * device(self.product).area_mm2
+        return self.ways * math.pi / 4 * self.diameter_mm**2
 
     def cables(self, layout: Layout) -> list[CableLine]:
         """The cables through it: its outlets' and its ``extra``.
@@ -545,7 +583,12 @@ def check(layout: Layout, *, rules_slug: str = "tia-569",
         for t in getattr(i, "outlets", ()):
             if t not in known:
                 out.append(Problem("outlet", f"{i.tag}: there is no outlet {t}.", (i.tag,)))
-        if isinstance(i, Sleeve) and i.fill_pct(layout) > r.sleeve_fill_pct:
+        if isinstance(i, Sleeve) and i.product:
+            from .sleeves import problems
+
+            out += [Problem("fill" if "cables and has" in why else "sleeve", why, (i.tag,))
+                    for why in problems(i, i.cables(layout))]  # fmt: skip
+        elif isinstance(i, Sleeve) and i.fill_pct(layout) > r.sleeve_fill_pct:
             out.append(_fill_problem(i.tag, i.kind.capitalize(), i.fill_pct(layout),
                                      r.sleeve_fill_pct, r.source))  # fmt: skip
         if isinstance(i, SurfaceRaceway) and i.fill_pct(layout) > r.raceway_fill_pct:
@@ -660,6 +703,7 @@ def schedule(layout: Layout) -> list[tuple]:
                         ""))  # fmt: skip
         elif isinstance(i, Sleeve):
             size = (f"{i.width_mm:g} x {i.depth_mm:g} mm" if i.kind == "slot"
+                    else f"{i.ways} x {i.product}" if i.product
                     else f"{i.diameter_mm:g} mm")  # fmt: skip
             n += sum(ln.count for ln in i.extra)
             out.append((i.tag, i.kind, i.barrier, size, outlets, n, "", i.fill_pct(layout),

@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import textwrap
+import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -91,6 +92,18 @@ def test_design_guide_pages_are_listed_and_carry_the_notice(page):
     index = page.parent / "index.md"
     if page != index:
         assert f"({page.name})" in index.read_text()
+
+
+def test_design_guides_print_no_raw_objects():
+    """A call in a loop prints what it returns, such as a long ``PlacedRack(...)`` for each rack:
+    the example gives it to ``_`` instead."""
+    raw = [
+        f"{page.relative_to(ROOT)}:{number}"
+        for page in sorted(GUIDES.rglob("*.md"))
+        for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1)
+        if re.match(r"[A-Z]\w+\(\w+=", line)
+    ]
+    assert not raw, f"These lines show an object, not a result: {raw}"
 
 
 def test_old_links_to_a_reference_sheet_still_work():
@@ -388,9 +401,28 @@ def test_commands_in_the_hall_guide_print_what_they_show(tmp_path, monkeypatch):
     run_commands(CONSOLE.findall(page.read_text()))
 
 
+def test_commands_in_the_hall_brief_guide_print_what_they_show(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    page = ROOT / "docs" / "howto" / "hall-brief.md"
+    run_commands(CONSOLE.findall(page.read_text()))
+
+
 def test_commands_in_the_scorecard_guide_print_what_they_show(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     page = ROOT / "docs" / "howto" / "compare-hall-layouts.md"
+    run_commands(CONSOLE.findall(page.read_text()))
+
+
+@pytest.mark.parametrize("name", ["hall-ifc", "hall-netbox"])
+def test_commands_in_a_hall_guide_print_what_they_show(name, tmp_path, monkeypatch):
+    """The page's own Python writes the files that its commands read."""
+    if name == "hall-ifc":
+        pytest.importorskip("ifcopenshell")
+    page = ROOT / "docs" / "howto" / f"{name}.md"
+    monkeypatch.chdir(tmp_path)
+    text = "\n".join(PYCON.findall(page.read_text()))
+    test = doctest.DocTestParser().get_doctest(text, {}, page.name, str(page), 0)
+    assert doctest.DocTestRunner(optionflags=doctest.ELLIPSIS).run(test).failed == 0
     run_commands(CONSOLE.findall(page.read_text()))
 
 
@@ -581,6 +613,33 @@ def test_howto_list_is_up_to_date():
     result = subprocess.run([sys.executable, str(ROOT / "scripts/docs_indexes.py"), "--check"],
                             capture_output=True, text=True)  # fmt: skip
     assert result.returncode == 0, result.stdout
+
+
+def test_howto_guides_have_the_same_groups_on_the_index_and_in_the_navigation():
+    """A reader finds a guide under the same discipline on ``docs/howto/index.md`` and in the
+    navigation, and every guide is under exactly one."""
+    index = (ROOT / "docs/howto/index.md").read_text(encoding="utf-8")
+    listed = index.split("<!-- how-to list: start")[1].split("<!-- how-to list: end")[0]
+    on_index = [
+        # The heading's name comes after its icon.
+        (name.split(": ")[-1], re.findall(r"^- \[.*?\]\((\S+\.md)\):", part, re.M))
+        for part in listed.split("\n## ")[1:]
+        for name in [part.split("\n", 1)[0]]
+    ]
+    config = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))
+    [tab] = [item["Guides"] for item in config["project"]["nav"]
+             if isinstance(item, dict) and "Guides" in item]  # fmt: skip
+    [guides] = [item["How-to guides"] for item in tab
+                if isinstance(item, dict) and "How-to guides" in item]  # fmt: skip
+    in_nav = [
+        (name, [path.removeprefix("howto/") for g in group for path in g.values()])
+        for section in guides if isinstance(section, dict)
+        for name, group in section.items()
+    ]  # fmt: skip
+    assert on_index == in_nav
+    files = sorted(f for _, group in in_nav for f in group)
+    assert files == sorted(p.name for p in (ROOT / "docs/howto").glob("*.md")
+                           if p.name != "index.md")  # fmt: skip
 
 
 def test_still_to_write_lists_the_packages_without_a_post():

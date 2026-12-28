@@ -1,0 +1,88 @@
+# What can be fitted to a whole tray, named in a pathway's `fitted`. Covers, a solid bottom, side
+# panels and a divider run along it: pathways.components puts them on every length, turn, climb and riser of
+# the tray, ifc.model draws them, and pathways.assemblies counts them: by the meter on a straight
+# length, and one for each fitting.
+#
+# `on` is where it goes: `top`, `bottom`, `sides` or `middle` along the tray, `ends` on each end that
+# meets nothing, `turns` at each turn of an angle no fitting is made at, or `drops` where cables leave
+# the tray over a rack. A fiber raceway's drop also gives its `opening_in` and `radius_in`, and
+# `cords`, the most cords of up to so many mm across that the maker says it takes. `solid_bottom` marks the one that
+# makes the tray's fill count as a solid tray's. `carriers` lists the trays it is made for. Generic
+# names only (needs validation, pending).
+
+[[accessory]]
+slug = "cover"
+label = "Cover, solid"
+on = "top"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "raceway"]
+source = "Eaton, B-Line series Cable Tray Systems (CA302006EN): flat and flanged solid covers for straight sections and fittings (needs validation, pending)"
+
+[[accessory]]
+slug = "cover-ventilated"
+label = "Cover, ventilated"
+on = "top"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel"]
+source = "Eaton, B-Line series Cable Tray Systems (CA302006EN): ventilated covers, which let heat out (needs validation, pending)"
+
+[[accessory]]
+slug = "solid-bottom"
+label = "Solid bottom"
+on = "bottom"
+solid_bottom = true
+carriers = ["ladder", "ventilated", "basket"]
+source = "Eaton, B-Line series Cable Tray Systems (CA302006EN) and Legrand, Cablofil catalog: a sheet laid in a ladder or wire tray. Counting it as a solid-bottom tray for fill is our reading of NEC 392.22(A) (needs validation, pending)"
+
+[[accessory]]
+slug = "side-panels"
+label = "Solid side panels"
+on = "sides"
+carriers = ["ladder", "basket"]
+source = "Ours: a sheet inside each side of a wire tray, or closing a ladder's sides below its rails; ask the maker whether it is offered (needs validation)"
+
+[[accessory]]
+slug = "divider"
+label = "Divider"
+on = "middle"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "raceway"]
+source = "Eaton, B-Line series Cable Tray Systems (CA302006EN): barrier strips, straight and for fittings (needs validation, pending)"
+
+[[accessory]]
+slug = "blind-end"
+label = "Blind end"
+on = "ends"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "raceway"]
+source = "Snake Tray, aluminum cable tray accessories (snaketray.com): an end cap, a barrier at the end of a tray run (needs validation, pending)"
+
+[[accessory]]
+slug = "hinged-splice"
+label = "Hinged splice"
+on = "turns"
+carriers = ["ladder", "ventilated", "solid"]
+source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs, no bonding jumper needed, a support within 24 in on each side (needs validation, pending)"
+
+[[accessory]]
+slug = "bottom-drop-out"
+label = "Drop-out through the bottom"
+on = "drops"
+carriers = ["ladder", "ventilated", "solid", "basket"]
+source = "Snake Tray, aluminum cable tray accessories (snaketray.com): a rounded drop-out that protects cable as it leaves the tray; fitting it through the bottom is ours (needs validation, pending)"
+
+[[accessory]]
+slug = "side-exit-2"
+label = "Side exit, 2 in"
+on = "drops"
+carriers = ["raceway"]
+opening_in = 2
+radius_in = 2
+cords = [[2.0, 350], [3.0, 150]]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 2 in: clips over the side wall with no cutting, 2 x 2 in opening (needs validation, pending)"
+
+[[accessory]]
+slug = "side-exit-4"
+label = "Side exit, 4 in"
+on = "drops"
+carriers = ["raceway"]
+opening_in = 4
+radius_in = 2
+cords = [[2.0, 700], [3.0, 300]]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 4 in: clips over the side wall with no cutting, 4 x 4 in opening (needs validation, pending)"

@@ -33,6 +33,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path as FilePath
+from typing import Any
 
 from .. import data
 from ..errors import ICTDesignError
@@ -278,7 +279,7 @@ class Civil:
         return out
 
 
-def read_civil(pdf, calibration: Calibration, page: int = 0, *,
+def read_civil(pdf: Any, calibration: Calibration, page: int = 0, *,
                rule_set: Rules | None = None) -> Civil:  # fmt: skip
     """A civil sheet's features and words on the site grid.
 
