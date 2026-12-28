@@ -182,8 +182,8 @@ package covers.
   racks and busways on a hall's layout, each row and pod checked against its feed, and the heat
   density of each pod.
 - [Compare two hall layouts](compare-hall-layouts.md): what a hall's layout yields, in GPUs,
-  megawatts and white space used, what limited its count, and two layouts side by side: tray fill,
-  cable lengths, walks and floor load, on sheets to hand over.
+  megawatts and where the floor goes, what limited its count, and two layouts side by side: tray
+  fill, cable lengths, walks and floor load, on sheets to hand over.
 - [Reserve areas of a hall's floor](reserve-floor-areas.md): name a hall's floor tiles as a grid and
   keep areas free for a parked lift, staging or later growth: by tiles, by an exact corner and size,
   or near a door, checked against cabinets, corridors, walks and floor load.
