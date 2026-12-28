@@ -80,8 +80,8 @@ package covers.
   columns and beams, what hangs from it, the load on every anchor for the structural engineer, and a
   bridge between beams where there is nothing to hang from.
 - [Run patch cords in fiber raceway](fiber-raceway.md): the closed plastic duct that carries patch
-  cords over cabinets: the size for a count of cords, its fittings, an exit over each rack and what
-  it takes, the parts list and the 3D model.
+  cords over cabinets: the size for a count of cords, adapters between sizes, an exit over each rack
+  and what it takes, the parts list, an order by a maker's part numbers and the 3D model.
 - [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from the wall it runs
   along, or by one rod through its middle: which arm holds it, how far apart, what the load puts on
   each, the parts list, the 3D model and the hall planner.
