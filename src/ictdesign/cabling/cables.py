@@ -19,7 +19,7 @@ from ..precision import at_least, fmt, within
 from ..units import in_to_mm, lb_per_ft_to_kg_per_m, lbf_to_n
 
 MAX_COUNT = 100_000  # a whole AI fabric's cords fit in one line
-MIN_OD_MM, MAX_OD_MM = in_to_mm(0.05), in_to_mm(2.0)
+MIN_OD_MM, MAX_OD_MM = in_to_mm(0.05), in_to_mm(2.5)  # to a 24-way tube cable
 MAX_WEIGHT_KG_PER_M = lb_per_ft_to_kg_per_m(5.0)  # one cable
 MAX_TENSION_N = lbf_to_n(10000.0)  # one cable
 MAX_SWBP_N_PER_M = 50_000.0  # sidewall bearing pressure limit, N per meter of bend radius
