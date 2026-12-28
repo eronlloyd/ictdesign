@@ -56,6 +56,60 @@ Here are two 2 in and two 4 in conduits that turn a corner side by side, on thei
 Conduits that turn together look best, and take least room, with elbows of growing radius about one center. The next
 section draws them that way.
 
+## Add up the bends between two points
+
+The total is every change of direction the cable makes between one pull point and the next, in plan and in elevation. The
+sign doesn't matter: a turn left and a turn right add up, they don't cancel. By hand:
+
+1. **Mark the pull points.** The ends of the conduit, and every pull box. The count starts again at each one.
+2. **Walk the run** from one to the next and write down every bend, the climbs too.
+3. **Take the angle the conduit turns through**, not the angle between its two legs. Straight on is 0, a square corner is 90.
+4. **Add them**, and compare the sum with 180.
+
+This run goes over a duct and then turns a corner:
+
+| Bend | Where | Degrees | Total so far |
+| --- | --- | --- | --- |
+| 1 | Up, before the duct | 45 | 45 |
+| 2 | Level again, over it | 45 | 90 |
+| 3 | Down, past it | 45 | 135 |
+| 4 | Level again | 45 | 180 |
+| 5 | Right, at the corner | 90 | 270 |
+
+It is 90 degrees too many. `pull_runs` adds up the same bends from the layout:
+
+```pycon
+>>> from ictdesign.pathways.drops import PullBox, check, pull_runs
+>>> from ictdesign.pathways.moves import go_over
+>>> duct = Keepout("Duct", rect(3000, 0, 700, 3000), "duct", 2550, 2900)
+>>> hall = Layout(Floor("Hall", rect(0, 0, 9000, 6000), ceiling_mm=3900, keepouts=[duct]))
+>>> hall.pathways += go_over(conduit("C-3", ((500, 1500), (8000, 1500), (8000, 5500))), duct)
+>>> def totals():
+...     for start, end, length_m, bends_deg in pull_runs(hall)[0][1]:
+...         print(f"{start} to {end}: {length_m:.1f} m, {bends_deg:g} degrees")
+>>> totals()
+C-3 start to C-3 after Duct end: 11.7 m, 270 degrees
+```
+
+A pull box between the duct and the corner makes two pulls of it:
+
+```pycon
+>>> hall.pathway_items.append(PullBox("PB-1", 6500, 1500, "C-3 after Duct"))
+>>> totals()
+C-3 start to PB-1: 6.2 m, 180 degrees
+PB-1 to C-3 after Duct end: 5.5 m, 90 degrees
+>>> check(hall)
+[]
+>>> view = look(hall)
+```
+
+<!-- output: view as total-bend.svg -->
+![A conduit that climbs over a duct on four 45 degree elbows, runs through a pull box and turns a square corner](images/total-bend.svg)
+
+If the drawing doesn't give a bend's angle, measure the direction of the leg before it and of the leg after it, and subtract
+one from the other. A leg that runs at 30 degrees and one that runs at 75 meet in a 45 degree bend. For an offset, count both
+of its bends: a 30 degree offset costs 60.
+
 ## An array of conduits
 
 A bank of conduits is one conduit, copied. Draw the first one, then say how many columns stand beside it and how many
