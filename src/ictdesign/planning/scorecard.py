@@ -43,7 +43,7 @@ from fnmatch import fnmatchcase
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
-from ..precision import at_least, within
+from ..precision import at_least, fmt, within
 from ..spaces.floor import G
 from .floor.floor_use import floor_use, length_steps, most_cabinet_share
 from .floor.hall_file import HallFile
@@ -416,7 +416,7 @@ def _floor_use(plan: PodPlan, spacing: Spacing, mda_lines: Sequence[int]) -> lis
     use, most = floor_use(plan), most_cabinet_share(spacing) * 100
     steps = length_steps(plan, spacing=spacing, mda_lines=mda_lines)
     names = (("cabinets", "Under cabinets", "most",
-              f"{most:.0f} % at most with these aisles and rows"),
+              f"{fmt(most, "share_pct", places=0)} at most with these aisles and rows"),
              ("aisles", "In aisles", "", "between the lines"),
              ("corridors", "In corridors", "", "between the rows"),
              ("edge", "Along the walls", "least", "all outside the rows"),
