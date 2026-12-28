@@ -463,6 +463,9 @@ package covers.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state, ports as
   connection points with connections checked, cords that hang to their length, device screens, and
   one part redrawn for a page to swap.
+- [Color and label a layout by rules](style-rules.md): color and label a layout by rules on its
+  attributes, as QGIS does: list every rack, tray, conduit, support and cable with its attributes,
+  select by an expression, and use the same rules on plans, in 3D and in a style file.
 
 ## :ict-terminal: Automation and agents
 

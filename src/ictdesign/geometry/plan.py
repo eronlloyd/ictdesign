@@ -319,6 +319,40 @@ def clip_to_box(poly: Sequence[Point], box: Box) -> list[Point]:
     return out
 
 
+def convex_hull(points: Iterable[Point]) -> tuple[Point, ...]:
+    """The outline of a rubber band round some points.
+
+    >>> convex_hull([(0, 0), (4, 0), (2, 1), (4, 3), (0, 3)])
+    ((0, 0), (4, 0), (4, 3), (0, 3))
+
+    Parameters
+    ----------
+    points
+        The points.
+
+    Returns
+    -------
+    tuple[Point, ...]
+        The corners, in order; fewer than three when the points are in one line.
+    """
+    ordered = sorted(set(points))
+
+    def side(ends: Iterable[Point]) -> list[Point]:
+        out: list[Point] = []
+        for p in ends:
+            while len(out) > 1 and cross(out[-2], out[-1], p) <= 0:
+                out.pop()
+            out.append(p)
+        return out
+
+    def cross(a: Point, b: Point, c: Point) -> float:
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    if len(ordered) < 3:
+        return tuple(ordered)
+    return (*side(ordered)[:-1], *side(reversed(ordered))[:-1])
+
+
 def area_and_centroid(poly: Sequence[Point]) -> tuple[float, Point]:
     """A polygon's area (mm², whichever way it winds) and centroid; (0, (0, 0)) if it has
     none.

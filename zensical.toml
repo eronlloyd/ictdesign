@@ -218,6 +218,7 @@ nav = [
         { "Put links in drawings and drawing sets" = "howto/links.md" },
         { "Draw a section with lines of sight" = "howto/section-views.md" },
         { "Draw equipment for a live page" = "howto/live-equipment.md" },
+        { "Color and label a layout by rules" = "howto/style-rules.md" },
       ] },
       { "Automation and agents" = [
         { "Check designs in a pipeline with ictutils" = "howto/command-line.md" },
@@ -404,6 +405,7 @@ nav = [
     ] },
     { "Spaces" = [
       "reference/spaces/index.md",
+      { "spaces.attributes" = "reference/spaces/attributes.md" },
       { "spaces.backboards" = "reference/spaces/backboards.md" },
       { "spaces.backbone" = "reference/spaces/backbone.md" },
       { "spaces.bonding" = "reference/spaces/bonding.md" },
@@ -657,6 +659,7 @@ nav = [
       { "draw.graph" = "reference/draw/graph.md" },
       { "draw.heat" = "reference/draw/heat.md" },
       { "draw.keynotes" = "reference/draw/keynotes.md" },
+      { "draw.label_rules" = "reference/draw/label_rules.md" },
       { "draw.labels" = "reference/draw/labels.md" },
       { "draw.layout" = "reference/draw/layout.md" },
       { "draw.legibility" = "reference/draw/legibility.md" },

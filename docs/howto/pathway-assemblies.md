@@ -203,15 +203,15 @@ the conduit's trade size, rounded up to a stock box:
     7 each conduit:emt-103-straight
     1 each conduit:emt-103-elbow-90-r48in
     1 each generic:pull-box-36in
-    7 each conduit:emt-103-coupling
-2.946 m    generic:strut-41x41-12ga-slotted
-9.461 m    generic:rod-3-8
-    8 each conduit:emt-103-conduit-clamp
+    6 each conduit:emt-103-coupling
+3.315 m    generic:strut-41x41-12ga-slotted
+10.64 m    generic:rod-3-8
+    9 each conduit:emt-103-conduit-clamp
     4 each conduit:emt-103-box-connector
     4 each conduit:emt-103-bushing
-   16 each generic:beam-clamp-3-8
-   32 each generic:hex-nut-3-8
-   32 each generic:square-washer-3-8
+   18 each generic:beam-clamp-3-8
+   36 each generic:hex-nut-3-8
+   36 each generic:square-washer-3-8
 ```
 
 The same run on the plan, its elbow drawn at its radius:

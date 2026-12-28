@@ -1127,13 +1127,18 @@ def fill_plan(
     cables, a cable dam, a drop with no waterfall: ``Problem.at_mm``) is marked there by a
     numbered circle, red for an error and amber for a warning, its message as the circle's
     tooltip, and listed by number under the legend. Fill problems are the shading itself."""
-    from ..draw import Circle, Line, Rect, Style, Text
+    from ..draw import Circle, Line, Meta, Polyline, Rect, Style, Text
     from ..draw.layout import open_corner
     from ..draw.text import text_width
     from ..spaces.floor import floor_plan
 
     d = floor_plan(layout, routes=_swept_routes(layout, plan) if routes else None,
                    title=title or f"{layout.name or layout.floor.name}: tray fill")  # fmt: skip
+    if routes:
+        names = iter([c.name for c in plan.cables])
+        d.items[:] = [replace(it, meta=Meta(id=f"cable:{next(names)}", kind="cable"))
+                      if isinstance(it, Polyline) and it.style.startswith("route-") else it
+                      for it in d.items]  # fmt: skip
     tags = "cabling/labels" if routes else "pathways/fill"  # over the cables, to be read
     for status, color in FILL_COLORS.items():
         d.styles[f"fill-{status}"] = Style(fill=color, stroke=color, width=12.0, opacity=0.35,
@@ -1177,7 +1182,8 @@ def fill_plan(
                 xs = [ax + nx * o0, ax + nx * o1, bx + nx * o0, bx + nx * o1]
                 ys = [ay + ny * o0, ay + ny * o1, by + ny * o0, by + ny * o1]
                 d.add(Rect(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys),
-                           style=f"fill-{status}", title=tip))  # fmt: skip
+                           style=f"fill-{status}", title=tip,
+                           meta=Meta(id=s.key, kind="segment")))  # fmt: skip
             if worst is None or (t.fill_pct or 0.0) > (worst[0].fill_pct or 0.0):
                 worst = (t, (ax, ay), (bx, by), title_)
         laned = next((t.lanes for t in s.stretches if t.lanes), ())
