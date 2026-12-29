@@ -113,6 +113,7 @@ tray_tier = 2
 #
 # [[doors.door]]
 # name = "*"                                # every other door
+# swing = "out"                             # or "in" or "sliding": for the architect's sheet
 # use = ["emergency"]
 
 # What has to get to every cabinet, and by which doors: made-up sizes, so put your own in.
@@ -264,6 +265,15 @@ tray_tier = 2
 # mdas = ["B"]                              # opens now; one that no phase lists is open from the start
 # # doors = ["Exit"]                        # the same for a door
 # # partition = [{name = "Dust wall", x_mm = 100, y_mm = 9000, width_mm = 9000, depth_mm = 100}]
+
+# When somebody agrees to a value the plan uses, take the marks off these lines, and repeat them for each.
+# hall-plan --handoff lists every value it assumed by the name to put here. If the value changes later,
+# it counts as assumed again.
+# [[confirmed]]
+# what = "trays.elevation_mm"
+# value = 2700
+# by = "A. Mason"
+# on = "2027-01-15"
 
 [search]
 rows_along = "x"                            # "x", "y" or "xy" to try both

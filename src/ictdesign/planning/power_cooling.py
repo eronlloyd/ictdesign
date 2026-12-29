@@ -984,7 +984,9 @@ def add_heat(d: Drawing, plan: PowerCooling, *, layer: str = "heat") -> Drawing:
             d.add(Text(x + size * 2, y + size / 2, says, size, anchor="start", layer=layer))
             x += size * 3.5 + text_width(says, size)
     y += size * 2
-    names = "; ".join(a.note for a in plan.assumptions.values())
+    names = "; ".join(a.note for a in plan.assumptions.values() if a.status != "confirmed")
+    if not names:
+        return d
     says = f"Assumed, to be confirmed: {names}."
     return _wrapped(d, says, bounds[0], y, bounds[2] - bounds[0], size, layer)
 

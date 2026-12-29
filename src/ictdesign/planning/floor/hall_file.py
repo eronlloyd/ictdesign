@@ -52,6 +52,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 * ``[power]``: what the cabinets draw and how the hall is fed and cooled, with places kept in every
   pod for its cooling units, and ``[[service]]``: each busway, DC busbar, power tray or coolant pipe
   over the rows (``planning.floor.hall_services``); leave both out and there are none;
+* ``[[confirmed]]``: a value the plan uses that somebody has agreed to: what it is, the value, by
+  whom and on which day (``planning.floor.assumptions``);
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
 
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
@@ -94,6 +96,7 @@ from ...spaces.racks import Rack, rack_type
 from ...supports.makers_grids import GridCheck, choose
 from ...supports.strut import SupportError
 from .areas import FloorGrid, ReservedArea, _mm, check_areas, place_near, reserve
+from .assumptions import CONFIRMED, Confirmed, confirm_power, given_fields, marked
 from .cameras import CameraNeeds, CameraPlan, place_cameras
 from .columns import HallColumnGrid, column_grid, columns_in, settle
 from .distribution import AreaRule, AreaRules
@@ -127,7 +130,7 @@ from .underfloor import HallUnderfloor, UnderfloorHall, check_under
 
 if TYPE_CHECKING:
     from ..power_cooling import Gear
-    from ..structural_loads import HallLoads
+    from ..structural_loads import FloorRatings, HallLoads
     from .pod_cables import PodCabling
 
 __all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallCable",
@@ -339,7 +342,8 @@ class HallSearch:
 @dataclass(frozen=True, slots=True)
 class HallFile:
     """A hall to plan, as its file has it. ``rules`` is the rule file's name, from ``folder``, where
-    the hall's own file is."""
+    the hall's own file is. ``confirmed`` are the values somebody has agreed to
+    (``planning.floor.assumptions``), and ``given`` the names of all the values the file has."""
 
     name: str
     rules: str
@@ -369,7 +373,9 @@ class HallFile:
     power: HallPower | None = None
     service: tuple[HallService, ...] = ()
     search: HallSearch = field(default_factory=HallSearch)
+    confirmed: tuple[Confirmed, ...] = ()
     folder: str = "."
+    given: tuple[str, ...] = field(default=(), compare=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.underfloor and not self.raised_floor:
@@ -466,7 +472,8 @@ class HallFile:
         """
         if not self.power and not self.service:
             return None
-        return serve(plan, layout, self.power, self.service)
+        served = serve(plan, layout, self.power, self.service)
+        return confirm_power(served, self.confirmed)
 
     def ruleset(self) -> RuleSet:
         """The rules in its rule file.
@@ -927,11 +934,24 @@ class HallFile:
         ratings = want.ratings(distributed_kn_m2=self.room.distributed_kn_m2,
                                rolling_kn=self.room.rolling_kn,
                                raised=raised is not None)  # fmt: skip
-        return check_structure(want, layout, ratings, cabling=cabling, routes=routes,
-                               raised=raised, posts=racking.posts if racking else (),
-                               kinds={c.name: c.kind for c in plan.cabinets()},
-                               weight_kg=self.raised_floor.weight_kg if self.raised_floor else None,
-                               gear=gear)  # fmt: skip
+
+        def check(ratings: FloorRatings) -> HallLoads:
+            weighs = self.raised_floor.weight_kg if self.raised_floor else None
+            return check_structure(want, layout, ratings, cabling=cabling, routes=routes,
+                                   raised=raised, posts=racking.posts if racking else (),
+                                   kinds={c.name: c.kind for c in plan.cabinets()},
+                                   weight_kg=weighs, gear=gear)  # fmt: skip
+
+        found = check(ratings)
+        if not self.confirmed:
+            return found
+        assumed = marked(found.assumptions, self.confirmed)
+        # a rating its engineer agreed to counts as given: going over it is then an error
+        agreed: dict[str, Any] = {k: p.value for k, p in assumed.items()
+                                  if p.status == CONFIRMED and hasattr(ratings, k)}  # fmt: skip
+        if agreed:
+            found = check(replace(ratings, **agreed))
+        return replace(found, assumptions=assumed)
 
     def cables(self) -> list[PodCable]:
         """The cables, its own and its fabric maps', each with its assembly, its fabric and whether
@@ -1244,8 +1264,10 @@ def _read(text: str, what: str, folder: str) -> HallFile:
     d = _table(text, what, "a hall's file", FORMAT)
     if "folder" in d:
         raise RuleError(f"{what}: folder is not something the file says; it is where it stands.")
+    if "given" in d:
+        raise RuleError(f"{what}: given is not something the file says; it is what it has.")
     try:
-        return replace(decode(d, HallFile), folder=folder)
+        return replace(decode(d, HallFile), folder=folder, given=tuple(given_fields(d)))
     except SerializationError as e:
         raise RuleError(f"{what}: {e}") from None
 
