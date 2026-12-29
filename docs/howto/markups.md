@@ -329,8 +329,26 @@ $ ictutils markups diff issue-1.pdf issue-2.pdf --pdf changes.pdf --marked issue
 $ ictutils markups diff issue-1.pdf issue-2.pdf --ignore=-60,-40,60,40 --ignore T-101:80,65,40,25 --csv changes.csv
 ```
 
-It sees ink, not objects: a cabinet that moved shows as removed in one place and added in another. A plan that
-shifted on its sheet, or a scan, differs everywhere. For drawings made with this library,
+How likely is it to find a change? We put 8,000 random edits on a crowded ARCH E1 sheet of a data hall, 200 at a
+time, and counted those it found:
+
+| Edit | Found |
+| --- | --- |
+| One character of a label changed, capitals 1 mm high or more | over 99 % |
+| A decimal point or minus sign lost, capitals 1.25 mm high or more | over 99 % |
+| The same two edits where the letters are lines, not text, capitals 1.8 mm high or more | 93 % or more |
+| A box moved 0.3 mm or more on the sheet | 99 % |
+| A box moved 0.2 mm | 14 % |
+| A symbol of 0.5 mm or more, or a line, added or removed | 98 % or more |
+| A fill made darker or lighter by 32 of 255 levels | 100 % |
+| A fill made darker or lighter by 24 levels or fewer | under 1 % |
+
+Nothing on those sheets was reported that hadn't changed. Those are random edits on a drawing made with this library.
+Sheets from other programs may do better or worse.
+
+It sees ink and words, not objects: a cabinet that moved shows as removed in one place and added in another. A whole
+drawing plotted up to 3 mm out of place is lined up first by its words. One whose letters are lines can't be, and a
+plan that shifted within its sheet, or a scan, differs everywhere. For drawings made with this library,
 [`draw.diff`](../reference/draw/diff.md) compares the shapes themselves and can say what moved.
 
 ## Find flattened markups

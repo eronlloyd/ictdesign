@@ -11,8 +11,10 @@ blue and the new in red, and ``SetDiff.marked`` puts a cloud on the new set at e
 real annotations that a PDF editor lists.
 
 It compares how the sheets look, so it can't say that a cabinet moved, only that ink went here and
-came there. For drawings made with this library, ``draw.diff`` compares the shapes themselves. A
-plan shifted on its sheet, or a scan, differs everywhere.
+came there. For drawings made with this library, ``draw.diff`` compares the shapes themselves. The
+words are compared as well, so a digit or a minus sign is found however small, but not where the
+letters are lines or a picture. A whole drawing plotted up to 3 mm out of place is lined up first,
+by its words; a plan shifted within its sheet, or a scan, differs everywhere.
 
 >>> from ictdesign.markups import diff_sets
 >>> from ictdesign.draw import Drawing, Rect, Text
@@ -32,14 +34,15 @@ Needs ``ictdesign[markups]``; ``SetDiff.pdf`` also needs ``ictdesign[pdf]``.
 import io
 import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from statistics import median
 from typing import Any, Literal
 
 from ..draw.diff import CHANGED, NEW, OLD
-from .flat import _regions
+from .flat import _box_px, _groups
 from .read import Box, MarkupError, _Frame, _open, _pdfium, _pypdf, _sheet_names
 
 __all__ = ["Difference", "SetDiff", "SheetDiff", "diff_sets"]
@@ -49,6 +52,11 @@ SHAPE_TOL = 0.01  # how far the width and height of two pages may scale apart: 1
 SAME_WORDS = 0.3  # the share of their words two unnamed pages have in common to be one sheet
 BOTH = 0.05  # the share of a region's ink from each side that makes it a change, not a loss or gain
 FAR = 50.0  # how many times the size of a change another may be and still take it in
+LARGE_MM2 = 10_000.0  # a change larger than this is split where that leaves out empty paper
+LESS = 0.8  # the most of its area that the two halves of a change may take, to split it
+PLOT_MM = 3.0  # how far a whole drawing may move on its sheet and not be a change
+CLOSE_MM = 0.02  # how near words must move together to say how far that is
+FEW_WORDS = 5  # the fewest words that can say it
 MAX_PIXELS = 60_000_000  # the largest page drawn: a wall-size sheet is drawn coarser
 # A sheet number as offices write them: T-101, T1.01, TA-101A, E101.2
 _NUMBER = re.compile(r"[A-Z]{1,3}[-. ]?\d{1,3}(?:[.-]\d{1,3})?[A-Z]?")
@@ -307,6 +315,7 @@ class _Page:
     frame: _Frame
     turn: int = 0  # degrees added to the page's own rotation
     scale: tuple[float, float] = (1.0, 1.0)  # from its millimeters to the new sheet's
+    shift_mm: tuple[float, float] = (0.0, 0.0)  # and then moved by this, to lie on its drawing
 
     @property
     def size_mm(self) -> tuple[float, float]:
@@ -319,6 +328,8 @@ class _Page:
 
         px = dpi / 25.4
         size = (max(1, round(size_mm[0] * px)), max(1, round(size_mm[1] * px)))
+        if self.shift_mm != (0.0, 0.0):
+            return self._shifted(size, (self.shift_mm[0] * px, self.shift_mm[1] * px))
         drawn = self.page.render(
             scale=size[0] / self.frame.size_pt[0], rotation=self.turn, draw_annots=False,
             may_draw_forms=False).to_pil().convert("RGB")  # fmt: skip
@@ -328,36 +339,72 @@ class _Page:
         out.paste(drawn, (0, 0))
         return out
 
+    def _shifted(self, size: tuple[int, int], by_px: tuple[float, float]) -> Any:
+        """The page drawn a part of a pixel out of place, which moving its picture can't do."""
+        pdfium = _pdfium()
+        w, h = self.page.get_size()
+        x, y = size[0] / self.frame.size_pt[0], size[1] / self.frame.size_pt[1]
+        (a, b), (c, d), (e, f) = {
+            0: ((1, 0), (0, 1), (0, 0)), 90: ((0, 1), (-1, 0), (h, 0)),
+            270: ((0, -1), (1, 0), (0, w))}[self.turn]  # fmt: skip
+        dx, dy = by_px
+        bitmap = pdfium.PdfBitmap.new_native(*size, pdfium.raw.FPDFBitmap_BGR)
+        pdfium.raw.FPDFBitmap_FillRect(bitmap, 0, 0, *size, 0xFFFFFFFF)
+        matrix = pdfium.raw.FS_MATRIX(a * x, b * y, c * x, d * y, e * x + dx, f * y + dy)
+        pdfium.raw.FPDF_RenderPageBitmapWithMatrix(
+            bitmap, self.page, matrix, pdfium.raw.FS_RECTF(0, 0, *size), 0)  # fmt: skip
+        return bitmap.to_pil().convert("RGB")
+
     def lines(self) -> list[Line]:
         """The lines of text and where each is on the new sheet."""
         text = self.page.get_textpage()
         out = []
-        (sx, sy) = self.scale
+        (sx, sy), (dx, dy) = self.scale, self.shift_mm
         try:
             for n in range(text.count_rects()):
                 rect = text.get_rect(n)
                 said = " ".join(text.get_text_bounded(*rect).split())
                 if said:
                     x, y, w, h = self.frame.box(*rect)
-                    out.append((said, (x * sx, y * sy, w * sx, h * sy)))
+                    out.append((said, (x * sx + dx, y * sy + dy, w * sx, h * sy)))
         finally:
             text.close()
         return out
 
 
 def _fitted(old: _Page, new: _Page) -> bool:
-    """Whether the old page has the new one's shape; it is turned and scaled to fit if so."""
+    """Whether the old page has the new one's shape; it is turned, scaled and moved to fit if so."""
 
     def fits() -> bool:
         (aw, ah), (bw, bh) = old.size_mm, new.size_mm
         old.scale = (bw / aw, bh / ah)
         return abs(old.scale[0] / old.scale[1] - 1) <= SHAPE_TOL
 
-    if fits():
-        return True
-    old.turn = (new.frame.rot - old.frame.rot) % 360  # as one turned in a viewer is
-    old.frame.rot = new.frame.rot
-    return fits()
+    if not fits():
+        old.turn = (new.frame.rot - old.frame.rot) % 360  # as one turned in a viewer is
+        old.frame.rot = new.frame.rot
+        if not fits():
+            return False
+    old.shift_mm = _offset(old.lines(), new.lines())
+    return True
+
+
+def _offset(was: list[Line], now: list[Line]) -> tuple[float, float]:
+    """How far the whole drawing moved on its sheet, as another plotter or margin moves it: what
+    most of the words that both sheets have once agree on, if it is little."""
+
+    def once(lines: list[Line]) -> dict[str, Box]:
+        many = Counter(said for said, _ in lines)
+        return {said: box for said, box in lines if many[said] == 1}
+
+    a, b = once(was), once(now)
+    moves = [(b[said][0] - a[said][0], b[said][1] - a[said][1]) for said in a if said in b]
+    if len(moves) < FEW_WORDS:
+        return 0.0, 0.0
+    dx, dy = (median(m[axis] for m in moves) for axis in (0, 1))
+    agree = sum(abs(x - dx) < CLOSE_MM and abs(y - dy) < CLOSE_MM for x, y in moves)
+    far = math.hypot(dx, dy)
+    return (dx, dy) if CLOSE_MM / 2 < far <= PLOT_MM and agree > len(moves) / 2 else (0.0, 0.0)
 
 
 def _around(image: Any, pick: Callable[[Any, Any], Any]) -> Any:
@@ -377,9 +424,33 @@ def _extra(a: Any, b: Any, threshold: int) -> Any:
     # a line between two pixels is drawn in both, paler: softened, it matches one drawn in one
     a, b = (im.filter(ImageFilter.BoxBlur(1)) for im in (a, b))
     more = ImageChops.subtract(_around(b, ImageChops.darker), a)  # darker than all b has there
-    r, g, b_ = more.split()
-    most = ImageChops.lighter(ImageChops.lighter(r, g), b_)
+    return _darkest(more, threshold)
+
+
+def _darkest(more: Any, threshold: int) -> Any:
+    """Where any color of a picture is over ``threshold``, as a mask (0 or 255)."""
+    from PIL import ImageChops
+
+    r, g, b = more.split()
+    most = ImageChops.lighter(ImageChops.lighter(r, g), b)
     return most.point(lambda v: 255 if v > threshold else 0)
+
+
+def _reworded(was: list[Line], now: list[Line]) -> list[Box]:
+    """Where the two sheets say something else at the same place. The same words cut into lines in
+    another way, as another program may write them, are not a change."""
+    out = []
+    for lines, others in ((was, now), (now, was)):
+        for _, box in _only(lines, others):
+            near = [b for _, b in (*lines, *others) if _touch(box, b)]
+            x0, y0 = min(b[0] for b in near), min(b[1] for b in near)
+            around = (x0, y0, max(b[0] + b[2] for b in near) - x0,
+                      max(b[1] + b[3] for b in near) - y0)  # fmt: skip
+            said = [sorted("".join(s for s, b in side if _touch(around, b)).replace(" ", ""))
+                    for side in (lines, others)]  # fmt: skip
+            if said[0] != said[1]:
+                out.append(box)
+    return out
 
 
 def _only(lines: list[Line], others: list[Line]) -> list[Line]:
@@ -414,6 +485,15 @@ def _changes(old: _Page, new: _Page, dpi: float, threshold: int, gap_mm: float, 
         return ()
     gone, came = _extra(a, b, threshold), _extra(b, a, threshold)
     px = dpi / 25.4
+    was, now = old.lines(), new.lines()
+    reworded = _reworded(was, now)
+    for box in reworded:  # a lost minus sign is too little ink to find as a drawing's
+        at = _px(box, px, a.size)
+        if at[0] < at[2] and at[1] < at[3]:
+            one, two = a.crop(at), b.crop(at)
+            for mask, ink, other in ((gone, one, two), (came, two, one)):
+                more = _darkest(ImageChops.subtract(other, ink), threshold)
+                mask.paste(ImageChops.lighter(mask.crop(at), more), at)
     for x, y, w, h in ignore:
         left = x if x >= 0 else size_mm[0] + x
         top = y if y >= 0 else size_mm[1] + y
@@ -422,7 +502,6 @@ def _changes(old: _Page, new: _Page, dpi: float, threshold: int, gap_mm: float, 
     both = ImageChops.lighter(gone, came)
     if both.getbbox() is None:
         return ()
-    was, now = old.lines(), new.lines()
     was, now = _only(was, now), _only(now, was)
     whole = both.copy()  # with the whole of each line where some of it changed
     for _, box in (*was, *now):
@@ -431,10 +510,15 @@ def _changes(old: _Page, new: _Page, dpi: float, threshold: int, gap_mm: float, 
             whole.paste(255, at)
     cell = max(1, round(px))
     found = []
-    for box_px in _regions(whole.convert("1"), cell, max(1, round(gap_mm * px / cell))):
+    mask = whole.convert("1")
+    groups = _groups(mask, cell, max(1, round(gap_mm * px / cell)))
+    for part in (p for cells in groups for p in _split(cells, LARGE_MM2 * (px / cell) ** 2)):
+        box_px = _box_px(mask, part, cell)
+        if not box_px:
+            continue
         x0, y0, x1, y1 = box_px
         box = (x0 / px, y0 / px, (x1 - x0) / px, (y1 - y0) / px)
-        if max(box[2], box[3]) < min_mm:
+        if max(box[2], box[3]) < min_mm and not any(_touch(box, line) for line in reworded):
             continue
         lost, gained = (m.crop(box_px).histogram()[255] for m in (gone, came))
         few = BOTH * (lost + gained)
@@ -448,6 +532,33 @@ def _changes(old: _Page, new: _Page, dpi: float, threshold: int, gap_mm: float, 
                  in enumerate(zip(found, said, strict=True), 1))  # fmt: skip
 
 
+def _split(cells: list[tuple[int, int]], large: float) -> list[list[tuple[int, int]]]:
+    """A change's cells (row, column) in parts, cut straight across, while its box is over ``large``
+    cells and a cut leaves out enough empty paper: a long tray and the cabinets it runs into, say.
+    A frame stays whole, as no one cut helps it."""
+
+    def boxes(along: list[tuple[int, int]]) -> list[int]:
+        """The area of the box round the first cells, up to each one."""
+        r0, c0 = r1, c1 = along[0]
+        out = []
+        for r, c in along:
+            r0, r1, c0, c1 = min(r0, r), max(r1, r), min(c0, c), max(c1, c)
+            out.append((r1 - r0 + 1) * (c1 - c0 + 1))
+        return out
+
+    best = (LESS * boxes(cells)[-1], 0, cells)
+    if best[0] <= LESS * large:
+        return [cells]
+    for axis in (0, 1):
+        along = sorted(cells, key=lambda cell: cell[axis])
+        before, after = boxes(along), boxes(along[::-1])[::-1]
+        for n in range(1, len(along)):
+            if along[n][axis] != along[n - 1][axis] and before[n - 1] + after[n] < best[0]:
+                best = (before[n - 1] + after[n], n, along)
+    _, n, along = best
+    return [*_split(along[:n], large), *_split(along[n:], large)] if n else [cells]
+
+
 def _merged(found: list[tuple[str, Box]]) -> list[tuple[str, Box]]:
     """The changes with those of one kind that overlap as one, such as a new rack's outline and the
     label inside it; but not what is inside a far larger one, such as a new border."""
@@ -455,10 +566,13 @@ def _merged(found: list[tuple[str, Box]]) -> list[tuple[str, Box]]:
     while todo:
         status, box = todo.pop(0)
         for n, (other, big) in enumerate(todo):
-            if other == status and _touch(box, big) and big[2] * big[3] <= FAR * box[2] * box[3]:
-                x, y = min(box[0], big[0]), min(box[1], big[1])
-                todo[n] = (status, (x, y, max(box[0] + box[2], big[0] + big[2]) - x,
-                                    max(box[1] + box[3], big[1] + big[3]) - y))  # fmt: skip
+            x, y = min(box[0], big[0]), min(box[1], big[1])
+            w = max(box[0] + box[2], big[0] + big[2]) - x
+            h = max(box[1] + box[3], big[1] + big[3]) - y
+            small, large = box[2] * box[3], big[2] * big[3]
+            if other == status and _touch(box, big) and large <= FAR * small and (
+                    w * h <= LARGE_MM2 or w * h <= small + large):  # fmt: skip
+                todo[n] = (status, (x, y, w, h))
                 break
         else:
             out.append((status, box))
@@ -483,13 +597,13 @@ def _dpi(dpi: float, size_mm: tuple[float, float]) -> float:
 
 def diff_sets(old: bytes | str | Path, new: bytes | str | Path, *,
               by: Literal["sheet", "page"] = "sheet", sheets: Mapping[str, str] | None = None,
-              ignore_mm: Iterable[Box] | Mapping[str, Iterable[Box]] = (), dpi: float = 100.0,
+              ignore_mm: Iterable[Box] | Mapping[str, Iterable[Box]] = (), dpi: float = 150.0,
               threshold: int = 24,
-              gap_mm: float = 5.0, min_mm: float = 1.0) -> SetDiff:  # fmt: skip
+              gap_mm: float = 5.0, min_mm: float = 0.5) -> SetDiff:  # fmt: skip
     """What changed from one issue of a drawing set to the next, sheet by sheet.
 
     A difference of one pixel sideways is not a change, so at the default ``dpi`` nothing that
-    moved by less than 0.25 mm on the sheet is found. A sheet reissued in another size of the same
+    moved by less than 0.2 mm on the sheet is found. A sheet reissued in another size of the same
     shape is scaled to compare.
 
     Parameters
