@@ -29,7 +29,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import SEP, Drawing, Layer, hex6
 from .links import LinkError, anchor_of
@@ -125,7 +124,6 @@ def _t(t: Transform) -> tuple[float, ...]:
     return (t.a, t.b, t.c, t.d, t.e, t.f)
 
 
-@keywords("theme", "layers", "anchors")
 def to_reportlab(
     drawing: Drawing,
     max_width: float,
@@ -472,7 +470,6 @@ class _OptionalContent:
         return PDFDictionary({"OCGs": everything, "D": PDFDictionary(config)})
 
 
-@keywords("margin", "theme", "layers")
 def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), *, margin: float = 36.0,
              theme: dict[str, Style] | None = None, layers: bool = True,
              design: Any = None, compress: bool = True) -> bytes:  # fmt: skip

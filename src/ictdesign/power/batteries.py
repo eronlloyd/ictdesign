@@ -47,7 +47,6 @@ from dataclasses import dataclass
 from functools import cache
 from itertools import pairwise
 
-from .._compat import keywords
 from ..data import by_slug
 from ..errors import ICTDesignError
 from ..precision import fmt, round_up
@@ -177,7 +176,6 @@ def _per_cell_w(load_w: float, cells: int, strings: int, efficiency: float) -> f
     return load_w / efficiency / cells / strings
 
 
-@keywords("efficiency", "temperature_c", "aged")
 def runtime_min(b: Battery, load_w: float, *, efficiency: float = 1.0, temperature_c: float = 25.0,
                 aged: bool = False) -> float:  # fmt: skip
     """How long ``b`` carries ``load_w`` through an inverter of ``efficiency``: new by
@@ -206,7 +204,6 @@ def runtime_min(b: Battery, load_w: float, *, efficiency: float = 1.0, temperatu
     return b.table.minutes_at(w)
 
 
-@keywords("efficiency", "temperature_c", "aging", "margin")
 def strings_for(load_w: float, runtime_min: float, cells: int, table: DischargeTable,
                 *, efficiency: float = 1.0, temperature_c: float = 25.0,
                 aging: bool = True, margin: bool = True) -> int:  # fmt: skip
@@ -243,7 +240,6 @@ def strings_for(load_w: float, runtime_min: float, cells: int, table: DischargeT
     return round_up(need / table.watts_at(runtime_min))
 
 
-@keywords("efficiency", "usable_fraction")
 def energy_runtime_min(energy_wh: float, load_w: float, *, efficiency: float = 1.0,
                        usable_fraction: float = 1.0) -> float:  # fmt: skip
     """A rough runtime from a battery's energy: ``energy_wh × usable_fraction × efficiency /

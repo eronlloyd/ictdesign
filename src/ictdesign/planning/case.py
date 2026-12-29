@@ -54,7 +54,6 @@ drawings and, with ``pdf``, ``review.pdf``, and the power graph as ``power-graph
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
-from .._compat import keywords
 from .._reading import toml
 from ..spaces.capacity import report, view
 from .graphs import Failure, n_minus_1, power_graph
@@ -260,7 +259,6 @@ def summary(study: Study) -> str:
     return "\n".join(lines) + "\n"
 
 
-@keywords("pdf")
 def write(study: Study, folder: str | Path, *, pdf: bool = False) -> list[Path]:
     """Write the study to ``folder``: ``options.csv``, ``summary.md`` and, for the chosen
     option, ``plan.toml``, ``power-graph.json``, the review set's SVGs and with ``pdf``

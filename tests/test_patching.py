@@ -50,13 +50,6 @@ def test_parse_builds_the_plant():
     assert cables[4].assembly.power[0].text == "2 × 16 AWG Cu"  # a hybrid cable
 
 
-def test_unit_fiber_is_deprecated():
-    old = CABLES.replace("5-6, 2 × LC/UPC", "5-6, unit fiber, 2 × LC/UPC")
-    with pytest.warns(DeprecationWarning, match="unit fiber"):
-        xc = parse(RACKS + old)
-    assert xc.plant.cables == parse(RACKS + CABLES).plant.cables
-
-
 def test_describe_reads_back():
     xc = parse(RACKS + CABLES)
     text = describe(xc)

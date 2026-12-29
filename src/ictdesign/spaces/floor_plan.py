@@ -7,7 +7,6 @@ from itertools import combinations, pairwise
 from math import cos, dist, hypot, radians, sin
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..draw import (
     INK,
     MUTED,
@@ -973,30 +972,6 @@ def _door_keys(doors: Sequence[Keepout]) -> list[tuple[str, str]]:
             (f"door-mark-{k.uses[0]}", said.get(k.uses[0], k.uses[0])) for k in doors]  # fmt: skip
 
 
-@keywords(
-    "clearances",
-    "candidates",
-    "show",
-    "problems",
-    "routes",
-    "drops",
-    "dimensions",
-    "hierarchy",
-    "labels",
-    "title",
-    "sections",
-    "elevations",
-    "outlets",
-    "links",
-    "devices",
-    "pathway_items",
-    "barriers",
-    "bonding",
-    "entrance",
-    "enclosures",
-    "sizing",
-    "risers",
-)
 def _space_looks(layout: Layout, spaces_by: str) -> list[tuple[str, str, str]]:
     """Each space's style name, color and what is said of it: its use's name, or its tenant."""
     from .uses import groups, use_of

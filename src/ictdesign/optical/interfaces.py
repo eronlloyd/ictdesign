@@ -29,7 +29,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import cache
 
-from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from ..precision import at_least, within
@@ -37,10 +36,6 @@ from .components import PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB
 from .dispersion import DispersionError, Span, chromatic_dispersion, pmd_ps
 from .media import FiberError
 
-# Deprecated aliases of optical.components.PLANNING_CONNECTION_DB and PLANNING_SPLICE_DB, kept
-# for one release. cabling.channels.CONNECTION_LOSS_DB is the TIA-568.3 maximum instead.
-CONNECTION_LOSS_DB = PLANNING_CONNECTION_DB
-SPLICE_LOSS_DB = PLANNING_SPLICE_DB
 # Chance that the instantaneous DGD exceeds the receiver's tolerance: about 4e-5 is where
 # that tolerance is three times the link's mean DGD, the usual design rule.
 OUTAGE_PROBABILITY = 4.2e-5
@@ -210,15 +205,6 @@ def _fiber_db(spans, nm: float) -> float:
     return sum(s.category.attenuation_db_per_km(nm) * s.length_km for s in spans)
 
 
-@keywords(
-    "connections",
-    "splices",
-    "other_loss_db",
-    "margin_db",
-    "connection_loss_db",
-    "splice_loss_db",
-    "outage_probability",
-)
 def assess(
     iface: str | Interface,
     spans: Sequence[Span],

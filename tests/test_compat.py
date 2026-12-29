@@ -1,8 +1,10 @@
 """Keeping old call shapes working while they are deprecated (#285)."""
 
+from dataclasses import dataclass
+
 import pytest
 
-from ictdesign._compat import keywords
+from ictdesign._compat import keywords, renamed
 from ictdesign.power.conductors import conductor, loop_ohm
 
 
@@ -29,34 +31,23 @@ def test_keywords_refuse_too_many_or_twice():
 def test_a_library_calculation_names_its_quantities():
     c = conductor("12 AWG Cu")
     assert loop_ohm(c, 50, sets=2) == loop_ohm(c, 50) / 2
-    with pytest.warns(DeprecationWarning, match="Pass temperature_c to loop_ohm"):
-        assert loop_ohm(c, 50, 75) == loop_ohm(c, 50, temperature_c=75)
+    with pytest.raises(TypeError, match="positional"):
+        loop_ohm(c, 50, 75)
 
 
-def test_plan_quantities_carry_mm_and_the_old_names_warn():
-    from ictdesign.spaces.floor import Grid, Layout, PlacedRack, pack
-    from ictdesign.spaces.hall import top, top_mm
-    from ictdesign.spaces.rack_views import frame
-    from ictdesign.spaces.racks import Rack, rack_type
+@renamed(pitch="pitch_mm")
+@dataclass
+class _Grid:
+    pitch_mm: float
 
-    rack = Rack(rack_type("generic-cabinet-42u-600x1070"))
-    with pytest.warns(DeprecationWarning, match=r"PlacedRack\(x=\.\.\.\) is now"):
-        p = PlacedRack(rack, x=1200, y_mm=600)
-    assert (p.x_mm, p.box_mm) == (1200, (1200, 600, 1800, 1670))
-    with pytest.warns(DeprecationWarning, match="PlacedRack.box is now PlacedRack.box_mm"):
-        assert p.box == p.box_mm
-    with pytest.warns(DeprecationWarning, match="Grid.pitch is now"):
-        assert Grid(pitch_mm=1200).pitch == 1200
-    f = frame(rack.rack_type)
-    with pytest.warns(DeprecationWarning, match="Frame.height is now"):
-        assert f.height == f.height_mm == top_mm(p)
-    with pytest.warns(DeprecationWarning, match=r"top\(\) is now top_mm"):
-        assert top(p) == top_mm(p)
-    from tests.test_floor import room
 
-    with pytest.warns(DeprecationWarning, match=r"pack\(step=\.\.\.\) is now pack\(step_mm"):
-        old = pack(Layout(room()), rack, step=100)
-    assert old == pack(Layout(room()), rack, step_mm=100)
+def test_a_renamed_field_works_by_both_names():
+    with pytest.warns(DeprecationWarning, match=r"_Grid\(pitch=\.\.\.\) is now"):
+        grid = _Grid(pitch=1200)
+    with pytest.warns(DeprecationWarning, match="_Grid.pitch is now _Grid.pitch_mm"):
+        assert grid.pitch == grid.pitch_mm == 1200
+    with pytest.raises(TypeError, match="both 'pitch' and 'pitch_mm'"):
+        _Grid(pitch=1, pitch_mm=2)
 
 
 def test_draw_geometry_ifc_and_refsheets_take_options_by_keyword():
@@ -65,8 +56,8 @@ def test_draw_geometry_ifc_and_refsheets_take_options_by_keyword():
     from ictdesign.draw.svg import to_svg
     from ictdesign.refsheets.layout import notice
 
-    with pytest.warns(DeprecationWarning, match="by keyword"):
-        assert nice_ticks(0, 10, 5) == nice_ticks(0, 10, count=5)
-    with pytest.warns(DeprecationWarning, match="standalone"):
+    with pytest.raises(TypeError, match="positional"):
+        nice_ticks(0, 10, 5)
+    with pytest.raises(TypeError, match="positional"):
         to_svg(Drawing(), "", True)
     assert notice("2026", "ictdesign.dev", license="CC BY 4.0").endswith("CC BY 4.0")

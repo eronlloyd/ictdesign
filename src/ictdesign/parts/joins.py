@@ -20,7 +20,6 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
-from .._compat import keywords
 from .._frozen import read_only
 from ..data import rows
 from ..draw import Circle, Component, Polyline, Rect, Style, Text, Use, translate
@@ -186,7 +185,6 @@ def _slot_size(p: Plug) -> tuple[float, float]:
 
 
 @cache
-@keywords("duplex", "positions", "room_mm")
 def module_opening(slug: str, *, positions: int = 0, duplex: bool = False,
                    room_mm: tuple[float, float] = (math.inf, math.inf)) -> Component:  # fmt: skip
     """The empty optical port of a pluggable module, looking in, with its key up and its fibers
@@ -225,7 +223,6 @@ def module_opening(slug: str, *, positions: int = 0, duplex: bool = False,
 
 
 @cache
-@keywords("positions", "tone")
 def adapter_face(slug: str, *, positions: int = 0, tone: str = "") -> Component:
     """An empty adapter as a person sees it looking into it, centered, with its key up: its
     body in the TIA-568 color of ``tone`` and the opening a plug enters. An LC adapter is
@@ -277,7 +274,6 @@ def _adapters_on(j: Join, side: str) -> int:
 
 
 @cache
-@keywords("tone")
 def join_face(slug: str, side: str = "b", *, tone: str = "") -> Component:
     """One end of a cassette or splitter as a person facing it sees it, centered: the plate
     with an open adapter for each port (``adapter_face``), numbered. Both ends of a part have
@@ -371,7 +367,6 @@ def _side_ports(j: Join, side: str, ys: tuple[float, ...], tone: str) -> list:
 
 
 @cache
-@keywords("fibers", "tone")
 def join_open(slug: str, a_rows: tuple[float, ...], b_rows: tuple[float, ...], *,
               fibers: tuple[int, ...] = (), tone: str = "") -> Component:  # fmt: skip
     """A cassette or splitter from the side with its cover off, in the frame of ``join_side``:
@@ -434,7 +429,6 @@ def join_open(slug: str, a_rows: tuple[float, ...], b_rows: tuple[float, ...], *
 
 
 @cache
-@keywords("tone")
 def join_side(slug: str, a_rows: tuple[float, ...], b_rows: tuple[float, ...],
               *, tone: str = "") -> Component:  # fmt: skip
     """A join from the side, A face at x = 0 and B face at ``length_mm``, with a port at each

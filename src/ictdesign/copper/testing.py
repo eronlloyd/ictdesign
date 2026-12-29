@@ -46,7 +46,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 
-from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from .media import CableError, TwistedPair, cable
@@ -218,7 +217,6 @@ def _verdict(margin: float, accuracy: float) -> str:
     return "FAIL*" if -margin < accuracy else "FAIL"
 
 
-@keywords("accuracy")
 def grade(reading: Reading, lim: LinkLimits, *, accuracy: float = 0.0) -> Grade:
     """``reading`` against the link limits ``lim``, marginal within ``accuracy`` of the limit
     (the tester's stated accuracy for that parameter, in its unit).
@@ -376,7 +374,6 @@ class Certification:
         return out
 
 
-@keywords("link", "wiremap", "accuracy_db", "length_m", "tester_level")
 def certify(
     link_id: str,
     category: str,

@@ -35,7 +35,6 @@ on the T-5xx sheets ahead of the path traces.
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..draw import INK, MUTED, Circle, Drawing, Line, Meta, Rect, Text, standard_layers
 from ..draw.text import truncate
 from ..errors import ICTDesignError, UnknownNameError
@@ -422,7 +421,6 @@ def cassette_detail(doc: Trace, device: str) -> Drawing:
 # --- what a rack sheet needs ----------------------------------------------------------------
 
 
-@keywords("devices")
 def needed(
     doc: Trace, sheet: "RackSheet", *, devices: set[str] | None = None
 ) -> list[tuple[str, Drawing]]:

@@ -57,7 +57,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal
 
-from .._compat import alias, keywords
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM, at_least, fmt, within
 from ..problems import Problem as BaseProblem
@@ -269,7 +268,6 @@ def scale(text: str | Scale) -> Scale:
                      f"{', '.join(s.label for s in (*METRIC, *IMPERIAL))} or NTS.")  # fmt: skip
 
 
-@keywords("system", "largest")
 def fit_scale(width: float, height: float, box_w: float, box_h: float,
               *, system: str = "metric", largest: float = 1.0) -> Scale:  # fmt: skip
     """The largest standard scale of ``system`` (``"metric"`` or ``"imperial"``), no larger
@@ -310,7 +308,6 @@ def _nice(target: float) -> float:
     return max(m * p for m in (1, 2, 5) if m * p <= target)
 
 
-@keywords("units", "length_mm", "size")
 def scale_bar(s: Scale, x: float, y: float, *, units: str = "mm", length_mm: float = 50.0,
               size: float = 1.8) -> list:  # fmt: skip
     """A graphic scale for ``s`` at (x, y), its left end, about ``length_mm`` long on paper:
@@ -394,7 +391,6 @@ class SheetNumber:
                 self.sequence)  # fmt: skip
 
 
-@keywords("modifier")
 def sheet_number(discipline: str, type: int, sequence: int, *, modifier: str = "") -> str:
     """A UDS sheet number: discipline designator, an optional modifier letter, a hyphen, the
     sheet type digit and a two-digit sequence.
@@ -461,7 +457,6 @@ def _look(src: Drawing, it) -> Style:
     return s
 
 
-@keywords("min_width")
 def _shown_at(src: Drawing, it, k: float) -> bool:
     """Whether a shape's style shows it on a view drawn ``k`` paper units to a model unit."""
     if not getattr(it, "style", "") or k <= 0:
@@ -1168,7 +1163,6 @@ class View:
             return NTS
         return scale(self.scale)
 
-    @keywords("min_width")
     def place(
         self, system: str, styles: dict[str, Style], *, min_width: float = 0.0, units: str = ""
     ) -> tuple[list, Scale, Box]:
@@ -1324,7 +1318,6 @@ def clip(it: Any, box: Box) -> list:
     return [it]
 
 
-@keywords("graphic")
 def _view_title(x: float, y: float, title: str, number: str, sheet: str, s: Scale,
                units: str, *, graphic: bool = True) -> list:  # fmt: skip
     """A view title at (x, y), its top-left: the view bubble (number over sheet number), the
@@ -1408,7 +1401,6 @@ def _moved(it, t: Transform):
     return folded[0] if len(folded) == 1 else Group(tuple(folded))
 
 
-@keywords("dash")
 def swatch(fill: str, stroke: str = INK, *, dash: bool = False) -> list:
     """A legend sample: a filled box.
 
@@ -1429,7 +1421,6 @@ def swatch(fill: str, stroke: str = INK, *, dash: bool = False) -> list:
     return [Rect(0, 0.5, 12, 4, fill=fill, stroke=stroke, width=0.25, dash=dash)]
 
 
-@keywords("dash")
 def stroke_sample(color: str, width: float = 0.5, *, dash: bool = False) -> list:
     """A legend sample: a line.
 
@@ -1450,7 +1441,6 @@ def stroke_sample(color: str, width: float = 0.5, *, dash: bool = False) -> list
     return [Line(0, 2.5, 12, 2.5, stroke=color, width=width, dash=dash)]
 
 
-@keywords("size", "numbered")
 def notes_block(title: str, notes: list[str], x: float, y: float, width: float,
                 *, size: float = 2.0, numbered: bool = True) -> tuple[list, float]:  # fmt: skip
     """Numbered notes wrapped to ``width``, under a title; with the height they take.
@@ -1646,9 +1636,7 @@ class Sheet:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong on a sheet: the kind of problem, what is wrong and the sheet's number
-    (``refs``). ``sheet`` is the deprecated name of that number."""
-
-    sheet = alias("Problem", "sheet", "refs", lambda p: p.refs[0])
+    (``refs``)."""
 
 
 def _on(number: str, kind: str, message: str) -> Problem:
@@ -1727,7 +1715,6 @@ class SheetSet:
         x, y, w, h = self._paper.border
         return (x + 6, y + 6, w - self._tb - 12, h - 12)
 
-    @keywords("rows", "gap", "notes")
     def split(self, box: Box | None = None, cols: int = 1, *, rows: int = 1, gap: float = 10.0,
               notes: bool = False) -> list[Box]:  # fmt: skip
         """``box`` (the drawing area when None, less the sheet notes column with ``notes``)

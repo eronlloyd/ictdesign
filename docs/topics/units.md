@@ -54,13 +54,8 @@ Three documented exceptions:
 - **Drawing coordinates.** Positions and sizes in `draw`, `schematic` and the sheet modules
   are in the drawing's own units, millimeters on the sheet, as each drawing says once.
 
-Renamed quantities keep their old name for one minor release with a `DeprecationWarning`: in
-0.5.3, `PlacedRack.x`, `.y`, `.size` and `.box`, `Grid.origin`, `.pitch` and `.pitch_y`,
-`Candidate.y`, `.x0`, `.x1`, `.width` and `.depth`, the `Frame` sizes from
-`spaces.rack_views.frame`, `Layout.row(gap=)`, `capacity(step=)`, `pack(step=)` and
-`spaces.hall.top()` gained `_mm`, and `optical.budget.DEFAULT_MARGIN` became
-`DEFAULT_MARGIN_DB` (`CONNECTOR_LOSS` and `SPLICE_LOSS`, already
-`optical.components.PLANNING_CONNECTION_DB` and `PLANNING_SPLICE_DB`, now warn).
+A renamed quantity keeps its old name for one release, which warns with `DeprecationWarning`
+([API stability](stability.md)).
 
 `tests/test_units_in_names.py` checks the rule: every public float constant, dataclass field
 and function parameter outside the drawing modules ends in a unit, is a unit, or is unitless by

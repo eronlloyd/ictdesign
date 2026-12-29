@@ -34,7 +34,6 @@ import math
 from collections.abc import Hashable
 from dataclasses import dataclass
 
-from ..._compat import keywords
 from ...draw.graph import Graph
 from ...optical.budget import POWER_PRESETS, WAVELENGTHS, OpticalError, require_range
 from ...optical.components import (
@@ -87,14 +86,6 @@ class OdnReturnLoss:
         return not self.problems
 
 
-@keywords(
-    "pon_class",
-    "rl_grade",
-    "connectors_per_splitter",
-    "end_connectors",
-    "backscatter_db",
-    "write",
-)
 def odn_return_loss(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plus",
                     rl_grade: str = "1", connectors_per_splitter: int = 2,
                     end_connectors: int = 2,

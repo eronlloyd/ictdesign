@@ -1,8 +1,7 @@
 """How hybrid cables read, write and draw: the work behind an ``Assembly`` with ``power``.
 
 Private: ``cabling.build``, ``cabling.catalog`` and ``assemblies.assembly_drawing`` read and
-draw an assembly with power through here, and ``cabling.hybrids`` re-exports it, deprecated,
-for one minor version. What follows is how the ``Hybrid`` view of one works.
+draw an assembly with power through here. What follows is how the ``Hybrid`` view of one works.
 
 A hybrid cable feeds a remote radio, a DAS remote, a small cell or a camera: its fibers carry
 the signal and its copper pairs carry the DC that powers the far end, often −48 V, out on one

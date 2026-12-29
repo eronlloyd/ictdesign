@@ -153,31 +153,9 @@ def test_a_hybrid_cable_takes_its_place_in_a_channel():
                                               ).total_loss(1310)  # fmt: skip
 
 
-def test_unit_fiber_is_deprecated():
-    text = f"equipment Switch, 2 × LC/UPC | unit fiber, {LINES[0]} | equipment AP, 2 × LC/UPC"
-    with pytest.warns(DeprecationWarning, match="unit fiber"):
-        ch = chain.parse(text)
-    assert ch.items[1] == parse(LINES[0])
-    with (
-        pytest.warns(DeprecationWarning, match="unit fiber"),
-        pytest.raises(BuildError, match="one fiber"),
-    ):
-        chain.parse(f"equipment Switch, 2 × LC/UPC | unit coax, {LINES[0]}")
-
-
-def test_the_hybrids_module_is_a_deprecated_alias():
-    import importlib
-    import sys
-
-    sys.modules.pop("ictdesign.cabling.hybrids", None)
-    with pytest.warns(DeprecationWarning, match="cabling.hybrids is deprecated"):
-        hybrids = importlib.import_module("ictdesign.cabling.hybrids")
-    h = hybrids.parse(LINES[0])
-    asm = hybrids.as_assembly(h)
-    assert asm == parse(LINES[0]) and hybrids.from_assembly(asm) == h
-    assert h.unit("fiber").part_number == asm.fiber.part_number
-    assert hybrids.Conductors is Conductors
-    assert h.to_netbox() == asm.to_netbox()
+def test_unit_fiber_is_refused_with_what_to_write():
+    with pytest.raises(BuildError, match="line or part number, without “unit fiber,”"):
+        chain.parse(f"equipment Switch, 2 × LC/UPC | unit fiber, {LINES[0]}")
 
 
 def test_netbox_gets_a_fiber_and_a_power_cable():

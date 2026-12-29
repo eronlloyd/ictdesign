@@ -34,7 +34,6 @@ import math
 import re
 from dataclasses import KW_ONLY, dataclass, field
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import EPS, round_down, round_up
 from .drawing import INK, MUTED, PAPER, STANDARD_LAYERS, Drawing, Layer, annotation
@@ -119,7 +118,6 @@ class Series:
             object.__setattr__(self, name, tuple(getattr(self, name)))
 
 
-@keywords("count")
 def nice_ticks(lo: float, hi: float, *, count: int = 5) -> tuple[float, ...]:
     """About ``count`` round tick values (steps of 1, 2, 2.5 or 5 times a power of ten) that
     cover ``lo`` to ``hi``.

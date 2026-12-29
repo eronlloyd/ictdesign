@@ -38,7 +38,6 @@ plan's (``sweep(..., fit=True)``).
 import math
 from dataclasses import dataclass
 
-from .._compat import keywords
 from ..precision import round_up, within
 from ..problems import Severity
 from ..spaces.capacity import CapacityPlan, Parameter, Problem, known_profile, number
@@ -131,7 +130,6 @@ def _partial(p) -> bool:
     return p.kind == "alignment" and "start and end together" in p.message
 
 
-@keywords("ceiling_mm")
 def fit_layout(plan: CapacityPlan, clearance_slug: str = "generic-cold-aisle",
                *, ceiling_mm: float = CEILING_MM) -> Fit:  # fmt: skip
     """The plan laid out on a floor and checked; see the module's description. Rows are
@@ -252,7 +250,6 @@ def fit_layout(plan: CapacityPlan, clearance_slug: str = "generic-cold-aisle",
     return Fit(plan, layout, rooms, tuple(found + drift(plan, layout, rooms=rooms)))
 
 
-@keywords("rooms", "tolerance")
 def drift(plan: CapacityPlan, layout: Layout, *, rooms: dict[str, Space] | None = None,
           tolerance: float = 0.05) -> list[Problem]:  # fmt: skip
     """Where a layout has drifted from its plan: a row with more or fewer racks placed than

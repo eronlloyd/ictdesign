@@ -36,7 +36,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .. import data
-from .._compat import keywords
 from ..cabling.cables import CableLine, Compartment, FillError, merge_lines
 from ..precision import EPS, fmt
 from ..units import STANDARD_GRAVITY, ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
@@ -478,7 +477,6 @@ def _area(width_mm: float, depth_mm: float) -> float:
     return width_mm * min(depth_mm, DEPTH_CAP_MM)
 
 
-@keywords("load_kg_per_m", "run", "load")
 def calculate_lanes(
     standard_slug: str,
     tray_slug: str,
@@ -616,7 +614,6 @@ def calculate_lanes(
     )
 
 
-@keywords("load_kg_per_m", "run", "load")
 def calculate(
     standard_slug: str,
     tray_slug: str,

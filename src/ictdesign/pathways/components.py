@@ -84,7 +84,6 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, Literal
 
 from .. import data
-from .._compat import keywords
 from .._frozen import read_only
 from ..errors import ICTDesignError
 from ..precision import PARALLEL, at_least, close, coincident, fmt, round_up
@@ -3047,7 +3046,6 @@ def tray_load(c: Component) -> LoadInput:
     return LoadInput(span_m=c.product.span_m)
 
 
-@keywords("standard")
 def fill(
     c: Component, lines: Sequence[CableLine], *, standard: str = "tia"
 ) -> TrayFillResult | ConduitFillResult | None:

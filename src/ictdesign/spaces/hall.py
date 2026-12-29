@@ -46,7 +46,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import cache
 
-from .._compat import keywords
 from .._frozen import read_only
 from ..data import LENGTH_MM, required, rows, value
 from ..draw import (
@@ -124,7 +123,6 @@ class CoordinationZone:
             raise HallError(f"{self.name}: give an outline or a parent space.")
 
     @classmethod
-    @keywords("kind", "offset_mm", "name")
     def over(cls, space: Space, z_min_mm: float, z_max_mm: float, *, kind: str = "ict-pathway",
              offset_mm: float = 0.0, name: str = "") -> CoordinationZone:  # fmt: skip
         """A zone over ``space``, linked to it."""
@@ -181,11 +179,6 @@ class Containment:
             return self.height_mm
         racks = [p for p in layout.racks if p.group and p.group.slug in (self.a, self.b)]
         return max((top_mm(p) for p in racks), default=0.0)
-
-    def top(self, layout: Layout) -> float:
-        """Deprecated: the old name of ``top_mm``."""
-        _warn_top("Containment.top")
-        return self.top_mm(layout)
 
 
 def tiers(name: str, points: tuple[Point, ...], *levels: tuple, kind: str = "overhead"
@@ -258,30 +251,6 @@ def top_mm(p: PlacedRack) -> float:
         The height, in mm.
     """
     return frame(p.rack.rack_type).height_mm
-
-
-def top(p: PlacedRack) -> float:
-    """Deprecated: the old name of ``top_mm``.
-
-    Parameters
-    ----------
-    p
-        The placed rack.
-
-    Returns
-    -------
-    float
-        The height, in mm.
-    """
-    _warn_top("top")
-    return top_mm(p)
-
-
-def _warn_top(name: str) -> None:
-    import warnings
-
-    warnings.warn(f"spaces.hall.{name}() is now {name}_mm(); {name!r} goes in the next minor "
-                  "version.", DeprecationWarning, stacklevel=3)  # fmt: skip
 
 
 # --- checks -----------------------------------------------------------------------------------
@@ -750,7 +719,6 @@ def _drops(d: Drawing, layout: Layout, v: ElevationView, racks: list[PlacedRack]
         d.add(Line(u, -z_tray + r, u, -z_top, style="drop-line"))
 
 
-@keywords("face", "problems", "title", "drops")
 def row_elevation(layout: Layout, group: str, *, face: str = "front", problems: bool = True,
                   title: str | None = None, drops: bool = True) -> Drawing:  # fmt: skip
     """The racks of rack group ``group`` side by side, seen from the ``front`` or ``rear``,
@@ -850,7 +818,6 @@ def row_elevation(layout: Layout, group: str, *, face: str = "front", problems: 
     return _sheet(d, lo, hi, layout, d.title)
 
 
-@keywords("problems", "title")
 def section(layout: Layout, line: SectionLine, *, problems: bool = True,
             title: str | None = None) -> Drawing:  # fmt: skip
     """The hall cut along ``line``: every rack the line crosses (in side view when the cut
@@ -1267,6 +1234,5 @@ __all__ = [
     "row_elevation",
     "section",
     "tiers",
-    "top",
     "top_mm",
 ]
