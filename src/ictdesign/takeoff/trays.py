@@ -1,4 +1,4 @@
-"""Finding straight ladder trays on a plan from their dashed lines (#717).
+"""Finding straight ladder trays on a plan from their lines (#717).
 
 A plan shows what is overhead in dashed lines. A CAD program plots every dash as a stroke of its
 own, so nothing on the page says that a hundred strokes are one tray. ``find_trays`` puts them
@@ -10,8 +10,12 @@ back together in three steps:
 3. rungs evenly apart between them, each reaching from rail to rail, make it a ladder tray.
 
 A pair without rungs is something overhead that a plan doesn't name (a duct, a solid tray, a
-beam): it is given back apart and never called a tray. Trays that run square to the page are
-read; bends, tees and trays drawn in solid lines are not yet.
+beam): it is given back apart and never called a tray.
+
+Other sheets draw what is overhead in solid lines, on a plan of its own beside the floor plan.
+``repeats`` finds where the same room is drawn again, and ``solid_trays`` reads the trays there.
+
+Trays that run square to the page are read; bends and the fittings where trays meet are not.
 
 >>> from ictdesign.takeoff import read_sheet, revit_sheet
 >>> s = revit_sheet(5)
@@ -22,6 +26,7 @@ read; bends, tees and trays drawn in solid lines are not yet.
 """
 
 import itertools
+import math
 import statistics
 from collections import defaultdict
 from collections.abc import Sequence
@@ -30,7 +35,7 @@ from dataclasses import dataclass
 from .detect import TOL_MM
 from .page import Segment, Sheet
 
-__all__ = ["TrayRun", "find_trays"]
+__all__ = ["TrayRun", "find_trays", "repeats", "solid_trays"]
 
 Box = tuple[float, float, float, float]
 Span = tuple[float, float]
@@ -41,6 +46,12 @@ MIN_DASHES = 5  # in a rail
 WIDTH_MM = (45.0, 1250.0)  # a tray's width: 2 in to 48 in, less a pen's width
 RUNG_PITCH_MM = (100.0, 620.0)  # rungs are 6 to 18 in apart; drawn coarser on some plans
 MIN_RUNGS = 3
+RUNG_MM = 60.0  # the widest rung, between its two edges
+WALL_BAND_MM = 8.0  # how far from a room's edge its walls' lines lie, on paper
+WALL_LINE_MM = 2.0  # the shortest line that says where a wall is, on paper
+MIN_WALL_LINES = 6
+WALL_SHARE = 0.4  # of a room's wall lines, found again in another view of it
+SOLID_WIDTH_MM = (140.0, 1250.0)  # solid lines nearer than 6 in are more often something else
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,8 +140,10 @@ def _dashed(at: float, spans: list[Span]) -> list[_Dashed]:
     return out
 
 
-def _rungs(crossing: list[tuple[float, list[Span]]], one: _Dashed, two: _Dashed) -> list[float]:
-    """Where a line goes from one rail to the other and no farther, along the rails."""
+def _rungs(crossing: list[tuple[float, list[Span]]], one: _Dashed, two: _Dashed,
+           drawn_share: float = 0.4) -> list[float]:  # fmt: skip
+    """Where a line goes from one rail to the other and no farther, along the rails: one with
+    at least ``drawn_share`` of it drawn, less than all for a dashed one."""
     wide = two.at - one.at
     slack = min(2.6, 0.3 * wide)  # a dashed rung may end on a gap
     out = []
@@ -141,7 +154,7 @@ def _rungs(crossing: list[tuple[float, list[Span]]], one: _Dashed, two: _Dashed)
         if not near or near[0][0] < one.at - 0.5 or near[-1][1] > two.at + 0.5:
             continue  # nothing there, or a line that runs on past a rail
         if (near[0][0] - one.at <= slack and two.at - near[-1][1] <= slack
-                and sum(b - a for a, b in near) >= 0.4 * wide):  # fmt: skip
+                and sum(b - a for a, b in near) >= drawn_share * wide):  # fmt: skip
             out.append(at)
     return out
 
@@ -164,6 +177,132 @@ def _share(at: list[float], pitch: float, lo: float, hi: float) -> float:
     ends = (at[0] - lo, hi - at[-1])
     want = round((at[-1] - at[0]) / pitch) + 1 + sum(max(0, int(e / pitch - 1)) for e in ends)
     return min(1.0, len(at) / want)
+
+
+def _pairs_as_one(at: list[float], ratio: float) -> list[float]:
+    """The middles of rungs drawn with both their edges, else the lines as they are."""
+    out: list[float] = []
+    for a in at:
+        if out and (a - out[-1]) * ratio <= RUNG_MM:
+            out[-1] = (out[-1] + a) / 2
+        else:
+            out.append(a)
+    return out
+
+
+def solid_trays(sheet: Sheet, box_mm: Box, ratio: float) -> list[TrayRun]:
+    """The straight ladder trays drawn in solid lines in a part of a sheet, as an overhead plan
+    draws them: two rails of one look with the same ends, and rungs of that look evenly apart
+    from rail to rail, each one line or two. Other evenly divided boxes look the same, so look
+    only in a view that is known to show what is overhead.
+
+    Parameters
+    ----------
+    sheet
+        The sheet.
+    box_mm
+        The box to look in, on the sheet.
+    ratio
+        The scale, model mm in a paper mm.
+
+    Returns
+    -------
+    list[TrayRun]
+        The trays, from the top left.
+    """
+    x, y, w, h = box_mm
+    t = 2 * TOL_MM
+    looks: dict[tuple[float, str], list[Segment]] = defaultdict(list)
+    for s in sheet.segments:
+        if all(x - t <= p[0] <= x + w + t and y - t <= p[1] <= y + h + t for p in (s.a, s.b)):
+            looks[s.style].append(s)
+    found: list[tuple[int, TrayRun]] = []
+    for axis, group in itertools.product((0, 1), looks.values()):
+        crossing = spans_along(group, 1 - axis)
+        shortest = MIN_RUNGS * RUNG_PITCH_MM[0] / ratio
+        rails = [_Dashed(at, lo, hi, 1.0) for at, spans in spans_along(group, axis)
+                 for lo, hi in spans if hi - lo >= shortest]  # fmt: skip
+        for one, two in itertools.combinations(rails, 2):
+            wide = two.at - one.at
+            if not SOLID_WIDTH_MM[0] <= wide * ratio <= WIDTH_MM[1]:
+                continue
+            # A rail may run on into a wall's lining or a tray across it.
+            if max(abs(one.lo - two.lo), abs(one.hi - two.hi)) > 1.0:
+                continue
+            lo, hi = max(one.lo, two.lo), min(one.hi, two.hi)
+            rungs = _pairs_as_one(_rungs(crossing, one, two, 0.95), ratio)
+            inner = [r for r in rungs if lo + 0.5 < r < hi - 0.5]
+            pitch = _pitch(inner, ratio)
+            if pitch is None or hi - lo < wide:
+                continue
+            box = (lo, one.at, hi - lo, wide) if axis == 0 else (one.at, lo, wide, hi - lo)
+            sure = round(_share(inner, pitch, lo, hi), 3)
+            found.append((len(inner), TrayRun(box, axis == 0, len(inner), sure)))
+    kept: list[TrayRun] = []
+    for _n, run in sorted(found, key=lambda f: (-f[0], f[1].width_mm)):
+        bx, by, bw, bh = run.box_mm
+        if not any(bx + bw / 2 > k.box_mm[0] and bx + bw / 2 < k.box_mm[0] + k.box_mm[2]
+                   and by + bh / 2 > k.box_mm[1] and by + bh / 2 < k.box_mm[1] + k.box_mm[3]
+                   for k in kept):  # fmt: skip
+            kept.append(run)
+    return sorted(kept, key=lambda r: (r.box_mm[1], r.box_mm[0]))
+
+
+def repeats(sheet: Sheet, room_mm: Box) -> list[tuple[float, float]]:
+    """How far away the same room is drawn again at the same scale, as (right, down) on the
+    sheet, nearest first: where its walls' lines are found again with one shift between them. A
+    sheet often has a room's floor plan, its walls and what is overhead side by side.
+
+    Parameters
+    ----------
+    sheet
+        The sheet.
+    room_mm
+        The box round the room, on the sheet.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        A shift for each other view, none if the room is drawn once.
+    """
+    x, y, w, h = room_mm
+    band = WALL_BAND_MM
+
+    def at_wall(s: Segment) -> bool:
+        ps = (s.a, s.b)
+        if not all(x - band <= px <= x + w + band and y - band <= py <= y + h + band
+                   for px, py in ps):  # fmt: skip
+            return False
+        return (any(all(abs(p[0] - e) <= band for p in ps) for e in (x, x + w))
+                or any(all(abs(p[1] - e) <= band for p in ps) for e in (y, y + h)))  # fmt: skip
+
+    long = [s for s in sheet.segments if s.length_mm >= WALL_LINE_MM]
+    walls = [s for s in long if at_wall(s)]
+    if len(walls) < MIN_WALL_LINES:
+        return []
+    # Lines by their run and rise, in steps of 0.1 mm, so that a line meets only its likes.
+    alike: dict[tuple[int, int], list[Segment]] = defaultdict(list)
+    for s in long:
+        alike[round((s.b[0] - s.a[0]) * 10), round((s.b[1] - s.a[1]) * 10)].append(s)
+    votes: dict[tuple[int, int], dict[int, tuple[float, float]]] = defaultdict(dict)
+    for n, s in enumerate(walls):
+        run, rise = round((s.b[0] - s.a[0]) * 10), round((s.b[1] - s.a[1]) * 10)
+        for i, j in itertools.product((-1, 0, 1), repeat=2):
+            for o in alike.get((run + i, rise + j), ()):
+                dx, dy = o.a[0] - s.a[0], o.a[1] - s.a[1]
+                if abs(dx) < w and abs(dy) < h:
+                    continue  # it would lie over the room itself
+                for a, b in itertools.product((-1, 0, 1), repeat=2):
+                    votes[round(dx * 2) + a, round(dy * 2) + b].setdefault(n, (dx, dy))
+    out: list[tuple[float, float]] = []
+    for _key, seen in sorted(votes.items(), key=lambda v: (-len(v[1]), v[0])):
+        if len(seen) < WALL_SHARE * len(walls):
+            break
+        dx = statistics.median(d[0] for d in seen.values())
+        dy = statistics.median(d[1] for d in seen.values())
+        if all(abs(dx - e) >= w or abs(dy - f) >= h for e, f in out):
+            out.append((dx, dy))
+    return sorted(out, key=lambda d: math.hypot(*d))
 
 
 def find_trays(sheet: Sheet, box_mm: Box, ratio: float) -> tuple[list[TrayRun], list[TrayRun]]:
