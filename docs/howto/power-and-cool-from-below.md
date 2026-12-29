@@ -107,6 +107,17 @@ cabinet, from its front to its rear:
 Each hose turns no tighter than its least bend, passes the pedestals and stringers, and comes up at least as far
 inside its panel as [the floor's rule for a cutout](underfloor-pathways.md) asks.
 
+[The section over a row](overhead-section.md) shows both spaces at once, the power and trays overhead and the pipes
+below:
+
+```pycon
+>>> from ictdesign.planning.floor.overhead import overhead_section
+>>> d = overhead_section(best.layout, row="Row 5", floor=best.raised.floor)
+```
+
+<!-- output: d as underfloor-services-row.svg -->
+![A cut across three rows of cabinets on the raised floor: telecom trays and busways overhead, two coolant pipes between the pedestals under the rear of the middle row, and a table of heights](images/underfloor-services-row.svg)
+
 ## See every way in
 
 ```pycon

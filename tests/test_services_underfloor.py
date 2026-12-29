@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from ictdesign.draw import Circle, Polyline, Text, to_svg
+from ictdesign.draw import Circle, Line, Polyline, Text, to_svg
 from ictdesign.geometry.plan import boxes_overlap
 from ictdesign.ifc.model import ifc_model
 from ictdesign.pathways.connections import OPEN_BASE, Link, check_connections, connect
@@ -19,7 +19,7 @@ from ictdesign.planning.floor.hall_file import loads
 from ictdesign.planning.floor.hall_parts import materials
 from ictdesign.planning.floor.hall_results import plan, results
 from ictdesign.planning.floor.hall_services import HallService, serve
-from ictdesign.planning.floor.overhead import check_overhead
+from ictdesign.planning.floor.overhead import check_overhead, overhead_section
 from ictdesign.planning.floor.rules import RuleError
 from ictdesign.spaces.floor import Grid, floor_plan
 from ictdesign.spaces.hall import SectionLine
@@ -205,6 +205,15 @@ def test_a_hall_has_them_under_its_floor(whole):
     assert "openings for hoses and whips" in svg
     names = [name for _, _, _, name, *_ in materials(made)]
     assert any("Coolant hose" in n and "under the floor" in n for n in names)
+
+
+def test_the_section_over_a_row_has_the_pipes_between_its_pedestals(whole):
+    made = whole[3][0]
+    d = overhead_section(made.layout, row="Row 1", floor=made.raised.floor)
+    posts = [i.x1 for i in d.items if isinstance(i, Line) and i.title == "Pedestal"]
+    pipes = [i for i in d.items if isinstance(i, Circle) and "coolant" in i.title]
+    assert len(pipes) == 4 and len(posts) > 3
+    assert all(abs(u - i.cx) > i.r for i in pipes for u in posts)
 
 
 def test_a_service_below_needs_the_floor(whole):

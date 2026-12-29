@@ -872,7 +872,9 @@ def _hall_files(hall, made, args) -> list[str]:
             files.append(str(folder / name))
             _write_csv(files[-1], rows)
         files.append(str(folder / "layout-1-overhead.svg"))
-        _write(files[-1], svg_file(overhead_section(made[0].layout)))
+        raised = made[0].raised
+        above = overhead_section(made[0].layout, floor=raised.floor if raised else None)
+        _write(files[-1], svg_file(above))
         files += _hall_cabling(hall, made[0], args, folder)
         if args.model:
             files += _hall_model(folder, made[0])

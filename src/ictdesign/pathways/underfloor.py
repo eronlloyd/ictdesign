@@ -907,8 +907,9 @@ def underfloor_section(floor: RaisedFloor, layout: Layout, line: SectionLine, *,
                       for at, up, half in named):  # fmt: skip
                 label += em  # under the name of the one beside it
             named.append((x + w / 2, label, wide))
-            look = {"fill": _FILL[way.service], "stroke": _LINE[way.service], "width": 2 * pen,
-                    "layer": "pathways", "title": way.name}  # fmt: skip
+            look: dict[str, Any] = {
+                "fill": _FILL[way.service], "stroke": _LINE[way.service], "width": 2 * pen,
+                "layer": "pathways", "title": way.name}  # fmt: skip
             pipe = way.service == "coolant" and abs(w - tall) < COINCIDENT_MM
             d.add(Circle(x + w / 2, y + tall / 2, w / 2, **look) if pipe else
                   Rect(x, y, w, tall, **look),
