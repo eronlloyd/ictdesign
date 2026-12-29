@@ -268,6 +268,19 @@ _SERVICE_LOOKS = {"ac-busway": ("#b02a37", "AC busway"), "dc-busbar": ("#b02a37"
                   "coolant-return": ("#15aabf", "Coolant return")}  # fmt: skip
 
 
+def _backboards(d: Drawing, layout: Layout) -> None:
+    """Plywood on the walls, each sheet's edge marked."""
+    d.styles["backboard"] = Style(fill="#d9b382", stroke="#7a5230", width=6.0,
+                                  layer="spaces/backboards")  # fmt: skip
+    for b in layout.backboards:
+        title = f"{b.name} · {b.low_mm:.0f} to {b.low_mm + b.high_mm:.0f} AFF"
+        d.add(Polygon(b.outline, style="backboard", title=title))
+        (ax, ay), _, _, (dx, dy) = b.outline
+        ux, uy = b.way
+        for at in sorted({p.along_mm for p in b.pieces} - {0.0}):
+            d.add(Line(ax + ux * at, ay + uy * at, dx + ux * at, dy + uy * at, style="backboard"))
+
+
 def _services(d: Drawing, layout: Layout) -> None:
     """Busways, busbars and pipes over the rows, and the openings they are connected to."""
     from .keys import rack_name
@@ -340,6 +353,8 @@ def _coordination(d: Drawing, layout: Layout, sections, elevations=()) -> None:
         _containment(d, layout)
     if layout.racking:
         _racking(d, layout)
+    if layout.backboards:
+        _backboards(d, layout)
     if layout.service_runs or layout.connections:
         _services(d, layout)
     for sl in sections:
@@ -570,8 +585,12 @@ def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
     from ..pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway, check
 
     flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
-    w = ITEM_MM
+    sleeves = [(it.x_mm, it.y_mm) for it in layout.pathway_items if isinstance(it, Sleeve)]
     for it in layout.pathway_items:
+        w = ITEM_MM
+        if isinstance(it, Sleeve):  # side by side, each as small as it takes to stand apart
+            w = min([w, *(0.95 * dist(p, (it.x_mm, it.y_mm)) for p in sleeves
+                          if p != (it.x_mm, it.y_mm))])  # fmt: skip
         if isinstance(it, SurfaceRaceway):
             d.add(Polyline(tuple(it.points), style="raceway", title=f"{it.tag} · surface raceway"))
             x, y = it.points[0]
@@ -872,6 +891,12 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
             outline, _edges = fitting_outline(c)
             if len(outline) >= 3:
                 fittings.append((c.key, c.pathway, tuple(outline)))
+        elif c.key.endswith((":foot", ":foot:top")):  # a pathway that comes up out of the floor
+            (x, y), (ux, uy, *_) = plan[0], c.arms[0]
+            back, on, h = -c.depth_mm / 2, c.reach_mm or c.depth_mm / 2, c.width_mm / 2
+            fittings.append((c.key, c.pathway, tuple(
+                (x + ux * s - uy * t, y + uy * s + ux * t)
+                for s, t in ((back, -h), (on, -h), (on, h), (back, h)))))  # fmt: skip
     for w in layout.pathways:  # J-hooks have no segment: their run is the one drawn
         for n, (a, b) in enumerate(pairwise(w.points), 1):
             if (w.name, n) not in runs and abs(b[1] - a[1]) > 1 and abs(b[0] - a[0]) > 1:
@@ -1430,8 +1455,13 @@ def floor_plan(
                 if name == w.name and key not in drawn:
                     drawn.add(key)
                     d.add(Polygon(outline, style=style, title=f"{w.name}: {key}"))
+                    if key.startswith("riser:"):  # crossed, as a shaft is
+                        c1, c2, c3, c4 = outline
+                        d.add(Line(*c1, *c3, style=style), Line(*c2, *c4, style=style))
         (ax, ay), (bx_, by_) = w.points[-2], w.points[-1]
         text = f"{w.name} · {_size_label(w)} · {w.elevation_mm:g} AFF"
+        if w.foot_mm is not None:
+            text += f", from {w.foot_mm:g}"
         tw, th = text_width(text, 120) + 120, 220
         if ay == by_:  # along x: a tag over the band, at its end
             tx = bx_ - tw if bx_ >= ax else bx_
@@ -1616,6 +1646,8 @@ def floor_plan(
         keys += [("keepout-racking-post", "Racking post"), ("racking-beam", "Racking beam")]
     keys += [(f"service-{k}", _SERVICE_LOOKS[k][1])
              for k in dict.fromkeys(r.kind for r in layout.service_runs)]  # fmt: skip
+    if layout.backboards:
+        keys.append(("backboard", "Plywood backboard"))
     if layout.connections:
         keys.append(("rack-opening", "Opening in a cabinet's roof"))
     if any(not k.on_floor for k in fl.keepouts):

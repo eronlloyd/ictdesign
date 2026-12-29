@@ -108,6 +108,10 @@ package covers.
 - [Route cables through tray, conduit and J-hooks](guide-lines.md): one route through a tray, the
   conduits that take over from it and the J-hooks after them, joined by a guide line, with cables
   routed from end to end and each pathway held to its own limit.
+- [Bring cables up the wall of a telecom room](telecom-room-riser.md): the common telecom room
+  entrance: cables come through sleeves in the floor, up a ladder fixed through a plywood backboard,
+  and onto the overhead ladder: the sleeves, the board, the ladder, the checks, the plan, the 3D
+  model and the parts.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.

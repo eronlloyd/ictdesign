@@ -100,6 +100,7 @@ _WHERE = {
     "pathways.services": ("ServiceRun",),
     "pathways.systems": ("PathwaySystem",),
     "routing.rules": ("Plenum",),
+    "spaces.backboards": ("Backboard",),
     "spaces.backbone": ("Riser",),
     "spaces.bonding": ("Bond", "Busbar"),
     "spaces.capacity": ("RackProfile",),

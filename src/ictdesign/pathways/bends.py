@@ -279,6 +279,11 @@ def _run(layout: Layout, of: str | Sequence[str]) -> tuple[str, list[Bend], list
             found.append(Bend(0, w.name, (at[0], at[1], z), turn, plane, way, along - back_mm, 0.0,
                               _middle(w, (at[0], at[1], z), turn, u, v)))  # fmt: skip
 
+    first, drawn_back = order[0]
+    if first.foot_mm is not None and not drawn_back:  # it comes up from the floor
+        along += first.elevation_mm - first.foot_mm
+        add(first, first.points[0], first.elevation_mm, 90.0, "level", (0.0, 0.0, 1.0),
+            _flat(*first.points[:2]))  # fmt: skip
     for n, (w, back) in enumerate(order):
         points = [(float(x), float(y)) for x, y in (w.points[::-1] if back else w.points)]
         for i, (a, b) in enumerate(pairwise(points)):
@@ -308,6 +313,11 @@ def _run(layout: Layout, of: str | Sequence[str]) -> tuple[str, list[Bend], list
         along += joint.extra_mm
         add(w, (at[0] + u[0] * half, at[1] + u[1] * half), after.elevation_mm, deg, "level",
             slope, v, -half)  # fmt: skip
+    last, drawn_back = order[-1]
+    if last.foot_mm is not None and drawn_back:
+        add(last, last.points[0], last.elevation_mm, 90.0, "down",
+            _flat(last.points[1], last.points[0]), (0.0, 0.0, -1.0))  # fmt: skip
+        along += last.elevation_mm - last.foot_mm
     pieces.append(("", along, pieces[-1][3], pieces[-1][3]))
     return said, found, pieces
 
@@ -392,6 +402,12 @@ def bends(layout: Layout, of: str | Sequence[str], *, start: str | Point | None 
     whole = pieces[-1][1]
     first = 0.0 if start is None else _place(layout, said, pieces, start)
     last = whole if end is None else _place(layout, said, pieces, end)
+    # a point where the run stands up from the floor is its foot, not the bend over it
+    foot_mm, top_mm = pieces[0][1], pieces[-2][1] + math.dist(*pieces[-2][2:])
+    if not isinstance(start, str):
+        first = _to_foot(first, foot_mm, top_mm, whole)
+    if not isinstance(end, str):
+        last = _to_foot(last, foot_mm, top_mm, whole)
     if last < first:
         turned = {"left": "right", "right": "left"}
         found = [replace(b, along_mm=whole - b.along_mm, way=turned.get(b.way, b.way))
@@ -409,9 +425,20 @@ def bends(layout: Layout, of: str | Sequence[str], *, start: str | Point | None 
     return tuple(out)
 
 
+def _to_foot(at_mm: float, foot_mm: float, top_mm: float, whole_mm: float) -> float:
+    """How far along a place is, where one over the foot of a riser means that foot."""
+    if at_mm <= foot_mm + EPS:
+        return 0.0
+    return whole_mm if at_mm >= top_mm - EPS else at_mm
+
+
 def _level_last(found: list[Bend]) -> list[Bend]:
     """The bends of a run walked backward, whose climbs start where they ended."""
     out = list(found)
+    if found and found[0].way in ("up", "down"):  # up from the floor at what was the far end
+        out[0] = replace(found[0], way="level")
+    if found and found[-1].plane == "elevation" and found[-1].way == "level":  # down to the floor
+        out[-1] = replace(found[-1], way="down")
     for i, (a, b) in enumerate(pairwise(found)):
         if a.plane == "elevation" and a.way == "level" and b.plane == "elevation":
             out[i] = replace(a, way="down" if a.at[2] > b.at[2] else "up")
