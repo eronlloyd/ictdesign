@@ -806,6 +806,7 @@ def _hall_files(hall, made, args) -> list[str]:
     from .planning.floor.phase_sheet import phase_sheet
     from .planning.floor.power_sheet import power_sheet
     from .planning.floor.recheck import INDEX, write_index
+    from .planning.floor.way_sheet import way_sheet
     from .serialize import dumps
 
     folder, files = Path(args.out), []
@@ -838,6 +839,7 @@ def _hall_files(hall, made, args) -> list[str]:
         "layout-1-phases-parts.csv",
         "layout-1-power.svg",
         "layout-1-doors.svg",
+        "layout-1-way-in.svg",
         "layout-1-handoff.pdf",
         "layout-1-assumptions.csv",
     ):  # an earlier search's
@@ -852,6 +854,8 @@ def _hall_files(hall, made, args) -> list[str]:
             plans["power"] = power_sheet(served, made[0].layout, hall.name)
         if made[0].secured:
             plans["doors"] = door_sheet(made[0].secured, hall.name)
+        if made[0].ways:
+            plans["way-in"] = way_sheet(made[0].ways, hall.name)
         for name, d in plans.items():
             files.append(str(folder / f"layout-1-{name}.svg"))
             _write(files[-1], svg_file(d))

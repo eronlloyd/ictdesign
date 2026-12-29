@@ -66,6 +66,9 @@ __all__ = ["EquipmentRoutes", "Load", "Pinch", "Route", "Stop", "add_route", "ch
 Pose = tuple[int, int, int]  # which way it points (0 along x, 1 along y), and its spot
 Label = tuple[float, float, int]  # how far with its turns counted in, how far, how many turns
 Named = tuple[Box, str]
+# a door it starts at: its name, which way the load points, where its middle is outside the door,
+# and the middle of the door
+Start = tuple[str, int, Point, Point]
 
 FAR_MM = 1e6  # how far the outside of the building goes
 SIDEWAYS = 3  # how much farther than it is a move to the side counts, in the choice of a way
@@ -76,7 +79,8 @@ class Load:
     """What has to move: its ``name``, its size as it moves (``length_mm`` the way it goes), its
     ``weight_kg`` and the room to keep on each side of it (``side_mm``). One wheel may carry
     ``wheel_share`` of the weight: half of it, unless the maker says, as a load that tips
-    crossing a joint stands on fewer wheels than it has."""
+    crossing a joint stands on fewer wheels than it has. ``slope_pct`` is the steepest ramp it may
+    go up, when its maker says."""
 
     name: str
     length_mm: float
@@ -85,6 +89,7 @@ class Load:
     weight_kg: float
     side_mm: float
     wheel_share: float = 0.5
+    slope_pct: float | None = None
 
     def __post_init__(self) -> None:
         sizes = self.length_mm, self.width_mm, self.height_mm, self.weight_kg
@@ -92,6 +97,8 @@ class Load:
             raise RuleError(f"{self.name}: a load has a length, width, height and weight over 0, "
                             "room of 0 or more at its sides, and up to all of its weight on one "
                             "wheel.")  # fmt: skip
+        if self.slope_pct is not None and self.slope_pct <= 0:
+            raise RuleError(f"{self.name}: slope_pct is above 0.")
 
     @property
     def way_mm(self) -> float:
@@ -456,18 +463,26 @@ class _Ways:
 
     def __init__(self, layout: Layout, load: Load, doors: Sequence[Keepout]):
         self.layout, self.load = layout, load
+        starts = []
+        for k in doors:
+            step, wall = _doorstep(
+                bounding_box(k.outline), layout.floor.outline, load.length_mm / 2
+            )
+            start = 2 * wall[0] - step[0], 2 * wall[1] - step[1]
+            starts.append((k.name, 0 if step[1] == wall[1] else 1, start, wall))
+        self._net(self._standing(doors), self._over(), bounding_box(layout.floor.outline), starts)
+
+    def _net(self, solid: list[Named], low: list[Named], bounds: Box, starts: Sequence[Start],
+             ends: Iterable[Point] = ()) -> None:  # fmt: skip
+        """The lines the load can go along between what is ``solid`` and what is too ``low``, with
+        those through the ``ends`` it may have to stop at."""
+        load = self.load
         self.long, self.wide, self.turn = load.length_mm, load.way_mm, load.turn_mm
-        self.solid, self.low = self._standing(doors), self._over()
+        self.solid, self.low, self.doors = solid, low, starts
         every = [box for box, _ in (*self.solid, *self.low)]
-        x0, y0, x1, y1 = bounding_box(layout.floor.outline)
+        x0, y0, x1, y1 = bounds
         r = max(self.long, self.turn)
         self.bounds = x0 - r, y0 - r, x1 + r, y1 + r
-        # each door: its name, which way the load points, and where its middle is outside it
-        self.doors: list[tuple[str, int, Point, Point]] = []
-        for k in doors:
-            step, wall = _doorstep(bounding_box(k.outline), layout.floor.outline, self.long / 2)
-            start = 2 * wall[0] - step[0], 2 * wall[1] - step[1]
-            self.doors.append((k.name, 0 if step[1] == wall[1] else 1, start, wall))
         corners = list(self._corners(every))
         half, over = self.wide / 2, self.turn / 2
         # the same lines for every grid: where it stops when it points either way, and where it
@@ -475,7 +490,8 @@ class _Ways:
         off = {self.long / 2, half, over}
         xs = {v for a, _, c, _ in every for o in off for v in (a - o, c + o)}
         ys = {v for _, b, _, d in every for o in off for v in (b - o, d + o)}
-        for x, y in [start for *_, start, _ in self.doors] + [p for pair in corners for p in pair]:
+        for x, y in [*ends, *(start for *_, start, _ in self.doors),
+                     *(p for pair in corners for p in pair)]:  # fmt: skip
             xs.add(x)
             ys.add(y)
 
@@ -657,6 +673,14 @@ class _Ways:
 
     def route(self, name: str, far: float, here: Point, pose: Pose) -> Route:
         """The route to a place, by the spot before it."""
+        door, wall, legs = self._legs(here, pose)
+        line = _line([wall, *(p for _, p in legs[1:])])
+        turns = self.found.labels[pose][2]
+        return Route(self.load.name, door, name, far, line, turns, self._pinch(legs, door, wall))
+
+    def _legs(self, here: Point, pose: Pose) -> tuple[str, Point, list[tuple[int, Point]]]:
+        """The door the route to a place starts at, its middle, and the points on the way, each with
+        the way the load pointed on its way there."""
         poses = self.found.path(pose)
         points = [self.grid[h].at((i, j)) for h, i, j in poses]
         legs = [(poses[0][0], points[0])]  # which way it pointed on its way to each point
@@ -672,9 +696,7 @@ class _Ways:
         legs[0] = k, ((wall[0] + sign, wall[1]) if k == 0 else (wall[0], wall[1] + sign))
         while len(legs) > 2 and (legs[1][1][k] - wall[k]) * sign >= 0:
             del legs[1]
-        line = _line([wall, *(p for _, p in legs[1:])])
-        turns = self.found.labels[pose][2]
-        return Route(self.load.name, door, name, far, line, turns, self._pinch(legs, door, wall))
+        return door, wall, legs
 
     def _pinch(self, legs: Sequence[tuple[int, Point]], door: str, wall: Point) -> Pinch:
         """The tightest place across the way it points, from the door to where it stops."""
@@ -757,11 +779,11 @@ class _Widest:
     """The widest way from the doors to each place, whatever fits there: what is too narrow, too
     low or too tight to turn on it is what stops a load."""
 
-    def __init__(self, ways: _Ways):
+    def __init__(self, ways: _Ways, ends: Sequence[Point] = ()):
         self.ways, self.need = ways, ways.wide
         boxes = [b for b, _ in ways.solid]
-        self.grid = g = Grid(ways.bounds, boxes, [w[0] for *_, w in ways.doors],
-                             [w[1] for *_, w in ways.doors])  # fmt: skip
+        at = [*(w for *_, w in ways.doors), *ends]
+        self.grid = g = Grid(ways.bounds, boxes, [p[0] for p in at], [p[1] for p in at])
         nx, ny = len(g.xs), len(g.ys)
         # how wide the open floor is at each cell, across x and across y
         self.high = [[0.0] * ny for _ in range(nx)]

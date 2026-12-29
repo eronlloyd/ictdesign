@@ -1,0 +1,63 @@
+# What planning.floor.way_in assumes of the way from the dock to a hall where neither the building's
+# model nor the hall's file says (#994). A place that fails by one of these only warns, since nobody
+# has given the value yet.
+#
+# [[assumed]]: a value, by the field of [way_in] in a hall's file that takes its place (slug).
+# - owner: who asks for it: a discipline of spaces.capacity. The owner asks those who bring the load in.
+# - the value, with its unit in the key.
+# The wheel load and the spread load of a floor nobody has rated are those of
+# data/structural_loads.toml.
+
+[[assumed]]
+slug = "door_height_mm"
+owner = "architectural"
+height_mm = 2134
+source = "Our own assumption: a common 7 ft door"
+
+[[assumed]]
+slug = "slope_pct"
+owner = "owner"
+slope_pct = 8.33
+source = "Our own assumption: 1 in 12, as steep as a ramp people use may be (2010 ADA Standards, 405.2). The load's maker or the riggers give its real limit"
+
+[[assumed]]
+slug = "step_mm"
+owner = "owner"
+step_mm = 10
+source = "Our own assumption: a wheel rolls over a joint or a threshold this high"
+
+[[assumed]]
+slug = "people"
+owner = "owner"
+people = 2
+source = "Our own assumption: one to steer and one to watch"
+
+[[assumed]]
+slug = "person_kg"
+owner = "owner"
+weight_kg = 100
+source = "Our own assumption: a person with their tools"
+
+[[assumed]]
+slug = "lift_car_width_mm"
+owner = "architectural"
+width_mm = 1800
+source = "Our own assumption: a goods lift of 2,500 kg. Ask for the lift's data sheet"
+
+[[assumed]]
+slug = "lift_car_depth_mm"
+owner = "architectural"
+depth_mm = 2700
+source = "Our own assumption: a goods lift of 2,500 kg. Ask for the lift's data sheet"
+
+[[assumed]]
+slug = "lift_car_height_mm"
+owner = "architectural"
+height_mm = 2300
+source = "Our own assumption: a goods lift of 2,500 kg. Ask for the lift's data sheet"
+
+[[assumed]]
+slug = "lift_rated_kg"
+owner = "architectural"
+weight_kg = 2500
+source = "Our own assumption: a goods lift. Its plate says what it is rated for"

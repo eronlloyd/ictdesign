@@ -80,7 +80,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`framing.toml`](framing.md) | stud, box, rule | 10 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
 | [`glossary.toml`](glossary.md) | term | 29 |  |
-| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 108 |  |
+| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 119 |  |
 | [`hall_door_security.toml`](hall_door_security.md) | set, lock, limit | 11 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
@@ -178,3 +178,4 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
 | [`utility_colors.toml`](utility_colors.md) | color | 8 |  |
 | [`vault_hardware.toml`](vault_hardware.md) | rack, arm, part, rule, seal | 19 |  |
+| [`way_in.toml`](way_in.md) | assumed | 9 |  |
