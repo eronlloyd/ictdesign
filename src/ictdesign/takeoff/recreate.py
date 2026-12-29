@@ -34,6 +34,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
 
+from ..precision import fmt
 from ..problems import Problem
 from ..spaces.clearances import Clearance
 from ..spaces.floor import Floor, Keepout, Layout, Pathway, PlacedRack, rect
@@ -144,7 +145,7 @@ class Takeoff:
         runs: dict[float, list[Pathway]] = defaultdict(list)
         for way in self.layout.pathways:
             runs[way.width_mm].append(way)
-        out += [Quantity("tray", f"ladder, {width:g} mm wide",
+        out += [Quantity("tray", f"ladder, {fmt(width, 'width_mm')} wide",
                          round(sum(math.dist(*w.points) for w in ways) / 1000, 2), "m",
                          tuple(w.name for w in ways),
                          min(self.trays[w.name].confidence for w in ways))
@@ -707,9 +708,10 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
     trays = _trays(runs, layout, cal.ratio, to_model, tray_above_rack_mm, notes)
     loose = [s for s in loose if not any(r.holds(s) for r in (*runs, *pairs))]
     for r in pairs:
+        long = fmt(r.length_mm * cal.ratio / 1000, "length_m", places=1)
         notes.append(f"Two dashed lines {round(r.width_mm * cal.ratio / 5) * 5} mm apart and "
-                     f"{r.length_mm * cal.ratio / 1000:.1f} m long have no rungs: something "
-                     "overhead that isn't identified or recreated.")  # fmt: skip
+                     f"{long} long have no rungs: something overhead that isn't identified or "
+                     "recreated.")  # fmt: skip
     if loose:
         notes.append(f"{len(loose)} lines in the room are not explained; a clearance they cross "
                      "is unknown.")  # fmt: skip
@@ -745,13 +747,14 @@ def _trays(runs: Sequence[TrayRun], layout: Layout, ratio: float, to_model, abov
         layout.pathways.append(way)
         out[way.name] = r
     top = under + layout.pathways[0].depth_mm
-    notes.append(f"Trays taken as {layout.pathways[0].depth_mm:g} mm deep, their underside at "
-                 f"{under:g} mm, {above_rack_mm:g} mm over the tallest rack: a plan gives "
-                 "neither.")  # fmt: skip
+    notes.append(f"Trays taken as {fmt(layout.pathways[0].depth_mm, 'depth_mm')} deep, their "
+                 f"underside at {fmt(under, 'height_mm')}, {fmt(above_rack_mm, 'gap_mm')} over the "
+                 "tallest rack: a plan gives neither.")  # fmt: skip
     room, need = layout.floor.ceiling_mm - top, Heights().above_pathway_mm
     if room < need:
-        notes.append(f"At that height a tray has {room:.0f} mm to the ceiling, itself assumed; "
-                     f"{need:.0f} mm is usual to lay cables.")  # fmt: skip
+        notes.append(f"At that height a tray has {fmt(room, 'gap_mm', places=0)} to the ceiling, "
+                     f"itself assumed; {fmt(need, 'gap_mm', places=0)} is usual to "
+                     "lay cables.")  # fmt: skip
     return out
 
 
@@ -795,8 +798,9 @@ def markup(pdf: bytes | str | Path, takeoff: Takeoff, *,
     for way in takeoff.layout.pathways:
         run = takeoff.trays[way.name]
         data = add_markup(data, takeoff.page, kind="rectangle", box_mm=run.box_mm,
-                          text=f"{way.name}: ladder tray, {way.width_mm:g} mm wide, underside at "
-                               f"{way.elevation_mm:g} mm assumed, confidence {run.confidence:.2f}",
+                          text=f"{way.name}: ladder tray, {fmt(way.width_mm, 'width_mm')} wide, "
+                               f"underside at {fmt(way.elevation_mm, 'height_mm')} assumed, "
+                               f"confidence {run.confidence:.2f}",
                           author=author, subject="Detected", color="#e07000")  # fmt: skip
     for c in takeoff.clearances(required):
         if c.outcome == "met":

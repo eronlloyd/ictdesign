@@ -95,9 +95,6 @@ package covers.
 - [Hold up conduit](conduit-supports.md): the clamps, hangers and clips that hold a conduit by the
   load each is rated for, every conduit of a layout checked, and the expansion fittings a long PVC
   run needs.
-- [Route cables through tray, conduit and J-hooks](guide-lines.md): one route through a tray, the
-  conduits that take over from it and the J-hooks after them, joined by a guide line, with cables
-  routed from end to end and each pathway held to its own limit.
 - [Plan blown fiber through microducts](blown-fiber.md): blown fiber through microducts: a tube
   cable chosen by the space it runs in, laid in a tray like any cable, paths followed through
   couplers from end to end, each cable checked in its tube, and the spares and parts counted.
@@ -108,6 +105,9 @@ package covers.
   apartment building: riser tube cables opened on each floor, a tube through the open framing to
   every home, the holes in the studs checked, and one home's fiber replaced after the walls are
   closed
+- [Route cables through tray, conduit and J-hooks](guide-lines.md): one route through a tray, the
+  conduits that take over from it and the J-hooks after them, joined by a guide line, with cables
+  routed from end to end and each pathway held to its own limit.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.
@@ -443,8 +443,8 @@ package covers.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page) and line
   charts, layered like every other drawing and placed on a sheet beside it.
 - [Recreate a drawing from a PDF](recreate-drawing.md): read a telecom room off a bare vector sheet,
-  find its racks from one example, settle the scale, rebuild the room as a native layout, check the
-  clearance in front of each rack and mark up the sheet.
+  find its racks from one example, settle the scale, rebuild the room as a native layout with its
+  overhead tray and rack heights, check the clearance in front of each rack and mark up the sheet.
 - [Draw flows as a Sankey diagram, or on the plan](flows.md): power, heat and fiber as bands as wide
   as their amounts, checked so that what goes into a step comes out, and laid along their routes on
   a plan or an elevation.
