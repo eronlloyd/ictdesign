@@ -192,12 +192,19 @@ def pull_run(layout: Layout, section: Pull, *, friction: float | None = None) ->
 
     a, b = box(section.start), box(section.end)
     _, _, stretches = _run(layout, section.run)
-    corners = [(*stretches[0][2], ways[section.run[0]].elevation_mm) if a is None
+
+    def end_of(name: str, at: tuple[float, float]) -> tuple[float, float, float]:
+        """An end of the run: down at the floor where its pathway rises from there."""
+        w = ways[name]
+        low = w.foot_mm is not None and math.dist(at, w.points[0]) <= EPS
+        return (*at, w.foot_mm if low and w.foot_mm is not None else w.elevation_mm)
+
+    corners = [end_of(section.run[0], stretches[0][2]) if a is None
                else (a.x_mm, a.y_mm, ways[a.pathway].elevation_mm)]  # fmt: skip
     found = bends(layout, section.run, start=None if a is None else a.tag,
                   end=None if b is None else b.tag)  # fmt: skip
     corners += [bend.at for bend in found]
-    corners.append((*stretches[-1][3], ways[section.run[-1]].elevation_mm) if b is None
+    corners.append(end_of(section.run[-1], stretches[-1][3]) if b is None
                    else (b.x_mm, b.y_mm, ways[b.pathway].elevation_mm))  # fmt: skip
     out: list[Section] = []
     for i, (p, q) in enumerate(pairwise(corners)):

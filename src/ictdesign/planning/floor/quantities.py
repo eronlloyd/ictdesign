@@ -39,6 +39,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from ...data import by_slug
 from ...parts.prices import BomLine, PricedBom, PriceList, price_bom
 from ...pathways.assemblies import bom
 from ...pathways.components import carrier_of
@@ -227,6 +228,7 @@ def quantities(layout: Layout, cables: CableBill | None = None, *, share: bool =
     else:
         lines += _cables(cables)
         notes += cables.notes()
+    lines += _backboards(layout)
     left = [what for name, what in NOT_COUNTED.items() if getattr(layout, name)]
     if any(k.kind in ("equipment", "electrical") for k in layout.floor.keepouts):
         left.append("the equipment on the floor, such as cooling units")
@@ -308,6 +310,16 @@ def _size(w: Pathway) -> tuple[str, str]:
     return (f"generic:{carrier}-{'x'.join(f'{v:g}' for v in sides)}",
             f"{carrier} {made.width_mm:g} × {made.depth_mm:g} mm "
             f"({' × '.join(f'{v:g}' for v in sides)} in)")  # fmt: skip
+
+
+def _backboards(layout: Layout) -> list[Quantity]:
+    """The sheets of plywood on the walls, the treated ones apart from the others."""
+    sheets: Counter[tuple[str, str]] = Counter()
+    for b in layout.backboards:
+        treated = "-fr" if b.fire_retardant else ""
+        words = by_slug("backboards", "sheet")[b.sheet]["name"]
+        sheets[f"{b.sheet}{treated}", words + (", fire-retardant" if treated else "")] += b.sheets
+    return [Quantity(HARDWARE, part, name, n) for (part, name), n in sorted(sheets.items())]
 
 
 def _cables(bill: CableBill) -> list[Quantity]:

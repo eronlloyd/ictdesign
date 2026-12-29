@@ -505,6 +505,9 @@ def pull_sections(layout: Layout, pathway: str) -> list[tuple[str, str, float, f
     marks: list[tuple[float, str, float]] = []  # position, box tag or "", turn there
     pos = 0.0
     pts = w.points
+    if w.foot_mm is not None:  # up from the floor, and round onto its run
+        pos = w.elevation_mm - w.foot_mm
+        marks.append((pos, "", 90.0))
     for i, (a, b) in enumerate(itertools.pairwise(pts)):
         for box in boxes:
             t = _on(a, b, (box.x_mm, box.y_mm))
