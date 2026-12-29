@@ -1,0 +1,34 @@
+# Plywood backboards on the walls of telecommunications spaces. Read by ictdesign.spaces.backboards.
+#
+# [[sheet]]: a sheet as sold. [[rule]]: how a board is put up, their `basis` "published" or "ours" (our
+# own choice, open to change). Every row still waits for a person to check it against the document it
+# names (#1218).
+
+[[sheet]]
+slug = "plywood-3-4"
+name = "Plywood, 3/4 in"
+wide_in = 48
+high_in = 96
+thick_in = 0.75
+source = "ANSI/TIA-569-E, telecommunications spaces, plywood backboards (clause to confirm; needs validation, pending)"
+
+[[rule]]
+slug = "above-floor-in"
+value = 6
+unit = "in"
+basis = "published"
+source = "ANSI/TIA-569-E, telecommunications spaces, plywood backboards: the bottom of the board over the finished floor (clause to confirm; needs validation, pending)"
+
+[[rule]]
+slug = "fire"
+value = 1
+unit = "yes"
+basis = "published"
+source = "ANSI/TIA-569-E, telecommunications spaces, plywood backboards: fire-retardant plywood, or two coats of fire-retardant paint (clause to confirm; needs validation, pending)"
+
+[[rule]]
+slug = "stamp"
+value = 1
+unit = "yes"
+basis = "ours"
+source = "Ours, a common note on drawings: the inspector looks for the grade stamp, so leave it showing on the face or mask it when the board is painted"

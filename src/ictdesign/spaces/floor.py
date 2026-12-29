@@ -56,6 +56,7 @@ if TYPE_CHECKING:  # typed here, imported where used: these modules import this 
     from ..pathways.systems import PathwaySystem
     from ..routing.rules import Plenum
     from ..supports.racking import Racking
+    from .backboards import Backboard
     from .backbone import Riser
     from .bonding import Bond, Busbar
     from .entrance import Demarc, EntranceCable, EntranceConduit, Protector
@@ -482,7 +483,9 @@ class Pathway:
     ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths
     (each None for the product's or carrier's usual one). Where an end of it lies over or under
     the end of another in line with it, the tray climbs from one to the other at ``climb_deg``
-    (30, 45, 60 or 90, straight up). ``upper`` gives the width and depth of the trays stacked over
+    (30, 45, 60 or 90, straight up). With ``foot_mm`` it starts lower down: at its first point it
+    comes straight up from an open end at that height, as a ladder rises from sleeves in the floor,
+    and turns onto its level. ``upper`` gives the width and depth of the trays stacked over
     it along the same way, from tray tier 2 up; a tray tier not in it is as large as this one."""
 
     name: str
@@ -504,6 +507,7 @@ class Pathway:
     held_by: str = ""  # a slug of data/tray_supports.toml: a wall arm...; "" for trapezes
     corner_radii_mm: tuple[float, ...] = ()  # one inside radius for each turn, in order, where
     # they differ (pathways.arrays); () for bend_radius_mm at them all
+    foot_mm: float | None = None  # the height it rises from at its first point; None: level there
     upper: tuple[tuple[float, float], ...] = ()  # width and depth of tray tier 2 and up, in mm
 
     def reversed(self) -> Pathway:
@@ -517,11 +521,19 @@ class Pathway:
         Pathway
             The pathway.
 
+        Raises
+        ------
+        LayoutError
+            It rises from the floor (``foot_mm``), which it does at its first point.
+
         Examples
         --------
         >>> Pathway("Row 1 tray", ((0, 0), (6000, 0), (6000, 2000))).reversed().points
         ((6000, 2000), (6000, 0), (0, 0))
         """
+        if self.foot_mm is not None:
+            raise LayoutError(f"{self.name} rises from {self.foot_mm:g} mm at its first point, "
+                              "so it can't be drawn from the other end.")  # fmt: skip
         return replace(self, points=self.points[::-1], corner_radii_mm=self.corner_radii_mm[::-1])
 
     def tray_tier(self, number: int) -> Pathway:
@@ -636,6 +648,7 @@ class Layout:
     racking: list[Racking] = field(default_factory=list)  # put up with pathways.racking.put_up
     service_runs: list[ServiceRun] = field(default_factory=list)  # busbars, pipes: over_row
     connections: list[Connection] = field(default_factory=list)  # pathways.connections.connect
+    backboards: list[Backboard] = field(default_factory=list)  # plywood on the walls
     building: BuildingRoom | None = None  # None: the room is made up, or drawn here
     mirrored_from: str = ""  # the name of the layout it is the mirror image of
 

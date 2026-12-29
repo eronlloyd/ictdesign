@@ -829,6 +829,22 @@ source = "ictdesign design convention"
 captured = "2026-12-27"
 
 [[convention]]
+slug = "riser-on-backboard"
+area = "pathways"
+rule = "In a telecom room the cables from floor sleeves come up the wall on a ladder fixed through a plywood backboard, and turn onto the overhead run."
+basis = "convention"
+severity = "warning"
+kinds = ["backboard-riser"]
+applies_to = []
+enforced_by = [
+  "ictdesign.spaces.backboards.check",
+  "tests/test_backboards.py::test_a_riser_beside_its_board_is_told",
+]
+data = ["backboards"]
+source = "ictdesign design convention"
+captured = "2026-12-28"
+
+[[convention]]
 slug = "camera-pole"
 area = "security"
 rule = "A security camera hangs from the ceiling on one rigid support pole, never on the rods and strut of a trapeze."

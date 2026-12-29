@@ -217,7 +217,10 @@ def inputs(layout: Layout) -> str:
     written out in full and sorted, so their order does not matter but every value does."""
 
     def row(obj) -> str:
-        return json.dumps(dataclasses.asdict(obj), sort_keys=True, default=repr)
+        said = dataclasses.asdict(obj)
+        if said.get("foot_mm", 0) is None:  # a level pathway keeps the stamp it had
+            del said["foot_mm"]
+        return json.dumps(said, sort_keys=True, default=repr)
 
     racks = [json.dumps([rack_key(layout, p), [repr(v) for v in p.box_mm], p.facing,
                          p.rack.rack_type.model]) for p in layout.racks]  # fmt: skip
@@ -232,10 +235,12 @@ def inputs(layout: Layout) -> str:
         del said["uses"], said["access"]
         return json.dumps(said, sort_keys=True, default=repr)
 
-    def tray(w: Pathway) -> str:  # one without tray tiers of their own size reads as before
+    def tray(w: Pathway) -> str:  # what it doesn't have isn't said, so a stamp stays
         said = dataclasses.asdict(w)
         if not w.upper:
             del said["upper"]
+        if w.foot_mm is None:
+            del said["foot_mm"]
         return json.dumps(said, sort_keys=True, default=repr)
 
     keep = [kept(k) for k in layout.floor.keepouts]

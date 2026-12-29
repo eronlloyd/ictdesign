@@ -306,3 +306,7 @@ pulled round all of them at once, so no limit is set on it here. [Route cables t
 the radius of each bend instead.
 
 [Hold up conduit](conduit-supports.md) comes next.
+
+A conduit that comes up from the floor (`foot_mm`, as in
+[Bring cables up the wall of a telecom room](telecom-room-riser.md)) counts the length of its riser and the bend
+at the top of it.
