@@ -25,7 +25,7 @@ up to one in the tier above (or to a peer in its own tier), with its speed, the 
 links bundled, and the VLANs it allows (`None` allows all):
 
 ```pycon
->>> from ictdesign.network.topology import Device, NetLink, Topology, Vlan, check
+>>> from ictdesign.network.topology import Device, NetLink, Topology, Vlan, topology_report
 >>> t = Topology("Campus", redundant=True, vlans=[Vlan(10, "Staff"), Vlan(20, "Voice")])
 >>> t.devices += [
 ...     Device("CORE-1", "core"),
@@ -36,7 +36,7 @@ links bundled, and the VLANs it allows (`None` allows all):
 ... ]
 >>> t.links += [NetLink(d, c, 40) for d in ("DIST-1", "DIST-2") for c in ("CORE-1", "CORE-2")]
 >>> t.links += [NetLink("ACC-1", d, 10, vlans=(10, 20)) for d in ("DIST-1", "DIST-2")]
->>> report = check(t)
+>>> report = topology_report(t)
 >>> report.problems, report.capacity["ACC-1"].ratio
 ((), 2.4)
 ```
@@ -55,7 +55,7 @@ links bundled, and the VLANs it allows (`None` allows all):
 
 ```pycon
 >>> t.links[-1].vlans = (10,)
->>> [p.message for p in check(t).problems]
+>>> [p.message for p in topology_report(t).problems]
 ['ACC-1-DIST-2 does not allow VLAN 20, which ACC-1 carries.']
 ```
 
@@ -88,7 +88,7 @@ leaf its server ports:
 >>> from ictdesign.network.topology import from_graph
 >>> g = leaf_spine(spines=4, leaves=6, uplink_gbps=400, downlinks=48, downlink_gbps=100)
 >>> fabric = from_graph(g, "Data hall fabric", media="smf-os2")
->>> check(fabric).capacity["leaf1"].ratio
+>>> topology_report(fabric).capacity["leaf1"].ratio
 3.0
 ```
 

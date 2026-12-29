@@ -23,10 +23,10 @@ the room:
 
 ```pycon
 >>> from ictdesign.power.ups import Ups
->>> from ictdesign.power.ups import check as check_ups
+>>> from ictdesign.power.ups import calculate as ups_result
 >>> from ictdesign.spaces.heatgain import CoolingUnit, Surface, heat_gain, sun_air_c
 >>> from ictdesign.spaces.heatgain import check as check_cooling
->>> ups = check_ups(Ups("UPS-A", 3, 3, efficiency=((1.0, 0.92),)), [1171])
+>>> ups = ups_result(Ups("UPS-A", 3, 3, efficiency=((1.0, 0.92),)), [1171])
 >>> roof_c = sun_air_c(35, sun_w_per_m2=900, absorbed_fraction=0.7)
 >>> envelope = [
 ...     Surface("Walls", 48.1, 0.45),
@@ -84,7 +84,7 @@ steps, here the UPS and lights first and then one air conditioner at a time:
 
 ```pycon
 >>> from ictdesign.power.generator import Generator, GeneratorLoad, recharge_w
->>> from ictdesign.power.generator import check as check_generator
+>>> from ictdesign.power.generator import calculate as generator_result
 >>> recharge = recharge_w(8000, hours=10, efficiency=0.85)
 >>> loads = [
 ...     GeneratorLoad("UPS and recharge", ups.input_w + recharge, power_factor=0.95),
@@ -93,12 +93,12 @@ steps, here the UPS and lights first and then one air conditioner at a time:
 ...     GeneratorLoad("AC-2", 1100, power_factor=0.85, starting_va=7000, step=3),
 ... ]
 >>> small = Generator("G-1", kw=8, kva=8, step_kva=6)
->>> [p.message for p in check_generator(small, loads).problems]
+>>> [p.message for p in generator_result(small, loads).problems]
 ['Step 2 (AC-1) starts at 7.0 kVA; G-1 takes 6 kVA in one step: start them apart, or soft-start the largest.', 'Step 3 (AC-2) starts at 7.0 kVA; G-1 takes 6 kVA in one step: start them apart, or soft-start the largest.']
 >>> chosen = Generator(
 ...     "G-1", kw=10, kva=10, step_kva=9, fuel_l_per_h=((0.5, 2.6), (1.0, 4.2)), tank_l=200
 ... )
->>> r = check_generator(chosen, loads, runtime_target_h=72)
+>>> r = generator_result(chosen, loads, runtime_target_h=72)
 >>> r.running_w, r.load_pct, r.hardest_step, r.runtime_h, r.passes
 (4534.0, 45.3, 2, 76.9, True)
 ```

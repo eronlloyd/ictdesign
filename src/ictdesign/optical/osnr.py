@@ -17,7 +17,7 @@ amplifier's gain makes up that loss, so the channel power returns to the launch 
 25.4
 >>> round(ase_reference_dbm(1550), 2)
 -57.95
->>> r = check("400zr", 1.0, stages)
+>>> r = calculate("400zr", 1.0, stages)
 >>> r.passes, round(r.margin_db, 1)
 (False, -0.6)
 """
@@ -27,6 +27,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from .._compat import renamed_function
 from ..errors import ICTDesignError
 from ..precision import at_least, fmt, within
 from .interfaces import Interface, interface
@@ -206,7 +207,7 @@ def link_osnr(
     return OsnrResult(launch_dbm, tuple(out), _add(terms), wavelength_nm, bandwidth_ghz)
 
 
-def check(
+def calculate(
     iface: str | Interface,
     launch_dbm: float,
     stages: Sequence[Stage],
@@ -241,3 +242,6 @@ def check(
     kwargs.setdefault("wavelength_nm", sum(i.nm) / 2)
     r = link_osnr(launch_dbm, stages, **kwargs)
     return OsnrCheck(i, r, i.osnr_db + margin_db, r.osnr_db - i.osnr_db - margin_db)
+
+
+check = renamed_function("check", calculate)  # the old name, until 0.8

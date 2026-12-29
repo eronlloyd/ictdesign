@@ -52,7 +52,7 @@ main distribution area with switches, a firewall pair and the management network
 
 ```pycon
 >>> from ictdesign.power.batteries import Battery, DischargeTable
->>> from ictdesign.power.ups import Ups, check
+>>> from ictdesign.power.ups import Ups, calculate
 >>> table = DischargeTable((5, 10, 15, 30, 60), (420, 290, 225, 140, 80), end_v_per_cell=1.75)
 >>> ups = Ups(
 ...     "MDA UPS",
@@ -63,7 +63,7 @@ main distribution area with switches, a firewall pair and the management network
 ...     battery=Battery("MDA battery", cells=192, table=table),
 ... )
 >>> loads = [8000, 5000, 3000]
->>> result = check(ups, loads, runtime_target_min=10)
+>>> result = calculate(ups, loads, runtime_target_min=10)
 >>> result.load_w, result.utilization_pct, result.failed_module_pct, result.passes
 (16000.0, 80.0, 80.0, True)
 >>> round(result.runtime_aged_min)

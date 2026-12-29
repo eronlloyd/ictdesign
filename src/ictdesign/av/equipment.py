@@ -4,7 +4,7 @@ drawn as a rack elevation, and the cable and device schedules.
 ``rack`` stacks devices of an ``av.signal`` graph in a rack, from the top down, each as the
 generic rack device for its kind in ``data/av_equipment.toml`` (a switcher 1U, an amplifier
 2U ...), with a 1U blank between groups when ``spacing`` asks for one. The result is a
-``spaces.racks.Rack``, so ``spaces.racks.elevation`` draws it and ``spaces.racks.check``
+``spaces.racks.Rack``, so ``spaces.racks.elevation`` draws it and ``spaces.racks.rack_report``
 checks its space, weight and power:
 
 >>> from ictdesign.av.signal import Device, Link, Port, SignalGraph

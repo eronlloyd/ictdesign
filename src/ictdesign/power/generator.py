@@ -13,7 +13,7 @@ earlier ones run.
 >>> loads = [GeneratorLoad("Lights", 200),
 ...          GeneratorLoad("UPS-A", 1500, power_factor=0.95),
 ...          GeneratorLoad("AC-1", 3500, power_factor=0.85, starting_va=16000, step=2)]
->>> r = check(g, loads, runtime_target_h=24)
+>>> r = calculate(g, loads, runtime_target_h=24)
 >>> r.running_w, r.running_va, r.load_pct, r.hardest_step, r.step_va, r.passes
 (5200, 5841.8, 26.0, 2, 16000, True)
 >>> r.fuel_l_per_h, r.runtime_h
@@ -30,11 +30,12 @@ import math
 from dataclasses import dataclass
 from itertools import groupby, pairwise
 
+from .._compat import renamed_function
 from ..errors import ICTDesignError
 from ..precision import at_least, within
 from ..problems import Problem
 
-__all__ = ["GeneratorError", "Generator", "GeneratorLoad", "GeneratorResult", "check",
+__all__ = ["GeneratorError", "Generator", "GeneratorLoad", "GeneratorResult", "calculate", "check",
            "recharge_w"]  # fmt: skip
 
 
@@ -165,7 +166,7 @@ class GeneratorResult:
         return not any(p.is_error for p in self.problems)
 
 
-def check(
+def calculate(
     g: Generator, loads: list[GeneratorLoad], *, runtime_target_h: float | None = None
 ) -> GeneratorResult:
     """``g`` against ``loads``: the running load in kW and kVA, the hardest starting step and
@@ -241,6 +242,9 @@ def check(
                            hardest, round(step_va, 1), None if fuel is None else round(fuel, 2),
                            None if runtime is None else round(runtime, 1),
                            tuple(problems))  # fmt: skip
+
+
+check = renamed_function("check", calculate)  # the old name, until 0.8
 
 
 def recharge_w(battery_wh: float, *, hours: float, efficiency: float) -> float:

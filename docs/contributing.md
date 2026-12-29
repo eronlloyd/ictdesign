@@ -228,6 +228,10 @@ These are how the library is already written. Reviewers check them.
   [`ictdesign.problems.Problem`](reference/problems.md)s (or a module's subclass naming its
   kinds): a `kind`, a `message` that says what to change, `refs` to what was checked, a
   `severity` (`error` or `warning`) and the `source` of the rule.
+- **One meaning for `check`.** A function named `check` returns a list of problems, and nothing
+  else. One that works out figures too is named for its result, such as `rack_report`, or is
+  `calculate`. A check of a layout goes in the list in `ictdesign.spaces.review`, so that
+  `Layout.review()` runs it; `tests/test_review.py` fails until it does.
 - **Deprecations.** A public rename keeps the old name for one minor release, warning with
   `DeprecationWarning` (`ictdesign._compat.renamed` and `alias`), and removes it in the next.
 - **NetBox names.** Racks, ports, cables and their fields follow the NetBox DCIM model.

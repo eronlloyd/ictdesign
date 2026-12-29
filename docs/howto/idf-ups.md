@@ -79,14 +79,14 @@ the devices draw on a given day.
 
 ## Size the UPS
 
-`power.ups.check` takes the budgets as loads, beside plain watts for anything else on the
+`power.ups.calculate` takes the budgets as loads, beside plain watts for anything else on the
 UPS, here a 150 W router. A 3 kVA line-interactive rack UPS with one string of 24 cells
 carries the closet. The discharge table below has example numbers only: use the battery
 maker's own:
 
 ```pycon
 >>> from ictdesign.power.batteries import Battery, DischargeTable
->>> from ictdesign.power.ups import Ups, check
+>>> from ictdesign.power.ups import Ups, calculate
 >>> table = DischargeTable((5, 10, 15, 30, 60, 120), (420, 290, 225, 140, 80, 45), end_v_per_cell=1.75)
 >>> ups = Ups(
 ...     "IDF-2 UPS",
@@ -97,7 +97,7 @@ maker's own:
 ...     battery=Battery("IDF-2 battery", cells=24, table=table),
 ... )
 >>> loads = [b1, b2, 150]
->>> r = check(ups, loads, runtime_target_min=15)
+>>> r = calculate(ups, loads, runtime_target_min=15)
 >>> r.load_w, round(r.load_va), r.utilization_pct
 (1692.23, 1781, 62.7)
 >>> round(r.runtime_min), round(r.runtime_aged_min), r.passes

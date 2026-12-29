@@ -18,7 +18,7 @@ tier under it) and sends it up its uplinks. ``check`` finds:
 ...               Device("ACC-1", "access", access_ports=48, access_gbps=1, vlans=(10, 20))]
 >>> t.links += [NetLink("DIST-1", "CORE-1", gbps=40), NetLink("ACC-1", "DIST-1", gbps=10,
 ...                                                          count=2, vlans=(10,))]
->>> report = check(t)
+>>> report = topology_report(t)
 >>> report.capacity["ACC-1"].ratio
 2.4
 >>> [p.message for p in report.problems]
@@ -31,6 +31,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cache
 
+from .._compat import renamed_function
 from ..draw.graph import Graph
 from ..errors import ICTDesignError, UnknownNameError, pick
 from ..problems import Problem as BaseProblem
@@ -38,7 +39,7 @@ from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 
 __all__ = ["Vlan", "Device", "NetLink", "Topology", "Capacity", "Problem", "TopologyReport",
-           "tier_rank", "max_ratio", "optic", "check", "from_graph", "group",
+           "tier_rank", "max_ratio", "optic", "topology_report", "check", "from_graph", "group",
            "FiberRun", "fiber_runs"]  # fmt: skip
 
 
@@ -281,7 +282,7 @@ def _a(word: str) -> str:
     return "an" if word[:1] in "aeiou" else "a"
 
 
-def check(topology: Topology) -> TopologyReport:
+def topology_report(topology: Topology) -> TopologyReport:
     """Each switch's capacity and oversubscription, its uplinks, and the VLANs on them.
 
     Parameters
@@ -352,6 +353,9 @@ def check(topology: Topology) -> TopologyReport:
                                         f"{d.name} carries.", k.name))  # fmt: skip
     return TopologyReport(capacity, {n: tuple(sorted(v)) for n, v in carried.items()},
                           tuple(problems))  # fmt: skip
+
+
+check = renamed_function("check", topology_report)  # the old name, until 0.8
 
 
 def from_graph(g: Graph, name: str = "Fabric", *, media: str = "") -> Topology:

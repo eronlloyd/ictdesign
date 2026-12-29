@@ -13,7 +13,7 @@ from ictdesign.av.equipment import (
 )
 from ictdesign.av.signal import Device, Link, Port, SignalGraph
 from ictdesign.schematic.av import SignalRoute, av_riser
-from ictdesign.spaces.racks import check, elevation
+from ictdesign.spaces.racks import elevation, rack_report
 
 
 def _graph():
@@ -37,7 +37,7 @@ def test_rack_stacks_from_the_top_and_checks_clean():
     assert rack_devices(g, "Rack") == ["SW-1", "AMP-1"]
     r = rack(g, ["SW-1", "AMP-1"], name="AV-1")
     assert [(d.position, d.device_type.u_height) for d in r.devices] == [(12.0, 1.0), (10.0, 2.0)]
-    assert check(r).problems == ()
+    assert rack_report(r).problems == ()
     assert elevation(r).title == "Elevation of AV-1"
     assert rack_device("amplifier").source
 

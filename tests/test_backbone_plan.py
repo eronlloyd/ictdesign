@@ -4,8 +4,8 @@ from ictdesign.draw import to_svg
 from ictdesign.spaces.backbone import (
     BackboneCable,
     Riser,
+    backbone_report,
     building,
-    check,
     plan_check,
     schedule,
     schedule_csv,
@@ -40,7 +40,7 @@ def test_building_from_plans():
         ("TR-3", 3, "telecommunications-room")]  # fmt: skip
     [p] = b.pathways
     assert (p.name, p.floors, p.size) == ("SLV-A", (1, 3), 103)
-    report = check(b)
+    report = backbone_report(b)
     assert report.problems == () and round(report.fills["SLV-A"].fill_pct, 1) == 2.4
 
 
@@ -57,7 +57,7 @@ def test_plan_check():
 def test_bad_panel():
     cables = _cables()
     cables[0].b_panel = "TR2 rack 1"
-    problems = check(building("HQ", _floors(), cables)).problems
+    problems = backbone_report(building("HQ", _floors(), cables)).problems
     assert [p.kind for p in problems] == ["panel"]
 
 

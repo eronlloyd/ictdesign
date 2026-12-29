@@ -329,7 +329,7 @@ def rack(text: str) -> dict:
         The rack, or the problems.
     """
     from .spaces import rackbuild
-    from .spaces.racks import check
+    from .spaces.racks import rack_report
 
     text = _text(text, "text")
     found = rackbuild.diagnose(text)
@@ -337,7 +337,7 @@ def rack(text: str) -> dict:
     if errors:
         return _result(found)
     r = rackbuild.parse(text)
-    rep = check(r)
+    rep = rack_report(r)
     return _result(list(rep.problems), name=r.name, line=rackbuild.describe(r),
                    u_total=rep.u_total, u_used=rep.u_used,
                    utilization_pct=round(rep.utilization_pct, 1),
