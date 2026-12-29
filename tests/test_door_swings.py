@@ -30,7 +30,7 @@ def test_a_leaf_turns_on_its_hinge_the_way_it_opens(outline, hinge, opens, at, t
     (leaf,) = leaves(lay.floor.keepouts[0])
     assert (leaf.hinge, leaf.open, leaf.width_mm) == (at, tip, 900)
     parts = [p for p, *_ in floor_plan(lay).walk()]
-    drawn = [p for p in parts if getattr(p, "style", "") == "door-leaf"]
+    drawn = [p for p in parts if getattr(p, "style", "") == "door-swing-leaf"]
     assert [(p.x1, p.y1, p.x2, p.y2) for p in drawn] == [(*at, *tip)]
     assert sum(isinstance(p, Arc) and p.style == "door-swing" for p in parts) == 1
     assert not any(isinstance(p, Line) and p.style == "door-line" for p in parts)

@@ -68,7 +68,7 @@ PLAN_STYLES = {
     "keepout-door": Style(layer="spaces/keepouts", fill="#ffffff"),
     "door-jamb": Style(layer="spaces/keepouts", stroke=INK, width=40.0),
     "door-line": Style(layer="spaces/keepouts", stroke="#1c5aa3", width=20.0, dash=True),
-    "door-leaf": Style(layer="spaces/doors", stroke=INK, width=45.0),
+    "door-swing-leaf": Style(layer="spaces/doors", stroke=INK, width=45.0),
     "door-swing": Style(layer="spaces/doors", stroke=INK, width=12.0),
     "door-mark": Style(layer="spaces/keepouts", fill="#1c5aa3"),
     "door-tag": Style(layer="spaces/keepouts", fill="#ffffff", stroke="#1c5aa3", width=10.0),
@@ -936,7 +936,7 @@ def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     mid = (a + b) / 2
     swung = leaves(k)
     for leaf in swung:
-        d.add(Line(*leaf.hinge, *leaf.open, style="door-leaf"),
+        d.add(Line(*leaf.hinge, *leaf.open, style="door-swing-leaf"),
               Arc(*leaf.hinge, leaf.width_mm, *leaf.arc_degrees(), style="door-swing"))  # fmt: skip
     if not swung:
         d.add(Line(*at((near + far) / 2, a), *at((near + far) / 2, b), style="door-line"))
