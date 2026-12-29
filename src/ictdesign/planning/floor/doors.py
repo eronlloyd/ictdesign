@@ -60,11 +60,13 @@ CHECK_IN, EMERGENCY, EQUIPMENT = "check-in", "emergency", "equipment"
 @dataclass(frozen=True, slots=True)
 class DoorUse:
     """What the doors called ``name`` are for, and who may use them. ``*`` stands for any letters;
-    a door's own name goes before a name with ``*`` in it."""
+    a door's own name goes before a name with ``*`` in it. ``swing`` is which way it opens, for the
+    architect's sheet (``planning.floor.handoff``); the plan keeps no floor for it."""
 
     name: str
     use: tuple[Use, ...]
     access: Literal["restricted", "open"] = "restricted"
+    swing: Literal["", "in", "out", "sliding"] = ""
 
     def __post_init__(self) -> None:
         if not self.use:

@@ -549,6 +549,23 @@ class RuleSet:
         assert kept is not None
         return kept
 
+    def unit(self, rule: str) -> str:
+        """The unit of a setting's, a limit's or a goal's value.
+
+        Parameters
+        ----------
+        rule
+            Its id.
+
+        Returns
+        -------
+        str
+            The setting's own, or that of what the limit or the goal measures.
+        """
+        goal = next((g for g in self.goals if g.id == rule), None)
+        r = goal or self._find(rule)
+        return r.unit if isinstance(r, Setting) else _MEASURES[r.measure].unit
+
     def changed(self, rule: str, value: Value) -> RuleSet:
         """These rules with one setting or limit changed.
 

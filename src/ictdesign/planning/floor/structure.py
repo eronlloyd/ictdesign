@@ -29,6 +29,7 @@ from ..structural_loads import (
 from .rules import RuleError
 
 if TYPE_CHECKING:
+    from ...spaces.capacity import Parameter
     from ...spaces.floor import Layout
     from ...supports.racking import PostLoad
     from ..power_cooling import Gear
@@ -194,9 +195,14 @@ def said(want: HallStructure, found: HallLoads) -> dict[str, Any]:
                         "ok": c.ok, "assumed": c.assumed, "governs": c.governs}
                        for c in found.checks],
             "average_kn_m2": found.average_kn_m2,
-            "assumed": [{"what": p.note, "ask": p.owner} for p in found.assumptions.values()],
+            "assumed": [{"what": p.note, "ask": p.owner} for p in _open(found)],
             "other_loads": [{"load": t.name, "chapter": t.chapter, "supplier": t.supplier,
                              "value": t.value} for t in want.load_types()]}  # fmt: skip
+
+
+def _open(found: HallLoads) -> list[Parameter]:
+    """What nobody has confirmed yet."""
+    return [p for p in found.assumptions.values() if p.status != "confirmed"]
 
 
 def notes(found: HallLoads) -> list[str]:
@@ -217,7 +223,7 @@ def notes(found: HallLoads) -> list[str]:
     passed = sum(c.ok for c in found.checks)
     out = [f"structural loads: {passed} of {len(found.checks)} checks pass."]
     out += [p.message for p in wrong]
-    if found.assumptions:
+    if _open(found):
         out.append("the structural loads still assume "
-                   + "; ".join(p.note for p in found.assumptions.values()) + ".")  # fmt: skip
+                   + "; ".join(p.note for p in _open(found)) + ".")  # fmt: skip
     return out

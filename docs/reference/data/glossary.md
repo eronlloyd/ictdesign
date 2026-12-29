@@ -19,7 +19,7 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 
 ## `[[term]]`
 
-7 rows.
+29 rows.
 
 | `slug` | `term` | `means` | `not` | `avoid` | `instead` | `basis` | Source |
 |---|---|---|---|---|---|---|---|
@@ -30,6 +30,28 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 | hybrid-cable | hybrid cable | Fiber plus pairs of DC power conductors under one jacket. | Fiber with twisted pair or coax; TIA-568 and NEC call fiber with current-carr… | [] |  | convention | [2] |
 | mpo | MPO | The multi-fiber push-on connector, generic; an MTP plug is a brand of MPO and… | A brand: maker names go only on a user's own vendor rows or notes. | [] |  | standard | [3] |
 | erces | ERCES | Emergency responder communication enhancement system, the current term. | ERRCS, its former name, kept only as a deprecated alias. | [] |  | standard | [4] |
+| corridor | corridor | A circulation route that runs across the rows, from one end of the hall's lin… | An aisle, which runs along the rows. A pathway for cables: a backbone tray ru… | [] |  | convention | [5] |
+| aisle | aisle | The clear floor between two rows that stand face to face or back to back, alo… | A corridor, which runs across the rows. | [] |  | convention | [5] |
+| cold-aisle | cold aisle | An aisle the cabinets' fronts face, where the cool air goes in. |  | [] |  | convention | [5] |
+| hot-aisle | hot aisle | An aisle the cabinets' rears face, where the warm air comes out. |  | [] |  | convention | [5] |
+| row | row | Cabinets side by side in one line, from one corridor to the next. | The whole line from wall to wall: a corridor splits a line into rows. | [] |  | convention | [5] |
+| scalable-unit | scalable unit (SU) | The smallest set of cabinets a pod grows by: its compute cabinets and the net… | A pod, which has several. | [] |  | convention | [5] |
+| mda | main distribution area (MDA) | The cabinets where the trunks of every pod come together. | The main distribution frame of an office building. | [] |  | convention | [5] |
+| row-tray | row tray | The cable tray along the top of one row. |  | [] |  | convention | [5] |
+| backbone-tray | backbone tray | The cable tray along a main corridor that the row trays join. |  | [] |  | convention | [5] |
+| cross-tray | cross tray | A cable tray across the hall that joins one backbone tray to the next. | A row crossing, which stays in one pod. | [] |  | convention | [5] |
+| row-crossing | row crossing | A cable tray across the rows of one pod, between their two ends. | A cross tray, which joins backbone trays. | [] |  | convention | [5] |
+| cooling-unit | cooling unit (CDU) | A coolant distribution unit: it moves heat from the cabinets' coolant to the … | An air handler. | [] |  | convention | [5] |
+| power-rack | power rack | A cabinet that turns the building's AC into the DC that other cabinets take. |  | [] |  | convention | [5] |
+| busway | busway | An enclosed run of bus bars over a row that cabinets take their power from. |  | [] |  | convention | [5] |
+| coolant-pipe | coolant pipe | A pipe over a row that brings coolant to its cabinets, the supply, or takes i… |  | [] |  | convention | [5] |
+| closed-aisle | closed aisle | An aisle with walls, doors or a roof that keep the cool and the warm air apar… |  | [] |  | convention | [5] |
+| reserved-area | reserved area | Floor kept free of cabinets for a purpose, such as staging or parking a lift. |  | [] |  | convention | [5] |
+| racking | racking | Steel posts and beams that stand on the floor and carry the trays over a pod. | The cabinets, or a rack that holds equipment. | [] |  | convention | [5] |
+| raised-floor | raised floor | Panels on pedestals over the slab, which the cabinets stand on. |  | [] |  | convention | [5] |
+| check-in-door | check-in door | The door people come in and go out by, where who they are is checked. |  | [] |  | convention | [5] |
+| emergency-exit | emergency exit | A door that is only for leaving, and is free to open from inside. |  | [] |  | convention | [5] |
+| equipment-door | equipment door | A door that cabinets and other equipment come in by. |  | [] |  | convention | [5] |
 
 **Sources**
 
@@ -37,3 +59,4 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 2. ictdesign design convention; terms differ across TIA-568, NEC 770 and makers
 3. IEC 61754-7 and TIA-604-5 define MPO; MTP is a US Conec trademark
 4. The current code term (NFPA 1225 and IFC section 510, editions to confirm)
+5. ictdesign design convention, for planned halls (#994)

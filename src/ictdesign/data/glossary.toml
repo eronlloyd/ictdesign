@@ -80,3 +80,223 @@ avoid = []
 instead = ""
 basis = "standard"
 source = "The current code term (NFPA 1225 and IFC section 510, editions to confirm)"
+
+[[term]]
+slug = "corridor"
+term = "corridor"
+means = "A circulation route that runs across the rows, from one end of the hall's lines to the other, wide enough for people and equipment."
+not = "An aisle, which runs along the rows. A pathway for cables: a backbone tray runs over a corridor, and is not one."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "aisle"
+term = "aisle"
+means = "The clear floor between two rows that stand face to face or back to back, along their length."
+not = "A corridor, which runs across the rows."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "cold-aisle"
+term = "cold aisle"
+means = "An aisle the cabinets' fronts face, where the cool air goes in."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "hot-aisle"
+term = "hot aisle"
+means = "An aisle the cabinets' rears face, where the warm air comes out."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "row"
+term = "row"
+means = "Cabinets side by side in one line, from one corridor to the next."
+not = "The whole line from wall to wall: a corridor splits a line into rows."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "scalable-unit"
+term = "scalable unit (SU)"
+means = "The smallest set of cabinets a pod grows by: its compute cabinets and the network cabinets they connect to."
+not = "A pod, which has several."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "mda"
+term = "main distribution area (MDA)"
+means = "The cabinets where the trunks of every pod come together."
+not = "The main distribution frame of an office building."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "row-tray"
+term = "row tray"
+means = "The cable tray along the top of one row."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "backbone-tray"
+term = "backbone tray"
+means = "The cable tray along a main corridor that the row trays join."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "cross-tray"
+term = "cross tray"
+means = "A cable tray across the hall that joins one backbone tray to the next."
+not = "A row crossing, which stays in one pod."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "row-crossing"
+term = "row crossing"
+means = "A cable tray across the rows of one pod, between their two ends."
+not = "A cross tray, which joins backbone trays."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "cooling-unit"
+term = "cooling unit (CDU)"
+means = "A coolant distribution unit: it moves heat from the cabinets' coolant to the building's water, and keeps the two apart."
+not = "An air handler."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "power-rack"
+term = "power rack"
+means = "A cabinet that turns the building's AC into the DC that other cabinets take."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "busway"
+term = "busway"
+means = "An enclosed run of bus bars over a row that cabinets take their power from."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "coolant-pipe"
+term = "coolant pipe"
+means = "A pipe over a row that brings coolant to its cabinets, the supply, or takes it back, the return."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "closed-aisle"
+term = "closed aisle"
+means = "An aisle with walls, doors or a roof that keep the cool and the warm air apart. Also called containment."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "reserved-area"
+term = "reserved area"
+means = "Floor kept free of cabinets for a purpose, such as staging or parking a lift."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "racking"
+term = "racking"
+means = "Steel posts and beams that stand on the floor and carry the trays over a pod."
+not = "The cabinets, or a rack that holds equipment."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "raised-floor"
+term = "raised floor"
+means = "Panels on pedestals over the slab, which the cabinets stand on."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "check-in-door"
+term = "check-in door"
+means = "The door people come in and go out by, where who they are is checked."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "emergency-exit"
+term = "emergency exit"
+means = "A door that is only for leaving, and is free to open from inside."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "equipment-door"
+term = "equipment door"
+means = "A door that cabinets and other equipment come in by."
+not = ""
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
