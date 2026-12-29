@@ -16,6 +16,7 @@ from ictdesign.cabling.horizontal import (
 )
 from ictdesign.problems import Problem
 from ictdesign.spaces.floor import Floor, Layout, Space, rect
+from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 
 
 def _layout(*outlets: Outlet) -> Layout:
@@ -255,7 +256,6 @@ def test_a_link_by_hand():
 
 def test_a_link_ends_at_the_top_of_its_rack():
     from ictdesign.cabling.horizontal import links
-    from ictdesign.spaces.racks import Rack, rack_type
 
     lay = _office(Outlet("2-001", 2000, 10000, jacks=(Jack(link="2TR.A01-35:01"),)))
     lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01"), 21000, 1000)
@@ -391,3 +391,46 @@ def test_floor_plan_draws_link_paths_on_request():
     drawn = [it for it in floor_plan(lay, links=True).items if getattr(it, "style", "") == "link"]
     assert len(drawn) == 1 and drawn[0].points[0] == (2000, 10000)
     assert "about 33.843 m" in drawn[0].title
+
+
+def _racked(link, *, devices=("patch-panel-48-2u",)):
+    """A room with rack A01, a two-unit panel at units 40 and 41, and one outlet linked to it."""
+    lay = Layout(Floor("Level 1", rect(0, 0, 10000, 10000)))
+    tr = Space("telecommunications-room", "TR-1", rect(0, 0, 3000, 3000))
+    office = Space("work-area", "Office", rect(3000, 0, 7000, 10000), served_by=tr)
+    lay.spaces += [tr, office]
+    r = Rack(rack_type("generic-4-post-42u"), name="A01")
+    for position, slug in zip((40, 38), devices, strict=False):
+        r.devices.append(Device(device_type(slug), position, name=slug))
+    lay.place(r, 1000, 1000, space=tr)
+    jacks = (Jack(link=link), Jack())
+    lay.outlets.append(Outlet("S1", 5000, 5000, served_from="TR-1", jacks=jacks))
+    return lay
+
+
+@pytest.mark.parametrize(
+    ("link", "said"),
+    [
+        ("1TR.A01-41:48", None),
+        ("1TR.Z99-41:01", "Rack Z99, where the cables of outlet S1 end, isn't in TR-1."),
+        ("1TR.A01-40:01", "is inside patch-panel-48-2u: a panel is named by its top unit, 41."),
+        ("1TR.A01-41:77", "Outlet S1 is cabled to 1TR.A01-41:77, but patch-panel-48-2u has 48 "),
+        ("1TR.A01-38:01", "holds switch-48-poe-1u, not a patch panel."),
+        ("1TR.A01-12:01", "A01 unit 12, where the cables of outlet S1 end, holds no patch panel."),
+    ],
+)
+def test_a_link_ends_on_a_port_that_exists(link, said):
+    found = check(_racked(link, devices=("patch-panel-48-2u", "switch-48-poe-1u")))
+    if said is None:
+        assert found == []
+    else:
+        (p,) = found
+        assert p.kind == "link"
+        assert said in p.message
+
+
+def test_links_wait_for_the_racks_to_be_drawn():
+    lay = _racked("1TR.A01-41:01", devices=())
+    assert check(lay) == []  # an empty rack
+    lay.racks.clear()
+    assert check(lay) == []  # a room with no rack
