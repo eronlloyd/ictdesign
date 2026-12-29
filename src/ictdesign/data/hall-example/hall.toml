@@ -115,6 +115,30 @@ tray_tier = 2
 # name = "*"                                # every other door
 # swing = "out"                             # or "in" or "sliding": for the architect's sheet
 # use = ["emergency"]
+#
+# To let the search choose which door people check in at, by the walk to the pods and the way in for
+# cabinets, take the check-in door out of [[doors.door]] above and say which doors it may be. Give a
+# room without a model name and width_mm instead of among, and it proposes a new door.
+# # [doors.check_in]
+# # among = ["Way in", "Exit"]              # their other uses are emergency exits
+# # use = ["check-in", "equipment"]
+
+# What is at each door: its hardware set, lock and reader come from its use, marked as our proposal.
+# [security]
+# people = 40                               # in the hall at most; from its floor area when left out
+#
+# [[security.door]]                         # a door that differs; with set, it takes a set of yours
+# name = "Way in"
+# lock = "electromagnetic-lock"             # or electrified-lock, electric-strike, exit-only, key, latch
+#
+# [security.controller]                     # what the doors are wired to, and its power supply
+# rack = ["MDA*"]                           # the cabinets it may be in; or outside_m, its cable outside
+# readers = 4
+# inputs = 8
+# outputs = 4
+# supply_a = 4
+# supply_outputs = 4
+# battery_ah = 7
 
 # What has to get to every cabinet, and by which doors: made-up sizes, so put your own in.
 # [equipment]

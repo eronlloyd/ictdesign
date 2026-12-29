@@ -78,12 +78,15 @@ class Label:
 
 @dataclass(frozen=True, slots=True)
 class Sheet:
-    """A page read upright: its size (mm), its segments, its filled shapes and its words."""
+    """A page read upright: its size (mm), its segments, its filled shapes without an outline,
+    its words, and the triangles and quads filled in a color (``solids``), as a CAD program plots
+    a solid wall."""
 
     size_mm: tuple[float, float]
     segments: tuple[Segment, ...]
     fills: tuple[tuple[Point, ...], ...]
     words: tuple[Label, ...]
+    solids: tuple[tuple[Point, ...], ...] = ()
 
 
 def _rotation(pdf, page: int) -> int:
@@ -123,9 +126,11 @@ def read_sheet(pdf: bytes | str | Path, page: int = 0) -> Sheet:
         x, y = {0: (x, h - y), 90: (y, x), 180: (w - x, y), 270: (h - y, w - x)}[turn]
         return x * PT_MM, y * PT_MM
 
-    segments, fills = [], []
+    segments, fills, solids = [], [], []
     for path in paths:
         pts = [up(p) for p in path.points]
+        if path.fill not in ("", "#ffffff") and 3 <= len(set(pts)) <= 4:
+            solids.append(tuple(pts))
         if path.fill and not path.stroke:
             fills.append(tuple(pts))
             continue
@@ -138,7 +143,7 @@ def read_sheet(pdf: bytes | str | Path, page: int = 0) -> Sheet:
         words.append(Label(t.text, x, y, t.size_pt * PT_MM,
                            (t.angle_deg - turn + 180) % 360 - 180))  # fmt: skip
     return Sheet((size[0] * PT_MM, size[1] * PT_MM), tuple(segments), tuple(fills),
-                 tuple(words))  # fmt: skip
+                 tuple(words), tuple(solids))  # fmt: skip
 
 
 _CATALOG = ("/OCProperties", "/StructTreeRoot", "/MarkInfo", "/Metadata", "/AF", "/Outlines",

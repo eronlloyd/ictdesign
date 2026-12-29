@@ -18,10 +18,12 @@ You need the `pdf` and `markups` extras:
 $ pip install "ictdesign[pdf,markups]"
 ```
 
-!!! warning "Tested on synthetic sheets only"
+!!! warning "Tested on one real set so far"
 
-    The sheets here imitate a vector PDF exported from Revit, and no real Revit file has been
-    measured yet. [What a real export does differently](#what-a-real-revit-export-does-differently)
+    The sheets here imitate a vector PDF exported from Revit. The only real sheets tried are four
+    telecom room plans plotted from AutoCAD: their racks, rooms, rack heights and ladder trays
+    came out right, but one door of four was missed. No real Revit file has been measured
+    yet. [What a real export does differently](#what-a-real-revit-export-does-differently)
     lists what to expect.
 
 ## The sheet
@@ -73,7 +75,9 @@ column 1 column - 1.0 rectangle
 
 [`SignatureDetector`](../reference/takeoff/detect.md) looks for the example's lines in all eight
 ways a symbol can be turned and mirrored. The confidence says how well the lines fit, less a
-penalty for lines the example doesn't have. It isn't a probability. The UPS has a rack's size
+penalty for lines the example doesn't have. It isn't a probability. A symbol that looks the same turned round, as many two-post racks do,
+gets its front from a small arrow drawn beside it; without one the front is a guess, and a note
+says so. The UPS has a rack's size
 but not its lines, so it is an object to keep clear of and not a rack.
 
 ## The scale, and what it rests on
@@ -162,7 +166,8 @@ A02 2000 mm, seen from the front at 3/4" = 1'-0"
 
 The height counts only when the outline is as wide as the rack is on the plan, or as deep from
 the side. Racks with no elevation take the height of the others of the same footprint. When no
-elevation shows any of them, the height is the rack type's, and a note says so.
+elevation shows any of them, the height is the rack type's, and a note says so. When the plan
+names no rack at all, an elevation of racks as wide as the plan's gives the height of them all.
 
 A straight ladder tray is two dashed lines with rungs across them at an even pitch. It comes
 back as a [`Pathway`](../reference/spaces/floor.md):
@@ -177,6 +182,11 @@ Its width and route are measured. How high it hangs is not on this sheet, so its
 taken 300 mm over the tallest rack, a gap this library assumes and no standard gives. Give your
 own with `recreate(..., tray_above_rack_mm=450)`. Two dashed lines *without* rungs could be a
 duct, a beam or a tray drawn plainly: a note gives their size, and nothing is recreated.
+
+Other sheets draw what is overhead in solid lines, on a plan of its own beside the floor plan.
+When the floor plan has no dashed tray, the same room is looked for elsewhere on the sheet by the
+lines of its walls, at the same scale. The ladder trays there, two solid rails with rungs at an
+even pitch, are laid over the floor plan, and a note says so.
 
 ## Check the clearance
 
@@ -361,11 +371,15 @@ This is a prototype ([#717](https://github.com/eronlloyd/ictdesign/issues/717)):
 
 - Rooms have square corners, and racks face the page's edges. A room with a sloping or curved
   wall is refused.
+- A room is closed by its heaviest lines, or by solid walls as AutoCAD plots them. One open to a
+  corridor is refused.
 - A symbol is found at the example's own size. Racks of another size need an example each.
 - A scan is refused. So is a sheet with too many lines missing or too coarse a plot.
 - Lettering drawn as shapes isn't read: racks are still found, without their names, and the
   scale rests on a cabinet of known size, with a warning.
-- Only straight ladder trays along the page's edges are recreated: no bends, tees, wire basket or
-  solid tray, and nothing else overhead. A tray's height is assumed.
+- Only straight ladder trays along the page's edges are recreated: no bends, wire basket or solid
+  tray, and nothing else overhead. Trays that meet come back as separate runs, without the tee or
+  cross between them. A tray's height is assumed.
+- An overhead plan is found only on the same sheet and at the same scale as the floor plan.
 - Only the racks' heights are read from an elevation, and only racks it names. Doors and other
   objects have an assumed height or none.

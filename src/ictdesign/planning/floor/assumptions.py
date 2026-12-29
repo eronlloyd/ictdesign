@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from ...data import rows
 from ...precision import close
+from .doors import door_ways
 from .rules import FIXED, RuleError
 
 if TYPE_CHECKING:
@@ -281,6 +282,10 @@ def _used(hall: HallFile, when: str) -> bool:
     p = hall.power
     if when == "no-model":
         return not hall.room.ifc
+    if when == "new-door":
+        return bool(hall.doors and hall.doors.check_in and not hall.doors.check_in.among)
+    if when == "no-people":
+        return bool(hall.security and hall.security.people is None)
     if when == "airflow":
         return bool(hall.underfloor and hall.underfloor.heat_kw)
     if when == "dc":
@@ -446,6 +451,30 @@ def _of_columns(hall: HallFile, made: Finished) -> Iterator[HallValue]:
                     "Estimated from the longest span the hall's file gives")  # fmt: skip
 
 
+def _of_doors(hall: HallFile, made: Finished) -> Iterator[HallValue]:
+    """Where a new check-in door goes, how each door swings, and the hardware we gave it."""
+    want = hall.doors.check_in if hall.doors else None
+    for w in door_ways(made.layout):
+        if want and not want.among and w.door == want.name:
+            yield HallValue("doors.check_in.place", "Place of the check-in door",
+                            f"{w.wall} wall, onto {w.name or w.onto}", "",
+                            "Every walk, and the way in for cabinets", PEOPLE["architectural"],
+                            "The corridor's end with the shortest walks (planning.floor.check_in)"
+                            )  # fmt: skip
+    for d in made.secured.doors if made.secured else ():
+        if "swing" in d.assumed:
+            yield HallValue(f"doors.door.{d.name}.swing", f"Way the door swings: {d.name}",
+                            d.swing, "", "Its hand, and the rules for a way out",
+                            PEOPLE["architectural"], "Out of the hall, the way people leave"
+                            )  # fmt: skip
+        if "hardware" in d.assumed:
+            yield HallValue(f"security.door.{d.name}.set", f"Hardware set of the door: {d.name}",
+                            d.hardware.name, "", "Its lock, its schedule and the parts list",
+                            "security designer",
+                            f"Our proposal for its use, {d.use} (data/hall_door_security.toml)",
+                            )  # fmt: skip
+
+
 def _of_rules(rules: RuleSet) -> Iterator[HallValue]:
     every: list[Setting | Limit] = [*rules.settings, *rules.limits]
     for r in every:
@@ -526,6 +555,7 @@ def assumptions(hall: HallFile, made: Finished, rules: RuleSet | None = None,
     power = made.served.power if made.served else None
     more = [
         _of_columns(hall, made),
+        _of_doors(hall, made),
         _of_cables(hall, made),
         _of_air(hall, made),
         _of_parameters(loads.assumptions),

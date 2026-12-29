@@ -132,3 +132,8 @@ to one, `walk_m`, still goes to all of them.
 `ictutils hall-plan hall.toml -o layouts` prints the same problems and walks as notes, with the longest walk out
 when any one door is blocked. The plan shows each door's use and access, and its two walks, the longest
 way out and the one from check-in, are on layers that are hidden at first.
+
+## Related
+
+- [Secure a hall's doors](secure-hall-doors.md): the lock, reader and alarm of each door, and a search that
+  picks the check-in door.

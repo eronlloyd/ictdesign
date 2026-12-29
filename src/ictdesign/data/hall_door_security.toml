@@ -1,0 +1,109 @@
+# What a planned data hall's doors take when its file doesn't say (planning.floor.door_security, #994).
+# Everything here is our own proposal, for the owner's security designer to change: a hall's file can
+# replace any set, lock or reader. Hardware categories and lock functions are those of
+# data/security_hardware.toml.
+#
+# [[set]]: the hardware for a use of a door (planning.floor.doors), or "open" for a door that anybody may
+# use. name is the set's on the schedule. lock is the [[lock]] it takes unless the file names another, and
+# reader whether it has a card reader outside. items is the rest, and pair what a pair of leaves takes too.
+# An exit device goes on each leaf, and hinges by the leaf's height (hinge_rule).
+#
+# [[lock]]: a way to lock a door. items is all it takes, and fire_alarm_release says the fire alarm
+# releases it.
+#
+# [[limit]]: a planning limit for a door.
+
+[[set]]
+slug = "check-in"
+name = "CI"
+lock = "electrified-lock"
+reader = true
+items = [{category = "hinge"}, {category = "closer", grade = 1}, {category = "door-position-switch"}]
+pair = [{category = "flush-bolt", quantity = 2, note = "inactive leaf, top and bottom"}]
+source = "Our proposal for a door people check in at (needs validation, pending)"
+needs_validation = true
+
+[[set]]
+slug = "emergency"
+name = "EX"
+lock = "exit-only"
+reader = false
+items = [{category = "hinge"}, {category = "closer", grade = 1}, {category = "door-position-switch"}, {category = "exit-alarm", note = "sounds when the door opens"}]
+pair = []
+source = "Our proposal for a door that is a way out only (needs validation, pending)"
+needs_validation = true
+
+[[set]]
+slug = "equipment"
+name = "EQ"
+lock = "key"
+reader = false
+items = [{category = "hinge"}, {category = "closer", grade = 1}, {category = "door-position-switch"}]
+pair = [{category = "flush-bolt", quantity = 2, note = "inactive leaf, top and bottom"}]
+source = "Our proposal for a door only equipment comes in by (needs validation, pending)"
+needs_validation = true
+
+[[set]]
+slug = "open"
+name = "OP"
+lock = "latch"
+reader = false
+items = [{category = "hinge"}, {category = "closer", grade = 1}]
+pair = [{category = "flush-bolt", quantity = 2, note = "inactive leaf, top and bottom"}]
+source = "Our proposal for a door anybody may use (needs validation, pending)"
+needs_validation = true
+
+[[lock]]
+slug = "electrified-lock"
+name = "Electrified lock"
+items = [{category = "electrified-lock", function = "electrified", grade = 1, fail = "secure"}, {category = "power-transfer"}, {category = "request-to-exit", note = "in the lock's inside lever"}, {category = "power-supply"}]
+fire_alarm_release = false
+source = "Our proposal: a lock that a reader opens from outside, and whose lever always opens from inside (needs validation, pending)"
+needs_validation = true
+
+[[lock]]
+slug = "electric-strike"
+name = "Electric strike"
+items = [{category = "mortise-lock", function = "storeroom", grade = 1}, {category = "electric-strike", grade = 1, fail = "secure"}, {category = "request-to-exit"}, {category = "power-supply"}]
+fire_alarm_release = false
+source = "Our proposal: a latch that a reader frees at the frame, and whose lever always opens from inside (needs validation, pending)"
+needs_validation = true
+
+[[lock]]
+slug = "electromagnetic-lock"
+name = "Electromagnetic lock"
+items = [{category = "electromagnetic-lock", grade = 1, fail = "safe"}, {category = "request-to-exit"}, {category = "manual-release"}, {category = "power-supply"}]
+fire_alarm_release = true
+source = "Our proposal: a magnet with a sensor, a button and the fire alarm to release it, as IBC 2021 1010.2.11 asks, by reference (needs validation, pending)"
+needs_validation = true
+
+[[lock]]
+slug = "exit-only"
+name = "Exit device, no trim outside"
+items = [{category = "exit-device", function = "exit-only", grade = 1}]
+fire_alarm_release = false
+source = "Our proposal: a push bar inside and nothing to open it by outside (needs validation, pending)"
+needs_validation = true
+
+[[lock]]
+slug = "key"
+name = "Mortise lock, key outside"
+items = [{category = "mortise-lock", function = "storeroom", grade = 1}, {category = "cylinder"}]
+fire_alarm_release = false
+source = "Our proposal: always locked outside, and its lever always opens from inside (needs validation, pending)"
+needs_validation = true
+
+[[lock]]
+slug = "latch"
+name = "Latch"
+items = [{category = "mortise-lock", function = "passage", grade = 1}]
+fire_alarm_release = false
+source = "Our proposal: no lock (needs validation, pending)"
+needs_validation = true
+
+[[limit]]
+slug = "min-clear-height"
+value_mm = 2032
+clause = "IBC 2021 1010.1.1"
+source = "ICC IBC 2021, section 1010.1.1, by reference: the clear height of an egress door (needs validation, pending)"
+needs_validation = true

@@ -283,6 +283,9 @@ package covers.
 - [Open a hall in phases](open-a-hall-in-phases.md): say which pods of a planned hall go in when,
   then get the tray fills, the cables to buy, the power and the way in for each phase, and one plan
   of each side by side.
+- [Secure a hall's doors](secure-hall-doors.md): give every door of a planned data hall its lock,
+  reader and alarm, check that people can always get out, wire the doors to a controller, and let
+  the search pick the check-in door.
 - [Power and cool a planned hall](power-and-cool-a-planned-hall.md): give a planned hall its loads,
   keep floor places for its cooling units, run busways and coolant pipes over its rows, and check
   every hose, whip and bundle down to the cabinets.

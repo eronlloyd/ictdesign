@@ -32,6 +32,8 @@ from .page import Label, Segment, Sheet
 
 __all__ = ["Calibration", "Evidence", "evidence", "length_mm", "settle"]
 
+TICK_LEAN_SHARE = 0.2  # how far from 45° a tick may lean, as a share of its length
+TICK_MM = 0.5  # middles this near are one tick's
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]
 
@@ -95,18 +97,30 @@ def _in(p: Point, box: Box) -> bool:
     return box[0] <= p[0] <= box[0] + box[2] and box[1] <= p[1] <= box[1] + box[3]
 
 
-def _ticks(sheet: Sheet) -> list[Point]:
-    """The middles of short 45° strokes: a dimension's tick marks, as Revit draws them."""
-    out = []
+def ticks(sheet: Sheet) -> list[Point]:
+    """The middles of short strokes near 45°: a dimension's tick marks, as Revit draws them. A
+    thick tick is plotted as a sliver's edges, whose middles are taken together."""
+    found = []
     for s in sheet.segments:
         dx, dy = abs(s.a[0] - s.b[0]), abs(s.a[1] - s.b[1])
-        if 0.8 <= s.length_mm <= 6 and abs(dx - dy) <= 0.15 * s.length_mm:
-            out.append(((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2))
-    return out
+        if 0.8 <= s.length_mm <= 6 and abs(dx - dy) <= TICK_LEAN_SHARE * s.length_mm:
+            found.append(((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2))
+    groups: list[list[Point]] = []
+    for p in sorted(found):
+        for g in reversed(groups):
+            if p[0] - g[0][0] > TICK_MM:
+                continue
+            if math.dist(p, g[0]) <= TICK_MM:
+                g.append(p)
+                break
+        else:
+            groups.append([p])
+    return [((min(p[0] for p in g) + max(p[0] for p in g)) / 2,
+             (min(p[1] for p in g) + max(p[1] for p in g)) / 2) for g in groups]  # fmt: skip
 
 
 def _dimensions(sheet: Sheet, work: Linework, region: Box) -> list[Evidence]:
-    ticks = _ticks(sheet)
+    marks = ticks(sheet)
     out = []
     for t in sheet.words:
         stated = length_mm(t.text)
@@ -115,7 +129,7 @@ def _dimensions(sheet: Sheet, work: Linework, region: Box) -> list[Evidence]:
             continue
         k = 0 if level else 1  # the axis the dimension runs along
         base = t.y_mm if level else t.x_mm
-        on = [p for p in ticks if -0.2 <= p[1 - k] - base <= 2 * t.size_mm]
+        on = [p for p in marks if -0.2 <= p[1 - k] - base <= 2 * t.size_mm]
         before = [p for p in on if p[k] <= t.center_mm[k]]
         after = [p for p in on if p[k] > t.center_mm[k]]
         if not before or not after:

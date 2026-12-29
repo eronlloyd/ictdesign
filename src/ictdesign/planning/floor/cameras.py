@@ -373,7 +373,8 @@ def _cover(views: list[_View], have: int, count: int, asked_pct: float, over: Ov
     return sorted(picked, key=lambda v: (v.spot.at[1], v.spot.at[0], v.placement.facing_deg)), have
 
 
-def add_cameras(d: Drawing, plan: CameraPlan, *, fans: bool = True) -> Drawing:
+def add_cameras(d: Drawing, plan: CameraPlan, *, fans: bool = True, avoid: Sequence[Box] = ()
+                ) -> Drawing:  # fmt: skip
     """Draw the cameras on a hall's plan, with what each sees and the gaps.
 
     Parameters
@@ -384,6 +385,8 @@ def add_cameras(d: Drawing, plan: CameraPlan, *, fans: bool = True) -> Drawing:
         The cameras.
     fans
         Whether to shade what each camera sees and mark the gaps.
+    avoid
+        Boxes the cameras' tags keep off.
 
     Returns
     -------
@@ -418,7 +421,7 @@ def add_cameras(d: Drawing, plan: CameraPlan, *, fans: bool = True) -> Drawing:
         d.add(Polygon(nose, fill=color, layer=LAYER), Circle(x, y, 170, fill=color, layer=LAYER))
         symbols.append((x - 170, y - 170, x + 170, y + 170))
     tags = [Tag(c.placement.at, c.name, shape="box", layer=LAYER) for c in plan.cameras]
-    for t in place(tags, size=260, obstacles=tuple(symbols), rings=12):
+    for t in place(tags, size=260, obstacles=(*symbols, *avoid), rings=12):
         x0, y0, x1, y1 = t.box
         d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill="#ffffff", layer=LAYER), *t.shapes())
     return d

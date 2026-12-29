@@ -168,6 +168,21 @@ ictutils restore TR-1.ict C01
 
 `diff` compares with the latest version when you name none, and two versions when you name both.
 
+## A design written in Python
+
+The same commands take a design you write in code. Name the Python file in place of the package:
+
+```sh
+ictutils issue library.py C01 --purpose "For construction" --by Sam
+ictutils diff library.py
+ictutils restore library.py C01
+```
+
+The file is run, and the layout it makes is kept in `library.ict` beside it, with `library.py` itself and the TOML,
+CSV and IFC files in the folder. Call the layout `level`, `layout` or `design` if the file makes more than one. `diff`
+says what changed in the design. `restore` saves what you have now as a checkpoint, then puts back the version's
+files, even when the file as it stands fails.
+
 ## What it costs
 
 A file is kept once however many versions have it, so ten versions that changed only the racks hold

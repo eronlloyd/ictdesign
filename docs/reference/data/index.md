@@ -80,7 +80,8 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`framing.toml`](framing.md) | stud, box, rule | 10 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
 | [`glossary.toml`](glossary.md) | term | 29 |  |
-| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 96 |  |
+| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 108 |  |
+| [`hall_door_security.toml`](hall_door_security.md) | set, lock, limit | 11 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
 | [`inspection.toml`](inspection.md) | criteria | 3 |  |
@@ -141,7 +142,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`routing_rules.toml`](routing_rules.md) | rule | 10 |  |
 | [`row_services.toml`](row_services.md) | pipe, busbar, link, rule | 10 |  |
 | [`security_access.toml`](security_access.md) | link, point, lock_load, device_load, standby, power_rule, wire | 31 |  |
-| [`security_hardware.toml`](security_hardware.md) | category, function, finish, hinge_rule, egress_rule, fit_rule | 60 |  |
+| [`security_hardware.toml`](security_hardware.md) | category, function, finish, hinge_rule, egress_rule, fit_rule | 62 |  |
 | [`security_intrusion.toml`](security_intrusion.md) | sensor, delay | 7 |  |
 | [`security_mounting.toml`](security_mounting.md) | band, mounting | 18 |  |
 | [`security_perimeter.toml`](security_perimeter.md) | vehicle, penetration, legacy, detection, clear_zone | 17 |  |

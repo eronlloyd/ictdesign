@@ -799,6 +799,7 @@ def _hall_files(hall, made, args) -> list[str]:
     a list of every cable when the hall has fabrics, and a section through what is overhead."""
     from .draw import svg_file
     from .parts.assembly import BOM_HEADER
+    from .planning.floor.door_sheet import door_sheet
     from .planning.floor.fabrics import cable_list
     from .planning.floor.hall_results import bill, device_plans, every_cable, loads_plan, plan
     from .planning.floor.overhead import overhead_section
@@ -836,6 +837,7 @@ def _hall_files(hall, made, args) -> list[str]:
         "layout-1-phases-bom.csv",
         "layout-1-phases-parts.csv",
         "layout-1-power.svg",
+        "layout-1-doors.svg",
         "layout-1-handoff.pdf",
         "layout-1-assumptions.csv",
     ):  # an earlier search's
@@ -848,6 +850,8 @@ def _hall_files(hall, made, args) -> list[str]:
             plans["loads"] = loads
         if (served := made[0].served) and served.power:
             plans["power"] = power_sheet(served, made[0].layout, hall.name)
+        if made[0].secured:
+            plans["doors"] = door_sheet(made[0].secured, hall.name)
         for name, d in plans.items():
             files.append(str(folder / f"layout-1-{name}.svg"))
             _write(files[-1], svg_file(d))
@@ -1399,11 +1403,15 @@ def _weights(given: list[str]) -> dict[str, float]:
 # --- packages -----------------------------------------------------------------------------------
 
 
-def _open_package(path: str):
-    from . import package
+def _open_package(path: str, *, broken: bool = False):
+    from . import package, script
 
     try:
+        if Path(path).suffix == ".py":  # a design written in Python: run it, with its versions
+            return script.read(path, broken=broken)
         return package.load(path)
+    except script.ScriptError as e:
+        raise InputError(str(e)) from None
     except package.PackageError as e:
         raise InputError(f"{path}: {e}") from None
     except OSError as e:
@@ -1447,10 +1455,10 @@ def cmd_unpack(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO
 
 
 def _save_over(p, path: str) -> None:
-    from . import package
+    from . import package, script
 
     try:
-        package.update(p, path)
+        package.update(p, script.package_path(path) if Path(path).suffix == ".py" else path)
     except OSError as e:
         raise InputError(f"cannot write {path}: {e.strerror}") from None
 
@@ -1531,15 +1539,17 @@ def cmd_diff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) 
 
 
 def cmd_restore(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
-    from . import versions
+    from . import script, versions
 
-    p = _open_package(args.file)
+    p = _open_package(args.file, broken=True)
     had = len(versions.versions(p))
     try:
         p = versions.restore(p, args.name, date=_date(args.date), by=args.by)
     except versions.VersionError as e:
         raise InputError(str(e)) from None
     _save_over(p, args.file)
+    if Path(args.file).suffix == ".py":
+        script.write_sources(p, args.file)
     made = [v.name for v in versions.versions(p)[had:]]
     text = f"The design is as it was in {args.name}. Saved: {', '.join(made)}"
     _emit(out, {"restored": args.name, "saved": made}, args.json, text)
@@ -1825,6 +1835,43 @@ def cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextI
     return FAIL if args.fail_on_clearance and count["met"] < len(clears) else PASS
 
 
+def cmd_preview(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    """``ictutils preview``: show a design file's drawings, and draw them again on every save."""
+    import threading
+    import webbrowser
+
+    from .preview import HOST, Preview, serve
+
+    preview = Preview(args.file)
+    if args.once:
+        run = preview.refresh()
+        if args.json:
+            names = [name for name, _ in run.drawings]
+            result = {"ok": run.ok, "text": run.text, "error": run.error, "drawings": names}
+            out.write(json.dumps(result) + "\n")
+        else:
+            out.write(run.text)
+            err.write(run.error)
+            out.write("".join(f"{name}\n" for name, _ in run.drawings))
+        return PASS if run.ok else FAIL
+    server, stop = serve(preview, port=args.port), threading.Event()
+    address = f"http://{HOST}:{server.server_address[1]}/"
+    threading.Thread(target=preview.watch, args=(stop,), daemon=True).start()
+    out.write(f"{preview.path.name} is at {address} and redraws when you save it. "
+              "Press Ctrl+C to stop.\n")  # fmt: skip
+    out.flush()
+    if not args.no_browser:
+        webbrowser.open(address)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        out.write("\n")
+    finally:
+        stop.set()
+        server.server_close()
+    return PASS
+
+
 def _budget_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--margin", type=float, help="system margin, dB (default: the preset's)")
     p.add_argument("--penalty", type=float, help="optical path penalty, dB (default: the preset's)")
@@ -1856,6 +1903,13 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--no-pdf", action="store_true", help="write no PDF")
     p.add_argument("--check", action="store_true", help="only check the SKUs; write nothing")
     p.set_defaults(run=cmd_catalog)
+
+    p = command("preview", "Show a design file's drawings in the browser, redrawn on every save.")
+    p.add_argument("file", help="the design, a Python file that writes SVG drawings")
+    p.add_argument("--port", type=int, default=8321, help="port on this computer (default: 8321)")
+    p.add_argument("--no-browser", action="store_true", help="don't open the browser")
+    p.add_argument("--once", action="store_true", help="run it once and list its drawings")
+    p.set_defaults(run=cmd_preview)
 
     p = command("budget", "Check an optical power budget for a path attenuation.")
     p.add_argument("--preset", help="equipment preset, such as 10gbase-lr (see --list)")
@@ -2180,14 +2234,14 @@ def parser() -> argparse.ArgumentParser:
         p.add_argument("--date", metavar="YYYY-MM-DD", help="when (default: today)")
 
     p = command("checkpoint", "Save the design as it is now as a named version, in its own file.")
-    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.add_argument("name", help="the version's name")
     p.add_argument("--note", default="", help="what it is, or what changed")
     dated(p)
     p.set_defaults(run=cmd_version)
 
     p = command("issue", "Save the design as it was sent to someone, with the purpose.")
-    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.add_argument("name", help="the version's name")
     p.add_argument("--purpose", required=True, metavar="WORDS",
                    help='what it is for, such as "For construction"')  # fmt: skip
@@ -2196,17 +2250,17 @@ def parser() -> argparse.ArgumentParser:
     p.set_defaults(run=cmd_version)
 
     p = command("versions", "List the versions in a design's file, and check them.")
-    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.set_defaults(run=cmd_versions)
 
     p = command("diff", "Say what changed in a design since a version, or between two.")
-    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.add_argument("old", nargs="?", help="the earlier version (default: the latest)")
     p.add_argument("new", nargs="?", help="the later version (default: the design as it is)")
     p.set_defaults(run=cmd_diff)
 
     p = command("restore", "Go back to a version; what you have now is saved first.")
-    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.add_argument("name", help="the version to go back to")
     dated(p)
     p.set_defaults(run=cmd_restore)
