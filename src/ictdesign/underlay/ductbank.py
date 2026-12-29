@@ -40,8 +40,8 @@ __all__ = ["Callout", "Reading", "parse_callout", "read_ductbank", "END_REACH_MM
 
 Point = tuple[float, float]
 END_REACH_MM = 1500.0  # how far a run's end may stop from the structure or building it meets
-TAG_REACH_MM = 8000.0  # how far a structure's tag may be written from it
-SIZE_TOLERANCE_MM = 60.0  # how near an outline's size must be to a structure type's
+_TAG_REACH_MM = 8000.0  # how far a structure's tag may be written from it
+_SIZE_TOLERANCE_MM = 60.0  # how near an outline's size must be to a structure type's
 TRADE_MM = {"2": 53, "3": 78, "4": 103, "5": 129, "6": 155}  # trade size (in) -> metric designator
 
 _CALLOUT = re.compile(
@@ -126,7 +126,7 @@ def _type_for(width_mm: float, length_mm: float, label: str) -> str:
     fits = []
     for t in structure_types():
         d = max(abs(t.inside_width_mm - width_mm), abs(t.inside_length_mm - length_mm))
-        if d <= SIZE_TOLERANCE_MM:
+        if d <= _SIZE_TOLERANCE_MM:
             rating = re.sub(r"[^A-Z0-9]", "", t.rating.upper()).replace("TIER", "T")
             fits.append((rating != want, d, t.slug))
     return min(fits)[2] if fits else ""
@@ -171,7 +171,7 @@ def read_ductbank(civil: Civil, *, name: str = "Civil sheet") -> Reading:
         _, (cx, cy) = area_and_centroid(f.points)
         short, long_, ang = _sides(f.points)
         tag_w = None
-        best = TAG_REACH_MM
+        best = _TAG_REACH_MM
         for w in civil.words:
             if _TAG.match(w.text) and w.text.upper() not in used:
                 d = math.dist(w.point, (cx, cy))
@@ -182,7 +182,9 @@ def read_ductbank(civil: Civil, *, name: str = "Civil sheet") -> Reading:
             notes.append(f"A structure at ({cx / 1000:.1f}, {cy / 1000:.1f}) m has no tag near "
                          f"it; called {tag}.")  # fmt: skip
         used.add(tag)
-        label = civil.label_near([(cx, cy)], r"HAND\s*HOLE|MANHOLE|MAINTENANCE|VAULT", TAG_REACH_MM)
+        label = civil.label_near(
+            [(cx, cy)], r"HAND\s*HOLE|MANHOLE|MAINTENANCE|VAULT", _TAG_REACH_MM
+        )
         slug = _type_for(short, long_, label.text if label else "")
         if not slug:
             slug = "handhole-30x48x36-t22"

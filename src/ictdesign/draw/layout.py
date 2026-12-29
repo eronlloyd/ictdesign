@@ -184,7 +184,7 @@ def circle_hull(
 
 
 CORNERS = ("bottom-right", "top-right", "bottom-left", "top-left")
-LEGEND_GAP_MM = 6.0  # the clear space a legend keeps from everything else on the page
+_LEGEND_GAP_MM = 6.0  # the clear space a legend keeps from everything else on the page
 
 
 def _apart(items) -> list:
@@ -207,7 +207,7 @@ def open_corner(
     w: float,
     h: float,
     *,
-    gap: float = LEGEND_GAP_MM,
+    gap: float = _LEGEND_GAP_MM,
     corner: str = "bottom-right",
     margin: float | None = None,
     ignore: tuple[str, ...] = (),

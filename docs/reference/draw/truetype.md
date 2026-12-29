@@ -2,4 +2,6 @@
 
 # `ictdesign.draw.truetype`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.draw.truetype

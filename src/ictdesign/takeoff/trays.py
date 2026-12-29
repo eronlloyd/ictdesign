@@ -40,18 +40,18 @@ __all__ = ["TrayRun", "find_trays", "repeats", "solid_trays"]
 Box = tuple[float, float, float, float]
 Span = tuple[float, float]
 
-DASH_MM = 8.0  # the longest stroke taken for a dash, on paper
+_DASH_MM = 8.0  # the longest stroke taken for a dash, on paper
 GAP_MM = (0.3, 4.0)  # the gap between two dashes, on paper
-MIN_DASHES = 5  # in a rail
+_MIN_DASHES = 5  # in a rail
 WIDTH_MM = (45.0, 1250.0)  # a tray's width: 2 in to 48 in, less a pen's width
 RUNG_PITCH_MM = (100.0, 620.0)  # rungs are 6 to 18 in apart; drawn coarser on some plans
-MIN_RUNGS = 3
+_MIN_RUNGS = 3
 RUNG_MM = 60.0  # the widest rung, between its two edges
-WALL_BAND_MM = 8.0  # how far from a room's edge its walls' lines lie, on paper
-WALL_LINE_MM = 2.0  # the shortest line that says where a wall is, on paper
-MIN_WALL_LINES = 6
-WALL_SHARE = 0.4  # of a room's wall lines, found again in another view of it
-SOLID_WIDTH_MM = (140.0, 1250.0)  # solid lines nearer than 6 in are more often something else
+_WALL_BAND_MM = 8.0  # how far from a room's edge its walls' lines lie, on paper
+_WALL_LINE_MM = 2.0  # the shortest line that says where a wall is, on paper
+_MIN_WALL_LINES = 6
+_WALL_SHARE = 0.4  # of a room's wall lines, found again in another view of it
+_SOLID_WIDTH_MM = (140.0, 1250.0)  # solid lines nearer than 6 in are more often something else
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,10 +119,10 @@ def spans_along(segments: Sequence[Segment], axis: int) -> list[tuple[float, lis
 
 def _dashed(at: float, spans: list[Span]) -> list[_Dashed]:
     """The dashed lines on one coordinate."""
-    dashes = [s for s in spans if s[1] - s[0] <= DASH_MM]
+    dashes = [s for s in spans if s[1] - s[0] <= _DASH_MM]
     gaps = [b[0] - a[1] for a, b in itertools.pairwise(dashes)]
     near = [g for g in gaps if GAP_MM[0] <= g <= GAP_MM[1]]
-    if len(dashes) < MIN_DASHES or not near:
+    if len(dashes) < _MIN_DASHES or not near:
         return []
     dash, gap = statistics.median(b - a for a, b in dashes), statistics.median(near)
     runs: list[list[Span]] = [[dashes[0]]]
@@ -135,7 +135,7 @@ def _dashed(at: float, spans: list[Span]) -> list[_Dashed]:
     for run in runs:
         lo, hi = run[0][0], run[-1][1]
         drawn = sum(b - a for a, b in run) / (hi - lo) / (dash / (dash + gap))
-        if len(run) >= MIN_DASHES and drawn > 0.5:
+        if len(run) >= _MIN_DASHES and drawn > 0.5:
             out.append(_Dashed(at, lo, hi, min(1.0, drawn)))
     return out
 
@@ -162,7 +162,7 @@ def _rungs(crossing: list[tuple[float, list[Span]]], one: _Dashed, two: _Dashed,
 def _pitch(at: list[float], ratio: float) -> float | None:
     """The rungs' spacing on paper, or None when they are too few or not even."""
     gaps = [b - a for a, b in itertools.pairwise(at)]
-    if len(at) < MIN_RUNGS:
+    if len(at) < _MIN_RUNGS:
         return None
     pitch = statistics.median_low(gaps)
     if not RUNG_PITCH_MM[0] <= pitch * ratio <= RUNG_PITCH_MM[1]:
@@ -219,12 +219,12 @@ def solid_trays(sheet: Sheet, box_mm: Box, ratio: float) -> list[TrayRun]:
     found: list[tuple[int, TrayRun]] = []
     for axis, group in itertools.product((0, 1), looks.values()):
         crossing = spans_along(group, 1 - axis)
-        shortest = MIN_RUNGS * RUNG_PITCH_MM[0] / ratio
+        shortest = _MIN_RUNGS * RUNG_PITCH_MM[0] / ratio
         rails = [_Dashed(at, lo, hi, 1.0) for at, spans in spans_along(group, axis)
                  for lo, hi in spans if hi - lo >= shortest]  # fmt: skip
         for one, two in itertools.combinations(rails, 2):
             wide = two.at - one.at
-            if not SOLID_WIDTH_MM[0] <= wide * ratio <= WIDTH_MM[1]:
+            if not _SOLID_WIDTH_MM[0] <= wide * ratio <= WIDTH_MM[1]:
                 continue
             # A rail may run on into a wall's lining or a tray across it.
             if max(abs(one.lo - two.lo), abs(one.hi - two.hi)) > 1.0:
@@ -266,7 +266,7 @@ def repeats(sheet: Sheet, room_mm: Box) -> list[tuple[float, float]]:
         A shift for each other view, none if the room is drawn once.
     """
     x, y, w, h = room_mm
-    band = WALL_BAND_MM
+    band = _WALL_BAND_MM
 
     def at_wall(s: Segment) -> bool:
         ps = (s.a, s.b)
@@ -276,9 +276,9 @@ def repeats(sheet: Sheet, room_mm: Box) -> list[tuple[float, float]]:
         return (any(all(abs(p[0] - e) <= band for p in ps) for e in (x, x + w))
                 or any(all(abs(p[1] - e) <= band for p in ps) for e in (y, y + h)))  # fmt: skip
 
-    long = [s for s in sheet.segments if s.length_mm >= WALL_LINE_MM]
+    long = [s for s in sheet.segments if s.length_mm >= _WALL_LINE_MM]
     walls = [s for s in long if at_wall(s)]
-    if len(walls) < MIN_WALL_LINES:
+    if len(walls) < _MIN_WALL_LINES:
         return []
     # Lines by their run and rise, in steps of 0.1 mm, so that a line meets only its likes.
     alike: dict[tuple[int, int], list[Segment]] = defaultdict(list)
@@ -296,7 +296,7 @@ def repeats(sheet: Sheet, room_mm: Box) -> list[tuple[float, float]]:
                     votes[round(dx * 2) + a, round(dy * 2) + b].setdefault(n, (dx, dy))
     out: list[tuple[float, float]] = []
     for _key, seen in sorted(votes.items(), key=lambda v: (-len(v[1]), v[0])):
-        if len(seen) < WALL_SHARE * len(walls):
+        if len(seen) < _WALL_SHARE * len(walls):
             break
         dx = statistics.median(d[0] for d in seen.values())
         dy = statistics.median(d[1] for d in seen.values())

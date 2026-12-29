@@ -50,7 +50,7 @@ Point = tuple[float, float]
 
 JOIN_MM = 500.0  # how near two pieces' ends must be to join into one line
 REACH_MM = 5000.0  # how far a start or end point may lie from the line it follows
-SWEEP_GAP_MM = 3000.0  # bends closer than this along the line are one turn
+_SWEEP_GAP_MM = 3000.0  # bends closer than this along the line are one turn
 SAMPLE_MM = 2000.0  # how often a run is sampled for the right-of-way and roadway checks
 
 
@@ -139,7 +139,7 @@ def _turns(path: tuple[Point, ...], least_deg: float) -> list[tuple[float, float
         bend = (_heading(b, c) - _heading(a, b) + 180) % 360 - 180
         if abs(bend) < EPS:
             continue
-        if groups and run - groups[-1][-1][0] <= SWEEP_GAP_MM:
+        if groups and run - groups[-1][-1][0] <= _SWEEP_GAP_MM:
             groups[-1].append((run, bend))
         else:
             groups.append([(run, bend)])

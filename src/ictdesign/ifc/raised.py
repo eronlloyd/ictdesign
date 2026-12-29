@@ -48,10 +48,10 @@ from .write import _extrude
 
 __all__ = ["raised_elements", "bonding_elements", "read_raised_floor", "read_bonding_grid"]
 
-FLOOR_KEY, GRID_KEY = "raised-floor", "bonding-grid"
+_FLOOR_KEY, _GRID_KEY = "raised-floor", "bonding-grid"
 PANEL_MM = 35.0  # a panel's depth at its edge, for drawing (the source of framing-depth-mm)
-BASE_MM = 6.0  # a pedestal's base plate, for drawing
-UNDER_MM = 25.0  # from the underside of the stringers to the bonding grid, for drawing
+_BASE_MM = 6.0  # a pedestal's base plate, for drawing
+_UNDER_MM = 25.0  # from the underside of the stringers to the bonding grid, for drawing
 
 
 def _r(v: float) -> float:
@@ -158,7 +158,7 @@ def raised_elements(floor: RaisedFloor, schema: str = "IFC4X3_ADD2"
     g, up = floor.grid, floor.height_mm
     x0, y0, *_ = bounding_box(floor.outline)
     pre, obj = resolve(schema, "IfcElementAssembly", "USERDEFINED", object_type="RAISEDFLOOR")
-    out = [Element(FLOOR_KEY, "IfcElementAssembly", pre, obj, "Raised floor",
+    out = [Element(_FLOOR_KEY, "IfcElementAssembly", pre, obj, "Raised floor",
                    (_r(x0), _r(-y0), 0.0), description=f"Raised floor, {up:g} mm", psets=(_pset(
                        "ICT_RaisedFloor", ("Height", ("IfcPositiveLengthMeasure", up)),
                        ("Panel", ("IfcLabel", floor.panel_slug)),
@@ -180,11 +180,11 @@ def raised_elements(floor: RaisedFloor, schema: str = "IFC4X3_ADD2"
         at = t.box[:2]
         holes = [h for h in (*floor.columns, *floor.cutouts) if boxes_overlap(t.box, h)]
         shape = _cut_panel(floor.outline, t.box, holes, at) if t.cut else ()
-        out.append(Element(f"{FLOOR_KEY}/panel:{t.name}", "IfcCovering", cover, cover_obj,
+        out.append(Element(f"{_FLOOR_KEY}/panel:{t.name}", "IfcCovering", cover, cover_obj,
                            f"Panel {t.name}", (_r(at[0]), _r(-at[1]), 0.0), tag=t.name,
                            description=t.panel.label + (", cut" if t.cut else ""),
                            type_key=ptype.key, geometry=shape, style=_look(t.panel),
-                           parent=FLOOR_KEY))  # fmt: skip
+                           parent=_FLOOR_KEY))  # fmt: skip
 
     post_mm = in_to_mm(floor.under.post_in)
     post, post_obj = resolve(schema, "IfcMember", "POST", object_type="")
@@ -194,13 +194,13 @@ def raised_elements(floor: RaisedFloor, schema: str = "IFC4X3_ADD2"
                             "ICT_FloorPedestal",
                             ("AxialLoadKn", ("IfcReal", round(floor.under.pedestal_kn, 3))),
                             ("Source", ("IfcText", floor.under.source))),),
-                        (_block(-base / 2, -base / 2, -up, base, base, BASE_MM),
-                         _block(-half, -half, BASE_MM - up, post_mm, post_mm,
-                                up - PANEL_MM - BASE_MM)), "floor-framing")  # fmt: skip
+                        (_block(-base / 2, -base / 2, -up, base, base, _BASE_MM),
+                         _block(-half, -half, _BASE_MM - up, post_mm, post_mm,
+                                up - PANEL_MM - _BASE_MM)), "floor-framing")  # fmt: skip
     types[stand.key] = stand
-    out += [Element(f"{FLOOR_KEY}/pedestal:{_place((p.x_mm, p.y_mm))}", "IfcMember", post, post_obj,
-                    f"Pedestal {p.name}", (_r(p.x_mm), _r(-p.y_mm), 0.0), tag=p.name,
-                    type_key=stand.key, style="floor-framing", parent=FLOOR_KEY)
+    out += [Element(f"{_FLOOR_KEY}/pedestal:{_place((p.x_mm, p.y_mm))}", "IfcMember", post,
+                    post_obj, f"Pedestal {p.name}", (_r(p.x_mm), _r(-p.y_mm), 0.0), tag=p.name,
+                    type_key=stand.key, style="floor-framing", parent=_FLOOR_KEY)
             for p in floor.pedestals]  # fmt: skip
 
     member, member_obj = resolve(schema, "IfcMember", "MEMBER", object_type="")
@@ -217,9 +217,9 @@ def raised_elements(floor: RaisedFloor, schema: str = "IFC4X3_ADD2"
             geometry=(_block(half, -half, -deep - PANEL_MM, clear, post_mm, deep),),
             style="floor-framing"))  # fmt: skip
         ax = ((b[0] - a[0]) / long, -(b[1] - a[1]) / long + 0.0)
-        out.append(Element(f"{FLOOR_KEY}/stringer:{_place(a)}:{_place(b)}", "IfcMember", member,
+        out.append(Element(f"{_FLOOR_KEY}/stringer:{_place(a)}:{_place(b)}", "IfcMember", member,
                            member_obj, "Stringer", (_r(a[0]), _r(-a[1]), 0.0), ax, type_key=key,
-                           style="floor-framing", parent=FLOOR_KEY))  # fmt: skip
+                           style="floor-framing", parent=_FLOOR_KEY))  # fmt: skip
     return list(types.values()), out
 
 
@@ -257,9 +257,9 @@ def bonding_elements(grid: BondingGrid, schema: str = "IFC4X3_ADD2") -> list[Ele
 
     radius = in_to_mm(math.sqrt(size(grid.size).area_kcmil / 1000)) / 2
     half = in_to_mm(grid.floor.under.post_in) / 2
-    z = -floor_rule("framing-depth-mm") - UNDER_MM
+    z = -floor_rule("framing-depth-mm") - _UNDER_MM
     pre, obj = resolve(schema, "IfcElementAssembly", "USERDEFINED", object_type="BONDINGGRID")
-    out = [Element(GRID_KEY, "IfcElementAssembly", pre, obj, "Bonding grid", (0.0, 0.0, 0.0),
+    out = [Element(_GRID_KEY, "IfcElementAssembly", pre, obj, "Bonding grid", (0.0, 0.0, 0.0),
                    description=f"Bonding grid, {grid.size}", psets=(_pset(
                        "ICT_BondingGrid", ("Size", ("IfcLabel", grid.size)),
                        ("Xs", _numbers(grid.x_lines_mm)),
@@ -270,17 +270,17 @@ def bonding_elements(grid: BondingGrid, schema: str = "IFC4X3_ADD2") -> list[Ele
         flat = a[1] == b[1]
         shift = (0.0, aside, z + radius) if flat else (aside, 0.0, z - radius)
         path = tuple((_r(p[0] + shift[0]), _r(shift[1] - p[1]), _r(shift[2])) for p in (a, b))
-        out.append(Element(f"{GRID_KEY}/conductor:{_place(a)}:{_place(b)}", "IfcCableSegment", pre,
+        out.append(Element(f"{_GRID_KEY}/conductor:{_place(a)}:{_place(b)}", "IfcCableSegment", pre,
                            obj, f"Bonding conductor, {grid.size}", (0.0, 0.0, 0.0),
                            geometry=(Geometry("disk", radius=_r(radius), path=path),),
-                           style="bonding", parent=GRID_KEY))  # fmt: skip
+                           style="bonding", parent=_GRID_KEY))  # fmt: skip
     pre, obj = resolve(schema, "IfcDiscreteAccessory", "USERDEFINED", object_type="GROUNDINGCLAMP")
     grip = 2 * half + 4 * radius
-    out += [Element(f"{GRID_KEY}/clamp:{_place((p.x_mm, p.y_mm))}", "IfcDiscreteAccessory", pre,
+    out += [Element(f"{_GRID_KEY}/clamp:{_place((p.x_mm, p.y_mm))}", "IfcDiscreteAccessory", pre,
                     obj, f"Clamp at {p.name}", (_r(p.x_mm), _r(-p.y_mm), 0.0),
                     geometry=(_block(-half - 4, -half - 4, z - 3 * radius, grip + 8, grip + 8,
                                      6 * radius),),
-                    style="bonding", parent=GRID_KEY)
+                    style="bonding", parent=_GRID_KEY)
             for p in grid.clamps]  # fmt: skip
     return out
 

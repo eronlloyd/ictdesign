@@ -17,8 +17,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 
 FONT_MM = 4.0
-TICKS_M = (1, 3, 10, 30, 100, 300)  # the reach chart's scale, logarithmic
-DECADE_MM = 44.0  # one factor of ten on the reach chart, on paper
+_TICKS_M = (1, 3, 10, 30, 100, 300)  # the reach chart's scale, logarithmic
+_DECADE_MM = 44.0  # one factor of ten on the reach chart, on paper
 SIGNALS = {
     "hdmi": "HDMI",
     "displayport": "DisplayPort",
@@ -76,7 +76,7 @@ def transport_table() -> DataTable:
 
 
 def _x(length_m: float) -> float:
-    return log10(length_m / TICKS_M[0]) * DECADE_MM
+    return log10(length_m / _TICKS_M[0]) * _DECADE_MM
 
 
 def reach_chart(x: float, y: float) -> tuple[list, float, float]:
@@ -89,7 +89,7 @@ def reach_chart(x: float, y: float) -> tuple[list, float, float]:
                       anchor="start", layer="notes")]  # fmt: skip
     bottom = top + pitch * len(rows)
     # The scale first, so the bars sit over its lines.
-    for t in TICKS_M:
+    for t in _TICKS_M:
         tx = left + _x(t)
         out.append(Line(tx, top - 2, tx, bottom + 2, stroke="#bbbbbb", width=0.15,
                         layer="notes"))  # fmt: skip
@@ -103,7 +103,7 @@ def reach_chart(x: float, y: float) -> tuple[list, float, float]:
                         width=0.2, layer="notes"))  # fmt: skip
         out.append(Text(left + w + 1.5, by + bar_h - 1, f"{length} m", FONT_MM * 0.7,
                         color=INK, anchor="start", layer="notes"))  # fmt: skip
-    end = left + _x(TICKS_M[-1])
+    end = left + _x(_TICKS_M[-1])
     out.append(Line(left, bottom, end, bottom, stroke=INK, width=0.3, layer="notes"))
     ly = bottom + 12
     for k, (medium, color) in enumerate(MEDIA.items()):
@@ -127,7 +127,7 @@ def example_label() -> "CableLabel":
     return labels(g)[0]
 
 
-def label_sketch(x: float, y: float) -> tuple[list, float, float]:
+def _label_sketch(x: float, y: float) -> tuple[list, float, float]:
     """One cable between two devices with its label at each end. Returns the shapes, their
     width and height."""
     c = example_label()
@@ -150,7 +150,7 @@ def label_sketch(x: float, y: float) -> tuple[list, float, float]:
     return out, length, top + 28 - y
 
 
-def transport_drawing() -> Drawing:
+def _transport_drawing() -> Drawing:
     """The transport table, the reach chart and the label sketch."""
     table = Table(
         "A/V signal transports",
@@ -161,7 +161,7 @@ def transport_drawing() -> Drawing:
     )  # fmt: skip
     gap = 12.0
     chart, chart_w, chart_h = reach_chart(table.width + gap, 0)
-    sketch, sketch_w, sketch_h = label_sketch(0, table.height() + gap)
+    sketch, sketch_w, sketch_h = _label_sketch(0, table.height() + gap)
     width = max(table.width + gap + chart_w, sketch_w)
     height = max(table.height() + gap + sketch_h, chart_h)
     d = Drawing(view=(0, 0, width, height), units="mm", stroke=0.25, font=FONT_MM,
@@ -198,7 +198,7 @@ def av_transports() -> ReferenceSheet:
             "over category cable or a signal over the network carries the picture across a "
             "room or a building."
         ),
-        body=transport_drawing(),
+        body=_transport_drawing(),
         alt=alt,
         notes=(
             "Runs are planning values for the transport at its usual resolution or rate; a "

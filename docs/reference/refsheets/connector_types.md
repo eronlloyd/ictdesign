@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.connector_types`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.connector_types

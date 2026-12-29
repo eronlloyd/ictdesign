@@ -2,4 +2,6 @@
 
 # `ictdesign.spaces.placing_layout`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.spaces.placing_layout

@@ -189,8 +189,8 @@ def most_vulnerable(layers: Sequence[Sequence[Element]], response: Response) -> 
     return best
 
 
-INK, PAPER, DELAY, LATE, ALARM = "#1a1a1a", "#ffffff", "#cbd5e0", "#c53030", "#2b6cb0"
-STEP_COLUMNS = [
+INK, PAPER, _DELAY, _LATE, _ALARM = "#1a1a1a", "#ffffff", "#cbd5e0", "#c53030", "#2b6cb0"
+_STEP_COLUMNS = [
     Column("Layer", 24, key="layer"),
     Column("Element", 38, key="name"),
     Column("P(D)", 13, "end", key="p", format=".2f"),
@@ -216,22 +216,22 @@ def path_sheet(result: Result, *, title: str = "Adversary path", width_mm: float
     x = 0.0
     for e, step in zip(path, result.steps, strict=True):
         w = e.delay_s * k
-        d.add(Rect(x, bar_y, w, bar_h, fill=DELAY, stroke=INK, width=0.25, layer="notes"))
+        d.add(Rect(x, bar_y, w, bar_h, fill=_DELAY, stroke=INK, width=0.25, layer="notes"))
         d.add(Text(x + w / 2, bar_y + bar_h + size * 1.2, e.name, size * 0.8, anchor="middle",
                    layer="labels", rotate=-30 if w < size * 6 else 0.0))  # fmt: skip
         if e.detect_probability > 0:
             px = x + w * (1 - _AT[e.at])
-            color = ALARM if step.remaining_s > result.response.time_s else LATE
+            color = _ALARM if step.remaining_s > result.response.time_s else _LATE
             d.add(Polygon(((px, bar_y), (px - 1.6, bar_y - 3), (px + 1.6, bar_y - 3)),
                           fill=color, stroke="", layer="checks"))  # fmt: skip
             d.add(Text(px, bar_y - 4.5, f"{e.detect_probability:.2f}", size * 0.7, layer="labels"))
         x += w
     rx = width_mm - result.response.time_s * k
     if rx >= 0:
-        d.add(Line(rx, bar_y - 8, rx, bar_y + bar_h + 2, stroke=LATE, width=0.4, dash=True,
+        d.add(Line(rx, bar_y - 8, rx, bar_y + bar_h + 2, stroke=_LATE, width=0.4, dash=True,
                    layer="labels"))  # fmt: skip
         d.add(Text(rx, bar_y - 9.5, f"Response {result.response.time_s:g} s before the end",
-                   size * 0.75, color=LATE, anchor="end" if rx > width_mm / 2 else "start",
+                   size * 0.75, color=_LATE, anchor="end" if rx > width_mm / 2 else "start",
                    layer="labels"))  # fmt: skip
     d.add(Text(0, 2, title.upper(), size * 1.25, anchor="start", layer="labels"))
     records = [{"layer": s.element.layer, "name": s.element.name, "p": s.element.detect_probability,
@@ -245,6 +245,6 @@ def path_sheet(result: Result, *, title: str = "Adversary path", width_mm: float
         f"Critical detection point: {cdp}.",
         "Estimates for the site: validate against its own performance testing.",
     ]
-    table = Table.from_records("Path analysis", STEP_COLUMNS, records, size=size, notes=notes)
+    table = Table.from_records("Path analysis", _STEP_COLUMNS, records, size=size, notes=notes)
     d.add(*table.draw(0, bar_y + bar_h + size * 6))
     return d.fit(5)

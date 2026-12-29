@@ -69,7 +69,7 @@ from .search import Design, Found, Progress, search, sizes
 __all__ = ["Advice", "Change", "Option", "Testing", "advise"]
 
 # which way each size is looser: a layout that keeps the tighter one keeps the looser one too
-LOOSER = {"aisle-min": -1, "aisle-max": 1, "corridor-min": -1, "corridor-max": 1, "row-min": -1,
+_LOOSER = {"aisle-min": -1, "aisle-max": 1, "corridor-min": -1, "corridor-max": 1, "row-min": -1,
           "row-max": 1, "beside-column": -1, "wall": -1, "door-swing": -1, "column-gap": -1,
           "tray-gap": -1}  # fmt: skip
 
@@ -323,7 +323,7 @@ def _now(rule: Setting | Limit) -> int | float:
 def _way(rule: Setting | Limit) -> int:
     """1 where more is looser, -1 where less is."""
     if isinstance(rule, Setting):
-        return LOOSER[rule.id]
+        return _LOOSER[rule.id]
     return 1 if rule.at_least is None else -1
 
 
@@ -335,7 +335,7 @@ def _allowed(rules: RuleSet) -> tuple[list[list[Change]], dict[str, str]]:
     for r in every:
         if not r.tries or r.ask == FIXED:
             continue
-        if isinstance(r, Setting) and r.id not in LOOSER:
+        if isinstance(r, Setting) and r.id not in _LOOSER:
             left[r.id] = "not tested: the search for layouts doesn't use this setting."
             continue
         way = _way(r)

@@ -60,11 +60,11 @@ __all__ = ["Furniture", "FurnitureKind", "PlacedWorkArea", "check", "furniture_k
            "furniture_kinds", "kind_of", "plan", "propose", "schedule_table", "served",
            "work_areas"]  # fmt: skip
 
-AT_WALL_MM = 600.0  # a desk this near a wall is served from it
+_AT_WALL_MM = 600.0  # a desk this near a wall is served from it
 SEAT_MM = 900.0  # a chair this near a desk or a table is at it
 JOIN_MM = 50.0  # a return this near a desk is part of it
 REACH_MM = 1500.0  # an outlet this near a work area can serve it
-LONG_DESK_MM = 2400.0  # a longer desk may be for more than one person
+_LONG_DESK_MM = 2400.0  # a longer desk may be for more than one person
 _DOOR_MM = 100.0  # to keep clear beside a door's opening
 _WALL_MM = 400.0  # a door's shape may stand this far outside the room's face
 _NOT_THERE = ("ceiling", "rack")  # mountings no work area is served from
@@ -258,7 +258,7 @@ def work_areas(layout: Layout, furniture: Iterable[Furniture]) -> tuple[PlacedWo
         why = []
         if room is None:
             why.append("it is in no room")
-        if main.kind == "desk" and max(box[2] - box[0], box[3] - box[1]) > LONG_DESK_MM:
+        if main.kind == "desk" and max(box[2] - box[0], box[3] - box[1]) > _LONG_DESK_MM:
             why.append("a desk this long may be for more than one person")
         out.append(PlacedWorkArea(
             f"{base}-{count[base]}", _box(own[n]), main.kind,
@@ -348,7 +348,7 @@ def _on_wall(layout: Layout, a: PlacedWorkArea) -> Point | None:
         far = max((y0, x0)[run] - at, at - (y1, x1)[run], 0.0)
         lo = max(min(p[run], q[run]), (x0, y0)[run])
         hi = min(max(p[run], q[run]), (x1, y1)[run])
-        if far > AT_WALL_MM or hi <= lo or (best is not None and far >= best[0]):
+        if far > _AT_WALL_MM or hi <= lo or (best is not None and far >= best[0]):
             continue
         dx, dy = (_DOOR_MM, _WALL_MM) if flat else (_WALL_MM, _DOOR_MM)
         shut = [(d[0] - dx, d[1] - dy, d[2] + dx, d[3] + dy) for d in doors]
@@ -379,7 +379,7 @@ def propose(layout: Layout, areas: Sequence[PlacedWorkArea], *, media: str = "ca
     Returns
     -------
     list[Outlet]
-        The outlets, each tagged with its work area's name: on a wall within ``AT_WALL_MM``
+        The outlets, each tagged with its work area's name: on a wall within ``_AT_WALL_MM``
         of the area and clear of the doors, else in the furniture for a desk, or in a floor box
         for a table. Each has the ports that are missing, and the smallest faceplate for them.
 

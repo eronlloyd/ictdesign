@@ -35,10 +35,10 @@ if TYPE_CHECKING:
 __all__ = ["route_plan", "pon_tree", "loss_chart", "splitter_sheet", "report", "report_pdf",
            "page_anchor", "MARGIN_COLORS", "USE_COLORS", "LAYERS"]  # fmt: skip
 
-PARCEL, STREET, SPARE = "#ece9e2", "#b9b6ad", "#d9d7d0"
-RAIL, CREEK = "#5d5a55", "#5b9bd5"
+_PARCEL, STREET, SPARE = "#ece9e2", "#b9b6ad", "#d9d7d0"
+RAIL, _CREEK = "#5d5a55", "#5b9bd5"
 # lot fill by use (spaces.streets.USES)
-USE_COLORS = {"residential": PARCEL, "commercial": "#dfe6ef", "industrial": "#e6dfe9",
+USE_COLORS = {"residential": _PARCEL, "commercial": "#dfe6ef", "industrial": "#e6dfe9",
               "central office": "#cfcbc2"}  # fmt: skip
 # the route plan's layers, each cabling level on its own (PDF optional content, DXF layers)
 LAYERS = (("parcels", "Parcels", 8), ("streets", "Street centerlines", 9),
@@ -168,7 +168,7 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
             items += [Polyline(tick, stroke=RAIL, width=0.15, layer="features")
                       for tick in _ticks(pts, 4.0, 0.9)]  # fmt: skip
         elif s.kind == "creek":
-            items.append(Polyline(pts, stroke=CREEK, width=0.8, layer="features", title=s.name))
+            items.append(Polyline(pts, stroke=_CREEK, width=0.8, layer="features", title=s.name))
         else:
             width = {"alley": 0.12, "local": 0.25}.get(s.kind, 0.45)
             items.append(Polyline(pts, stroke=STREET, width=width, dash=True, layer="streets",
@@ -260,7 +260,7 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
             continue
         (x, y), turn = _midway([pt(q) for q in s.points])
         items.append(Text(x, y, s.name.upper(), 1.4,
-                          color=CREEK if s.kind == "creek" else MUTED, rotate=round(turn, 1),
+                          color=_CREEK if s.kind == "creek" else MUTED, rotate=round(turn, 1),
                           halo="#ffffff", layer="streets/labels"))  # fmt: skip
     layers = {name: Layer(color=aci, label=label) for name, label, aci in LAYERS}
     dr = Drawing(title=f"Route plan: {hub or f'{len(d.onts)} parcels'}", stroke=0.2, layers=layers)
@@ -291,7 +291,7 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
                                 ("Distribution (color by hub)", PALETTE[0], 0.35),
                                 ("Drop", PALETTE[0], 0.08),
                                 ("Street centerline", STREET, 0.3),
-                                ("Rail line", RAIL, 0.5), ("Creek", CREEK, 0.8),
+                                ("Rail line", RAIL, 0.5), ("Creek", _CREEK, 0.8),
                                 *((("Pole line span", SPAN, 0.12),) if spans else ())):  # fmt: skip
         room(14 + 1.15 * len(label))
         dr.add(Line(lx, foot, lx + 8, foot, stroke=color, width=width, layer="legend",
@@ -379,7 +379,7 @@ def _near(it, box) -> bool:
 
 
 # The PON tree's layers, bottom to top: its labels go over the boxes they name.
-TREE_LAYERS = ("fibers", "attenuators", "splitters", "outputs", "sites", "legend", "labels")
+_TREE_LAYERS = ("fibers", "attenuators", "splitters", "outputs", "sites", "legend", "labels")
 
 
 def _margin_color(margin_db: float) -> str:
@@ -524,7 +524,7 @@ def pon_tree(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
                          valign="top", layer="labels"))  # fmt: skip
     dr = Drawing(title=f"PON tree: {len(d.splitters)} splitters on {d.olts} "
                        f"OLT{'s' if d.olts != 1 else ''}", stroke=0.25,
-                 layers={name: Layer() for name in TREE_LAYERS})  # fmt: skip
+                 layers={name: Layer() for name in _TREE_LAYERS})  # fmt: skip
     dr.add(*items)
     return dr.fit(4)
 

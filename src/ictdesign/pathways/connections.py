@@ -80,12 +80,12 @@ Box3 = tuple[float, float, float, float, float, float]
 CLEAR_MM = 10.0  # between a connection and anything it passes
 NEAR_MM = 700.0  # how far round a cabinet to look for what is in the way
 REACH_MM = 150.0  # how far beside a cabinet a service may run and still feed it
-SHARED_MM = 2000.0  # how much longer a route may be to stay out of another service's opening
-INSIDE_MM = 60.0  # how far a connection is drawn into the cabinet
+_SHARED_MM = 2000.0  # how much longer a route may be to stay out of another service's opening
+_INSIDE_MM = 60.0  # how far a connection is drawn into the cabinet
 FRONT_MM = 300.0  # how far down the front cables are drawn with no horizontal manager to go to
-FRONT_DEEP_MM = 150.0  # the room in front of a cabinet for the bundles that come down it
-MOST_BUNDLES = 12  # a run's cables are split into no more bundles than this at one cabinet
-LEAST_SIDE_MM = 55.0  # the least width beside the equipment for bundles down the front
+_FRONT_DEEP_MM = 150.0  # the room in front of a cabinet for the bundles that come down it
+_MOST_BUNDLES = 12  # a run's cables are split into no more bundles than this at one cabinet
+_LEAST_SIDE_MM = 55.0  # the least width beside the equipment for bundles down the front
 OVER_FRONT = "over the front"  # the way into a cabinet with no vertical managers
 BESIDE_MM = 1000.0  # how much longer one may be to stay out of the way of cables over the front
 SIDE_MM = 1000.0  # how much longer a route may be to keep a cabinet's two sides even
@@ -245,11 +245,11 @@ def _front(p: PlacedRack, top: float) -> list[list[_Entry]]:
                       if d.position is not None and d.face == "front" and d.device_type.role
                       and d.device_type.role.slug == "cable-management"),
                      reverse=True) or [top - FRONT_MM]  # fmt: skip
-    wide = max(side_width_mm(f.width_mm) if f.width_mm > PANEL_WIDTH_MM else 0.0, LEAST_SIDE_MM)
-    back = -(CLEAR_MM + FRONT_DEEP_MM / 2)
+    wide = max(side_width_mm(f.width_mm) if f.width_mm > PANEL_WIDTH_MM else 0.0, _LEAST_SIDE_MM)
+    back = -(CLEAR_MM + _FRONT_DEEP_MM / 2)
     out = []
     for n, z in enumerate(heights):
-        ways = [_Entry(OVER_FRONT, left, back, wide, FRONT_DEEP_MM, z, True)
+        ways = [_Entry(OVER_FRONT, left, back, wide, _FRONT_DEEP_MM, z, True)
                 for left in (wide / 2, f.width_mm - wide / 2)]  # fmt: skip
         out.append(ways if n % 2 == 0 else ways[::-1])
     return out
@@ -261,7 +261,7 @@ def _entries(p: PlacedRack, service: str, top: float) -> list[list[_Entry]]:
     kind = p.rack.rack_type
     holes = [o for o in kind.openings if o.face == "roof" and service in o.takes]
     managers = [m for m in kind.managers if service in m.takes]
-    end = top - INSIDE_MM
+    end = top - _INSIDE_MM
     if not managers:
         if service == "telecom":
             return _front(p, top)
@@ -463,7 +463,7 @@ def _bundles(what: Link, s: _Source, ways: list[list[_Entry]]
     manager over the front, else one for each vertical manager, and more if those are too big."""
     count = max(len(ways), sum(e.managed for w in ways for e in w))
     room = max((min(e.width_mm, e.depth_mm) for w in ways for e in w), default=0.0)
-    while count < MOST_BUNDLES and what.od_mm / math.sqrt(count) > room:
+    while count < _MOST_BUNDLES and what.od_mm / math.sqrt(count) > room:
         count += 1
     small = replace(what, od_mm=round(what.od_mm / math.sqrt(count), 1))
     return [(small, s, ways[n % len(ways)], n + 1, count) for n in range(count)]
@@ -589,7 +589,7 @@ def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
                 for turn, e in enumerate(into):
                     shared = any(u[0] == e.name and u[1] != s.service for u in used)
                     shared |= s.service != "telecom" and e.name in cables
-                    extra = SHARED_MM if shared else 0.0
+                    extra = _SHARED_MM if shared else 0.0
                     if in_front and s.service != "telecom" and e.back_mm < middle:
                         extra += aside
                     if s.service == "telecom":  # keep the sides even
@@ -613,7 +613,7 @@ def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
                 across = [s.at_mm, *(g[2] for g in goals)]
                 sides = min(box[k] + r, *across), max(box[k + 2] - r, *across)
                 stop = min((e.end_mm for e in ends), default=0.0)
-                inside = 0.0 if ends and ends[0].name == OVER_FRONT else INSIDE_MM
+                inside = 0.0 if ends and ends[0].name == OVER_FRONT else _INSIDE_MM
                 found = (_found(_Way(s, stop + inside, goals, solids, what, sides), box, known)
                          if goals else None)  # fmt: skip
                 if found is None:

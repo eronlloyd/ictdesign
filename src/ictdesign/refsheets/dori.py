@@ -11,8 +11,8 @@ from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
 FONT_MM = 4.0
-RESOLUTIONS = (("2 MP", 1920, 1080), ("4 MP", 2560, 1440), ("8 MP", 3840, 2160))
-FIELDS_DEG = (90, 60, 30)
+_RESOLUTIONS = (("2 MP", 1920, 1080), ("4 MP", 2560, 1440), ("8 MP", 3840, 2160))
+_FIELDS_DEG = (90, 60, 30)
 COLORS = {"identify": "#b2182b", "recognize": "#ef8a62", "observe": "#fddbc7",
           "detect": "#d1e5f0"}  # fmt: skip
 EXAMPLE = ("4 MP", 2560, 1440, 90)
@@ -31,7 +31,7 @@ def task_rows() -> list[tuple[str, str]]:
 
 def _cameras() -> list[tuple[str, Camera]]:
     return [(f"{name} ({h} px), {fov}°", Camera(name, h_px=h, v_px=v, hfov_deg=fov))
-            for name, h, v in RESOLUTIONS for fov in FIELDS_DEG]  # fmt: skip
+            for name, h, v in _RESOLUTIONS for fov in _FIELDS_DEG]  # fmt: skip
 
 
 def distance_rows() -> list[tuple[str, ...]]:
@@ -88,7 +88,7 @@ def ruler(x: float, y: float) -> list:
     return out
 
 
-def dori_drawing() -> Drawing:
+def _dori_drawing() -> Drawing:
     """The task densities, the distance table and the example ruler."""
     density = Table("Pixel density",
                     [Column("Task", 30), Column("Density", 26, "end", unit="px/m")],
@@ -140,7 +140,7 @@ def dori_at_a_glance() -> ReferenceSheet:
             "pixels over a width that grows with distance, so each task has a farthest "
             "distance: pixels across divided by the density and by 2 tan(field / 2)."
         ),
-        body=dori_drawing(),
+        body=_dori_drawing(),
         alt=alt,
         notes=(
             "Distances are along the line of sight to the target, across the horizontal field. "

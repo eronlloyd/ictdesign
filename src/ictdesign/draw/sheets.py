@@ -365,7 +365,7 @@ DISCIPLINES = {
     "R": "Resource", "X": "Other disciplines", "Z": "Contractor and shop drawings",
     "O": "Operations",
 }  # fmt: skip
-SHEET_TYPES = {
+_SHEET_TYPES = {
     0: "General", 1: "Plans", 2: "Elevations", 3: "Sections", 4: "Large-scale views",
     5: "Details", 6: "Schedules and diagrams", 7: "User defined", 8: "User defined",
     9: "3D representations",
@@ -385,7 +385,7 @@ class SheetNumber:
 
     @property
     def type_name(self) -> str:
-        return SHEET_TYPES[self.type]
+        return _SHEET_TYPES[self.type]
 
     @property
     def order(self) -> tuple:
@@ -417,7 +417,7 @@ def sheet_number(discipline: str, type: int, sequence: int, *, modifier: str = "
     """
     if discipline not in DISCIPLINES:
         raise SheetError(f"No UDS discipline {discipline!r}; use one of {', '.join(DISCIPLINES)}.")
-    if type not in SHEET_TYPES or not 0 <= sequence <= 99:
+    if type not in _SHEET_TYPES or not 0 <= sequence <= 99:
         raise SheetError("A sheet type is 0 to 9 and a sequence 0 to 99.")
     return f"{discipline}{modifier}-{type}{sequence:02d}"
 
@@ -969,7 +969,7 @@ class Table:
             pad, inset = sz * 0.5, sz * 0.12  # scallops bulge out: keep them off the next rows
             c = cloud((x - pad, y0 + inset, x + self.width + pad, y1 - inset), sz * 1.0)
             out.append(replace(c, stroke=INK, width=0.35, layer="notes"))
-            out += revision_delta(x - pad - sz * 2.2, (y0 + y1) / 2 + sz * 0.9, sz * 2.6, rev)
+            out += _revision_delta(x - pad - sz * 2.2, (y0 + y1) / 2 + sz * 0.9, sz * 2.6, rev)
         y += sz
         for n in self.notes:
             for line in wrap(n, sz * 0.9, self.width):
@@ -979,7 +979,7 @@ class Table:
         return out
 
 
-def revision_delta(x: float, y: float, size: float, revision: str) -> list:
+def _revision_delta(x: float, y: float, size: float, revision: str) -> list:
     """A revision delta: a triangle ``size`` wide holding ``revision``, its base centered
     under (x, y)."""
     h = size * math.sqrt(3) / 2
@@ -1325,7 +1325,7 @@ def clip(it: Any, box: Box) -> list:
 
 
 @keywords("graphic")
-def view_title(x: float, y: float, title: str, number: str, sheet: str, s: Scale,
+def _view_title(x: float, y: float, title: str, number: str, sheet: str, s: Scale,
                units: str, *, graphic: bool = True) -> list:  # fmt: skip
     """A view title at (x, y), its top-left: the view bubble (number over sheet number), the
     title underlined, and the scale under it with a graphic scale.
@@ -1491,7 +1491,7 @@ def notes_block(title: str, notes: list[str], x: float, y: float, width: float,
     return out, yy - y
 
 
-def keynotes_block(notes: list[Keynote], x: float, y: float, width: float,
+def _keynotes_block(notes: list[Keynote], x: float, y: float, width: float,
                    size: float = 2.0, shape: str = "hexagon") -> tuple[list, float]:  # fmt: skip
     """A sheet's keynote list under a title: each key in its tag ``shape`` (a hexagon unless
     the set says otherwise), its text wrapped beside it and its spec section after it; with
@@ -1655,7 +1655,7 @@ def _on(number: str, kind: str, message: str) -> Problem:
     return Problem(kind, message, (number,))
 
 
-TITLE_BLOCK_MM = 95.0  # the title block strip on ARCH D and larger; scaled down on smaller paper
+_TITLE_BLOCK_MM = 95.0  # the title block strip on ARCH D and larger; scaled down on smaller paper
 LOGO_MM = 16.0  # the tallest a logo is drawn in it, on ARCH D and larger
 NOTES_MM = 120.0  # the sheet notes column, left of the title block
 
@@ -1719,7 +1719,7 @@ class SheetSet:
 
     @property
     def _tb(self) -> float:
-        return min(TITLE_BLOCK_MM, self._paper.width_mm * 0.16)
+        return min(_TITLE_BLOCK_MM, self._paper.width_mm * 0.16)
 
     @property
     def area(self) -> Box:
@@ -2032,7 +2032,7 @@ class SheetSet:
                 d.add(*north_arrow(bx + bw - 10, by + 12, v.north_deg))
             if v.title:
                 bx, by, _, bh = v.box
-                d.add(*view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
+                d.add(*_view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
                                   sheet.number, s, self.units or v.drawing.units,
                                   graphic=v.graphic_scale))  # fmt: skip
         nx, ny, nw, _ = self.notes_box()
@@ -2042,7 +2042,7 @@ class SheetSet:
             ny += h + 6
         used = keynote_list(self.keynotes, self.sheet_keynotes(sheet)) if self.keynotes else []
         if used:
-            shapes, h = keynotes_block(used, nx, ny, nw - 4, shape=self.keynote_shape)
+            shapes, h = _keynotes_block(used, nx, ny, nw - 4, shape=self.keynote_shape)
             d.add(*shapes)
             ny += h + 6
         if sheet.legend:
@@ -2123,7 +2123,7 @@ class SheetSet:
         logo = pr.title_logo()
         if logo is not None:
             _, _, lw, lh = logo.view
-            k = min(tw * 0.75 / lw, LOGO_MM * w / TITLE_BLOCK_MM / lh)
+            k = min(tw * 0.75 / lw, LOGO_MM * w / _TITLE_BLOCK_MM / lh)
             box = (x + pad, y + 5.5, lw * k, lh * k)
             shapes, _, _ = View(logo, box, "NTS").place("metric", styles)
             out.append(Group(tuple(replace(it, layer=tb) for it in shapes),
@@ -2269,7 +2269,7 @@ class SheetSet:
             out.append(Group(tuple(items), title=v.title, clip=box if v.crop else None))
             if v.title:
                 bx, by, _, bh = v.box
-                out += view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
+                out += _view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
                                   sheet.number, s, self.units or v.drawing.units,
                                   graphic=v.graphic_scale)  # fmt: skip
         t = self.index_table(2.4)

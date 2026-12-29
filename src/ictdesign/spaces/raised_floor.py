@@ -60,7 +60,7 @@ __all__ = ["RaisedFloorError", "Panel", "panel", "panels", "panels_for", "Unders
            "RaisedFloor", "TileLoad", "PedestalLoad", "FloorResult", "check_loads", "check_move",
            "framing_plan", "floor_rule", "load_text"]  # fmt: skip
 
-POST_IN = 0.875  # a pedestal's post, where its maker gives no size
+_POST_IN = 0.875  # a pedestal's post, where its maker gives no size
 FEW_PASSES = 10  # up to this many, the higher of a panel's two rolling loads holds
 _SOURCE = "data/raised_floors.toml: the makers' ratings (needs validation, #1140)"
 _FILE = "raised_floors"
@@ -229,7 +229,7 @@ class Understructure:
     stringer_mm: float
     least_height_mm: float
     source: str
-    post_in: float = POST_IN
+    post_in: float = _POST_IN
 
 
 def understructure(slug: str = "bolted-stringer") -> Understructure:
@@ -258,7 +258,7 @@ def understructure(slug: str = "bolted-stringer") -> Understructure:
                           lbf_to_n(r["overturning_in_lb"]) * in_to_mm(1) / 1000,
                           lbf_to_n(r["stringer_lb"]) / 1000, in_to_mm(r["stringer_in"]),
                           in_to_mm(r.get("least_height_in", 0)), r["source"],
-                          r.get("post_in", POST_IN))  # fmt: skip
+                          r.get("post_in", _POST_IN))  # fmt: skip
 
 
 # --- the floor -----------------------------------------------------------------------------

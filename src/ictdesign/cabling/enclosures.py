@@ -43,7 +43,7 @@ __all__ = ["KINDS", "EnclosureError", "EnclosureType", "enclosure_types", "enclo
            "check", "SCHEDULE_HEADER", "schedule", "schedule_csv", "schedule_table"]  # fmt: skip
 
 KINDS = ("splice-closure", "te", "zda")
-SPACE_OF = {"te": "telecommunications-enclosure", "zda": "zda"}
+_SPACE_OF = {"te": "telecommunications-enclosure", "zda": "zda"}
 LETTERS = {"splice-closure": "SC", "te": "TE", "zda": "ZDA"}
 
 
@@ -291,13 +291,13 @@ def check(layout: "Layout") -> list[Problem]:
             out.append(Problem("zda", f"{e.tag} serves {n} connections; a ZDA holds at most "
                                f"{zda_max_connections()}.", (e.tag,)))  # fmt: skip
         s = _space_of(layout, e)
-        if s is None or s.kind != SPACE_OF[t.kind]:
+        if s is None or s.kind != _SPACE_OF[t.kind]:
             where = f"{s.name}, a {s.kind.replace('-', ' ')}" if s is not None else "no space"
             out.append(Problem("space", f"{e.tag} ({t.kind.upper()}) is in {where}.", (e.tag,),
                                "warning"))  # fmt: skip
         if e.served_from:
             src = next((x for x in layout.spaces if x.name == e.served_from), None)
-            allowed = SERVED_BY[SPACE_OF[t.kind]]
+            allowed = SERVED_BY[_SPACE_OF[t.kind]]
             if src is not None and src.kind not in allowed:
                 out.append(Problem("served", f"{e.tag} is served from {src.name}, a "
                                    f"{src.kind.replace('-', ' ')}; a {t.kind.upper()} is served "

@@ -2,4 +2,6 @@
 
 # `ictdesign.planning.floor.walks`
 
+**Provisional**: its names may still change in any release ([API stability](../../../topics/stability.md)).
+
 ::: ictdesign.planning.floor.walks

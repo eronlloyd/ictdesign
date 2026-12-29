@@ -33,7 +33,7 @@ __all__ = ["Opening", "TubeRun", "as_tube", "between", "centerline", "frames", "
 
 Point3 = tuple[float, float, float]  # x, y on the plan and height, in mm
 OPEN_MM = 450.0  # how much oversheath is slit back to reach a tube: ours, long enough for its turn
-TURN_DEG = 7.5  # between two points of a drawn bend
+_TURN_DEG = 7.5  # between two points of a drawn bend
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,7 +128,7 @@ def centerline(run: TubeRun) -> tuple[Point3, ...]:
         u, v = ways[i - 1], ways[i]
         start = _along(pts[i], u, -takes[i])
         side = _scaled(_minus(v, _scaled(u, _dot(u, v))), 1 / math.sin(turn))  # to the inside
-        steps = max(1, math.ceil(math.degrees(turn) / TURN_DEG))
+        steps = max(1, math.ceil(math.degrees(turn) / _TURN_DEG))
         for k in range(steps + 1):
             a = turn * k / steps
             out.append(_along(_along(start, u, r * math.sin(a)), side, r * (1 - math.cos(a))))

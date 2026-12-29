@@ -39,7 +39,7 @@ from .cables import CableLine
 __all__ = ["InterconnectError", "Interconnect", "Cord", "interconnects", "interconnect",
            "options", "cords", "cord"]  # fmt: skip
 
-PORTS_PER_MODULE = 2
+_PORTS_PER_MODULE = 2
 
 
 class InterconnectError(ICTDesignError):
@@ -67,7 +67,7 @@ class Interconnect:
     @property
     def link_w(self) -> float:
         """One link's share of its two modules: half of each."""
-        return 2 * self.end_w / PORTS_PER_MODULE
+        return 2 * self.end_w / _PORTS_PER_MODULE
 
     @property
     def planned_m(self) -> float:

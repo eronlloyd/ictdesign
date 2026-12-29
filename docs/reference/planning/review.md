@@ -2,4 +2,6 @@
 
 # `ictdesign.planning.review`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.planning.review

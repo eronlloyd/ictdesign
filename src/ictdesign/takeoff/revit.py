@@ -64,8 +64,8 @@ PROBLEMS = ("front", "blocked", "rear")
 PT = 72 / 25.4  # points in a mm
 RACK_W_MM, RACK_D_MM = 600.0, 1070.0
 WALL_MM = 150.0
-BLACK, GRAY = 0.0, 0.5
-PLOT_DPI = 600  # the grid coordinates are rounded to
+_BLACK, GRAY = 0.0, 0.5
+_PLOT_DPI = 600  # the grid coordinates are rounded to
 _TURN = {"south": "west", "west": "north", "north": "east", "east": "south"}  # 90° clockwise
 
 
@@ -207,7 +207,7 @@ class _Plot:
         self.fills: list[tuple[tuple[Point, ...], float]] = []
         self.words: list[tuple[str, float, float, float, float]] = []
 
-    def line(self, a: Point, b: Point, width: float, gray: float = BLACK, *,
+    def line(self, a: Point, b: Point, width: float, gray: float = _BLACK, *,
              rough: bool = True) -> None:  # fmt: skip
         """A line, sometimes in two or three pieces and sometimes drawn twice."""
         cuts = [0.0, 1.0]
@@ -220,7 +220,7 @@ class _Plot:
         if rough and self.rng.random() < 0.05:
             self.strokes.append(_Stroke(a, b, width, gray))
 
-    def dashed(self, a: Point, b: Point, width: float, gray: float = BLACK, *,
+    def dashed(self, a: Point, b: Point, width: float, gray: float = _BLACK, *,
                dash: float = 2.0, gap: float = 1.0) -> None:  # fmt: skip
         """A dashed line, each dash a stroke of its own."""
         length = math.dist(a, b)
@@ -346,7 +346,7 @@ def _write(plot: _Plot, size: Point, *, rotate: int, text: str, print_scale: flo
     from ..draw.pdf import CREDIT
 
     w, h = size[0] * PT * print_scale, size[1] * PT * print_scale
-    grid = 72 / PLOT_DPI
+    grid = 72 / _PLOT_DPI
 
     def page(p: Point, snap: bool = True) -> Point:
         x, y = p[0] * PT * print_scale, h - p[1] * PT * print_scale
@@ -378,7 +378,7 @@ def _write(plot: _Plot, size: Point, *, rotate: int, text: str, print_scale: flo
             c.setLineWidth(s.width * PT * print_scale)
             c.setStrokeGray(s.gray)
         c.line(*page(s.a), *page(s.b))
-    c.setFillGray(BLACK)
+    c.setFillGray(_BLACK)
     face = "ICTDrawing"
     if text == "font":
         pdfmetrics.registerFont(TTFont(face, FONT_FILE))
@@ -689,7 +689,7 @@ def _bar(plot: _Plot, shape) -> None:
             plot.line(a, b, 0.18, rough=False)
         if shape.fill == INK:
             plot.fills.append((tuple(a for a, _ in _box(shape.x, shape.y, shape.w, shape.h)),
-                               BLACK))  # fmt: skip
+                               _BLACK))  # fmt: skip
         return
     anchor = shape.anchor or "middle"
     plot.text(shape.x, shape.y + shape.size * 0.36, shape.text, shape.size, anchor=anchor)

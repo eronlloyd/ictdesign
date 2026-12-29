@@ -151,7 +151,7 @@ def ip_needs(
 
 
 #: NetBox cable types by a transport's medium.
-NETBOX_CABLE = {"twisted pair": "cat6a", "fiber": "aoc", "coax": "coaxial"}
+_NETBOX_CABLE = {"twisted pair": "cat6a", "fiber": "aoc", "coax": "coaxial"}
 
 
 def to_netbox(g: SignalGraph, *, site: str = "A/V") -> dict[str, list[dict[str, Any]]]:
@@ -198,7 +198,7 @@ def to_netbox(g: SignalGraph, *, site: str = "A/V") -> dict[str, list[dict[str, 
             "length": float(link.length_m), "length_unit": "m",
             "description": t.name,
         }  # fmt: skip
-        if t.medium in NETBOX_CABLE:
-            row["type"] = NETBOX_CABLE[t.medium]
+        if t.medium in _NETBOX_CABLE:
+            row["type"] = _NETBOX_CABLE[t.medium]
         out["cables"].append(row)
     return out

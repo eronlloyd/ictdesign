@@ -418,7 +418,7 @@ class PullBox:
             raise DropError("A pull box's size must be more than 0.")
 
 
-PRODUCTLESS_BOX_MM = 300.0  # a box on a conduit with no trade size to size it from
+_PRODUCTLESS_BOX_MM = 300.0  # a box on a conduit with no trade size to size it from
 
 
 def box_side_mm(layout: Layout, box: PullBox, rule: str = BOX_RULE) -> float:
@@ -450,8 +450,8 @@ def box_side_mm(layout: Layout, box: PullBox, rule: str = BOX_RULE) -> float:
         return box.size_mm
     size = _conduit_size(layout, box)
     if box.body:  # drawn twice as wide as its conduit: makers' sizes differ
-        return in_to_mm(2 * TRADE_SIZES[size].trade_in) if size else PRODUCTLESS_BOX_MM / 3
-    return box_size_mm(size, rule) if size else PRODUCTLESS_BOX_MM
+        return in_to_mm(2 * TRADE_SIZES[size].trade_in) if size else _PRODUCTLESS_BOX_MM / 3
+    return box_size_mm(size, rule) if size else _PRODUCTLESS_BOX_MM
 
 
 def _conduit_size(layout: Layout, box: PullBox) -> int:

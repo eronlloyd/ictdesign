@@ -51,7 +51,7 @@ __all__ = ["RESERVED", "FloorGrid", "ReservedArea", "add_grid", "check_areas", "
 
 RESERVED = "reserved"  # the kind of keepout an area is
 NAMES = "reserved-areas"  # the layer of their names
-SMALLEST_TILE_MM = 100.0
+_SMALLEST_TILE_MM = 100.0
 Length = float | str
 _CELL = re.compile(r"([A-Z]+)([1-9]\d*)(?:\.([1-9]\d*)\.([1-9]\d*))?")
 
@@ -139,9 +139,9 @@ class FloorGrid:
     split: int = 1
 
     def __post_init__(self) -> None:
-        if not SMALLEST_TILE_MM <= self.tile_mm < math.inf:
+        if not _SMALLEST_TILE_MM <= self.tile_mm < math.inf:
             raise RuleError(f"tile: {self.tile_mm:g} mm is no floor tile; from "
-                            f"{SMALLEST_TILE_MM:g} mm up. For finer units, split it.")  # fmt: skip
+                            f"{_SMALLEST_TILE_MM:g} mm up. For finer units, split it.")  # fmt: skip
         if isinstance(self.split, bool) or self.split != int(self.split) or self.split < 1:
             raise RuleError("split: a tile splits into a whole number of units, 1 or more.")
 

@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.ai_interconnects_sheet`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.ai_interconnects_sheet

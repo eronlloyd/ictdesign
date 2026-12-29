@@ -15,7 +15,7 @@ FONT_MM = 3.6
 CODES = ("U/UTP", "F/UTP", "U/FTP", "S/FTP", "SF/UTP")
 FOIL = "#9aa3ab"
 BRAID = "#6b5a3a"
-PAIR_COLORS = ("#2c6fbb", "#e87b2c", "#3a9c4a", "#8b5a2b")
+_PAIR_COLORS = ("#2c6fbb", "#e87b2c", "#3a9c4a", "#8b5a2b")
 
 
 def _short(c: media.Cable) -> str:
@@ -92,7 +92,7 @@ def section(code: str) -> Drawing:
         if s.pairs:
             d.add(Circle(px, py, 4.6, fill="none", stroke=FOIL, width=0.7, layer="data"))
         for dx in (-1.8, 1.8):
-            d.add(Circle(px + dx, py, 1.6, fill=PAIR_COLORS[k], stroke=INK, width=0.2,
+            d.add(Circle(px + dx, py, 1.6, fill=_PAIR_COLORS[k], stroke=INK, width=0.2,
                          layer="data"))  # fmt: skip
     d.add(Text(0, 19, code, FONT_MM * 1.2, color=INK, layer="labels"))
     d.add(Text(0, 23.5, f"overall: {s.overall or 'none'}", FONT_MM * 0.8, color=MUTED,
@@ -102,7 +102,7 @@ def section(code: str) -> Drawing:
     return d
 
 
-def categories_drawing() -> Drawing:
+def _categories_drawing() -> Drawing:
     """The shielding sections over the categories and reach tables."""
     cats = Table("Categories",
                  [Column("Category", 24), Column("Class", 16), Column("Bandwidth", 24, "end"),
@@ -144,7 +144,7 @@ def cable_categories() -> ReferenceSheet:
             "runs how far on it. The shielding code says what screens the cable as a whole and "
             "each pair inside it."
         ),
-        body=categories_drawing(),
+        body=_categories_drawing(),
         alt=alt,
         notes=(
             "Insertion loss is the 100 m horizontal cable limit at 20 °C; the library has "

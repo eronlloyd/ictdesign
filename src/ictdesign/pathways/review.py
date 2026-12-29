@@ -83,7 +83,7 @@ __all__ = ["Carried", "ConduitRoute", "HookRoute", "Issue", "RacewayRoute", "Rou
 Point = tuple[float, float]
 Point3 = tuple[float, float, float]
 Shape = Literal["point", "line", "area"]
-WIDTH_TOLERANCE = 0.05  # a 12 in tray may be drawn 300 mm wide
+_WIDTH_TOLERANCE = 0.05  # a 12 in tray may be drawn 300 mm wide
 COLORS = {"error": "#c2255c", "warning": "#e8590c"}  # not red: red is power and hot aisles
 
 
@@ -236,13 +236,13 @@ class Route:
             z = part.points[-1][2] if part else way.elevation_mm if way else 0.0
             return "point", ((*at[:2], at[2] if len(at) > 2 else z),)
         if part is not None:
-            return part_shape(part)
+            return _part_shape(part)
         if way is None:  # a name of this route's system
             way = self.pathways[0]
         return "line", tuple((x, y, way.elevation_mm) for x, y in way.points)
 
 
-def part_shape(c: Component) -> tuple[Shape, tuple[Point3, ...]]:
+def _part_shape(c: Component) -> tuple[Shape, tuple[Point3, ...]]:
     """Where a part is: a straight piece's centerline, a fitting's outline, or the point a
     support holds.
 
@@ -370,7 +370,7 @@ def _sized(r: Route, _: Carried) -> list[Problem]:
     out: list[Problem] = []
     for w in r.pathways:
         prod = carrier_of(w)[1]
-        if w.product and abs(w.width_mm - prod.width_mm) > WIDTH_TOLERANCE * prod.width_mm:
+        if w.product and abs(w.width_mm - prod.width_mm) > _WIDTH_TOLERANCE * prod.width_mm:
             out.append(Problem("tray-width", f"{w.name} is {fmt(w.width_mm, 'mm')} wide "
                                f"and its tray, {prod.name}, is {fmt(prod.width_mm, 'mm')}: "
                                "give the pathway its tray's width.", (w.name,),

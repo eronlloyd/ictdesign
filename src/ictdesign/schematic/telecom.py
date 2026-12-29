@@ -212,7 +212,7 @@ class Cabinet(Box):
         return shapes, anchors
 
 
-PANEL_MEDIA = ("fiber", "copper", "mpo")
+_PANEL_MEDIA = ("fiber", "copper", "mpo")
 
 
 class PatchPanel(Box):
@@ -225,8 +225,8 @@ class PatchPanel(Box):
     default_layer = "equipment"
 
     def __init__(self, text: str = "", *, ports: int = 24, media: str = "copper", **kw: Any):
-        if media not in PANEL_MEDIA:
-            raise SchematicError(f"media is one of {', '.join(PANEL_MEDIA)}, not {media!r}.")
+        if media not in _PANEL_MEDIA:
+            raise SchematicError(f"media is one of {', '.join(_PANEL_MEDIA)}, not {media!r}.")
         if ports < 1:
             raise SchematicError("A patch panel needs at least one port.")
         super().__init__(text, **kw)

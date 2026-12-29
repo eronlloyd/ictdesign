@@ -24,14 +24,14 @@ from .layout import ReferenceSheet
 CONDUIT = "emt"
 SIZES = (16, 21, 27, 35, 41, 53, 63)  # metric designators, 1/2 in to 2-1/2 in
 CABLES = ("cat5e", "cat6", "cat6a", "cat6a-s", "rg6")
-CHARTED = ("cat5e", "cat6", "cat6a")
+_CHARTED = ("cat5e", "cat6", "cat6a")
 COLORS = {"cat5e": "#7f7f7f", "cat6": "#257de0", "cat6a": "#d2691e"}
 FONT_MM = 3.6
 GAP_MM = 14.0
 CHART_W_MM, CHART_H_MM = 190.0, 140.0
-HOOK_CABLES = ("cat5e", "cat6", "cat6a")
-MAKERS = {"nvent": "nVent", "panduit": "Panduit", "eaton": "Eaton"}
-SEARCH = 1000  # more cables than any charted size holds
+_HOOK_CABLES = ("cat5e", "cat6", "cat6a")
+_MAKERS = {"nvent": "nVent", "panduit": "Panduit", "eaton": "Eaton"}
+_SEARCH = 1000  # more cables than any charted size holds
 
 
 def most(cable: str, size: int) -> int:
@@ -42,7 +42,7 @@ def most(cable: str, size: int) -> int:
     (4, 8)
     """
     best = 0
-    for n in range(1, SEARCH):
+    for n in range(1, _SEARCH):
         if calculate(CONDUIT, size, [CableLine.of(cable, n)]).passes:
             best = n
         elif n > 3:  # past the one- and two-cable limits, fill only grows
@@ -79,18 +79,18 @@ def support_rows() -> list[tuple[str, ...]]:
             rated = hook_ratings(size)
             out.append((f"{size_text(size)} J-hook",
                         f"{p.spacing_m:.2f} m ({p.spacing_m / 0.3048:.0f} ft)",
-                        *(str(hook_count(size, c)) for c in HOOK_CABLES),
+                        *(str(hook_count(size, c)) for c in _HOOK_CABLES),
                         fmt(min(h.load_kg for h in rated), "kg"),
-                        ", ".join(MAKERS[h.maker] for h in rated)))  # fmt: skip
+                        ", ".join(_MAKERS[h.maker] for h in rated)))  # fmt: skip
     return out
 
 
-def count_chart() -> BarChart:
+def _count_chart() -> BarChart:
     """Cables per EMT trade size for the charted categories."""
     return BarChart(
         tuple(trade(s) for s in SIZES),
         tuple(Series(CABLE_TYPES[c].label, tuple(most(c, s) for s in SIZES), color=COLORS[c])
-              for c in CHARTED),
+              for c in _CHARTED),
         value_axis=Axis("Cables that fit (NEC Chapter 9 fill)"),
         category_title="EMT trade size",
         title="Horizontal cables per EMT conduit", value_labels=True, bar_mm=5.0, legend=True,
@@ -98,10 +98,10 @@ def count_chart() -> BarChart:
     )  # fmt: skip
 
 
-def pathways_drawing() -> Drawing:
+def _pathways_drawing() -> Drawing:
     """The chart on the left, the counts and supports tables on the right."""
     sz = FONT_MM
-    chart = count_chart()
+    chart = _count_chart()
     cx, cy, cw, ch = chart.drawing().view
     counts = Table(f"Cables per {CONDUIT_TYPES[CONDUIT].label} trade size (in)",
                    [Column("Cable", 36), Column("OD", 18, "end"),
@@ -110,7 +110,7 @@ def pathways_drawing() -> Drawing:
     supports = Table("Open supports (J-hooks)",
                      [Column("Support", 32), Column("Spaced", 28),
                       *(Column(CABLE_TYPES[c].label.removesuffix(" UTP"), 17, "end")
-                        for c in HOOK_CABLES),
+                        for c in _HOOK_CABLES),
                       Column("Rated", 18, "end"), Column("Lowest of", counts.width - 129)],
                      support_rows(), size=sz)  # fmt: skip
     x_r = cw + GAP_MM
@@ -171,7 +171,7 @@ def horizontal_pathways() -> ReferenceSheet:
             f"{most('cat6', 21)} Cat 6 but only {most('cat6a', 21)} Cat 6A: size drops for the "
             "cable you will install."
         ),
-        body=pathways_drawing(),
+        body=_pathways_drawing(),
         alt=alt,
         notes=(
             "Counts use typical diameters: take the maker's for a design, and a bend or a long "

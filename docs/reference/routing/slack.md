@@ -2,4 +2,6 @@
 
 # `ictdesign.routing.slack`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.routing.slack

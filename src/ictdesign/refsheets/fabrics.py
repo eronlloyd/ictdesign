@@ -30,7 +30,7 @@ SPLITS = ((4, 16, 1, 400, 48, 100), (8, 32, 1, 400, 32, 100), (2, 32, 2, 400, 32
 GENERATIONS = ("dgx-b200", "dgx-b300-xdr", "dgx-gb200", "dgx-gb300", "dgx-vera-rubin-nvl72",
                "dgx-rubin-nvl8", "amd-helios")  # fmt: skip
 SUS = 4
-RAIL_COLORS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2",
+_RAIL_COLORS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2",
                "#ec4647")  # fmt: skip
 
 
@@ -67,7 +67,7 @@ def split_rows() -> list[tuple[str, ...]]:
     return out
 
 
-def leaf_spine_drawing() -> Drawing:
+def _leaf_spine_drawing() -> Drawing:
     """The fabric drawn, the splits and the sizing rules."""
     g = leaf_spine(spines=4, leaves=6, uplink_gbps=400, downlinks=48, downlink_gbps=100)
     d = topology(g, title="Leaf-spine fabric: 4 spines, 6 leaves", legend=False)  # fmt: skip
@@ -89,7 +89,7 @@ def leaf_spine_drawing() -> Drawing:
                      column([table(t), rules], GAP_MM)]], "Leaf-spine fabrics")  # fmt: skip
 
 
-def split_table() -> DataTable:
+def _split_table() -> DataTable:
     """The splits as data."""
     rows: tuple[DataRow, ...] = tuple(
         {"id": f"split-{i}", "fabric": r[0], "down": r[1], "up": r[2], "oversubscription": r[5],
@@ -121,12 +121,12 @@ def leaf_spine_fabrics() -> ReferenceSheet:
             "leaves are the same distance apart; how a leaf splits its ports between servers "
             "and spines sets its oversubscription."
         ),
-        body=leaf_spine_drawing(),
+        body=_leaf_spine_drawing(),
         alt=alt,
         notes=("Capacities are line rates; real throughput depends on hashing and traffic.",),
         sources=("network.clos (leaf_spine, fabric_report)",),
         formats=("wide", "letter", "a4"),
-        data=(split_table(),),
+        data=(_split_table(),),
         category="Networking",
     )
 
@@ -134,7 +134,7 @@ def leaf_spine_fabrics() -> ReferenceSheet:
 # --- rail-optimized -----------------------------------------------------------------------------
 
 
-def su_drawing(nodes: int = 4, rails: int = 8) -> Drawing:
+def _su_drawing(nodes: int = 4, rails: int = 8) -> Drawing:
     """One scalable unit drawn rail by rail: a row of nodes, each with a port per GPU, every
     port on rail r to rail r's leaf, and the leaves up to the spines."""
     sz = FONT_MM * 0.9
@@ -155,7 +155,7 @@ def su_drawing(nodes: int = 4, rails: int = 8) -> Drawing:
             out.append(Line(x + sw / 2, spine_y + leaf_h, leaf_x[i] + leaf_w / 2, leaf_y,
                             stroke="#c8c6c0", width=0.2))  # fmt: skip
     for i in range(rails):
-        c = RAIL_COLORS[i % len(RAIL_COLORS)]
+        c = _RAIL_COLORS[i % len(_RAIL_COLORS)]
         out.append(Rect(leaf_x[i], leaf_y, leaf_w, leaf_h, fill=c, stroke=c))
         out.append(Text(leaf_x[i] + leaf_w / 2, leaf_y + leaf_h / 2, f"R{i + 1}", sz,
                         color="#ffffff"))  # fmt: skip
@@ -166,7 +166,7 @@ def su_drawing(nodes: int = 4, rails: int = 8) -> Drawing:
         out.append(Text(x + node_w / 2, node_y + node_h + sz * 1.2, f"Node {n + 1}", sz,
                         color=INK))  # fmt: skip
         for i in range(rails):
-            c = RAIL_COLORS[i % len(RAIL_COLORS)]
+            c = _RAIL_COLORS[i % len(_RAIL_COLORS)]
             px = x + i * port_w + port_w / 2
             out.append(Line(px, node_y, leaf_x[i] + leaf_w / 2, leaf_y + leaf_h, stroke=c,
                             width=0.35))  # fmt: skip
@@ -200,7 +200,7 @@ def generation_rows() -> list[tuple[str, ...]]:
     return out
 
 
-def rail_drawing() -> Drawing:
+def _rail_drawing() -> Drawing:
     """The SU drawing, the generations and how to read them."""
     t = Table("Generations (switches: leaves / spines / cores)",
               [Column("Generation", 48), Column("Nodes per SU", 24, "end"),
@@ -214,11 +214,11 @@ def rail_drawing() -> Drawing:
         "fabric repeats the whole fabric once per plane. Three tiers give each rail of each SU "
         "its own spine-leaf group, joined through core groups.",
         t.width, FONT_MM, heading="How to read it")  # fmt: skip
-    return compose([[drawing(su_drawing()), column([table(t), how], GAP_MM)]],
+    return compose([[drawing(_su_drawing()), column([table(t), how], GAP_MM)]],
                    "Rail-optimized fabrics")  # fmt: skip
 
 
-def generation_table() -> DataTable:
+def _generation_table() -> DataTable:
     """The generations as data."""
     rows: tuple[DataRow, ...] = tuple(
         {"id": slug, "generation": r[0], "nodes_per_su": int(r[1]), "rails": r[2],
@@ -257,7 +257,7 @@ def rail_optimized_fabrics() -> ReferenceSheet:
             "and each port goes to its rail's leaf, so like GPUs across the unit are one hop "
             "apart. How each generation's units and switches add up."
         ),
-        body=rail_drawing(),
+        body=_rail_drawing(),
         alt=alt,
         notes=(
             "Counts from network.rail, sized as the reference architectures size theirs; "
@@ -268,7 +268,7 @@ def rail_optimized_fabrics() -> ReferenceSheet:
         ),  # fmt: skip
         verify=("provisional generations (AMD Helios) against published architectures",),
         formats=("wide", "letter", "a4"),
-        data=(generation_table(),),
+        data=(_generation_table(),),
         category="Networking",
         revision=3,  # r3: IBM Plex and the new logo
     )
@@ -295,7 +295,7 @@ def fiber_rows() -> list[tuple[str, ...]]:
     return out
 
 
-def fiber_chart() -> BarChart:
+def _fiber_chart() -> BarChart:
     """Strands per GPU by generation."""
     rows = fiber_rows()
     return BarChart(tuple(r[0] for r in rows), (Series("Strands per GPU",
@@ -306,7 +306,7 @@ def fiber_chart() -> BarChart:
                     across=True)  # fmt: skip
 
 
-def fiber_drawing() -> Drawing:
+def _fiber_drawing() -> Drawing:
     """The chart, the table and how to read them."""
     t = Table(f"Compute fabric at {SUS} SUs",
               [Column("Generation", 46), Column("GPUs", 18, "end"), Column("Cables", 22, "end"),
@@ -319,11 +319,11 @@ def fiber_drawing() -> Drawing:
         "adds a third. Strands follow the optic: an MPO-12 port carries 12 strands whatever it "
         "lights. Twin planes and wider rails double the count again.",
         t.width, FONT_MM, heading="How to read it")  # fmt: skip
-    return compose([[chart(fiber_chart()), column([table(t), how], GAP_MM)]],
+    return compose([[chart(_fiber_chart()), column([table(t), how], GAP_MM)]],
                    "Fiber per GPU")  # fmt: skip
 
 
-def fiber_table() -> DataTable:
+def _fiber_table() -> DataTable:
     """The fiber counts as data."""
     rows: tuple[DataRow, ...] = tuple(
         {"id": slug, "generation": r[0], "gpus": int(r[1].replace(",", "")),
@@ -354,7 +354,7 @@ def fiber_per_gpu() -> ReferenceSheet:
             f"takes for each GPU, generation by generation, counted at {SUS} scalable units "
             "from the reference architectures."
         ),
-        body=fiber_drawing(),
+        body=_fiber_drawing(),
         alt=alt,
         notes=(
             "The compute (east-west) fabric only; storage, in-band and out-of-band "
@@ -365,7 +365,7 @@ def fiber_per_gpu() -> ReferenceSheet:
         ),  # fmt: skip
         verify=("XDR optics' fiber use (#189) and provisional generations",),
         formats=("wide", "letter", "a4"),
-        data=(fiber_table(),),
+        data=(_fiber_table(),),
         category="Networking",
         revision=3,  # r3: IBM Plex and the new logo
     )

@@ -2,4 +2,6 @@
 
 # `ictdesign.network.pon.checks`
 
+**Provisional**: its names may still change in any release ([API stability](../../../topics/stability.md)).
+
 ::: ictdesign.network.pon.checks

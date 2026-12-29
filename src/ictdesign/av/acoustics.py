@@ -87,9 +87,9 @@ __all__ = [
 ]
 
 BANDS_HZ = (125, 250, 500, 1000, 2000, 4000)
-MID = (2, 3)  # 500 and 1000 Hz: the mid-frequency reverberation time
-SABINE_K = 0.161  # s/m: 24 ln 10 over the speed of sound, 343 m/s
-MODULATION_HZ = (0.63, 0.8, 1.0, 1.25, 1.6, 2.0, 2.5, 3.15, 4.0, 5.0, 6.3, 8.0, 10.0, 12.5)
+_MID = (2, 3)  # 500 and 1000 Hz: the mid-frequency reverberation time
+_SABINE_K = 0.161  # s/m: 24 ln 10 over the speed of sound, 343 m/s
+_MODULATION_HZ = (0.63, 0.8, 1.0, 1.25, 1.6, 2.0, 2.5, 3.15, 4.0, 5.0, 6.3, 8.0, 10.0, 12.5)
 Method = Literal["sabine", "eyring"]
 
 
@@ -204,17 +204,17 @@ def rt60_s(room: Room, *, people: int = 0, method: Method = "sabine") -> tuple[f
         if a <= 0:
             raise AcousticsError(f"{room.name}: no absorption in a band; check the finishes.")
         if method == "sabine":
-            out.append(SABINE_K * v / a)
+            out.append(_SABINE_K * v / a)
         else:
             mean = min(a / s, 0.99)
-            out.append(SABINE_K * v / (-s * log(1 - mean)))
+            out.append(_SABINE_K * v / (-s * log(1 - mean)))
     return tuple(round(t, 2) for t in out)
 
 
 def mid_rt60_s(room: Room, *, people: int = 0, method: Method = "sabine") -> float:
     """The mid-frequency reverberation time: the mean of 500 and 1000 Hz."""
     t = rt60_s(room, people=people, method=method)
-    return round(sum(t[k] for k in MID) / len(MID), 2)
+    return round(sum(t[k] for k in _MID) / len(_MID), 2)
 
 
 def sti(rt60_by_band_s: Iterable[float], *, snr_db: float = 15.0) -> float:
@@ -229,7 +229,7 @@ def sti(rt60_by_band_s: Iterable[float], *, snr_db: float = 15.0) -> float:
         if t <= 0:
             raise AcousticsError("Give reverberation times above zero.")
         ti = []
-        for f in MODULATION_HZ:
+        for f in _MODULATION_HZ:
             m = noise / sqrt(1 + (2 * pi * f * t / 13.8) ** 2)
             m = min(max(m, EPS), 1 - EPS)
             snr = min(max(10 * log10(m / (1 - m)), -15.0), 15.0)
@@ -268,8 +268,8 @@ def check(
     name = room.room_type.name.lower()
     if t > goal.max_rt60_s + EPS:
         a = absorption_m2(room, people=people)
-        have = sum(a[k] for k in MID) / len(MID)
-        need = SABINE_K * room.volume_m3 / goal.max_rt60_s
+        have = sum(a[k] for k in _MID) / len(_MID)
+        need = _SABINE_K * room.volume_m3 / goal.max_rt60_s
         out.append(Problem(
             "reverberation",
             f"{room.name}: {t:g} s mid-frequency reverberation ({method.capitalize()}), over the "

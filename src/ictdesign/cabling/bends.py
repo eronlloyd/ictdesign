@@ -64,8 +64,8 @@ STATES = ("installed", "pulling")
 STATE_LABELS = {"installed": "Installed, no load", "pulling": "Pulling, under tension"}
 FAMILIES = ("copper", "fiber", "coax", "power")
 MIN_OD_MM, MAX_OD_MM = 0.5, 150.0
-MIN_MULTIPLE, MAX_MULTIPLE = 1.0, 50.0
-MAX_RADIUS_MM = 5000.0
+_MIN_MULTIPLE, _MAX_MULTIPLE = 1.0, 50.0
+_MAX_RADIUS_MM = 5000.0
 CARD_MM = (85.6, 53.98)  # an ID-1 card (a credit card, ISO/IEC 7810), for scale
 STRAIGHTEDGES_IN = (1.0, 2.0, 3.0, 4.0, 6.0, 12.0, 24.0, 48.0)  # rulers and levels on site
 CREDIT = "ictdesign.dev"
@@ -363,8 +363,8 @@ def bend_rule(slug: str) -> BendRule:
 
 
 def _check_multiple(name: str, value: float | None) -> None:
-    if value is not None and not (math.isfinite(value) and MIN_MULTIPLE <= value <= MAX_MULTIPLE):
-        raise BendError(f"The {name} multiple must be from {MIN_MULTIPLE:g} to {MAX_MULTIPLE:g} "
+    if value is not None and not (math.isfinite(value) and _MIN_MULTIPLE <= value <= _MAX_MULTIPLE):
+        raise BendError(f"The {name} multiple must be from {_MIN_MULTIPLE:g} to {_MAX_MULTIPLE:g} "
                         f"times the outside diameter.")  # fmt: skip
 
 
@@ -426,9 +426,9 @@ def bend_radii(rule: str | None = "utp-4pair", od_mm: float | None = None, *,
             bends.append(None)
             continue
         radius, basis = limit.radius_for(od)
-        if radius > MAX_RADIUS_MM:
+        if radius > _MAX_RADIUS_MM:
             raise BendError(f"A bend radius of {radius:g} mm is more than this draws "
-                            f"({MAX_RADIUS_MM:g} mm).")  # fmt: skip
+                            f"({_MAX_RADIUS_MM:g} mm).")  # fmt: skip
         bends.append(Bend(state, od, radius, basis))
     inst = bends[0]
     assert inst is not None  # every rule has an installed limit

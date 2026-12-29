@@ -11,7 +11,7 @@ The docs site draws one for every blog post (``scripts/docs_cards.py``).
 A ``ReleaseCard`` is the card of a release announcement: like a video's thumbnail, it says
 what the release brings at a glance, with the version large, a short headline and two to four
 ``Highlight`` tiles, each a drawing the release makes with a label of a few words. It has
-three ``LAYOUTS``: ``grid`` (the version beside a 2 × 2 grid of tiles; an odd tile out takes
+three ``_LAYOUTS``: ``grid`` (the version beside a 2 × 2 grid of tiles; an odd tile out takes
 the last row), ``hero`` (one tile large, the others small beside the version) and ``strip``
 (the headline across the top, the tiles in a row under it). Its deep blue ground stands apart
 in light and dark feeds alike.
@@ -95,7 +95,7 @@ def _fit(d: Drawing, body: Drawing, box: tuple[float, float, float, float],
 
 
 LOGO_MM = 30.0  # the footer logo's width: 120 px of the card's 1200
-MASTHEAD_LOGO_MM = 50.0  # the logo's width over a release card's version: 200 px
+_MASTHEAD_LOGO_MM = 50.0  # the logo's width over a release card's version: 200 px
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,11 +213,11 @@ class LinkCard:
                         text=text)  # fmt: skip
 
 
-GROUND = "#0e2a47"  # a release card's ground: a deep blue, apart from light and dark feeds
-GROUND_TEXT = "#ffffff"
-GROUND_MUTED = "#a9bdd3"
-GROUND_ACCENT = "#6aaef5"  # ACCENT, lightened to read on the ground
-LAYOUTS = ("grid", "hero", "strip")
+_GROUND = "#0e2a47"  # a release card's ground: a deep blue, apart from light and dark feeds
+_GROUND_TEXT = "#ffffff"
+_GROUND_MUTED = "#a9bdd3"
+_GROUND_ACCENT = "#6aaef5"  # ACCENT, lightened to read on the ground
+_LAYOUTS = ("grid", "hero", "strip")
 
 
 @dataclass(frozen=True, slots=True)
@@ -263,7 +263,7 @@ class ReleaseCard:
     highlights
         Two to four ``Highlight`` tiles, the lead first: the ``hero`` layout draws it large.
     layout
-        One of ``LAYOUTS``: ``grid``, ``hero`` or ``strip``.
+        One of ``_LAYOUTS``: ``grid``, ``hero`` or ``strip``.
     kicker
         A short line over the version, in place of the logo, which then goes in the footer.
     alt
@@ -290,9 +290,9 @@ class ReleaseCard:
             raise ReferenceSheetError(
                 f"A release card shows 2 to 4 highlights, not {len(self.highlights)}."
             )
-        if self.layout not in LAYOUTS:
+        if self.layout not in _LAYOUTS:
             raise ReferenceSheetError(
-                f"No release card layout {self.layout!r}; use one of {', '.join(LAYOUTS)}."
+                f"No release card layout {self.layout!r}; use one of {', '.join(_LAYOUTS)}."
             )
         object.__setattr__(self, "highlights", tuple(self.highlights))
 
@@ -325,15 +325,15 @@ class ReleaseCard:
                     desc=self.alt_text(), styles=styles,
                     layers={"frame": Layer(7, label="Card"), "0": Layer(7, label="Drawing"),
                             "labels": Layer(7, label="Title")})  # fmt: skip
-        d.add(Rect(0, 0, w, h, fill=GROUND, stroke=GROUND, layer="frame"))
+        d.add(Rect(0, 0, w, h, fill=_GROUND, stroke=_GROUND, layer="frame"))
         d.add(Rect(0, 0, w, 2.0, fill=ACCENT, stroke=ACCENT, layer="frame"))
         foot = h - 6.0
-        d.add(Text(m, foot, self.notice_text(), 3.6, color=GROUND_MUTED, anchor="start",
+        d.add(Text(m, foot, self.notice_text(), 3.6, color=_GROUND_MUTED, anchor="start",
                    valign="baseline", layer="frame"))  # fmt: skip
         if self.kicker:
             place_logo(d, w - m - LOGO_MM, h - 6.3, LOGO_MM, styles, dark=True)
         else:
-            d.add(Text(w - m, foot, "www.ictdesign.dev", 4.6, color=GROUND_ACCENT, anchor="end",
+            d.add(Text(w - m, foot, "www.ictdesign.dev", 4.6, color=_GROUND_ACCENT, anchor="end",
                        valign="baseline", layer="frame", meta=Meta(href=CREDIT_URL)))  # fmt: skip
         return d, styles, foot - 7.0
 
@@ -341,10 +341,10 @@ class ReleaseCard:
         """The logo, or the kicker given in its place, at the top of the card; the y the
         version starts at."""
         if self.kicker:
-            d.add(Text(x, y, self.kicker, 6.0, color=GROUND_ACCENT, anchor="start", valign="top",
+            d.add(Text(x, y, self.kicker, 6.0, color=_GROUND_ACCENT, anchor="start", valign="top",
                        layer="labels"))  # fmt: skip
             return y + 9.0
-        place_logo(d, x, y + 6.2, MASTHEAD_LOGO_MM, styles, dark=True)
+        place_logo(d, x, y + 6.2, _MASTHEAD_LOGO_MM, styles, dark=True)
         return y + 20.0
 
     def _masthead(self, d: Drawing, styles: dict[str, Style], x: float, y: float,
@@ -352,7 +352,7 @@ class ReleaseCard:
                   sizes=(8.0, 7.0, 6.0)) -> float:  # fmt: skip
         """The logo, the version and the headline in a column; the y under them."""
         y = self._brand(d, styles, x, y)
-        _bold(d, x - version_mm * 0.04, y, self.version, version_mm, GROUND_TEXT,
+        _bold(d, x - version_mm * 0.04, y, self.version, version_mm, _GROUND_TEXT,
               anchor="start", valign="top")  # fmt: skip
         y += version_mm * 0.78 + 6.0
         for size in sizes:
@@ -362,7 +362,7 @@ class ReleaseCard:
         else:
             raise ReferenceSheetError(f"The headline {self.headline!r} is too long for a card.")
         for line in lines:
-            d.add(Text(x, y, line, size, color=GROUND_TEXT, anchor="start", valign="top",
+            d.add(Text(x, y, line, size, color=_GROUND_TEXT, anchor="start", valign="top",
                        layer="labels"))  # fmt: skip
             y += size * 1.22
         return y
@@ -379,7 +379,7 @@ class ReleaseCard:
         if valign == "bottom":
             y -= (len(lines) - 1) * s * 1.2
         for line in lines:
-            _bold(d, x, y, line, s, GROUND_TEXT, anchor="start", valign=valign)
+            _bold(d, x, y, line, s, _GROUND_TEXT, anchor="start", valign=valign)
             y += s * 1.2
 
     # -- the layouts
@@ -436,7 +436,7 @@ class ReleaseCard:
         top = m + 1.0
         version_mm = 20.0
         vy = self._brand(d, styles, m, top) - 1.0
-        _bold(d, m - 0.8, vy, self.version, version_mm, GROUND_TEXT, anchor="start",
+        _bold(d, m - 0.8, vy, self.version, version_mm, _GROUND_TEXT, anchor="start",
               valign="top")  # fmt: skip
         hx = m + text_width(self.version, version_mm) * 1.06 + 8.0
         for size in (8.0, 7.0, 6.0):
@@ -445,7 +445,7 @@ class ReleaseCard:
                 break
         hy = vy + version_mm * 0.72 / 2 - (len(lines) - 1) * size * 0.61
         for line in lines:
-            d.add(Text(hx, hy, line, size, color=GROUND_TEXT, anchor="start", valign="middle",
+            d.add(Text(hx, hy, line, size, color=_GROUND_TEXT, anchor="start", valign="middle",
                        layer="labels"))  # fmt: skip
             hy += size * 1.22
         hs = self.highlights
@@ -455,7 +455,7 @@ class ReleaseCard:
         th = rule - y - label_h
         for i, h in enumerate(hs):
             x = m + i * (tw + gap)
-            d.add(Rect(x, y, tw, 1.2, fill=GROUND_ACCENT, stroke=GROUND_ACCENT, layer="frame"))
+            d.add(Rect(x, y, tw, 1.2, fill=_GROUND_ACCENT, stroke=_GROUND_ACCENT, layer="frame"))
             self._label(d, x, y + 3.5, tw, h.label, 5.6)
             _fit(d, h.body, (x, y + label_h, tw, th), styles, pad=2.0, edge=None, rx=1.2,
                  crop=h.crop)  # fmt: skip
@@ -480,5 +480,5 @@ class ReleaseCard:
         text = {"Title": meta["title"], "Author": CREDIT, "Software": CREDIT,
                 "Copyright": meta["rights"], "Description": self.alt_text(),
                 "Source": CREDIT_URL, "Comment": f"{LICENSE}: {meta['license']}"}  # fmt: skip
-        return png_file(self.page(), dpi=CARD.dpi, width_px=CARD.width_px, background=GROUND,
+        return png_file(self.page(), dpi=CARD.dpi, width_px=CARD.width_px, background=_GROUND,
                         text=text)  # fmt: skip

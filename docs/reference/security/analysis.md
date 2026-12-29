@@ -2,4 +2,6 @@
 
 # `ictdesign.security.analysis`
 
+**Stable**: its names keep working from release to release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.security.analysis

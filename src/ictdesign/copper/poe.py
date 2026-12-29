@@ -40,7 +40,7 @@ from ..errors import ICTDesignError
 __all__ = ["PoEError", "PseType", "PowerClass", "pse_type", "power_class", "class_for",
            "Port", "Switch"]  # fmt: skip
 
-DEFAULT_PSU_EFFICIENCY = 0.9  # a planning value: take the switch's own figure where given
+_DEFAULT_PSU_EFFICIENCY = 0.9  # a planning value: take the switch's own figure where given
 DEFAULT_POWER_FACTOR = 0.95
 
 # The calculations moved to power.poe (#324); these names still import from here.
@@ -222,7 +222,7 @@ class Switch:
     budget_w: float
     pse: str | int = "Type 4"
     base_w: float = 0.0
-    psu_efficiency: float = DEFAULT_PSU_EFFICIENCY
+    psu_efficiency: float = _DEFAULT_PSU_EFFICIENCY
     power_factor: float = DEFAULT_POWER_FACTOR
 
     def __post_init__(self):

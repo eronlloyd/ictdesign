@@ -44,7 +44,7 @@ __all__ = ["Device", "DeviceError", "DeviceKind", "check", "kind", "kinds"]
 # A117.1-2017 308.2.1): 48 in and 15 in. Pending validation (#411).
 REACH_HIGH_MM = 1220.0
 REACH_LOW_MM = 380.0
-REACH_SOURCE = "2010 ADA Standards 308.2.1 (ICC A117.1-2017 308.2.1); needs validation (#411)"
+_REACH_SOURCE = "2010 ADA Standards 308.2.1 (ICC A117.1-2017 308.2.1); needs validation (#411)"
 
 
 class DeviceError(ICTDesignError):
@@ -150,11 +150,11 @@ def check(room: Room, devices: Sequence[Device]) -> list[Problem]:
             out.append(Problem("reach", f"{room.name}: the top of {dev.name} is {dev.top:g} mm "
                                f"above the floor, over the {REACH_HIGH_MM:g} mm high forward "
                                "reach.", refs=(room.name, dev.name),
-                               source=REACH_SOURCE))  # fmt: skip
+                               source=_REACH_SOURCE))  # fmt: skip
         if dev.bottom < REACH_LOW_MM:
             out.append(Problem("reach", f"{room.name}: the bottom of {dev.name} is "
                                f"{dev.bottom:g} mm above the floor, under the "
                                f"{REACH_LOW_MM:g} mm low forward reach.",
                                refs=(room.name, dev.name), severity="warning",
-                               source=REACH_SOURCE))  # fmt: skip
+                               source=_REACH_SOURCE))  # fmt: skip
     return out

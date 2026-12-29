@@ -62,7 +62,7 @@ __all__ = ["ConductorError", "COPPER_ALPHA_PER_C", "STRANDINGS", "Material", "Si
 
 COPPER_ALPHA_PER_C = 0.00393  # resistance temperature coefficient of annealed copper at 20 °C
 STRANDINGS = ("solid", "stranded", "flexible")
-STRANDING_INCREMENT = 1.02  # concentric stranding: reproduces ASTM B8's Table 3 (10 AWG, 1.02)
+_STRANDING_INCREMENT = 1.02  # concentric stranding: reproduces ASTM B8's Table 3 (10 AWG, 1.02)
 SYSTEMS = ("awg", "kcmil", "metric")
 
 
@@ -167,7 +167,7 @@ class Conductor:
         diameter = self.size.diameter_mm or math.sqrt(4 * self.size.area_mm2 / math.pi)
         r = m.resistivity_at(diameter) / self.size.area_mm2 * 1000
         if self.stranding == "stranded":
-            r *= STRANDING_INCREMENT
+            r *= _STRANDING_INCREMENT
         return round(r, 4 - math.floor(math.log10(r)))
 
     @property

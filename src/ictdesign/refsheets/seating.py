@@ -17,12 +17,12 @@ from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
 FONT_MM = 4.0
-SKETCH_SCALE = 1 / 25  # the row section, on paper
-ROW_SEATS = (7, 10, 14, 20, 30, 50, 100)  # seats in a row, for the clear widths
-CAPACITIES = (25, 50, 100, 150, 300, 500, 1000, 2000)  # seats, for the accessible counts
-SEAT_SOURCE = "ictdesign.dev design-practice defaults (data/av_seating.toml)"
-ROW_SOURCE = "IBC 2021 Chapter 10, assembly seating, by reference (data/av_seating.toml)"
-ACCESS_SOURCE = (
+_SKETCH_SCALE = 1 / 25  # the row section, on paper
+_ROW_SEATS = (7, 10, 14, 20, 30, 50, 100)  # seats in a row, for the clear widths
+_CAPACITIES = (25, 50, 100, 150, 300, 500, 1000, 2000)  # seats, for the accessible counts
+_SEAT_SOURCE = "ictdesign.dev design-practice defaults (data/av_seating.toml)"
+_ROW_SOURCE = "IBC 2021 Chapter 10, assembly seating, by reference (data/av_seating.toml)"
+_ACCESS_SOURCE = (
     "2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; "
     "by reference (data/av_seating.toml)"
 )
@@ -61,7 +61,7 @@ def clearance_rows() -> list[tuple[str, str, str]]:
     limit = _one_end_limit()
     return [(f"{n}", f"{row_clearance_required_mm(n, 2):.0f}",
              f"{row_clearance_required_mm(n, 1):.0f}" if n <= limit else "–")
-            for n in ROW_SEATS]  # fmt: skip
+            for n in _ROW_SEATS]  # fmt: skip
 
 
 def access_rows() -> list[tuple[str, str, str, str]]:
@@ -73,7 +73,7 @@ def access_rows() -> list[tuple[str, str, str, str]]:
     ('100', '4', '4', '1')
     """
     out = []
-    for n in CAPACITIES:
+    for n in _CAPACITIES:
         receivers, hearing_aid = assistive_listening_required(n)
         out.append((f"{n:,}", f"{wheelchair_spaces_required(n)}", f"{receivers}",
                     f"{hearing_aid}"))  # fmt: skip
@@ -90,8 +90,8 @@ def access_table() -> DataTable:
         {"id": f"{n}-seats", "capacity": n, "wheelchair_spaces": wheelchair_spaces_required(n),
          "companion_seats": wheelchair_spaces_required(n),
          "receivers": assistive_listening_required(n)[0],
-         "hearing_aid_receivers": assistive_listening_required(n)[1], "source": ACCESS_SOURCE}
-        for n in CAPACITIES
+         "hearing_aid_receivers": assistive_listening_required(n)[1], "source": _ACCESS_SOURCE}
+        for n in _CAPACITIES
     )  # fmt: skip
     return DataTable(
         "accessible",
@@ -127,11 +127,11 @@ def layout_table() -> DataTable:
     )  # fmt: skip
 
 
-def row_section(x: float, y: float) -> tuple[list, float, float]:
+def _row_section(x: float, y: float) -> tuple[list, float, float]:
     """Three theater rows in section, seats raised, to scale: the row pitch and the clear
     width between rows the code measures. Returns the shapes, their width and height."""
     lay = next(lay for lay in layouts() if lay.slug == "theater")
-    k = SKETCH_SCALE
+    k = _SKETCH_SCALE
     pitch, depth = lay.row_pitch_mm * k, lay.chair_depth_mm * k
     clear_mm = lay.row_pitch_mm - lay.chair_depth_mm
     floor = y + 52.0
@@ -162,7 +162,7 @@ def row_section(x: float, y: float) -> tuple[list, float, float]:
     return out, end - x, floor + 14 - y
 
 
-def seating_drawing() -> Drawing:
+def _seating_drawing() -> Drawing:
     """The layout, row clearance and accessible seating tables."""
     lay = Table(
         "Seat layouts (mm)",
@@ -186,7 +186,7 @@ def seating_drawing() -> Drawing:
         size=3.6,
     )  # fmt: skip
     gap = 12.0
-    sketch, sketch_w, sketch_h = row_section(lay.width + gap, 0)
+    sketch, sketch_w, sketch_h = _row_section(lay.width + gap, 0)
     width = max(lay.width + gap + sketch_w, clear.width + gap + access.width)
     top = max(lay.height(), sketch_h) + gap
     height = top + max(clear.height(), access.height())
@@ -227,7 +227,7 @@ def seating_and_access() -> ReferenceSheet:
             "asks between rows for their length, and give the room the wheelchair spaces and "
             "assistive listening receivers its capacity needs."
         ),
-        body=seating_drawing(),
+        body=_seating_drawing(),
         alt=alt,
         notes=(
             "Layout dimensions are design-practice defaults, not code values; av.seating.arrange "
@@ -236,7 +236,7 @@ def seating_and_access() -> ReferenceSheet:
             "Wheelchair spaces apply to fixed seating, each with a companion seat beside it, "
             "dispersed through the room. Receivers apply where the room amplifies sound.",
         ),
-        sources=(SEAT_SOURCE, ROW_SOURCE, ACCESS_SOURCE),
+        sources=(_SEAT_SOURCE, _ROW_SOURCE, _ACCESS_SOURCE),
         verify=(
             "IBC 2021 Chapters 10 and 11, ICC A117.1-2017 and the 2010 ADA Standards 219 and "
             "221 (#411)",

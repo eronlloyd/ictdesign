@@ -76,7 +76,7 @@ __all__ = [
     "px_per_m",
 ]
 
-GLAZING = ("window", "glazing")
+_GLAZING = ("window", "glazing")
 
 
 class CameraError(ICTDesignError):
@@ -221,7 +221,7 @@ def check(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan) -> list[
         ))  # fmt: skip
     for c in cams:
         for o in room.openings:
-            if o.kind not in GLAZING:
+            if o.kind not in _GLAZING:
                 continue
             wall = room.wall(o.wall)
             a, b = o.jambs(wall)
@@ -270,9 +270,9 @@ def check(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan) -> list[
     return out
 
 
-FRAMED = "#1b64be"
+_FRAMED = "#1b64be"
 MISSED = "#f18a59"
-GLASS = "#56a3d9"
+_GLASS = "#56a3d9"
 
 
 def camera_plan(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan) -> "Drawing":
@@ -291,19 +291,19 @@ def camera_plan(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan) ->
         half = c.camera.hfov_deg / 2
         rays = visibility(c.position, walls, radius_mm=framing_reach_mm(c.camera),
                           start_deg=aim - half, end_deg=aim + half, step_deg=2)  # fmt: skip
-        d.add(Polygon(tuple(fan_polygon(c.position, rays)), stroke=FRAMED, width=15,
+        d.add(Polygon(tuple(fan_polygon(c.position, rays)), stroke=_FRAMED, width=15,
                       fill="#dbe9fb", dash=True))  # fmt: skip
     hits = framed(room, cams, seats)
     for s in seats.seats:
         d.add(Rect(s.position[0] - 225, s.position[1] - 225, 450, 450,
-                   fill=FRAMED if hits[s.label] else MISSED, stroke="#0b0b0b",
+                   fill=_FRAMED if hits[s.label] else MISSED, stroke="#0b0b0b",
                    width=10))  # fmt: skip
         d.add(Text(*s.position, s.label, 130, color="#ffffff", valign="middle"))
     d.add(*plan_shapes(room.walls, room.openings))
     for o in room.openings:
-        if o.kind in GLAZING:
+        if o.kind in _GLAZING:
             a, b = o.jambs(room.wall(o.wall))
-            d.add(Line(*a, *b, stroke=GLASS, width=120, layer="walls"))
+            d.add(Line(*a, *b, stroke=_GLASS, width=120, layer="walls"))
     for c in cams:
         d.add(Circle(*c.position, 150, stroke="#ffffff", width=30, fill="#0b0b0b"))
         d.add(Text(c.position[0] + 250, c.position[1] + 250, c.name, 180, anchor="start"))
@@ -313,13 +313,13 @@ def camera_plan(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan) ->
     count = "1 camera" if len(cams) == 1 else f"{len(cams)} cameras"
     d.add(Text(x0, y, f"{room.name} · {count} · {missed} of {len(seats.seats)} seats "
                "unframed", 220, anchor="start"))  # fmt: skip
-    for k, (fill, text) in enumerate(((FRAMED, "Seat a camera frames"),
+    for k, (fill, text) in enumerate(((_FRAMED, "Seat a camera frames"),
                                       (MISSED, "Seat no camera frames"))):  # fmt: skip
         lx = x0 + k * 4200
         d.add(Rect(lx, y + 350, 300, 300, fill=fill, stroke="#0b0b0b", width=10))
         d.add(Text(lx + 400, y + 600, text, 180, anchor="start"))
     note = "Dashed: each camera's widest view, out to where a face is still readable."
-    if any(o.kind in GLAZING for o in room.openings):
+    if any(o.kind in _GLAZING for o in room.openings):
         note += " Blue wall: window."
     if any(o.kind == "door" for o in room.openings):
         note += " Arc: door swing."

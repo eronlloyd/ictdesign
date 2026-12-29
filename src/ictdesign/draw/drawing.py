@@ -401,7 +401,9 @@ def dash_pattern(s: Style, width: float, stroke: float) -> tuple[float, ...]:
     return ()
 
 
-DEFAULT_STYLE = Style(dash=False, color=INK, cad_color=False)  # closed shapes: no stroke unless set
+_DEFAULT_STYLE = Style(
+    dash=False, color=INK, cad_color=False
+)  # closed shapes: no stroke unless set
 
 
 @functools.lru_cache(maxsize=4096)
@@ -412,7 +414,7 @@ def _resolve(own: Style, named: Style | None, themed: Style | None, line: bool) 
     base = named or Style()
     if themed is not None:
         base = themed.over(base)
-    s = own.over(base).over(DEFAULT_STYLE)
+    s = own.over(base).over(_DEFAULT_STYLE)
     if s.stroke is None and line:  # lines are always inked
         s = Style(stroke=INK).over(s)
     return s
@@ -1150,7 +1152,7 @@ def shape_bounds(it: Any, t: Transform, font: float) -> tuple[float, float, floa
 
 # --- hatches -------------------------------------------------------------------------------------
 
-MAX_HATCH_STROKES = 200_000  # in one shape: past it the scale is surely wrong for the drawing
+_MAX_HATCH_STROKES = 200_000  # in one shape: past it the scale is surely wrong for the drawing
 # The AutoCAD Color Index's standard colors, for a hatch that names one; others take the line's.
 ACI = {1: "#ff0000", 2: "#ffff00", 3: "#00ff00", 4: "#00ffff", 5: "#0000ff", 6: "#ff00ff",
        7: INK, 8: "#808080", 9: "#c0c0c0"}  # fmt: skip
@@ -1236,7 +1238,7 @@ def hatch_segments(
     Raises
     ------
     ValueError
-        The pattern would take more than ``MAX_HATCH_STROKES`` strokes in this outline.
+        The pattern would take more than ``_MAX_HATCH_STROKES`` strokes in this outline.
     """
     families = _hatches().get(h.pattern.upper())
     if not families or len(points) < 3 or h.scale <= 0:
@@ -1277,9 +1279,9 @@ def hatch_segments(
             for t0, t1 in zip(hits[::2], hits[1::2], strict=False):
                 for p, q in _dashed(t0, t1, dashes, lengths, period, dot):
                     out.append((qx + p * ux, qy + p * uy, qx + q * ux, qy + q * uy))
-            if len(out) > MAX_HATCH_STROKES:
+            if len(out) > _MAX_HATCH_STROKES:
                 raise DrawingError(f"Hatch {h.pattern} at scale {h.scale:g} takes over "
-                                 f"{MAX_HATCH_STROKES:,} strokes in one shape; raise its "
+                                 f"{_MAX_HATCH_STROKES:,} strokes in one shape; raise its "
                                  "scale.")  # fmt: skip
     return out
 

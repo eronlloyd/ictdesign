@@ -111,14 +111,14 @@ BOLT_KINDS = (
     "double-arming-bolt",
     "j-bolt",
 )
-EYE_KINDS = ("thimble-eye-bolt", "angle-thimble-eye-bolt")
-NUT_KINDS = ("nut", "eye-nut")
-ARM_KINDS = ("standoff-bracket", "extension-arm")
+_EYE_KINDS = ("thimble-eye-bolt", "angle-thimble-eye-bolt")
+_NUT_KINDS = ("nut", "eye-nut")
+_ARM_KINDS = ("standoff-bracket", "extension-arm")
 DEFAULT_POLE_DIAMETER_MM = 305.0  # about 12 in: typical of a class 4 or 5 wood pole up high
-PROJECTION_MM = 12.7  # thread left past the locknut, at least
-LONG_PROJECTION_MM = 76.2  # more than this past the locknut is a bolt longer than it needs be
-HUNG_KINDS = ("guy-grip", "drop-clamp", "lag-screw", "lashing-wire-clamp")
-SEPARATOR = "pole"
+_PROJECTION_MM = 12.7  # thread left past the locknut, at least
+_LONG_PROJECTION_MM = 76.2  # more than this past the locknut is a bolt longer than it needs be
+_HUNG_KINDS = ("guy-grip", "drop-clamp", "lag-screw", "lashing-wire-clamp")
+_SEPARATOR = "pole"
 
 
 class HardwareError(ICTDesignError):
@@ -353,7 +353,7 @@ class PoleAssembly:
             + sum(
                 p.thickness_mm
                 for p in self.stack
-                if p.kind in ("washer", "strand-clamp", "guy-hook", *ARM_KINDS)
+                if p.kind in ("washer", "strand-clamp", "guy-hook", *_ARM_KINDS)
             ),
             3,
         )
@@ -362,8 +362,8 @@ class PoleAssembly:
     def needs_mm(self) -> float:
         """The shortest bolt that goes through and leaves its nuts full thread: the grip, the
         nuts and locknuts, and half an inch past them, mm."""
-        nuts = sum(p.thickness_mm for p in self.stack if p.kind in (*NUT_KINDS, "locknut"))
-        return round(self.grip_mm + nuts + PROJECTION_MM, 3)
+        nuts = sum(p.thickness_mm for p in self.stack if p.kind in (*_NUT_KINDS, "locknut"))
+        return round(self.grip_mm + nuts + _PROJECTION_MM, 3)
 
     def items(self) -> list[tuple[int, HardwarePart]]:
         """Each part with how many, in the order they go on: head, stack, then what hangs."""
@@ -457,18 +457,18 @@ def check(a: PoleAssembly) -> list[Problem]:
                     source=h.source,
                 )
             )
-        elif h.length_mm is not None and h.length_mm - a.needs_mm > LONG_PROJECTION_MM:
+        elif h.length_mm is not None and h.length_mm - a.needs_mm > _LONG_PROJECTION_MM:
             out.append(
                 Problem(
                     "length",
-                    f"{h.name} runs {h.length_mm - a.needs_mm + PROJECTION_MM:.0f}"
+                    f"{h.name} runs {h.length_mm - a.needs_mm + _PROJECTION_MM:.0f}"
                     " mm past its locknut. Use a shorter bolt or cut it.",
                     (h.slug,),
                     severity="warning",
                 )
             )
         for p, _side in _bearing(a):
-            if p.kind in (*NUT_KINDS, "locknut") or (p is h and h.kind == "machine-bolt"):
+            if p.kind in (*_NUT_KINDS, "locknut") or (p is h and h.kind == "machine-bolt"):
                 what = "head" if p is h else p.label
                 out.append(
                     Problem(
@@ -490,8 +490,8 @@ def check(a: PoleAssembly) -> list[Problem]:
                         (p.slug,),
                     )
                 )
-        nuts = [p for p in a.stack if p.kind in NUT_KINDS]
-        if h.kind == "double-arming-bolt" and not any(p.kind in NUT_KINDS for p in a.behind):
+        nuts = [p for p in a.stack if p.kind in _NUT_KINDS]
+        if h.kind == "double-arming-bolt" and not any(p.kind in _NUT_KINDS for p in a.behind):
             out.append(
                 Problem(
                     "nut",
@@ -941,7 +941,7 @@ def _read(text: str) -> tuple[PoleAssembly | None, list[LineError]]:
         at += len(raw) + 1
         piece = raw.strip()
         span = (start, start + len(piece))
-        if piece.lower() == SEPARATOR:
+        if piece.lower() == _SEPARATOR:
             seen_pole = True
             continue
         m = _SIZE.match(piece)
@@ -999,8 +999,8 @@ def _read(text: str) -> tuple[PoleAssembly | None, list[LineError]]:
                 )
             )
             continue
-        on_arm = p.kind == "strand-clamp" and any(q.kind in ARM_KINDS for q in front)
-        target = hung if p.kind in HUNG_KINDS or on_arm else (front if seen_pole else behind)
+        on_arm = p.kind == "strand-clamp" and any(q.kind in _ARM_KINDS for q in front)
+        target = hung if p.kind in _HUNG_KINDS or on_arm else (front if seen_pole else behind)
         target.extend([p] * count)
     if head is None and not errors:
         errors.append(
@@ -1079,7 +1079,7 @@ def describe(a: PoleAssembly) -> str:
     )
     words = [head, *map(word, a.behind)]
     if a.head.is_bolt:
-        words.append(SEPARATOR)
+        words.append(_SEPARATOR)
     words += [*map(word, a.front), *map(word, a.hung)]
     line = " + ".join(words) + f", pole {a.pole_diameter_mm:g} mm"
     if a.strand:
@@ -1116,8 +1116,8 @@ def bom(assemblies: list[PoleAssembly]) -> list[tuple]:
 # Drawing ---------------------------------------------------------------------------------
 STEEL = "#c9ccd1"
 WOOD = "#d8c3a0"
-GRAIN = "#b39a72"
-STRAND = "#ff8200"
+_GRAIN = "#b39a72"
+_STRAND = "#ff8200"
 FONT_MM = 9.0
 
 
@@ -1143,7 +1143,7 @@ def _head(d: Drawing, x: float, p: HardwarePart, y: float = 0.0, facing: int = -
     if p.kind == "machine-bolt":
         x0 = x if facing > 0 else x - t
         d.add(Rect(x0, y - w / 2, t, w, fill=STEEL, stroke=INK, width=0.4))
-    elif p.kind in EYE_KINDS:
+    elif p.kind in _EYE_KINDS:
         ro = w / 2
         cx = x + facing * ro
         cy = y - (ro * 0.7 if p.kind == "angle-thimble-eye-bolt" else 0.0)
@@ -1239,7 +1239,7 @@ def _grip_drawing(
         amp = w * (0.9 - 0.5 * t)
         pts_a.append((x + amp * math.sin(t * 28), yy))
         pts_b.append((x - amp * math.sin(t * 28), yy))
-    d.add(Line(x, y, x, y + direction * (length + 60), stroke=STRAND, width=2.0))
+    d.add(Line(x, y, x, y + direction * (length + 60), stroke=_STRAND, width=2.0))
     d.add(Polyline(tuple(pts_a), stroke=INK, width=1.1))
     d.add(Polyline(tuple(pts_b), stroke=MUTED, width=1.1))
 
@@ -1323,7 +1323,7 @@ def part_drawing(p: HardwarePart, *, label: bool = True) -> Drawing:
             )
         )
         w, top, bottom = 10 + p.thickness_mm + p.width_mm + 15, -L / 2 - 10, L / 2 + 10
-    elif p.kind in ARM_KINDS:
+    elif p.kind in _ARM_KINDS:
         L = p.length_mm or 150.0
         d.add(
             Rect(10, -p.width_mm / 2, p.thickness_mm, p.width_mm, fill=STEEL, stroke=INK, width=0.4)
@@ -1355,7 +1355,7 @@ def part_drawing(p: HardwarePart, *, label: bool = True) -> Drawing:
         span = p.length_mm if p.kind == "strand-clamp" and p.length_mm else p.width_mm
         w, top, bottom = x + 10, -span / 2 - 10, span / 2 + 10
         if p.kind == "strand-clamp":
-            d.add(Circle(10 + p.thickness_mm / 2, 0, 4.0, fill=STRAND, stroke=INK, width=0.3))
+            d.add(Circle(10 + p.thickness_mm / 2, 0, 4.0, fill=_STRAND, stroke=INK, width=0.3))
     if label:
         from ..draw import text_width
 
@@ -1416,7 +1416,7 @@ def _span(p: HardwarePart) -> float:
     return p.width_mm
 
 
-DIM_ROW_MM = 34.0  # the space between rows of dimensions under an attachment
+_DIM_ROW_MM = 34.0  # the space between rows of dimensions under an attachment
 
 
 def _dimension(d: Drawing, x1: float, x2: float, y: float, label: str) -> None:
@@ -1464,7 +1464,7 @@ def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
         x, front, arm_end = R, [], None
         for p in a.front:
             front.append((x, p))
-            if p.kind in ARM_KINDS:
+            if p.kind in _ARM_KINDS:
                 arm_end = x + (p.length_mm or 150.0)
             x += p.thickness_mm
         L = h.length_mm or (x - head_x + 20)
@@ -1472,7 +1472,7 @@ def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
         _shaft(d, head_x, tip, h)
     d.add(Circle(0, 0, R, fill=WOOD, stroke=INK, width=0.6))
     for k in (0.35, 0.6, 0.82):
-        d.add(Circle(0, 0, R * k, fill="none", stroke=GRAIN, width=0.4))
+        d.add(Circle(0, 0, R * k, fill="none", stroke=_GRAIN, width=0.4))
     d.add(Text(0, -FONT_MM * 0.2, "Pole", FONT_MM, color=MUTED))
     d.add(Text(0, FONT_MM * 1.2, f"{a.pole_diameter_mm:g} mm", FONT_MM * 0.85, color=MUTED))
     if h.is_bolt:
@@ -1492,7 +1492,7 @@ def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
             _plate(d, x0, p, curved=p.label.startswith("square curved"), facing=-1)
             callouts.append((x0 - p.thickness_mm / 2, -_span(p) / 2, p))
         for x0, p in front:
-            if p.kind in ARM_KINDS:
+            if p.kind in _ARM_KINDS:
                 arm = p.length_mm or 150.0
                 d.add(
                     Rect(
@@ -1526,7 +1526,7 @@ def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
             )
         for cx, p in clamps:
             half = (p.length_mm or 150.0) / 2 + 70
-            d.add(Line(cx, -half, cx, half, stroke=STRAND, width=6.35))
+            d.add(Line(cx, -half, cx, half, stroke=_STRAND, width=6.35))
             reach = max(reach, half)
             d.add(
                 Text(
@@ -1535,12 +1535,12 @@ def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
                     f"Strand {a.strand.upper()}".strip(),
                     FONT_MM * 0.9,
                     anchor="start",
-                    color=STRAND,
+                    color=_STRAND,
                 )
             )
         if h.kind == "j-bolt":
             cx = head_x - h.width_mm / 2
-            d.add(Line(cx, -h.width_mm - 70, cx, 70, stroke=STRAND, width=6.35))
+            d.add(Line(cx, -h.width_mm - 70, cx, 70, stroke=_STRAND, width=6.35))
             d.add(
                 Text(
                     cx - 8,
@@ -1548,12 +1548,12 @@ def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
                     f"Strand {a.strand.upper()}".strip(),
                     FONT_MM * 0.9,
                     anchor="end",
-                    color=STRAND,
+                    color=_STRAND,
                 )
             )
             reach = max(reach, 70)
         holder_x = None
-        if h.kind in EYE_KINDS:
+        if h.kind in _EYE_KINDS:
             holder_x = head_x - h.width_mm
         for x0, p in behind:
             if p.kind == "guy-hook":
@@ -1581,7 +1581,7 @@ def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
                 callouts.append((holder_x + p.width_mm, p.width_mm / 2 + 6 + length * 0.4, p))
                 reach = max(reach, length + 70)
         lo = min(
-            head_x - (h.width_mm if h.kind in EYE_KINDS else h.thickness_mm) - 20,
+            head_x - (h.width_mm if h.kind in _EYE_KINDS else h.thickness_mm) - 20,
             (holder_x or 0) - 40,
             -R,
         )
@@ -1599,8 +1599,8 @@ def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
         )
         dim_y = max(R, reach) + 40
         for i, (x1, x2, label) in enumerate(rows):
-            _dimension(d, x1, x2, dim_y + i * DIM_ROW_MM, label)
-        bottom = dim_y + (len(rows) - 1) * DIM_ROW_MM + FONT_MM * 2.5
+            _dimension(d, x1, x2, dim_y + i * _DIM_ROW_MM, label)
+        bottom = dim_y + (len(rows) - 1) * _DIM_ROW_MM + FONT_MM * 2.5
         left, right = lo - 30, hi + 30
     else:
         r = h.thickness_mm / 2

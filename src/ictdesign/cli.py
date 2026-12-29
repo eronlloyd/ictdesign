@@ -121,7 +121,7 @@ def _write_atomic(cat, out: Path, page: str, pdf: bool | None) -> list[Path]:
     return final
 
 
-def cmd_catalog(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_catalog(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling import catalog
 
     fmt = args.format or ("csv" if args.skus.lower().endswith(".csv") else "toml")
@@ -212,7 +212,7 @@ def _power_text(r, wavelength_nm: int | None = None) -> str:
     return "\n".join(f"{k.ljust(w)}  {v}" for k, v in rows)
 
 
-def cmd_budget(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_budget(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .optical.budget import POWER_PRESETS
 
     if args.list:
@@ -244,7 +244,7 @@ def _budget_loss(ch, preset: str, waves) -> tuple[int, float]:
     return max(((int(nm), ch.total_loss(int(nm))) for nm in waves), key=lambda w: w[1])
 
 
-def cmd_channel(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_channel(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling.catalog import channel, wavelengths_for
 
     spec = _toml(_read(args.file, stdin), args.file)
@@ -310,7 +310,7 @@ def _traces(paths, what: str, analyze: bool = False, splitters: bool = False) ->
     return out
 
 
-def cmd_otdr(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_otdr(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling.catalog import channel
     from .optical import otdr
 
@@ -352,7 +352,7 @@ def cmd_otdr(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) 
 # --- grid --------------------------------------------------------------------------------------
 
 
-def cmd_grid(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_grid(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .optical import grid
 
     if args.kind == "cwdm":
@@ -376,7 +376,7 @@ def cmd_grid(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) 
 # --- markups -----------------------------------------------------------------------------------
 
 
-def cmd_markups_scan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_markups_scan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .markups import MarkupError, scan
 
     shown = [0.0]
@@ -424,7 +424,7 @@ def _boxes_mm(places: Sequence[str]) -> dict[str, list[tuple[float, float, float
     return out
 
 
-def cmd_markups_diff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_markups_diff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .markups import MarkupError, diff_sets
 
     renamed = {}
@@ -466,7 +466,7 @@ def cmd_markups_diff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: 
     return FAIL if args.fail_on_change and found.changed else PASS
 
 
-def cmd_markups_export(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_markups_export(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .markups import MarkupError, Store
 
     if not Path(args.db).is_file():
@@ -499,7 +499,7 @@ def cmd_markups_export(args: argparse.Namespace, out: TextIO, err: TextIO, stdin
     return PASS
 
 
-def cmd_markups(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_markups(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from dataclasses import replace
 
     from .markups import (
@@ -601,7 +601,7 @@ def cmd_markups(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextI
 # --- plan --------------------------------------------------------------------------------------
 
 
-def cmd_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .planning import case as cases
     from .planning.reference import PlanningError
 
@@ -650,7 +650,7 @@ def cmd_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) 
 # --- tray-study --------------------------------------------------------------------------------
 
 
-def cmd_tray_study(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_tray_study(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .routing.density_report import density_pdf
     from .routing.graph import RoutingError
     from .routing.tray_records import TrayRecords, example_text, layout_of, run
@@ -728,7 +728,7 @@ def _hall(path: str):
 # --- hall-plan ----------------------------------------------------------------------------------
 
 
-def cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .errors import ICTDesignError
     from .planning.floor.advice import advise
     from .planning.floor.hall_file import load, write_example
@@ -1040,7 +1040,7 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
 # --- hall-brief ---------------------------------------------------------------------------------
 
 
-def cmd_hall_brief(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_hall_brief(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from dataclasses import asdict
 
     from .errors import ICTDesignError
@@ -1120,7 +1120,7 @@ def _layout(path: str, stdin: TextIO):
     return layout
 
 
-def cmd_hall_check(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_hall_check(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .errors import ICTDesignError
     from .planning.floor.recheck import recheck, saved_layouts, write_index
     from .serialize import dumps
@@ -1190,7 +1190,7 @@ def cmd_hall_check(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
     return PASS if fits else FAIL
 
 
-def cmd_hall_ifc(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_hall_ifc(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from dataclasses import asdict
 
     from .errors import ICTDesignError
@@ -1243,7 +1243,7 @@ def _csv_file(path: str, rows) -> None:
     _write(path, table.getvalue().encode())
 
 
-def cmd_hall_netbox(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_hall_netbox(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .errors import ICTDesignError
     from .planning.floor.hall_netbox import hall_netbox, import_tables, left_to_add
 
@@ -1275,7 +1275,7 @@ def cmd_hall_netbox(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
     return PASS
 
 
-def cmd_hall_bom(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_hall_bom(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from dataclasses import asdict
 
     from .errors import ICTDesignError
@@ -1325,7 +1325,7 @@ def cmd_hall_bom(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Text
 # --- hall-score ---------------------------------------------------------------------------------
 
 
-def cmd_hall_score(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_hall_score(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .errors import ICTDesignError
     from .planning.floor.hall_file import load
     from .planning.floor.search import search
@@ -1434,7 +1434,7 @@ def _said(p, where: str, args, out, err) -> int:
     return FAIL if found else PASS
 
 
-def cmd_pack(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_pack(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import package
 
     p = _open_package(args.folder)
@@ -1443,7 +1443,7 @@ def cmd_pack(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) 
     return _said(p, where, args, out, err)
 
 
-def cmd_unpack(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_unpack(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import package
 
     p = _open_package(args.file)
@@ -1479,7 +1479,7 @@ def _line(v) -> str:
     return "  ".join(x for x in said if x)
 
 
-def cmd_version(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_version(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import versions
 
     p = _open_package(args.file)
@@ -1500,7 +1500,7 @@ def _record_data(v) -> dict:
     return serialize.to_dict(v)
 
 
-def cmd_versions(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_versions(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import versions
 
     p = _open_package(args.file)
@@ -1516,7 +1516,7 @@ def cmd_versions(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Text
     return FAIL if wrong else PASS
 
 
-def cmd_diff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_diff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from dataclasses import asdict
 
     from . import versions
@@ -1539,7 +1539,7 @@ def cmd_diff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) 
     return PASS
 
 
-def cmd_restore(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_restore(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import script, versions
 
     p = _open_package(args.file, broken=True)
@@ -1637,7 +1637,7 @@ def _recovery(args, out, data: bytes) -> int:
     return PASS if r.designs or r.source else FAIL
 
 
-def cmd_design(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_design(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .draw import embed
     from .serialize import model_name
 
@@ -1759,7 +1759,7 @@ def _quantities_csv(quantities) -> str:
     return text.getvalue()
 
 
-def cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .takeoff import markup, recreate
 
     if args.csv == "-" and args.json:
@@ -1836,7 +1836,7 @@ def cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextI
     return FAIL if args.fail_on_clearance and count["met"] < len(clears) else PASS
 
 
-def cmd_preview(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+def _cmd_preview(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     """``ictutils preview``: show a design file's drawings, and draw them again on every save."""
     import threading
     import webbrowser
@@ -1903,14 +1903,14 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--page", choices=("Letter", "A4"), default="Letter", help="sheet size")
     p.add_argument("--no-pdf", action="store_true", help="write no PDF")
     p.add_argument("--check", action="store_true", help="only check the SKUs; write nothing")
-    p.set_defaults(run=cmd_catalog)
+    p.set_defaults(run=_cmd_catalog)
 
     p = command("preview", "Show a design file's drawings in the browser, redrawn on every save.")
     p.add_argument("file", help="the design, a Python file that writes SVG drawings")
     p.add_argument("--port", type=int, default=8321, help="port on this computer (default: 8321)")
     p.add_argument("--no-browser", action="store_true", help="don't open the browser")
     p.add_argument("--once", action="store_true", help="run it once and list its drawings")
-    p.set_defaults(run=cmd_preview)
+    p.set_defaults(run=_cmd_preview)
 
     p = command("budget", "Check an optical power budget for a path attenuation.")
     p.add_argument("--preset", help="equipment preset, such as 10gbase-lr (see --list)")
@@ -1918,7 +1918,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--loss-min", type=float, help="best-case path attenuation, dB")
     _budget_options(p)
     p.add_argument("--list", action="store_true", help="list the equipment presets")
-    p.set_defaults(run=cmd_budget)
+    p.set_defaults(run=_cmd_budget)
 
     p = command("channel", "Loss budget and checks for a channel described in TOML.")
     p.add_argument("file", help="TOML with name, items and wavelengths_nm (- for standard input)")
@@ -1934,7 +1934,7 @@ def parser() -> argparse.ArgumentParser:
         "--preset", help="also check the power budget for this equipment preset, at its wavelength"
     )
     _budget_options(p)
-    p.set_defaults(run=cmd_channel)
+    p.set_defaults(run=_cmd_channel)
 
     p = command("otdr", "Accept a link from its OTDR traces: events against the design.")
     p.add_argument("traces", nargs="+", help="A-to-B trace files (.sor), one per wavelength")
@@ -1970,13 +1970,13 @@ def parser() -> argparse.ArgumentParser:
         help="with --analyze (implied): a big loss the fiber goes on past is a splitter, not "
         "the end",
     )
-    p.set_defaults(run=cmd_otdr)
+    p.set_defaults(run=_cmd_otdr)
 
     p = command("grid", "List WDM channels: a DWDM fixed grid or the CWDM wavelengths.")
     p.add_argument("kind", choices=("dwdm", "cwdm"), help="which grid")
     p.add_argument("--spacing", type=float, default=100.0, help="DWDM spacing, GHz")
     p.add_argument("--band", default="C", help="DWDM band (O, E, S, C, L, U)")
-    p.set_defaults(run=cmd_grid)
+    p.set_defaults(run=_cmd_grid)
 
     p = command("markups", "List the markups on a PDF as a punch list, and write a report.")
     p.add_argument("file", help="the marked-up PDF (- for standard input) or an .xfdf file")
@@ -1999,7 +1999,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--state", choices=("live", "flattened"),
                    help="only live (annotation) or only flattened markups")  # fmt: skip
     p.add_argument("--fail-on-open", action="store_true", help="exit 1 if any markup is open")
-    p.set_defaults(run=cmd_markups)
+    p.set_defaults(run=_cmd_markups)
 
     p = command("markups-scan", "Read the markups of every PDF under folders and globs into "
                 "one database.", listed=False)  # fmt: skip
@@ -2019,7 +2019,7 @@ def parser() -> argparse.ArgumentParser:
                    help="also find flattened markups in each file, by color")  # fmt: skip
     p.add_argument("--quiet", action="store_true", help="no progress on standard error")
     p.add_argument("--fail-on-error", action="store_true", help="exit 1 if a file failed")
-    p.set_defaults(run=cmd_markups_scan)
+    p.set_defaults(run=_cmd_markups_scan)
 
     p = command("markups-diff", "Say what changed from one issue of a drawing set to the next, "
                 "sheet by sheet, from any two PDFs.", listed=False)  # fmt: skip
@@ -2040,7 +2040,7 @@ def parser() -> argparse.ArgumentParser:
                         "from the right or bottom edge; repeatable")  # fmt: skip
     p.add_argument("--dpi", type=float, default=150.0, help="the resolution compared")
     p.add_argument("--fail-on-change", action="store_true", help="exit 1 if any sheet differs")
-    p.set_defaults(run=cmd_markups_diff)
+    p.set_defaults(run=_cmd_markups_diff)
 
     p = command("markups-export", "Write the punch list across every file of a markup "
                 "database.", listed=False)  # fmt: skip
@@ -2052,14 +2052,14 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--open", action="store_true", help="only markups still open")
     p.add_argument("--state", choices=("live", "flattened"),
                    help="only live (annotation) or only flattened markups")  # fmt: skip
-    p.set_defaults(run=cmd_markups_export)
+    p.set_defaults(run=_cmd_markups_export)
 
     p = command("plan", "Run a planning case: sweep, choose, check N-1, draw the review.")
     p.add_argument("case", help="the case file, TOML (- for standard input)")
     p.add_argument("-o", "--out", help="folder for the options, plan, summary and drawings")
     p.add_argument("--pdf", action="store_true", help="also write the review set as one PDF")
     p.add_argument("--no-fit", action="store_true", help="skip the test fit of each option")
-    p.set_defaults(run=cmd_plan)
+    p.set_defaults(run=_cmd_plan)
 
     p = command("tray-study", "Report how full cable trays get, from one JSON file of a hall.")
     p.add_argument("case", nargs="?", help="the study file, JSON (- for standard input)")
@@ -2077,7 +2077,7 @@ def parser() -> argparse.ArgumentParser:
                    help="only draw the numbered tray nodes routes are written by, SVG or PDF; "
                    "the cables and routes are not checked")  # fmt: skip
     p.add_argument("--example", action="store_true", help="print an example file to start from")
-    p.set_defaults(run=cmd_tray_study)
+    p.set_defaults(run=_cmd_tray_study)
 
     p = command("hall-plan", "Find the best layouts of a data hall, from one TOML file.")
     p.add_argument("hall", nargs="?", help="the hall's file, TOML, with its rule file beside it")
@@ -2110,7 +2110,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--quiet", action="store_true", help="don't say how far the search is")
     p.add_argument("--example", metavar="FOLDER",
                    help="write an example hall and its rules there, to start from")  # fmt: skip
-    p.set_defaults(run=cmd_hall_plan)
+    p.set_defaults(run=_cmd_hall_plan)
 
     p = command("hall-brief", "Write a data hall's file from a short brief.")
     p.add_argument("folder", help="where to write hall.toml and rules.toml")
@@ -2140,7 +2140,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--name", default="Hall 1", help="the hall's name (default: Hall 1)")
     p.add_argument("--another-door", action="store_true",
                    help="also search the hall with one more door in each wall")  # fmt: skip
-    p.set_defaults(run=cmd_hall_brief)
+    p.set_defaults(run=_cmd_hall_brief)
 
     p = command("hall-check", "List saved hall layouts, or check them in a newer building model.")
     p.add_argument("folder", help="the folder with the layouts that hall-plan wrote")
@@ -2149,7 +2149,7 @@ def parser() -> argparse.ArgumentParser:
                    "longer fits; it is only read")  # fmt: skip
     p.add_argument("-o", "--out", metavar="FOLDER", help="with --building, write each layout as it "
                    "stands in the newer model")  # fmt: skip
-    p.set_defaults(run=cmd_hall_check)
+    p.set_defaults(run=_cmd_hall_check)
 
     p = command("hall-ifc", "Write a hall's layout as an IFC file that lies on the architect's.")
     p.add_argument("layout", help="the layout, JSON, as hall-plan writes it")
@@ -2173,7 +2173,7 @@ def parser() -> argparse.ArgumentParser:
                    help="the IFC schema (default: the building's)")  # fmt: skip
     p.add_argument("--date", metavar="YYYY-MM-DD", help="the date of issue (default: now)")
     p.add_argument("--notice", default="", metavar="WORDS", help="a copyright notice of your own")
-    p.set_defaults(run=cmd_hall_ifc)
+    p.set_defaults(run=_cmd_hall_ifc)
 
     p = command("hall-netbox", "Write a hall's pods, rows and cabinets as NetBox import files.")
     p.add_argument("layout", help="the layout, JSON, as hall-plan writes it")
@@ -2186,7 +2186,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--after", action="append", default=[], metavar="LAYOUT",
                    help="another hall that is imported before this one: leave out what they share; "
                    "give it once for each")  # fmt: skip
-    p.set_defaults(run=cmd_hall_netbox)
+    p.set_defaults(run=_cmd_hall_netbox)
 
     p = command("hall-bom", "Count what a hall takes: cabinets, trays, supports and cables.")
     p.add_argument("layout", help="the layout, JSON, as hall-plan writes it")
@@ -2195,7 +2195,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--prices", metavar="FILE", help="your price list, CSV, with the columns part, "
                    "unit, unit_price, currency and date")  # fmt: skip
     p.add_argument("-o", "--out", metavar="FILE", help="write the list, CSV")
-    p.set_defaults(run=cmd_hall_bom)
+    p.set_defaults(run=_cmd_hall_bom)
 
     p = command("hall-score", "Say what a hall's layout yields, or compare two layouts.")
     p.add_argument("halls", nargs="+", metavar="hall",
@@ -2217,18 +2217,18 @@ def parser() -> argparse.ArgumentParser:
                    help="the load the floor may carry, from the structural engineer")  # fmt: skip
     p.add_argument("--workers", type=int, default=1, metavar="N",
                    help="how many processes to search with (default: 1)")  # fmt: skip
-    p.set_defaults(run=cmd_hall_score)
+    p.set_defaults(run=_cmd_hall_score)
 
     p = command("pack", "Make one *.ict file from the folder of a design.")
     p.add_argument("folder", help="the folder, with its ictdesign.toml")
     p.add_argument("-o", "--out", metavar="FILE", help="the file (default: named as the folder)")
-    p.set_defaults(run=cmd_pack)
+    p.set_defaults(run=_cmd_pack)
 
     p = command("unpack", "Turn a *.ict file into a folder, for git or to edit by hand.")
     p.add_argument("file", help="the *.ict file")
     p.add_argument("-o", "--out", metavar="FOLDER",
                    help="the folder, new or empty (default: named as the file)")  # fmt: skip
-    p.set_defaults(run=cmd_unpack)
+    p.set_defaults(run=_cmd_unpack)
 
     def dated(p) -> None:
         p.add_argument("--by", default="", help="who saved it")
@@ -2239,7 +2239,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("name", help="the version's name")
     p.add_argument("--note", default="", help="what it is, or what changed")
     dated(p)
-    p.set_defaults(run=cmd_version)
+    p.set_defaults(run=_cmd_version)
 
     p = command("issue", "Save the design as it was sent to someone, with the purpose.")
     p.add_argument("file", help="the *.ict file, the folder or a Python design")
@@ -2248,23 +2248,23 @@ def parser() -> argparse.ArgumentParser:
                    help='what it is for, such as "For construction"')  # fmt: skip
     p.add_argument("--note", default="", help="what it is, or what changed")
     dated(p)
-    p.set_defaults(run=cmd_version)
+    p.set_defaults(run=_cmd_version)
 
     p = command("versions", "List the versions in a design's file, and check them.")
     p.add_argument("file", help="the *.ict file, the folder or a Python design")
-    p.set_defaults(run=cmd_versions)
+    p.set_defaults(run=_cmd_versions)
 
     p = command("diff", "Say what changed in a design since a version, or between two.")
     p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.add_argument("old", nargs="?", help="the earlier version (default: the latest)")
     p.add_argument("new", nargs="?", help="the later version (default: the design as it is)")
-    p.set_defaults(run=cmd_diff)
+    p.set_defaults(run=_cmd_diff)
 
     p = command("restore", "Go back to a version; what you have now is saved first.")
     p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.add_argument("name", help="the version to go back to")
     dated(p)
-    p.set_defaults(run=cmd_restore)
+    p.set_defaults(run=_cmd_restore)
 
     p = command("design", "Show, save or take out the design a PDF, SVG, DXF or PNG carries.")
     p.add_argument("file", help="the drawing (- for standard input)")
@@ -2288,7 +2288,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--known", action="append", metavar="PATH",
                    help="with --recover, a file or folder of your designs to look for it among; "
                    "repeatable")  # fmt: skip
-    p.set_defaults(run=cmd_design)
+    p.set_defaults(run=_cmd_design)
 
     p = command("takeoff", "Count what a room holds on a bare PDF plan, from one example rack.")
     p.add_argument("file", help="the vector PDF (- for standard input)")
@@ -2330,7 +2330,7 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="exit 1 if a rack is short of clearance, or it can't be told",
     )
-    p.set_defaults(run=cmd_takeoff)
+    p.set_defaults(run=_cmd_takeoff)
     return top
 
 

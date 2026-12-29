@@ -42,9 +42,9 @@ Point = tuple[float, float]
 Box = tuple[float, float, float, float]
 
 TOL_MM = 0.09  # how far apart on paper two drawings of one line may be: a 600 dpi plot grid
-WIDTH_TOL = 0.08  # how far line weights may differ, as a share
-VOTE_MM = 0.25  # the size of a voting cell
-MIN_CONFIDENCE = 0.85
+_WIDTH_TOL = 0.08  # how far line weights may differ, as a share
+_VOTE_MM = 0.25  # the size of a voting cell
+_MIN_CONFIDENCE = 0.85
 FACES = ("south", "west", "north", "east")  # clockwise from the south
 
 
@@ -109,7 +109,7 @@ def _angle(a: Point, b: Point) -> float:
 
 
 def _same_look(a: Segment, b: Segment) -> bool:
-    return a.color == b.color and abs(a.width_mm - b.width_mm) <= WIDTH_TOL * max(
+    return a.color == b.color and abs(a.width_mm - b.width_mm) <= _WIDTH_TOL * max(
         a.width_mm, b.width_mm
     )
 
@@ -235,7 +235,7 @@ class SignatureDetector:
     """Finds every copy of each ``Example`` on a sheet, turned by quarter turns or mirrored, at
     the example's own size, with a confidence of ``min_confidence`` or more."""
 
-    def __init__(self, examples: Sequence[Example], *, min_confidence: float = MIN_CONFIDENCE):
+    def __init__(self, examples: Sequence[Example], *, min_confidence: float = _MIN_CONFIDENCE):
         if not examples:
             raise TakeoffError("Give an example: a box round one copy of each symbol to find.")
         for e in examples:
@@ -314,7 +314,7 @@ class SignatureDetector:
             angle, ends = _angle(s.a, s.b), _ends(s)
             for style, lines in by_look.items():
                 if style[1] != s.color or abs(style[0] - s.width_mm) > (
-                    WIDTH_TOL * s.width_mm + 0.01
+                    _WIDTH_TOL * s.width_mm + 0.01
                 ):
                     continue
                 for other, *at in lines:
@@ -322,7 +322,7 @@ class SignatureDetector:
                         continue
                     for k in (0, 1):
                         px, py = at[k][0] - ends[k][0], at[k][1] - ends[k][1]
-                        cell = (round(px / VOTE_MM), round(py / VOTE_MM))
+                        cell = (round(px / _VOTE_MM), round(py / _VOTE_MM))
                         votes[cell][(i, k)] = (px, py)
         need = max(3, round(0.4 * 2 * len(posed)))
         out: list[Point] = []
@@ -334,7 +334,7 @@ class SignatureDetector:
                 continue
             xs, ys = sorted(p[0] for p in near.values()), sorted(p[1] for p in near.values())
             p = (xs[len(xs) // 2], ys[len(ys) // 2])
-            if all(math.dist(p, q) > 2 * VOTE_MM for q in out):
+            if all(math.dist(p, q) > 2 * _VOTE_MM for q in out):
                 out.append(p)
         return out
 
