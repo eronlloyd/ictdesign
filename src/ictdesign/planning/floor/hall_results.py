@@ -40,6 +40,10 @@ from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
 from .columns import assumed_note
 from .diverse_paths import diverse_paths
+from .door_sheet import add_doors
+from .door_sheet import boxes as door_boxes
+from .door_sheet import notes as security_notes
+from .door_sheet import said as security_said
 from .doors import door_ways, pod_walks
 from .equipment import add_route
 from .fabrics import add_fabrics, compare
@@ -73,6 +77,7 @@ if TYPE_CHECKING:
     from ..structural_loads import HallLoads
     from .cameras import CameraPlan
     from .diverse_paths import SharedPaths
+    from .door_security import SecuredHall
     from .equipment import EquipmentRoutes
     from .hall_file import HallFile
     from .hall_services import Served
@@ -111,7 +116,8 @@ class Finished:
     for none, and on every layout but the best, the only one they are worked out for. So are
     ``raised``, the raised floor to lay, ``under``, what runs under it, and ``buildout``, the phases
     it opens in. ``served`` has the power, cooling and services over the rows, None when it asks for
-    none; only on the best are they ``joined`` to its cabinets."""
+    none; only on the best are they ``joined`` to its cabinets. ``secured`` says of the best how its
+    doors are secured, None when the file doesn't."""
 
     design: Design
     layout: Layout
@@ -126,6 +132,7 @@ class Finished:
     buildout: Buildout | None = None
     served: Served | None = None
     joined: bool = False
+    secured: SecuredHall | None = None
 
 
 def finish(hall: HallFile, designs: Iterable[Design], rules: RuleSet | None = None, *,
@@ -177,6 +184,8 @@ def finish(hall: HallFile, designs: Iterable[Design], rules: RuleSet | None = No
         best = [replace(m, layout=m.served.connect(m.layout, m.design.cabling), joined=True)
                 if m.served else m for m in best]  # fmt: skip
     best = [_with_floor(hall, m) for m in best]
+    if hall.security:
+        best = [replace(m, secured=hall.secure(m.layout, m.cameras)) for m in best]
     if hall.buildout:
         best = [replace(m, buildout=buildout(hall, m, rules)) for m in best]
     return best + out[1:]
@@ -244,6 +253,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         ``opens_onto`` and how far it stands off the corridor's middle (``off_mm``), and ``walks``
         the longest walk to a way out, with every door (``out_m``) and with each one ``blocked``,
         and the walk from the check-in door ``to_pods``, the ``longest_m`` and the ``mean_m``.
+        ``check_in`` lists the doors that were tried for it, best first, when that was left open.
+        When the file says how the doors are secured, ``security`` has what is at each, what a
+        controller needs and what is wrong (``door_sheet.said``).
         When it has a raised floor, ``raised_floor`` says of the best layout: how many tiles take
         each of its ``panels``, the ``stronger`` panel of each tile that needs one, the tiles that
         need ``support``, the ``pedestals`` and what the heaviest puts on the slab, and whether it
@@ -331,8 +343,11 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             floor["power"] = power_said(served, closed)
             notes += power_notes(served) + _kept(hall, rules)
             notes += _first(served.check(closed, best.cabling, joins=made[0].joined))
-        doors, said = _doors(hall, rules, closed)
+        doors, said = _doors(hall, rules, closed, best.layout)
         notes += said
+        if found_doors := made[0].secured:
+            doors["security"] = security_said(found_doors)
+            notes += security_notes(found_doors)
         notes += _hung(made[0])
         if hall.confirmed:
             listed = assumptions(hall, made[0], rules)
@@ -409,12 +424,20 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
             add_route(d, routes.longest, color=ROUTE_COLORS[n % len(ROUTE_COLORS)])
     if hall.doors:
         _add_walks(d, closed)
+        if (new := hall.doors.check_in) and not new.among:
+            _under(d, f"{new.name} is where we propose the check-in door: its place and its width "
+                      "are assumed.")  # fmt: skip
+    if made.secured:
+        add_doors(d, made.secured)
     if made.lights:
         add_lights(d, made.lights, levels=False)
     if made.cameras:
-        add_cameras(d, made.cameras, fans=False)
+        add_cameras(d, made.cameras, fans=False,
+                    avoid=door_boxes(made.secured) if made.secured else ())  # fmt: skip
     if made.wireless:
         add_access_points(d, made.wireless, signal=False)
+    if made.secured:  # its marks are outside the walls
+        d.fit(300)
     return d
 
 
@@ -819,7 +842,28 @@ def _kept(hall: HallFile, rules: RuleSet) -> list[str]:
             f"and {kept} with them."]  # fmt: skip
 
 
-def _doors(hall: HallFile, rules: RuleSet, closed: Layout) -> tuple[dict[str, Any], list[str]]:
+def _tried(hall: HallFile, rules: RuleSet, layout: Layout) -> tuple[dict[str, Any], list[str]]:
+    """The doors tried for check-in in a layout, as the search has it, and which is best."""
+    choice = hall.check_in_choice()
+    if choice is None:
+        return {}, []
+    every = choice.tried(layout, rules)
+    data = {"check_in": [{**asdict(t), "problems": list(t.problems)} for t in every]}
+    good = [t for t in every if not t.problems]
+    if not good:
+        return data, ["no door can be the check-in door: " + (" ".join(
+            dict.fromkeys(p for t in every for p in t.problems))
+            or "no corridor ends at a clear stretch of wall as wide.")]  # fmt: skip
+    best = good[0]
+    where = f", in the middle of the {best.where}: its place and its width are assumed until there "
+    where = "" if choice.want.among else where + "is a building model"
+    of = _count(len(every), "place" if where else "door")
+    return data, [f"{best.door} is the check-in door{where}. It is the best of {of} tried: "
+                  f"{fmt(best.mean_m, 'walk_m', places=1)} to a pod on average."]  # fmt: skip
+
+
+def _doors(hall: HallFile, rules: RuleSet, closed: Layout, searched: Layout
+           ) -> tuple[dict[str, Any], list[str]]:  # fmt: skip
     """The best layout's doors and walks as data, and what to say of them."""
     if not hall.doors:
         return {}, []
@@ -829,7 +873,9 @@ def _doors(hall: HallFile, rules: RuleSet, closed: Layout) -> tuple[dict[str, An
         {"door": w.door, "use": list(known[w.door].uses), "access": known[w.door].access,
          "wall": w.wall, "width_mm": w.width_mm, "opens_onto": w.onto, "name": w.name,
          "off_mm": w.off_mm} for w in ways]}  # fmt: skip
-    notes = [p.message for p in hall.check_doors(closed, rules)]
+    tried, notes = _tried(hall, rules, searched)
+    data |= tried
+    notes += [p.message for p in hall.check_doors(closed, rules)]
     said: dict[str, Any] = {}
 
     def long(w: Walk) -> str:

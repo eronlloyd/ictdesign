@@ -30,7 +30,8 @@ and what makes one better. `hall.toml` says the rest:
 | Which cabinets send how many cables to which | `[[cable]]` | `*` stands for any letters. `within` an `su`, a `pod` or the `hall` |
 | The cabinet and the trays | `cabinet`, `[trays]` | A 600 by 1070 mm cabinet, and 24 and 30 in basket trays, when left out. `held_by = "center-hanger"` hangs the trays [by one rod](tray-supports.md#in-the-hall-planner) where they are narrow enough. `[[trays.tier]]` gives [a stacked tray tier its own size](tray-tier-sizes.md) |
 | Closed aisles | `[containment]` | [Hot or cold aisles to close](close-the-aisles.md). None are when it is left out |
-| What the doors are for | `[doors]` | [Check-in, emergency exits and equipment](hall-doors.md), and who may use them. Every door is only a way out when it is left out |
+| What the doors are for | `[doors]` | [Check-in, emergency exits and equipment](hall-doors.md), and who may use them. Every door is only a way out when it is left out. `[doors.check_in]` lets the search pick the check-in door |
+| What is on the doors | `[security]` | [Locks, readers, alarms and the controller](secure-hall-doors.md). Nothing says how the doors are secured when it is left out |
 | What has to move | `[equipment]` | [Cabinets, lifts and the doors they use](equipment-routes.md). No routes are checked when it is left out |
 | Several fabrics, and which are on | `fabric` on each `[[cable]]`, `fabric_maps`, `[[scenario]]` | [Production, storage and management](fabric-maps.md) over one hall. One fabric, when left out |
 | Which rows each area may use | `[distribution]` | [The MDA in the first rows of a pod](area-rules.md), and the like. Any row, when it is left out |

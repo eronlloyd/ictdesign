@@ -45,7 +45,7 @@ from ...geometry.plan import Box, Point, bounding_box, boxes_overlap, grow_box, 
 from ...precision import EPS
 from ...problems import Problem
 from ...spaces.containment import closures
-from ...spaces.floor import Keepout, Layout
+from ...spaces.floor import Keepout, Layout, PlacedRack
 from ...spaces.hall import Heights, top_mm
 from ...spaces.keys import rack_name
 from ...supports.checks import Load, analyze
@@ -354,6 +354,47 @@ def stations(layout: Layout) -> list[Point]:
     return list(dict.fromkeys(out))
 
 
+def central_rack(layout: Layout, names: Iterable[str], spots: Sequence[Spot]
+                 ) -> tuple[str, tuple[float, ...]]:  # fmt: skip
+    """The one rack so named with the least cable to every spot, each on its own way as
+    ``nearest_rack`` has it, and how long each cable is.
+
+    Parameters
+    ----------
+    layout
+        The hall.
+    names
+        The racks it may be, ``*`` standing for any letters.
+    spots
+        The devices' places.
+
+    Returns
+    -------
+    tuple[str, tuple[float, ...]]
+        The rack's name and each cable's length in meters; an empty name when none is so named.
+    """
+    tray, names = _top_tray(layout), tuple(names)
+    best: tuple[str, tuple[float, ...]] = "", ()
+    for r in layout.racks:
+        name = rack_name(layout, r)
+        if any(fnmatchcase(name, n) for n in names):
+            long = tuple(_cable_m(r, s, tray) for s in spots)
+            if not best[0] or sum(long) < sum(best[1]):
+                best = name, long
+    return best
+
+
+def _top_tray(layout: Layout) -> float:
+    return max((w.elevation_mm for w in layout.pathways if w.kind == "overhead"),
+               default=layout.floor.ceiling_mm)  # fmt: skip
+
+
+def _cable_m(r: PlacedRack, spot: Spot, tray_mm: float) -> float:
+    a, b, c, d = r.box_mm
+    flat = abs((a + c) / 2 - spot.at[0]) + abs((b + d) / 2 - spot.at[1])
+    return round((flat + abs(tray_mm - spot.z_mm) + max(tray_mm, top_mm(r))) / 1000, 1)
+
+
 def nearest_rack(layout: Layout, names: Iterable[str], spot: Spot) -> tuple[str, float]:
     """The nearest rack so named, and how long a cable to the foot of it is: up to the highest tray,
     along the trays square to the walls, and down.
@@ -372,16 +413,13 @@ def nearest_rack(layout: Layout, names: Iterable[str], spot: Spot) -> tuple[str,
     tuple[str, float]
         The rack's name and the cable's length in meters; an empty name when none is so named.
     """
-    tray = max((w.elevation_mm for w in layout.pathways if w.kind == "overhead"),
-               default=layout.floor.ceiling_mm)  # fmt: skip
+    tray = _top_tray(layout)
     best = "", 0.0
     for r in layout.racks:
         name = rack_name(layout, r)
         if not any(fnmatchcase(name, n) for n in names):
             continue
-        a, b, c, d = r.box_mm
-        flat = abs((a + c) / 2 - spot.at[0]) + abs((b + d) / 2 - spot.at[1])
-        long = round((flat + abs(tray - spot.z_mm) + max(tray, top_mm(r))) / 1000, 1)
+        long = _cable_m(r, spot, tray)
         if not best[0] or long < best[1]:
             best = name, long
     return best

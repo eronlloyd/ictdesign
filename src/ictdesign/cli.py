@@ -799,6 +799,7 @@ def _hall_files(hall, made, args) -> list[str]:
     a list of every cable when the hall has fabrics, and a section through what is overhead."""
     from .draw import svg_file
     from .parts.assembly import BOM_HEADER
+    from .planning.floor.door_sheet import door_sheet
     from .planning.floor.fabrics import cable_list
     from .planning.floor.hall_results import bill, device_plans, every_cable, loads_plan, plan
     from .planning.floor.overhead import overhead_section
@@ -836,6 +837,7 @@ def _hall_files(hall, made, args) -> list[str]:
         "layout-1-phases-bom.csv",
         "layout-1-phases-parts.csv",
         "layout-1-power.svg",
+        "layout-1-doors.svg",
         "layout-1-handoff.pdf",
         "layout-1-assumptions.csv",
     ):  # an earlier search's
@@ -848,6 +850,8 @@ def _hall_files(hall, made, args) -> list[str]:
             plans["loads"] = loads
         if (served := made[0].served) and served.power:
             plans["power"] = power_sheet(served, made[0].layout, hall.name)
+        if made[0].secured:
+            plans["doors"] = door_sheet(made[0].secured, hall.name)
         for name, d in plans.items():
             files.append(str(folder / f"layout-1-{name}.svg"))
             _write(files[-1], svg_file(d))

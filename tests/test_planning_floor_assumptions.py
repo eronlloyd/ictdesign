@@ -144,6 +144,16 @@ CHOICES = {
     "power.pod_feed_kw", "power.hall_feed_kw", "service[].size", "service[].rows",
     "service[].name", "service[].drip_pan", "search.rows_along", "search.mda_lines",
     "search.keep", "search.scenario", "folder", "given",
+    "doors.check_in.among", "doors.check_in.height_mm", "doors.check_in.name",
+    "doors.check_in.use", "security.controller.doors", "security.controller.name",
+    "security.controller.outside_m", "security.controller.rack",
+    "security.door[].fire_rating_min", "security.door[].height_mm", "security.door[].hinge",
+    "security.door[].leaves", "security.door[].lock", "security.door[].reader",
+    "security.door[].set", "security.people", "security.set[].fire_alarm_release",
+    "security.set[].items[].fail", "security.set[].items[].finish",
+    "security.set[].items[].function", "security.set[].items[].grade",
+    "security.set[].items[].height_mm", "security.set[].items[].note",
+    "security.set[].items[].product", "security.set[].items[].quantity", "security.set[].note",
 }  # fmt: skip
 
 

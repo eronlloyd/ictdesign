@@ -21,6 +21,10 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   (``spaces.containment``); leave it out and none are;
 * ``[doors]``: what each door is for, who may use it, and which walls should have none
   (``planning.floor.doors``); the room has their places;
+* ``[doors.check_in]``: the doors the check-in door may be, or a new one, for the search to choose
+  (``planning.floor.check_in``);
+* ``[security]``: the hardware, locks and readers of the doors, and the controller they are wired to
+  (``planning.floor.door_security``); leave it out and nothing says how they are secured;
 * ``[equipment]``: what has to get from which doors to every cabinet
   (``planning.floor.equipment``);
 * ``[grid]``: the floor's tiles, and ``[[area]]``: each area of the floor kept free of cabinets, by
@@ -98,8 +102,10 @@ from ...supports.strut import SupportError
 from .areas import FloorGrid, ReservedArea, _mm, check_areas, place_near, reserve
 from .assumptions import CONFIRMED, Confirmed, confirm_power, given_fields, marked
 from .cameras import CameraNeeds, CameraPlan, place_cameras
+from .check_in import CheckInChoice, HallCheckIn
 from .columns import HallColumnGrid, column_grid, columns_in, settle
 from .distribution import AreaRule, AreaRules
+from .door_security import DoorSecurity, SecuredHall, secure
 from .doors import DoorLimits, DoorUse, Wall, check_doors, with_uses
 from .equipment import EquipmentRoutes, Load, equipment_routes
 from .fabrics import ALL, Scenario
@@ -290,10 +296,17 @@ class HallEquipment:
 @dataclass(frozen=True, slots=True)
 class HallDoors:
     """What each ``door`` is for and who may use it, as ``planning.floor.doors.DoorUse`` has it,
-    and the sides of the hall that should have no door (``no_doors_on``)."""
+    and the sides of the hall that should have no door (``no_doors_on``). ``check_in`` leaves it to
+    the search which door people check in at."""
 
-    door: tuple[DoorUse, ...]
+    door: tuple[DoorUse, ...] = ()
     no_doors_on: tuple[Wall, ...] = ()
+    check_in: HallCheckIn | None = None
+
+    def __post_init__(self) -> None:
+        if self.check_in and any("check-in" in u.use for u in self.door):
+            raise RuleError("doors: a door is for check-in already: leave that out, or leave out "
+                            "[doors.check_in].")  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,6 +370,7 @@ class HallFile:
     trays: PodTrays = field(default_factory=PodTrays)
     containment: HallContainment | None = None
     doors: HallDoors | None = None
+    security: DoorSecurity | None = None
     equipment: HallEquipment | None = None
     grid: HallGrid | None = None
     area: tuple[ReservedArea, ...] = ()
@@ -381,6 +395,12 @@ class HallFile:
         if self.underfloor and not self.raised_floor:
             raise RuleError("underfloor: there is no raised floor to run anything under: give "
                             "[raised_floor] too.")  # fmt: skip
+        new = self.doors.check_in if self.doors else None
+        if new and not new.among and self.room.ifc:
+            raise RuleError("doors.check_in: the building has its doors: say which of them to "
+                            "choose among.")  # fmt: skip
+        if self.security and not self.doors:
+            raise RuleError("security: give [doors] too, to say what each door is for.")
         kept = self.pods.network.get(KEPT)
         if self.power and kept is not None and self.power.positions is not None:
             raise RuleError(f"power.positions: [pods] keeps {kept} {KEPT} positions already: leave "
@@ -526,10 +546,43 @@ class HallFile:
         room = self._room()
         if self.doors:
             try:
-                room = with_uses(room, self.doors.door)
+                choice = self.check_in_choice()
+                room = choice.base(room) if choice else with_uses(room, self.doors.door)
             except RuleError as e:
                 raise RuleError(f"doors: {e}") from None
         return reserve(room, self.floor_grid(room), self.area) if self.area else room
+
+    def check_in_choice(self) -> CheckInChoice | None:
+        """How the search chooses the check-in door, or None when the file doesn't leave it open."""
+        d, e = self.doors, self.equipment
+        if d is None or d.check_in is None:
+            return None
+        loads = e.load if e and not e.doors else ()
+        return CheckInChoice(d.check_in, d.door, d.no_doors_on, loads)
+
+    def secure(self, layout: Layout, cameras: CameraPlan | None = None) -> SecuredHall | None:
+        """How the doors of a layout are secured (``door_security.secure``).
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall.
+        cameras
+            Its cameras.
+
+        Returns
+        -------
+        SecuredHall | None
+            The doors and what is wrong with them, or None when the file has no ``[security]``.
+
+        Raises
+        ------
+        RuleError
+            It names something there is none of.
+        """
+        if not self.security or not self.doors:
+            return None
+        return secure(layout, self.security, uses=self.doors.door, cameras=cameras)
 
     def _room(self) -> Layout:
         r = self.room
@@ -1151,7 +1204,9 @@ class HallFile:
         on = {"fabrics": planned.fabrics} if planned and some else {}
         rules, room = rules or self.ruleset(), self.layout()
         racks = self._racks()
-        if self.equipment:
+        choice = self.check_in_choice()
+        if self.equipment and (self.equipment.doors or not (choice and
+                               "equipment" in choice.want.use)):  # fmt: skip
             self._equipment_doors(room)
         if self.doors:
             DoorLimits.of(rules)
@@ -1166,7 +1221,8 @@ class HallFile:
         return {"room": room, "rules": rules, "racks": racks,
                 "cables": cables, "rack": rack, "trays": trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
-                "standard": s.standard, "keep": s.keep, **gaps, **on}  # fmt: skip
+                "standard": s.standard, "keep": s.keep, **gaps, **on,
+                **({"check_in": choice} if choice else {})}  # fmt: skip
 
 
 def load(path: str | Path) -> HallFile:

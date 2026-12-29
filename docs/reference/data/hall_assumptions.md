@@ -12,7 +12,7 @@ every such value can be put in front of the person who confirms it.
 - used: what in the plan rests on it.
 - ask: who confirms it.
 - when: only where the plan uses it: no-model (a room without a building model), airflow, coolant,
-dc or busway.
+dc, busway, new-door (a check-in door with no place yet) or no-people (how many isn't given).
 - source: where the default comes from.
 [[found]]: a value the structural loads or the power and cooling had to assume.
 - key: its name there; one that ends in "of" is followed by the cabinets it is for.
@@ -24,7 +24,7 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 
 ## `[[value]]`
 
-74 rows.
+86 rows.
 
 | `field` | `name` | `unit` | `used` | `ask` | `when` | Source |
 |---|---|---|---|---|---|---|
@@ -45,7 +45,19 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 | containment.roof | Roof over a closed aisle |  | What is overhead, and the sprinklers' and lights' reach | owner |  | [1] |
 | containment.doors | Doors at the ends of a closed aisle |  | The corridor left beside an open door | owner |  | [1] |
 | doors.door[].access | Who may use the door |  | The door's lock, and the doors' tags | security designer |  | [1] |
-| equipment.load[].wheel_share | Share of the weight on one wheel |  | The rolling load on the floor | owner |  | [2] |
+| doors.check_in.width_mm | Width of a check-in door with no place yet | mm | Where it fits at a corridor's end, and its leaves | architect | new-door | [1] |
+| security.occupancy | Occupancy group of the hall |  | Which rules its ways out keep | architect |  | [2] |
+| security.area_per_person_m2 | Floor area for each person | m² | How many people the ways out are for | architect | no-people | [3] |
+| security.sprinklers | Sprinklers through the building |  | Where a door may open after a delay | architect |  | [1] |
+| security.reader | Card readers' protocol |  | The readers and their cables | security designer |  | [1] |
+| security.hinge | Side of the hinges, from outside the hall |  | Each door's hand | architect |  | [1] |
+| security.door_height_mm | Height of a door no model gives | mm | What fits through it, and its hinges | architect |  | [4] |
+| security.widest_leaf_mm | Widest single leaf of a door | mm | Which doors are pairs | architect |  | [5] |
+| security.camera | What the check-in door's camera has to do |  | Where it stands | security designer |  | [1] |
+| security.controller.voltage_v | Voltage of the lock supply | V | The current of the locks, and the drop over their wires | security designer |  | [1] |
+| security.controller.standby | Standby level of the lock supply's battery |  | Its battery | security designer |  | [6] |
+| security.controller.wire | Wire to the locks |  | The voltage at each lock | security designer |  | [1] |
+| equipment.load[].wheel_share | Share of the weight on one wheel |  | The rolling load on the floor | owner |  | [7] |
 | grid.tile | Side of a floor tile | mm | Areas, and a raised floor's panels | architect |  | [1] |
 | grid.start | Corner of a tile, from the room's corner | mm | Areas, and a raised floor's panels | architect |  | [1] |
 | distribution.rule[].apart_mm | Least space between two areas | mm | Where the areas stand | telecom designer |  | [1] |
@@ -77,39 +89,44 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 | wireless.signal_dbm | Least signal | dBm | Where access points go | telecom designer |  | [1] |
 | wireless.covered_pct | Share of the open floor with that signal | % | How many access points there are | telecom designer |  | [1] |
 | wireless.height_mm | Height of the access points | mm | The signal, and the clear heights | telecom designer |  | [1] |
-| wireless.row_loss_db | Signal lost through a row of cabinets | dB | The signal | telecom designer |  | [3] |
-| wireless.containment_loss_db | Signal lost through a closed aisle's wall | dB | The signal | telecom designer |  | [3] |
+| wireless.row_loss_db | Signal lost through a row of cabinets | dB | The signal | telecom designer |  | [8] |
+| wireless.containment_loss_db | Signal lost through a closed aisle's wall | dB | The signal | telecom designer |  | [8] |
 | wireless.channel_mhz | Width of a channel | MHz | The channel of each access point | telecom designer |  | [1] |
 | wireless.size_mm | Size of an access point | mm | What it runs into | telecom designer |  | [1] |
 | wireless.weight_kg | Weight of an access point | kg | Its support | telecom designer |  | [1] |
 | wireless.cable_m | Longest access point cable | m | Which rack its cable goes to | telecom designer |  | [1] |
-| lights.lux | Average light level in the aisles | lx | Where lights go | electrical engineer |  | [4] |
-| lights.face_lux | Average light level on the cabinets | lx | Where lights go | electrical engineer |  | [4] |
-| lights.at_mm | Height the light is measured at | mm | Where lights go | electrical engineer |  | [4] |
-| lights.least_pct | Least level, as a share of the average | % | Where lights go | electrical engineer |  | [4] |
-| lights.light_lm | Light from one light | lm | How many lights there are | electrical engineer |  | [4] |
-| lights.draw_w | Power of one light | W | The lights' load | electrical engineer |  | [4] |
-| lights.kept_pct | Light left between cleanings | % | How many lights there are | electrical engineer |  | [4] |
-| lights.height_mm | Underside of the lights | mm | The light level, and the clear heights | electrical engineer |  | [4] |
-| lights.length_mm | Length of a light | mm | What it runs into | electrical engineer |  | [4] |
-| lights.width_mm | Width of a light | mm | What it runs into | electrical engineer |  | [4] |
-| lights.deep_mm | Depth of a light | mm | What it runs into | electrical engineer |  | [4] |
-| lights.weight_kg | Weight of a light | kg | Its support | electrical engineer |  | [4] |
-| lights.apart_mm | Widest space between two lines of lights | mm | Where lights go | electrical engineer |  | [4] |
+| lights.lux | Average light level in the aisles | lx | Where lights go | electrical engineer |  | [9] |
+| lights.face_lux | Average light level on the cabinets | lx | Where lights go | electrical engineer |  | [9] |
+| lights.at_mm | Height the light is measured at | mm | Where lights go | electrical engineer |  | [9] |
+| lights.least_pct | Least level, as a share of the average | % | Where lights go | electrical engineer |  | [9] |
+| lights.light_lm | Light from one light | lm | How many lights there are | electrical engineer |  | [9] |
+| lights.draw_w | Power of one light | W | The lights' load | electrical engineer |  | [9] |
+| lights.kept_pct | Light left between cleanings | % | How many lights there are | electrical engineer |  | [9] |
+| lights.height_mm | Underside of the lights | mm | The light level, and the clear heights | electrical engineer |  | [9] |
+| lights.length_mm | Length of a light | mm | What it runs into | electrical engineer |  | [9] |
+| lights.width_mm | Width of a light | mm | What it runs into | electrical engineer |  | [9] |
+| lights.deep_mm | Depth of a light | mm | What it runs into | electrical engineer |  | [9] |
+| lights.weight_kg | Weight of a light | kg | Its support | electrical engineer |  | [9] |
+| lights.apart_mm | Widest space between two lines of lights | mm | Where lights go | electrical engineer |  | [9] |
 | power.cdu | Cooling unit |  | The cooling units, and the positions they take | mechanical engineer | coolant | [1] |
 | power.power_rack | Power rack |  | The power racks, and the positions they take | electrical engineer | dc | [1] |
 | power.busway | Busway |  | The busways of each row | electrical engineer | busway | [1] |
 | power.coolant | Coolant |  | The flow in the pipes and hoses | mechanical engineer | coolant | [1] |
 | search.slack_mm | Slack added to each cable | mm | Cable lengths, and the cables to buy | telecom designer |  | [1] |
-| search.standard | Fill limit of a tray |  | The fullest tray allowed | telecom designer |  | [5] |
+| search.standard | Fill limit of a tray |  | The fullest tray allowed | telecom designer |  | [10] |
 
 **Sources**
 
 1. The library's own default
-2. Half of it, as a load that tips crossing a joint stands on fewer wheels than it has
-3. Our own estimate, until a survey of a hall like this one
-4. Made up: put in the level the project works to, and the maker's figures
-5. The library's own default: the limit of ANSI/TIA-569
+2. Business, as the library's own default: the building code decides it
+3. IBC 2021 table 1004.5, the row for accessory storage and mechanical equipment rooms, by reference; needs validation
+4. The library's own default: 7 ft
+5. The library's own default: 4 ft
+6. The library's own default, a UL 294 level
+7. Half of it, as a load that tips crossing a joint stands on fewer wheels than it has
+8. Our own estimate, until a survey of a hall like this one
+9. Made up: put in the level the project works to, and the maker's figures
+10. The library's own default: the limit of ANSI/TIA-569
 
 ## `[[found]]`
 

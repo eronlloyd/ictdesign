@@ -7,7 +7,7 @@
 # - used: what in the plan rests on it.
 # - ask: who confirms it.
 # - when: only where the plan uses it: no-model (a room without a building model), airflow, coolant,
-#   dc or busway.
+#   dc, busway, new-door (a check-in door with no place yet) or no-people (how many isn't given).
 # - source: where the default comes from.
 # [[found]]: a value the structural loads or the power and cooling had to assume.
 # - key: its name there; one that ends in "of" is followed by the cabinets it is for.
@@ -150,6 +150,104 @@ field = "doors.door[].access"
 name = "Who may use the door"
 unit = ""
 used = "The door's lock, and the doors' tags"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "doors.check_in.width_mm"
+name = "Width of a check-in door with no place yet"
+unit = "mm"
+used = "Where it fits at a corridor's end, and its leaves"
+ask = "architect"
+when = "new-door"
+source = "The library's own default"
+
+[[value]]
+field = "security.occupancy"
+name = "Occupancy group of the hall"
+unit = ""
+used = "Which rules its ways out keep"
+ask = "architect"
+source = "Business, as the library's own default: the building code decides it"
+
+[[value]]
+field = "security.area_per_person_m2"
+name = "Floor area for each person"
+unit = "m²"
+used = "How many people the ways out are for"
+ask = "architect"
+when = "no-people"
+source = "IBC 2021 table 1004.5, the row for accessory storage and mechanical equipment rooms, by reference; needs validation"
+
+[[value]]
+field = "security.sprinklers"
+name = "Sprinklers through the building"
+unit = ""
+used = "Where a door may open after a delay"
+ask = "architect"
+source = "The library's own default"
+
+[[value]]
+field = "security.reader"
+name = "Card readers' protocol"
+unit = ""
+used = "The readers and their cables"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "security.hinge"
+name = "Side of the hinges, from outside the hall"
+unit = ""
+used = "Each door's hand"
+ask = "architect"
+source = "The library's own default"
+
+[[value]]
+field = "security.door_height_mm"
+name = "Height of a door no model gives"
+unit = "mm"
+used = "What fits through it, and its hinges"
+ask = "architect"
+source = "The library's own default: 7 ft"
+
+[[value]]
+field = "security.widest_leaf_mm"
+name = "Widest single leaf of a door"
+unit = "mm"
+used = "Which doors are pairs"
+ask = "architect"
+source = "The library's own default: 4 ft"
+
+[[value]]
+field = "security.camera"
+name = "What the check-in door's camera has to do"
+unit = ""
+used = "Where it stands"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "security.controller.voltage_v"
+name = "Voltage of the lock supply"
+unit = "V"
+used = "The current of the locks, and the drop over their wires"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "security.controller.standby"
+name = "Standby level of the lock supply's battery"
+unit = ""
+used = "Its battery"
+ask = "security designer"
+source = "The library's own default, a UL 294 level"
+
+[[value]]
+field = "security.controller.wire"
+name = "Wire to the locks"
+unit = ""
+used = "The voltage at each lock"
 ask = "security designer"
 source = "The library's own default"
 

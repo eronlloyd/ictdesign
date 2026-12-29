@@ -262,6 +262,14 @@ source = "UL 294, Access Control System Units; the release a sensor-released egr
 needs_validation = true
 
 [[category]]
+slug = "exit-alarm"
+name = "Exit alarm (sounds at the door when it opens)"
+group = "electrical"
+order = 85
+source = "Door hardware practice, by reference: a battery-powered sounder at a door people only leave by"
+needs_validation = true
+
+[[category]]
 slug = "delayed-egress"
 name = "Delayed egress control"
 group = "electrical"
@@ -444,6 +452,14 @@ edition = "IBC 2021"
 clause = "1010.2.4"
 summary = "Egress doors open from the egress side without a key, tool or special knowledge or effort; the code's exceptions (such as key-operated main doors in some occupancies, with a sign) are the designer's to claim."
 source = "ICC IBC 2021, section 1010.2.4, by reference"
+needs_validation = true
+
+[[egress_rule]]
+slug = "door-swing"
+edition = "IBC 2021"
+clause = "1010.1.2.1"
+summary = "Egress doors swing the way people leave where the room or area they serve has an occupant load of 50 or more, or is Group H."
+source = "ICC IBC 2021, section 1010.1.2.1, by reference"
 needs_validation = true
 
 [[egress_rule]]
