@@ -219,6 +219,52 @@ def test_a_new_border_does_not_take_in_what_is_inside_it():
     assert len(diff_sets(old, new).sheets[0].changes) == 2
 
 
+@pytest.mark.parametrize(("was", "now"), [("2400", "2450"), ("-48 V", "48 V"), ("12.5", "125")])
+def test_one_character_of_small_text(was, now):
+    labels = [Text(200, 60, s, 1.8, anchor="end") for s in (was, now)]
+    [change] = diff_sets(*(pdf(page(s)) for s in labels)).sheets[0].changes
+    assert (change.before, change.after) == (was, now)
+
+
+def test_the_same_words_cut_into_lines_another_way_are_no_change():
+    from ictdesign.markups.setdiff import _reworded
+
+    whole, cut = [("AB CD", (10, 10, 20, 3))], [("AB", (10, 10, 8, 3)), ("CD", (22, 10, 8, 3))]
+    assert _reworded(whole, cut) == []
+    assert _reworded(whole, [("AB", (10, 10, 8, 3)), ("CE", (22, 10, 8, 3))])
+
+
+@pytest.mark.parametrize("turn", [0, 90, 270])
+@pytest.mark.parametrize("by_mm", [0.1, 1.3])
+def test_a_drawing_plotted_out_of_place_is_no_change(by_mm, turn):
+    from pypdf import Transformation
+
+    names = [Text(60 + 25 * n, 90, f"R-{n:02}", 4) for n in range(6)]
+    old, new = pdf(page(CRAC, *names)), pdf(page(*names))
+
+    def move(w):
+        w.pages[0].add_transformation(Transformation().translate(by_mm * 72 / 25.4, 0))
+        w.pages[0].rotate(turn)
+
+    assert diff_sets(old, edit(old, move)).changed == ()
+    found = diff_sets(old, edit(new, move))
+    assert [c.status for c in found.sheets[0].changes] == ["removed"]
+    assert len(read_markups(found.pdf())) == 1
+
+
+def test_a_large_change_is_split_where_that_leaves_out_empty_paper():
+    def solid(x, y, w, h):
+        return Rect(x, y, w, h, stroke="none", fill="#000")
+
+    across, down = solid(20, 80, 230, 10), solid(100, 80, 10, 115)  # a T, one tray into another
+    [sheet] = diff_sets(pdf(page()), pdf(page(across, down))).sheets
+    bar, stem = (c.box_mm for c in sheet.changes)
+    assert bar == pytest.approx((20, 80, 230, 10), abs=1.5)
+    assert stem == pytest.approx((100, 90, 10, 105), abs=1.5)
+    small = solid(20, 80, 60, 5), solid(40, 80, 5, 60)
+    assert len(diff_sets(pdf(page()), pdf(page(*small))).sheets[0].changes) == 1
+
+
 def test_what_it_refuses():
     good = pdf(page())
     with pytest.raises(MarkupError, match="Not a PDF"):

@@ -1983,7 +1983,7 @@ def parser() -> argparse.ArgumentParser:
                         "sheet's top left corner; "
                         "write it as --ignore=-150,-60,150,60 for a negative X or Y, which is "
                         "from the right or bottom edge; repeatable")  # fmt: skip
-    p.add_argument("--dpi", type=float, default=100.0, help="the resolution compared")
+    p.add_argument("--dpi", type=float, default=150.0, help="the resolution compared")
     p.add_argument("--fail-on-change", action="store_true", help="exit 1 if any sheet differs")
     p.set_defaults(run=cmd_markups_diff)
 

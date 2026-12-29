@@ -138,7 +138,7 @@ Say what changed from one issue of a drawing set to the next, sheet by sheet, fr
 | `--by` *BY* | pair the pages by sheet number or by their order (one of `sheet`, `page`) (default `sheet`) |
 | `--rename` *RENAME* | a sheet that was renumbered, repeatable |
 | `--ignore` *IGNORE* | a place not to compare, on every sheet or the one named, in mm from the sheet's top left corner; write it as --ignore=-150,-60,150,60 for a negative X or Y, which is from the right or bottom edge; repeatable |
-| `--dpi` *DPI* | the resolution compared (default `100`) |
+| `--dpi` *DPI* | the resolution compared (default `150`) |
 | `--fail-on-change` | exit 1 if any sheet differs |
 
 ## `ictutils markups export`
