@@ -450,8 +450,8 @@ package covers.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page) and line
   charts, layered like every other drawing and placed on a sheet beside it.
 - [Recreate a drawing from a PDF](recreate-drawing.md): read a telecom room off a bare vector sheet,
-  find its racks from one example, settle the scale, rebuild the room as a native layout, check the
-  clearance in front of each rack and mark up the sheet.
+  find its racks from one example, settle the scale, rebuild the room as a native layout with its
+  overhead tray and rack heights, check the clearance in front of each rack and mark up the sheet.
 - [Draw flows as a Sankey diagram, or on the plan](flows.md): power, heat and fiber as bands as wide
   as their amounts, checked so that what goes into a step comes out, and laid along their routes on
   a plan or an elevation.

@@ -88,6 +88,18 @@ def test_a_named_symbol_is_counted_by_its_kind(pdf):
     assert kinds["ups"] == ["UPS-1"] and "UPS-1" not in kinds["unidentified"]
 
 
+def test_the_tray_is_measured_and_its_height_is_the_caller_s(pdf):
+    data = json.loads(run(pdf, "--rack", BOX, "--json", "--tray-above-rack", "450")[1])
+    [tray] = data["trays"]
+    assert (tray["width_mm"], tray["elevation_mm"]) == (300, 2450)
+    assert [(h["rack"], h["height_mm"]) for h in data["rack_heights"]] == [
+        ("A01", 2000),
+        ("A02", 2000),
+    ]
+    [q] = [q for q in data["quantities"] if q["kind"] == "tray"]
+    assert q["quantity"] == pytest.approx(6.4, abs=0.05) and q["unit"] == "m"
+
+
 def test_failing_on_clearance_is_asked_for(pdf):
     assert run(pdf, "--rack", BOX)[0] == PASS
     assert run(pdf, "--rack", BOX, "--fail-on-clearance")[0] == FAIL
@@ -125,6 +137,7 @@ def test_the_marked_sheet_is_the_library_s(sheet, pdf, tmp_path):
     (("--rack", BOX, "--page", "9"), "has no page 9"),
     (("--rack", BOX, "--scale", "0"), "--scale"),
     (("--rack", BOX, "--scale", "nan"), "--scale"),
+    (("--rack", BOX, "--tray-above-rack", "-1"), "0 or more"),
     (("--rack", BOX, "--clearance", "nope"), "Unknown clearance"),
     (("--rack", BOX, "--csv", "-", "--json"), "both print"),
     (("--rack", BOX, "--csv", "no/such/folder.csv"), "cannot write"),

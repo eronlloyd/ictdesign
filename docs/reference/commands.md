@@ -405,6 +405,7 @@ Count what a room holds on a bare PDF plan, from one example rack.
 | `--symbol` *SYMBOL* | a box round one copy of another symbol to find, such as ups=300,120,25,45; repeatable |
 | `--page` *PAGE* | the page, from 1 (default `1`) |
 | `--scale` *SCALE* | the scale when you know it, 48 for 1:48 (default: read from the sheet) |
+| `--tray-above-rack` *TRAY_ABOVE_RACK* | the gap from the tallest rack to the trays over it, which a plan doesn't give (default: 300) (default `300`) |
 | `--clearance` *CLEARANCE* | the clearance to hold the racks against, from data/clearances.toml (default `tia-569-equipment-room`) |
 | `--csv` *CSV* | write the quantities as CSV (- to print them instead of the table) |
 | `--markup` *MARKUP* | write the sheet with the takeoff marked up |

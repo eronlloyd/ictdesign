@@ -3,6 +3,7 @@ scale, the clearance test and the score (#717)."""
 
 import io
 import random
+from dataclasses import replace
 
 import pytest
 
@@ -29,9 +30,11 @@ from ictdesign.takeoff import (
     score,
     strip,
 )
-from ictdesign.takeoff.page import Segment, Sheet
+from ictdesign.takeoff.elevations import rack_heights
+from ictdesign.takeoff.page import Label, Segment, Sheet
 from ictdesign.takeoff.revit import PROBLEMS, RevitSheetError
 from ictdesign.takeoff.scale import Evidence, length_mm, settle
+from ictdesign.takeoff.trays import find_trays
 
 
 def takeoff(s, **kw):
@@ -178,7 +181,7 @@ def test_the_marked_sheet_carries_every_finding():
     t = takeoff(s)
     marks = read_markups(markup(s.pdf, t))
     kinds = [m.subject for m in marks]
-    assert kinds.count("Detected") == len(t.detections)
+    assert kinds.count("Detected") == len(t.detections) + len(t.trays)
     assert kinds.count("Clearance") == sum(c.outcome != "met" for c in t.clearances())
     assert kinds.count("Takeoff") == 1
 
@@ -261,6 +264,88 @@ def test_another_detector_can_stand_in():
     assert len(t.layout.racks) == len(s.layout.racks) - 1
 
 
+# --- trays -------------------------------------------------------------------------------------
+
+
+def dashes(x0, y0, x1, y1, dash=2.0, gap=1.0):
+    """A dashed line square to the page, a stroke a dash."""
+    length = max(abs(x1 - x0), abs(y1 - y0))
+    ux, uy = (x1 - x0) / length, (y1 - y0) / length
+    out, at = [], 0.0
+    while at < length:
+        end = min(at + dash, length)
+        out.append((x0 + ux * at, y0 + uy * at, x0 + ux * end, y0 + uy * end))
+        at += dash + gap
+    return out
+
+
+def bare(*lines) -> Sheet:
+    return Sheet((400, 300), tuple(Segment((a, b), (c, d), 0.25, "#000000")
+                                   for a, b, c, d in lines), (), ())  # fmt: skip
+
+
+def ladder(x, y, length, wide, pitch):
+    """A level tray: rails at ``y`` and ``y + wide``, solid rungs every ``pitch``."""
+    rungs = [(x + i * pitch, y, x + i * pitch, y + wide) for i in range(1, int(length / pitch))]
+    return [*dashes(x, y, x + length, y), *dashes(x, y + wide, x + length, y + wide), *rungs]
+
+
+ROOM = (0, 0, 400, 300)
+
+
+def test_the_tray_comes_back_as_a_pathway_over_the_racks():
+    s = revit_sheet(5)
+    t = takeoff(s)
+    [way] = t.layout.pathways
+    # Racks 2000 mm high, 300 mm over them.
+    assert (way.width_mm, way.elevation_mm, way.carrier) == (300, 2300, "ladder")
+    assert any("300 mm over the tallest rack" in n for n in t.notes)
+    assert not t.unexplained  # its last dashes used to be
+    [higher] = takeoff(s, tray_above_rack_mm=800).layout.pathways
+    assert higher.elevation_mm == 2800 and higher.points == way.points
+    assert any("100 mm to the ceiling" in n for n in takeoff(s, tray_above_rack_mm=800).notes)
+
+
+def test_two_trays_side_by_side_are_two():
+    sheet = bare(*ladder(20, 50, 200, 12, 12), *ladder(20, 70, 200, 18, 12))
+    found, pairs = find_trays(sheet, ROOM, 25)
+    assert [(round(r.box_mm[1]), round(r.width_mm)) for r in found] == [(50, 12), (70, 18)]
+    assert not pairs
+
+
+def test_a_pair_of_dashed_lines_without_rungs_is_not_a_tray():
+    duct = [*dashes(20, 50, 220, 50), *dashes(20, 66, 220, 66)]
+    found, pairs = find_trays(bare(*duct), ROOM, 25)
+    assert not found and [round(r.width_mm) for r in pairs] == [16]
+    # Three lines across it at odd places are no rungs either.
+    odd = [(x, 50, x, 66) for x in (40, 71, 160)]
+    assert not find_trays(bare(*duct, *odd), ROOM, 25)[0]
+
+
+def test_lines_that_run_on_past_the_rails_are_not_rungs():
+    rails = [*dashes(20, 50, 220, 50), *dashes(20, 62, 220, 62)]
+    tiles = [(x, 0, x, 300) for x in range(30, 220, 12)]
+    assert not find_trays(bare(*rails, *tiles), ROOM, 25)[0]
+
+
+def test_a_duct_in_the_room_is_noted_and_not_recreated():
+    s = revit_sheet(5, rotate=0)
+    lines = [*dashes(80, 180, 250, 180), *dashes(80, 192, 250, 192)]
+    t = recreate(draw_on(s, *lines), [Example("rack", s.example)])
+    assert len(t.layout.pathways) == 1
+    assert any("have no rungs" in n for n in t.notes)
+
+
+@pytest.mark.parametrize("missing", [0.05, 0.1])
+def test_a_tray_with_strokes_missing_is_found_and_less_sure(missing):
+    rng = random.Random(4)
+    whole = ladder(20, 50, 250, 12, 12)
+    some = [x for x in whole if rng.random() > missing]
+    [one], [two] = (find_trays(bare(*x), ROOM, 25)[0] for x in (whole, some))
+    assert one.confidence > 0.95 > two.confidence > 0.6
+    assert two.width_mm == pytest.approx(12, abs=0.1) and abs(two.length_mm - 250) < 7
+
+
 # --- clearance ---------------------------------------------------------------------------------
 
 
@@ -314,6 +399,12 @@ def test_the_measured_scale_beats_the_stated_one_and_an_odd_dimension_is_named()
         settle([])
 
 
+def test_two_dimensions_that_disagree_give_a_scale_that_is_unsure():
+    # Halfway between 40 and 60 is 50, near neither: it used to stop with a StatisticsError.
+    cal = settle([Evidence("dimension", r, d) for r, d in ((40.0, "a"), (60.0, "b"))])
+    assert cal.ratio == 50 and cal.spread_share > 0.1 and cal.problems
+
+
 # --- the signature match -----------------------------------------------------------------------
 
 
@@ -351,3 +442,66 @@ def test_a_look_alike_with_more_drawn_in_it_is_less_sure():
         Sheet((200, 100), (*symbol(20, 20), *symbol(80, 20), *extra), (), ()))  # fmt: skip
     sure = [max(d.confidence for d in found if round(d.box_mm[0]) == x) for x in (20, 80)]
     assert sure[0] > 0.95 and 0.1 < sure[1] < 0.85
+
+
+# --- rack heights from an elevation ------------------------------------------------------------
+
+
+def elevation(wide, high, *, text="1:20", name="A01", foot=True) -> Sheet:
+    """A rack's outline ``wide`` by ``high`` mm on paper with its name over it and a scale."""
+    x, y = 250, 50
+    lines = [(x, y, x + wide, y), (x, y, x, y + high), (x + wide, y, x + wide, y + high)]
+    if foot:
+        lines.append((x, y + high, x + wide, y + high))
+    words = (Label(name, x + wide / 2 - 3, y - 2, 2.4, 0), Label(text, x, y + high + 10, 2.4, 0))
+    return replace(bare(*lines), words=words)
+
+
+PLAN = (0, 0, 200, 300)
+RACK = {"A01": (600.0, 1070.0)}
+
+
+def test_a_rack_s_height_is_read_from_its_front_or_its_side():
+    [front] = rack_heights(elevation(30, 110), RACK, PLAN)
+    assert (front.height_mm, front.side, front.scale) == (2200, "front", "1:20")
+    [side] = rack_heights(elevation(53.5, 110), RACK, PLAN)
+    assert (side.height_mm, side.side) == (2200, "side")
+
+
+@pytest.mark.parametrize(
+    "sheet",
+    [
+        elevation(35, 110),  # neither as wide nor as deep as on the plan
+        elevation(30, 110, text="1:25"),  # so at the scale it says
+        elevation(30, 110, text="NTS"),
+        elevation(30, 110, name="B07"),  # not a rack of this plan
+        elevation(30, 110, foot=False),  # open at the floor
+        elevation(30, 53.5),  # the same rack on another plan
+    ],
+    ids=["size", "scale", "nts", "name", "open", "plan"],
+)
+def test_an_outline_that_does_not_agree_with_the_plan_gives_no_height(sheet):
+    assert rack_heights(sheet, RACK, PLAN) == []
+
+
+def test_a_name_on_the_plan_itself_is_no_elevation():
+    assert rack_heights(elevation(30, 110), RACK, (0, 0, 400, 300)) == []
+
+
+@pytest.mark.parametrize("print_scale", [1.0, 0.5])
+def test_the_racks_and_the_tray_take_the_height_the_elevation_shows(monkeypatch, print_scale):
+    monkeypatch.setattr("ictdesign.takeoff.revit.ELEVATION_MM", 2200)
+    t = takeoff(revit_sheet(5, print_scale=print_scale))
+    assert {n: h.height_mm for n, h in t.heights.items()} == {"A01": 2200, "A02": 2200}
+    # The four with no elevation have the same footprint.
+    assert {r.rack.rack_type.outer_height_mm for r in t.layout.racks} == {2200}
+    assert any(n.startswith("No elevation shows A03") for n in t.notes)
+    assert t.layout.pathways[0].elevation_mm == 2500
+    assert t.quantities()[0].item == "Cabinet, 42U, 600 × 1070 mm, 2200 mm high"
+
+
+def test_without_an_elevation_the_height_is_the_rack_type_s(monkeypatch):
+    monkeypatch.setattr("ictdesign.takeoff.revit._elevation", lambda *a: None)
+    t = takeoff(revit_sheet(5))
+    assert not t.heights
+    assert any(n.startswith("No height was found for A01") for n in t.notes)
