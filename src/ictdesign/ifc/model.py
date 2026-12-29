@@ -1220,13 +1220,17 @@ def _frame_outline(h: float) -> tuple[tuple[float, float], ...]:
 
 
 def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
-                      hung: Sequence[Trapeze] | None = None) -> tuple[
+                      hung: Sequence[Trapeze] | None = None,
+                      floor: RaisedFloor | None = None) -> tuple[
                           list[ElementType], list[Element], list[tuple[str, str]]]:  # fmt: skip
     from ..pathways.components import components
     from ..pathways.pull_status import pull_data
     from ..pathways.trapezes import with_services
+    from ..pathways.underfloor import on_posts
 
     parts = components(layout)
+    if floor is not None:
+        parts = on_posts(floor, layout, parts)
     types: dict[str, ElementType] = {}
     out: list[Element] = []
     ends: dict[tuple, list[str]] = {}  # rounded point -> ports there, to connect pieces
@@ -1297,7 +1301,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                                _xyz(x0, y0, z), ax,
                                type_key=ctype(c, cls, pre, obj),
                                geometry=(*_carrier_shape(c, length, detail),
-                                         *_fitted_shape(c)), style=look,
+                                         *_spool_shape(c), *_fitted_shape(c)), style=look,
                                psets=tuple(psets),
                                quantities=((f"Qto_{cls.removeprefix('Ifc')}BaseQuantities",
                                             (("Length", "IfcQuantityLength", _r(length)),)),),
@@ -1336,7 +1340,8 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                 props.append(("Angle", ("IfcPlaneAngleMeasure", c.angle_deg)))
             out.append(Element(c.key, "IfcCableCarrierFitting", p, o, name, _xyz(x, y, z), ax,
                                type_key=ctype(c, "IfcCableCarrierFitting", pre, obj),
-                               geometry=(*_fitting_shape(c, detail), *_fitted_shape(c)), style=look,
+                               geometry=(*_fitting_shape(c, detail), *_tube_shape(c),
+                                         *_fitted_shape(c)), style=look,
                                psets=(_pset("ICT_PathwayFitting", *props), *pull),
                                ports=tuple(fports), systems=(system, *named)))  # fmt: skip
         elif c.kind == "riser":
@@ -1709,6 +1714,56 @@ def _brace(wall: float, low: float, out_y: float) -> Geometry:
                     faces=tuple((tuple(outer), ()) for outer, _ in faces))  # fmt: skip
 
 
+BRACKET_MM = (51.0, 6.0)  # how wide and how thick a raceway's bracket is, for drawing
+
+
+def _bracket(c: Component, y0: float, y1: float, high: float) -> list[tuple[str, str, Geometry]]:
+    """A raceway's bracket in its frame, x along the run: a plate under it, and for a C-bracket the
+    strap up one side of it and over its top, away from its exits. On a ladder rack the plate fills
+    what is between the two."""
+    wide, t = BRACKET_MM
+    kind = tray_supports.support(c.mount).mount
+    if kind == "runway":
+        return [("bracket", "Bracket", Geometry("box", (
+            _r(-wide / 2), _r(y0), 0.0, wide, _r(y1 - y0),
+            _r(max(t, c.points[0][2] - c.points[1][2])))))]  # fmt: skip
+    plate = Geometry("box", (_r(-wide / 2), _r(y0), -t, wide, _r(y1 - y0), t))
+    if kind != "c":
+        return [("bracket", "Bracket", plate)]
+    back = Geometry("box", (_r(-wide / 2), _r(y1), -t, wide, t, _r(high + t)))
+    half = (y1 - y0) / 2 + wide / 2
+    over = Geometry("box", (_r(-wide / 2), _r(y1 - half), _r(high - t), wide, _r(half), t))
+    return [("bracket", "Bracket", plate), ("bracket:2", "Bracket", back),
+            ("bracket:3", "Bracket", over)]  # fmt: skip
+
+
+def _spool_shape(c: Component) -> tuple[Geometry, ...]:
+    """The spools of a raceway's slack section, as high as its sides."""
+    from ..pathways.raceways import slack_section
+
+    if not c.spools:
+        return ()
+    r = slack_section().spool_mm / 2
+    at = [math.dist(p[:2], c.points[0][:2]) for p in c.spools]
+    ring = [(r * math.cos(math.pi * i / 12), r * math.sin(math.pi * i / 12)) for i in range(24)]
+    return tuple(Geometry("prism", outline=tuple((_r(x + u), _r(v)) for u, v in ring), z0=SHEET_MM,
+                          dz=_r(c.depth_mm - SHEET_MM)) for x in at)  # fmt: skip
+
+
+def _tube_shape(c: Component) -> tuple[Geometry, ...]:
+    """The tubes from a raceway's exit to its rack."""
+    from ..pathways.raceways import tube_od_mm
+
+    ax, (x, y, z) = _dir(*c.arms[0]), c.points[0]
+    r = tube_od_mm() / 2
+    out = []
+    for tube in c.tubes:
+        flat = [(_local(ax, (px - x, y - py)), pz) for px, py, pz in tube]
+        path = tuple((_r(lx), _r(ly), _r(pz - z)) for (lx, ly), pz in flat)
+        out.append(Geometry("disk", radius=_r(r), path=path))
+    return tuple(out)
+
+
 def _support(c: Component, schema: str) -> list[Element]:
     from ..pathways.trapezes import trapeze_of
     from ..supports.strut import rod
@@ -1739,7 +1794,16 @@ def _support(c: Component, schema: str) -> list[Element]:
         y0, y1 = sorted(_local(ax, (q[0] - x, y - q[1]))[1] for q in (a, b))
         parts = [("strut", "Strut channel", Geometry("box", (
             _r(-half), _r(y0), _r(-STRUT_MM), STRUT_MM, _r(y1 - y0), STRUT_MM)))]  # fmt: skip
-        if top - bottom > 1:
+        if c.carrier == "raceway":
+            parts = _bracket(c, y0, y1, size.high_mm)
+            if (found := tray_supports.rod_at(c)) is not None:
+                (rx, ry), low = found
+                d = rod(size.rod).diameter_mm
+                lx, ly = _local(ax, (rx - x, y - ry))
+                parts.append(("rod:1", "Threaded rod", Geometry("box", (
+                    _r(lx - d / 2), _r(ly - d / 2), _r(low - bottom - BRACKET_MM[1] * 2), _r(d),
+                    _r(d), _r(top - low + BRACKET_MM[1] * 2)))))  # fmt: skip
+        elif top - bottom > 1:
             d = rod("1/2").diameter_mm
             parts.append(("rod:1", "Threaded rod", Geometry("box", (
                 _r(-d / 2), _r(-d / 2), _r(-STRUT_MM), _r(d), _r(d),
@@ -2763,7 +2827,7 @@ def ifc_model(
 
         hung = trapezes(layout, share=True)
     ptypes, pelems, pconns = _pathway_elements(
-        layout, schema, detail, None if hung is None else list(hung)
+        layout, schema, detail, None if hung is None else list(hung), raised_floor
     )
     m.connections += pconns
     rtypes, relems, where = _rack_elements(layout, schema)

@@ -27,7 +27,7 @@ __all__ = ["moved"]
 # The fields that hold places on the floor, whatever holds them. A place is x and y; a connection's
 # has a height too, which stays.
 PLACES = ("points", "outline", "openings", "origin_mm", "start", "end", "without", "broken",
-          "perforated")  # fmt: skip
+          "perforated", "slack_at")  # fmt: skip
 ALONG = (("x_mm", 0), ("y_mm", 1), ("xs_mm", 0), ("ys_mm", 1))
 INSIDE = ("keepouts", "grids", "joists")  # the fields that hold more things with places
 

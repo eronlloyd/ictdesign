@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING
 from ..precision import EPS, fmt
 from ..spaces.routes import corner_legs, drops
 from .components import SNAP_MM, VERTICAL_KINDS, Component, along, components, vertical_outline
+from .tray_supports import rod_at, supports
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw import Drawing
@@ -48,6 +49,7 @@ __all__ = ["RouteLeg", "route_elevation", "route_legs"]
 BEYOND_MM = 600.0  # how much of a tray is drawn past the point where the cable leaves it
 DROP_RADIUS_MM = 100.0  # the curve a cable is drawn with as it leaves a tray
 STRUT_MM = 42.0  # a trapeze's strut, in side view
+BRACKET_MM, PLATE_MM = 51.0, 10.0  # a raceway's bracket, in side view
 
 
 @dataclass(frozen=True, slots=True)
@@ -451,6 +453,17 @@ def _support(x: float, c: Component, size: float) -> list:
     from ..draw import Line, Meta, Rect
 
     top, bottom = c.points[0][2], c.points[1][2]
+    slugs = {s.slug: s.mount for s in supports()}
+    if slugs.get(c.mount) in ("rod", "c", "runway"):  # a raceway's bracket, thin under it
+        plate = [Rect(x - BRACKET_MM / 2, -bottom, BRACKET_MM, PLATE_MM, style="support",
+                      title=c.key, meta=Meta(kind="support"))]  # fmt: skip
+        found = rod_at(c)
+        if found is None:
+            return plate
+        if (low := found[1]) > bottom:  # the strap of a C-bracket, up to its rod
+            plate.append(Rect(x - BRACKET_MM / 2, -low, BRACKET_MM, low - bottom, style="support",
+                              title=c.key, meta=Meta(kind="support")))  # fmt: skip
+        return [Line(x, -top, x, -low, style="rod"), *plate]
     if top == bottom and not c.mount.startswith("racking:"):  # a wall arm, seen from its end
         return [Rect(x - STRUT_MM / 2, -bottom, STRUT_MM, STRUT_MM, style="support", title=c.key,
                      meta=Meta(kind="support"))]  # fmt: skip

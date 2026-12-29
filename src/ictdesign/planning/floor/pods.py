@@ -182,7 +182,7 @@ class PodTrays:
         self._stacked()
         if self.cross_trays not in (1, 2):
             raise RuleError("One or two cross trays join the backbone trays.")
-        if self.held_by and support(self.held_by).mount != "center":
+        if self.held_by and support(self.held_by).mount not in ("center", "rod", "c"):
             raise RuleError(f"Row trays run over cabinets, away from the walls, so {self.held_by} "
                             "cannot hold them: use center-hanger.")  # fmt: skip
 

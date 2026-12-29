@@ -623,6 +623,8 @@ class Component:
     arm_offsets_mm: tuple[float, ...] = ()
     vertical: str = ""  # a vertical fitting's vertical arm: up or down
     fitted: tuple[str, ...] = ()  # what is fitted to it (``accessories``): a cover, a divider
+    spools: tuple[Point3, ...] = ()  # a raceway's slack section: the foot of each spool in it
+    tubes: tuple[tuple[Point3, ...], ...] = ()  # a raceway's exit: each tube from it to its rack
 
     @property
     def length_mm(self) -> float:
@@ -1301,19 +1303,28 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
 def _held_by(layout: Layout, w: Pathway, carrier: str, seg: Component, at: tuple[float, float],
              top_z: float) -> tuple[str, tuple[Point3, Point3]] | None:  # fmt: skip
     """The support a pathway's ``held_by`` names, at a place on it, and its two points: a wall arm's
-    from the tray to the wall, a center hanger's from the ceiling to the tray. None where it is not
-    made for the tray or has no wall in reach, and a trapeze stands in
+    from the tray to the wall, a plate's from the tray to the ladder rack under it, any other's from
+    the ceiling to the tray. None where it is not made for the tray, or has no wall in reach or no
+    ladder rack right under it, and a trapeze stands in
     (``pathways.tray_supports.check`` says so)."""
     if not w.held_by:
         return None
-    from .tray_supports import size_for, support, wall_beside
+    from .tray_supports import runway_under, size_for, support, wall_beside
 
     kind, z = support(w.held_by), seg.points[0][2]
     if carrier not in kind.carriers:
         return None
     if kind.mount != "wall":
-        if kind.mount == "trapeze" or size_for(kind, seg.width_mm) is None:
+        size = size_for(kind, seg.width_mm)
+        if kind.mount in ("trapeze", "post") or size is None:
             return None
+        if kind.mount == "c" and top_z - z <= size.high_mm:  # no room for it under the ceiling
+            return None
+        if kind.mount == "runway":
+            under = runway_under(layout, w, at)
+            if under is None or abs(under[1] - size.high_mm) > RUNWAY_FIT_MM:
+                return None
+            return kind.slug, (_pt(*at, z), _pt(*at, z - under[1]))
         return kind.slug, (_pt(*at, top_z), _pt(*at, z))
     (x0, y0, _), (x1, y1, _) = seg.points
     found = wall_beside(layout, at, _unit((x0, y0), (x1, y1)))
@@ -1899,7 +1910,13 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                                 (_pt(a[0] + ux * s0, a[1] + uy * s0, w.elevation_mm),
                                  _pt(a[0] + ux * s1, a[1] + uy * s1, w.elevation_mm)),
                                 size, prod.depth_mm, w.service, arms=((ux, uy),))  # fmt: skip
-                out += _sections(run, section, a, (ux, uy), s0, s1, w.elevation_mm)
+                here = [
+                    t for p in w.slack_at if (t := along(a, b, p)) is not None and s0 <= t <= s1
+                ]
+                if here and carrier == "raceway":
+                    out += _with_slack(run, section, a, here, s0, s1)
+                else:
+                    out += _sections(run, section, a, (ux, uy), s0, s1, w.elevation_mm)
                 out += _supports(
                     run,
                     w,
@@ -1967,6 +1984,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             out += _riser_supports(layout, c, ways[name])
         if gap:
             short.append(gap)
+    from .raceways import exit_tubes
+
     served: dict[int, list[Pathway]] = {}
 
     def apart(w: Pathway, o: Pathway, p) -> bool:  # w's drop point clear of tray o
@@ -2041,6 +2060,10 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     along_it = {
         name: tuple(s for s in slugs if where[s] in ALONG) for name, slugs in fitted.items()
     }
+    racks = {rack_key(layout, p): p for p in layout.racks}
+    out = [replace(c, tubes=exit_tubes(c, racks[c.mount]))
+           if c.kind == "waterfall" and c.carrier == "raceway" else c for c in out]  # fmt: skip
+    out = _rods_clear(out)
     out = [replace(c, fitted=along_it[c.pathway]) if along_it[c.pathway] and c.kind not in _PLAIN
            else c for c in out]  # fmt: skip
     hinges = {"fitting:" + "+".join(sorted(n.names)) for n in nodes.values() if _hinged(n, ways)}
@@ -2064,6 +2087,23 @@ _PLAIN = (
     "connector",
     *END_PIECES,
 )  # nothing fits along these
+
+
+def _rods_clear(parts: list[Component]) -> list[Component]:
+    """The brackets on a rod turned, where they must be, so that the rod beside a raceway, or the
+    strap of a C-bracket, is on the side away from the nearest exit of its run."""
+    beside = {s.slug for s in _tray_supports() if s.mount in ("rod", "c")}
+    out = []
+    for c in parts:
+        if c.kind != "support" or c.mount not in beside:
+            out.append(c)
+            continue
+        (x, y, _), (ux, uy) = c.points[0], c.arms[0]
+        sides = [(math.dist((x, y), f.points[0][:2]), uy * f.arms[0][0] - ux * f.arms[0][1])
+                 for f in parts if f.kind == "waterfall" and f.pathway == c.pathway]  # fmt: skip
+        near = min((s for s in sides if abs(s[1]) > 0.5), default=(0.0, 0.0))
+        out.append(replace(c, arms=((-ux + 0.0, -uy + 0.0),)) if near[1] > 0 else c)
+    return out
 
 
 def _free_end(layout: Layout, w: Pathway, at, toward) -> tuple[float, float] | None:
@@ -2096,9 +2136,16 @@ def _across_end(w: Pathway | None, c: Component) -> bool:
     return False
 
 
+RUNWAY_FIT_MM = 10.0  # how far off its height a raceway's plate on a ladder rack may be
 ROD_CLEARANCE_MM = 25.0  # between a hanger rod and the waterfall beside it
 SPLICE_MM = 200.0  # how long the plates that splice two lengths of tray are, for drawing
 WATERFALL_LIP_MM = 100.0  # how far a waterfall's curved lip reaches past the tray edge (4 in)
+
+
+def _tray_supports() -> tuple:
+    from .tray_supports import supports
+
+    return supports()
 
 
 def _keeps_span(q: float, before: float | None, after: float | None, span: float) -> bool:
@@ -2134,8 +2181,9 @@ def _clear_waterfalls(parts: list[Component]) -> list[Component]:
         if c.kind == "support":
             placed.setdefault(c.key.rsplit(":support:", 1)[0], []).append(c)
     out = []
+    moved = {"trapeze", *(s.slug for s in _tray_supports() if s.mount in ("rod", "c"))}
     for c in parts:
-        if (c.kind != "support" or c.mount != "trapeze" or c.pathway not in falls
+        if (c.kind != "support" or c.mount not in moved or c.pathway not in falls
                 or c.key.startswith("riser:")):  # fmt: skip
             out.append(c)
             continue
@@ -2423,6 +2471,43 @@ def _pull_points(layout: Layout) -> dict[str, list[tuple[float, float]]]:
             if w.name in out and carrier_of(w)[0] == "conduit"}  # fmt: skip
 
 
+def _with_slack(run: Component, section: float | None, a, places: Sequence[float], s0: float,
+                s1: float) -> list[Component]:  # fmt: skip
+    """A straight run of raceway with a slack section centered at each of ``places`` along it, moved
+    in from its ends and clear of the one before, and stock lengths between them. One with no room
+    left is not there, for ``raceways.check`` to report."""
+    from .raceways import slack_section
+
+    made = slack_section()
+    long, (ux, uy), z = made.length_mm, run.arms[0], run.points[0][2]
+    pieces: list[tuple[float, float, bool]] = []
+    at = s0
+
+    def plain(end: float) -> None:
+        nonlocal at
+        while end - at > _EPS:
+            to = end if not section else min(at + section, end)
+            pieces.append((at, to, False))
+            at = to
+
+    for t in sorted(places):
+        start = max(min(t - long / 2, s1 - long), at)
+        if start + long > s1 + _EPS:
+            continue
+        plain(start)
+        pieces.append((start, start + long, True))
+        at = start + long
+    plain(s1)
+
+    def on(t: float) -> Point3:
+        return _pt(a[0] + ux * t, a[1] + uy * t, z)
+
+    return [replace(run, key=run.key if len(pieces) == 1 else f"{run.key}:s{i}",
+                    points=(on(t0), on(t1)),
+                    spools=tuple(on(t0 + v) for v in made.spools_mm) if slack else ())
+            for i, (t0, t1, slack) in enumerate(pieces, 1)]  # fmt: skip
+
+
 def _sections(run: Component, section: float | None, a, u, s0: float, s1: float,
               z: float) -> list[Component]:  # fmt: skip
     """A straight run cut into stock-length sections from its start, the last one shorter;
@@ -2449,21 +2534,17 @@ FITTING_SUPPORT_SOURCE = ("NEMA BI 50016 (formerly VE 2), Cable Tray Installatio
                           "pending)")  # fmt: skip
 
 
-def _tray_supports() -> tuple:
-    from .tray_supports import supports
-
-    return supports()
-
-
 def rods(c: Component) -> list[tuple[float, float]]:
-    """Where a trapeze support's two hanger rods are, in plan, or a center hanger's one; none for
-    a stand or a wall arm."""
+    """Where a trapeze support's two hanger rods are, in plan, or the one of a center hanger or a
+    raceway's bracket; none for a stand, a wall arm or a plate on a ladder rack."""
     if c.kind != "support" or len(c.points) < 2:
         return []
     p = c.points[0][:2]
     if c.mount != "trapeze":
-        slugs = {s.slug for s in _tray_supports() if s.mount == "center"}
-        return [p] if c.mount in slugs and c.points[0][2] - c.points[1][2] > _EPS else []
+        from .tray_supports import rod_at
+
+        found = rod_at(c)
+        return [found[0]] if found else []
     u = c.arms[0] if c.arms else (1.0, 0.0)
     n = (u[1], -u[0])
     reach = c.width_mm / 2 + TRAPEZE_OVERHANG_MM - ROD_INSET_MM

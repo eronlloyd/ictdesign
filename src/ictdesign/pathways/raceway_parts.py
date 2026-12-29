@@ -51,6 +51,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from collections.abc import Sequence
 
     from ..spaces.floor import Layout
+    from ..spaces.raised_floor import RaisedFloor
     from .components import Component
 
 __all__ = ["RacewayPartError", "Maker", "RacewayPart", "Junction", "OrderLine", "makers", "parts",
@@ -482,11 +483,12 @@ def _joints(c: Component, slug: str, count: int) -> list[str]:
 
 
 @keywords("expandable")
-def order_list(layout: Layout, maker: str, *, expandable: bool = False) -> tuple[OrderLine, ...]:
+def order_list(layout: Layout, maker: str, *, expandable: bool = False,
+               raised_floor: RaisedFloor | None = None) -> tuple[OrderLine, ...]:  # fmt: skip
     """A layout's fiber raceway as an order from one maker. Its straight runs are cut at that
-    maker's length, except on a pathway that sets its own (``Pathway.section_mm``). The brackets
-    that hold it and the tubes under its exits have no number, since that depends on what the
-    brackets hang from and on the tubes' length. Rods and struts are in ``assemblies.bom``.
+    maker's length, except on a pathway that sets its own (``Pathway.section_mm``). The bracket
+    that holds it to a trapeze has no number, since that depends on the strut; one that hangs from
+    its own rod has (``Pathway.held_by``). Rods and struts are in ``assemblies.bom``.
 
     Parameters
     ----------
@@ -497,6 +499,9 @@ def order_list(layout: Layout, maker: str, *, expandable: bool = False) -> tuple
     expandable
         Whether a run's last length, where it is one the maker's expandable section covers, is that
         section and not a straight one cut on site.
+    raised_floor
+        The raised floor the raceways run under, whose pedestals hold those with a
+        ``post-bracket``.
 
     Returns
     -------
@@ -529,7 +534,12 @@ def order_list(layout: Layout, maker: str, *, expandable: bool = False) -> tuple
     count: Counter[tuple[str, str]] = Counter()
     from .components import components
 
-    for c, occurrence in _with_types(components(cut), occurrences(cut)):
+    pieces = components(cut)
+    if raised_floor is not None:
+        from .underfloor import on_posts
+
+        pieces = on_posts(raised_floor, cut, pieces)
+    for c, occurrence in _with_types(pieces, occurrences(cut, pieces)):
         size = size_slug(c.product.width_mm, c.product.depth_mm)
         name = size or f"{c.product.width_mm:g}x{c.product.depth_mm:g}mm"
         for line in occurrence.lines:

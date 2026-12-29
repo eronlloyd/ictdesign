@@ -44,7 +44,7 @@ from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..geometry.plan import inside
-from ..precision import EPS, PARALLEL, fmt
+from ..precision import PARALLEL, fmt
 from .components import (
     END_PIECES,
     TRAPEZE_OVERHANG_MM,
@@ -62,7 +62,7 @@ from .components import (
     rods,
     runs,
 )
-from .raceways import opening_mm
+from .raceways import opening_mm, slack_section, tube_od_mm
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -94,6 +94,35 @@ def _quad(a, b, n, o0: float, o1: float) -> tuple[tuple[float, float], ...]:
 def _unit(a, b):
     d = math.hypot(b[0] - a[0], b[1] - a[1])
     return ((b[0] - a[0]) / d, (b[1] - a[1]) / d) if d else (1.0, 0.0)
+
+
+def _spools(c: Component, mat: str) -> list:
+    """The spools down the middle of a raceway's slack section, from above."""
+    from ..draw import Circle
+
+    r = slack_section().spool_mm / 2 if c.spools else 0.0
+    return [Circle(x, y, r, style=f"rail-{mat}", title=f"{c.key}: spool",
+                   layer="pathways/carriers", meta=_kind("spool"))
+            for x, y, _ in c.spools]  # fmt: skip
+
+
+def _tubes(c: Component, mat: str) -> list:
+    """The tubes from a raceway's exit to its rack, from above: each where it enters the rack's top,
+    and its way there where that is not straight down."""
+    from ..draw import Circle, Polygon
+
+    r = tube_od_mm() / 2
+    out: list = []
+    for tube in c.tubes:
+        (ax, ay, _), (bx, by, _) = tube[0], tube[-1]
+        if (long := math.dist((ax, ay), (bx, by))) > 1:
+            n = (-(by - ay) / long, (bx - ax) / long)
+            out.append(Polygon(_quad((ax, ay), (bx, by), n, -r, r), style=f"waterfall-{mat}",
+                               title=f"{c.key}: tube to {c.mount.removeprefix('rack:')}",
+                               layer="pathways/waterfalls", meta=_kind("tube")))  # fmt: skip
+        out.append(Circle(bx, by, r, style=f"waterfall-{mat}", title=f"{c.key}: tube",
+                          layer="pathways/waterfalls", meta=_kind("tube")))  # fmt: skip
+    return out
 
 
 def _segment(c: Component, mat: str) -> list:
@@ -547,8 +576,8 @@ def _support(c: Component) -> list:
         side = ((b[0] - a[0]) / math.dist(a, b), (b[1] - a[1]) / math.dist(a, b))
         out: list = [Polygon(_quad(a, b, (-side[1], side[0]), -bar / 2, bar / 2), style="trapeze",
                        title=tip, meta=_kind("support"))]  # fmt: skip
-        if len(c.points) > 1 and math.dist(c.points[0][:2], c.points[1][:2]) <= EPS:
-            out.append(Circle(p[0], p[1], ROD_MM / 2 * 2.5, style="rod",
+        for q in rods(c):
+            out.append(Circle(q[0], q[1], ROD_MM / 2 * 2.5, style="rod",
                               title=f"{c.key}: hanger rod"))  # fmt: skip
         return out
     a = (p[0] - u[0] * bar / 2, p[1] - u[1] * bar / 2)
@@ -795,6 +824,7 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
         mat = key_of[material_of(c.product)]
         if c.kind == "segment":
             d.add(*with_pull(c, _segment(c, mat)))
+            d.add(*_spools(c, mat))
         elif c.kind == "jhook":
             d.add(*with_pull(c, _jhook(c, mat)))
         elif c.kind == "bend" and c.carrier == "conduit":
@@ -840,6 +870,7 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
         for c in parts:
             if c.kind == "waterfall":
                 d.add(*with_pull(c, _waterfall(c, key_of[material_of(c.product)])))
+                d.add(*_tubes(c, key_of[material_of(c.product)]))
     flagged = check_supports(layout, parts, share=share) if problems and supports else []
     by_key = {c.key: c for c in parts}
     by_key |= {c.key: c for c in runs(parts) if c.key not in by_key}  # run-level problems

@@ -180,6 +180,9 @@ BracketLoad(pathway='Link', pedestal='P75', load_kn=0.594)
 []
 ```
 
+Fiber raceway can take one arm on the nearer pedestal instead: see
+[Run patch cords in fiber raceway](fiber-raceway.md#hold-it-store-slack-and-reach-the-racks).
+
 The bracket's rating is its maker's for one bracket. Whether the pedestals can take the trays as well
 as the cabinets is a question for the floor's maker.
 

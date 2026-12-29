@@ -65,10 +65,11 @@ from ..spaces.raised_floor import (
 )
 from ..units import STANDARD_GRAVITY, in_to_mm, lbf_to_n
 from .clashes import Solid, check_crossings, joined, solids, touching
-from .components import Component, components, fitting_outline, runs
+from .components import Component, carrier_of, components, fitting_outline, runs
 from .detail import add_pathways
 from .racking import load_kg_per_m
 from .trapezes import rated_kg_per_m, tributaries_mm
+from .tray_supports import size_for, support
 
 if TYPE_CHECKING:
     from ..draw import Drawing
@@ -76,8 +77,8 @@ if TYPE_CHECKING:
     from ..spaces.hall import SectionLine
 
 __all__ = ["Space", "space", "check_underfloor", "between_posts", "check_stands",
-           "BracketLoad", "brackets", "bracket_loads", "check_brackets", "cutout", "with_cutouts",
-           "check_cutouts", "underfloor_plan", "underfloor_section"]  # fmt: skip
+           "BracketLoad", "on_posts", "brackets", "bracket_loads", "check_brackets", "cutout",
+           "with_cutouts", "check_cutouts", "underfloor_plan", "underfloor_section"]  # fmt: skip
 
 _SOURCE = "data/raised_floors.toml: framing-depth-mm, tray-clear-mm and post-clear-mm (ours)"
 
@@ -149,8 +150,9 @@ def check_underfloor(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pr
     The kinds of problem are ``underfloor-depth`` (a run reaches up into the stringers or down into
     the slab, and as a warning, it is nearer the stringers than the ``tray-clear-mm`` rule),
     ``underfloor-post`` (it runs into pedestals), ``underfloor-column`` (it runs into a column, a
-    shaft or a ramp), ``pathway-crossing`` (``clashes.check_crossings``) and as a warning
-    ``underfloor-airflow`` (it lies under an airflow panel).
+    shaft or a ramp), ``pathway-crossing`` (``clashes.check_crossings``) and as warnings
+    ``underfloor-airflow`` (it lies under an airflow panel) and ``underfloor-reach`` (the pedestals
+    are out of reach of the brackets it is ``held_by``, so it stands on the slab: ``on_posts``).
 
     Parameters
     ----------
@@ -199,7 +201,30 @@ def check_underfloor(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pr
             out.append(Problem("underfloor-airflow", f"{w.name} lies under {len(air)} airflow "
                                f"{'panel' if len(air) == 1 else 'panels'} ({_some(air)}) and "
                                "blocks some of the air.", (w.name, *air), "warning"))  # fmt: skip
+        out += _far_from_posts(floor, w)
     return out + check_crossings(ways)
+
+
+def _far_from_posts(floor: RaisedFloor, w: Pathway) -> list[Problem]:
+    """A raceway that is to be held by the pedestals, and lies too far from them."""
+    kind = support(w.held_by) if w.held_by else None
+    if kind is None or kind.mount != "post":
+        return []
+    prod = carrier_of(w)[1]
+    size = size_for(kind, prod.width_mm)
+    if size is None or prod.carrier not in kind.carriers:
+        return [Problem("underfloor-reach", f"No {kind.slug} is made for {prod.name}, so {w.name} "
+                        "stands on the slab.", (w.name,), "warning", kind.source)]  # fmt: skip
+    most = size.arm_mm - prod.width_mm + (prod.width_mm + _post_mm()) / 2
+    for a, b in pairwise(w.points):
+        i = 1 if _level(a, b) else 0
+        off = min(abs((p.x_mm, p.y_mm)[i] - a[i]) for p in floor.pedestals)
+        if off > most + COINCIDENT_MM:
+            return [Problem("underfloor-reach", f"{w.name} runs {_mm(off)} from the nearest "
+                            f"pedestals, and a {kind.slug} reaches {_mm(floor_(most))}, so it "
+                            "stands on the slab: move it nearer to one row of them.",
+                            (w.name,), "warning", kind.source)]  # fmt: skip
+    return []
 
 
 def _level(a: Point, b: Point) -> bool:
@@ -376,11 +401,62 @@ class BracketLoad:
     pathway: str
     pedestal: str
     load_kn: float
+    bracket: str = ""  # a slug of ``data/tray_supports.toml``; "" for the one it is checked as
+
+
+def on_posts(floor: RaisedFloor, layout: Layout,
+             parts: Iterable[Component] | None = None) -> list[Component]:  # fmt: skip
+    """A layout's installed pieces with the fiber raceways whose ``held_by`` is ``post-bracket``
+    held by an arm on a pedestal at each row of them, in place of stands. A layout alone does not
+    know where the pedestals are, so ``components`` gives such a raceway stands.
+
+    Parameters
+    ----------
+    floor
+        The floor.
+    layout
+        The layout.
+    parts
+        Its pieces; ``components(layout)`` by default.
+
+    Returns
+    -------
+    list[Component]
+        The pieces. A raceway too far from the pedestals for the arms keeps its stands.
+    """
+    given = components(layout) if parts is None else list(parts)
+    ours = {w.name for w in layout.pathways if w.kind == "underfloor" and w.held_by
+            and support(w.held_by).mount == "post"}  # fmt: skip
+    if not ours:
+        return given
+    held = [c for c in brackets(floor, [c for c in given if c.pathway in ours])
+            if c.kind == "support"]  # fmt: skip
+    ours -= {c.pathway for c in held if c.mount != POST_BRACKET}
+    return [c for c in given if c.kind != "support" or c.pathway not in ours] + [
+        c for c in held if c.pathway in ours]  # fmt: skip
+
+
+POST_BRACKET = "post-bracket"  # what holds a raceway on one pedestal, in data/tray_supports.toml
+
+
+def _one_post(floor: RaisedFloor, run: Component, at: Point, flat: bool) -> Point | None:
+    """The pedestal beside a raceway whose bracket reaches past it, or None."""
+    kind = support(POST_BRACKET)
+    if run.carrier not in kind.carriers:
+        return None
+    row = [(p.x_mm, p.y_mm) for p in floor.pedestals
+           if abs((p.x_mm - at[0]) if flat else (p.y_mm - at[1])) <= COINCIDENT_MM]  # fmt: skip
+    post = min(row, key=lambda q: dist(q, at), default=None)
+    if post is None:
+        return None
+    gap = dist(post, at) - run.width_mm / 2 - _post_mm() / 2
+    return post if gap >= 0 and size_for(kind, run.width_mm, gap) else None
 
 
 def brackets(floor: RaisedFloor, parts: Iterable[Component]) -> list[Component]:
     """A layout's installed pieces with the runs under the floor held by brackets on the
-    pedestals in place of stands: a pair of them at each two posts a run passes between.
+    pedestals in place of stands: a pair of them at each two posts a run passes between, or for a
+    fiber raceway one arm on the nearer post, where that reaches.
 
     Parameters
     ----------
@@ -392,8 +468,9 @@ def brackets(floor: RaisedFloor, parts: Iterable[Component]) -> list[Component]:
     Returns
     -------
     list[Component]
-        The pieces, each pair of brackets one ``support`` with the ``bracket`` mount, for
-        ``trapezes.tributaries_mm`` and ``bracket_loads``.
+        The pieces, each pair of brackets one ``support`` with the ``bracket`` mount, and a
+        raceway's arm one with the ``post-bracket`` mount, for ``trapezes.tributaries_mm`` and
+        ``bracket_loads``.
     """
     given = list(parts)
     out = [c for c in given if c.mount != "stand"]
@@ -409,8 +486,10 @@ def brackets(floor: RaisedFloor, parts: Iterable[Component]) -> list[Component]:
         ):
             at = (v, ay, z) if flat else (ax, v, z)
             along = (1.0, 0.0) if flat else (0.0, 1.0)
-            out.append(replace(run, key=f"{run.key}:support:{n}", kind="support", mount="bracket",
-                               points=(at, at), arms=(along,)))  # fmt: skip
+            post = _one_post(floor, run, at[:2], flat)
+            mount, end = ("bracket", at) if post is None else (POST_BRACKET, (*post, z))
+            out.append(replace(run, key=f"{run.key}:support:{n}", kind="support", mount=mount,
+                               points=(at, end), arms=(along,), spools=()))  # fmt: skip
     return out
 
 
@@ -457,12 +536,17 @@ def bracket_loads(
     out: list[BracketLoad] = []
     unrated = set()
     for c in held:
-        if c.mount != "bracket":
+        if c.mount not in ("bracket", POST_BRACKET):
             continue
         kg_m = load_kg_per_m(c, given.get(c.pathway))
         if rated_kg_per_m(c) is None and c.pathway not in given:
             unrated.add(c.pathway)
         (x, y, _), (ux, _) = c.points[0], c.arms[0]
+        if c.mount == POST_BRACKET:  # all of it is on the one post
+            post = min(floor.pedestals, key=lambda p: dist((p.x_mm, p.y_mm), c.points[1][:2]))
+            kn = kg_m * length_mm[c.key] / 1000 * STANDARD_GRAVITY / 1000
+            out.append(BracketLoad(c.pathway, post.name, round(kn, 3), POST_BRACKET))
+            continue
         across = [((p.y_mm, y) if ux else (p.x_mm, x), p.name) for p in floor.pedestals
                   if abs((p.x_mm - x) if ux else (p.y_mm - y)) <= COINCIDENT_MM]  # fmt: skip
         low = max(((v, n) for (v, at), n in across if v <= at), default=None)
@@ -493,7 +577,8 @@ def check_brackets(loads: Iterable[BracketLoad], *,
     Returns
     -------
     list[Problem]
-        A ``bracket`` problem for each run with too heavy a load, with its heaviest.
+        A ``bracket`` problem for each run with too heavy a load, with its heaviest, and a
+        ``bracket-unrated`` warning for each on brackets with no published load.
 
     Raises
     ------
@@ -505,14 +590,21 @@ def check_brackets(loads: Iterable[BracketLoad], *,
         raise RaisedFloorError(f"No bracket “{bracket_slug}”; one of {', '.join(rows)}.")
     most = lbf_to_n(rows[bracket_slug]["load_lb"]) / 1000
     over: dict[str, list[BracketLoad]] = {}
+    unrated: dict[str, BracketLoad] = {}
     for b in loads:
-        if not within(b.load_kn, most):
+        if b.bracket:
+            unrated[b.pathway] = max(unrated.get(b.pathway, b), b, key=lambda b: b.load_kn)
+        elif not within(b.load_kn, most):
             over.setdefault(b.pathway, []).append(b)
     return [Problem("bracket", f"{name}: {len(found)} of its brackets carry more than "
                     f"{load_text(most)}, up to {load_text(max(b.load_kn for b in found))}. Hold it "
                     "with stands on the slab between them.", tuple(b.pedestal for b in found),
                     source=rows[bracket_slug]["source"])
-            for name, found in over.items()]  # fmt: skip
+            for name, found in over.items()] + [
+        Problem("bracket-unrated", f"Each bracket of {name} carries up to {load_text(b.load_kn)}, "
+                f"and no load is published for a {b.bracket}: ask its maker.", (b.pedestal,),
+                "warning", support(b.bracket).source)
+        for name, b in unrated.items()]  # fmt: skip
 
 
 # --- cable cutouts -------------------------------------------------------------------------
@@ -652,7 +744,8 @@ def underfloor_plan(floor: RaisedFloor, layout: Layout, loads: Iterable[FloorLoa
     loads
         What stands on the floor.
     parts
-        Its installed pieces; None for all its underfloor runs, on stands.
+        Its installed pieces; None for all its underfloor runs, on stands or, where a raceway's
+        ``held_by`` says so, on the pedestals (``on_posts``).
     title
         A line over the plan.
 
@@ -670,7 +763,7 @@ def underfloor_plan(floor: RaisedFloor, layout: Layout, loads: Iterable[FloorLoa
     em = min(floor.grid.pitch_mm / 3.6, max(x1 - x0, y1 - y0) / 45)
     line = em / 14
     names = {w.name for w in ways}
-    own = [c for c in (components(under) if parts is None else parts) if c.pathway in names]
+    own = [c for c in (on_posts(floor, under) if parts is None else parts) if c.pathway in names]
     own.sort(key=lambda c: c.points[0][2])  # the lowest first, so that the upper ones cross over
     over = [i for i in d.items if getattr(i, "layer", "") == "equipment"]
     d.items = [i for i in d.items if getattr(i, "layer", "") != "equipment"]
