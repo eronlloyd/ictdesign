@@ -32,7 +32,7 @@ from .page import Label, Segment, Sheet
 
 __all__ = ["Calibration", "Evidence", "evidence", "length_mm", "settle"]
 
-TICK_LEAN = 0.2  # how far from 45° a tick may lean, as a share of its length
+TICK_LEAN_SHARE = 0.2  # how far from 45° a tick may lean, as a share of its length
 TICK_MM = 0.5  # middles this near are one tick's
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]
@@ -103,7 +103,7 @@ def ticks(sheet: Sheet) -> list[Point]:
     found = []
     for s in sheet.segments:
         dx, dy = abs(s.a[0] - s.b[0]), abs(s.a[1] - s.b[1])
-        if 0.8 <= s.length_mm <= 6 and abs(dx - dy) <= TICK_LEAN * s.length_mm:
+        if 0.8 <= s.length_mm <= 6 and abs(dx - dy) <= TICK_LEAN_SHARE * s.length_mm:
             found.append(((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2))
     groups: list[list[Point]] = []
     for p in sorted(found):
