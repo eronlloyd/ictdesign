@@ -18,6 +18,7 @@ Take these from the maker's data sheet. The values here are an example:
 
 ```pycon
 >>> from ictdesign.spaces.survey import SurveyRack, survey
+>>> # The rack you want to bring in
 >>> rack = SurveyRack(
 ...     kw=120,
 ...     weight_kg=1400,
@@ -34,6 +35,7 @@ room.
 ## Print the list
 
 ```pycon
+>>> # What to find out, and what it needs
 >>> for q in survey(rack):
 ...     print(f"{q.group}: {q.question} [{q.limit_text}]")
 Way in: Narrowest clear opening from the dock to the hall [at least 600 mm]
@@ -57,9 +59,11 @@ The two cooling lines come from the split between liquid and air:
 
 ```pycon
 >>> from ictdesign.spaces.cooling import split
+>>> # The coolant it takes, and the heat left in the air
 >>> heat = split(rack.kw, rack.liquid_fraction)
 >>> heat.flow_lpm, heat.air_kw, heat.airflow_m3_per_h
 (146.9, 18.0, 4473)
+>>> # The room's air can't carry that heat
 >>> heat.room_air_enough
 False
 ```
@@ -73,6 +77,7 @@ Answer by each question's `slug`:
 
 ```pycon
 >>> from ictdesign.spaces.survey import check
+>>> # What you measured on site
 >>> found = {
 ...     "door-width": 910,
 ...     "door-height": 2130,
@@ -90,6 +95,7 @@ Answer by each question's `slug`:
 ...     "tray-room": True,
 ...     "bonding": True,
 ... }
+>>> # Where the building falls short
 >>> for problem in check(rack, found):
 ...     print(problem)
 error (short): Lowest clear height from the dock to the hall: 2130 mm, and it needs at least 2300 mm.
@@ -103,6 +109,7 @@ warning (short): Clear height above the cable tray: 150 mm, and it needs at leas
 A question with no answer is a problem as well, so a half-finished survey can't pass:
 
 ```pycon
+>>> # A question with no answer is listed too
 >>> del found["floor-load"]
 >>> [p.refs[0] for p in check(rack, found) if p.kind == "unanswered"]
 ['floor-load']

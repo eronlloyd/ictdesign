@@ -48,6 +48,7 @@ Here is the example hall in Python, with its trunks below and its cords overhead
 >>> from ictdesign.planning.floor.raised import HallRaisedFloor
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.floor.underfloor import HallUnderfloor
+>>> # Put the trunks and the busbars under the floor
 >>> hall = replace(
 ...     example(),
 ...     raised_floor=HallRaisedFloor(600, weight_kg={"GPU*": 1470, "*": 900}),
@@ -55,10 +56,12 @@ Here is the example hall in Python, with its trunks below and its cords overhead
 ...         cables=("MPO trunk",), heat_kw={"GPU*": 10, "*": 5}, busbar_mm=(300, 300)
 ...     ),
 ... )
+>>> # Find the layout, then plan the underfloor
 >>> ask = hall.request()
 >>> found = search(**{**ask, "keep": 1})
 >>> best = finish(hall, found.designs, ask["rules"])[0]
 >>> said = results(hall, ask["rules"], found, [best])
+>>> # What it says about the space down there
 >>> for note in said["notes"][-4:]:
 ...     print("-", note)
 - under the floor, 348 m of tray between the pedestals, and 48 openings for cables. Brackets on the pedestals would carry up to 0.49 kN (111 lb) each, with every tray at its rated load.
@@ -89,6 +92,7 @@ that faces no other row has its panels in the two tiles in front of it.
 
 ```pycon
 >>> import json
+>>> # The same as numbers
 >>> print(json.dumps(said["underfloor"], indent=2))
 {
   "trays": 28,
@@ -117,8 +121,10 @@ Some rows have no room for both:
 
 ```pycon
 >>> from ictdesign.planning.floor.racking import HallRacking
+>>> # Posts for the overhead trays go through the floor too
 >>> racked = replace(hall, racking=HallRacking(bay_cabinets=(6,), frames=("corridor",)))
 >>> up = finish(racked, search(**{**racked.request(), "keep": 1}).designs, ask["rules"])[0]
+>>> # Some of them hit the underfloor trays
 >>> wrong = [p.message for p in up.under.problems if p.severity == "error"]
 >>> len(wrong), wrong[0]
 (8, 'Row 13 underfloor tray: Corridor 1 racking post 1-6, Corridor 1 racking post 2-6 and 1 more go through it to the slab. Try a narrower tray.')
@@ -127,6 +133,7 @@ Some rows have no room for both:
 A narrower row tray fits beside the posts, and still holds the trunks:
 
 ```pycon
+>>> # Two smaller trays leave room for the posts
 >>> narrow = replace(racked, underfloor=replace(racked.underfloor, row_in=(12, 6)))
 >>> up = finish(narrow, search(**{**narrow.request(), "keep": 1}).designs, ask["rules"])[0]
 >>> up.under.ok, len(up.design.plan.pods)
@@ -140,6 +147,7 @@ the building model, which has them too:
 
 ```pycon
 >>> from ictdesign.planning.floor.hall_parts import materials
+>>> # Some of the parts to order
 >>> for quantity, unit, _, name, *_ in materials(best):
 ...     if any(word in name for word in ("Pedestal", "aluminum", "18 x 6 in", "copper")):
 ...         print(f"{quantity:,} {unit}: {name}")

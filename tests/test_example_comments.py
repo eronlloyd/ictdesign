@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[1]
-TODO = ("docs/howto", "docs/blog")  # not commented yet: take a folder out when it is
+TODO = ("docs/blog",)  # not commented yet: take a folder out when it is
 ENOUGH = 8  # lines of code on a page, imports left out, that need a comment
 BLOCK = re.compile(r"^ *```(pycon|python)\b[^\n]*\n(.*?)^ *```", re.DOTALL | re.MULTILINE)
 

@@ -21,6 +21,7 @@ Start with the best layout for [the example hall](plan-a-hall.md) and put
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.power_cooling import RackLoad, open_places, power_and_cooling
+>>> # Plan the example hall, with its power and cooling
 >>> found = search(**example().request()).best
 >>> loads = [RackLoad.of_system("*-GPU*", "dgx-gb200"), RackLoad.network("*")]
 >>> hall = power_and_cooling(found.layout, loads, open_places(found.cabling.plan)).layout
@@ -32,6 +33,7 @@ Row 7:
 ```pycon
 >>> from ictdesign.pathways.services import RowService, over_row
 >>> from ictdesign.spaces.containment import close_aisles
+>>> # Close the aisles, and hang things over one row
 >>> hall = over_row(
 ...     close_aisles(hall, "cold"),
 ...     "Row 7",
@@ -67,6 +69,7 @@ length and not only at the cut:
 
 ```pycon
 >>> from ictdesign.planning.floor.overhead import clear_heights
+>>> # Where there is the least room under them
 >>> clear = clear_heights(hall)
 >>> for c in sorted((c for c in clear if c.kind == "row"), key=lambda c: c.clear_mm)[:3]:
 ...     print(f"{c.place}: {c.clear_mm:g} mm under {c.lowest}")
@@ -85,6 +88,7 @@ into. Over an aisle it is measured from the floor. A trapeze counts too: its rod
 
 ```pycon
 >>> from ictdesign.planning.floor.overhead import check_overhead
+>>> # An empty list: nothing runs into anything
 >>> check_overhead(hall)
 []
 ```
@@ -98,10 +102,12 @@ Now hang a light over Row 7, at the height of its pipes:
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.spaces.floor import Keepout, rect
+>>> # Put a light where the pipes are
 >>> light = Keepout(
 ...     "Light 1", rect(20000, 5800, 1200, 300), kind="lighting", z_min_mm=2300, z_max_mm=2400
 ... )
 >>> lit = replace(hall, floor=replace(hall.floor, keepouts=[*hall.floor.keepouts, light]))
+>>> # Both pipes run into it
 >>> for problem in check_overhead(lit):
 ...     print(problem)
 error (overhead-clash): Row 7 coolant supply runs into Light 1.
@@ -119,6 +125,7 @@ building's columns and through the rows across both aisles where it can. `floor_
 ```pycon
 >>> from ictdesign.planning.floor.overhead import section_across
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Mark on the plan where the section is cut
 >>> line = section_across(hall, "Row 7", name="B")
 >>> plan = floor_plan(hall, sections=[line], clearances=False, problems=False)
 ```

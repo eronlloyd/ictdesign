@@ -23,6 +23,7 @@ places the subnets largest first, each on its own boundary:
 
 ```pycon
 >>> from ictdesign.network.ipam import Need, allocate, check
+>>> # What each group needs, in one block of addresses
 >>> plan = allocate(
 ...     "10.20.0.0/22",
 ...     [
@@ -33,6 +34,7 @@ places the subnets largest first, each on its own boundary:
 ...         Need("Uplink", hosts=2, reserved=0, growth_pct=0),
 ...     ],
 ... )
+>>> # Each group's part of the block
 >>> for s in plan.subnets:
 ...     print(f"{s.name:14} {s.network:16} {s.gateway or '-':12} {s.hosts:>3} of {s.capacity}")
 Staff          10.20.0.0/24     10.20.0.1    180 of 253
@@ -40,6 +42,7 @@ Voice          10.20.1.0/25     10.20.1.1     90 of 125
 Cameras        10.20.1.128/26   10.20.1.129   40 of 61
 Building mgmt  10.20.1.192/27   10.20.1.193   20 of 27
 Uplink         10.20.1.224/31   -              2 of 2
+>>> # What is left, how much is used, and no problems
 >>> plan.free[-1], plan.utilization_pct, check(plan)
 ('10.20.2.0/23', 47.1, [])
 ```
@@ -57,6 +60,7 @@ address plan table under it:
 
 ```pycon
 >>> from ictdesign.network.ipam.drawing import address_plan
+>>> # The block as a drawing
 >>> d = address_plan(plan)
 ```
 
@@ -74,6 +78,7 @@ and carves the site's subnets from it, so each site's routes summarize to one pr
 
 ```pycon
 >>> from ictdesign.network.ipam import allocate_sites
+>>> # One block, split between two sites
 >>> campus = allocate_sites(
 ...     "10.30.0.0/20",
 ...     {
@@ -81,6 +86,7 @@ and carves the site's subnets from it, so each site's routes summarize to one pr
 ...         "Annex": [Need("Staff", hosts=60, vlan=10), Need("Voice", hosts=20, vlan=20)],
 ...     },
 ... )
+>>> # Each site has its own part
 >>> [(b.name, b.network) for b in campus.blocks.subnets]
 [('HQ', '10.30.0.0/22'), ('Annex', '10.30.4.0/24')]
 >>> d = address_plan(campus)
@@ -101,13 +107,16 @@ you know better. `assign` writes the plan back onto the topology's VLANs:
 ```pycon
 >>> from ictdesign.network.ipam import assign, check_topology, needs
 >>> from ictdesign.network.topology import Device, Topology, Vlan
+>>> # Start from the network instead: its VLANs and switches
 >>> t = Topology("Campus", vlans=[Vlan(10, "Staff"), Vlan(20, "Voice"), Vlan(30, "Cameras")])
 >>> t.devices += [
 ...     Device("ACC-1", "access", access_ports=48, vlans=(10, 20)),
 ...     Device("ACC-2", "access", access_ports=48, vlans=(10, 20, 30)),
 ... ]
+>>> # Count the hosts from the ports; the cameras we say ourselves
 >>> [(n.name, n.hosts) for n in needs(t, hosts={30: 12})]
 [('Staff', 96), ('Voice', 96), ('Cameras', 12)]
+>>> # Give each VLAN its addresses
 >>> t = assign(t, allocate("10.40.0.0/22", needs(t, hosts={30: 12})))
 >>> [(v.name, v.subnet) for v in t.vlans]
 [('Staff', '10.40.0.0/25'), ('Voice', '10.40.0.128/25'), ('Cameras', '10.40.1.0/27')]
@@ -117,6 +126,7 @@ you know better. `assign` writes the plan back onto the topology's VLANs:
 up as a subnet too small, and a VLAN that serves ports but has no subnet as `missing`:
 
 ```pycon
+>>> # One more switch, and the staff no longer fit
 >>> t.devices.append(Device("ACC-3", "access", access_ports=48, vlans=(10,)))
 >>> [(p.kind, p.refs) for p in check_topology(t, hosts={30: 12})]
 [('size', ('Staff',))]
@@ -132,17 +142,20 @@ it:
 
 ```pycon
 >>> from ictdesign.network.ipam import Subnet
+>>> # A plan somebody else made, with mistakes in it
 >>> sheet = [
 ...     Subnet("Staff", "10.50.0.0/24", vlan=10, gateway="10.50.0.1", hosts=230),
 ...     Subnet("Voice", "10.50.1.0/25", vlan=20, gateway="10.50.1.1", hosts=90),
 ...     Subnet("Cameras", "10.50.1.64/26", vlan=30, gateway="10.50.1.65", hosts=40),
 ...     Subnet("Printers", "10.50.2.0/27", vlan=40, gateway="10.50.2.33", hosts=12),
 ... ]
+>>> # What is wrong with it
 >>> for p in check(sheet, parent="10.50.0.0/22"):
 ...     print(p.severity, p.kind, p.refs)
 warning full ('Staff',)
 error overlap ('Voice', 'Cameras')
 error gateway ('Printers',)
+>>> # Each problem says how to fix it
 >>> print(check(sheet)[2].message)
 Printers' gateway 10.50.2.33 is outside 10.50.2.0/27; hosts can't reach it. Use an address in the subnet.
 ```
@@ -161,6 +174,7 @@ address. Objects name each other by slug, or by VLAN group and ID:
 
 ```pycon
 >>> from ictdesign.network.ipam.netbox import to_netbox
+>>> # The plan as NetBox records
 >>> data = to_netbox(campus)
 >>> [g["slug"] for g in data["vlan_groups"]]
 ['hq-vlans', 'annex-vlans']

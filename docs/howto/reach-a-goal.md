@@ -19,6 +19,7 @@ narrow the aisles, and the fire marshal has a say in the corridors. The values a
 
 ```pycon
 >>> from ictdesign.planning.floor.rules import loads
+>>> # Writes one rule: its value, who may change it, and what to try
 >>> def setting(name, value, unit="mm", ask="owner", tries=()):
 ...     return f"""
 ... [[setting]]
@@ -32,6 +33,7 @@ narrow the aisles, and the fire marshal has a say in the corridors. The values a
 ... why = "To show the advice"
 ... ask = "{ask}"
 ... """
+>>> # The rules of the hall
 >>> rules = loads(
 ...     'format = "ictdesign.layout-rules"\nschema = 1\nname = "Hall 1"\n'
 ...     + setting("Aisle min", 1829, tries=[1676, 1524])
@@ -72,13 +74,16 @@ narrow the aisles, and the fire marshal has a say in the corridors. The values a
 >>> from ictdesign.routing.tray_study import TrayAssembly
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # The room, and what a pod is made of
 >>> door = Keepout("Way in", rect(0, 900, 100, 1000), "door")
 >>> hall = Layout(Floor("Hall 1", rect(0, 0, 26000, 17600), [door], ceiling_mm=4000))
 >>> pod = PodRacks(su=("NET", "R1", "R2", "R3"), sus=8, network=(("SPINE", 4),), mda=4, mdas=1)
 >>> cord = TrayAssembly("MPO cord", CableLine.custom(3.0, 1, label="MPO cord"))
 >>> cables = [PodCable(cord, "NET", "SPINE", 27)]
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
+>>> # Which way the rows run, and where to save the layouts
 >>> ask = {"rows_along": "x", "folder": "layouts"}
+>>> # What would it take to fit four pods?
 >>> advice = advise(hall, rules, pod, cables, cabinet, target_value=4, **ask)
 >>> print(advice)
 Pods: 2 under the rules as they are; 4 asked for.
@@ -100,6 +105,7 @@ the others:
 Each option has the layout behind it, to draw or check:
 
 ```pycon
+>>> # The layout that reaches it
 >>> best = advice.reaching[0].best
 >>> best.goals, best.limits
 ({'pods': 4}, {'tray-fill': 4.11})
@@ -114,6 +120,7 @@ Each option has the layout behind it, to draw or check:
 `together=2` tries the rules two at a time, but only when no single change is enough:
 
 ```pycon
+>>> # Five pods take two changes
 >>> print(advise(hall, rules, pod, cables, cabinet, target_value=5, together=2, **ask))
 Pods: 2 under the rules as they are; 5 asked for.
 - Aisle min from 1829 to 1524 mm and Corridor min from 2700 to 1524 mm: reaches 5. Ask: owner, fire marshal.
@@ -131,6 +138,7 @@ Five pods take a word from both the owner and the fire marshal. When even every 
 the answer says so and nothing more is searched:
 
 ```pycon
+>>> # Eight can't be reached, whatever is changed
 >>> print(advise(hall, rules, pod, cables, cabinet, target_value=8, **ask))
 Pods: 2 under the rules as they are; 8 asked for.
 No combination of the changes the rules allow can hold more than 5.

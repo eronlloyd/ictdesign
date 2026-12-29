@@ -26,6 +26,7 @@ notes kept in Markdown read as they are. Here is a short section written for thi
 
 ```pycon
 >>> from ictdesign.distill import read_source
+>>> # Read a document into its clauses
 >>> src = read_source("""
 ... ## 4.2 Aisles
 ... 4.2.1 An aisle shall be at least 1.2 m (4 ft) wide, or 1.5 m (5 ft) over a raised floor.
@@ -56,6 +57,7 @@ when the provision applies is a `threshold`. Every row starts `proposed`, and
 
 ```pycon
 >>> from ictdesign.provisions import loads
+>>> # The values an agent took from it, each with its clause
 >>> draft = loads("""
 ... format = "ictdesign.provisions"
 ... schema = 1
@@ -102,6 +104,7 @@ when the provision applies is a `threshold`. Every row starts `proposed`, and
 ... value = 1400
 ... stated = "14 m (46 ft)"
 ... """)
+>>> # Ask for the limit that applies over a raised floor
 >>> draft.limit("aisle-width", "width_mm", {"raised_floor": True}).value
 1500
 
@@ -120,6 +123,7 @@ that no row states. The draft above has two mistakes and leaves a number out:
 
 ```pycon
 >>> from ictdesign.distill import verify
+>>> # Compare each value with the words it came from
 >>> for p in verify(draft, src):
 ...     print(p.kind, "|", p.message)
 op | sample:1/row-length row_length_mm: the text near “14 m (46 ft)” reads as a maximum, but the op is >=.
@@ -140,12 +144,14 @@ value in `correct_value`) or `missing` (a value the draft left out), then write 
 
 ```pycon
 >>> from ictdesign.distill import apply_review, review_csv
+>>> # A sheet for a person to review
 >>> sheet = review_csv(draft)
 >>> print(sheet, end="")
 id,name,op,value,when,clause,page,stated,extracted_by,verdict,error,correct_value,note
 sample:1/aisle-width,width_mm,>=,1200,not raised_floor,4.2.1,,1.2 m (4 ft),agent,,,,
 sample:1/aisle-width,width_mm,>=,1500,raised_floor,4.2.1,,1.5 m (5 ft),agent,,,,
 sample:1/row-length,row_length_mm,>=,1400,,4.2.2,,14 m (46 ft),agent,,,,
+>>> # Fill it in as the reviewer would
 >>> lines = sheet.splitlines()
 >>> filled = "\n".join(
 ...     [
@@ -155,9 +161,11 @@ sample:1/row-length,row_length_mm,>=,1400,,4.2.2,,14 m (46 ft),agent,,,,
 ...         lines[3].replace(",agent,,,,", ",agent,wrong,value,14000,op is <="),
 ...     ]
 ... )
+>>> # Bring the verdicts back in
 >>> review = apply_review(draft, filled, reviewer="A. Reviewer")
 >>> print(review)
 3 values reviewed: 2 right, 1 wrong (value 1), 0 missing; error rate 33%
+>>> # The wrong value is now corrected and signed
 >>> v = review.document["row-length"].values[0]
 >>> v.value, v.status, v.validated_by, v.note
 (14000.0, 'validated', 'A. Reviewer', 'op is <=')
@@ -177,6 +185,7 @@ its unit and its second unit, and `stated_value` works the number out for you.
 
 ```pycon
 >>> from ictdesign.distill import stated_value
+>>> # Read the length in a phrase, in millimeters
 >>> stated_value("width_mm", "1.5 m (5 ft)")
 1500
 >>> [p.kind for p in verify(draft)]
@@ -198,14 +207,17 @@ format's header:
 
 ```pycon
 >>> from ictdesign.provisions import document
+>>> # A document that comes with the library
 >>> osha = document("osha-1910-303")
 >>> data = osha.to_dict()
 >>> data["format"], data["schema"]
 ('ictdesign.provisions', 1)
+>>> # Say what the room is like, and ask how deep the space must be
 >>> ctx = {"voltage_to_ground_v": 277, "condition": "C", "built": "2020-06-01"}
 >>> depth = osha.limit("working-space/depth", "depth_mm", ctx)
 >>> depth.value, depth.stated, depth.status
 (1200, '1.2 m (4.0 ft)', 'proposed')
+>>> # Is 1100 mm enough?
 >>> depth.meets(1100, ctx)
 False
 

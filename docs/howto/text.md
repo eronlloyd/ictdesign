@@ -33,9 +33,12 @@ type and the legs of a breakout:
 ```pycon
 >>> from ictdesign.cabling.assemblies import assembly_drawing
 >>> from ictdesign.cabling.build import parse
+>>> # One plug that breaks out into eight
 >>> fanout = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m")
+>>> # Its part number
 >>> fanout.part_number
 'MPO8AM-8LCU-OS2-5M-A-L0.5'
+>>> # Draw it
 >>> d = assembly_drawing(fanout)
 ```
 
@@ -57,11 +60,15 @@ dimensions ([bend radius on a drawing](bend-radius.md#bends-on-an-assembly-drawi
 
 ```pycon
 >>> from ictdesign.cabling.assemblies import SLACK_MAX_LOOPS, assembly_drawing, slack_loops
+>>> # A trunk cable
 >>> trunk = parse("MPO-12/APC/pinned → MPO-12/APC/unpinned, OS2, 15 m")
+>>> # Slack loops drawn for 15 m, for 100 m, and the most
 >>> slack_loops(trunk.length_m), slack_loops(100), SLACK_MAX_LOOPS
 (4, 8, 8)
+>>> # Turn the loops off
 >>> slack_loops(trunk.length_m, over_m=None)
 0
+>>> # Draw it
 >>> d = assembly_drawing(trunk)
 ```
 
@@ -77,11 +84,15 @@ jacket's diameter (`od`), and its spec sheet and `assembly_drawing` then carry t
 
 ```pycon
 >>> from ictdesign.cabling.pulling import head_drawing, head_rows, pulling_head
+>>> # A trunk with a pulling head on one end
 >>> trunk = parse("12 × MPO-12/APC/unpinned → 12 × MPO-12/APC/unpinned, OS2, 20 m, od 10.7 mm, head A")
+>>> # How wide the head is, and the room it needs
 >>> head_rows(trunk)
 [('Pulling head, end A', '51.3 mm, estimated'), ('Clear way to pull it', '68 mm')]
+>>> # Sizes that makers publish, to compare
 >>> [(g.maker, g.grip_od_mm) for g in pulling_head(trunk).published]
 [('Leviton', 50.8), ('Corning', 63.5)]
+>>> # Draw the head
 >>> d = head_drawing(trunk)
 ```
 
@@ -105,11 +116,15 @@ same data PoE and bonding use, so the cable knows its own voltage drop:
 
 ```pycon
 >>> from ictdesign.cabling import assemblies, build
+>>> # Fiber and power wires in one jacket
 >>> h = build.parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2 + 4 × 12 AWG Cu stranded, 20 m, legs 0.5 m")
+>>> # One part number for both
 >>> h.part_number
 'MPO8AM-8LCU-OS2+4X12AWGCUSTR-20M-A-L0.5'
+>>> # Its layout, its wires and its fiber side
 >>> h.profile.slug, h.power[0].text, h.fiber.part_number
 ('breakout-1c8p-8c1p', '4 × 12 AWG Cu stranded', 'MPO8AM-8LCU-OS2-20M-A-L0.5')
+>>> # Draw it
 >>> d = assemblies.assembly_drawing(h)
 ```
 
@@ -122,11 +137,15 @@ block or a surge protector. A duplex feed to one radio, and its voltage drop at 
 
 ```pycon
 >>> from ictdesign.cabling import assemblies, build
+>>> # Two fibers and two wires, for a radio
 >>> radio = build.parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m")
+>>> # Its part number
 >>> radio.part_number
 '2LCA-2LCA-OS2+2X12AWGCUSTR-60M-B'
+>>> # Volts lost along the wires at 10 A
 >>> radio.voltage_drop_v(10)
 6.38
+>>> # Draw it
 >>> d = assemblies.assembly_drawing(radio)
 ```
 
@@ -141,14 +160,18 @@ the part number gains an `F`/`P` code:
 
 ```pycon
 >>> from ictdesign.cabling import assemblies, build
+>>> # Different leg lengths for fiber and power
 >>> feed = build.parse(
 ...     "2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m, "
 ...     "breakout A fiber 1 m power 3 m, breakout B fiber 0.5 m power 2 m"
 ... )
+>>> # The legs are in the part number too
 >>> feed.part_number
 '2LCA-2LCA-OS2+2X12AWGCUSTR-60M-B-F1P3F0.5P2'
+>>> # The legs at the far end
 >>> feed.breakouts[1]
 Breakout(fiber_m=0.5, power_m=2.0)
+>>> # Draw it
 >>> d = assemblies.assembly_drawing(feed)
 ```
 
@@ -171,6 +194,7 @@ punching down is `bulk`, with its name, cable type and length:
 ```pycon
 >>> from ictdesign.cabling.chain import describe, parse
 >>> from ictdesign.cabling.channels import channel_drawing
+>>> # A whole channel, from the switch to the desk
 >>> ch = parse(
 ...     """
 ... channel Desk 12
@@ -183,8 +207,10 @@ punching down is `bulk`, with its name, cable type and length:
 ... equipment PC, RJ45
 ... """
 ... )
+>>> # Its length, and an empty list: no problems
 >>> ch.length_m, ch.problems()
 (90.06, [])
+>>> # Draw it
 >>> d = channel_drawing(ch)
 ```
 
@@ -197,16 +223,19 @@ model turn into each other without losing anything. Items may also share a line,
 
 ```pycon
 >>> from ictdesign.cabling.chain import describe, parse
+>>> # The same idea on one line
 >>> link = parse(
 ...     "equipment Switch, 2 × LC/UPC | lc-lc-duplex-om4-2m | lc-adapter | "
 ...     "2LCU-2LCU-OM4-3M-B | equipment Server, 2 × LC/UPC"
 ... )
+>>> # Write it back as text
 >>> print(describe(link))
 equipment Switch, 2 × LC/UPC
 lc-lc-duplex-om4-2m
 part lc-adapter
 2 × LC/UPC → 2 × LC/UPC, OM4, 3 m, type B
 equipment Server, 2 × LC/UPC
+>>> # Reading that text gives the same channel
 >>> parse(describe(link)) == link
 True
 ```
@@ -219,11 +248,13 @@ the item's text, and a hint. A person or an agent can fix each one and try again
 
 ```pycon
 >>> from ictdesign.cabling.chain import diagnose
+>>> # Two mistakes on purpose
 >>> text = """
 ... equipment Switch, 2 × LC/UPC
 ... 2 × LC/UPC → 2 × LC/APC, OM4, 2 m
 ... part lc-adaptor
 ... """
+>>> # Each one says what to fix
 >>> for e in diagnose(text):
 ...     print(e)
 Item 2: End B: APC is for single-mode fiber, not mmf-om4. Use PC or UPC, or a single-mode cable (OS2).
@@ -243,12 +274,14 @@ a `Join`, a `Run` of bulk cable, a line of text, an assembly `Build`, or a model
 
 ```pycon
 >>> from ictdesign.cabling.chain import Chain, Join, Port
+>>> # Build a channel in code, piece by piece
 >>> with Chain("Switch to server") as c:
 ...     c += Port("Switch", "2 × LC/UPC")
 ...     c += "2 × LC/UPC → 2 × LC/UPC, OM4, 2 m"
 ...     c += Join("lc-adapter").panel("AD02-35")
 ...     c += "2LCU-2LCU-OM4-3M-B"
 ...     c += Port("Server", "2 × LC/UPC")
+>>> # It prints as the same kind of text
 >>> print(c)
 channel Switch to server
 equipment Switch, 2 × LC/UPC
@@ -256,6 +289,7 @@ equipment Switch, 2 × LC/UPC
 part lc-adapter, panel AD02-35
 2 × LC/UPC → 2 × LC/UPC, OM4, 3 m, type B
 equipment Server, 2 × LC/UPC
+>>> # Its loss at 850 nm
 >>> round(c.channel().total_loss(850), 2)
 0.77
 ```
@@ -273,6 +307,7 @@ optional name, and its device type from [`spaces.racks`](../reference/spaces/rac
 ```pycon
 >>> from ictdesign.spaces.rackbuild import parse
 >>> from ictdesign.spaces.racks import check, elevation
+>>> # A rack, one device on each line
 >>> rack = parse(
 ...     """
 ... rack A01, generic-cabinet-42u-600x1070, power 5 kW
@@ -285,9 +320,12 @@ optional name, and its device type from [`spaces.racks`](../reference/spaces/rac
 ... 0U PDU-A01-L, pdu-1u
 ... """
 ... )
+>>> # Check it
 >>> report = check(rack)
+>>> # It passes, and nine units are in use
 >>> report.passes, report.u_used
 (True, 9.0)
+>>> # Draw it
 >>> d = elevation(rack)
 ```
 
@@ -300,6 +338,7 @@ that `diagnose` lists but `parse` lets through:
 
 ```pycon
 >>> from ictdesign.spaces.rackbuild import diagnose
+>>> # A device that doesn't fit
 >>> for e in diagnose("rack generic-4-post-42u | U42 Web-3, server-2u | U20 server-1u"):
 ...     print(e)
 Line 2: Web-3 at U42 does not fit on the rails (U1–U42). Move it so it sits within the rack's units.
@@ -311,10 +350,12 @@ Line 2: Web-3 at U42 does not fit on the rails (U1–U42). Move it so it sits wi
 
 ```pycon
 >>> from ictdesign.spaces.rackbuild import Mount, RackBuild
+>>> # Build a rack in code
 >>> with RackBuild("A02", "generic-4-post-42u") as r:
 ...     r += Mount("patch-panel-48-2u").at(41).named("PP-A02-1")
 ...     r += Mount("switch-48-poe-1u").at(39).named("SW-A02-1")
 ...     r += "U37 SW-A02-2, switch-48-poe-1u"
+>>> # Print it as text
 >>> print(r)
 rack A02, generic-4-post-42u
 U41 PP-A02-1, patch-panel-48-2u
@@ -328,6 +369,7 @@ its slug, and `describe` writes the type lines first:
 
 ```pycon
 >>> from ictdesign.spaces.rackbuild import describe, parse
+>>> # A device type of your own, on the last line
 >>> rack = parse(
 ...     """
 ... rack A03, generic-cabinet-42u-600x1070, power 2 kW
@@ -335,8 +377,10 @@ its slug, and `describe` writes the type lines first:
 ... type web-2u, 2U, full depth, 18 kg, 450 W, front-to-rear, model "Web server"
 ... """
 ... )
+>>> # The device, and its model
 >>> rack.devices[0].label, rack.devices[0].device_type.model
 ('Web-1', 'Web server')
+>>> # Written back, your type is kept
 >>> print(describe(rack))
 rack A03, generic-cabinet-42u-600x1070, power 2 kW
 type web-2u, 2U, full depth, 18 kg, 450 W, front-to-rear, model "Web server"
@@ -356,6 +400,7 @@ between the racks with [`cabling.crossconnect`](../reference/cabling/crossconnec
 
 ```pycon
 >>> from ictdesign.cabling.patching import parse
+>>> # Two racks and the cords between them
 >>> xc = parse(
 ...     """
 ... cross-connect "Wall cabinets A and B"
@@ -374,8 +419,10 @@ between the racks with [`cabling.crossconnect`](../reference/cabling/crossconnec
 ... PP-A1 2 to PP-B1 2, cat6a, 5 m
 ... """
 ... )
+>>> # Five cables, and no problems
 >>> len(xc.plant.cables), xc.plant.problems()
 (5, [])
+>>> # Draw it
 >>> d = xc.drawing()
 ```
 
@@ -388,6 +435,7 @@ has 48 RJ45 ports, four SFP+ uplinks (`uplink1` to `uplink4`) taking duplex LC o
 management port (`mgmt`), so a TR's panels patch straight to it:
 
 ```pycon
+>>> # A switch wired to panels
 >>> tr = parse(
 ...     """
 ... cross-connect "TR-2 rack A"
@@ -400,10 +448,13 @@ management port (`mgmt`), so a TR's panels patch straight to it:
 ... FP-A1 1-2 to SW-A1 uplink1, lc-lc-duplex-om4-2m
 ... """
 ... )
+>>> # An empty list: no problems
 >>> tr.plant.problems()
 []
+>>> # Where the first cable ends
 >>> tr.plant.cables[0].b_terminations[0]
 Termination(device='SW-A1', side='interface', port='1')
+>>> # Draw it
 >>> d = tr.drawing()
 >>> d.desc
 '8 cable runs between 1 racks, front face.'
@@ -422,9 +473,11 @@ match the ports it lands on:
 
 ```pycon
 >>> from ictdesign.cabling.patching import diagnose
+>>> # A rack with two panels, on one line
 >>> text = (
 ...     "rack A, generic-wall-cabinet-12u | U11 FP-A1, fiber-enclosure-1u | U5 PP-A1, patch-panel-24-1u"
 ... )
+>>> # This cord has two plugs but only one port
 >>> for e in diagnose(text + " | FP-A1 1 to PP-A1 1-2, lc-lc-duplex-om4-2m"):
 ...     print(e)
 Line 4: The cable has 2 plugs on end A but lands on 1 port. Land it on 2 ports, as 1-2.
@@ -447,6 +500,7 @@ options, and without a tray each run fills the trays in order. The plan is a
 ```pycon
 >>> from ictdesign.cabling.splices import schedule, splice_diagram
 >>> from ictdesign.cabling.splicing import parse
+>>> # Which fiber is spliced to which
 >>> plan = parse(
 ...     """
 ... splice plan "SC-12 splice closure"
@@ -459,8 +513,10 @@ options, and without a tray each run fills the trays in order. The plan is a
 ... D1 1-8 to SP1 out 1-8
 ... """
 ... )
+>>> # How many splices, and one row of the splice table
 >>> len(plan.splices), schedule(plan)[12]
 (21, (2, 1, 'F1', '2 Orange', 13, 'Blue', 'SP1', '', 'IN', 'Blue', 'fusion'))
+>>> # Draw it
 >>> d = splice_diagram(plan)
 ```
 
@@ -472,11 +528,14 @@ refused with its line:
 
 ```pycon
 >>> from ictdesign.cabling.splicing import diagnose
+>>> # A small splice plan
 >>> text = "a F1, 24 fibers | b F2, 24 fibers | F1 1-12 to F2 1-12"
+>>> # The two sides are the wrong way round
 >>> print(diagnose(text + " | F2 13 to F1 12")[0])
 Line 4: F2 is on the B side. Write the A side first: F1 12 to F2 13
   F2 13 to F1 12
   ^^^^^
+>>> # A fiber used twice
 >>> print(diagnose(text + " | F1 12 to F2 13")[0])
 Line 4: F1 fiber 12 is spliced twice (line 3). Splice each fiber once.
   F1 12 to F2 13
@@ -494,12 +553,15 @@ each cabled panel, and a cassette or breakout detail where it has one:
 
 ```pycon
 >>> from ictdesign.cabling.patching import parse
+>>> # Two panels and a cord
 >>> xc = parse(
 ...     "rack A, generic-wall-cabinet-12u | U11 FP-A1, fiber-enclosure-1u"
 ...     " | U9 FP-A2, fiber-enclosure-1u | FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m"
 ... )
+>>> # Where the cord starts
 >>> xc.trace().schedule()[0]["a"]
 'FP-A1 1, FP-A1 2'
+>>> # A drawing of each panel's ports
 >>> [(title, d.desc) for title, d in xc.details()]
 [('Ports of FP-A1', '48 ports, 2 cabled.'), ('Ports of FP-A2', '48 ports, 2 cabled.')]
 ```
@@ -512,12 +574,14 @@ Several plans one after another, each starting at its `splice plan` line, are a 
 
 ```pycon
 >>> from ictdesign.cabling.splicing import parse_network
+>>> # Two splice plans in one text
 >>> plans = parse_network(
 ...     """
 ... splice plan "SC-1" | a F1, 24 fibers | b F2, 24 fibers | F1 1-24 to F2 1-24
 ... splice plan "SC-2" | a F2, 24 fibers | b D1, 12 fibers | F2 13-24 to D1 1-12
 ... """
 ... )
+>>> # Their names, and how many splices each has
 >>> [(p.name, len(p.splices)) for p in plans]
 [('SC-1', 24), ('SC-2', 12)]
 ```

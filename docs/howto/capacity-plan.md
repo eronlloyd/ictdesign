@@ -75,6 +75,7 @@ discipline; a table gives its `owner`, `status` (`assumed`, `proposed` or `confi
 ... kind = "telecommunications-room"
 ... floor = 1
 ... """
+>>> # Every value says who gave it and how sure it is
 >>> plan = CapacityPlan.loads(text)
 
 ```
@@ -87,13 +88,16 @@ so a typo cannot silently drop a number.
 `report` works out the loads by row, space and building, up to a phase, and checks them:
 
 ```pycon
+>>> # The whole plan: IT load, load on the utility, and UPS modules
 >>> r = report(plan)
 >>> r.it_kw, r.facility_kw, r.ups_modules
 (2112.0, 2640.0, 4)
+>>> # What doesn't add up
 >>> for p in r.problems:
 ...     print(p.kind, p.message)
 structure A ai rack in row A of DH-1 puts 18.5 kN/m² on its footprint; the floor carries 12 kN/m².
 structure A ai rack in row B of DH-1 puts 18.5 kN/m² on its footprint; the floor carries 12 kN/m².
+>>> # The first phase alone
 >>> report(plan, phase=1).it_kw
 1056.0
 
@@ -105,6 +109,7 @@ structure A ai rack in row B of DH-1 puts 18.5 kN/m² on its footprint; the floo
 a table in that discipline's documents:
 
 ```pycon
+>>> # Only what one discipline needs, with where each value came from
 >>> for line in view(r, "mechanical")[:4]:
 ...     print(line)
 Heat to air: 316.8 kW
@@ -123,14 +128,17 @@ it still has to confirm. `diff` compares two revisions, so a revision is issued 
 change log:
 
 ```pycon
+>>> # What the structural engineer still has to confirm
 >>> [path for path, p in register(plan, "structural", status="assumed")]
 ['floors.1.load_kn_m2']
+>>> # The engineer confirms one value
 >>> b = CapacityPlan.loads(
 ...     text.replace(
 ...         "load_kn_m2 = 12",
 ...         "load_kn_m2 = { value = 24, status = 'confirmed', source = 'Memo S-002' }",
 ...     )
 ... )
+>>> # What changed between the two, and an empty list of problems
 >>> [str(c) for c in diff(plan, b)]
 ['floors.1.load_kn_m2: 12 → 24 (confirmed)']
 >>> report(b).problems

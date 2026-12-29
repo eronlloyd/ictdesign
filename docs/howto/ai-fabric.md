@@ -30,6 +30,7 @@ is how NVIDIA's tables come out. The DGX B200 SuperPOD has 32 nodes to an SU and
 
 ```pycon
 >>> from ictdesign.network.rail import fabric_counts, rail_optimized
+>>> # 127 nodes in units of 32, each port 400 Gb/s
 >>> b200 = rail_optimized(
 ...     127,
 ...     nodes_per_su=32,
@@ -38,6 +39,7 @@ is how NVIDIA's tables come out. The DGX B200 SuperPOD has 32 nodes to an SU and
 ...     management_links=4,
 ...     optic="ndr-400g-sr4",
 ... )
+>>> # Count switches, links and optics
 >>> c = fabric_counts(b200)
 >>> c.leaves, c.spines, c.node_links, c.spine_links
 (32, 16, 1020, 1024)
@@ -63,6 +65,7 @@ twin-port OSFP 2×SR4 takes an MPO-12/APC with four lanes, so 8 fibers lit of 12
 >>> from ictdesign.network.topology import fiber_runs
 >>> c.lit_fibers, c.strands
 (16352, 24528)
+>>> # One run is all the cable between two groups of racks
 >>> run = fiber_runs(b200)[0]
 >>> run.a, run.b, run.links, run.strands, run.trunks(144)
 ('SPINE', 'SU1-NET', 256, 3072, 22)
@@ -85,6 +88,7 @@ schedule rack to rack:
 >>> from ictdesign.network.rail import by_su
 >>> from ictdesign.network.topology import group
 >>> from ictdesign.schematic.models import from_fiber_runs, from_topology
+>>> # One box per group for the topology, one line per run for the fibers
 >>> d = from_topology(group(b200, by_su))
 >>> schedule = from_fiber_runs(fiber_runs(b200))
 >>> d.save("b200-fabric.svg")  # doctest: +SKIP
@@ -114,6 +118,7 @@ compute trays, 18 to a rack. The builder takes the shapes the reference architec
 
 ```pycon
 >>> from ictdesign.network.rail import superpod
+>>> # The same counts for other reference designs, at their own sizes
 >>> c = fabric_counts(superpod("dgx-gb200", 4))
 >>> c.leaves, c.spines, c.cores
 (128, 96, 36)
@@ -140,6 +145,7 @@ Each generation's tiers hold only so many SUs: eight of DGX B200, sixteen of GB2
 in the grouping that takes the fewest switches. The fabric stays non-blocking:
 
 ```pycon
+>>> # extend=True goes past the sizes the reference design covers
 >>> t = superpod("dgx-b200", 32, extend=True)
 >>> c = fabric_counts(t)
 >>> c.nodes, c.leaves, c.spines, c.cores
@@ -178,6 +184,7 @@ sizes them for growth rather than for the fewest that fit:
 
 ```pycon
 >>> from ictdesign.network.frontend import ethernet_counts, superpod_ethernet, superpod_oob
+>>> # The Ethernet fabric beside it, then the out-of-band one
 >>> c = ethernet_counts(superpod_ethernet("dgx-vera-rubin-nvl72", 8))
 >>> c.spines, c.compute_leaves, c.storage_leaves, c.management_leaves
 (12, 32, 4, 2)
@@ -206,9 +213,11 @@ port, through an SN2201 in its rack. Each cabled cage gets a transceiver of the 
 
 ```pycon
 >>> from ictdesign.network.netbox import counts, superpod_build, to_netbox
+>>> # Which switch port does this node port go to?
 >>> b = superpod_build("dgx-b200")
 >>> next(str(c) for c in b.cables if c.a == ("node1", "ib3"))
 'node1:ib3 -- su1-r3-leaf1:p1'
+>>> # What an import into NetBox would hold
 >>> c = counts(to_netbox(b, site="B200 lab"))
 >>> c["devices"]["nvidia-dgx-b200"], c["interfaces"], c["modules"]
 (31, 1976, {'ndr-400g-sr4': 512})
@@ -252,6 +261,7 @@ network is assumed
 - links use 800GBASE-DR8 (`data/transceivers.toml`), lighting all 16 fibers of an MPO-16.
 
 ```pycon
+>>> # AMD's design, counted the same way
 >>> c = fabric_counts(superpod("amd-helios", 4))
 >>> c.leaves, c.spines, c.cores, c.lit_fibers
 (144, 144, 72, 331776)

@@ -23,13 +23,19 @@ through the floor against that wall:
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.sleeves import choose, place
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, rect
+>>> # The floor slab and the wall
 >>> slab = Keepout("Slab", rect(-150, 0, 3750, 2400), "slab", -200, 0)
 >>> wall = Keepout("West wall", rect(-150, 0, 150, 2400), "wall", 0, 3300)
+>>> # The room
 >>> room = Layout(Floor("TR-1", rect(0, 0, 3600, 2400), ceiling_mm=3300, keepouts=[slab, wall]))
+>>> # The cables that come up from below
 >>> backbone = CableLine.custom(20, 6, label="Backbone")
+>>> # How many sleeves do they need?
 >>> choice = choose("conduit:emt-103", [backbone], barrier="floor", spare_ways=1)
+>>> # Two, one of them spare
 >>> choice.ways, choice.each_holds
 (2, (12,))
+>>> # Put the sleeves in the floor
 >>> room.pathway_items += place(
 ...     choice, "S", (150, 1000), lines=[backbone], barrier_mm=200, elevation_mm=0
 ... )
@@ -44,8 +50,10 @@ floor and stands one sheet high unless you say otherwise:
 
 ```pycon
 >>> from ictdesign.spaces.backboards import Backboard
+>>> # Plywood on the wall
 >>> board = Backboard("BB-1", (0, 2400), (0, 0))
 >>> room.backboards.append(board)
+>>> # Two sheets, from 152 mm to 2,591 mm up
 >>> board.sheets, round(board.low_mm), round(board.low_mm + board.high_mm)
 (2, 152, 2591)
 ```
@@ -60,6 +68,7 @@ run. This one stops 200 mm over the floor, which leaves the cables room to come 
 
 ```pycon
 >>> from ictdesign.spaces.floor import Pathway
+>>> # A ladder from the sleeves, up the wall and over the room
 >>> room.pathways.append(
 ...     Pathway(
 ...         "Ladder",
@@ -71,6 +80,7 @@ run. This one stops 200 mm over the floor, which leaves the cables room to come 
 ...     )
 ... )
 >>> from ictdesign.pathways.components import components
+>>> # The parts it is made of
 >>> for part in components(room):
 ...     print(part.kind, *[round(v) for v in part.points[0]])
 segment 546 1000 2540
@@ -89,7 +99,9 @@ The riser has its own supports: struts fixed to the wall through the board.
 ```pycon
 >>> from ictdesign.ifc import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # Make a 3D model
 >>> model = ifc_model(room, detail="fine")
+>>> # Leave the room's shape out, to see inside
 >>> model.spaces.clear()
 >>> corner = model_view(model, azimuth_deg=50, elevation_deg=20, labels=False)
 ```
@@ -101,6 +113,7 @@ On the plan the riser is a crossed box against the wall, with the board behind i
 
 ```pycon
 >>> from ictdesign.spaces.floor_plan import floor_plan
+>>> # Draw the plan
 >>> plan = floor_plan(room)
 ```
 
@@ -115,6 +128,7 @@ On the plan the riser is a crossed box against the wall, with the board behind i
 ```pycon
 >>> from ictdesign.pathways.moves import check_moves
 >>> from ictdesign.spaces.backboards import check
+>>> # Two empty lists: nothing wrong, and it can be put in
 >>> check(room), check_moves(room)
 ([], [])
 ```
@@ -123,6 +137,7 @@ Stop the board short of the ladder and leave the plywood untreated, and it says 
 
 ```pycon
 >>> from dataclasses import replace
+>>> # A board that is too narrow and may burn
 >>> short = replace(room, backboards=[Backboard("BB-1", (0, 2400), (0, 1200), fire_retardant=False)])
 >>> for problem in check(short):
 ...     print(problem.kind, "·", problem.message)
@@ -135,6 +150,7 @@ backboard-riser · The riser of Ladder is fixed to the wall at 1930.4 mm, where 
 
 ```pycon
 >>> from ictdesign.planning.floor.quantities import quantities
+>>> # What to order
 >>> for line in quantities(room).lines:
 ...     print(f"{line.quantity:>6g} {line.unit:<5}{line.description}")
      2 each Straight section, generic:ladder-18x4

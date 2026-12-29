@@ -21,6 +21,7 @@ at a fifth of it a panel gives a bit less than half. The figures are in
 ```pycon
 >>> from ictdesign.spaces.raised_floor import panels
 >>> from ictdesign.spaces.raised_floor_airflow import panel_airflow_m3_per_h
+>>> # The air each panel gives at three pressures
 >>> for p in panels():
 ...     if p.airflow_m3_per_h:
 ...         air = [panel_airflow_m3_per_h(p.slug, pa) for pa in (5, 12.5, 25)]
@@ -42,6 +43,7 @@ Two rows of eight cabinets face a cold aisle on a floor 750 mm over the slab. Th
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, PlacedRack, RackGroup, Structure, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> from ictdesign.spaces.raised_floor import RaisedFloor
+>>> # A room with two rows on a cold aisle
 >>> kind = rack_type("generic-cabinet-42u-600x1070")
 >>> suite = Floor(
 ...     "Suite 4",
@@ -60,6 +62,7 @@ Two rows of eight cabinets face a cold aisle on a floor 750 mm over the slab. Th
 ...     for n, y_mm, facing in ((1, 1330, "south"), (2, 4200, "north"))
 ...     for i in range(8)
 ... ]
+>>> # Three trays under the floor
 >>> def tray(name, start, end, height_mm):
 ...     return Pathway(name, (start, end), 304.8, height_mm, "underfloor", depth_mm=101.6)
 >>> trays = [
@@ -79,16 +82,20 @@ cold plates, give only what is left for the air
 
 ```pycon
 >>> from ictdesign.spaces.raised_floor_airflow import check_airflow, lay_airflow
+>>> # The heat of each rack, then the panels to cool them
 >>> heat_kw = {"R1-[12]": 12, "R*": 5}
 >>> cooled = lay_airflow(floor, layout, heat_kw)
+>>> # Does each aisle get enough air?
 >>> found = check_airflow(cooled, layout, heat_kw)
 >>> for aisle in found.aisles:
 ...     print(
 ...         f"{aisle.heat_kw} kW: {aisle.air_m3_per_h:,} of {aisle.need_m3_per_h:,} m³/h", aisle.panels
 ...     )
 94 kW: 24,850 of 23,360 m³/h ('AC05', 'AD05', 'AF05', 'AH05', 'AJ05', 'AC07', 'AF07', 'AJ07')
+>>> # The panel it chose
 >>> print(set(cooled.changed.values()))
 {'directional-grate-1500'}
+>>> # The air through the panels, and through the leaks
 >>> print(f"{found.panels_m3_per_h:,} + {found.leaks_m3_per_h:,} = {found.supply_m3_per_h:,} m³/h")
 26,720 + 1,885 = 28,605 m³/h
 ```
@@ -105,6 +112,7 @@ cold plates, give only what is left for the air
 ```pycon
 >>> from ictdesign.spaces.raised_floor import rack_load
 >>> from ictdesign.spaces.raised_floor_airflow import airflow_plan
+>>> # Show the panels on the plan
 >>> loads = [rack_load(r, r.rack.name) for r in racks]
 >>> d = airflow_plan(cooled, found, loads, title="Suite 4: airflow panels")
 ```
@@ -120,6 +128,7 @@ and is enough:
 
 ```pycon
 >>> from ictdesign.spaces.containment import close_aisles
+>>> # A plain perforated panel, tried three ways
 >>> closed = close_aisles(layout, "cold")
 >>> for where, room, pa in (("open", layout, 12.5), ("closed", closed, 12.5), ("open", layout, 25)):
 ...     tried = lay_airflow(floor, room, heat_kw, slug="perforated-1250", pressure_pa=pa)
@@ -141,10 +150,12 @@ the US Department of Energy's guide for data centers advises:
 
 ```pycon
 >>> from ictdesign.spaces.raised_floor_airflow import check_plenum, plenum_cuts
+>>> # How much the trays block the air
 >>> for cut in plenum_cuts(floor, trays):
 ...     print(cut.flow, cut.at_mm, cut.blocked_percent, cut.clear_mm, cut.pathways)
 x 900.0 9.4 611.3 ('Tray 1', 'Tray 2', 'Link')
 y 1500.0 13.8 581.7 ('Tray 1', 'Link')
+>>> # The worst place is under one tray crossing
 >>> for problem in check_plenum(floor, trays):
 ...     print(problem.message)
 Air along y has the room of a clear height of 582 mm under the floor: Tray 1, Link take up 13.8 % of it at y = 1500 mm. The advice is 610 mm.

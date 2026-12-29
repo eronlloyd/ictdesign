@@ -24,6 +24,7 @@ far:
 
 ```pycon
 >>> from ictdesign.network.pon import Odn
+>>> # Three ports, each with a 1:32 splitter and its homes
 >>> ports = {}
 >>> for n, homes in enumerate((32, 32, 20), 1):
 ...     odn = Odn(f"olt-1/{n}", site="CO")
@@ -40,6 +41,7 @@ cabinet. `check` says what doesn't fit:
 
 ```pycon
 >>> from ictdesign.network.pon.cabinets import check, fdh
+>>> # Do they fit in this hub, and in a larger one?
 >>> for size in ("fdh-144", "fdh-288"):
 ...     hub = fdh(ports.values(), "FDH 7", fdh_type=size)
 ...     print(size, hub.feeder_used, hub.distribution_used, hub.parked, check(hub))
@@ -68,6 +70,7 @@ Which port feeds what, and which home has the most loss:
 
 ```pycon
 >>> from ictdesign.network.pon.schedules import ont_table, port_table
+>>> # One line for each port
 >>> table = port_table(ports, pon_class="gpon-b-plus")
 >>> print(table.csv().strip())
 OLT port,Splitters,ONTs,Spare outputs,Worst ONT,Its loss (dB)
@@ -79,6 +82,7 @@ OLT-1/3,1,20,12,H320,24.61
 What each home should measure, from the ONT schedule:
 
 ```pycon
+>>> # One line for each home on a port
 >>> onts = ont_table(ports["OLT-1/3"], pon_class="gpon-b-plus")
 >>> for line in onts.csv().splitlines()[:4]:
 ...     print(line)
@@ -96,6 +100,7 @@ Every schedule is a table you can place on a sheet or save as CSV:
 ```pycon
 >>> from ictdesign.draw import Drawing
 >>> from ictdesign.network.pon.schedules import bom_table
+>>> # Everything to order, without a vendor
 >>> parts = bom_table(ports)
 >>> d = Drawing(title="Bill of materials").add(*parts.draw(0, 0)).fit(4)
 ```
@@ -114,12 +119,14 @@ The library never fills those in:
 
 ```pycon
 >>> from ictdesign.network.pon.parts import order, order_table, part
+>>> # Now with your vendors' part numbers and prices
 >>> chosen = [
 ...     part("olt-card-gpon-16", part_number="LC-GP16", vendor="Example Networks", price=2400),
 ...     part("splitter-1x32", part_number="SPL-32", vendor="Example Optics", price=48),
 ...     part("ont-gpon-4", part_number="ONT-G4", vendor="Example Networks", price=62),
 ...     part("fdh-288"),
 ... ]
+>>> # How many of each, and what they cost
 >>> lines = order(ports, chosen, quantities={"fdh-288": 1})
 >>> for line in lines[:3]:
 ...     print(line.quantity, line.item, line.cost)
@@ -143,6 +150,7 @@ splitter output, so a trace in NetBox runs from the OLT to the home:
 
 ```pycon
 >>> from ictdesign.network.pon.schedules import to_netbox
+>>> # The network as NetBox records
 >>> data = to_netbox(ports)
 >>> {kind: len(items) for kind, items in data.items()}
 {'manufacturers': 1, 'device_roles': 3, 'device_types': 3, 'interface_templates': 1, 'rear_port_templates': 1, 'front_port_templates': 32, 'sites': 1, 'devices': 88, 'interfaces': 3, 'cables': 87}

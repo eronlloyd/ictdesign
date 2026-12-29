@@ -26,6 +26,7 @@ under a 3 m ceiling:
 
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # A basket with a branch from it
 >>> lay = Layout(Floor("TR 1", rect(0, 0, 8000, 6000), ceiling_mm=3000))
 >>> lay.pathways += [
 ...     Pathway(
@@ -50,6 +51,7 @@ along the bottom. Both counts grow with the tray's width:
 ```pycon
 >>> from ictdesign.parts.assembly import explode
 >>> from ictdesign.pathways.assemblies import occurrences
+>>> # The tee where they meet, and the parts it is made of
 >>> tee = next(o for o in occurrences(lay) if o.key == "fitting:Basket:r1+Branch:v0")
 >>> tee.type.name
 'Horizontal tee, generic:basket-12x4, made in the field'
@@ -79,6 +81,7 @@ side, and each rod runs from the ceiling to just under the strut:
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
+>>> # Everything to order
 >>> for q, unit, slug, name, level in bom(lay):
 ...     print(f"{q:>5.4g} {unit:<4} {slug}")
     9 each generic:basket-12x4-straight
@@ -95,6 +98,7 @@ side, and each rod runs from the ceiling to just under the strut:
 Bought as prefabricated radius kits instead, the turns no longer use up straight sections:
 
 ```pycon
+>>> # Bends made from kits, not cut in the field
 >>> for q, unit, slug, name, level in bom(lay, field_turns=()):
 ...     if slug.startswith(("generic:basket-12x4", "generic:basket-r")):
 ...         print(f"{q:>5.4g} {unit:<4} {slug}")
@@ -123,6 +127,7 @@ Trays side by side, or one above another, can hang from one trapeze.
 
 ```pycon
 >>> from ictdesign.pathways.trapezes import TrapezeParts, check_trapezes, trapezes
+>>> # Two trays, one above the other
 >>> hall = Layout(Floor("Hall", rect(0, 0, 10000, 6000), ceiling_mm=4000))
 >>> for name, elevation_mm in (("Data", 3400), ("Power", 3000)):
 ...     hall.pathways.append(
@@ -133,6 +138,7 @@ Trays side by side, or one above another, can hang from one trapeze.
 ...             elevation_mm=elevation_mm,
 ...         )
 ...     )
+>>> # Hung separately, then on the same rods
 >>> for share in (False, True):
 ...     clamps = next(q for q, _, slug, *_ in bom(hall, share=share) if "clamp" in slug)
 ...     print(len(trapezes(hall, share=share)), "trapezes,", clamps, "beam clamps")
@@ -150,8 +156,10 @@ anyone may put in it, and checks each strut, rod and anchor
 rod in a channel cast into the slab holds:
 
 ```pycon
+>>> # Together they are too heavy for one clamp
 >>> print(check_trapezes(hall, share=True)[1][1].problems[0])
 error (anchor-load): rod-1: the beam clamp holds 185.3 kg, over its 149.7 kg rating.
+>>> # Thicker rods and stronger anchors
 >>> stronger = TrapezeParts(size="1/2", anchor="channel-insert")
 >>> [p for _, r in check_trapezes(hall, share=True, made_of=stronger) for p in r.problems]
 []
@@ -162,6 +170,7 @@ rods unless you give it the trapezes as `hung=`:
 
 ```pycon
 >>> from ictdesign.pathways.trapezes import fit_trapezes
+>>> # Or let the library choose for each trapeze
 >>> held = [trapeze for trapeze, _ in fit_trapezes(hall, share=True)]
 >>> [(q, slug) for q, _, slug, *_ in bom(hall, hung=held) if "clamp" in slug]
 [(4, 'generic:beam-clamp-3-8'), (4, 'generic:beam-clamp-5-8')]
@@ -186,6 +195,7 @@ the conduit's trade size, rounded up to a stock box:
 
 ```pycon
 >>> from ictdesign.pathways.drops import PullBox, check
+>>> # A conduit with one bend and a pull box
 >>> feed = Layout(Floor("Corridor", rect(0, 0, 16000, 9000), ceiling_mm=3000))
 >>> feed.pathways.append(
 ...     Pathway(
@@ -196,6 +206,7 @@ the conduit's trade size, rounded up to a stock box:
 ...     )
 ... )
 >>> feed.pathway_items.append(PullBox("PB-1", 7000, 1500, "C-1"))
+>>> # An empty list: no problems
 >>> check(feed)
 []
 >>> for q, unit, slug, name, level in bom(feed):

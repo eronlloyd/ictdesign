@@ -20,6 +20,7 @@ whether they stay in an SU, a pod or the hall. Several halls can use the same ma
 >>> from pathlib import Path
 >>> from tempfile import mkdtemp
 >>> from ictdesign.planning.floor.hall_file import load, write_example
+>>> # Write the example hall, and a map of its management network
 >>> folder = Path(mkdtemp())
 >>> hall_file, _ = write_example(folder)
 >>> _ = (folder / "oobm.toml").write_text("""
@@ -46,6 +47,7 @@ The hall's file lists its maps, and gives each cable of its own a fabric. A **sc
 fabrics turned on together:
 
 ```pycon
+>>> # Add the map to the hall's file
 >>> text = hall_file.read_text()
 >>> text = text.replace('rules = "rules.toml"', 'rules = "rules.toml"\nfabric_maps = ["oobm.toml"]')
 >>> text = text.replace("[[cable]]", '[[cable]]\nfabric = "Production"')
@@ -67,6 +69,7 @@ fabrics turned on together:
 ... fabrics = ["Production", "OOBM"]
 ... """
 ... )
+>>> # Three networks, in two scenarios
 >>> hall = load(hall_file)
 >>> hall.fabrics()
 ('Production', 'Storage', 'OOBM')
@@ -86,9 +89,11 @@ Here is the plan with the most [pods](pods-and-trays.md), with every fabric's ca
 >>> from ictdesign.planning.floor.pod_cables import cabling
 >>> from ictdesign.planning.floor.pod_fit import fit_pods
 >>> from ictdesign.planning.floor.rows import Room, Spacing
+>>> # Lay out the hall, then route the cables
 >>> ask = hall.request()
 >>> plan = fit_pods(Room.of(ask["room"]), Spacing.of(ask["rules"]), ask["racks"]).best
 >>> laid = cabling(plan, plan.place(ask["room"], ask["rack"]), ask["cables"])
+>>> # How full the trays are in each scenario
 >>> for x in compare(laid, hall.scenarios(), ask["rules"]):
 ...     print(
 ...         f"{x.scenario.name}: {x.cables:,} cables, {x.tray} {x.fill_pct} % full, keeps the "
@@ -110,6 +115,7 @@ color and its place in the tray in every scenario, over the color that says how 
 >>> from ictdesign.planning.floor.fabrics import add_fabrics
 >>> from ictdesign.planning.floor.pod_cables import add_fills
 >>> from ictdesign.spaces.floor_plan import floor_plan
+>>> # Show the fills, and the networks, on the plan
 >>> d = add_fills(floor_plan(laid.layout, clearances=False, problems=False), laid)
 >>> d = add_fabrics(d, laid, "All fabrics")
 ```

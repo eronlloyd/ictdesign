@@ -135,8 +135,11 @@ takes any [`Layout`](../reference/spaces/floor.md), so a hall drawn with the lib
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.routing.tray_records import example, layout_of, run
+>>> # The room without cables, read from the example file
 >>> hall = layout_of(example())  # or ictdesign.ifc.site_from_ifc("hall.ifc", racks=True)
+>>> # The cables without a room
 >>> cables = replace(example(), width_mm=0, depth_mm=0, racks=(), trays=())
+>>> # Together they give the same result
 >>> run(cables, hall).problems == run(example()).problems
 True
 ```
@@ -157,12 +160,15 @@ instead. The same from Python:
 
 ```pycon
 >>> from ictdesign.routing.density_report import density_pages
+>>> # Run the example
 >>> case = run(example())
+>>> # What is over its limit
 >>> for line in case.problems:
 ...     print(line)
 MDA feed, tray tier 1: 764 cables fill 30.2% and stack 50 mm deep; the limit is 16.1%, so the grip on 144F trunk can pass.
 Row A, tray tier 1: 362 cables fill 18.1% and stack 30 mm deep; the limit is 16.1%, so the grip on 144F trunk can pass.
 Coils in Row B, tray tier 1. It leaves 49 mm, too little for a 50.8 mm pulling grip to pass.
+>>> # Every page of the report
 >>> pages = density_pages(case)
 >>> d = pages[0]
 ```
@@ -220,9 +226,12 @@ route, and the tray nodes.
 
 ```pycon
 >>> from ictdesign.routing.tray_report import tray_report
+>>> # The same as a set of sheets
 >>> sheets = tray_report(case)
+>>> # The title of each
 >>> [sheet.title for sheet in sheets.ordered()]
 ['Summary', 'Cables from MDA', 'Cables from MDA, by distance', 'Slack coils', 'Cable lengths', 'Tray nodes']
+>>> # Draw the second one
 >>> d = sheets.pages()[1]
 ```
 
@@ -252,6 +261,7 @@ Every mistake is named by its place in the file:
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.routing import RoutingError
+>>> # Name a cable that isn't in the file
 >>> first, *rest = example().cables
 >>> try:
 ...     run(replace(example(), cables=(replace(first, assembly="Cat 6 cord"), *rest)))

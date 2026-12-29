@@ -22,6 +22,7 @@ rack and position:
 
 ```pycon
 >>> from ictdesign.network.netbox import superpod_build
+>>> # Every cable of a two-unit cluster, end by end
 >>> build = superpod_build("dgx-gb300", 2)
 >>> print(build.cables[0].a, build.cables[0].b)
 ('su1-r1-leaf1', 'p73') ('spine1', 'p1')
@@ -35,6 +36,7 @@ devices it is built from.
 
 ```pycon
 >>> from ictdesign.network.cvt import workbook
+>>> # One workbook, with a sheet for each part of the record
 >>> w = workbook(build, data_hall="DH1")
 >>> for sheet in w.sheets:
 ...     print(f"{sheet.name}: {len(sheet.rows)} rows")
@@ -48,6 +50,7 @@ A link's ports are now named as each switch's operating system names them. Leaf 
 the first port of cage 37:
 
 ```pycon
+>>> # One row for each link
 >>> link = w.sheet("Links").rows[0]
 >>> link["Protocol"], link["A-Node"], link["A-Port"], link["Z-Node"], link["Z-Port"]
 ('ib', 'su1-r1-leaf1', 'sw37p1', 'spine1', 'sw1p1')
@@ -68,6 +71,7 @@ The design calls a server's ports `ib1` to `ib4` and `eth1` to `eth2`. The serve
 system has its own names, which depend on the PCIe slots, so `check` asks for them:
 
 ```pycon
+>>> # The names the servers give their ports are missing
 >>> for problem in w.check()[:2]:
 ...     print(problem.message)
 Give the operating system's name for server port ib1 (and its RDMA device, for InfiniBand) in nics.
@@ -79,9 +83,11 @@ the RDMA devices). The names below are made up:
 
 ```pycon
 >>> from ictdesign.network.cvt import Nic
+>>> # Map each port to the server's own name for it
 >>> nics = {f"ib{i}": Nic(f"ibp{i}s0", f"mlx5_{i - 1}") for i in range(1, 5)}
 >>> nics |= {f"eth{i}": Nic(f"enp{i}s0") for i in (1, 2)}
 >>> w = workbook(build, data_hall="DH1", nics=nics)
+>>> # An empty list: the workbook is complete
 >>> w.check()
 []
 ```
@@ -97,6 +103,7 @@ from pathlib import Path
 from ictdesign.network.cvt import workbook
 from ictdesign.network.netbox import superpod_build
 
+# Save it for a spreadsheet, and one sheet as text
 w = workbook(superpod_build("dgx-gb300", 2), data_hall="DH1")
 Path("fabric-cvt.xlsx").write_bytes(w.to_xlsx())
 Path("fabric-links.csv").write_text(w.csv("Links"))

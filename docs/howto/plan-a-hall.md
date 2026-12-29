@@ -150,11 +150,14 @@ Python, the same file gives the arguments of a search:
 >>> from ictdesign.planning.floor.hall_file import load, write_example
 >>> from ictdesign.planning.floor.hall_results import plan
 >>> from ictdesign.planning.floor.search import search
+>>> # Write the example files, then read them
 >>> files = write_example("hall-2")
 >>> hall = load("hall-2/hall.toml")
+>>> # Find the best layout
 >>> found = search(**hall.request())
 >>> found.best.goals
 {'pods': 8, 'tray-room': 22.3}
+>>> # Draw it
 >>> d = plan(hall, found.best)
 ```
 

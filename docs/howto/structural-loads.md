@@ -32,12 +32,18 @@ and a scissor lift come in by the door. The mover's 100 kg and the lift are exam
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.structural_loads import RackWeight, structural_loads
+>>> # Start from the example hall
 >>> best = search(**example().request()).best
+>>> # How much one GPU rack weighs
 >>> gpu = RackWeight.of_system("*-GPU*", "dgx-gb200")
+>>> # What has to be moved in
 >>> rack = Load("GB200 rack on its mover", 1300, 1000, 2300, gpu.weight_kg + 100, side_mm=100)
 >>> lift = Load("Scissor lift", 1880, 810, 1990, 1500, side_mm=100)
+>>> # The way in for each
 >>> routes = [equipment_routes(best.layout, load, "Way in") for load in (rack, lift)]
+>>> # Check every load on the floor
 >>> found = structural_loads(best.layout, [gpu], cabling=best.cabling, routes=routes)
+>>> # Each load, the floor's rating, and how much is used
 >>> for c in found.checks:
 ...     print(f"{c.name}: {c.load_value} of {c.rating_value} {c.unit}, {c.used_pct} %")
 Cabinet and half its aisles: 8.3 of 7.18 kN/m², 115.6 %
@@ -49,6 +55,7 @@ Hung load where there is the most: 1.04 of 1.2 kN/m², 86.7 %
 Every rating here is assumed, because nobody has given one. So what is over it is a warning, not an error:
 
 ```pycon
+>>> # What is over, or wasn't known
 >>> for problem in found.problems:
 ...     print(problem)
 warning (tray): 28 trays would carry more cable than they are rated for if filled to the limit, Corridor 1 backbone tray the most: 76 kg/m in a tray rated for 45. Choose stronger trays, closer supports or a lower limit.
@@ -62,7 +69,9 @@ fill limit, these cables weigh more than a light basket tray is rated for.
 ## At rest
 
 ```pycon
+>>> # The heaviest cabinet
 >>> top = found.heaviest
+>>> # Its weight, and how hard it presses on the floor
 >>> top.weight_kg, top.footprint_kn_m2, top.with_aisles_kn_m2, top.foot_kn, found.average_kn_m2
 (1471.9, 22.48, 8.3, 3.61, 3.69)
 ```
@@ -82,6 +91,7 @@ One wheel may carry half of a load as it crosses a joint, unless `wheel_share` s
 comes the impact, 1.25 unless you give another:
 
 ```pycon
+>>> # What the wheels press on the way in
 >>> for m in found.moves:
 ...     print(f"{m.name}: {m.wheel_kn} kN on a wheel, {m.design_kn} with impact, {m.route_m} m in")
 GB200 rack on its mover: 7.71 kN on a wheel, 9.63 with impact, 63.26 m in
@@ -95,9 +105,12 @@ For a lift, give its weight with its rated load on the platform.
 Trays are hung for what they may hold one day, not for the cables of the first day:
 
 ```pycon
+>>> # The tray that is heaviest when full
 >>> tray = max(found.overhead, key=lambda o: o.full_kg_per_m)
+>>> # Its weight per meter, and the pull on each support
 >>> tray.name, tray.tray_tiers, tray.cables_kg_per_m, tray.full_kg_per_m, tray.support_kn
 ('Corridor 1 backbone tray', 2, 39.4, 189.1, 4.89)
+>>> # Everything that hangs from the ceiling
 >>> found.hanging.weight_kg, found.hanging.most_kn_m2
 (44423.6, 1.04)
 ```
@@ -113,6 +126,7 @@ floor.
 ```pycon
 >>> from ictdesign.planning.structural_loads import add_loads
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Draw the loads on the plan
 >>> d = add_loads(floor_plan(best.layout, clearances=False, problems=False), found)
 ```
 
@@ -123,6 +137,7 @@ floor.
 
 ```pycon
 >>> from ictdesign.planning.structural_loads import FloorRatings
+>>> # Use the engineer's own ratings
 >>> ratings = FloorRatings(
 ...     "suspended-slab",
 ...     distributed_kn_m2=12,
@@ -131,9 +146,11 @@ floor.
 ...     hanging_kn_m2=1.5,
 ...     source="Drawing S-001",
 ... )
+>>> # Check again with them
 >>> checked = structural_loads(
 ...     best.layout, [gpu], ratings, cabling=best.cabling, routes=routes, impact_factor=1.25
 ... )
+>>> # Now one wheel is too heavy
 >>> checked.ok, [str(p) for p in checked.problems if p.is_error]
 (False, ['error (rolling): One wheel on the way in, GB200 rack on its mover: 9.63 kN is over the 9 kN the floor is rated for.'])
 ```
@@ -180,9 +197,12 @@ plan above as `layout-1-loads.svg`. From Python, the same table is a
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.planning.floor.structure import HallStructure
+>>> # The same from a hall's file
 >>> table = HallStructure(rack_systems={"GPU*": "dgx-gb200"}, weight_kg={"*": 900})
 >>> hall = replace(example(), structure=table)
+>>> # Run the check
 >>> filed = hall.check_loads(best.plan, best.layout, cabling=best.cabling)
+>>> # The heaviest cabinet, and the checks that fail
 >>> filed.heaviest.with_aisles_kn_m2, [c.name for c in filed.checks if not c.ok]
 (8.3, ['Cabinet and half its aisles'])
 ```
@@ -190,6 +210,7 @@ plan above as `layout-1-loads.svg`. From Python, the same table is a
 ## List what is still assumed
 
 ```pycon
+>>> # What it had to assume, and who should confirm it
 >>> for a in checked.assumptions.values():
 ...     print(f"- {a.note} ({a.owner})")
 - *-GPU* 1,471.9 kg (owner)
@@ -203,6 +224,7 @@ in ASCE 7-22 and who supplies it, and has no value until they do:
 
 ```pycon
 >>> from ictdesign.planning.structural_loads import load_types
+>>> # The loads the engineer will ask for, and who supplies each
 >>> for t in load_types({"snow": "0.96 kN/m², drawing S-001"}):
 ...     print(f"{t.name} (chapter {t.chapter}), {t.supplier}: {t.value or 'to come'}")
 Dead (chapter 3), ICT designer and structural engineer: to come

@@ -27,13 +27,17 @@ whole SUs). It counts the fabric with [`network.rail`](../reference/network/rail
 
 ```pycon
 >>> from ictdesign.planning.trays import tray_capacity
+>>> # How much tray does 4.5 MW of this system need?
 >>> plan = tray_capacity("dgx-gb300", mw=4.5)
+>>> # Whole units, so a little more power than asked
 >>> plan.sus, plan.mw, plan.racks, plan.gpus
 (4, 4.8, 32, 2304)
+>>> # Each kind of route, and the tray it needs
 >>> for r in plan.routes:
 ...     print(r.name, r.per, r.cables, f"{r.width_in} in x {r.tray_tiers}", r.fill_pct, r.usable_m)
 row SU 864 12 in x 1 19.7 450.0
 mda fabric 2864 36 in x 1 21.8 450.0
+>>> # Cables and tray area for each MW, and MW for each tray
 >>> plan.cables_per_mw_per_tier, plan.mm2_per_mw("row"), plan.mw_per_tray("row")
 (480.0, 20358, 1.52)
 ```
@@ -52,8 +56,10 @@ The plan's notes say what that asks of the hall: this cable is listed for outdoo
 hall needs its indoor-listed sibling, and its bend radius has to clear the tray's fittings:
 
 ```pycon
+>>> # The same with thick trunks to the MDA
 >>> trunks = tray_capacity("dgx-gb300", sus=4, mda="corning-rocketribbon-xd-1728")
 >>> m = trunks.route("mda")
+>>> # Far fewer cables, in a smaller tray
 >>> [n for _, n, _ in m.kinds], m.width_in, m.tray_tiers
 ([16, 3], 12, 1)
 ```
@@ -65,11 +71,14 @@ them; one 12 × 4 in ladder carries about 1.5 to 2 MW of IT on either route:
 
 ```pycon
 >>> from ictdesign.draw.chart import Axis, BarChart, Series
+>>> # Compare six systems
 >>> ras = ["dgx-h100", "dgx-b200", "dgx-b300-xdr", "dgx-gb200", "dgx-gb300", "dgx-vera-rubin-nvl72"]
 >>> plans = [tray_capacity(ra, sus=4) for ra in ras]
+>>> # Cables for each MW
 >>> [p.cables_per_mw_per_tier for p in plans]
 [781.0, 557.4, 571.4, 600.0, 480.0, 576.0]
 >>> names = ["H100", "B200", "B300", "GB200 NVL72", "GB300 NVL72", "Vera Rubin NVL72"]
+>>> # Chart the power one tray can serve
 >>> chart = BarChart(
 ...     names,
 ...     [
@@ -81,6 +90,7 @@ them; one 12 × 4 in ladder carries about 1.5 to 2 MW of IT on either route:
 ...     across=True,
 ...     value_labels=True,
 ... )
+>>> # Draw the chart
 >>> d = chart.drawing()
 ```
 
@@ -103,8 +113,10 @@ one SU of GB300 stands in a row of ten cabinets under one ladder, its spines at 
 >>> from ictdesign.network.rail import superpod
 >>> from ictdesign.planning.trays import route_loads
 >>> from ictdesign.routing.catalog import hall
+>>> # Which cabinet in the hall holds which rack
 >>> racks = {f"SU1-R0{i}": f"rack:R{i - 1:03d}" for i in range(1, 9)}
 >>> racks |= {"SU1-NET": "rack:R008", "SPINE": "rack:R009"}
+>>> # Route the real cables, and compare with the estimate
 >>> for c in route_loads(superpod("dgx-gb300", 1), hall(1, 10), racks=racks):
 ...     print(c.name, c.cables, c.longest_mm, c.usable_mm, c.within_reach, c.fullest, c.fill_pct)
 row 576 10692 450000 True Row 0 27.1
@@ -125,8 +137,10 @@ tray area per MW, next to its power and cooling balances:
 >>> from ictdesign.modules import Module, Supply, rollup, row
 >>> from ictdesign.spaces.capacity import RackProfile
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # What one rack draws, and how much of it goes to liquid
 >>> nvl72 = RackProfile("gb300", it_kw=150, liquid_fraction=0.85)
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
+>>> # A module of eight racks, with what it needs and offers
 >>> su = Module(
 ...     "su",
 ...     "GB300 SU",
@@ -134,7 +148,9 @@ tray area per MW, next to its power and cooling balances:
 ...     size_mm=(4800, 2270),
 ...     supplies=(Supply("power_kw", 1300), Supply("tray_mm2", 304.8 * 101.6)),
 ... )
+>>> # Add it all up
 >>> r = rollup(su, tray_mm2_per_mw=plan.mm2_per_mw("row"))
+>>> # Needed and offered, for power and for tray
 >>> [
 ...     (b.service, b.demand_value, round(b.supply_value))
 ...     for b in r.copies[0].balances

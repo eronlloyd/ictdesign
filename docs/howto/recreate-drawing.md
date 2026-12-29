@@ -36,7 +36,9 @@ order, some broken and some drawn twice.
 ```pycon
 >>> from ictdesign.markups import page_png
 >>> from ictdesign.takeoff import Example, recreate, revit_sheet
+>>> # Make up a practice sheet; we know what is really on it
 >>> s = revit_sheet(5)
+>>> # Its scale, and the mistake put in it on purpose
 >>> s.scale, s.planted
 ('1/2" = 1\'-0"', ('blocked',))
 >>> sheet = page_png(s.pdf, 0, dpi=60)
@@ -56,8 +58,10 @@ box round it, in millimeters from the sheet's top left corner, and the side its 
 The legend has one here; a rack in the plan does as well:
 
 ```pycon
+>>> # The box drawn around one rack, on the page
 >>> [round(v, 1) for v in s.example]
 [565.0, 360.0, 25.0, 44.6]
+>>> # Find everything that looks like that rack
 >>> t = recreate(s.pdf, [Example("rack", s.example, facing="south")])
 >>> for d in t.detections:
 ...     print(d.name, d.kind, d.facing or "-", d.confidence, d.method)
@@ -87,8 +91,10 @@ dimension against the length it is drawn at, the graphic scale, and the size of 
 cabinet.
 
 ```pycon
+>>> # The scale it settled on, and what that rests on
 >>> t.calibration.ratio, t.calibration.basis
 (24.0, 'text and dimension')
+>>> # Each piece of evidence, and the scale it points to
 >>> for e in t.calibration.evidence:
 ...     print(f"{e.kind:9} 1:{e.ratio:.2f}  {e.detail}")
 text      1:24.00  1/2" = 1'-0"
@@ -106,8 +112,10 @@ Measured evidence beats what the sheet says. Here is a sheet printed at half siz
 text is now wrong:
 
 ```pycon
+>>> # The same sheet, printed at half size
 >>> half = revit_sheet(5, print_scale=0.5)
 >>> h = recreate(half.pdf, [Example("rack", half.example)])
+>>> # It measures the real scale instead of trusting the title
 >>> round(h.calibration.ratio, 1)
 48.0
 >>> print(h.calibration.problems[0].message)
@@ -123,14 +131,17 @@ its clearance, and the layout's own check and drawing work as they do on a desig
 ```pycon
 >>> from ictdesign.spaces.clearances import clearance
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Tell each rack how much room it needs, then check
 >>> for placed in t.layout.racks:
 ...     placed.clearance = clearance("tia-569-equipment-room")
 >>> for p in t.layout.check():
 ...     print(p.message)
 A01: front clearance is blocked by BENCH-1.
 A02: front clearance is blocked by BENCH-1.
+>>> # Doors it found, and which way they swing
 >>> [(o.name, o.wall, o.width_mm, o.swing) for o in t.openings]
 [('Door 1', 3, 900, 'out')]
+>>> # Draw the room again from the objects
 >>> plan = floor_plan(t.layout, labels="name", dimensions=True, title="Telecom room, recreated")
 ```
 
@@ -140,6 +151,7 @@ A02: front clearance is blocked by BENCH-1.
 What a plan can't say is written down instead of guessed quietly:
 
 ```pycon
+>>> # What it had to assume
 >>> for note in t.notes:
 ...     print("-", note)
 - North taken as up the page; facings are on the page.
@@ -158,6 +170,7 @@ A plan has no heights, but the elevation beside it does. Its two racks are named
 outlines are measured at the elevation's own scale:
 
 ```pycon
+>>> # Rack heights come from the elevations
 >>> for h in t.heights.values():
 ...     print(h.rack, h.height_mm, "mm, seen from the", h.side, "at", h.scale)
 A01 2000 mm, seen from the front at 3/4" = 1'-0"
@@ -173,6 +186,7 @@ A straight ladder tray is two dashed lines with rungs across them at an even pit
 back as a [`Pathway`](../reference/spaces/floor.md):
 
 ```pycon
+>>> # The tray it found, with its width and height
 >>> for tray in t.layout.pathways:
 ...     print(tray.name, tray.points, tray.width_mm, tray.elevation_mm)
 Tray 1 ((300, 1285), (6683, 1285)) 300.0 2300.0
@@ -194,6 +208,7 @@ even pitch, are laid over the floor plan, and a note says so.
 the [equipment room clearance of TIA-569](../reference/data/clearances.md):
 
 ```pycon
+>>> # Measure the room in front of and behind each rack
 >>> for c in t.clearances():
 ...     print(f"{c.rack} {c.side:5} {c.clear_mm:6.0f} mm to {c.against}: {c.outcome}")
 A01 front    599 mm to BENCH-1: missed
@@ -208,6 +223,7 @@ A05 front   1350 mm to the wall: met
 A05 rear     750 mm to the wall: met
 A06 front   1350 mm to the wall: met
 A06 rear     750 mm to the wall: met
+>>> # Only the ones that miss
 >>> for p in t.problems():
 ...     print(p.severity, "-", p.message)
 warning - A01 has 599 mm clear in front of it, up to BENCH-1; 900 mm needed.
@@ -224,6 +240,7 @@ reject in Bluebeam Revu or any other PDF editor:
 
 ```pycon
 >>> from ictdesign.takeoff import markup
+>>> # Mark up the original sheet with the results
 >>> marked = page_png(markup(s.pdf, t), 0, dpi=60)
 ```
 
@@ -237,6 +254,7 @@ Save the sheet to try it:
 
 ```pycon
 >>> from pathlib import Path
+>>> # Save the sheet, to read it with the command line
 >>> saved = Path("T-401.pdf").write_bytes(s.pdf)
 ```
 
@@ -322,6 +340,7 @@ detections a person hasn't confirmed. A sheet it can't work from, such as a scan
 In Python, `t.quantities()` gives the same lines:
 
 ```pycon
+>>> # Count what is on the sheet
 >>> for q in t.quantities()[:2]:
 ...     print(q.quantity, q.unit, q.kind, q.item)
 6 ea rack Cabinet, 42U, 600 × 1070 mm
@@ -335,9 +354,11 @@ mistake, a clearance reported as met that isn't:
 
 ```pycon
 >>> from ictdesign.takeoff import score
+>>> # Compare with what is really there
 >>> r = score(t, s)
 >>> r.racks, r.racks_found, r.racks_wrong, r.facings_right, r.names_right
 (6, 6, 0, 6, 6)
+>>> # No clearance passed that should have failed
 >>> r.outcomes, r.outcomes_agree, r.false_met, r.perfect
 (12, 12, 0, True)
 ```

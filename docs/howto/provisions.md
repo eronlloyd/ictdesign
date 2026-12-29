@@ -26,6 +26,7 @@ one requirement that applies only at the higher availability classes:
 
 ```pycon
 >>> from ictdesign.provisions import Deviation, assess, check, loads
+>>> # An owner's own standard, as rules
 >>> owner = loads("""
 ... [document]
 ... slug = "owner-dc"
@@ -80,8 +81,10 @@ one requirement that applies only at the higher availability classes:
 ... summary = "Two cooling plants, each sized for the load"
 ... source = "Owner standard, section 5.2"
 ... """)
+>>> # The points under one heading
 >>> [p.id for p in owner.children("power")]
 ['owner-dc:2026/power/routes', 'owner-dc:2026/power/substations']
+>>> # An empty list: the document is sound
 >>> check(owner)
 []
 ```
@@ -100,6 +103,7 @@ aside on purpose, each with its reason and who accepted it. Every parent then ta
 outcome from its children:
 
 ```pycon
+>>> # Say which points the design meets
 >>> a = assess(
 ...     owner,
 ...     {
@@ -111,6 +115,7 @@ outcome from its children:
 ...     context={"availability_class": 3},
 ...     deviations=[Deviation("power/substations", "one substation serves the site", "Owner")],
 ... )
+>>> # How each part came out
 >>> a.outcome("power"), a.outcome("cooling")
 ('deviation', 'met')
 >>> print(a)
@@ -132,11 +137,14 @@ tests, and a routed design's rule findings become results directly:
 
 ```pycon
 >>> from ictdesign.provisions import covering, document, documents, results_from_findings
+>>> # The standards the library knows
 >>> documents()
 ['nesc', 'nfpa-70', 'osha-1910-303', 'tia-569', 'tia-758']
+>>> # How much of one of them it can check
 >>> print(document("tia-569").coverage())
 requirements: 3 of 4 covered, 1 partial
 recommendations: 1 of 1 covered
+>>> # Which clauses one check is for
 >>> [p.clause for p in covering("routing.rules:shared-with-power")]
 ['800.133(A)', '770.133(A)']
 ```
@@ -161,8 +169,10 @@ instead, which [reviewing a civil sheet](civil-underlay.md) runs):
 >>> from ictdesign.spaces.bonding import Busbar
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, Space, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Lists to check a design against
 >>> checklists()
 ['construction-set', 'osp-ductbank', 'telecom-room']
+>>> # A floor with two telecom rooms, one not finished
 >>> lay = Layout(Floor("L1", rect(0, 0, 20000, 10000)))
 >>> lay.spaces += [
 ...     Space("telecommunications-room", "TR-1", rect(0, 0, 4000, 3000)),
@@ -172,6 +182,7 @@ instead, which [reviewing a civil sheet](civil-underlay.md) runs):
 >>> _ = lay.place(Rack(rack_type("generic-4-post-42u"), name="B1"), 11000, 1000)
 >>> lay.pathways.append(Pathway("Runway", ((500, 500), (3500, 500))))
 >>> lay.bonding.append(Busbar("SBB-1", 3800, 200, role="SBB"))
+>>> # What is there, and what isn't
 >>> a = audit(scene_from_layout(lay), checklist("telecom-room"))
 >>> print(a)
 Telecom room completeness: 25% complete
@@ -191,8 +202,10 @@ what is still missing, requirements first:
 
 ```pycon
 >>> from ictdesign.provisions import Deviation
+>>> # Say why one point is met another way
 >>> why = Deviation("tr/pathway", "TR-2 is fed through the floor from the room below")
 >>> a = audit(scene_from_layout(lay), checklist("telecom-room"), deviations=[why])
+>>> # What is still missing, and where
 >>> [(r.provision.point, r.where) for r in a.missing()]
 [('tr/busbar', ('TR-2',)), ('racks', ('A1', 'B1'))]
 ```
@@ -210,6 +223,7 @@ authority or coverage, and `csv()` writes either as CSV for a spreadsheet:
 
 ```pycon
 >>> from ictdesign.provisions import coverage_table
+>>> # Each clause and the check that covers it
 >>> t = coverage_table(document("nfpa-70"), kind="requirement")
 >>> print("\n".join(t.csv().splitlines()[:3]))
 Point,Clause,Kind,Summary,Check,Coverage,Status

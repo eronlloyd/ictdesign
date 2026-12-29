@@ -23,6 +23,7 @@ Halfway along each row a gap of 120 mm between cabinets leaves room for a post:
 >>> from ictdesign.spaces.containment import close_aisles
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, PlacedRack, RackGroup, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Two rows of eight cabinets, with an aisle between
 >>> cabinet = rack_type("generic-cabinet-42u-600x1070")
 >>> racks = []
 >>> for name, y, facing in (("Row 1", 2000, "south"), ("Row 2", 4270, "north")):
@@ -32,6 +33,7 @@ Halfway along each row a gap of 120 mm between cabinets leaves room for a post:
 ...         rack = Rack(cabinet, name=f"R{name[-1]}-{i + 1:02d}")
 ...         racks.append(PlacedRack(rack, x, y, facing, row))
 >>> room = Layout(Floor("Hall", rect(0, 0, 9000, 7500), ceiling_mm=4000), racks=racks)
+>>> # Close the aisle, and put a tray over each row
 >>> room = close_aisles(room, "cold")
 >>> for name, y in (("Row 1 tray", 2535), ("Row 2 tray", 4805)):
 ...     room.pathways.append(
@@ -48,6 +50,7 @@ its gap. The trays rest on the first level. The second is for trays to come:
 ```pycon
 >>> from ictdesign.pathways.racking import check_racking, put_up
 >>> from ictdesign.supports.racking import Racking
+>>> # A frame round both rows: where its posts and beams stand
 >>> frame = Racking(
 ...     "Pod 1",
 ...     xs_mm=(1940, 4460, 6980),
@@ -56,6 +59,7 @@ its gap. The trays rest on the first level. The second is for trays to come:
 ...     post="hss-4x4x1/4",
 ...     beam="hss-3x3x3/16",
 ... )
+>>> # Stand it in the room
 >>> pod = put_up(room, frame)
 >>> from ictdesign.spaces.floor_plan import floor_plan
 >>> d = floor_plan(pod)
@@ -74,9 +78,11 @@ Each post is now a keepout on the floor, so [walks](pods-and-trays.md) and
 adds the trays, the steel, and the containment's roof and doors:
 
 ```pycon
+>>> # Is it strong enough?
 >>> [(steel, result)] = check_racking(pod)
 >>> result.problems
 ()
+>>> # Each check against its limit
 >>> for c in result.checks:
 ...     print(f"{c.kind:<8}{c.value:>7g} of {c.limit:g} {c.unit}")
 bending   379.3 of 6131 N·m
@@ -94,6 +100,7 @@ other factors and their sources. They all need validation.
 The result has the load under each post, for the slab or the raised floor:
 
 ```pycon
+>>> # The post that carries the most
 >>> heaviest = max(result.posts, key=lambda p: p.down_kg)
 >>> heaviest.x_mm, heaviest.y_mm, heaviest.down_kg
 (4460, 3019.2, 268.5)
@@ -102,6 +109,7 @@ The result has the load under each post, for the slab or the raised floor:
 ```pycon
 >>> from ictdesign.pathways.racking import loads_on
 >>> from ictdesign.supports.racking_views import drawing
+>>> # Draw it with its loads
 >>> loads, _ = loads_on(pod, steel)
 >>> d = drawing(steel, result, carried=loads)
 ```
@@ -117,8 +125,10 @@ stand in cabinets. Beams set too low would stop a cabinet from rolling in:
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.pathways.racking import in_the_way
+>>> # A post in the wrong place, and beams too low
 >>> wrong = replace(frame, xs_mm=(1940, 4200, 6980), levels_mm=(2050, 3000))
 >>> found = in_the_way(room, wrong)
+>>> # Both are caught
 >>> for kind in dict.fromkeys(p.kind for p in found):
 ...     print(next(p.message for p in found if p.kind == kind))
 R1-01 is 2000 mm tall and does not roll in under the beams of Pod 1, 1973.8 mm clear.
@@ -131,6 +141,7 @@ Pod 1 post 2-1 stands in R1-04.
 
 ```pycon
 >>> from ictdesign.supports.racking import lightest
+>>> # The lightest steel that will do
 >>> best, _ = lightest(frame, loads)
 >>> best.post, best.beam, f"{best.weight_kg:.0f} kg, from {frame.weight_kg:.0f} kg"
 ('hss-3x3x3/16', 'hss-3x3x3/16', '952 kg, from 1230 kg')
@@ -143,12 +154,14 @@ lengths to cut:
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
+>>> # The parts to order
 >>> for quantity, unit, part, name, level in bom(pod):
 ...     if "acking" in name or "tube" in name:
 ...         print(f"{quantity:g} {unit} {name}")
 36 m Square steel tube, 4 x 4 x 1/4 in, post
 56.296 m Square steel tube, 3 x 3 x 3/16 in, beam
 12 each Base plate for a racking post
+>>> # What to cut
 >>> for quantity, part, length_mm in frame.cut_list():
 ...     print(quantity, part, length_mm)
 12 Square steel tube, 4 x 4 x 1/4 in, post 3000

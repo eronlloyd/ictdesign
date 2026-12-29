@@ -29,6 +29,7 @@ x1, y1) in mm from the hall's north-west corner, and so is the floor to keep cle
 ```pycon
 >>> W, D = 57000, 28200
 >>> used = {2: 6, 5: 6}  # the network lines: 6 cabinets a row, the rest open
+>>> # Eight lines of cabinets, in four blocks each
 >>> cabinets = []
 >>> for line in range(8):
 ...     y = 3000 + line * 3000
@@ -44,6 +45,7 @@ x1, y1) in mm from the hall's north-west corner, and so is the floor to keep cle
 ... ]
 >>> aisles = [(0, 0, W, 3000), (0, D - 3000, W, D)]
 >>> aisles += [(0, 4200 + k * 3000, W, 6000 + k * 3000) for k in range(7)]
+>>> # Columns may stand in neither corridors nor aisles
 >>> keep_clear = corridors + aisles
 >>> len(cabinets)
 528
@@ -59,9 +61,11 @@ columns, and every one of them stands on a cabinet:
 
 ```pycon
 >>> from ictdesign.spaces.structural import ColumnGrid, column_plan, hits
+>>> # An even grid, with no span over 12 m
 >>> even = ColumnGrid.even(W, D, max_span_x_mm=12000, max_span_y_mm=12000)
 >>> even.spans_x_mm, even.spans_y_mm
 ((11400.0, 11400.0, 11400.0, 11400.0, 11400.0), (9400.0, 9400.0, 9400.0))
+>>> # Columns in all, and cabinets they hit
 >>> len(even.centers), len({cabinet for _, cabinet in hits(even, cabinets)})
 (8, 8)
 >>> d = column_plan(even, cabinets=cabinets, keep_clear=keep_clear, title="Even grid, 11.4 m by 9.4 m")
@@ -79,6 +83,7 @@ shortest span unless `end_span_x_mm` or `end_span_y_mm` says otherwise:
 
 ```pycon
 >>> from ictdesign.spaces.structural import fit_columns
+>>> # Let the spans vary, and look for a grid that hits nothing
 >>> fit = fit_columns(
 ...     W, D, cabinets=cabinets, keep_clear=keep_clear, span_x_mm=(9000, 15000), span_y_mm=(9000, 15000)
 ... )
@@ -107,6 +112,7 @@ The fit is only as good as the freedom it is given. Shorter spans mean lighter s
 they cost cabinets, because the open positions are too far apart for them:
 
 ```pycon
+>>> # Tighter or looser spans, and what each finds
 >>> for low, high in ((6000, 9000), (9000, 12000), (9000, 15000)):
 ...     f = fit_columns(
 ...         W,
@@ -138,6 +144,7 @@ When no grid fits, change the layout instead: open a cabinet position, widen a c
 the network racks, and fit again.
 
 ```pycon
+>>> # Equal spans only
 >>> same = fit_columns(W, D, cabinets=cabinets, keep_clear=keep_clear, equal_spans=True)
 >>> same.grid.spans_x_mm, same.ok
 ((6000.0, 15000.0, 15000.0, 15000.0, 6000.0), True)
@@ -153,10 +160,13 @@ piping and busway hung from it, and the least roof live load of 0.96 kN/m² (20 
 
 ```pycon
 >>> from ictdesign.spaces.structural import Level, estimate
+>>> # A first size for the steel: what the roof weighs, in kN/m²
 >>> roof = Level("Roof", dead_kn_m2=1.2 + 1.0, roof_live_kn_m2=0.96)
 >>> e = estimate(fit.grid, [roof], height_mm=7000, girders_along="y")
+>>> # The area one column carries, and its load
 >>> e.tributary_m2, e.combination, e.factored_kn_m2, e.load_kn
 (134.19, '1.2D + 1.6Lr + 1.0L', 4.176, 560.4)
+>>> # A column that carries it, and its size with fireproofing
 >>> e.column.label, e.column.capacity_kn, e.finished_mm
 ('HSS 203 x 203 x 6.4 mm', 833.2, 303.2)
 >>> e.girder_depth_mm, e.beam_depth_mm
@@ -176,6 +186,7 @@ load over the columns, each one carries nearly nine times as much. Only the larg
 sections in the table carry that, and a concrete column finishes at the full 600 mm:
 
 ```pycon
+>>> # Add a floor above, with a heavy live load
 >>> floor = Level("Level 2", dead_kn_m2=5.0, live_kn_m2=16.76)
 >>> upper = estimate(
 ...     fit.grid,
@@ -201,6 +212,7 @@ The fitted grid goes into a floor as keepouts, so
 layout file as its `[columns]` table:
 
 ```pycon
+>>> # The columns as obstacles for a layout, or as a table
 >>> [k.name for k in fit.grid.keepouts()][:3]
 ['A1', 'A2', 'A3']
 >>> fit.grid.columns_table(rows_along="x")

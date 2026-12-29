@@ -27,9 +27,11 @@ on its boundary: two power feeds on separate paths, a liquid loop and its fiber:
 
 ```pycon
 >>> from ictdesign.modules import module, module_plan
+>>> # A pod that comes with the library
 >>> pod = module("pod-ai-10x40")
 >>> pod.name, pod.size_mm
 ('AI pod, 10 racks at 40 kW', (3000.0, 4540.0))
+>>> # What it needs from the building
 >>> for i in pod.interfaces:
 ...     print(i.name, i.kind, i.path or "-")
 PWR-A power A
@@ -51,6 +53,7 @@ under its own key, and its racks are named after it:
 ```pycon
 >>> from ictdesign.modules import grid, stamped_plan
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
+>>> # Eight copies in a hall
 >>> hall = Layout(Floor("Data hall 1", rect(0, 0, 12000, 9080)))
 >>> copies = grid(pod, 2, 4, names="POD-{n}", mirror_rows=True)
 >>> [c.key for c in copies][:3]
@@ -72,10 +75,13 @@ under its own key, and its racks are named after it:
 ```pycon
 >>> from ictdesign.modules import rollup
 >>> from ictdesign.spaces.capacity import Basis
+>>> # What the building provides
 >>> basis = Basis(utility_kw=4000, pue=1.3, power_redundancy="2N")
+>>> # Add up the copies
 >>> r = rollup(copies, basis=basis)
 >>> r.racks, r.it_kw, r.liquid_kw, r.air_kw, r.facility_kw
 (80, 3200.0, 2400.0, 800.0, 4160.0)
+>>> # Too much power for the building
 >>> for p in r.problems:
 ...     print(p.severity, p.message)
 error Facility load at PUE 1.3: 4,160 kW over the 4,000 kW provided.
@@ -85,6 +91,7 @@ Each copy keeps its own totals, and its balance of what its racks need against w
 supplies:
 
 ```pycon
+>>> # One copy's share
 >>> pod1 = r.copies[0]
 >>> pod1.name, pod1.it_kw, pod1.liquid_kw, pod1.weight_kg
 ('POD-1', 400.0, 300.0, 14000)
@@ -101,6 +108,7 @@ copies one at a time while nothing new goes wrong, and says what stopped it:
 
 ```pycon
 >>> from ictdesign.modules import fit
+>>> # How many fit, and what stops the next one
 >>> f = fit(pod, hall, basis=basis, names="POD-{n}")
 >>> f.count, f.limit
 (7, 'power')
@@ -117,6 +125,7 @@ the first one that needs no permit:
 
 ```pycon
 >>> from ictdesign.modules.transport import transport
+>>> # Can it go by road as it is?
 >>> block = module("power-block-2mw")
 >>> haul = transport(block, height_mm=2896, weight_kg=20000)
 >>> haul.trailer.name, haul.road_height_mm, haul.legal
@@ -126,6 +135,7 @@ the first one that needs no permit:
 On a flatbed the same block stands too tall for the road:
 
 ```pycon
+>>> # On another trailer it is too high, and needs a permit
 >>> haul = transport(block, height_mm=2896, weight_kg=20000, trailer_slugs=["flatbed-48"])
 >>> haul.permits
 ('oversize height',)
@@ -141,6 +151,7 @@ with its roll-up in an `ICT_Module` property set:
 
 ```pycon
 >>> from ictdesign.modules import module_ifc
+>>> # The hall as a building model, one group for each pod
 >>> model = module_ifc(hall, copies, project="Study", site="Campus", building="DC 1")
 >>> pods = [g for g in model.groups if g.object_type == "MODULE"]
 >>> len(pods), pods[0].name, len(pods[0].members)
@@ -158,10 +169,12 @@ the second with one rack in its second row:
 ```pycon
 >>> from ictdesign.modules import plan_halls
 >>> from ictdesign.planning import Requirement
+>>> # Start from the need: how many pods does it take?
 >>> need = Requirement(
 ...     "Study", system="dgx-gb200", gpus=1152, availability="F3", utility_kw=20000, phases=1
 ... )
 >>> halls = plan_halls(need, pod, copy_prefix="POD")
+>>> # The pods and rows it placed
 >>> [c.key for c in halls.copies["DH-1"]]
 ['module:POD-1', 'module:POD-2']
 >>> [(row.name, row.racks.value) for row in halls.plan.spaces[0].rows]
@@ -177,9 +190,11 @@ form as the catalog:
 ```pycon
 >>> from ictdesign.modules import Override
 >>> from ictdesign.modules.catalog import dumps, loads
+>>> # A pod with one rack left out
 >>> short = pod.variant(Override("B5"))
 >>> len(short.members), short.slug
 (9, 'pod-ai-10x40')
+>>> # Save it, and read it back
 >>> list(loads(dumps([short])))
 ['pod-ai-10x40']
 ```
