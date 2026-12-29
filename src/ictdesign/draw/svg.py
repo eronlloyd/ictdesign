@@ -23,6 +23,7 @@ import base64
 import functools
 import math
 import re
+from dataclasses import dataclass
 from typing import Any
 from xml.sax.saxutils import escape, quoteattr
 
@@ -39,7 +40,7 @@ from .lower import (
     lower,
     lower_items,
 )
-from .shapes import Anchor, Component, Meta, Slot, Style
+from .shapes import Anchor, Component, Group, Meta, Slot, Style
 from .text import (
     FONT_FILE,
     FONT_NAME,
@@ -309,6 +310,12 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
         body = to_svg(drawing, standalone=True, theme=theme, classes=True, fonts=fonts)
         if css:
             body = _with_style(body, css)
+    return _file(body, metadata, design, packed)
+
+
+def _file(body: str, metadata: str | dict[str, str] = "", design: Any = None,
+          packed: bool = False) -> bytes:  # fmt: skip
+    """An SVG element as a file, with its metadata and the design it carries."""
     if metadata:
         end = body.index(">") + 1  # the root tag's end: attribute values escape ">"
         body = f"{body[:end]}<metadata>{_metadata(metadata)}</metadata>{body[end:]}"
@@ -317,6 +324,19 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
 
         body = into_svg(body, design, packed=packed)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n' + body + "\n").encode("utf-8")
+
+
+@dataclass(frozen=True, slots=True)
+class _Motion(Group):
+    """Shapes that a rule of the file's stylesheet moves (``draw.animate``): a group of class
+    ``css``. With ``trace`` its lines are given a length of 1, for a dash to run along them, and
+    ``tip`` is the class of their arrowheads. With a ``mask`` (its box) the first item is what
+    the class traces, and the others show only where it has been."""
+
+    css: str = ""
+    trace: bool = False
+    tip: str = ""
+    mask: tuple[float, float, float, float] | None = None
 
 
 def svg_frames(frames: list[Drawing], *, frame_s: float | list[float] = 1.5,
@@ -580,6 +600,8 @@ class _Renderer:
         self.d, self.theme, self.prefix = drawing, theme, prefix
         self.class_prefix = class_prefix
         self.clips = 0
+        self.masks = 0
+        self.motion: _Motion | None = None  # the traced lines being written
         self.part = part  # a part's id, to note where it is written (``to_svg_fragment``)
         self.spans: list[tuple[int, int]] = []
         self.used: dict[str, set[str]] = {}  # each font file's characters, to embed
@@ -638,6 +660,8 @@ class _Renderer:
             self.layer(op, out)
         elif isinstance(op.source, (Anchor, Slot)):
             out.append(mark(op.source))
+        elif isinstance(op.source, _Motion):
+            self.moving(op, op.source, out)
         elif op.kind == "use" and op.state:  # drawn in its state, not as the component in <defs>
             out.append(f"<g{tr}{meta_attrs(op.meta)}>")
             if op.title or op.meta.state:
@@ -650,12 +674,35 @@ class _Renderer:
                        + _close("use", titled(op.title, op.meta)))  # fmt: skip
         else:  # a group, or a shape drawn in parts
             cls = self.cls(op.source) if op.kind == "shape" else ""
+            if op.opacity is not None:
+                cls += f' opacity="{_f(op.opacity)}"'
             out.append(f"<g{tr}{cls}{meta_attrs(op.meta)}>")
             title = titled(op.title, op.meta)
             if title:
                 out.append(f"<title>{escape(title)}</title>")
             self.ops(op.items, out)
             out.append("</g>")
+
+    def moving(self, op: GroupOp, it: _Motion, out: list[str]) -> None:
+        """Shapes that the stylesheet moves; see ``_Motion``."""
+        outer = self.motion
+        if it.mask is None:
+            out.append(f'<g class="{it.css}">')
+            self.motion = it if it.trace else None
+            self.ops(op.items, out)
+        else:
+            self.masks += 1
+            key = f"{self.prefix}mask-{self.masks}"
+            x, y, w, h = it.mask
+            out.append(f'<mask id="{key}" class="{it.css}" maskUnits="userSpaceOnUse"'
+                       f' x="{_f(x)}" y="{_f(y)}" width="{_f(w)}" height="{_f(h)}">')  # fmt: skip
+            self.motion = it
+            self.ops(op.items[:1], out)
+            self.motion = None
+            out.append(f'</mask><g mask="url(#{key})">')
+            self.ops(op.items[1:], out)
+        self.motion = outer
+        out.append("</g>")
 
     def layer(self, op: GroupOp, out: list[str]) -> None:
         """An Inkscape layer: hidden ones get ``display="none"`` (an attribute, not a style, for
@@ -695,6 +742,11 @@ class _Renderer:
         else:
             attrs = self.fill(op) + self.stroke(op)
         attrs += _HIDDEN[op.hidden]
+        if self.motion is not None:
+            if op.role != "arrow":
+                attrs += ' pathLength="1"'
+            elif self.motion.tip:
+                attrs += f' class="{self.motion.tip}"'
         if op.hatch:
             return f"{geometry}{attrs} data-hatch={quoteattr(op.hatch)}/>"
         if op.role:

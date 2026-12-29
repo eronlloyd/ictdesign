@@ -176,15 +176,20 @@ def to_reportlab(
     root.transform = (k, 0, 0, -k, -vx * k, (vh + vy) * k)  # y down, in drawing units
     out.add(root)
 
-    def col(c):
-        return colors.HexColor(hex6(c)) if c and c != "none" else None  # "none", as in SVG
+    seen = [1.0]  # the opacity of the groups being drawn, innermost last
+
+    def col(c, opacity: float | None = None):
+        """A color, with its opacity and its groups' as alpha; "none" is none, as in SVG."""
+        if not c or c == "none":
+            return None
+        c = colors.HexColor(hex6(c))
+        if opacity is None and seen[-1] == 1:
+            return c
+        alpha = seen[-1] * (1.0 if opacity is None else opacity)
+        return colors.Color(c.red, c.green, c.blue, alpha=alpha)
 
     def fill(op: PathOp):
-        """The fill color, with its opacity as alpha."""
-        c = col(op.fill)
-        if c is not None and op.opacity is not None:
-            c = colors.Color(c.red, c.green, c.blue, alpha=op.opacity)
-        return c
+        return col(op.fill, op.opacity)
 
     def path(op: PathOp):
         """reportlab's own rectangle, circle or line where the path is one, which it draws
@@ -261,7 +266,9 @@ def to_reportlab(
                 child = RGroup()
                 if not op.transform.is_identity:
                     child.transform = _t(op.transform)
+                seen.append(seen[-1] * (1.0 if op.opacity is None else op.opacity))
                 build(op.items, child)
+                seen.pop()
                 if op.kind == "layer":
                     child = _marked(op.node.name, op.node.label, op.node.layer, child)
                 group.add(child)
