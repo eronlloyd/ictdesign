@@ -85,6 +85,7 @@ from pathlib import Path
 from string import ascii_uppercase
 from typing import TYPE_CHECKING, Any, Literal
 
+from ..._reading import toml
 from ...cabling.build import parse
 from ...errors import ICTDesignError
 from ...geometry.plan import bounding_box
@@ -1308,7 +1309,7 @@ def load_map(path: str | Path) -> FabricMap:
 def _table(text: str, what: str, kind: str, form: str) -> dict[str, Any]:
     """The table in a TOML file of one ``format``, without the two lines that say so."""
     try:
-        d = tomllib.loads(text)
+        d = toml(text)
     except tomllib.TOMLDecodeError as e:
         raise RuleError(f"{what} can't be read as TOML: {e}") from None
     if (d.pop("format", None), d.pop("schema", None)) != (form, SCHEMA):

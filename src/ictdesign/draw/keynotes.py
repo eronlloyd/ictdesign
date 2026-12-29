@@ -37,10 +37,10 @@ import json
 import math
 import re
 import textwrap
-import tomllib
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 
+from .._reading import toml
 from ..errors import ICTDesignError
 from ..problems import Problem
 from .drawing import INK, Drawing, annotation
@@ -240,7 +240,7 @@ class KeynoteRegister:
     def loads(cls, text: str) -> KeynoteRegister:
         """A register from the TOML ``dumps`` writes. It is read as written: ``check`` finds
         what is wrong in it."""
-        rows = tomllib.loads(text).get("keynote", [])
+        rows = toml(text, "The keynotes can't be read as TOML", KeynoteError).get("keynote", [])
         return cls(tuple(Keynote(str(r["key"]), str(r.get("text", "")), str(r.get("spec", "")))
                          for r in rows))  # fmt: skip
 

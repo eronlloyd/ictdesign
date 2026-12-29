@@ -27,6 +27,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .._reading import json_data
 from ..errors import ICTDesignError
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -90,7 +91,10 @@ def log(path: str | Path, entry: Review) -> None:
 def read(path: str | Path) -> list[Review]:
     """Every review in the log at ``path``, in the order they were logged."""
     text = Path(path).read_text(encoding="utf-8")
-    return [Review(**json.loads(line)) for line in text.splitlines() if line.strip()]
+    rows = [
+        json_data(x, "Not a review log", ICTDesignError) for x in text.splitlines() if x.strip()
+    ]
+    return [Review(**r) for r in rows]
 
 
 def summary(reviews: Iterable[Review]) -> dict[str, dict[str, int]]:

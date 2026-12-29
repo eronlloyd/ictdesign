@@ -9,7 +9,7 @@ from ictdesign import ICTDesignError
 from ictdesign.errors import ICTDesignError as Base
 
 # The command line's own error, which it turns into exit code 2; not part of the library's API.
-NOT_LIBRARY = {"ictdesign.cli.InputError"}
+NOT_LIBRARY = {"ictdesign.cli.InputError", "ictdesign.ifc.model.LeftOutWarning"}  # a warning
 
 
 def library_errors():

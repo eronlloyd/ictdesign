@@ -518,6 +518,7 @@ def _fields_of(node: tuple) -> set[str]:
     return out
 
 
+TOO_DEEP = "The expression is nested too deep, or too long, to evaluate."
 _NODES = {"lit", "field", "var", "neg", "not", "bin", "and", "or", "in", "isnull", "call"}
 
 
@@ -564,7 +565,10 @@ class Expression:
         """
         if isinstance(record, Meta):
             record = meta_record(record)
-        return _eval(self.tree, record or {}, variables or {})
+        try:
+            return _eval(self.tree, record or {}, variables or {})
+        except RecursionError:
+            raise ExpressionError(TOO_DEEP) from None
 
     def test(self, record: Mapping[str, object] | Meta | None = None,
              variables: Mapping[str, object] | None = None) -> bool:  # fmt: skip
@@ -617,7 +621,10 @@ def parse(text: str) -> Expression:
     """
     if not isinstance(text, str):
         raise ExpressionError(f"An expression is a string, not {type(text).__name__}.")
-    return Expression(text, _Parser(text).parse())
+    try:
+        return Expression(text, _Parser(text).parse())
+    except RecursionError:
+        raise ExpressionError(TOO_DEEP) from None
 
 
 def evaluate(text: str, record: Mapping[str, object] | Meta | None = None,

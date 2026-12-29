@@ -64,7 +64,6 @@ import csv
 import html
 import io
 import re
-import tomllib
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
@@ -72,10 +71,11 @@ from pathlib import Path
 from typing import Any, cast
 
 from .._compat import alias, keywords
+from .._reading import toml
 from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, Use, scale, translate
 from ..draw.svg import svg_file
 from ..draw.text import text_width, truncate, wrap
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, UnknownNameError
 from ..optical import components, media
 from ..optical.transceivers import Transceiver, transceiver_drawing, transceivers
 from ..parts.joins import JOIN_STYLES, Join, join, join_face, join_open, join_side, joins
@@ -664,13 +664,13 @@ class Catalog:
 
     def sku(self, pn: str) -> Assembly | Kit | Transceiver | Passive:
         """The assembly, kit, transceiver or passive part sold under a part number. Raises
-        ``KeyError``."""
+        ``UnknownNameError``."""
         found: list[Assembly | Kit | Transceiver | Passive] = [
             *self.assemblies, *self.kits, *self.transceivers, *self.passives]  # fmt: skip
         for x in found:
             if x.part_number == pn:
                 return x
-        raise KeyError(pn)
+        raise UnknownNameError(f"No part number {pn!r} in the catalog.")
 
 
 def _from_fields(r: dict) -> Assembly:
@@ -719,7 +719,7 @@ def _assembly_of(r: dict) -> Assembly:
 
 def _rows(text: str, fmt: str) -> tuple[dict, dict[str, list[dict]]]:
     if fmt == "toml":
-        data = tomllib.loads(text)
+        data = toml(text, "The catalog can't be read as TOML", CatalogError)
         tables = {k: data.get(k, []) for k in ("kit", "transceiver", "passive")}
         return data.get("catalog", {}), {"sku": [*data.get("sku", []), *data.get("cable", [])],
                                          **tables}  # fmt: skip
@@ -784,7 +784,7 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
             asm = _assembly_of(r)
             vendor = _vendor(r)
         except (ValueError, KeyError) as e:
-            msg = f"Missing field {e}." if isinstance(e, KeyError) else str(e)
+            msg = f"Missing field {e}." if type(e) is KeyError else str(e)
             cat.problems.append(Problem("sku", msg, (i, sku)))
             continue
         found = check(asm)
@@ -816,7 +816,7 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
         try:
             kit = _kit(r, cat)
         except (ValueError, KeyError) as e:
-            msg = f"Missing field {e}." if isinstance(e, KeyError) else str(e)
+            msg = f"Missing field {e}." if type(e) is KeyError else str(e)
             cat.problems.append(Problem("kit", msg, (i, r.get("part_number", f"kit {i}"))))
             continue
         wrong = kit.channel.problems()

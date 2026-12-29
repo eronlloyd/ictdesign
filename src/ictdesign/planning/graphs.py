@@ -50,6 +50,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .._compat import keywords
+from ..errors import UnknownNameError
 from ..power.circuits import CircuitResult
 from ..power.dc import Plant as DcPlant
 from ..power.fmp import LinkResult
@@ -664,7 +665,7 @@ def failure(plan: CapacityPlan, failed: Iterable[str], *, g: Graph | None = None
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         A failed node is not in the graph.
     """
     r = r or report(plan)
@@ -672,7 +673,7 @@ def failure(plan: CapacityPlan, failed: Iterable[str], *, g: Graph | None = None
     gone = frozenset(failed)
     unknown = gone - set(g.nodes)
     if unknown:
-        raise KeyError(f"No power node {', '.join(sorted(unknown))}; use one of "
+        raise UnknownNameError(f"No power node {', '.join(sorted(unknown))}; use one of "
                        f"{', '.join(g.nodes)}.")  # fmt: skip
     sources = ["utility"] + [n for n, a in g.nodes.items() if a["kind"] == "generator"]
     spaces = [n for n, a in g.nodes.items() if n.startswith("space:")]
@@ -722,7 +723,7 @@ def _gone(g: Graph, failed: Iterable[str]) -> frozenset:
     gone = frozenset(failed)
     unknown = gone - set(g.nodes)
     if unknown:
-        raise KeyError(f"No node {', '.join(sorted(unknown))}; use one of "
+        raise UnknownNameError(f"No node {', '.join(sorted(unknown))}; use one of "
                        f"{', '.join(g.nodes)}.")  # fmt: skip
     return gone
 
@@ -753,7 +754,7 @@ def ups_failure(u: Ups, failed: Iterable[str], load_w: float, *, g: Graph | None
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         A failed node is not in the graph.
 
     Examples

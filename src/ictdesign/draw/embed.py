@@ -68,6 +68,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from xml.etree import ElementTree as ET
 
+from .._reading import json_data
 from ..errors import ICTDesignError
 
 if TYPE_CHECKING:
@@ -226,10 +227,7 @@ def document(design: Any, drawing: dict | None = None) -> str:
 
 
 def _parse(text: str | bytes) -> dict:
-    try:
-        doc = json.loads(text)
-    except ValueError as e:
-        raise EmbedError(f"The embedded design is damaged: {e}") from e
+    doc = json_data(text, "The embedded design is damaged", EmbedError)
     if not isinstance(doc, dict) or doc.get("format") != FORMAT:
         raise EmbedError(f"The embedded design's format is not {FORMAT!r}.")
     schema = doc.get("schema")

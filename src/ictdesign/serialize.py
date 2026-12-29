@@ -62,11 +62,12 @@ import types
 import typing
 from dataclasses import MISSING, fields, is_dataclass
 from decimal import Decimal
-from functools import cache
+from functools import cache, partial
 from importlib import resources
 from pathlib import Path
 from typing import Any
 
+from ._reading import json_data
 from .errors import ICTDesignError
 
 __all__ = ["MODELS", "SerializationError", "model_name", "to_dict", "from_dict", "dumps",
@@ -582,7 +583,10 @@ def loads(text: str, model: str | type | None = None) -> Any:
     SerializationError
         The text is not a valid record.
     """
-    return from_dict(json.loads(text, parse_constant=_not_json), model)
+    return from_dict(
+        json_data(text, "Not JSON", partial(SerializationError, ""), parse_constant=_not_json),
+        model,
+    )
 
 
 def load(path: str | Path, model: str | type | None = None) -> Any:
