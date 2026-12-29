@@ -32,8 +32,9 @@ from ictdesign.takeoff import (
 )
 from ictdesign.takeoff.elevations import rack_heights
 from ictdesign.takeoff.page import Label, Segment, Sheet
+from ictdesign.takeoff.recreate import _filled_room
 from ictdesign.takeoff.revit import PROBLEMS, RevitSheetError
-from ictdesign.takeoff.scale import Evidence, length_mm, settle
+from ictdesign.takeoff.scale import Evidence, evidence, length_mm, settle
 from ictdesign.takeoff.trays import find_trays
 
 
@@ -484,6 +485,34 @@ def test_an_outline_that_does_not_agree_with_the_plan_gives_no_height(sheet):
     assert rack_heights(sheet, RACK, PLAN) == []
 
 
+def test_a_name_in_a_panel_of_its_own_gives_the_whole_rack_s_height():
+    # As on a real AutoCAD sheet: the name is on the base panel, 5 mm high on paper.
+    sheet = elevation(30, 110)
+    base = bare((250, 155, 280, 155), (250.5, 155, 250.5, 160), (279.5, 155, 279.5, 160))
+    name = Label("A01", 262, 158.5, 2.4, 0)
+    sheet = replace(sheet, segments=(*sheet.segments, *base.segments), words=(name, sheet.words[1]))
+    [read] = rack_heights(sheet, RACK, PLAN)
+    assert read.height_mm == 2200
+
+
+def test_an_outline_round_two_named_racks_is_neither_s():
+    one = elevation(30, 55, text="1:20")  # 600 mm wide at 1:20, but both racks are in it
+    words = (Label("A01", 254, 48, 2.4, 0), Label("A02", 268, 48, 2.4, 0), one.words[1])
+    assert rack_heights(replace(one, words=words), RACK | {"A02": RACK["A01"]}, PLAN) == []
+
+
+def test_a_thick_tick_plotted_as_a_sliver_is_one_tick():
+    # The dimension line runs on past the ticks, whose slivers lean a little off 45 degrees.
+    def tick(x):
+        a, b, c, d = (x + 1.1, 98.9), (x + 0.9, 98.7), (x - 1.1, 101.1), (x - 0.9, 101.3)
+        return [(*p, *q) for p, q in ((a, b), (b, c), (c, d), (d, a))]
+
+    lines = [(98.5, 100, 151.5, 100), *tick(100), *tick(150)]
+    sheet = replace(bare(*lines), words=(Label("2500", 122, 99.2, 2.5, 0),))
+    [found] = [e for e in evidence(sheet, (90, 90, 80, 30)) if e.kind == "dimension"]
+    assert found.ratio == pytest.approx(50, abs=0.05)
+
+
 def test_a_name_on_the_plan_itself_is_no_elevation():
     assert rack_heights(elevation(30, 110), RACK, (0, 0, 400, 300)) == []
 
@@ -505,3 +534,96 @@ def test_without_an_elevation_the_height_is_the_rack_type_s(monkeypatch):
     t = takeoff(revit_sheet(5))
     assert not t.heights
     assert any(n.startswith("No height was found for A01") for n in t.notes)
+
+
+# --- a room as an AutoCAD sheet may draw it ----------------------------------------------------
+
+
+def solid_walled_room(*, arrow=True) -> bytes:
+    """A made-up room at 1:50: solid gray walls plotted as triangles, a lining line inside them,
+    an alcove 26 mm wide, a door 18 mm wide, two racks that look the same turned round, an arrow
+    at the south side of each, and their elevation, whose names the plan doesn't have."""
+    from reportlab.pdfgen.canvas import Canvas
+
+    mm, high = 72 / 25.4, 300
+    out = io.BytesIO()
+    c = Canvas(out, pagesize=(400 * mm, high * mm), invariant=1)
+
+    def line(x0, y0, x1, y1, width=0.19):
+        c.setLineWidth(width * mm)
+        c.line(x0 * mm, (high - y0) * mm, x1 * mm, (high - y1) * mm)
+
+    def box(x, y, w, h):
+        for a in ((x, y, x + w, y), (x + w, y, x + w, y + h), (x + w, y + h, x, y + h),
+                  (x, y + h, x, y)):  # fmt: skip
+            line(*a)
+
+    def wall(x, y, w, h):
+        c.setFillGray(0.5)
+        c.setStrokeGray(0.5)
+        c.setLineWidth(0)
+        for pts in (((x, y), (x + w, y), (x, y + h)), ((x + w, y), (x + w, y + h), (x, y + h))):
+            p = c.beginPath()
+            p.moveTo(pts[0][0] * mm, (high - pts[0][1]) * mm)
+            for a, b in pts[1:]:
+                p.lineTo(a * mm, (high - b) * mm)
+            p.close()
+            c.drawPath(p, fill=1, stroke=1)
+        c.setStrokeGray(0)
+        c.setFillGray(0)
+
+    # The inside is 100 by 60 mm from (50, 50); the alcove is 20 mm deep in the north wall.
+    for w in ((46, 46, 24, 4), (66, 26, 4, 20), (66, 26, 34, 4), (96, 30, 4, 16),
+              (96, 46, 58, 4), (46, 50, 4, 60), (150, 50, 4, 10), (150, 78, 4, 36),
+              (46, 110, 104, 4)):  # fmt: skip
+        wall(*w)
+    line(50.4, 50, 50.4, 110)
+    for x in (80, 100):
+        box(x, 75, 10, 8)
+        line(x, 77, x + 10, 77)
+        line(x, 81, x + 10, 81)
+        if arrow:
+            line(x + 3.5, 86.5, x + 5, 85)
+            line(x + 6.5, 86.5, x + 5, 85)
+        box(250 + 3 * (x - 80), 100, 25, 110)
+    c.setFont("Helvetica", 7)
+    for x, y, text in ((60, 130, "1:50"), (250, 225, "1:20"), (259, 207, "R1"), (319, 207, "R2")):
+        c.drawString(x * mm, (high - y) * mm, text)
+    c.save()
+    return out.getvalue()
+
+
+SYMMETRIC = Example("rack", (79.8, 74.8, 10.4, 8.4), facing="north")
+
+
+def test_a_room_with_solid_walls_and_an_alcove_is_recreated():
+    t = recreate(solid_walled_room(), [SYMMETRIC])
+    xs, ys = zip(*t.layout.floor.outline, strict=True)
+    assert (max(xs), max(ys)) == pytest.approx((4980, 4000), abs=30)  # to the lining, and up
+    # 99.6 by 60 mm and the alcove's 26 by 20, at 1:50.
+    assert t.layout.floor.area_m2 == pytest.approx((99.6 * 60 + 26 * 20) * 0.0025, rel=0.01)
+    assert len(t.layout.racks) == 2
+
+
+def test_the_arrow_beside_a_symmetric_rack_gives_its_front():
+    # The example was called north; the arrows say south.
+    t = recreate(solid_walled_room(), [SYMMETRIC])
+    assert {r.facing for r in t.layout.racks} == {"south"}
+    assert not any("is a guess" in n for n in t.notes)
+    t = recreate(solid_walled_room(arrow=False), [SYMMETRIC])
+    assert sum("is a guess" in n for n in t.notes) == 2
+
+
+def test_an_elevation_with_names_the_plan_does_not_have_still_gives_the_height():
+    t = recreate(solid_walled_room(), [SYMMETRIC])
+    assert {h.height_mm for h in t.heights.values()} == {2200}
+    assert {r.rack.rack_type.outer_height_mm for r in t.layout.racks} == {2200}
+    assert any(n.startswith("The plan names no rack") for n in t.notes)
+
+
+def test_a_gap_in_line_walls_is_refused_and_not_closed_by_furniture():
+    # No solid walls here, so long lines in the room must not stand in for a missing wall.
+    s = revit_sheet(5)
+    sheet = read_sheet(s.pdf)
+    racks = [d for d in takeoff(s).detections if d.kind == "rack"]
+    assert _filled_room(sheet, racks) is None
