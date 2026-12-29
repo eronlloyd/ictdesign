@@ -410,6 +410,16 @@ A pathway's whole route is reviewed at once, and each issue is marked where it i
 - **Enforced by:** `ictdesign.pathways.review.route`, `tests/test_route_review.py::test_every_issue_is_in_its_place`
 - **Source:** ictdesign design convention
 
+### riser-on-backboard
+
+In a telecom room the cables from floor sleeves come up the wall on a ladder fixed through a plywood backboard, and turn onto the overhead run.
+
+- **Basis:** convention, reported as warning by default
+- **Problem kinds:** `backboard-riser`
+- **Enforced by:** `ictdesign.spaces.backboards.check`, `tests/test_backboards.py::test_a_riser_beside_its_board_is_told`
+- **Data:** `data/backboards.toml`
+- **Source:** ictdesign design convention
+
 ## Routing
 
 ### no-square-turns

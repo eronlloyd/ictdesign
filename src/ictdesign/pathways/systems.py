@@ -571,6 +571,8 @@ class Selection(Sequence[Section]):
 def _piece(w: Pathway, name: str, first: int, last: int) -> Pathway:
     """The sections of a pathway from one to another, as a pathway of their own."""
     more: dict[str, Any] = {} if first == 1 else {"source_id": ""}
+    if first > 1 and getattr(w, "foot_mm", None) is not None:  # only the first piece climbs
+        more["foot_mm"] = None
     if radii := getattr(w, "corner_radii_mm", ()):  # a site's duct has none
         more["corner_radii_mm"] = radii[first - 1:last - 1]  # fmt: skip
     return replace(w, name=name, points=w.points[first - 1:last + 1], **more)  # fmt: skip

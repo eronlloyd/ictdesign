@@ -447,16 +447,24 @@ def _cut(f: _Face, pivot: _Face) -> list[_Face]:
     return out
 
 
+def _box_area(f: _Face) -> float:
+    """The area of the box a face fits in on the page."""
+    x0, y0, x1, y1 = f.box
+    return (x1 - x0) * (y1 - y0)
+
+
 def _split(faces: list[_Face], ring: list[int]) -> tuple[list[int], list[int], list[int]]:
     """A ring as what is behind one of its faces, that face, and what is in front of it."""
 
     def size(i: int) -> tuple[bool, float, int]:
-        x0, y0, x1, y1 = faces[i].box
-        return (faces[i].width > 0, -(x1 - x0) * (y1 - y0), i)
+        return faces[i].width > 0, -_box_area(faces[i]), i
 
     tried = sorted(ring, key=size)
     tried = tried[:: max(1, len(tried) // _PIVOTS)][:_PIVOTS]
-    cuts = {i: sum(all(_side(faces[j], faces[i])) for j in ring if j != i) for i in tried}
+    # A cut shows as a hairline when the picture is drawn small, so the small faces are cut and not
+    # the slab that they go through.
+    cuts = {i: sum(_box_area(faces[j]) for j in ring if j != i and all(_side(faces[j], faces[i])))
+            for i in tried}  # fmt: skip
     at = min(tried, key=lambda i: (cuts[i], tried.index(i)))
     pivot = faces[at]
     back: list[int] = []
