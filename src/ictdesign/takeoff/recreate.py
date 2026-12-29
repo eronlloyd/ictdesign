@@ -75,6 +75,8 @@ RACK_TAG = re.compile(r"[A-Z]{1,4}[-. ]?\d{1,3}[A-Z]?")
 ARROW_MM = 5.0  # how far off a rack its front arrow may be drawn
 SLIT_MM = 1.0  # a room is never this narrow on paper
 TICK_END_MM = 2.5  # how far a dimension line may run on past its last tick
+LINING_MM = 1.5  # how far off a solid wall its lining may be drawn
+SOLID_SHARE = 0.35  # a room with solid walls has at least this much of them
 SOLID_EDGE_MM = 3.0  # shorter ones are an arrowhead's or a letter's
 POINT_MM = 0.1  # how far off on paper a line may be read
 FLAT_MM2 = 0.001  # twice the area of three points this small: they are in line
@@ -340,6 +342,26 @@ def _trace(cells: set[tuple[int, int]], xs: list[float], ys: list[float]) -> tup
     return tuple(keep)
 
 
+def _solid_edges(sheet: Sheet) -> list[Segment]:
+    return [Segment(a, b, 0.0, "") for shape in sheet.solids
+            for a, b in itertools.pairwise((*shape, shape[0]))
+            if math.dist(a, b) >= SOLID_EDGE_MM]  # fmt: skip
+
+
+def _solid_share(sheet: Sheet, outline: Sequence[Point]) -> float:
+    """How much of an outline runs along solids, within a wall lining's thickness."""
+    rows = [_spans(_solid_edges(sheet), axis, 0.0) for axis in (0, 1)]
+    along = total = 0.0
+    for a, b in itertools.pairwise((*outline, outline[0])):
+        k = 0 if abs(a[1] - b[1]) < abs(a[0] - b[0]) else 1
+        lo, hi = sorted((a[k], b[k]))
+        total += hi - lo
+        along += max((sum(max(0.0, min(hi, q) - max(lo, p)) for p, q in spans)
+                      for at, spans in rows[k].items() if abs(at - a[1 - k]) <= LINING_MM),
+                     default=0.0)  # fmt: skip
+    return along / total
+
+
 def _long_lines(sheet: Sheet, racks: list[Detection], axis: int) -> dict[float, list[Point]]:
     """What may be a wall's face where no pen tells walls apart: the lines much longer than a
     rack and the edges of solids, with the shorter pieces in line beside them, by coordinate."""
@@ -353,9 +375,7 @@ def _long_lines(sheet: Sheet, racks: list[Detection], axis: int) -> dict[float, 
 
     lines = [s for s in sheet.segments
              if not any(_holds(d.box_mm, s) for d in racks) and not dimension(s)]  # fmt: skip
-    edges = [Segment(a, b, 0.0, "") for shape in sheet.solids
-             for a, b in itertools.pairwise((*shape, shape[0]))
-             if math.dist(a, b) >= SOLID_EDGE_MM]  # fmt: skip
+    edges = _solid_edges(sheet)
     solid = [(k, *span) for k, spans in _spans(edges, axis, 0.0).items() for span in spans]
     reach = DOORWAY_MULTIPLE * symbol
     out = {}
@@ -405,7 +425,7 @@ def _filled_room(sheet: Sheet, racks: list[Detection]) -> tuple[Point, ...] | No
         outline = _closed(sheet, racks, bridged(level, upright, gap),
                           bridged(upright, level, gap), SLIT_MM)  # fmt: skip
         if outline is not None and min(_bounds(outline)[2:]) > symbol:
-            return outline
+            return outline if _solid_share(sheet, outline) >= SOLID_SHARE else None
     return None
 
 

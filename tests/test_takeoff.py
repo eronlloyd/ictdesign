@@ -32,6 +32,7 @@ from ictdesign.takeoff import (
 )
 from ictdesign.takeoff.elevations import rack_heights
 from ictdesign.takeoff.page import Label, Segment, Sheet
+from ictdesign.takeoff.recreate import _filled_room
 from ictdesign.takeoff.revit import PROBLEMS, RevitSheetError
 from ictdesign.takeoff.scale import Evidence, evidence, length_mm, settle
 from ictdesign.takeoff.trays import find_trays
@@ -618,3 +619,11 @@ def test_an_elevation_with_names_the_plan_does_not_have_still_gives_the_height()
     assert {h.height_mm for h in t.heights.values()} == {2200}
     assert {r.rack.rack_type.outer_height_mm for r in t.layout.racks} == {2200}
     assert any(n.startswith("The plan names no rack") for n in t.notes)
+
+
+def test_a_gap_in_line_walls_is_refused_and_not_closed_by_furniture():
+    # No solid walls here, so long lines in the room must not stand in for a missing wall.
+    s = revit_sheet(5)
+    sheet = read_sheet(s.pdf)
+    racks = [d for d in takeoff(s).detections if d.kind == "rack"]
+    assert _filled_room(sheet, racks) is None
