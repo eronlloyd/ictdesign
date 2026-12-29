@@ -89,7 +89,7 @@ from pathlib import Path
 
 from ..errors import ICTDesignError
 from .drawing import Drawing
-from .expressions import ExpressionError, meta_record, parse, truthy
+from .expressions import ExpressionError, joined, parse, truthy
 from .labels import scale_label
 from .shapes import (
     Arc,
@@ -126,9 +126,12 @@ from .symbols import (
     scale_symbol,
 )
 
+if typing.TYPE_CHECKING:
+    from .label_rules import LabelRule
+
 __all__ = [
     "FORMAT", "SCHEMA", "Categorized", "Graduated", "Range", "Rule", "RuleBased", "Single",
-    "builtin_style", "builtin_styles", "gray", "material_of",
+    "builtin_style", "builtin_styles", "gray", "highlight", "material_of",
     "StyleFileError", "StyleSheet", "apply_style", "dumps_style", "legend", "legend_entries",
     "load_style", "loads_style", "ramp", "save_style", "style_to_data", "style_from_data",
 ]  # fmt: skip
@@ -386,6 +389,14 @@ class StyleSheet:
 
     ``colors`` filters every color of the restyled drawing: ``""`` keeps them,
     ``"grayscale"`` turns each to the gray of its lightness, for a monochrome print.
+    ``renderers_merge`` is how the style a renderer chooses meets the part's own: ``"replace"``
+    puts it in its place, ``"over"`` lays it over, so a rule that only sets a fill keeps the
+    part's outline.
+    ``labels`` are the rules for what gets a label and what it says (``draw.label_rules``), as
+    QGIS keeps a layer's labels in its style. ``clear_labels`` names the layers whose text, drawn by
+    the library, goes to make room for them, such as ``pathways/labels``, or
+    ``*/labels`` for every one.
+
     ``merge`` is how the sheet's styles meet the drawing's of the same name: ``"over"`` lays
     them over (what they leave unset stays), ``"replace"`` puts them in their place."""
 
@@ -398,10 +409,17 @@ class StyleSheet:
     units: str = "drawing"
     colors: str = ""
     merge: str = "over"
+    labels: tuple[LabelRule, ...] = ()  # which parts get a label, and what it says
+    clear_labels: tuple[str, ...] = ()  # layers whose own labels make room for those
+    renderers_merge: str = "replace"  # how a rule's style meets the part's own
 
     def __post_init__(self):
         if self.merge not in MERGES:
             raise StyleFileError(f"merge is over or replace, not {self.merge!r}.")
+        if self.renderers_merge not in MERGES:
+            raise StyleFileError(
+                f"renderers_merge is over or replace, not {self.renderers_merge!r}."
+            )
         if self.units not in UNITS:
             raise StyleFileError(f"units is one of {', '.join(UNITS)}, not {self.units!r}.")
         if self.colors not in COLORS:
@@ -472,7 +490,9 @@ def _sized_renderer(r, k: float):
     return replace(r, rules=tuple(replace(x, style=_sized(x.style, k)) for x in r.rules))
 
 
-def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
+def apply_style(drawing: Drawing, sheet: StyleSheet,
+                data: Mapping[str, Mapping[str, object]] | None = None, *,
+                scale: float | None = None) -> Drawing:  # fmt: skip
     """A copy of ``drawing`` in the look of ``sheet``: its styles laid over the drawing's, and
     each part a renderer applies to given the style that renderer chooses.
 
@@ -482,11 +502,16 @@ def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
         The drawing; it is left unchanged.
     sheet
         The style sheet.
+    data
+        More attributes for the rules to test, by a part's id: those of a layout are
+        ``spaces.attributes.attributes(layout)``.
+    scale
+        The scale the drawing is for, 50 at 1:50, for label rules that ask for ``$scale``.
 
     Returns
     -------
     Drawing
-        The restyled drawing.
+        The restyled drawing, with the labels its ``labels`` rules ask for.
 
     Raises
     ------
@@ -521,8 +546,12 @@ def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
             entries.append((rule, parse(rule.when) if rule.when else None, name))
         plans.append((parse(r.applies) if r.applies else None, entries))
     computed: dict[Style, str] = {}
+    laid = sheet.renderers_merge == "over"
 
     def restyle(it, record) -> list:
+        worn = styles.get(it.style)
+        if laid and (it.layer or (worn and worn.layer) or "").endswith("labels"):
+            return [it]  # the box behind a label isn't the part
         for applies, entries in plans:
             if applies is not None and not applies.test(record):
                 continue
@@ -542,6 +571,12 @@ def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
                             computed[look] = f"{name}#{len(computed) + 1}"
                             styles[computed[look]] = look
                         name = computed[look]
+                if laid and worn is not None:
+                    look = styles[name].over(worn)
+                    if look not in computed:
+                        computed[look] = f"{name}#{len(computed) + 1}"
+                        styles[computed[look]] = look
+                    name = computed[look]
                 out.append(replace(it, style=name))
             return out
         return [it]
@@ -550,7 +585,7 @@ def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
         out: list = []
         for it in items:
             meta = getattr(it, "meta", None)
-            mine = meta_record(meta) if isinstance(meta, Meta) and meta else record
+            mine = joined(meta, data) if isinstance(meta, Meta) and meta else record
             if isinstance(it, Group):
                 out.append(replace(it, items=tuple(walk(it.items, mine))))
             elif isinstance(it, _SHAPES) and mine is not None:
@@ -560,7 +595,49 @@ def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
         return out
 
     out = replace(drawing, items=walk(drawing.items, None), styles=styles)
+    if sheet.labels or sheet.clear_labels:
+        from .label_rules import label
+
+        out = label(out, sheet.labels, data, scale=scale, clear=sheet.clear_labels)
     return _grayscale(out) if sheet.colors == "grayscale" else out
+
+
+def highlight(drawing: Drawing, when: str, style: Style,
+              data: Mapping[str, Mapping[str, object]] | None = None) -> Drawing:  # fmt: skip
+    """A drawing with one rule applied: the parts a condition holds for, in a style laid over their
+    own.
+
+    >>> from ictdesign.draw import Drawing, Meta, Rect
+    >>> d = Drawing().add(Rect(0, 0, 9, 1, meta=Meta.of("T-1", "tray", fill_pct=62)))
+    >>> red = highlight(d, "fill_pct > 40", Style(fill="#ffc9c9"))
+    >>> red.styles[red.items[0].style].fill
+    '#ffc9c9'
+
+    Parameters
+    ----------
+    drawing
+        The drawing. It is left unchanged.
+    when
+        The condition, an expression over a part's attributes (``draw.expressions``).
+    style
+        The style.
+    data
+        More attributes, by a part's id (``spaces.attributes.attributes``).
+
+    Returns
+    -------
+    Drawing
+        The restyled drawing.
+
+    Raises
+    ------
+    StyleFileError
+        The condition isn't an expression.
+    """
+    rule = RuleBased("highlight", (Rule("on", style, when),))
+    return apply_style(
+        drawing, StyleSheet("Highlight", renderers=(rule,), renderers_merge="over"), data
+    )
 
 
 _COLOR_FIELDS = frozenset({"fill", "stroke", "color", "halo", "start", "end", "edges"})
@@ -615,7 +692,7 @@ def _grayscale(drawing: Drawing) -> Drawing:
                    styles={n: _grayed(s) for n, s in drawing.styles.items()})  # fmt: skip
 
 
-def material_of(sheet: StyleSheet, record: Mapping[str, str]) -> Material | None:
+def material_of(sheet: StyleSheet, record: Mapping[str, object]) -> Material | None:
     """The 3D material ``sheet`` gives a part, by its ``record`` (the fields an expression
     reads: ``kind`` and the rest): the first renderer that applies to it and has a rule that
     holds (its ``otherwise`` rules when none does) whose style has a ``material``; else the
@@ -663,7 +740,7 @@ def material_of(sheet: StyleSheet, record: Mapping[str, str]) -> Material | None
             look = rule.style if isinstance(rule.style, Style) else sheet.styles.get(rule.style)
             if look is not None and look.material is not None:
                 return look.material
-    own = sheet.styles.get(record.get("kind", ""))
+    own = sheet.styles.get(str(record.get("kind", "")))
     return own.material if own is not None else None
 
 
@@ -950,12 +1027,13 @@ def loads_style(text: str) -> StyleSheet:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as e:
         raise StyleFileError(f"Not TOML: {e}") from None
-    _check_keys(data, {"style", "styles", "renderers"}, "The file")
+    _check_keys(data, {"style", "styles", "renderers", "labels"}, "The file")
     head = data.get("style")
     if not isinstance(head, Mapping) or "name" not in head:
         raise StyleFileError("A style file starts with a [style] table that has a name.")
     _check_keys(head, {"format", "name", "schema", "source", "description", "units", "colors",
-                       "merge"}, "[style]")  # fmt: skip
+                       "merge", "clear_labels",
+                       "renderers_merge"}, "[style]")  # fmt: skip
     if head.get("format", FORMAT) != FORMAT:  # files before 0.7 have none
         raise StyleFileError(f"[style] format is {head['format']!r}; a style file's is {FORMAT!r}.")
     schema = head.get("schema", SCHEMA)
@@ -968,9 +1046,12 @@ def loads_style(text: str) -> StyleSheet:
             raise StyleFileError(f"[styles.{n}] is a table, not the name {s!r}.")
     renderers = tuple(_renderer(r, i) for i, r in enumerate(data.get("renderers", ())))
     units = head.get("units", "drawing")
+    labels = tuple(_label_rule(r, i) for i, r in enumerate(data.get("labels", ())))
     return StyleSheet(head["name"], styles, renderers, head.get("source", ""),  # type: ignore[arg-type]
                       head.get("description", ""), schema, units,
-                      head.get("colors", ""), head.get("merge", "over"))  # fmt: skip
+                      head.get("colors", ""), head.get("merge", "over"), labels,
+                      tuple(head.get("clear_labels", ())),
+                      head.get("renderers_merge", "replace"))  # fmt: skip
 
 
 def builtin_styles() -> tuple[str, ...]:
@@ -1189,6 +1270,10 @@ def dumps_style(sheet: StyleSheet) -> str:
         lines.append(f"colors = {_toml(sheet.colors)}")
     if sheet.merge != "over":
         lines.append(f"merge = {_toml(sheet.merge)}")
+    if sheet.renderers_merge != "replace":
+        lines.append(f"renderers_merge = {_toml(sheet.renderers_merge)}")
+    if sheet.clear_labels:
+        lines.append(f"clear_labels = {_toml(sheet.clear_labels)}")
     for name, s in sheet.styles.items():
         lines += ["", f"[styles.{_key(name)}]"]
         lines += [f"{k} = {_toml(v)}" for k, v in _table(s).items()]
@@ -1233,7 +1318,29 @@ def dumps_style(sheet: StyleSheet) -> str:
         for item in items:
             lines += ["", f"[[renderers.{key}]]"] + [f"{_key(k)} = {_toml(v)}"
                                                      for k, v in item.items()]  # fmt: skip
+    for lr in sheet.labels:
+        lines += ["", "[[labels]]"]
+        for f in fields(lr):
+            value = getattr(lr, f.name)
+            if value != f.default:
+                said = _style_value(value) if f.name == "style" else value
+                lines.append(f"{f.name} = {_toml(said)}")
     return "\n".join(lines) + "\n"
+
+
+def _label_rule(table: object, i: int) -> LabelRule:
+    """A ``[[labels]]`` table of a style file."""
+    from .label_rules import LabelRule, LabelRuleError
+
+    where = f"[[labels]] {i + 1}"
+    if not isinstance(table, Mapping) or not {"name", "text"} <= set(table):
+        raise StyleFileError(f"{where} is a table with a name and a text.")
+    _check_keys(table, {f.name for f in fields(LabelRule)}, where)
+    look = table.get("style")
+    try:
+        return LabelRule(**{**table, "style": None if look is None else _style(look, where)})
+    except LabelRuleError as e:
+        raise StyleFileError(f"{where}: {e}") from None
 
 
 def _number_or_text(v: str):

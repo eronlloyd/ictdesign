@@ -21,17 +21,21 @@ is cut only where it has to be, so the picture stays a small vector drawing.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from itertools import pairwise
 
 from ..draw import Drawing, Polygon, Polyline, Style, Text
+from ..draw.expressions import joined
+from ..draw.label_rules import Thing, in_sight, place, wanted
 from ..draw.styles import StyleSheet, material_of
+from ..geometry.plan import convex_hull, inside
 from ..geometry.visible import Piece, Surface, paint_order
 from .model import Element, Geometry, IfcModel, element_record, surface
 
 __all__ = ["model_view", "projection"]
 
 _OUTLINED = {"IfcSpace", "IfcBuildingElementProxy", "IfcSpatialZone"}
+TEXT_MM = 130.0  # the height of a label's text where its rule gives none
 _LIGHT = (-0.35, -0.5, 0.8)  # from the south-west, high
 
 
@@ -112,7 +116,8 @@ def projection(
 
 def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: float = 35.0,
                title: str = "", labels: bool = True,
-               style: StyleSheet | None = None) -> Drawing:  # fmt: skip
+               style: StyleSheet | None = None,
+               data: Mapping[str, Mapping[str, object]] | None = None) -> Drawing:  # fmt: skip
     """An axonometric view of ``model``: seen from ``azimuth_deg`` east of south and
     ``elevation_deg`` above the floor, in millimeters at the model's scale.
 
@@ -132,7 +137,10 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
         A style sheet whose styles' ``material`` color the elements (``draw.styles
         .material_of``, by ``ifc.model.element_record``): its color, its transparency (the
         faces drawn see-through) and its edges' color. Elements it gives no material keep the
-        library's colors.
+        library's colors. The labels its ``labels`` rules ask for are drawn too.
+    data
+        More attributes of the elements for those rules to test, by key: those of a layout are
+        ``spaces.attributes.attributes(layout)``.
 
     Returns
     -------
@@ -148,21 +156,27 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
     types = {t.key: t for t in model.types}
     faces: list[Surface] = []
     looks: list[tuple[str, str, str]] = []  # each face's fill, edge and style
+    owner: list[int] = []  # and the part it is of
     lines: list[Polygon | Polyline] = []
     see_through: dict[str, Style] = {}
+    parts: list[tuple[dict[str, object], list[tuple[float, float]]]] = []  # for the label rules
     for e in model.spaces + model.zones + model.elements:
         geometry = e.geometry or (types[e.type_key].geometry if e.type_key in types else ())
-        record = element_record(e, types)
-        red, green, blue, _ = surface(record, style)
+        record = joined(element_record(e, types), data)
+        red, green, blue, _ = surface({k: str(v) for k, v in record.items()}, style)
         rgb = (red, green, blue)
         mat = material_of(style, record) if style is not None else None
         look = ""
         if mat is not None and mat.transparency > 0:
             look = f"see-through-{round(mat.transparency * 100)}"
             see_through[look] = Style(opacity=round(1 - mat.transparency, 6))
+        seen: list[tuple[float, float]] = []
+        owner.extend([len(parts) - 1] * (len(faces) - len(owner)))
+        parts.append((record, seen))
         for g in geometry:
             if g.kind == "disk":
                 pts = [project(_world(e, p)) for p in g.path]
+                seen += [p[:2] for p in pts]
                 width = max(2 * g.radius, 4.0)
                 faces.extend(Surface(ends, width=width) for ends in _joined(pts, width))
                 looks.extend([("", _hex(rgb, 1.0), "")] * (len(pts) - 1))
@@ -171,6 +185,7 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
             bottom = min(p[2] for f, _ in all_faces for p in f)
             for face, holes in all_faces:
                 world = [_world(e, p) for p in face]
+                seen += [project(p)[:2] for p in world]
                 if e.ifc_class in _OUTLINED and e.style not in ("opening", "structure"):
                     if e.ifc_class == "IfcSpace" and any(p[2] != bottom for p in face):
                         continue  # a space: only its floor outline
@@ -192,13 +207,15 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                     tuple(project(p) for p in world),
                     tuple(tuple(project(_world(e, p)) for p in h) for h in holes)))  # fmt: skip
                 looks.append((fill, edge, look))
+    owner.extend([len(parts) - 1] * (len(faces) - len(owner)))
     d = Drawing(title=title or model.story)
     d.styles.update(see_through)
     d.add(*lines)
     ends = [p for f in faces for p in f.outline]
     seam = max(1.0, *(max(p[i] for p in ends) - min(p[i] for p in ends) for i in (0, 1))
                ) / SEAMS if ends else 1.0  # fmt: skip
-    for piece in paint_order(faces):
+    painted = paint_order(faces)
+    for piece in painted:
         _paint(d, piece, faces[piece.index], *looks[piece.index], seam=max(1.0, seam))
     if labels:
         for e in model.elements:
@@ -209,7 +226,52 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                 d.add(Text(u, v, e.name, 140.0, color="#111111", halo="#ffffff",
                            halo_width=18.0))  # fmt: skip
         _label_site(d, model, project)
+    if style is not None and style.labels:
+        d.fit(200.0)
+        d.font = TEXT_MM
+        named = {
+            n for n, (record, seen) in enumerate(parts) if seen and wanted(style.labels, record)
+        }
+        clear = _uncovered(faces, painted, owner, named)
+        marked = [in_sight(Thing(record, (convex_hull(seen),)), clear[n])
+                  for n, (record, seen) in enumerate(parts) if n in named]  # fmt: skip
+        d = place(d, style.labels, parts=marked)[0]
     return d.fit(200.0)
+
+
+def _uncovered(faces: list[Surface], painted: list[Piece], owner: list[int], named: set[int]
+               ) -> dict[int, list[tuple[float, float]]]:  # fmt: skip
+    """Points of the named parts that no other part is painted over: places along each of their
+    faces."""
+    out: dict[int, list[tuple[float, float]]] = {n: [] for n in named}
+    boxes = []
+    for at, piece in enumerate(painted):
+        if faces[piece.index].width:
+            continue  # a round line hides little
+        for p in piece.parts:
+            xs, ys = [q[0] for q in p], [q[1] for q in p]
+            boxes.append((min(xs), min(ys), max(xs), max(ys), at, owner[piece.index], p))
+    for at, piece in enumerate(painted):
+        mine = owner[piece.index]
+        if mine not in named:
+            continue
+        for p in piece.parts:
+            for x, y in _spread(p):
+                if not any(x0 <= x <= x1 and y0 <= y <= y1 and n > at and who != mine
+                           and inside((x, y), over)
+                           for x0, y0, x1, y1, n, who, over in boxes):  # fmt: skip
+                    out[mine].append((x, y))
+    return out
+
+
+def _spread(p: tuple[tuple[float, float], ...], step: float = 200.0) -> list[tuple[float, float]]:
+    """Points down the middle of a convex shape, at most ``step`` apart along its longest side."""
+    cx, cy = sum(x for x, _ in p) / len(p), sum(y for _, y in p) / len(p)
+    a, b = max(pairwise((*p, p[0])), key=lambda side: math.dist(*side))
+    size = math.dist(a, b)
+    n = max(1, math.ceil(size / step))
+    dx, dy = (b[0] - a[0]) / n, (b[1] - a[1]) / n
+    return [(cx + dx * (k - (n - 1) / 2), cy + dy * (k - (n - 1) / 2)) for k in range(n)]
 
 
 def _joined(pts: list[tuple[float, float, float]], width: float):

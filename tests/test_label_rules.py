@@ -1,0 +1,181 @@
+"""Label rules: what gets a label, what it says and where it goes (#1223)."""
+
+from dataclasses import replace
+
+import pytest
+
+from ictdesign.draw import Drawing, Group, Line, Meta, Rect, Style, Text, Transform
+from ictdesign.draw.label_rules import LabelRule, LabelRuleError, fields, label, place, things
+from ictdesign.draw.labels import text_box
+from ictdesign.draw.styles import (
+    SEP,
+    Rule,
+    RuleBased,
+    StyleFileError,
+    StyleSheet,
+    apply_style,
+    dumps_style,
+    highlight,
+    loads_style,
+)
+
+
+def _trays(*fills, **more):
+    d = Drawing(view=(0, 0, 400, 300), font=5)
+    for i, fill in enumerate(fills):
+        meta = Meta.of(f"T-{i + 1}", "tray", fill_pct=fill, **more)
+        d.add(Rect(20, 40 + 60 * i, 300, 10, meta=meta))
+    return d
+
+
+def _texts(d):
+    return [it.text for it in d.items if isinstance(it, Text)]
+
+
+def test_every_rule_that_holds_labels_a_part_and_otherwise_takes_the_rest():
+    rules = [
+        LabelRule("full", "id || ' full'", when="fill_pct > 40"),
+        LabelRule("very", "'!'", when="fill_pct > 90"),
+        LabelRule("rest", "id", otherwise=True),
+    ]
+    assert sorted(_texts(label(_trays(20, 50, 95), rules))) == ["!", "T-1", "T-2 full", "T-3 full"]
+
+
+def test_a_text_that_comes_to_nothing_gives_no_label():
+    assert _texts(label(_trays(20), [LabelRule("a", "owner")])) == []
+
+
+def test_a_table_adds_attributes_by_id():
+    d = label(_trays(20, 30), [LabelRule("a", "owner")], {"T-2": {"owner": "Network"}})
+    assert _texts(d) == ["Network"]
+
+
+def test_parts_that_share_a_field_share_one_label_on_the_longest():
+    d = Drawing(view=(0, 0, 400, 300), font=5)
+    for i, long in enumerate((80, 300, 120)):
+        d.add(Rect(20, 40 + 60 * i, long, 10, meta=Meta.of(f"T-{i}", "tray", system="S")))
+    assert _texts(label(d, [LabelRule("a", "system || ' ' || id", per="system")])) == ["S T-1"]
+
+
+def test_a_part_in_several_shapes_and_a_moved_group_is_one_part():
+    d = Drawing(view=(0, 0, 400, 300), font=5)
+    shapes = (Rect(0, 0, 100, 10), Line(0, 5, 100, 5))
+    d.add(Group(shapes, transform=Transform.translate(50, 50), meta=Meta.of("T-1", "tray")))
+    (part,) = things(d)
+    assert min(x for o in part.outlines for x, _ in o) == 50
+    assert _texts(label(d, [LabelRule("a", "id")])) == ["T-1"]
+
+
+def test_a_long_part_is_labeled_along_it_and_a_compact_one_inside():
+    d = Drawing(view=(0, 0, 400, 300), font=5)
+    d.add(Rect(100, 20, 10, 250, meta=Meta.of("Up", "tray")))
+    d.add(Rect(200, 100, 100, 100, meta=Meta.of("Room", "space")))
+    up, room = (it for it in label(d, [LabelRule("a", "id")]).items if isinstance(it, Text))
+    assert up.rotate == 90
+    assert (room.x, room.y, room.rotate) == (250, 150, 0)
+    around = label(d, [LabelRule("a", "id", when="id = 'Room'", place="around")]).items[-1]
+    assert min(x for x, _ in text_box(around)) > 300 or min(y for _, y in text_box(around)) < 100
+
+
+def test_size_and_color_can_come_from_the_part():
+    rule = LabelRule(
+        "a", "id", size="4 + fill_pct / 10", color="if(fill_pct > 40, '#c92a2a', null)"
+    )
+    small, big = (it for it in label(_trays(20, 60), [rule]).items if isinstance(it, Text))
+    assert (small.size, small.color, big.size, big.color) == (6, None, 10, "#c92a2a")
+
+
+def test_a_condition_can_ask_for_the_scale():
+    rule = LabelRule("a", "id", when="$scale <= 100")
+    assert _texts(label(_trays(20), [rule], scale=50)) == ["T-1"]
+    assert _texts(label(_trays(20), [rule], scale=200)) == []
+
+
+def test_the_drawing_s_own_labels_can_make_room():
+    d = _trays(20)
+    d.add(Text(100, 45, "own", 5, layer="old"), Text(100, 250, "note", 5, layer="notes"))
+    assert _texts(label(d, [LabelRule("a", "id")], clear=("old",))) == ["note", "T-1"]
+    assert "own" in _texts(d)
+    assert _texts(apply_style(d, StyleSheet("S", clear_labels=("o*",)))) == ["note"]
+
+
+def test_what_has_no_room_is_told():
+    d = Drawing(view=(0, 0, 40, 40), font=20)
+    d.add(Rect(0, 0, 40, 40, meta=Meta.of("R", "rack")))
+    out, where = place(d, [LabelRule("a", "'much too long to fit in here'", callout=False)])
+    assert [lb.text for lb in where.unplaced] == ["much too long to fit in here"]
+    assert _texts(out) == []
+
+
+@pytest.mark.parametrize(
+    ("rule", "says"),
+    [
+        ({"text": "id ||"}, "text"),
+        ({"text": ""}, "text"),
+        ({"text": "id", "when": "fill >"}, "when"),
+        ({"text": "id", "place": "over"}, "place is one of"),
+        ({"text": "id", "when": "id", "otherwise": True}, "both a condition and otherwise"),
+    ],
+)
+def test_a_rule_that_cannot_be_used_says_why(rule, says):
+    with pytest.raises(LabelRuleError, match=says):
+        LabelRule("a", **rule)
+
+
+def test_two_rules_of_one_name_and_a_style_that_is_not_there():
+    with pytest.raises(LabelRuleError, match="Two label rules"):
+        label(_trays(1), [LabelRule("a", "id"), LabelRule("a", "kind")])
+    with pytest.raises(LabelRuleError, match="no style 'big'"):
+        label(_trays(1), [LabelRule("a", "id", style="big")])
+
+
+def test_a_style_file_keeps_the_label_rules():
+    sheet = StyleSheet(
+        "Fill",
+        renderers=(RuleBased("fill", (Rule("over", Style(fill="#ffc9c9"), "fill_pct > 40"),)),),
+        labels=(
+            LabelRule("a", "id || '\n' || fill_pct || ' %'", when="fill_pct > 40", per="system"),
+            LabelRule("b", "id", otherwise=True, style=Style(color="#868e96"), size=3.5),
+        ),
+        clear_labels=("pathways/labels",),
+    )
+    again = loads_style(dumps_style(sheet))
+    assert again == sheet
+    d = apply_style(_trays(20, 60, system="S"), again)
+    assert _texts(d) == ["T-2\n60 %", "T-1"]
+    assert [d.styles[it.style].fill for it in d.items if isinstance(it, Rect) and it.style] == [
+        "#ffc9c9"
+    ]
+
+
+def test_a_style_file_says_which_label_rule_is_wrong():
+    text = dumps_style(StyleSheet("S")) + '\n[[labels]]\nname = "a"\ntext = "id"\nwen = "id"\n'
+    with pytest.raises(StyleFileError, match="wen"):
+        loads_style(text)
+    with pytest.raises(StyleFileError, match="a name and a text"):
+        loads_style(dumps_style(StyleSheet("S")) + '\n[[labels]]\nname = "a"\n')
+
+
+def test_one_rule_in_one_call():
+    d = highlight(_trays(20, 60), "fill_pct > 40", Style(fill="#ffc9c9"))
+    assert [bool(it.style) for it in d.items] == [False, True]
+
+
+def test_a_rule_laid_over_keeps_the_outline_and_leaves_label_boxes():
+    d = Drawing(styles={"tray": Style(fill="#ffffff", stroke="#000000")})
+    d.add(Group((Rect(0, 0, 9, 1, style="tray"), Rect(1, 0, 3, 1, style="tray", layer="p/labels")),
+                meta=Meta.of("T-1", "tray")))  # fmt: skip
+    red = Style(fill="#ffc9c9")
+    body, box = highlight(d, "id = 'T-1'", red).items[0].items
+    assert highlight(d, "id = 'T-1'", red).styles[body.style] == Style(
+        fill="#ffc9c9", stroke="#000000"
+    )
+    assert box.style == "tray"
+    sheet = StyleSheet("R", renderers=(RuleBased("r", (Rule("a", red, "id = 'T-1'"),)),))
+    assert apply_style(d, sheet).styles[f"r{SEP}a"] == red
+    laid = replace(sheet, renderers_merge="over")
+    assert loads_style(dumps_style(laid)) == laid
+
+
+def test_the_fields_of_a_drawing():
+    assert fields(_trays(20, 60))["fill_pct"] == ("20", "60")

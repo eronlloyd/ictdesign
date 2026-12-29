@@ -10,7 +10,8 @@ How many degrees does this conduit turn through, from one end to the other? The 
 be pulled, and it is tedious to get from a drawing. The run is made of several pieces, some of its bends are
 climbs that a plan doesn't show, and the count starts again at every pull box.
 
-A [pathway system](pathway-systems.md) answers it in one call.
+A [pathway system](pathway-systems.md) answers it in one call. To color and label every run by its bends, see
+[color and label a layout by rules](style-rules.md).
 
 ## A run to measure
 
