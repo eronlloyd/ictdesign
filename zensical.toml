@@ -758,6 +758,7 @@ nav = [
     { "netbox" = "reference/netbox.md" },
     { "package" = "reference/package.md" },
     { "precision" = "reference/precision.md" },
+    { "preview" = "reference/preview.md" },
     { "problems" = "reference/problems.md" },
     { "provisions" = "reference/provisions.md" },
     { "references" = "reference/references.md" },
