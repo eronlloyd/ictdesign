@@ -37,10 +37,13 @@ Each band is a row in [`network.wireless.bands`](../../reference/network/wireles
 
 ```pycon
 >>> from ictdesign.network.wireless.bands import band
+>>> # Look up a radio band
 >>> b = band("ps-800")
+>>> # Its frequencies down and up
 >>> b.name, b.downlink_mhz, b.uplink_mhz
 ('800 MHz public safety and SMR', (851.0, 869.0), (806.0, 824.0))
 >>> from ictdesign.refsheets import sheet
+>>> # Draw the sheet
 >>> d = sheet("radio-bands").page("wide")
 
 ```
@@ -60,12 +63,16 @@ basics sheet prints:
 ```pycon
 >>> from ictdesign.network.wireless import rf
 >>> from ictdesign.network.wireless.propagation import free_space_db
+>>> # 46 dBm in watts, and one watt in dBm
 >>> round(rf.dbm_to_w(46), 1), rf.w_to_dbm(1.0)
 (39.8, 30.0)
+>>> # Twice the distance costs 6 dB
 >>> round(free_space_db(20, 2437) - free_space_db(10, 2437), 1)
 6.0
+>>> # 5 GHz loses 7 dB more than 2.4 GHz
 >>> round(free_space_db(10, 5500) - free_space_db(10, 2437), 1)
 7.1
+>>> # Draw the sheet
 >>> d = sheet("rf-basics").page("wide")
 
 ```
@@ -87,16 +94,19 @@ each antenna's power per channel:
 
 ```pycon
 >>> from ictdesign.network.wireless.das import downlink, parse
+>>> # The amplifier, the cables and three antennas, as text
 >>> tree = parse(
 ...     "BDA 27dBm/4 > coax:7/8:40 > tap:7(coax:1/2:15 > ant:ceiling-omni:A1 | "
 ...     "coax:7/8:30 > split:2(coax:1/2:20 > ant:ceiling-omni:A2 | "
 ...     "coax:1/2:30 > ant:ceiling-omni:A3))"
 ... )
+>>> # What each antenna sends out
 >>> for a in downlink(tree, mhz=869.0).antennas:
 ...     print(a.name, a.eirp_per_channel_dbm)
 A1 14.4
 A2 15.77
 A3 15.11
+>>> # Draw the sheet
 >>> d = sheet("das-link-budget").page("wide")
 
 ```

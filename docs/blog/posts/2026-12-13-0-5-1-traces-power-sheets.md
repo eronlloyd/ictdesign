@@ -99,10 +99,14 @@ A 30 A, 208 V branch circuit, shaped as NetBox keeps a power feed, with a 4.2 kW
 ```pycon
 >>> from ictdesign.power.circuits import Circuit, Feed, Load
 >>> from ictdesign.power.conductors import conductor
+>>> # A 30 A feed at 208 V
 >>> a = Feed("PP-1A-12", voltage_v=208, amperage_a=30, power_panel="PP-1A")
+>>> # The watts it may carry all the time
 >>> a.available_w
 4992
+>>> # One rack on 30 m of cable
 >>> r = Circuit(a, conductor("10 AWG Cu"), length_m=30, loads=[Load("A01", 4200)]).check()
+>>> # Amps, share of the feed, volts lost in %, and it passes
 >>> r.current_a, r.utilization_pct, r.drop_pct, r.passes
 (20.19, 67.3, 1.91, True)
 ```
@@ -111,7 +115,9 @@ A heavier rack on a thinner, longer run fails, and the check says why, down to t
 conductor's ampacity against its breaker:
 
 ```pycon
+>>> # Thinner wire, further away, with more load
 >>> big = Circuit(a, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).check()
+>>> # Both problems are named
 >>> for problem in big.failures:
 ...     print(problem)
 PP-1A-12 carries 5200 W, over its 4992 W available (80 % of 30 A at 208 V).
@@ -124,6 +130,7 @@ A modular UPS with N+1 redundancy, checked with one module failed:
 
 ```pycon
 >>> from ictdesign.power.ups import Ups, check
+>>> # A UPS with four modules
 >>> n1 = Ups(
 ...     "UPS-1",
 ...     module_kw=50,
@@ -132,7 +139,9 @@ A modular UPS with N+1 redundancy, checked with one module failed:
 ...     redundancy="N+1",
 ...     efficiency=((0.5, 0.96), (1.0, 0.96)),
 ... )
+>>> # A load of 140 kW
 >>> rr = check(n1, [140_000])
+>>> # It still passes with one module out
 >>> n1.capacity_kw, rr.module_pct, rr.failed_module_pct, rr.passes
 (150, 70.0, 93.3, True)
 ```
@@ -144,8 +153,11 @@ library's TIA-598 colors:
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # A reference sheet
 >>> s = sheet("fiber-color-code")
+>>> # Draw it
 >>> d = s.page("wide")
+>>> # The first of its page sizes
 >>> s.formats[0]
 'wide'
 ```

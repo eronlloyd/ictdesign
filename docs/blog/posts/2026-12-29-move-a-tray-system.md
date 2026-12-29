@@ -26,11 +26,13 @@ The same hall as in [Pick a tray system like a Python list](2026-12-28-pick-a-tr
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A hall with three rows
 >>> lay = Layout(Floor("Hall 2", rect(0, 0, 16000, 10000), ceiling_mm=3600))
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
 ...     for i in range(8):
 ...         _ = lay.place(Rack(cab, name=f"{row}{i + 1}"), 2400 + i * 600, y)
+>>> # The spine
 >>> lay.pathways.append(
 ...     Pathway(
 ...         "Spine",
@@ -40,6 +42,7 @@ The same hall as in [Pick a tray system like a Python list](2026-12-28-pick-a-tr
 ...         elevation_mm=2700,
 ...     )
 ... )
+>>> # A tray over each row
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
 ...     lay.pathways.append(
 ...         Pathway(
@@ -51,6 +54,7 @@ The same hall as in [Pick a tray system like a Python list](2026-12-28-pick-a-tr
 ...         )
 ...     )
 >>> from ictdesign.pathways import systems as ps
+>>> # Everything joined to the spine is one system
 >>> t1 = ps.create(lay, "T-1", connected_to="Spine")
 ```
 
@@ -59,8 +63,11 @@ The same hall as in [Pick a tray system like a Python list](2026-12-28-pick-a-tr
 Row B moves 600 mm north with its cabinets. A section moves with its two end points, so its tee on the spine slides along with it. `offset` moves a pick sideways, square to its own run, whichever way it is drawn:
 
 ```pycon
+>>> # Move one tray 600 mm
 >>> _ = t1.on("Row B").move(dy_mm=-600)
+>>> # Shift another one 300 mm to its side
 >>> _ = t1.on("Row C").offset(300)
+>>> # Where they are now
 >>> {w.name: w.points for w in lay.pathways}["Row B"]
 ((2000, 4535), (14000, 4535))
 >>> {w.name: w.points for w in lay.pathways}["Row C"]
@@ -72,12 +79,16 @@ Row B moves 600 mm north with its cabinets. A section moves with its two end poi
 Row C is raised to 3450 mm to clear a duct. It now ends 750 mm above the spine, so [`pathways.components`](../../reference/pathways/components.md) puts the change of level in: a vertical tee on the spine, a riser and a vertical outside bend into Row C. `check_fittings` confirms the riser is long enough for the sweeps at both its ends:
 
 ```pycon
+>>> # Raise one tray
 >>> _ = t1.on("Row C").elevate(z_mm=3450)
+>>> # The height of each
 >>> [(w.name, w.elevation_mm) for w in lay.pathways]
 [('Spine', 2700), ('Row A', 2700), ('Row B', 2700), ('Row C', 3450)]
 >>> from ictdesign.pathways.components import check_fittings, components
+>>> # The parts that now join it to the spine
 >>> sorted(c.kind for c in components(lay) if "Row C:v1+Spine" in c.key)
 ['riser', 'vertical-outside-bend', 'vertical-tee']
+>>> # An empty list: every fitting has room
 >>> check_fittings(lay)
 []
 ```
@@ -89,7 +100,9 @@ The plan after the moves, each system in its own style:
 ```pycon
 >>> from ictdesign.draw import Style
 >>> from ictdesign.draw.styles import apply_style
+>>> # Give the system a color of its own
 >>> t1.record.style = Style(fill="#a5d8ff", stroke="#1971c2", width=25, opacity=0.7)
+>>> # Draw it
 >>> d = apply_style(floor_plan(lay), ps.style_sheet(lay))
 ```
 

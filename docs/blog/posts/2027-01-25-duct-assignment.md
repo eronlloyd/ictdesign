@@ -34,18 +34,21 @@ cables are placed through it along their shortest routes:
 >>> from ictdesign.pathways.underground import DuctRoute
 >>> from ictdesign.routing.site import placement
 >>> from ictdesign.spaces.site import Site
+>>> # Four manholes in a row
 >>> site = Site(
 ...     "Main Street",
 ...     structures=[
 ...         Structure(f"MH-{i + 1}", i * 150000, 0, "mh-4x6x7-h20", "roadway") for i in range(4)
 ...     ],
 ... )
+>>> # Two sections with small tubes in the ducts, one without
 >>> inner = {"ducts": 4, "rows": 2, "innerducts": 3, "innerduct_mm": 32, "elevation_mm": -760}
 >>> site.pathways += [
 ...     DuctRoute("D-1", ((0, 0), (150000, 0)), a="MH-1", b="MH-2", **inner),
 ...     DuctRoute("D-2", ((150000, 0), (300000, 0)), a="MH-2", b="MH-3", **inner),
 ...     DuctRoute("D-3", ((300000, 0), (450000, 0)), a="MH-3", b="MH-4", ducts=2, elevation_mm=-760),
 ... ]
+>>> # Four cables
 >>> site.cables += [
 ...     placement(site, "F-1", "loose-tube-144", "MH-1", "MH-4"),
 ...     placement(site, "F-2", "loose-tube-144", "MH-1", "MH-4"),
@@ -63,7 +66,9 @@ limit for its cables. Every change of position is reported:
 
 ```pycon
 >>> from ictdesign.routing.site import assign_ducts
+>>> # Give each cable a tube
 >>> a = assign_ducts(site)
+>>> # Some have to change place on the way
 >>> for p in a.problems:
 ...     print(p.message)
 F-1 moves from A1/1 to A1 at MH-3, entering D-3.
@@ -83,11 +88,16 @@ F-3. Every cable now keeps its position through the run:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Put tubes in the last section too
 >>> site.pathways[2] = replace(site.pathways[2], innerducts=3, innerduct_mm=32)
+>>> # Pull the short cable first
 >>> site.cables[2], site.cables[3] = site.cables[3], site.cables[2]
+>>> # Try again
 >>> a = assign_ducts(site)
+>>> # Empty: that solved it
 >>> a.problems
 ()
+>>> # The tube each cable has in every section
 >>> {c: [p.name for _, p in ps] for c, ps in a.positions.items()}
 {'F-1': ['A1/1', 'A1/1', 'A1/1'], 'F-2': ['A1/2', 'A1/2', 'A1/2'], 'F-4': ['A1/3', 'A1/3'], 'F-3': ['A2/1', 'A2/1']}
 ```
@@ -97,6 +107,7 @@ ones left:
 
 ```pycon
 >>> from ictdesign.routing.site import duct_schedule
+>>> # The list for one section
 >>> [row for row in duct_schedule(site, a) if row[0] == "D-2" and row[2] != "spare"]
 [('D-2', 'A1/1', 'F-1', '18'), ('D-2', 'A1/2', 'F-2', '18'), ('D-2', 'A1/3', 'F-4', '12'), ('D-2', 'A2/1', 'F-3', '19')]
 ```
@@ -110,6 +121,7 @@ MH-3, F-4 ends, and the others go straight through:
 
 ```pycon
 >>> from ictdesign.spaces.site_plan import butterfly
+>>> # Draw one manhole
 >>> d = butterfly(site, "MH-3")
 ```
 

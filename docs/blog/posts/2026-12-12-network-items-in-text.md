@@ -32,6 +32,7 @@ checks, loss budgets and drawings as one built in code:
 ```pycon
 >>> from ictdesign.cabling.chain import parse
 >>> from ictdesign.cabling.channels import channel_drawing
+>>> # A channel as text
 >>> link = parse(
 ...     """
 ... channel Switch to server
@@ -42,8 +43,10 @@ checks, loss budgets and drawings as one built in code:
 ... equipment Server, 2 × LC/UPC
 ... """
 ... )
+>>> # Its loss at 850 nm
 >>> round(link.total_loss(850), 2)
 0.77
+>>> # Draw it
 >>> d = channel_drawing(link)
 ```
 
@@ -59,6 +62,7 @@ device off the rails, such as a vertical PDU, is `0U`:
 ```pycon
 >>> from ictdesign.spaces.rackbuild import parse
 >>> from ictdesign.spaces.racks import elevation
+>>> # A rack as text
 >>> rack = parse(
 ...     """
 ... rack TR-1, generic-wall-cabinet-12u, power 1 kW
@@ -69,6 +73,7 @@ device off the rails, such as a vertical PDU, is `0U`:
 ... 0U PDU-1, pdu-1u
 ... """
 ... )
+>>> # Draw its front
 >>> d = elevation(rack, faces=("front",))
 ```
 
@@ -86,9 +91,12 @@ so the cable knows its own voltage drop. (Since 0.5.3 a hybrid cable is an assem
 
 ```pycon
 >>> from ictdesign.cabling import assemblies, build
+>>> # A cable with fiber and power
 >>> radio = build.parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m")
+>>> # Its part number, and the volts lost at 10 A
 >>> radio.part_number, radio.voltage_drop_v(10)
 ('2LCA-2LCA-OS2+2X12AWGCUSTR-60M-B', 6.38)
+>>> # Draw it
 >>> d = assemblies.assembly_drawing(radio)
 ```
 
@@ -103,6 +111,7 @@ on, the words it is about and a fix:
 
 ```pycon
 >>> from ictdesign.cabling.chain import diagnose
+>>> # It guesses what you meant
 >>> for e in diagnose("equipment Switch, 2 × LC/UPC | part lc-adaptor"):
 ...     print(e)
 Item 2: “lc-adaptor” is not a part. Did you mean lc-adapter?

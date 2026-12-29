@@ -36,6 +36,7 @@ class, and works one split against class B+:
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # Draw the sheet
 >>> d = sheet("pon-at-a-glance").page("wide")
 
 ```
@@ -53,6 +54,7 @@ over the feeder, the distribution and a 150 m drop, against GPON B+:
 
 ```pycon
 >>> from ictdesign.network.pon import tree
+>>> # The most loss of a plan, and what is left of the budget
 >>> def worst(splits, pon_class):
 ...     plan = tree.gpon(
 ...         splits,
@@ -63,12 +65,16 @@ over the feeder, the distribution and a 150 m drop, against GPON B+:
 ...     losses = tree.ont_losses(plan, pon_class=pon_class, write=False)
 ...     ont = max(losses.values(), key=lambda o: o.loss.total_db)
 ...     return round(ont.loss.total_db, 2), round(ont.margin_db, 2)
+>>> # One splitter for 32 homes
 >>> worst([32], "gpon-b-plus")
 (24.75, 3.25)
+>>> # Two in a row, 4 then 8: still fine
 >>> worst([4, 8], "gpon-b-plus")
 (26.45, 1.55)
+>>> # 64 homes: too much loss
 >>> worst([8, 8], "gpon-b-plus")
 (29.64, -1.64)
+>>> # A stronger class makes it work
 >>> worst([8, 8], "gpon-c-plus")
 (29.64, 2.36)
 
@@ -78,6 +84,7 @@ A 1:64 cascade overruns class B+ at that distance but fits in C+. The split plan
 the plans to 32 and 64 against GPON B+, C+ and XGS-PON N1, and charts each one's loss:
 
 ```pycon
+>>> # Draw the sheet
 >>> d = sheet("split-plans").page("wide")
 
 ```

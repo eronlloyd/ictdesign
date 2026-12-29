@@ -32,16 +32,22 @@ model inside it. `load` reads either back:
 >>> from pathlib import Path
 >>> from ictdesign.draw import Drawing, Rect
 >>> from ictdesign.draw.store import Revision, content_hash, load, save
+>>> # A hall whose second cabinet can move
 >>> def hall(ak14_x_mm):
 ...     return Drawing(title="Hall", units="mm").add(
 ...         Rect(0, 0, 600, 1200, stroke="#000", title="AJ14"),
 ...         Rect(ak14_x_mm, 0, 600, 1200, stroke="#000", title="AK14"),
 ...     )
+>>> # A place for the files
 >>> folder = Path(tempfile.mkdtemp())
+>>> # Save revision A
 >>> a = save(hall(600), folder / "hall-A.json", revision=Revision("A", issued="2026-12-01", by="EL"))
+>>> # Read it back
 >>> rev_a = load(a)
+>>> # Its name, its date, and proof that nothing changed
 >>> rev_a.revision.name, rev_a.revision.issued, rev_a.hash == content_hash(hall(600))
 ('A', '2026-12-01', True)
+>>> # Shape for shape the same
 >>> rev_a.drawing.items == hall(600).items
 True
 ```
@@ -74,10 +80,13 @@ tell an unchanged drawing without opening it, and a revision names the one befor
 `parent`, which makes the issues of a drawing a chain that can be checked:
 
 ```pycon
+>>> # A tiny rounding difference doesn't count
 >>> content_hash(hall(600)) == content_hash(hall(600.0000001))
 True
+>>> # A moved cabinet does
 >>> content_hash(hall(600)) == content_hash(hall(3000))
 False
+>>> # Save revision B, and say what it follows
 >>> b = save(
 ...     hall(3000),
 ...     folder / "hall-B.svg",
@@ -85,6 +94,7 @@ False
 ...         "B", issued="2026-12-09", note="AK14 to the end of the row", parent=rev_a.hash
 ...     ),
 ... )
+>>> # The file knows its parent
 >>> load(b).revision.parent == rev_a.hash
 True
 ```
@@ -100,13 +110,17 @@ plain data, ready to file with a transmittal or to write as JSON next to the dra
 
 ```pycon
 >>> from ictdesign.draw.diff import compare
+>>> # What changed between them?
 >>> diff = compare(a, b)
 >>> print(diff.summary())
 1 change: 0 added, 0 removed, 0 changed, 1 moved; 1 shape unchanged.
 1. Moved: AK14 (layer 0), 2.4 m right
+>>> # The same as data
 >>> log = diff.log()
+>>> # From which revision, and how many moves
 >>> log["old"] == rev_a.hash, log["totals"]["moved"]
 (True, 1)
+>>> # One change in full
 >>> change = log["changes"][0]
 >>> change["parts"], change["motion"]["description"]
 (['title:AK14'], '2.4 m right')
@@ -124,9 +138,12 @@ diff post. [The change log between them](../files/hall-A-to-C.json){download} is
 them as they are:
 
 ```pycon
+>>> # A revision saved as an SVG
 >>> rev_c = load("hall-rev-C.svg")
+>>> # Its note, and whether it follows A
 >>> rev_c.revision.note, rev_c.revision.parent == load("hall-rev-A.json").hash
 ('Cabinet moved to the end of row D', True)
+>>> # Compare a JSON file with an SVG
 >>> print(compare("hall-rev-A.json", "hall-rev-C.svg").summary())
 1 change: 0 added, 0 removed, 0 changed, 1 moved; 1455 shapes unchanged.
 1. Moved and rotated: AO14 to BD17 (equipment), 9 m right, 2.27 m down; rotated 180°

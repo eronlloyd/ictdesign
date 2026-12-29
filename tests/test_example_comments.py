@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[1]
-TODO = ("docs/blog",)  # not commented yet: take a folder out when it is
 ENOUGH = 8  # lines of code on a page, imports left out, that need a comment
 BLOCK = re.compile(r"^ *```(pycon|python)\b[^\n]*\n(.*?)^ *```", re.DOTALL | re.MULTILINE)
 
@@ -33,8 +32,7 @@ def is_comment(line: str) -> bool:
 PAGES = [
     page
     for page in [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
-    if not page.relative_to(ROOT).as_posix().startswith(TODO)
-    and len(code_lines(page.read_text(encoding="utf-8"))) >= ENOUGH
+    if len(code_lines(page.read_text(encoding="utf-8"))) >= ENOUGH
 ]
 
 

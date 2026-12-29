@@ -38,17 +38,20 @@ closure sits at HH-2:
 >>> from ictdesign.routing.site import placement
 >>> from ictdesign.spaces.floor import rect
 >>> from ictdesign.spaces.site import Site, SiteBuilding, SiteSpace
+>>> # A site with three buildings
 >>> site = Site("East campus", boundary=rect(-10000, -60000, 330000, 140000))
 >>> site.buildings += [
 ...     SiteBuilding("HQ", rect(0, -10000, 30000, 20000)),
 ...     SiteBuilding("Lab", rect(160000, 40000, 30000, 20000)),
 ...     SiteBuilding("Shop", rect(290000, -5000, 15000, 10000)),
 ... ]
+>>> # A cabinet outdoors, and two handholes
 >>> site.spaces.append(SiteSpace("outdoor-cabinet", "FDH-1", rect(99400, -40600, 1200, 600)))
 >>> site.structures += [
 ...     Structure("HH-1", 100000, 0, "handhole-30x48x36-t22"),
 ...     Structure("HH-2", 175000, 0, "handhole-30x48x36-t22"),
 ... ]
+>>> # The ducts between them
 >>> site.pathways += [
 ...     DuctRoute("D-1", ((30000, 0), (100000, 0)), a="HQ", b="HH-1", ducts=2, elevation_mm=-610),
 ...     DuctRoute("D-2", ((100000, 0), (175000, 0)), a="HH-1", b="HH-2", elevation_mm=-610),
@@ -56,12 +59,14 @@ closure sits at HH-2:
 ...     DuctRoute("D-4", ((175000, 0), (175000, 40000)), a="HH-2", b="Lab", elevation_mm=-610),
 ...     DuctRoute("D-5", ((100000, 0), (100000, -40000)), a="HH-1", b="FDH-1", elevation_mm=-610),
 ... ]
+>>> # Three fiber cables, and one closure
 >>> site.cables += [
 ...     placement(site, "F-1", "loose-tube-144", "HQ", "Shop"),
 ...     placement(site, "F-2", "loose-tube-72", "HH-2", "Lab"),
 ...     placement(site, "F-3", "loose-tube-72", "HQ", "FDH-1"),
 ... ]
 >>> site.closures.append(Closure("SC-1", "HH-2"))
+>>> # An empty list: no problems
 >>> site.check()
 []
 ```
@@ -76,6 +81,7 @@ output used twice; `runs` gives each feed's fiber length and its splices:
 
 ```pycon
 >>> from ictdesign.network.pon.osp import Olt, Ont, SitePon, Splitter, budgets, check, runs
+>>> # The fiber network on top: central unit, splitters and homes
 >>> pon = SitePon(
 ...     [Olt("OLT-1", "HQ", ports=16, pon_class="xgs-pon-n1")],
 ...     [
@@ -88,8 +94,10 @@ output used twice; `runs` gives each feed's fiber length and its splices:
 ...         Ont("ONT-3", "Lab", "SP-1/3", ("F-2",), drop_m=10),
 ...     ],
 ... )
+>>> # An empty list: every part has fibers to use
 >>> check(site, pon)
 []
+>>> # Each stretch of fiber, and its length
 >>> [(r.name, r.a, r.b, r.length_m) for r in runs(site, pon)]
 [('SP-1', 'HQ', 'HH-2', 145.0), ('SP-2', 'HQ', 'FDH-1', 110.0), ('ONT-1', 'HH-2', 'Shop', 130.0), ('ONT-2', 'HH-2', 'Lab', 50.0), ('ONT-3', 'HH-2', 'Lab', 50.0)]
 ```
@@ -100,6 +108,7 @@ slack, not the straight line. `odns` turns each lit port into an
 class with the connectors and splices the plant really has:
 
 ```pycon
+>>> # Length and loss to each end point
 >>> {n: (b.length_m, round(b.max_loss_db, 2)) for n, b in budgets(site, pon).items()}
 {'ONT-1': (275.0, 17.13), 'ONT-2': (195.0, 17.09), 'ONT-3': (195.0, 17.09)}
 ```
@@ -112,6 +121,7 @@ labeled with its cables, length and splices and each ONT colored by its margin:
 
 ```pycon
 >>> from ictdesign.network.pon.osp_views import assignment_diagram, loss_ladder, pon_tree
+>>> # Draw it as a tree
 >>> d = pon_tree(site, pon)
 ```
 
@@ -124,6 +134,7 @@ last total is the most loss downstream; `budgets` above takes the larger of the 
 directions:
 
 ```pycon
+>>> # Draw the loss along one way
 >>> d = loss_ladder(site, pon, "ONT-2")
 ```
 
@@ -136,6 +147,7 @@ directions:
 them by cable and tube, with each cable's spare count:
 
 ```pycon
+>>> # Draw which fibers are used
 >>> d = assignment_diagram(site, pon)
 ```
 
@@ -149,9 +161,11 @@ splitter's input, and its outputs go out on F-1 toward the Shop and on F-2 towar
 ```pycon
 >>> from ictdesign.cabling.splices import splice_diagram
 >>> from ictdesign.network.pon.osp import splice_plans
+>>> # The splices in the closure
 >>> plan = splice_plans(site, pon)["SC-1"]
 >>> len(plan.splices)
 4
+>>> # Draw them
 >>> d = splice_diagram(plan)
 ```
 
@@ -168,6 +182,7 @@ each cable as a line with the fibers working and spare on each stretch. With `po
 
 ```pycon
 >>> from ictdesign.spaces.site_schematic import pathway_schematic, sheet_set
+>>> # Draw the ducts with the network on them
 >>> d = pathway_schematic(site, pon=pon)
 ```
 
@@ -175,7 +190,9 @@ each cable as a line with the fibers working and spare on each stretch. With `po
 ![The pathway schematic of the East campus with the PON layer: OLT-1 under HQ, SP-1 1:8 in SC-1 at HH-2 fed from OLT-1/1, SP-2 1:32 in the cabinet FDH-1 fed from OLT-1/2, ONT-1 at the Shop and two ONTs at the Lab, with port 1's fibers traced in blue along D-1 to D-4 and port 2's in green along D-1 and D-5](../images/pon-plant-schematic.svg)
 
 ```pycon
+>>> # A full set of sheets
 >>> ss = sheet_set(site, pon=pon)
+>>> # The sheets about this network
 >>> [(s.number, s.title) for s in ss.sheets if s.number.startswith("T-7")]
 [('T-701', 'PON tree'), ('T-702', 'PON fiber cables and assignments'), ('T-703', 'PON loss ladders'), ('T-704', 'PON splice diagrams')]
 ```
@@ -194,13 +211,18 @@ agree with the design's to a hundredth of a decibel:
 >>> from ictdesign.network.pon.ftth import design
 >>> from ictdesign.network.pon.ftth_osp import to_site_pon
 >>> from ictdesign.spaces.streets import neighborhood
+>>> # A made-up town of 40 homes
 >>> d = design(neighborhood(parcels=40, seed=3))
 >>> town, town_pon = to_site_pon(d)
+>>> # An empty list: no problems
 >>> check(town, town_pon)
 []
+>>> # Work out the loss in two ways
 >>> mine, theirs = budgets(town, town_pon), d.budgets()
+>>> # They agree within 0.01 dB
 >>> round(max(abs(mine[n].max_loss_db - theirs[n].max_loss_db) for n in mine), 2)
 0.01
+>>> # Draw it
 >>> d = pathway_schematic(town, pon=town_pon, layers=("pon",), root="CO")
 ```
 

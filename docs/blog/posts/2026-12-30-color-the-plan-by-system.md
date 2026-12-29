@@ -26,11 +26,13 @@ The hall from [Pick a tray system like a Python list](2026-12-28-pick-a-tray-sys
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A hall with three rows
 >>> lay = Layout(Floor("Hall 2", rect(0, 0, 16000, 10000), ceiling_mm=3600))
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
 ...     for i in range(8):
 ...         _ = lay.place(Rack(cab, name=f"{row}{i + 1}"), 2400 + i * 600, y)
+>>> # The spine
 >>> lay.pathways.append(
 ...     Pathway(
 ...         "Spine",
@@ -40,6 +42,7 @@ The hall from [Pick a tray system like a Python list](2026-12-28-pick-a-tray-sys
 ...         elevation_mm=2700,
 ...     )
 ... )
+>>> # A tray over each row
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
 ...     lay.pathways.append(
 ...         Pathway(
@@ -50,11 +53,13 @@ The hall from [Pick a tray system like a Python list](2026-12-28-pick-a-tray-sys
 ...             elevation_mm=2700,
 ...         )
 ...     )
+>>> # One tray for power
 >>> lay.pathways.append(
 ...     Pathway("Power", ((2000, 3400), (14000, 3400)), 304.8, service="power", elevation_mm=3000)
 ... )
 >>> from ictdesign.draw import Style
 >>> from ictdesign.pathways import systems as ps
+>>> # Two systems, each with a color
 >>> t1 = ps.create(
 ...     lay,
 ...     "T-1",
@@ -64,6 +69,7 @@ The hall from [Pick a tray system like a Python list](2026-12-28-pick-a-tray-sys
 >>> t2 = ps.create(
 ...     lay, "T-2", ["Row C"], style=Style(fill="#b2f2bb", stroke="#2f9e44", width=25, opacity=0.7)
 ... )
+>>> # Their names, and what they carry
 >>> [(s.name, s.service) for s in ps.systems(lay)]
 [('T-1', 'telecom'), ('T-2', 'telecom')]
 ```
@@ -76,10 +82,14 @@ A system with no service of its own takes its members', so both are telecom.
 
 ```pycon
 >>> from ictdesign.draw.styles import apply_style
+>>> # Red for long runs
 >>> red = Style(fill="#ffc9c9", stroke="#e03131", width=50, opacity=0.7)
+>>> # A style with both systems and that rule
 >>> sheet = ps.style_sheet(lay, highlight={"long run": (t1.where("length_mm > 12000"), red)})
+>>> # The rules it wrote
 >>> [(r.name, r.when) for r in sheet.renderers[0].rules][1:]
 [('T-2', "id in ('pathway:Row C:1')"), ('long run', "id in ('pathway:Spine:1')")]
+>>> # Draw it
 >>> d = apply_style(floor_plan(lay), sheet)
 ```
 
@@ -94,6 +104,7 @@ Each pathway on a floor plan carries `system` and `service` in its data, so a st
 
 ```pycon
 >>> from ictdesign.draw.styles import loads_style
+>>> # Another look, for one system only
 >>> review = loads_style("""
 ... [style]
 ... name = "Review T-2"
@@ -107,6 +118,7 @@ Each pathway on a floor plan carries `system` and `service` in its data, so a st
 ...   { value = "T-2", label = "T-2, under review", style = { fill = "#ffd8a8", stroke = "#e8590c", width = 50, layer = "pathways" } },
 ... ]
 ... """)
+>>> # Draw it
 >>> d = apply_style(floor_plan(lay), review)
 ```
 

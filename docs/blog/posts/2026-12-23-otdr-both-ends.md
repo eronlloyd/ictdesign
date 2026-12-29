@@ -36,8 +36,10 @@ A end, lines up the events the two traces share, and gives each pair its mean:
 
 ```pycon
 >>> from ictdesign.optical import otdr
+>>> # A test from each end of the fiber
 >>> a = otdr.synthesize([otdr.SyntheticEvent(700.0, 0.6)], 2000.0, seed=1)
 >>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
+>>> # Put them together
 >>> for line in otdr.bidirectional(a, b).lines():
 ...     print(line)
 Bidirectional at 1310 nm: fiber 2,000 m from A, 2,000 m from B
@@ -58,9 +60,12 @@ analyzes, compares and draws the same way:
 
 ```pycon
 >>> from ictdesign.optical.otdr.draw import trace_drawing
+>>> # The average of the two as one trace
 >>> both = otdr.average(a, b)
+>>> # One real event, with its true loss
 >>> [(round(e.position_m), e.loss_db) for e in otdr.analyze(both).events][:1]
 [(700, 0.2)]
+>>> # Draw the average over the first test
 >>> d = trace_drawing(both, overlay=a, labels=("Average", "A to B"), window_m=(400, 1000), table=False)
 
 ```
@@ -78,6 +83,7 @@ loss passes, but its reflectance, seen from B, fails:
 
 ```pycon
 >>> from ictdesign.optical.otdr.draw import Limits, bidirectional_sheet
+>>> # A longer test from end A
 >>> a = otdr.synthesize(
 ...     [
 ...         otdr.SyntheticEvent(300.0, 0.2),
@@ -87,12 +93,15 @@ loss passes, but its reflectance, seen from B, fails:
 ...     2000.0,
 ...     seed=1,
 ... )
+>>> # and one from end B
 >>> b = otdr.synthesize(
 ...     [otdr.SyntheticEvent(800.0, 0.6, reflectance_db=-45.0), otdr.SyntheticEvent(1300.0, -0.2)],
 ...     2000.0,
 ...     seed=2,
 ... )
+>>> # The limits to judge by
 >>> limits = Limits(event_loss_db=0.3, reflective_loss_db=0.75, reflectance_db=-48.0)
+>>> # Draw both on one sheet
 >>> d = bidirectional_sheet(a, b, limits=limits)
 
 ```

@@ -53,6 +53,7 @@ set, and the stair pair takes a magnetic lock released by a motion sensor:
 ```pycon
 >>> from ictdesign.security.doors import Hardware, HardwareSet, Opening
 >>> from ictdesign.security.schedule import Schedule, check
+>>> # The hardware for an office door
 >>> office = HardwareSet(
 ...     "01",
 ...     (
@@ -61,6 +62,7 @@ set, and the stair pair takes a magnetic lock released by a motion sensor:
 ...         Hardware("stop", finish="626"),
 ...     ),
 ... )
+>>> # and for the stair door
 >>> stair = HardwareSet(
 ...     "02",
 ...     (
@@ -70,6 +72,7 @@ set, and the stair pair takes a magnetic lock released by a motion sensor:
 ...         Hardware("power-supply"),
 ...     ),
 ... )
+>>> # The doors
 >>> openings = (
 ...     Opening(
 ...         "104A",
@@ -101,6 +104,7 @@ set, and the stair pair takes a magnetic lock released by a motion sensor:
 ...         hardware_set="02",
 ...     ),
 ... )
+>>> # A tall door needs one more hinge
 >>> for p in check(Schedule(openings=openings, sets=(office, stair)), min_grade=1):
 ...     print(p.message)
 Opening 105A: a 2438 mm leaf takes 4 hinges; set 01 gives 3 a leaf.
@@ -113,9 +117,12 @@ hinge edge. The taller door gets a set of its own, the office set with a fourth 
 
 ```pycon
 >>> from dataclasses import replace
+>>> # A set for tall doors
 >>> tall = HardwareSet("03", (replace(office.items[0], quantity=4), *office.items[1:]))
+>>> # Use it on that door
 >>> openings = (openings[0], replace(openings[1], hardware_set="03"), openings[2])
 >>> schedule = Schedule(openings=openings, sets=(office, stair, tall))
+>>> # An empty list: that solved it
 >>> check(schedule, min_grade=1)
 []
 ```
@@ -129,7 +136,9 @@ door, whether the building has sprinklers. Each problem names its edition and cl
 
 ```pycon
 >>> from ictdesign.security import egress
+>>> # Now the rules for getting out
 >>> in_stair = egress.Use(occupancy="B", stair=True)
+>>> # The stair door breaks a few
 >>> for p in egress.check(openings[2], stair, in_stair):
 ...     print(p.source, p.message)
 NFPA 80 2022 chapter 6 Opening 104B: a 90 min fire door takes a closer.
@@ -142,6 +151,7 @@ A 90 minute pair needs closers and a latch, so the magnetic lock gives way to ex
 With rods that latch and no lock on the stair side, the pair passes:
 
 ```pycon
+>>> # Give it a lock that holds in a fire
 >>> stair = HardwareSet(
 ...     "02",
 ...     (
@@ -153,8 +163,10 @@ With rods that latch and no lock on the stair side, the pair passes:
 ...     ),
 ...     note="Vertical rod exit devices, less bottom rod.",
 ... )
+>>> # Check it again
 >>> schedule = Schedule(openings=openings, sets=(office, stair, tall))
 >>> for p in egress.check(openings[2], stair, in_stair):
+...     # Only a warning is left
 ...     print(p.severity, p.source)
 warning IBC 2021 1010.2.6
 ```
@@ -178,13 +190,17 @@ Had the schedule called 104A right hand, it would say so:
 >>> from ictdesign.security import fit
 >>> from ictdesign.spaces.floor import rect
 >>> from ictdesign.spaces.walls import WallOpening, walls
+>>> # The room's walls
 >>> room = walls(rect(0, 0, 6000, 4500))
+>>> # The doors as the plan draws them
 >>> plan = [
 ...     WallOpening(4, 915, 2134, offset_mm=600, hinge="end", swing="in", tag="104A"),
 ...     WallOpening(1, 1830, 2134, leaves=2, hinge="end", swing="out", tag="104B"),
 ... ]
+>>> # An empty list: plan and schedule agree
 >>> fit.check(openings[0], office, plan=(plan[0], room[3], "Office 104"))
 []
+>>> # Get one wrong, and it shows
 >>> for p in fit.check(
 ...     replace(openings[0], handing="RH"), office, plan=(plan[0], room[3], "Office 104")
 ... ):
@@ -199,6 +215,7 @@ its swing, tagged with its number in a circle and its set in a hexagon:
 
 ```pycon
 >>> from ictdesign.security.sheets import door_plan
+>>> # Draw the doors on the plan
 >>> doors = door_plan(room, plan, schedule, title="Office 104")
 ```
 
@@ -213,13 +230,16 @@ specification or a supplier:
 ```pycon
 >>> from ictdesign.draw import Drawing
 >>> from ictdesign.security.sheets import door_schedule, hardware_schedule
+>>> # The two lists for the drawing
 >>> tables = [door_schedule(schedule), hardware_schedule(schedule)]
+>>> # Put them under each other
 >>> sheet = Drawing()
 >>> y = 0.0
 >>> for t in tables:
 ...     _ = sheet.add(*t.draw(0, y))
 ...     y += t.height() + 8
 >>> sheet.view = (-5, -5, max(t.width for t in tables) + 10, y + 2)
+>>> # One of them as a spreadsheet
 >>> print(tables[1].csv().splitlines()[0])
 Group,Qty,Item,Function,Grade,Finish,Product,Note
 ```

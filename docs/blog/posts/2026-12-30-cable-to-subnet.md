@@ -38,11 +38,13 @@ VLANs it carries, and where it stands:
 
 ```pycon
 >>> from ictdesign.network.topology import Device, NetLink, Topology, Vlan, check
+>>> # The clinic's network and its VLANs
 >>> t = Topology(
 ...     "Clinic",
 ...     redundant=True,
 ...     vlans=[Vlan(10, "Staff"), Vlan(20, "Voice"), Vlan(30, "Cameras")],
 ... )
+>>> # Its switches
 >>> t.devices += [
 ...     Device("CORE-1", "core"),
 ...     Device("CORE-2", "core"),
@@ -50,9 +52,12 @@ VLANs it carries, and where it stands:
 ...     Device("ACC-2", "access", access_ports=48, vlans=(10, 20, 30), location="Main"),
 ...     Device("ACC-3", "access", access_ports=24, vlans=(10, 20), location="Annex"),
 ... ]
+>>> # Join the two cores
 >>> t.links.append(NetLink("CORE-1", "CORE-2", 40))
+>>> # Join each access switch to both
 >>> for acc in t.devices[2:]:
 ...     t.links += [NetLink(acc.name, core, 10, vlans=acc.vlans) for core in ("CORE-1", "CORE-2")]
+>>> # Empty: no problems
 >>> check(t).problems
 ()
 
@@ -64,6 +69,7 @@ carries:
 
 ```pycon
 >>> from ictdesign.schematic.models import from_topology
+>>> # Draw it
 >>> d = from_topology(t)
 
 ```
@@ -81,8 +87,11 @@ prefix, and carves the site's subnets from it with 25 % headroom:
 
 ```pycon
 >>> from ictdesign.network.ipam import allocate_sites, site_needs
+>>> # How many addresses each place needs
 >>> needs = site_needs(t, by=lambda d: d.location, hosts={30: 16})
+>>> # Give each one a part of the range
 >>> plan = allocate_sites("10.60.0.0/21", needs)
+>>> # Every VLAN with its network and gateway
 >>> for s in plan.subnets:
 ...     print(
 ...         f"{s.site:6} {s.name:8} {s.vlan} {s.network:15} {s.gateway:12} {s.hosts:>2} of {s.capacity}"
@@ -92,6 +101,7 @@ Main   Voice    20 10.60.0.128/25  10.60.0.129  96 of 125
 Main   Cameras  30 10.60.1.0/27    10.60.1.1    16 of 29
 Annex  Staff    10 10.60.2.0/26    10.60.2.1    24 of 61
 Annex  Voice    20 10.60.2.64/26   10.60.2.65   24 of 61
+>>> # The range each place gets
 >>> [(b.name, b.network) for b in plan.blocks.subnets]
 [('Main', '10.60.0.0/23'), ('Annex', '10.60.2.0/25')]
 
@@ -102,6 +112,7 @@ site's subnets in its own color and shaded as far as they fill, with the table u
 
 ```pycon
 >>> from ictdesign.network.ipam.drawing import address_plan
+>>> # Draw the plan
 >>> d = address_plan(plan)
 
 ```
@@ -118,11 +129,15 @@ the subnets the VLANs carry:
 
 ```pycon
 >>> from ictdesign.network.ipam import assign, check_topology
+>>> # Take the annex alone
 >>> annex = Topology("Annex", vlans=t.vlans[:2], devices=[t.devices[4]])
+>>> # Put the addresses on its VLANs
 >>> annex = assign(annex, plan.site("Annex"))
 >>> [(v.name, v.subnet) for v in annex.vlans]
 [('Staff', '10.60.2.0/26'), ('Voice', '10.60.2.64/26')]
+>>> # Add a switch there
 >>> annex.devices.append(Device("ACC-4", "access", access_ports=48, vlans=(10,), location="Annex"))
+>>> # Now the network is too small
 >>> for p in check_topology(annex):
 ...     print(p.severity, p.kind, p.refs)
 ...     print(p.message)
@@ -145,7 +160,9 @@ prefixes, a prefix per subnet with its VLAN and site, and each gateway as an IP 
 
 ```pycon
 >>> from ictdesign.network.ipam.netbox import to_netbox
+>>> # The records for NetBox
 >>> data = to_netbox(plan, status="reserved")
+>>> # How many of each kind
 >>> {kind: len(objects) for kind, objects in data.items()}
 {'sites': 2, 'vlan_groups': 2, 'vlans': 5, 'prefixes': 8, 'ip_addresses': 5}
 >>> [g["slug"] for g in data["vlan_groups"]]

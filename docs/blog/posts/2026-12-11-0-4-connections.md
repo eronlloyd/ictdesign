@@ -76,11 +76,15 @@ problem rather than a surprise on site:
 
 ```pycon
 >>> from ictdesign.cabling.polarity import method
+>>> # A standard way to connect with angled plugs
 >>> ch = method("U1", polish="apc")
+>>> # The method in short
 >>> ch.descriptor()
 'U1 / Type-B / KU-KD / M-M / APC'
+>>> # An empty list, and the first three fiber pairs
 >>> ch.problems(), ch.pairs()[:3]
 ([], [(1, 1), (2, 2), (3, 3)])
+>>> # This method doesn't work with angled plugs
 >>> [p.kind for p in method("U2", polish="apc").problems()]
 ['polish', 'polish']
 ```
@@ -94,8 +98,11 @@ ANSI/TIA-568.3:
 >>> from dataclasses import replace
 >>> from ictdesign.cabling.assemblies import assembly
 >>> from ictdesign.cabling.channels import Channel, Equipment, Part
+>>> # Start from a cord in the library
 >>> cord = assembly("lc-lc-duplex-os2-3m")
+>>> # Make a long link from it
 >>> link = replace(cord, name="Permanent link, OS2, 1.2 km", length=1200)
+>>> # Put the whole channel together, end to end
 >>> channel = Channel(
 ...     (
 ...         Equipment("Switch A", "lc", ports=2),
@@ -107,6 +114,7 @@ ANSI/TIA-568.3:
 ...         Equipment("Switch B", "lc", ports=2),
 ...     )
 ... )
+>>> # An empty list: no problems, and the loss in dB
 >>> channel.problems(), round(channel.total_loss(1310), 2)
 ([], 2.71)
 ```
@@ -115,10 +123,13 @@ The same channel budgeted with the limits of its fiber category, here ITU-T G.65
 by its IEC name, `B-652.D`), and its return loss from the two UPC mated pairs:
 
 ```pycon
+>>> # The loss with a better fiber
 >>> round(channel.total_loss(1310, fiber="B-652.D"), 2)
 1.98
+>>> # What sends light back
 >>> [(r.what, r.return_loss_db) for r in channel.reflections()]
 [('LC adapter, mated pair (UPC)', 40), ('LC adapter, mated pair (UPC)', 40)]
+>>> # All of it together
 >>> round(channel.return_loss_db(), 2)
 36.99
 ```
@@ -133,20 +144,24 @@ shipped in the package. A cable gives the payload NetBox's API takes:
 >>> from ictdesign.cabling.assemblies import assembly
 >>> from ictdesign.cabling.connections import Cable, Termination
 >>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
+>>> # A rack with one panel
 >>> rack = Rack(
 ...     rack_type("generic-cabinet-42u-600x1070"),
 ...     [Device(device_type("patch-panel-24-1u"), 42, name="PP-A")],
 ...     name="AD02",
 ... )
+>>> # Save it and read it back: it is the same
 >>> data = rack.to_dict()
 >>> data["format"], data["schema"], Rack.from_dict(data) == rack
 ('ictdesign.rack', 1, True)
+>>> # A trunk between two panels
 >>> trunk = Cable(
 ...     (Termination("PP-A", "rear", "MPO 1"),),
 ...     (Termination("PP-B", "rear", "MPO 1"),),
 ...     assembly("mpo12-trunk-om4-15m"),
 ...     status="planned",
 ... )
+>>> # The record for NetBox
 >>> payload = trunk.to_netbox()
 >>> payload["type"], payload["profile"], payload["length"], payload["length_unit"]
 ('mmf-om4', 'single-1c12p', 15, 'm')
@@ -160,9 +175,12 @@ from it (the record is [`row-a.trace.json`](../files/row-a.trace.json), from the
 
 ```pycon
 >>> from ictdesign.cabling import trace
+>>> # Read a cabling record
 >>> doc = trace.load("row-a.trace.json")
+>>> # An empty list: no problems
 >>> doc.problems()
 []
+>>> # Every cord, with its polarity and length
 >>> for row in doc.schedule():
 ...     print(row["id"], "|", row["polarity"], "|", row["length_m"], "m")
 AD02-42:MPO1 / AD03-42:MPO1 | Method B | 15 m
@@ -180,13 +198,18 @@ itself (the [how-to guide](../../howto/rack-sheet.md) shows every option):
 ```pycon
 >>> from ictdesign.cabling import trace
 >>> from ictdesign.cabling.racksheet import rack_sheet
+>>> # Read the record
 >>> doc = trace.load("row-a.trace.json")
+>>> # Draw both racks at 1:10
 >>> sheet = rack_sheet(doc, ["AD02", "AD03"], scale="1:10")
 >>> sheet.drawing.desc
 '3 routed connections and 0 net flags on 2 racks, front and rear, at 1:10.'
+>>> # An empty list: no problems
 >>> sheet.problems
 []
+>>> # Draw only one of them
 >>> one = rack_sheet(doc, "AD02")
+>>> # A flag says where its cable goes
 >>> one.flags[0].to, one.flags[0].label
 ('1DC.AD03-42:MPO1', 'AD02-42:MPO1 / AD03-42:MPO1')
 ```

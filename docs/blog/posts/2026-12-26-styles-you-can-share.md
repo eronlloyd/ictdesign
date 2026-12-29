@@ -33,6 +33,7 @@ Here it is saved to a file, read back, and applied, with the legend
 >>> from pathlib import Path
 >>> from ictdesign.draw import Drawing, Meta, Polyline, Style, Text
 >>> from ictdesign.draw.styles import apply_style, builtin_style, legend, load_style, save_style
+>>> # Three trays with their fill
 >>> d = Drawing(view=(0, 0, 140, 44), stroke=0.6, styles={"tray": Style(stroke="#000000", width=1)})
 >>> for i, fill in enumerate((22, 44, 61)):
 ...     y = 10 + 12 * i
@@ -42,11 +43,15 @@ Here it is saved to a file, read back, and applied, with the legend
 ...         ),
 ...         Text(5, y - 3, f"T-{i + 1}: {fill} % full", 2.5, anchor="start"),
 ...     )
+>>> # Save a style as a file
 >>> path = save_style(builtin_style("tray-fill"), Path(tempfile.mkdtemp()) / "tray-fill.toml")
 >>> path.name
 'tray-fill.toml'
+>>> # Someone else opens it
 >>> sheet = load_style(path)
+>>> # and uses it
 >>> review = apply_style(d, sheet)
+>>> # Add a legend
 >>> review = review.add(*legend(sheet, review, 94, 6))
 ```
 
@@ -58,6 +63,7 @@ trays. The file is the whole look. Open it and you can read every rule, which al
 easy to review in a pull request:
 
 ```pycon
+>>> # It is a text file you can read
 >>> print(path.read_text().splitlines()[0])
 [style]
 ```
@@ -70,6 +76,7 @@ keep the over-limit tray apart:
 
 ```pycon
 >>> from ictdesign.draw.styles import apply_style, builtin_style
+>>> # A style for black and white printing
 >>> printed = apply_style(review, builtin_style("monochrome"))
 ```
 

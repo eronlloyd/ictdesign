@@ -70,8 +70,11 @@ goes together, and `total_loss()` budgets it to ANSI/TIA-568.3:
 >>> from dataclasses import replace
 >>> from ictdesign.cabling.assemblies import assembly
 >>> from ictdesign.cabling.channels import Channel, Equipment, Part
+>>> # Start from a cord in the library
 >>> cord = assembly("lc-lc-duplex-os2-3m")
+>>> # Make a long link from it
 >>> link = replace(cord, name="Permanent link, OS2, 1.2 km", length=1200)
+>>> # Put the whole channel together, end to end
 >>> channel = Channel(
 ...     (
 ...         Equipment("Switch A", "lc", ports=2),
@@ -83,6 +86,7 @@ goes together, and `total_loss()` budgets it to ANSI/TIA-568.3:
 ...         Equipment("Switch B", "lc", ports=2),
 ...     )
 ... )
+>>> # An empty list: no problems, and the loss in dB
 >>> channel.problems(), round(channel.total_loss(1310), 2)
 ([], 2.71)
 ```
@@ -91,7 +95,9 @@ Swap the permanent link for a multimode MPO trunk by mistake, and the channel li
 place where the parts don't fit:
 
 ```pycon
+>>> # Put the wrong cable in the middle
 >>> wrong = Channel(channel.items[:3] + (assembly("mpo12-trunk-om4-15m"),) + channel.items[4:])
+>>> # It says where the plugs don't match
 >>> for problem in wrong.problems():
 ...     print(problem.message)
 A lc meets a mpo at items 3 and 4.
@@ -109,7 +115,9 @@ device to get its 51 W, and 5 W is lost in the cable:
 
 ```pycon
 >>> from ictdesign.copper.poe import Port, Switch, budget, port
+>>> # Power to an access point over 90 m of cable
 >>> ap = port(Port("AP-1", pd_class=6, length_m=90, cord_m=5), "Type 3")
+>>> # It passes; the watts sent, and the watts the cable loses
 >>> ap.passes, ap.pse_w, ap.cable_loss_w
 (True, 56.02, 5.02)
 ```
@@ -118,10 +126,14 @@ A 400 W switch with five access points and four cameras is 20 W short by class a
 and the lowest-priority camera is the port it would deny:
 
 ```pycon
+>>> # A switch with 400 W to give
 >>> sw = Switch("IDF-2 SW1", budget_w=400, pse="Type 4", base_w=60)
+>>> # Five access points first, then four cameras
 >>> ports = [Port(f"AP-{i}", pd_class=6, priority=1) for i in range(1, 6)]
 >>> ports += [Port(f"Cam-{i}", pd_class=4) for i in range(1, 5)]
+>>> # Who gets power?
 >>> b = budget(sw, ports)
+>>> # It is 20 W short, so the last camera gets none
 >>> b.demand_w, b.headroom_w, b.denied
 (420.0, -20.0, ('Cam-4',))
 ```
