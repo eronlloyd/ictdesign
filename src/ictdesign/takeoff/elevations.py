@@ -46,24 +46,41 @@ class RackHeight:
     box_mm: Box
 
 
-def _outline(word: Label, sides: list[tuple[float, float, float]], work: Linework) -> Box | None:
-    """The smallest closed upright outline a word names: round it, or just under or over it."""
+def _outlines(word: Label, sides: list[tuple[float, float, float]], work: Linework) -> list[Box]:
+    """The closed upright outlines a word may name, round it or just under or over it: the
+    narrowest first, and the lowest first of those. A name often sits in a panel of its own
+    inside the rack's outline."""
     x, y = word.center_mm
     reach = 3 * word.size_mm
-    best: Box | None = None
-    left = [s for s in sides if s[0] < x and s[1] - reach <= y <= s[2] + reach]
-    right = [s for s in sides if s[0] > x and s[1] - reach <= y <= s[2] + reach]
-    for x0, top, foot in left:
-        for x1, top1, foot1 in right:
+    near = [s for s in sides if s[1] - reach <= y <= s[2] + reach]
+    out = []
+    for x0, top, foot in (s for s in near if s[0] < x):
+        for x1, top1, foot1 in (s for s in near if s[0] > x):
             if abs(top - top1) > LEVEL_MM or abs(foot - foot1) > LEVEL_MM:
                 continue
-            if best is not None and x1 - x0 >= best[2]:
-                continue
-            closed = all(work.covered(Segment((x0, at), (x1, at), 0.1, ""), look=False) >= 0.95
-                         for at in (top, foot))  # fmt: skip
-            if closed:
-                best = (x0, top, x1 - x0, foot - top)
-    return best
+            if all(work.covered(Segment((x0, at), (x1, at), 0.1, ""), look=False) >= 0.95
+                   for at in (top, foot)):  # fmt: skip
+                out.append((x0, top, x1 - x0, foot - top))
+    return sorted(out, key=lambda b: (b[2], b[3]))
+
+
+def _height(sheet: Sheet, word: Label, box: Box, size_mm: tuple[float, float],
+            print_scale: float) -> RackHeight | None:  # fmt: skip
+    """The height an outline shows, if it is the rack's: as wide as the plan has it wide or
+    deep, at the outline's own scale."""
+    found = stated(sheet, box)
+    if not found:
+        return None
+    ratio = found[0].ratio / print_scale
+    width, depth = size_mm
+    for side, size, other in (("front", width, depth), ("side", depth, width)):
+        if abs(box[2] * ratio / size - 1) <= SAME_SIZE_SHARE:
+            if abs(box[3] * ratio / other - 1) <= SAME_SIZE_SHARE:
+                return None  # as wide and as deep as on the plan: the same rack on another plan
+            high = round(box[3] * ratio / 5) * 5
+            if HEIGHT_MM[0] <= high <= HEIGHT_MM[1]:
+                return RackHeight(word.text, high, side, found[0].detail, box)
+    return None
 
 
 def rack_heights(sheet: Sheet, racks: Mapping[str, tuple[float, float]], plan_mm: Box,
@@ -97,17 +114,12 @@ def rack_heights(sheet: Sheet, racks: Mapping[str, tuple[float, float]], plan_mm
             continue
         if px <= cx <= px + pw and py <= cy <= py + ph:
             continue
-        box = _outline(word, sides, work)
-        if box is None or not (found := stated(sheet, box)):
-            continue
-        ratio = found[0].ratio / print_scale
-        width, depth = racks[word.text]
-        for side, size, other in (("front", width, depth), ("side", depth, width)):
-            if abs(box[2] * ratio / size - 1) <= SAME_SIZE_SHARE:
-                if abs(box[3] * ratio / other - 1) <= SAME_SIZE_SHARE:
-                    break  # as wide and as deep as on the plan: the same rack on another plan
-                high = round(box[3] * ratio / 5) * 5
-                if HEIGHT_MM[0] <= high <= HEIGHT_MM[1]:
-                    out[word.text] = RackHeight(word.text, high, side, found[0].detail, box)
-                break
+        # An outline with another rack's name beside this one is round them both.
+        beside = [w.center_mm[0] for w in sheet.words if w.text in racks and w.text != word.text
+                  and abs(w.center_mm[1] - cy) <= word.size_mm]  # fmt: skip
+        read = [h for box in _outlines(word, sides, work)
+                if not any(box[0] < at < box[0] + box[2] for at in beside)
+                and (h := _height(sheet, word, box, racks[word.text], print_scale))]  # fmt: skip
+        if read:
+            out[word.text] = read[0]
     return [out[name] for name in racks if name in out]

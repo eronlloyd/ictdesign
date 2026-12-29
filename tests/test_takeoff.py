@@ -33,7 +33,7 @@ from ictdesign.takeoff import (
 from ictdesign.takeoff.elevations import rack_heights
 from ictdesign.takeoff.page import Label, Segment, Sheet
 from ictdesign.takeoff.revit import PROBLEMS, RevitSheetError
-from ictdesign.takeoff.scale import Evidence, length_mm, settle
+from ictdesign.takeoff.scale import Evidence, evidence, length_mm, settle
 from ictdesign.takeoff.trays import find_trays
 
 
@@ -482,6 +482,34 @@ def test_a_rack_s_height_is_read_from_its_front_or_its_side():
 )
 def test_an_outline_that_does_not_agree_with_the_plan_gives_no_height(sheet):
     assert rack_heights(sheet, RACK, PLAN) == []
+
+
+def test_a_name_in_a_panel_of_its_own_gives_the_whole_rack_s_height():
+    # As on a real AutoCAD sheet: the name is on the base panel, 5 mm high on paper.
+    sheet = elevation(30, 110)
+    base = bare((250, 155, 280, 155), (250.5, 155, 250.5, 160), (279.5, 155, 279.5, 160))
+    name = Label("A01", 262, 158.5, 2.4, 0)
+    sheet = replace(sheet, segments=(*sheet.segments, *base.segments), words=(name, sheet.words[1]))
+    [read] = rack_heights(sheet, RACK, PLAN)
+    assert read.height_mm == 2200
+
+
+def test_an_outline_round_two_named_racks_is_neither_s():
+    one = elevation(30, 55, text="1:20")  # 600 mm wide at 1:20, but both racks are in it
+    words = (Label("A01", 254, 48, 2.4, 0), Label("A02", 268, 48, 2.4, 0), one.words[1])
+    assert rack_heights(replace(one, words=words), RACK | {"A02": RACK["A01"]}, PLAN) == []
+
+
+def test_a_thick_tick_plotted_as_a_sliver_is_one_tick():
+    # The dimension line runs on past the ticks, whose slivers lean a little off 45 degrees.
+    def tick(x):
+        a, b, c, d = (x + 1.1, 98.9), (x + 0.9, 98.7), (x - 1.1, 101.1), (x - 0.9, 101.3)
+        return [(*p, *q) for p, q in ((a, b), (b, c), (c, d), (d, a))]
+
+    lines = [(98.5, 100, 151.5, 100), *tick(100), *tick(150)]
+    sheet = replace(bare(*lines), words=(Label("2500", 122, 99.2, 2.5, 0),))
+    [found] = [e for e in evidence(sheet, (90, 90, 80, 30)) if e.kind == "dimension"]
+    assert found.ratio == pytest.approx(50, abs=0.05)
 
 
 def test_a_name_on_the_plan_itself_is_no_elevation():
