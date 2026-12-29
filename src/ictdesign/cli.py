@@ -1403,11 +1403,15 @@ def _weights(given: list[str]) -> dict[str, float]:
 # --- packages -----------------------------------------------------------------------------------
 
 
-def _open_package(path: str):
-    from . import package
+def _open_package(path: str, *, broken: bool = False):
+    from . import package, script
 
     try:
+        if Path(path).suffix == ".py":  # a design written in Python: run it, with its versions
+            return script.read(path, broken=broken)
         return package.load(path)
+    except script.ScriptError as e:
+        raise InputError(str(e)) from None
     except package.PackageError as e:
         raise InputError(f"{path}: {e}") from None
     except OSError as e:
@@ -1451,10 +1455,10 @@ def cmd_unpack(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO
 
 
 def _save_over(p, path: str) -> None:
-    from . import package
+    from . import package, script
 
     try:
-        package.update(p, path)
+        package.update(p, script.package_path(path) if Path(path).suffix == ".py" else path)
     except OSError as e:
         raise InputError(f"cannot write {path}: {e.strerror}") from None
 
@@ -1535,15 +1539,17 @@ def cmd_diff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) 
 
 
 def cmd_restore(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
-    from . import versions
+    from . import script, versions
 
-    p = _open_package(args.file)
+    p = _open_package(args.file, broken=True)
     had = len(versions.versions(p))
     try:
         p = versions.restore(p, args.name, date=_date(args.date), by=args.by)
     except versions.VersionError as e:
         raise InputError(str(e)) from None
     _save_over(p, args.file)
+    if Path(args.file).suffix == ".py":
+        script.write_sources(p, args.file)
     made = [v.name for v in versions.versions(p)[had:]]
     text = f"The design is as it was in {args.name}. Saved: {', '.join(made)}"
     _emit(out, {"restored": args.name, "saved": made}, args.json, text)
@@ -2228,14 +2234,14 @@ def parser() -> argparse.ArgumentParser:
         p.add_argument("--date", metavar="YYYY-MM-DD", help="when (default: today)")
 
     p = command("checkpoint", "Save the design as it is now as a named version, in its own file.")
-    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.add_argument("name", help="the version's name")
     p.add_argument("--note", default="", help="what it is, or what changed")
     dated(p)
     p.set_defaults(run=cmd_version)
 
     p = command("issue", "Save the design as it was sent to someone, with the purpose.")
-    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.add_argument("name", help="the version's name")
     p.add_argument("--purpose", required=True, metavar="WORDS",
                    help='what it is for, such as "For construction"')  # fmt: skip
@@ -2244,17 +2250,17 @@ def parser() -> argparse.ArgumentParser:
     p.set_defaults(run=cmd_version)
 
     p = command("versions", "List the versions in a design's file, and check them.")
-    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.set_defaults(run=cmd_versions)
 
     p = command("diff", "Say what changed in a design since a version, or between two.")
-    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.add_argument("old", nargs="?", help="the earlier version (default: the latest)")
     p.add_argument("new", nargs="?", help="the later version (default: the design as it is)")
     p.set_defaults(run=cmd_diff)
 
     p = command("restore", "Go back to a version; what you have now is saved first.")
-    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("file", help="the *.ict file, the folder or a Python design")
     p.add_argument("name", help="the version to go back to")
     dated(p)
     p.set_defaults(run=cmd_restore)

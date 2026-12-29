@@ -768,6 +768,7 @@ nav = [
     { "references" = "reference/references.md" },
     { "refsheets" = "reference/refsheets.md" },
     { "routing" = "reference/routing.md" },
+    { "script" = "reference/script.md" },
     { "serialize" = "reference/serialize.md" },
     { "takeoff" = "reference/takeoff.md" },
     { "underlay" = "reference/underlay.md" },
