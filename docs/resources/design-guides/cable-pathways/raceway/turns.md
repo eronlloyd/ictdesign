@@ -6,6 +6,7 @@ them, for each size:
 ```pycon
 >>> from ictdesign.pathways.raceway_parts import fittings
 >>> from ictdesign.pathways.raceways import sizes
+>>> # The fittings made for each size
 >>> for size in sizes():
 ...     print(f"{size.slug}: {', '.join(fittings(size.slug))}")
 2x2: bend-45, bend-90, up-45, up-90, down-45, down-90, tee, cross
@@ -25,6 +26,7 @@ Where a 90° elbow is not made, use two of 45° with a straight between them. `c
 ```pycon
 >>> from ictdesign.pathways.raceways import check
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # A room with any number of runs, each a name, a size, its points and a height
 >>> def room(*runs):
 ...     layout = Layout(Floor("Room", rect(0, 0, 9000, 5000), ceiling_mm=3600))
 ...     for name, size, points, up_mm in runs:
@@ -33,9 +35,11 @@ Where a 90° elbow is not made, use two of 45° with a straight between them. `c
 ...             Pathway(name, points, wide_mm, up_mm, product=f"generic:raceway-{size}")
 ...         )
 ...     return layout
+>>> # A square corner in 24 in raceway
 >>> square = room(("FR-1", "24x4", ((500, 1000), (6000, 1000), (6000, 4500)), 2500))
 >>> print(check(square)[0].message)
 FR-1 needs a 90 degree flat elbow, which is not made for generic:raceway-24x4: turn in two 45 degree elbows.
+>>> # The same corner in two turns of 45 degrees
 >>> eased = room(("FR-1", "24x4", ((500, 1000), (5000, 1000), (6000, 2000), (6000, 4500)), 2500))
 >>> check(eased)
 []
@@ -49,12 +53,14 @@ adapter on the wider run, unless only the larger size has both elbows:
 ```pycon
 >>> from ictdesign.pathways.components import components
 >>> from ictdesign.pathways.raceway_parts import piece
+>>> # Two runs of different sizes, meeting on two levels
 >>> climb = room(
 ...     ("High", "12x4", ((500, 2500), (4000, 2500)), 3000),
 ...     ("Low", "4x4", ((4000, 2500), (8500, 2500)), 2200),
 ... )
 >>> check(climb)
 []
+>>> # The fittings that join them
 >>> for part in components(climb):
 ...     if part.kind not in ("segment", "support", "riser-support"):
 ...         print(part.product.slug, piece(part))
@@ -78,6 +84,7 @@ smaller branches, and an adapter does the rest. `adapters` gives the way between
 
 ```pycon
 >>> from ictdesign.pathways.raceway_parts import adapters
+>>> # The adapters that take one size to another, in order
 >>> for big, small in (("6x4", "4x4"), ("12x4", "6x4"), ("12x4", "4x4"), ("24x4", "4x4")):
 ...     print(" to ".join(adapters(big, small)))
 6x4 to 4x4

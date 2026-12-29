@@ -24,6 +24,7 @@ Metal grows as it warms. On a straight run with no bends the movement has to go 
 
 ```pycon
 >>> from ictdesign.pathways.joints import growth_mm, longest_run_m
+>>> # How far 100 m of tray moves for a change of 14 °C
 >>> for material in ("aluminum", "stainless-steel", "black-steel"):
 ...     moves = growth_mm(material, length_m=100, change_c=14)
 ...     far = longest_run_m(material, change_c=14)
@@ -44,6 +45,7 @@ too. The question at every joint is whether the metal still conducts:
 
 ```pycon
 >>> from ictdesign.pathways.joints import joint_kinds
+>>> # The kinds of joint, and the jumpers each needs
 >>> for row in joint_kinds().values():
 ...     print(f"{row['label']} (jumpers: {row.get('jumpers', 0)}). {row['why']}")
 Splice between sections (jumpers: 0). A plate or clamp the maker lists for bonding, tight on bare metal, carries the fault; a painted one doesn't until the paint is off.
@@ -61,6 +63,7 @@ beyond it:
 >>> from ictdesign.pathways.joints import joints
 >>> from ictdesign.pathways.review import mark, route
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # A tray 99 m long, and two short ones with a gap between them
 >>> hall = Layout(Floor("Hall", rect(0, 0, 100000, 6000), ceiling_mm=3600))
 >>> hall.pathways += [
 ...     Pathway("Long", ((500, 1000), (99500, 1000)), 304.8, product="generic:ladder-12x4"),
@@ -69,6 +72,7 @@ beyond it:
 ...         "Hallway", ((5400, 3000), (9000, 3000), (9000, 5000)), 304.8, product="generic:basket-12x4"
 ...     ),
 ... ]
+>>> # Every joint in the layout, with its bonding jumpers
 >>> found = joints(hall)
 >>> sum(joint.jumpers for joint in found)
 4
@@ -81,8 +85,10 @@ Room and Hallway stop short of each other: bond across the gap with a jumper.
 Close up, the ends of the two baskets and the turn made on site:
 
 ```pycon
+>>> # Draw the two short trays on their own, large enough to read
 >>> near = Layout(Floor("Wall", rect(0, 0, 10000, 6000), ceiling_mm=3600))
 >>> near.pathways += hall.pathways[1:]
+>>> # Draw the plan, with each finding marked on it
 >>> plan = mark(pathway_plan(near), route(near, ["Room", "Hallway"]).review())
 ```
 
@@ -95,6 +101,7 @@ Ask for the bonding, and the jumpers join the model and the bill of materials. J
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.pathways.assemblies import bom
+>>> # Order the expansion splices and jumpers with the tray
 >>> for quantity, unit, part, name, level in bom(hall, bonding=True):
 ...     if "xpansion" in name or "jumper" in name:
 ...         print(f"{quantity:g} {name}")

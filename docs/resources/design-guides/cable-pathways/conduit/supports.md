@@ -10,6 +10,7 @@ conduit full of cable can pass it even at the right distance:
 ```pycon
 >>> from ictdesign.pathways.conduit_supports import check_support, supports_for
 >>> from ictdesign.cabling.cables import CableLine
+>>> # Compare every support made for a full 4 in conduit
 >>> full = [CableLine.of("cat6a", 90)]
 >>> for slug in supports_for("conduit:rmc-103"):
 ...     held = check_support("conduit:rmc-103", slug, full)
@@ -38,19 +39,23 @@ The rows don't need trapezes of their own. Each row rests on its own strut, and 
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.pathways.components import product
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A conduit by its size: 53 is metric size 53, or 2 in
 >>> def conduit(name, points, kind="emt-53", z=2700):
 ...     od_mm = product(f"conduit:{kind}").outer_mm
 ...     return Pathway(name, points, od_mm, z, product=f"conduit:{kind}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=30):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
 >>> from ictdesign.pathways.arrays import conduit_array
+>>> # Two rows of four conduits on shared trapezes
 >>> straight = Layout(Floor("Corridor", rect(0, 0, 3000, 3000), ceiling_mm=3500))
 >>> run = conduit("C", ((200, 600), (2800, 600)), "emt-103", z=2600)
 >>> straight.pathways += conduit_array(run, columns=4, rows=2, spacing_mm=160, row_spacing_mm=200)
 >>> model = ifc_model(straight, detail="fine", share=True)
 >>> model.spaces = []
+>>> # Look along the run (azimuth 90, elevation 0) to see a section
 >>> section = model_view(model, azimuth_deg=90, elevation_deg=0, labels=False)
 ```
 
@@ -63,12 +68,15 @@ Cat 6A cables and check it:
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.trapezes import check_trapezes
+>>> # Add a row at a time, and see which part of the trapeze gives out first
 >>> first = conduit("C", ((400, 600), (4200, 600), (6000, 2400), (6000, 5600)), "emt-103", z=2600)
 >>> kg_per_m = CableLine.of("cat6a", 90).weight_total_kg_per_m
 >>> for rows in (1, 2, 3, 4):
 ...     tall = Layout(Floor("Corridor", rect(0, 0, 7200, 6000), ceiling_mm=4500))
 ...     tall.pathways += conduit_array(first, columns=4, rows=rows, spacing_mm=160, row_spacing_mm=200)
+...     # Weigh every conduit as if it were full
 ...     found = check_trapezes(tall, share=True, kg_per_m={w.name: kg_per_m for w in tall.pathways})
+...     # The most used strut, rod and beam clamp, whichever trapeze they are on
 ...     strut = max(c.used_pct for _, r in found for c in r.checks if c.kind != "rod-load")
 ...     rod = max(c.used_pct for _, r in found for c in r.checks if c.kind == "rod-load")
 ...     clamp = max(a.load_kg / a.rated_kg for _, r in found for a in r.anchors)
@@ -91,6 +99,7 @@ apart. An expansion fitting takes up the movement, set open by an amount that de
 
 ```pycon
 >>> from ictdesign.pathways.conduit_supports import expansion
+>>> # PVC grows with heat: 30 m of it between -10 and 40 °C
 >>> run = expansion("conduit:pvc40-103", 30, low_c=-10, high_c=40)
 >>> print(
 ...     f"{run.change_mm:.0f} mm in 30 m, {run.fittings} fitting, open {run.opening_mm(install_c=20):.0f} mm at 20 °C"

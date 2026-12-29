@@ -8,9 +8,11 @@ in place. Set against the fittings a tray is sold with, it is often the tube tha
 ```pycon
 >>> from ictdesign.pathways.microducts import Product
 >>> from ictdesign.units import in_to_mm
+>>> # How tightly each cable may turn, and the tray fitting that respects it
 >>> for ways in (1, 4, 7, 12, 24):
 ...     tube = Product.make("md" if ways == 1 else "fp", ways, microduct="8.5-6", jacket="riser")
 ...     held, pulled = tube.spec.bend_supported_mm, tube.spec.bend_unsupported_mm
+...     # The smallest fitting that is wide enough
 ...     made = next(r for r in (12, 24, 36, 48) if in_to_mm(r) >= held - 0.1)
 ...     print(f"{ways}-way: {held:.0f} mm held, {pulled:.0f} mm while pulled, so a {made} in fitting")
 1-way: 76 mm held, 178 mm while pulled, so a 12 in fitting
@@ -38,6 +40,7 @@ not by splicing. This network has a 7-way from the entrance to a telecommunicati
 
 ```pycon
 >>> from ictdesign.pathways.blown_fiber import Join, Network, Tube, check, paths
+>>> # One 7-way riser, and a single tube to each of two rooms
 >>> trunk = Product.make("fp", 7, microduct="8.5-6", jacket="riser")
 >>> one = Product.make("md", microduct="8.5-6", jacket="plenum")
 >>> net = Network(
@@ -46,10 +49,12 @@ not by splicing. This network has a 7-way from the entrance to a telecommunicati
 ...         Tube("T2", one, "TR-1", "Room 12", 25, space="plenum"),
 ...         Tube("T3", one, "TR-1", "Room 14", 31, space="plenum"),
 ...     ),
+...     # Join tubes 1 and 2 of the riser to the rooms' tubes
 ...     joins=(Join("TR-1", ("T1", 1), ("T2", 1)), Join("TR-1", ("T1", 2), ("T3", 1))),
 ... )
 >>> check(net)
 []
+>>> # The first three paths, end to end
 >>> for way in paths(net)[:3]:
 ...     print(way.label, way.length_m)
 T1:1 > T2:1 85.0
@@ -67,6 +72,7 @@ refuses a turn tighter than the tube allows:
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.pathways.tube_runs import TubeRun, peel
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
+>>> # Open the cable 300 mm along, and turn tubes 2 and 3 down out of it
 >>> run = TubeRun("T1", Product.make("fp", 7, microduct="8.5-6"), ((0, 0, 2700), (1200, 0, 2700)))
 >>> run, out = peel(run, 300, (2, 3), ((560, 0, 2700), (560, 0, 2200)))
 >>> model = ifc_model(Layout(Floor("Run", rect(0, 0, 1200, 500))))
@@ -91,6 +97,7 @@ entrance: change to an indoor tube cable, through a gas block. The code allows a
 spaces, which the check leaves to you.
 
 ```pycon
+>>> # Outdoor cable used in a riser, on purpose
 >>> yard = Product.make("fp", 4, microduct="8.5-6")
 >>> wrong = Network(
 ...     tubes=(

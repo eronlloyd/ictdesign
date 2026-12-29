@@ -37,6 +37,7 @@ The fill is the surprise. In an 18 in ladder 4 in deep:
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.units import in_to_mm
+>>> # Cables that fill a given share of an opening 18 in wide
 >>> cable_mm2 = CableLine.of("cat6a", 1).area_each_mm2
 >>> def most(share, depth_in):
 ...     return int(share * in_to_mm(18) * in_to_mm(depth_in) / cable_mm2)
@@ -53,6 +54,7 @@ So size the opening first where a tray must go through, or let the cables spread
 >>> from ictdesign.pathways.firestop import RatedBarrier, penetrations
 >>> from ictdesign.pathways.review import mark, route
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # A tray through a wall with a 2-hour fire rating, and no opening yet
 >>> level = Layout(Floor("Level 2", rect(0, 0, 12000, 5000), ceiling_mm=3600))
 >>> level.pathways.append(
 ...     Pathway("T-1", ((500, 2500), (11500, 2500)), 304.8, 2700, product="generic:ladder-12x4")
@@ -62,6 +64,7 @@ So size the opening first where a tray must go through, or let the cables spread
 >>> for issue in issues:
 ...     print(issue.problem.message)
 T-1 crosses the 2 h Corridor wall at (7000, 2500) with no sleeve or opening there.
+>>> # Draw the plan, with each finding marked on it
 >>> before = mark(pathway_plan(level), issues)
 ```
 
@@ -72,11 +75,13 @@ Give the wall an opening that is marked as rated. The schedule then names the ca
 
 ```pycon
 >>> from ictdesign.pathways.drops import Sleeve
+>>> # Add a rated slot where they cross, and the finding goes away
 >>> level.pathway_items.append(
 ...     Sleeve("S-1", 7000, 2500, kind="slot", width_mm=450, depth_mm=250, rated=True)
 ... )
 >>> route(level, "T-1").review()
 []
+>>> # The schedule of openings: what goes through each one, and the rating it needs
 >>> for p in penetrations(level):
 ...     print(f"{p.tag}: {p.penetrant}, {p.category}, F {p.f_rating_h:g} h, in {p.sleeve}")
 FS-1: cable-tray, W-L-4xxx, F 2 h, in S-1
@@ -99,6 +104,7 @@ Here are the full 12 in ladder's 339 cables through a wall, in each:
 
 ```pycon
 >>> from ictdesign.pathways.sleeves import choose, openings_drawing, place
+>>> # How many of each device a full tray's cables need
 >>> full = CableLine.of("cat6a", 339)
 >>> for name in ("conduit:emt-103", "sti-ez-path-33", "sti-ez-path-44", "hilti-cp-653-4in"):
 ...     found = choose(name, [full])
@@ -112,6 +118,7 @@ hilti-cp-653-4in: 6, each holds 57
 Ask for spare ways on the first day. A hole in a rated wall costs far more later:
 
 ```pycon
+>>> # Two ways through the same wall, each with one spare
 >>> wall = Layout(Floor("Corridor", rect(0, 0, 4000, 3000), ceiling_mm=3300))
 >>> where = dict(lines=[full], facing_deg=90, barrier_mm=150)
 >>> device = choose("sti-ez-path-44", [full], spare_ways=1)
@@ -128,6 +135,7 @@ Ask for spare ways on the first day. A hole in a rated wall costs far more later
 >>> from dataclasses import replace
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # Keep only the sleeves and devices, for a close look
 >>> model = ifc_model(wall)
 >>> parts = [part for part in model.elements if part.key.startswith("sleeve:")]
 >>> closeup = model_view(

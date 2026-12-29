@@ -10,6 +10,7 @@ The room again, before the conduits were moved under the duct, with its cables r
 >>> from ictdesign.pathways.arrays import conduit_array
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # The hall from the earlier pages: a duct, three cabinets, three trays and three conduits
 >>> duct = Keepout("Supply duct", rect(5000, 0, 700, 5000), "duct", 2950, 3350)
 >>> room = Floor("North end", rect(0, 0, 12000, 5000), ceiling_mm=3900, keepouts=[duct])
 >>> hall = Layout(room)
@@ -35,6 +36,7 @@ The room again, before the conduits were moved under the duct, with its cables r
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.routing import Cable, route_cables
+>>> # Route the cables, then list every part with its values
 >>> def table_of(layout):
 ...     cables = [
 ...         Cable("Copper A", "MDA", "A1", CableLine.of("cat6a", 144)),
@@ -53,6 +55,7 @@ The room again, before the conduits were moved under the duct, with its cables r
 >>> from ictdesign.draw import Style, TextBackground
 >>> from ictdesign.draw.styles import highlight
 >>> from ictdesign.pathways.detail import pathway_plan
+>>> # Draw the parts that match the expression in amber
 >>> plan = pathway_plan(hall, radii=False)
 >>> amber = Style(fill="#ffd8a8", stroke="#d9480f")
 >>> over = highlight(plan, "carrier = 'ladder' and fill_pct > 25", amber, table)
@@ -79,11 +82,14 @@ branches its own label, and the conduits one for the whole system:
 ...     apply_style,
 ...     dumps_style,
 ... )
+>>> # One color for the plan, and one for the 3D view
 >>> def colored(fill, solid):
 ...     return Style(fill=fill, material=Material(solid))
+>>> # A style sheet: rules for color, and rules for labels
 >>> review = StyleSheet(
 ...     "Pathway review",
 ...     renderers=(
+...         # Color each ladder tray by how full it is
 ...         Graduated(
 ...             "fill",
 ...             "fill_pct",
@@ -94,6 +100,7 @@ branches its own label, and the conduits one for the whole system:
 ...             ),
 ...             applies="carrier = 'ladder' and part <> 'support'",
 ...         ),
+...         # Color a conduit red when a pull has too many bends
 ...         RuleBased(
 ...             "pulls",
 ...             (
@@ -108,20 +115,25 @@ branches its own label, and the conduits one for the whole system:
 ...     labels=(
 ...         LabelRule(
 ...             "trays",
+...             # An expression: names are columns of the table, and || joins text
 ...             "pathway || ': ' || cables || ' cables, ' || round(fill_pct) || ' %'",
 ...             when="part = 'segment' and carrier = 'ladder' and cables > 0",
+...             # One label for each stretch of tray that carries cables
 ...             per="stretch",
 ...         ),
 ...         LabelRule(
 ...             "conduits",
 ...             "system || ': ' || pull_bends_deg || '° in a pull'",
 ...             when="part = 'segment' and carrier = 'conduit'",
+...             # One label for the whole system
 ...             per="system",
+...             # The label's color can follow a value too
 ...             color="if(pull_status = 'ok', '#1864ab', '#c92a2a')",
 ...             style=Style(background=TextBackground(fill="#ffffff", stroke="#868e96")),
 ...         ),
 ...         LabelRule("cabinets", "name", when="part = 'rack'", place="inside"),
 ...     ),
+...     # Clear the drawing's own labels first
 ...     clear_labels=("*/labels",),
 ...     renderers_merge="over",
 ... )
@@ -137,15 +149,18 @@ Now take the conduits under the duct, without the pull boxes, and draw the model
 them:
 
 ```pycon
+>>> # Dip the conduits under the duct, to bring on a problem
 >>> for pathway in backbone.pathways:
 ...     y = pathway.points[0][1]
 ...     _ = backbone.between((4000, y), (7000, y)).elevate(2850)
 >>> from ictdesign.ifc import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, **options):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=30, elevation_deg=35, labels=False, **options)
+>>> # The same style sheet works in 3D
 >>> flagged = look(hall, style=review, data=table_of(hall))
 ```
 
@@ -156,6 +171,7 @@ Add the pull boxes, and the red goes away by itself:
 
 ```pycon
 >>> from ictdesign.pathways.drops import PullBox
+>>> # Add the pull boxes, and the red goes away by itself
 >>> for number, name in enumerate(("C-A1~3", "C-A2~3", "C-A3~3"), 1):
 ...     hall.pathway_items.append(PullBox(f"PB-{number}", 7600, 1580 + 120 * number, name))
 >>> fixed = look(hall, style=review, data=table_of(hall))
@@ -169,6 +185,7 @@ Add the pull boxes, and the red goes away by itself:
 `dumps_style(review)` is a short text file. Put it with the project, and every drawing of every room can use the same rules:
 
 ```pycon
+>>> # The end of the style sheet, as it is saved in a file
 >>> print("\n".join(dumps_style(review).split("\n")[-6:-1]))
 [[labels]]
 name = "cabinets"

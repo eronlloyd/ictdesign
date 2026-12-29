@@ -9,12 +9,15 @@ fasteners](supports.md) has the second.
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A line of J-hooks by size: 1, 2 or 4 in
 >>> def hooks(name, size_in, points, z=2700):
 ...     return Pathway(name, points, size_in * 25.4, z, product=f"generic:jhook-{size_in}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=40, elevation_deg=20):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
+>>> # One short line of each support, side by side
 >>> def shelf(slugs, step_mm=500):
 ...     layout = Layout(Floor("Shelf", rect(0, 0, 1600, 600 + step_mm * len(slugs)), ceiling_mm=2950))
 ...     for n, slug in enumerate(slugs):
@@ -58,6 +61,7 @@ own.
 
 ```pycon
 >>> from ictdesign.pathways.jhooks import open_supports
+>>> # Every open support the library has data for
 >>> for one in open_supports().values():
 ...     print(one.name)
 U-hook, 8 in

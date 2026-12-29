@@ -29,6 +29,7 @@ The list, with a source for each row, is in
 
 ```pycon
 >>> from ictdesign.pathways.components import fitting_kinds
+>>> # The fittings made for basket tray, with their angles
 >>> for slug, row in fitting_kinds().items():
 ...     if "basket" in row["carriers"]:
 ...         print(f"{slug}: {row['label']}, {', '.join(f'{a}°' for a in row['angles_deg'])}")

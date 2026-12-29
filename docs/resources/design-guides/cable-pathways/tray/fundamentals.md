@@ -34,6 +34,7 @@ A ladder puts its steel in the beam. A basket is mostly surface. A solid tray ha
 
 ```pycon
 >>> from ictdesign.data import by_slug
+>>> # The sizes each kind of tray is made in
 >>> for family in by_slug("tray_sizes", "family").values():
 ...     print(f"{family['label']}: {family['widths_in']} in wide, {family['depths_in']} in deep")
 Ladder, ventilated and solid-bottom tray: [6, 9, 12, 18, 24, 30, 36] in wide, [3, 4, 5, 6, 8] in deep

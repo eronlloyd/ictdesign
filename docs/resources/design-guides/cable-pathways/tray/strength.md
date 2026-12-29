@@ -34,6 +34,7 @@ longer span it falls with the *square* of the length, so a third more span costs
 
 ```pycon
 >>> from ictdesign.pathways.tray import LOAD_CLASSES, rating_at_span
+>>> # The same tray carries less on a longer span
 >>> ladder = LOAD_CLASSES["12B"]
 >>> for span_m in (3.66, 4.9, 6.1):
 ...     kg = rating_at_span(ladder.load_kg_per_m, ladder.span_m, span_m)
@@ -49,6 +50,7 @@ A splice case, a drop of conduit or an installer's foot loads one point. In the 
 twice its weight spread over the span:
 
 ```pycon
+>>> # A load in the middle bends a tray like twice that load spread along it
 >>> def as_spread(load_kg, span_m):
 ...     return 2 * load_kg / span_m
 >>> print(f"90 kg in the middle of 3.6 m counts as {as_spread(90, 3.6):.0f} kg/m")
@@ -64,6 +66,7 @@ on each type:
 
 ```pycon
 >>> from ictdesign.pathways.trapezes import trapeze_spacing
+>>> # The farthest apart trapezes may stand, and the part that sets it
 >>> for kind in ("ladder", "ventilated", "solid", "basket"):
 ...     s = trapeze_spacing(f"generic:{kind}-12x4", 40)
 ...     print(f"{kind}: {s.max_mm / 1000:.2f} m, set by {s.governs}")
@@ -77,6 +80,7 @@ As the load grows, something else takes over. This is a 24 in ladder of class 12
 
 ```pycon
 >>> from ictdesign.pathways.tray import LoadInput
+>>> # A heavier load brings them closer together
 >>> strong = LoadInput(load_class="12C")
 >>> for kg_per_m in (30, 80, 110, 148):
 ...     s = trapeze_spacing("generic:ladder-24x4", kg_per_m, rating=strong)
@@ -96,6 +100,7 @@ must not conduct or corrode. Name what you want and check it the same way:
 
 ```pycon
 >>> from ictdesign.pathways.trapezes import TrapezeParts
+>>> # The same tray on steel strut, and on fiberglass
 >>> plain = trapeze_spacing("generic:ladder-24x4", 40)
 >>> fiberglass = trapeze_spacing(
 ...     "generic:ladder-24x4", 40, made_of=TrapezeParts(profile="41x41-frp-vinylester")
@@ -118,11 +123,13 @@ when it is full:
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> from ictdesign.pathways.review import Carried, mark, route
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # A main tray with one branch
 >>> room = Layout(Floor("Room", rect(0, 0, 12000, 6000), ceiling_mm=3600))
 >>> room.pathways += [
 ...     Pathway("Main", ((500, 1500), (11500, 1500)), 609.6, product="generic:ladder-24x4"),
 ...     Pathway("Row", ((6000, 1500), (6000, 5500)), 304.8, product="generic:basket-12x4"),
 ... ]
+>>> # Review it empty first, then with its load in kg/m
 >>> tray = route(room, ["Main", "Row"])
 >>> tray.review()
 []
@@ -130,6 +137,7 @@ when it is full:
 >>> for issue in issues:
 ...     print(issue.problem.message)
 Main carries 100 kg/m, over the 74 kg/m it is rated for at a 3.66 m span: use a heavier class, or a second tray.
+>>> # Draw the plan, with each finding marked on it
 >>> plan = mark(pathway_plan(room), issues)
 ```
 

@@ -9,9 +9,11 @@ A conduit goes through a wall whole. That makes it the neatest way through, and 
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.pathways.components import product
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A conduit by its size: 53 is metric size 53, or 2 in
 >>> def conduit(name, points, kind="emt-53", z=2700):
 ...     od_mm = product(f"conduit:{kind}").outer_mm
 ...     return Pathway(name, points, od_mm, z, product=f"conduit:{kind}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=30):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
@@ -21,12 +23,14 @@ A conduit goes through a wall whole. That makes it the neatest way through, and 
 >>> from ictdesign.pathways.firestop import RatedBarrier, penetrations
 >>> from ictdesign.pathways.review import mark, route
 >>> level = Layout(Floor("Level 2", rect(0, 0, 12000, 4000), ceiling_mm=3600))
+>>> # A conduit through a wall with a 2-hour fire rating, and no sleeve yet
 >>> level.pathways.append(conduit("C-1", ((500, 2000), (11500, 2000))))
 >>> level.barriers.append(RatedBarrier("Corridor wall", ((7000, 0), (7000, 4000)), rating_h=2))
 >>> issues = route(level, "C-1").review()
 >>> for issue in issues:
 ...     print(issue.problem.message)
 C-1 crosses the 2 h Corridor wall at (7000, 2000) with no sleeve or opening there.
+>>> # Draw the plan, with each finding marked on it
 >>> before = mark(pathway_plan(level), issues)
 ```
 
@@ -34,9 +38,11 @@ C-1 crosses the 2 h Corridor wall at (7000, 2000) with no sleeve or opening ther
 ![A conduit crossing a two hour wall with no sleeve, marked where it crosses](images/wall-before.svg)
 
 ```pycon
+>>> # Add a rated sleeve where they cross, and the finding goes away
 >>> level.pathway_items.append(Sleeve("S-1", 7000, 2000, diameter_mm=78, rated=True))
 >>> route(level, "C-1").review()
 []
+>>> # The schedule of openings: what goes through each one, and the rating it needs
 >>> for p in penetrations(level):
 ...     print(f"{p.tag}: {p.penetrant}, {p.category}, F {p.f_rating_h:g} h, in {p.sleeve}")
 FS-1: metallic-conduit, W-L-1xxx, F 2 h, in S-1

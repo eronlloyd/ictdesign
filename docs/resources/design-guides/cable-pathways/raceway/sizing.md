@@ -8,6 +8,7 @@ the ones at the bottom are the ones someone will need to take out.
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.raceways import fill_pct, size_for, sizes
+>>> # The smallest raceway for each number of 2 mm cords
 >>> for cords in (100, 300, 1000, 2000, 4000):
 ...     line = [CableLine.custom(2.0, cords, label="Cord")]
 ...     size = size_for(line)
@@ -27,6 +28,7 @@ An exit is often the tightest place on the route. Each takes so many cords of a 
 
 ```pycon
 >>> from ictdesign.pathways.raceways import exit_for
+>>> # How many exits bring the cords down, and of which size
 >>> for cords in (144, 288, 576):
 ...     slug, count = exit_for(
 ...         [CableLine.custom(2.0, cords, label="Cord")], product="generic:raceway-12x4"
@@ -45,6 +47,7 @@ The raceway is held every 5 ft (1.5 m), and on each side of a fitting. The load 
 cords are thick or the raceway is wide. Three sizes have a published load, at a 5 ft span:
 
 ```pycon
+>>> # Not every size has a published load
 >>> for size in sizes():
 ...     load = size.load_kg_per_m
 ...     print(size.slug, f"{load:.1f} kg/m" if load else "no load published")

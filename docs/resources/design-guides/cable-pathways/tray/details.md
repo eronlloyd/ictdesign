@@ -25,11 +25,13 @@ What an arm holds depends on its length, so on the width of the tray:
 
 ```pycon
 >>> from ictdesign.pathways.tray_supports import choose, spacing_m
+>>> # The bracket that suits each width of tray
 >>> for width_mm in (300, 600, 900):
 ...     print(width_mm, "mm:", choose("wall", width_mm, load_kg=200).name)
 300 mm: Wall arm, single strut
 600 mm: Wall arm, double strut
 900 mm: Wall arm, double strut
+>>> # How far apart each support may stand, for 75 kg/m
 >>> for slug in ("wall-arm-heavy", "wall-arm-braced", "center-hanger"):
 ...     print(slug, round(spacing_m(slug, 600, kg_per_m=75), 1), "m")
 wall-arm-heavy 4.0 m
@@ -45,6 +47,7 @@ shorter one wins. Both kinds in one room:
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.pathways.tray_supports import check
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # One tray on wall brackets, and one hung from its center
 >>> room = Layout(Floor("TR", rect(0, 0, 5000, 3600), ceiling_mm=3300))
 >>> room.floor.keepouts.append(Keepout("Wall", rect(0, -150, 5000, 150), "wall", 1900, 3300))
 >>> for name, y, width_mm, size, held_by in (

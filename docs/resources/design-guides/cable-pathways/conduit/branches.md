@@ -18,9 +18,11 @@ Here is one run with three bends, and the same run with a box after the first:
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.pathways.components import product
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A conduit by its size: 53 is metric size 53, or 2 in
 >>> def conduit(name, points, kind="emt-53", z=2700):
 ...     od_mm = product(f"conduit:{kind}").outer_mm
 ...     return Pathway(name, points, od_mm, z, product=f"conduit:{kind}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=30):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
@@ -28,6 +30,7 @@ Here is one run with three bends, and the same run with a box after the first:
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> from ictdesign.pathways.drops import PullBox
 >>> from ictdesign.pathways.review import Carried, mark, route
+>>> # A run with four turns of 90 degrees, and no pull box yet
 >>> floor = Layout(Floor("Level 1", rect(0, 0, 16000, 7000), ceiling_mm=3300))
 >>> floor.pathways.append(
 ...     conduit("C-1", ((500, 1000), (9000, 1000), (9000, 3500), (14500, 3500), (14500, 6500)))
@@ -36,6 +39,7 @@ Here is one run with three bends, and the same run with a box after the first:
 >>> for issue in before:
 ...     print(issue.problem)
 error (pull): Conduit C-1 runs 19.5 m with 270° of bends from C-1 start to C-1 end; put a pull box in so each section is at most 30 m and 180°.
+>>> # Draw the plan, with each finding marked on it
 >>> plan = mark(pathway_plan(floor), before)
 ```
 
@@ -43,6 +47,7 @@ error (pull): Conduit C-1 runs 19.5 m with 270° of bends from C-1 start to C-1 
 ![A conduit in plan with three bends, marked as too many for one pull](images/three-bends.svg)
 
 ```pycon
+>>> # A pull box in the middle makes it two pulls of 180 degrees
 >>> floor.pathway_items.append(PullBox("PB-1", 11500, 3500, "C-1"))
 >>> route(floor, "C-1").review()
 []
@@ -56,6 +61,7 @@ few inches. Many owners forbid them on telecom, and the library warns.
 Two conduits leave, one arrives, and a person stands at the box to send each cable its way:
 
 ```pycon
+>>> # One conduit in, two smaller ones out, all meeting at the box
 >>> split = Layout(Floor("Level 1", rect(0, 0, 9000, 5000), ceiling_mm=3300))
 >>> split.pathways += [
 ...     conduit("C-1", ((400, 1500), (4500, 1500)), "emt-78"),
@@ -80,6 +86,7 @@ angle pulls asks for more, and the largest cable's bend radius may ask for more 
 
 ```pycon
 >>> from ictdesign.pathways.conduit_parts import box_length_mm
+>>> # The shortest box for a straight pull, for each conduit size
 >>> for size in (27, 53, 78, 103):
 ...     print(size, round(box_length_mm(size)), "mm")
 27 203 mm

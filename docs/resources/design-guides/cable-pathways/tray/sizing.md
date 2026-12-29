@@ -15,6 +15,7 @@ Design the first installation to **25 %**, which leaves as much again for later.
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.tray import calculate
 >>> from ictdesign.units import in_to_mm
+>>> # 200 cables in each kind of tray, in three widths
 >>> cables = [CableLine.of("cat6a", 200)]
 >>> for kind in ("ladder", "basket", "solid"):
 ...     for width_in in (12, 18, 24):
@@ -43,6 +44,7 @@ what a tray holds at a span:
 
 ```pycon
 >>> from ictdesign.pathways.tray import LOAD_CLASSES
+>>> # A class sets the load and the span it was tested at
 >>> for name in ("8A", "8C", "12A", "12C", "20A", "20C"):
 ...     c = LOAD_CLASSES[name]
 ...     print(f"{name:<4}{c.load_kg_per_m:>4.0f} kg/m at {c.span_m:.1f} m")
@@ -58,6 +60,7 @@ Now the same 200 cables on each tray's usual span:
 
 ```pycon
 >>> from ictdesign.pathways.tray import LoadInput, basket_rating
+>>> # A usual rating for each kind of tray, at 18 in wide
 >>> usual = {
 ...     "ladder": LoadInput(span_m=3.6, load_class="12A"),
 ...     "basket": basket_rating(in_to_mm(18)),

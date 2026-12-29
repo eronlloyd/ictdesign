@@ -11,12 +11,14 @@ radius almost exactly.
 
 ```pycon
 >>> from ictdesign.units import in_to_mm
+>>> # Diameter, how many diameters it may bend round, and the cable
 >>> for od_mm, times, what in (
 ...     (7.3, 4, "Category 6A"),
 ...     (20, 10, "A 20 mm fiber trunk"),
 ...     (45, 12, "A 45 mm power cable"),
 ... ):
 ...     need = od_mm * times
+...     # The smallest fitting that is wide enough
 ...     made = next(r for r in (12, 24, 36, 48) if in_to_mm(r) >= need)
 ...     print(f"{what} needs {need:.0f} mm: {made} in")
 Category 6A needs 29 mm: 12 in
@@ -35,6 +37,7 @@ the tray to suit the fitting. A basket is the exception, since it is cut and ben
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> from ictdesign.pathways.moves import check_moves
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # Two turns, one at an odd angle and one at 45 degrees
 >>> def bent(product):
 ...     room = Layout(Floor("Room", rect(0, 0, 9000, 6000), ceiling_mm=3600))
 ...     ways = ((500, 1000), (4000, 1000), (7800, 3860)), ((500, 3000), (4000, 3000), (6000, 5000))
@@ -44,6 +47,7 @@ the tray to suit the fitting. A basket is the exception, since it is cut and ben
 >>> for problem in check_moves(bent("generic:ladder-12x4")):
 ...     print(problem.message)
 T-1 turns 37 degrees, and bends are commonly made at 30, 45, 60 and 90: move the turn.
+>>> # Basket is cut and bent on site, so any angle works
 >>> check_moves(bent("generic:basket-12x4"))
 []
 >>> plan = pathway_plan(bent("generic:ladder-12x4"))
@@ -70,13 +74,16 @@ early enough that the edge of the tray, not its centerline, keeps its clearance 
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
 >>> from ictdesign.pathways.moves import go_around
 >>> from ictdesign.spaces.floor import Keepout
+>>> # A column in the way, from the floor to the ceiling
 >>> column = Keepout("Column B2", rect(4000, 1300, 400, 400), "column", 0, 3600)
+>>> # Draw the tray straight, then let the library take it round
 >>> straight = Pathway(
 ...     "T-1",
 ...     ((500, 1700), (8500, 1700)),
@@ -112,6 +119,7 @@ function says so instead of drawing something that can't be built:
 
 ```pycon
 >>> from ictdesign.pathways.moves import MoveError
+>>> # A run that is too short for the four bends
 >>> short = Pathway("T-2", ((3400, 1700), (5000, 1700)), 304.8, product="generic:ladder-12x4")
 >>> try:
 ...     go_around(short, column)

@@ -14,9 +14,11 @@ unit, or MDU. [`pathways.mdu`](../../../../reference/pathways/mdu.md) lays it ou
 
 ```pycon
 >>> from ictdesign.pathways.mdu import Mdu, check
+>>> # Four floors of eight homes, with the usual sizes
 >>> building = Mdu(floors=4, homes=8)
 >>> check(building)
 []
+>>> # Each riser, and how many tubes leave it on each of its floors
 >>> for riser in building.risers:
 ...     print(riser.name, riser.product.label, [len(o.tubes) for o in riser.openings])
 R1 Riser tube cable, 19-way 8.5/6 mm [8, 8]
@@ -31,7 +33,9 @@ Two 19-ways, each for two floors. A fault in one leaves half the building on.
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
+>>> # A 3D view, without the room itself or labels
 >>> def look(parts, **options):
+...     # Start from an empty model, and put only the building's parts in it
 ...     model = ifc_model(Layout(Floor("Building", rect(0, 0, 1000, 1000))))
 ...     model.spaces, model.elements = [], parts
 ...     return model_view(model, labels=False, **options)
@@ -48,6 +52,7 @@ The jacket comes off in the box. Eight tubes turn out of the riser into couplers
 turn keeps the radius the maker gives, and that is what sets the size of the box:
 
 ```pycon
+>>> # One floor without its homes, to see the box where tubes leave the riser
 >>> floor = mdu_elements(Mdu(floors=1), homes=(), slabs=False)
 >>> box = [p for p in floor if p.key != "mdu:hub" and not p.key.startswith("tube:D-")]
 >>> view = look(box, azimuth_deg=60, elevation_deg=15)
@@ -61,12 +66,14 @@ turn keeps the radius the maker gives, and that is what sets the size of the box
 Now the wall. The tube comes over the ceiling, down through the top plate and across the studs to the outlet box:
 
 ```pycon
+>>> # The holes drilled in the framing of one home's wall
 >>> wall, holes = building.walls["102"]
 >>> for hole in holes:
 ...     print(f"{hole.member}: {hole.dia_mm:.1f} mm")
 stud 3: 25.4 mm
 stud 4: 25.4 mm
 top plate: 25.4 mm
+>>> # One home's wall and its tube, with or without the boards
 >>> def home(boards=""):
 ...     parts = mdu_elements(building, homes=("102",), slabs=False, boards=boards)
 ...     return [p for p in parts if p.key.startswith("framing") or p.key == "tube:D-102"]
@@ -87,6 +94,7 @@ top plate: 25.4 mm
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.spaces.framing import check as check_holes
+>>> # Move one hole off center, and the check says what is wrong
 >>> print(check_holes(wall, [replace(holes[0], off_mm=6)])[0].message)
 Partition 102, stud 3: the hole for D-102 is 25.7 mm from the edge, under 31.8 mm. Put a steel plate over it before the board goes on.
 ```
@@ -110,11 +118,13 @@ blown out and the new one in, through the same tube:
 
 ```pycon
 >>> from ictdesign.pathways.blown_fiber import check as check_fiber, schedule
+>>> # Swap one home's 4-fiber cable for a 12-fiber one, in the same tube
 >>> before = building.network
 >>> cables = [replace(c, fibers=12, od_mm=4.2) if c.name == "F-203" else c for c in before.cables]
 >>> after = replace(before, cables=tuple(cables))
 >>> check_fiber(after)
 []
+>>> # Print only the paths that changed
 >>> for old, new in zip(schedule(before), schedule(after)):
 ...     if new != old:
 ...         print(f"{new[0]}: {new[2]}, {old[-1]} fibers, then {new[-1]}")

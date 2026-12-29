@@ -14,6 +14,7 @@ The building is made up.
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.tray import LoadInput, basket_rating, calculate
 >>> from ictdesign.units import in_to_mm
+>>> # Each route: its kind of tray, width in inches, cables and rating
 >>> routes = {
 ...     "Backbone": ("ladder", 24, 400, LoadInput(span_m=3.0, load_class="12C")),
 ...     "Offices": ("basket", 12, 90, basket_rating(in_to_mm(12))),
@@ -39,6 +40,7 @@ This design keeps 24 in and leaves the height for that tier.
 ```pycon
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # The three routes on the floor
 >>> floor = Layout(Floor("Level 1", rect(0, 0, 12000, 7000), ceiling_mm=3600))
 >>> floor.pathways += [
 ...     Pathway(
@@ -84,6 +86,7 @@ This design keeps 24 in and leaves the height for that tier.
 
 ```pycon
 >>> from ictdesign.pathways.trapezes import check_trapezes
+>>> # The trapezes for every route, each checked for load
 >>> found = check_trapezes(floor)
 >>> sum(len(result.problems) for _, result in found)
 0

@@ -9,6 +9,7 @@ The clip is often weaker than the hook. Choose it for the structure you have, th
 
 ```pycon
 >>> from ictdesign.pathways.jhooks import fasteners
+>>> # One maker's fasteners, by the structure they fix to
 >>> for one in fasteners():
 ...     if one.maker == "nvent":
 ...         print(f"{one.structure}: {one.name.lower()}, {one.load_kg:.1f} kg")
@@ -34,8 +35,10 @@ The hook, the fastener and the structure make a chain. Check the weakest one. He
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A line of J-hooks by size: 1, 2 or 4 in
 >>> def hooks(name, size_in, points, z=2700):
 ...     return Pathway(name, points, size_in * 25.4, z, product=f"generic:jhook-{size_in}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=40, elevation_deg=20):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
@@ -43,6 +46,7 @@ The hook, the fastener and the structure make a chain. Check the weakest one. He
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.jhooks import check_hooks
 >>> run = Layout(Floor("Level 1", rect(0, 0, 9000, 3000), ceiling_mm=3300))
+>>> # One line of 90 cables, checked with two fasteners
 >>> run.pathways.append(hooks("H-1", 4, ((400, 1500), (8600, 1500))))
 >>> cables = {"H-1": [CableLine.of("cat6a", 90)]}
 >>> for fastener in ("beam-clamp", "rod-clip"):

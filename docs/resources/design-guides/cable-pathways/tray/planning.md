@@ -25,6 +25,7 @@ duct blocks only the levels it occupies. Draw the straight line first, then ask 
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> from ictdesign.pathways.review import mark, route
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A room with a duct at the tray's height, and a column in its line
 >>> room = Layout(
 ...     Floor(
 ...         "Level 1",
@@ -36,6 +37,7 @@ duct blocks only the levels it occupies. Draw the straight line first, then ask 
 ...         ],
 ...     )
 ... )
+>>> # Draw the tray straight through first
 >>> room.pathways.append(
 ...     Pathway(
 ...         "T-1",
@@ -45,11 +47,13 @@ duct blocks only the levels it occupies. Draw the straight line first, then ask 
 ...         elevation_mm=2700,
 ...     )
 ... )
+>>> # Then let the review say what is in the way
 >>> issues = route(room, "T-1").review()
 >>> for issue in issues:
 ...     print(issue.number, issue.problem.message)
 1 T-1 runs through Supply duct (duct): go around, over or under it.
 2 T-1 runs through Column B2 (column): go around, over or under it.
+>>> # Draw the plan, with each finding marked on it
 >>> plan = mark(pathway_plan(room), issues)
 ```
 

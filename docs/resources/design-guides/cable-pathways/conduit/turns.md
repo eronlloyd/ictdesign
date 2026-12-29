@@ -15,6 +15,7 @@ elbow that is wide enough:
 ```pycon
 >>> from ictdesign.pathways.components import product
 >>> from ictdesign.pathways.conduit_parts import elbow
+>>> # The same conduit bends wider for telecom than for power
 >>> for size in (27, 53, 103):
 ...     telecom, power = (elbow(product(f"conduit:emt-{size}"), kind) for kind in ("telecom", "power"))
 ...     print(
@@ -33,14 +34,17 @@ Here are two 2 in and two 4 in conduits that turn a corner side by side, on thei
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A conduit by its size: 53 is metric size 53, or 2 in
 >>> def conduit(name, points, kind="emt-53", z=2700):
 ...     od_mm = product(f"conduit:{kind}").outer_mm
 ...     return Pathway(name, points, od_mm, z, product=f"conduit:{kind}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=30):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
 >>> corridor = Layout(Floor("Corridor", rect(0, 0, 6000, 4500), ceiling_mm=3300))
+>>> # Four conduits side by side, each on its own radius
 >>> for n, size in enumerate((53, 53, 103, 103)):
 ...     off = 160 * n
 ...     points = ((400, 1000 + off), (4600 - off, 1000 + off), (4600 - off, 4200))
@@ -73,12 +77,15 @@ goes over a duct and then turns a corner:
 >>> from ictdesign.pathways import systems
 >>> from ictdesign.pathways.drops import PullBox, check
 >>> from ictdesign.pathways.moves import go_over
+>>> # A duct to cross and a corner to turn, all in one run
 >>> duct = Keepout("Duct", rect(3000, 0, 700, 3000), "duct", 2550, 2900)
 >>> hall = Layout(Floor("Hall", rect(0, 0, 9000, 6000), ceiling_mm=3900, keepouts=[duct]))
 >>> hall.pathways += go_over(conduit("C-3", ((500, 1500), (8000, 1500), (8000, 5500))), duct)
+>>> # Name the joined conduits as one system, to measure them together
 >>> run = systems.create(hall, "Backbone 3", connected_to="C-3")
 >>> run.total_bend_deg()
 270.0
+>>> # Each bend in order, with the total up to there
 >>> for bend in run.bends():
 ...     print(f"{bend.number}: {bend.turn_deg:g} {bend.way}, {bend.total_deg:g} so far")
 1: 45 up, 45 so far
@@ -91,9 +98,11 @@ goes over a duct and then turns a corner:
 It is 90 degrees too many. A pull box between the duct and the corner makes two pulls of it. Then ask for each side of the box:
 
 ```pycon
+>>> # Split the pull with a box, then measure each side of it
 >>> hall.pathway_items.append(PullBox("PB-1", 6500, 1500, "C-3 after Duct"))
 >>> run.total_bend_deg(end="PB-1"), run.total_bend_deg(start="PB-1")
 (180.0, 90.0)
+>>> # An empty list: nothing left to fix
 >>> check(hall)
 []
 >>> view = look(hall)
@@ -119,6 +128,7 @@ Revit's *Parallel Conduits* tool does:
 >>> from ictdesign.pathways.arrays import conduit_array
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> route = ((400, 600), (4200, 600), (6000, 2400), (6000, 5600))
+>>> # Bend one conduit, then copy it: the others turn about the same center
 >>> first = conduit("C", route, "emt-103", z=2600)
 >>> bank = Layout(Floor("Corridor", rect(0, 0, 7200, 6000), ceiling_mm=3500))
 >>> bank.pathways += conduit_array(first, columns=4, rows=2, spacing_mm=160, row_spacing_mm=200)
@@ -149,10 +159,12 @@ miss the conduits beside the ones it holds:
 ```pycon
 >>> from ictdesign.pathways.components import check_supports
 >>> from ictdesign.pathways.trapezes import trapezes
+>>> # The same bank from stock elbows, all of one radius
 >>> stock = Layout(bank.floor)
 >>> stock.pathways += conduit_array(
 ...     first, columns=4, rows=2, spacing_mm=160, row_spacing_mm=200, bends="same"
 ... )
+>>> # Count the trapezes: conduits that stay parallel share more of them
 >>> for name, one in (("concentric", bank), ("same", stock)):
 ...     clashes = [p for p in check_supports(one, share=True) if p.kind == "support-clash"]
 ...     print(f"{name}: {len(trapezes(one, share=True))} trapezes, {len(clashes)} clashes")
@@ -170,8 +182,10 @@ four of them come to 180 degrees, which is the whole allowance for one pull.
 
 ```pycon
 >>> from ictdesign.pathways.moves import go_around
+>>> # A column in the way, from the floor to the ceiling
 >>> column = Keepout("Column B-2", rect(5700, 1700, 600, 600), "column", 0, None)
 >>> room = Layout(Floor("Room", rect(0, 0, 12000, 4000), ceiling_mm=3300, keepouts=[column]))
+>>> # Four bends of 45 degrees take the conduit round it
 >>> room.pathways.append(go_around(conduit("C-2", ((500, 2000), (11500, 2000))), column))
 >>> from ictdesign.pathways.review import route as review_of
 >>> review_of(room, "C-2").review()

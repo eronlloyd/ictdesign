@@ -9,6 +9,7 @@ and snug enough not to buckle:
 
 ```pycon
 >>> from ictdesign.pathways.microducts import MICRO_CABLES, check_jetting
+>>> # Try three cables in four sizes of tube
 >>> for slug in ("ofs-midia-gx-72", "afl-microcore-144", "afl-microcore-288"):
 ...     cable = MICRO_CABLES[slug]
 ...     for tube in ("8.5-6", "10-8", "12.7-10", "18-14"):
@@ -53,6 +54,7 @@ Here it is a cable like any other, filled by area. `Product.line` gives it as on
 ```pycon
 >>> from ictdesign.pathways.microducts import Product
 >>> from ictdesign.pathways.transitions import tray_holds
+>>> # How many of each tube cable a tray holds, and how many paths that makes
 >>> for ways in (4, 7, 12, 24):
 ...     tube = Product.make("fp", ways, microduct="8.5-6", jacket="riser")
 ...     tray = tray_holds("generic:ladder-12x4", tube.line())
@@ -67,6 +69,7 @@ The middle sizes carry the most paths in the same tray. The largest is hard to
 turn. Add the weight of the cables that will be blown in later. The tray has to carry them too:
 
 ```pycon
+>>> # Allow for the cables still to come: one of 0.012 kg/m in every tube
 >>> tube = Product.make("fp", 7, microduct="8.5-6", jacket="riser")
 >>> empty, full = tube.line(), tube.line(cable_kg_per_m=7 * 0.012)
 >>> print(

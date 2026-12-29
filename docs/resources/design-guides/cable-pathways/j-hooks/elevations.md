@@ -10,8 +10,10 @@ Each hook hangs at its own height, so the next one is simply higher:
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A line of J-hooks by size: 1, 2 or 4 in
 >>> def hooks(name, size_in, points, z=2700):
 ...     return Pathway(name, points, size_in * 25.4, z, product=f"generic:jhook-{size_in}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=40, elevation_deg=20):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
@@ -19,9 +21,11 @@ Each hook hangs at its own height, so the next one is simply higher:
 >>> from ictdesign.pathways.components import components
 >>> from ictdesign.pathways.moves import go_over, go_under
 >>> from ictdesign.pathways.review import route
+>>> # The duct fills the height from 2,500 to 2,900 mm
 >>> duct = Keepout("Duct", rect(4000, 0, 600, 3000), "duct", 2500, 2900)
 >>> over = Layout(Floor("Room", rect(0, 0, 9000, 3000), ceiling_mm=3800, keepouts=[duct]))
 >>> over.pathways += go_over(hooks("H-1", 4, ((500, 1500), (8500, 1500))), duct)
+>>> # The height of each hook, in order along the line
 >>> [round(part.points[0][2]) for part in sorted(components(over), key=lambda part: part.points[0][0])]
 [2700, 2700, 2700, 3000, 3000, 2700, 2700, 2700]
 >>> route(over, [way.name for way in over.pathways]).review()
@@ -42,6 +46,7 @@ distance between them, it is a riser.
 ## Under
 
 ```pycon
+>>> # The beam reaches the ceiling, so the hooks go under it
 >>> beam = Keepout("Beam", rect(4000, 0, 300, 3000), "beam", 2650, 3300)
 >>> below = Layout(Floor("Room", rect(0, 0, 9000, 3000), ceiling_mm=3300, keepouts=[beam]))
 >>> below.pathways += go_under(hooks("H-1", 4, ((500, 1500), (8500, 1500))), beam)
@@ -58,6 +63,7 @@ A hook at a low point holds the bundle only from below. A tight bundle lifts out
 A hook can't hold a cable that hangs past it. Ask for a riser, and the review says so:
 
 ```pycon
+>>> # Two lines that meet on two levels: hooks can't do the climb between them
 >>> tall = Layout(Floor("Riser", rect(0, 0, 8000, 3000), ceiling_mm=7600))
 >>> tall.pathways += [
 ...     hooks("H-1", 4, ((500, 1500), (4000, 1500))),
@@ -82,8 +88,10 @@ The first one, drawn, with 60 cables in two 3 in conduits:
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.components import product
 >>> from ictdesign.pathways.transitions import conduits_for
+>>> # How many 3 in conduits would 60 cables need?
 >>> len(conduits_for([CableLine.of("cat6a", 60)], "emt-78"))
 2
+>>> # So conduits do the climb, with hooks at each end
 >>> wall = Keepout("Wall", rect(4300, 0, 150, 3000), "wall", 0, 6500)
 >>> riser = Layout(Floor("Riser", rect(0, 0, 8000, 3000), ceiling_mm=7600, keepouts=[wall]))
 >>> riser.pathways.append(hooks("H-1", 4, ((400, 1500), (2400, 1500))))

@@ -11,6 +11,7 @@ library finds the wall and fixes the riser to it with struts:
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
@@ -20,10 +21,12 @@ library finds the wall and fixes the riser to it with struts:
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
 >>> ladder = "generic:ladder-12x4"
 >>> room = Layout(Floor("Shaft", rect(0, 0, 5000, 3000), ceiling_mm=4500))
+>>> # Two trays that meet on two levels: the library adds the riser
 >>> room.pathways += [
 ...     Pathway("Low", ((500, 1500), (4850, 1500)), 304.8, 300, product=ladder),
 ...     Pathway("High", ((4850, 1500), (7000, 1500)), 304.8, 3600, product=ladder),
 ... ]
+>>> # The height of each support on the riser
 >>> sorted(round(p.points[0][2]) for p in components(room) if p.kind == "riser-support")
 [1011, 2990]
 >>> check_moves(room)
@@ -47,6 +50,7 @@ cables have room to come out of the sleeves and onto the rungs:
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.sleeves import choose, place
 >>> from ictdesign.spaces.backboards import Backboard, check
+>>> # A telecom room with a floor slab and one wall to climb
 >>> closet = Layout(
 ...     Floor(
 ...         "TR-1",
@@ -58,11 +62,13 @@ cables have room to come out of the sleeves and onto the rungs:
 ...         ],
 ...     )
 ... )
+>>> # Six 20 mm backbone cables, and the floor sleeves for them, with one spare
 >>> backbone = CableLine.custom(20, 6, label="Backbone")
 >>> sleeves = choose("conduit:emt-103", [backbone], barrier="floor", spare_ways=1)
 >>> closet.pathway_items += place(
 ...     sleeves, "S", (150, 1000), lines=[backbone], barrier_mm=200, elevation_mm=0
 ... )
+>>> # Plywood along the wall, behind the ladder
 >>> closet.backboards.append(Backboard("BB-1", (0, 2400), (0, 0)))
 >>> closet.pathways.append(
 ...     Pathway(
@@ -71,6 +77,7 @@ cables have room to come out of the sleeves and onto the rungs:
 ...         457.2,
 ...         2540,
 ...         product="generic:ladder-18x4",
+...         # Start 200 mm above the floor, climb the wall, then run level at 2,540 mm
 ...         foot_mm=200,
 ...     )
 ... )
@@ -108,6 +115,7 @@ so there is room behind it, or turn the tray before it reaches the wall. A riser
 and below must leave along the same line:
 
 ```pycon
+>>> # The tray leaves the riser in another direction than it came
 >>> twisted = Layout(Floor("Shaft", rect(0, 0, 5000, 5000), ceiling_mm=4500))
 >>> twisted.pathways += [
 ...     Pathway("Low", ((500, 1500), (4000, 1500)), 304.8, 300, product=ladder),
@@ -126,6 +134,7 @@ The slab needs an opening for the tray, its cables and the firestop round it. Th
 slab up, and the riser is fixed at each floor:
 
 ```pycon
+>>> # The slab above, with an opening for the riser
 >>> opening = rect(3700, 150, 600, 500)
 >>> slab = Keepout("Level 2 slab", rect(0, 0, 8000, 3000), "slab", 4000, 4200, openings=(opening,))
 >>> floors = Layout(Floor("Two levels", rect(0, 0, 8000, 3000), ceiling_mm=4000, keepouts=[slab]))
@@ -145,6 +154,7 @@ Leave the opening out and the check says where the tray would hit the slab:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Close the opening, and the check finds the slab
 >>> floors.floor.keepouts = [replace(slab, openings=())]
 >>> for problem in check_moves(floors):
 ...     print(problem.message)
@@ -164,6 +174,7 @@ What one riser weighs:
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.tray import calculate
+>>> # A riser's supports carry the cable's whole height
 >>> cables = [CableLine.of("cat6a", 200)]
 >>> per_m = calculate("nec", "ladder", 304.8, 101.6, cables).cable_weight_kg_per_m
 >>> for floors_up in (1, 5, 10):

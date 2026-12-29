@@ -5,11 +5,13 @@ A hook has two limits, and a third belongs to its fastener. All three have to ho
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.jhooks import check_hook, holds
+>>> # How many cables each size holds
 >>> for size_in in (1, 2, 4):
 ...     print(f"{size_in} in: {holds(size_in, [CableLine.of('cat6a', 1)])} Cat 6A")
 1 in: 10 Cat 6A
 2 in: 25 Cat 6A
 4 in: 98 Cat 6A
+>>> # The weight on one hook, beside its rating
 >>> held = check_hook(4, [CableLine.of("cat6a", 98)])
 >>> print(f"{held.cable_kg:.1f} kg on a hook rated {held.hook_kg:.1f} kg")
 7.1 kg on a hook rated 13.6 kg
@@ -34,6 +36,7 @@ Open cable is held at least every 5 ft (1.5 m). The library uses 4 ft (1.2 m) by
 
 ```pycon
 >>> from ictdesign.pathways.transitions import hook_lines
+>>> # How many lines of each size the cables need
 >>> for count in (24, 96, 200, 339):
 ...     cables = [CableLine.of("cat6a", count)]
 ...     print(count, "cables:", {f"{size} in": hook_lines(cables, size) for size in (1, 2, 4)})

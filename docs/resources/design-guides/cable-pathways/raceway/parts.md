@@ -20,20 +20,24 @@ of each:
 >>> from ictdesign.pathways.raceways import size_of
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> gallery = Layout(Floor("Gallery", rect(0, 0, 12000, 7000), ceiling_mm=4000))
+>>> # Add a run by its size, with the parts chosen for it
 >>> def add(name, size, points, *fitted, up_mm=2500):
 ...     made = size_of(f"generic:raceway-{size}")
 ...     gallery.pathways.append(
 ...         Pathway(name, points, made.width_mm, up_mm, product=made.product, fitted=fitted)
 ...     )
+>>> # Branches, a cross and a split of the main run
 >>> add("Main", "12x4", ((500, 1500), (7000, 1500)), "trumpet-flare")
 >>> add("Tee", "6x4", ((2000, 1500), (2000, 3500)), "end-elbow")
 >>> add("Cut in", "4x4", ((3500, 1500), (3500, 3500)), "cut-in-tee", "trumpet-flare")
 >>> add("Cross", "6x4", ((5500, 300), (5500, 3500)), "blind-end")
 >>> add("Left", "6x4", ((7000, 1365), (11500, 1365)), "blind-end")
 >>> add("Right", "6x4", ((7000, 1635), (8500, 1635), (8500, 3000)), "blind-end")
+>>> # Then runs that change size, direction and level
 >>> add("Tapers", "6x4", ((500, 5500), (3500, 5500)))
 >>> add("Thin", "4x4", ((3500, 5500), (6000, 5500), (7000, 4500), (8500, 4500)))
 >>> add("Low", "4x4", ((8500, 4500), (11500, 4500)), "end-elbow", up_mm=1700)
+>>> # Count every fitting the library drew
 >>> kinds = {}
 >>> for part in components(gallery):
 ...     if part.kind not in ("segment", "support", "riser"):
@@ -83,6 +87,7 @@ The two makers do not sell the same list. `check` says what one of them lacks:
 
 ```pycon
 >>> from ictdesign.pathways.raceways import check
+>>> # Check it against one maker's range, to see what it doesn't make
 >>> for problem in check(gallery, maker="fiberrunner"):
 ...     print(problem.message)
 Cut in takes a cut-in tee with a 4 x 4 in branch, which is not made by Panduit FiberRunner for generic:raceway-12x4: use a tee.

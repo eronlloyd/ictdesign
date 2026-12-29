@@ -28,11 +28,13 @@ and move without a new hole in the slab. This room has a column and a duct in th
 ```pycon
 >>> from ictdesign.pathways.grids import grid_in, in_the_way
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, rect
+>>> # A room with a column and a duct, both in the way of a ceiling grid
 >>> room = Layout(Floor("ER 1", rect(0, 0, 6000, 5000), ceiling_mm=4200))
 >>> room.floor.keepouts += [
 ...     Keepout("Column", rect(2300, 1500, 400, 400), "column"),
 ...     Keepout("Duct", rect(0, 2700, 6000, 500), "duct", z_min_mm=3600, z_max_mm=4000),
 ... ]
+>>> # Lay a strut grid over an area of the room (left, front, right, back), 3 m up
 >>> grid = grid_in(room, "Grid", (600, 600, 5400, 4200), z_mm=3000, anchor="spot-insert")
 >>> for problem in in_the_way(room, grid):
 ...     print(problem.message)
@@ -42,6 +44,7 @@ rod-3-1 of Grid runs into Duct (duct).
 The grid moved a channel beside the column by itself. The duct needs a decision, and stopping short of it is the easy one:
 
 ```pycon
+>>> # Stop the area short of the duct, and nothing is in the way
 >>> grid = grid_in(room, "Grid", (600, 600, 5400, 3300), z_mm=3000, anchor="spot-insert")
 >>> in_the_way(room, grid)
 []
@@ -57,11 +60,13 @@ A loaded tray 4.2 m long, and a light:
 >>> from ictdesign.supports.checks import analyze
 >>> from ictdesign.supports.frame_views import plan
 >>> from ictdesign.supports.grids import grid_loads
+>>> # Two loads on the grid, each with the area it hangs over
 >>> tray, light = (900, 900, 5100, 1300), (3300, 2600, 3300, 2600)
 >>> loads = grid_loads(grid, tray, 260, "Tray") + grid_loads(grid, light, 12, "Light")
 >>> result = analyze(grid, loads)
 >>> result.problems
 ()
+>>> # The anchor that carries the most
 >>> worst = max(result.anchors, key=lambda anchor: anchor.load_kg)
 >>> print(
 ...     f"{worst.load_kg:.0f} kg on the most loaded anchor, which is rated for {worst.rated_kg:.0f} kg"
@@ -84,6 +89,7 @@ spacing decides both. At 4 by 4 ft, all with a safety factor of 2:
 
 ```pycon
 >>> from ictdesign.supports.makers_grids import ratings
+>>> # Compare the makers' ratings for one spacing, 4 ft by 4 ft
 >>> for one in ratings():
 ...     if one.along_ft == one.across_ft == 4:
 ...         print(
@@ -107,13 +113,16 @@ Let the trays say what they need. Three full 24 in ladders over a hall of 12 by 
 >>> from ictdesign.pathways.grids import hung_from
 >>> from ictdesign.spaces.floor import Pathway
 >>> from ictdesign.supports.makers_grids import choose
+>>> # Three ladder trays across a hall, 2.7 m up
 >>> hall = Layout(Floor("Hall", rect(0, 0, 12000, 9000), ceiling_mm=4200))
 >>> for n, y in enumerate((2000, 4500, 7000), 1):
 ...     line = ((1000, y), (11000, y))
 ...     hall.pathways.append(Pathway(f"T-{n}", line, 609.6, 2700, product="generic:ladder-24x4"))
+>>> # Every rod the trays need, with its load
 >>> hung = hung_from(hall)
 >>> print(len(hung), "rods, the most loaded with", round(max(one.kg for one in hung)), "kg")
 24 rods, the most loaded with 118 kg
+>>> # Ratings that carry those loads, the fewest hangers first
 >>> for one in choose(hung, (0, 0, 12000, 9000))[:4]:
 ...     print(f"{one.rating.name}: {one.hangers} hangers, {one.used_pct} % used")
 Tate Strut at 8 x 8 ft: 30 hangers, 41.8 % used

@@ -39,6 +39,7 @@ longer span:
 ```pycon
 >>> from ictdesign.pathways.tray import basket_rating, rating_at_span
 >>> from ictdesign.units import ft_to_m, in_to_mm
+>>> # The rating at the maker's span, worked out for other spans
 >>> rated = basket_rating(in_to_mm(12))
 >>> for span_ft in (5, 6, 8):
 ...     kg = rating_at_span(rated.rating_kg_per_m, rated.rating_span_m, ft_to_m(span_ft))

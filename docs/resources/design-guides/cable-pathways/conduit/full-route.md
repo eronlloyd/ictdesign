@@ -15,6 +15,7 @@ row, over a duct, around a column, around two corners, through a two hour wall a
 >>> from ictdesign.pathways.moves import go_around, go_over
 >>> from ictdesign.pathways.review import mark, route
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # What stands in the way: a duct, a column, and the slab above with one opening
 >>> duct = Keepout("Duct", rect(3600, 0, 700, 7000), "duct", 2550, 3000)
 >>> column = Keepout("Column", rect(8000, 1900, 500, 500), "column", 0, 4400)
 >>> hole = rect(15600, 6250, 800, 700)
@@ -22,6 +23,7 @@ row, over a duct, around a column, around two corners, through a two hour wall a
 >>> level = Layout(
 ...     Floor("Level 1", rect(0, 0, 18000, 7000), ceiling_mm=4400, keepouts=[duct, column, slab])
 ... )
+>>> # A 2-hour wall, with a rated sleeve for the conduit
 >>> level.barriers.append(RatedBarrier("Riser room wall", ((14500, 0), (14500, 7000)), 2))
 >>> level.pathway_items.append(Sleeve("S-1", 14500, 6600, diameter_mm=78, rated=True))
 ```
@@ -34,9 +36,11 @@ One 2 in conduit, which holds 16 Cat 6A cables at 40 %. A bank of them follows t
 >>> def way(name, points, z=2700):
 ...     od_mm = product("conduit:emt-53").outer_mm
 ...     return Pathway(name, points, od_mm, z, product="conduit:emt-53")
+>>> # Over the duct first, then round the column
 >>> before, over, after = go_over(
 ...     way("Main", ((500, 2000), (11000, 2000))), duct, climb_deg=45, ceiling_mm=4400
 ... )
+>>> # Runs that meet at a point, such as Main and Row, are joined there
 >>> level.pathways += [
 ...     before,
 ...     over,
@@ -50,6 +54,7 @@ One 2 in conduit, which holds 16 Cat 6A cables at 40 %. A bank of them follows t
 ## Review it
 
 ```pycon
+>>> # Check all the runs together, as one route
 >>> names = [way.name for way in level.pathways]
 >>> issues = route(level, names).review()
 >>> for issue in issues:
@@ -61,6 +66,7 @@ A tray may turn as often as it needs. This is the first thing conduit changes: t
 four times what one pull may have. So it takes four boxes, one after each 180 degrees:
 
 ```pycon
+>>> # Where each pull box goes, and the run it goes in
 >>> places = (
 ...     (1500, 2000, "Main"),
 ...     (6200, 2000, "Main after Duct"),
@@ -72,6 +78,7 @@ four times what one pull may have. So it takes four boxes, one after each 180 de
 >>> route(level, names).review()
 []
 >>> from ictdesign.pathways.drops import pull_runs
+>>> # Length and bends between the boxes
 >>> for start, end, length_m, bends_deg in pull_runs(level)[0][1]:
 ...     print(f"{start} to {end}: {length_m:.1f} m, {bends_deg:g} degrees")
 Main start to PB-1: 1.0 m, 0 degrees
@@ -88,6 +95,7 @@ PB-4 to Level 2 end: 7.3 m, 180 degrees
 ```pycon
 >>> model = ifc_model(level, detail="fine")
 >>> model.spaces = []
+>>> # Leave the slab out of the picture, so the riser shows
 >>> model.elements = [part for part in model.elements if part.name != "Slab"]
 >>> view = model_view(model, azimuth_deg=25, elevation_deg=30, labels=False)
 ```
@@ -103,12 +111,14 @@ Not quite. Every box is cost, a place to reach, and one more pull. Move the line
 in the way:
 
 ```pycon
+>>> # The same ends by another way, with fewer bends
 >>> moved = Layout(level.floor)
 >>> main = way("Main", ((500, 3200), (12000, 3200), (12000, 6600), (16000, 6600)))
 >>> moved.pathways += [
 ...     *go_over(main, duct, climb_deg=45),
 ...     way("Up", ((16000, 6600), (17800, 6600)), 7300),
 ... ]
+>>> # The total bends of each run, in degrees
 >>> [(names, sum(section[3] for section in sections)) for names, sections in pull_runs(moved)]
 [(('Main', 'Main over Duct', 'Main after Duct', 'Up'), 450.0)]
 ```
@@ -120,6 +130,7 @@ conduit they cost a pull, so **straighten a conduit's line before you draw it**.
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
+>>> # Only the conduit and its fittings, not the hangers
 >>> for quantity, unit, part, name, sort in bom(level):
 ...     if "conduit" in part or sort == "element":
 ...         print(f"{quantity:g} {unit} {name}")
@@ -139,6 +150,7 @@ conduit they cost a pull, so **straighten a conduit's line before you draw it**.
 through a duct, and is of PVC in a place that warms up:
 
 ```pycon
+>>> # A run with several mistakes on purpose
 >>> duct = Keepout("Duct", rect(7000, 0, 700, 2600), "duct", 2600, 3000)
 >>> bad = Layout(Floor("Plant room", rect(0, 0, 18000, 5000), ceiling_mm=3300, keepouts=[duct]))
 >>> bad.pathways.append(
@@ -152,6 +164,7 @@ through a duct, and is of PVC in a place that warms up:
 ... )
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.review import Carried
+>>> # Say what it carries and how hot and cold it gets, and the review checks those too
 >>> carried = Carried(cables={"C-9": [CableLine.of("cat6a", 30)]}, low_c=5, high_c=40)
 >>> found = route(bad, "C-9").review(carried)
 >>> for issue in found:
@@ -160,6 +173,7 @@ through a duct, and is of PVC in a place that warms up:
 2 error (conduit-fill): C-9 is 64 % full, over the 40 % limit for 30 cables: use PVC40 78.
 3 warning (expansion): C-9, straight run 1: 15.5 m of PVC changes by 33 mm from 5 to 40 °C: put in 1 expansion fitting.
 4 warning (expansion): C-9, straight run 2: 3 m of PVC changes by 6.4 mm from 5 to 40 °C: put in 1 expansion fitting.
+>>> # Draw the plan, with each finding marked on it
 >>> marked = mark(pathway_plan(bad), found)
 ```
 

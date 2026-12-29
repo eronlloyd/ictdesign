@@ -11,6 +11,7 @@ Put the reducer after the cables have left, never before. The tray at each point
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.tray import calculate
 >>> from ictdesign.units import in_to_mm
+>>> # Cable count and tray width, before and after a branch leaves
 >>> for place, count, width_in in (("Before", 400, 24), ("After", 160, 24), ("After", 160, 12)):
 ...     cables = [CableLine.of("cat6a", count)]
 ...     fill = calculate("nec", "ladder", in_to_mm(width_in), in_to_mm(4), cables).fill_pct
@@ -28,6 +29,7 @@ Trays that meet at one level join by themselves. Two in line of different width 
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
@@ -36,12 +38,14 @@ Trays that meet at one level join by themselves. Two in line of different width 
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> wide, narrow = in_to_mm(24), in_to_mm(12)
 >>> room = Layout(Floor("Room", rect(0, 0, 10000, 5000), ceiling_mm=3500))
+>>> # Four runs that meet, in two widths: the library picks the fittings
 >>> room.pathways += [
 ...     Pathway("Main", ((500, 2500), (5000, 2500)), wide, product="generic:ladder-24x4"),
 ...     Pathway("On", ((5000, 2500), (9500, 2500)), narrow, product="generic:ladder-12x4"),
 ...     Pathway("Branch", ((3000, 2500), (3000, 4700)), narrow, product="generic:ladder-12x4"),
 ...     Pathway("Row", ((7500, 300), (7500, 4700)), narrow, product="generic:ladder-12x4"),
 ... ]
+>>> # The fittings it chose
 >>> [part.kind for part in components(room) if part.kind in ("tee", "cross", "reducer")]
 ['tee', 'reducer', 'cross']
 >>> view = look(room, 30, 40)
@@ -63,6 +67,7 @@ A cross mixes two routes, and their cables lie on each other in the middle. Wher
 each other, pass one over. Leave 12 in (300 mm) between the tiers to work in:
 
 ```pycon
+>>> # Two trays that cross on two levels don't join
 >>> apart = Layout(Floor("Room", rect(0, 0, 8000, 5000), ceiling_mm=4000))
 >>> apart.pathways += [
 ...     Pathway("Lower", ((500, 2500), (7500, 2500)), narrow, 2600, product="generic:ladder-12x4"),

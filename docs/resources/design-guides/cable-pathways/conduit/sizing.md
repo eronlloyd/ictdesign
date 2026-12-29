@@ -6,6 +6,7 @@ A conduit with three or more cables may be 40 % full. Two cables are the awkward
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.conduit import calculate
+>>> # The fill in 1 in conduit, and the smallest size that would do
 >>> for count in (4, 12, 40):
 ...     found = calculate("emt", 27, [CableLine.of("cat6a", count)])
 ...     print(count, "Cat 6A in 1 in EMT:", round(found.fill_pct), "%, smallest size", found.min_size)
@@ -24,6 +25,7 @@ A conduit holds a small part of what a tray of the same outside size does. These
 
 ```pycon
 >>> from ictdesign.pathways.transitions import conduits_for
+>>> # How many conduits of each size the cables need
 >>> for count in (24, 96, 200):
 ...     cables = [CableLine.of("cat6a", count)]
 ...     print(

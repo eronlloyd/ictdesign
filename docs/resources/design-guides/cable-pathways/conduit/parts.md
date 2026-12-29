@@ -10,13 +10,16 @@ says what each is for.
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.pathways.components import product
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A conduit by its size: 53 is metric size 53, or 2 in
 >>> def conduit(name, points, kind="emt-53", z=2700):
 ...     od_mm = product(f"conduit:{kind}").outer_mm
 ...     return Pathway(name, points, od_mm, z, product=f"conduit:{kind}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=30):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
+>>> # One of each part, set out on a shelf
 >>> shelf = Layout(Floor("Parts", rect(0, 0, 10000, 9000), ceiling_mm=4300))
 >>> shelf.pathways += [
 ...     conduit("Straight", ((400, 700), (4400, 700))),
@@ -28,6 +31,7 @@ says what each is for.
 ...     conduit("Up 90 high", ((6600, 6400), (9400, 6400)), z=3700),
 ... ]
 >>> from dataclasses import replace
+>>> # Climb at 45 degrees; without this a riser goes straight up
 >>> shelf.pathways[3] = replace(shelf.pathways[3], climb_deg=45)
 >>> view = look(shelf, 20, 40)
 ```
@@ -46,11 +50,13 @@ says what each is for.
 
 ```pycon
 >>> from ictdesign.pathways.drops import PullBox
+>>> # A box on a straight run, and one where a branch leaves
 >>> boxes = Layout(Floor("Boxes", rect(0, 0, 7000, 4000), ceiling_mm=3600))
 >>> boxes.pathways += [
 ...     conduit("C-1", ((400, 1200), (6600, 1200))),
 ...     conduit("C-2", ((4600, 1200), (4600, 3600))),
 ... ]
+>>> # A pull box has a name, a place (x, y) and the conduit it is in
 >>> boxes.pathway_items += [PullBox("PB-1", 2000, 1200, "C-1"), PullBox("PB-2", 4600, 1200, "C-1")]
 >>> view = look(boxes)
 ```
@@ -73,6 +79,7 @@ says what each is for.
 ```pycon
 >>> from ictdesign.pathways.arrays import conduit_array
 >>> held = Layout(Floor("Held", rect(0, 0, 3000, 2400), ceiling_mm=3500))
+>>> # Two rows of four, copied from one conduit
 >>> held.pathways += conduit_array(conduit("C", ((300, 700), (2700, 700))), columns=4, rows=2)
 >>> view = look(held, 65, 15)
 ```
@@ -94,6 +101,7 @@ says what each is for.
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
+>>> # Pick the conduit parts and boxes out of the bill of materials
 >>> for quantity, unit, part, name, level in bom(boxes):
 ...     if "conduit:" in part or "box" in part:
 ...         print(f"{quantity:g} {unit} {name}")

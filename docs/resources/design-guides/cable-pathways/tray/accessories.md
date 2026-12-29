@@ -11,12 +11,14 @@ the bill of materials:
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
 >>> from ictdesign.pathways.components import accessories
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # Every accessory, and the kinds of tray it fits
 >>> for slug, row in accessories().items():
 ...     print(f"{slug}: {row['label']}, on {', '.join(row['carriers'])}")
 cover: Cover, solid, on ladder, ventilated, solid, basket, channel, raceway
@@ -38,6 +40,7 @@ island-tee: Island tee, 12 in, on raceway
 trumpet-flare: Trumpet flare, on raceway
 end-elbow: Down elbow with a trumpet flare, on raceway
 cut-in-tee: Cut-in tee, on raceway
+>>> # Five short trays, each fitted with something else
 >>> room = Layout(Floor("Room", rect(0, 0, 4000, 6200), ceiling_mm=3500))
 >>> for n, (carrier, fitted) in enumerate(
 ...     (
@@ -62,6 +65,7 @@ And they are counted:
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
+>>> # What was fitted is in the bill of materials too
 >>> for quantity, unit, part, name, level in bom(room):
 ...     if any(word in name for word in ("Cover", "bottom", "panels", "Divider")):
 ...         print(f"{quantity:g} {unit} {name}")
@@ -102,6 +106,7 @@ through the middle of the tray over each cabinet. Name them the same way:
 
 ```pycon
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Two trays with their ends dressed, one of them over a cabinet
 >>> ends = Layout(Floor("Ends", rect(0, 0, 9000, 3600), ceiling_mm=3300))
 >>> _ = ends.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A1"), 6900, 1000)
 >>> def ladder(name, points, *fitted):

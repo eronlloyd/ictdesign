@@ -7,6 +7,7 @@ The room from [Build a system](build.md), with its two systems:
 >>> from ictdesign.pathways.arrays import conduit_array
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # The hall from the last page: a duct, three cabinets, three trays and three conduits
 >>> duct = Keepout("Supply duct", rect(5000, 0, 700, 5000), "duct", 2950, 3350)
 >>> room = Floor("North end", rect(0, 0, 12000, 5000), ceiling_mm=3900, keepouts=[duct])
 >>> hall = Layout(room)
@@ -35,6 +36,7 @@ Ask one conduit for its total, or for each bend:
 
 ```pycon
 >>> from ictdesign.pathways.bends import bends, total_bend_deg
+>>> # One number for the whole run, then each bend on its own
 >>> total_bend_deg(hall, "C-A1")
 90.0
 >>> for bend in bends(hall, "C-A1"):
@@ -50,6 +52,7 @@ A system with no branches has the same two methods, and they take a start and an
 What limits a conduit is the bends and the length **between pull points**. `pulls` finds the pull points and checks each section:
 
 ```pycon
+>>> # A pull runs from box to box, or from end to end
 >>> for pull in backbone.pulls():
 ...     print(f"{pull.start}: {pull.bends_deg:g} degrees, {pull.length_m:.1f} m, {pull.status}")
 C-A1 start: 90 degrees, 12.8 m, ok
@@ -63,6 +66,7 @@ Give the cables, and it works out how hard each pull is, from both ends:
 
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
+>>> # The tension from either end, and the better end to feed from
 >>> for pull in backbone.pull_tensions([CableLine.of("cat6a", 6)]):
 ...     n = pull.result
 ...     print(
@@ -83,6 +87,7 @@ Route the real cables, and each stretch of tray knows how many it holds:
 
 ```pycon
 >>> from ictdesign.pathways.routing import Cable, fill_plan, route_cables
+>>> # Route two bundles from cabinet to cabinet, through whatever trays join them
 >>> cables = route_cables(
 ...     hall,
 ...     [
@@ -90,6 +95,7 @@ Route the real cables, and each stretch of tray knows how many it holds:
 ...         Cable("Copper B", "MDA", "B1", CableLine.of("cat6a", 96)),
 ...     ],
 ... )
+>>> # Each stretch of tray, with its cables and fill
 >>> for tray in cables.segments:
 ...     print(f"{tray.key}: {tray.count} cables, {tray.fill_pct:.0f} % full, {tray.status}")
 pathway:Main:1:1: 240 cables, 35 % full, dense
@@ -100,6 +106,7 @@ pathway:Main-B1:1: 144 cables, 21 % full, ok
 ...     print(problem)
 warning (dense-fill): Main (pathway:Main:1:1) is 35.3 % full from 0.5 to 2.04 m along it, over the 25 % kept for the initial installation (TIA-569 / BICSI practice): route some of its 240 cables another way or use a wider tray.
 >>> from ictdesign.draw.styles import StyleSheet, apply_style
+>>> # Hide the usual tags, so the fill labels have room
 >>> no_tags = StyleSheet("No tags", clear_labels=("pathways/labels",))
 >>> plan = apply_style(fill_plan(hall, cables), no_tags)
 ```
@@ -114,6 +121,7 @@ bends, bonding and more. Each finding names the parts and says what to do:
 
 ```pycon
 >>> from ictdesign.pathways.review import route
+>>> # The review finds what is too close and what has too many bends
 >>> for finding in route(hall, "Backbone").review():
 ...     print(finding.problem)
 error (conduit-obstructed): C-A1 runs through Supply duct (duct): go around, over or under it.
@@ -129,9 +137,12 @@ The three conduits run straight through the duct. On a plan they only cross it.
 
 ```pycon
 >>> from ictdesign.spaces.attributes import attributes, where
+>>> # Every part as a row of values, to ask questions of
 >>> table = attributes(hall, cables=cables)
+>>> # Tray stretches more than 25 % full
 >>> where(table, "part = 'segment' and fill_pct > 25")
 ['pathway:Main:1', 'pathway:Main:1:1']
+>>> # Total length of the conduits
 >>> sum(
 ...     row["length_m"]
 ...     for row in table.values()

@@ -11,6 +11,7 @@ cables leave without a fitting. Over a cabinet, the lip has to meet the cabinet'
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
@@ -20,6 +21,7 @@ cables leave without a fitting. Over a cabinet, the lip has to meet the cabinet'
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> room = Layout(Floor("Row A", rect(0, 0, 4600, 3000), ceiling_mm=3300))
 >>> cabinet = rack_type("generic-cabinet-42u-600x1070")
+>>> # Four cabinets in a row, side by side
 >>> for n in range(4):
 ...     _ = room.place(Rack(cabinet, name=f"A{n + 1}"), 1100 + n * 600, 1200)
 >>> def tray(y):
@@ -31,11 +33,13 @@ cables leave without a fitting. Over a cabinet, the lip has to meet the cabinet'
 ...         product="generic:basket-12x4",
 ...         finish="aluminum",
 ...     )
+>>> # The tray over the front of the cabinets, then over the back
 >>> for y in (1500, 2018):
 ...     room.pathways = [tray(y)]
 ...     print(y, [problem.kind for problem in check_waterfalls(room)])
 1500 ['waterfall-front', 'waterfall-front', 'waterfall-front', 'waterfall-front']
 2018 []
+>>> # One waterfall for each cabinet
 >>> sum(part.kind == "waterfall" for part in components(room))
 4
 >>> view = look(room, 25, 14)
@@ -63,9 +67,11 @@ depth, and the other goes over. It is optional. Add one where two busy flows cro
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.bridge_views import drawing
 >>> from ictdesign.pathways.bridges import Cross, Flow, propose
+>>> # A bundle of 3 mm cords
 >>> def cords(count):
 ...     return CableLine.custom(3.0, count, label="MPO cord", min_bend_radius_mm=30)
 >>> cross = Cross("Row 3", row_width_mm=610, backbone_width_mm=762, depth_mm=152.4, radius_mm=305)
+>>> # Two busy flows across each other
 >>> busy = [
 ...     Flow("Row cords", cords(2400), "west", "east"),
 ...     Flow("Backbone cords", cords(3600), "north", "south"),
@@ -73,8 +79,10 @@ depth, and the other goes over. It is optional. Add one where two busy flows cro
 >>> found = propose(cross, busy)
 >>> print(found.reason)
 Two flows cross in Row 3 and fill its middle 40.2%: from 25% a bridge is worth a look.
+>>> # Do the plate and both flows fit?
 >>> found.works
 True
+>>> # With little cable, no bridge is proposed
 >>> quiet = [Flow("Row", cords(300), "west", "east"), Flow("Backbone", cords(300), "north", "south")]
 >>> propose(cross, quiet) is None
 True

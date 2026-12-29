@@ -12,21 +12,26 @@ their corner side by side:
 >>> from ictdesign.pathways.arrays import conduit_array
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # One duct across the room, with its underside at 2,950 mm
 >>> duct = Keepout("Supply duct", rect(5000, 0, 700, 5000), "duct", 2950, 3350)
 >>> room = Floor("North end", rect(0, 0, 12000, 5000), ceiling_mm=3900, keepouts=[duct])
 >>> hall = Layout(room)
 >>> cabinet = rack_type("generic-cabinet-42u-600x1070")
+>>> # Place a cabinet at each end of the routes: name, x, y
 >>> for name, x, y in (("MDA", 700, 182), ("A1", 2700, 3700), ("B1", 7700, 3700)):
 ...     _ = hall.place(Rack(cabinet, name=name), x, y)
+>>> # Two helpers, so each run is one line: a name and its points
 >>> def tray(name, *points):
 ...     return Pathway(name, points, 304.8, 2700, product="generic:ladder-12x4")
 >>> def conduit(name, *points):
 ...     return Pathway(name, points, 55.8, 3100, product="conduit:emt-53")
+>>> # A main tray with two branches
 >>> hall.pathways += [
 ...     tray("Main", (500, 1000), (11500, 1000)),
 ...     tray("Tray 12", (8000, 1000), (8000, 4500)),
 ...     tray("Tray 9", (3000, 1000), (3000, 4500)),
 ... ]
+>>> # Draw one conduit, then copy it into a row of three
 >>> first = conduit("C", (500, 1700), (10500, 1700), (10500, 4500))
 >>> hall.pathways += conduit_array(first, columns=3, rows=1, spacing_mm=120)
 >>> [pathway.name for pathway in hall.pathways]
@@ -40,6 +45,7 @@ The tray names are what a drawing import often gives. They say nothing about wha
 `connected_to` follows the joints, so the branches come along with the main:
 
 ```pycon
+>>> # Take in every tray joined to Main, or name the pathways yourself
 >>> trays = systems.create(hall, "Trays", connected_to="Main")
 >>> trays.pathway_names
 ('Main', 'Tray 12', 'Tray 9')
@@ -53,10 +59,12 @@ a line moves:
 
 ```pycon
 >>> from collections import Counter
+>>> # Count the parts the system is made of
 >>> sorted(Counter(part.kind for part in trays.components()).items())
 [('segment', 6), ('support', 10), ('tee', 2), ('waterfall', 3)]
 >>> from ictdesign.ifc import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, **options):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
@@ -73,6 +81,7 @@ a line moves:
 then rename them. Pull boxes, drops and systems follow:
 
 ```pycon
+>>> # Suggest names that follow the branches, then apply them
 >>> names = trays.branch_names()
 >>> names
 {'Tray 9': 'Main-B1', 'Tray 12': 'Main-B2'}
@@ -88,10 +97,12 @@ A pathway runs from its first point to its last. The order matters where somethi
 numbers of the bends, and which end a pull starts from. `reverse` turns a system round without moving anything:
 
 ```pycon
+>>> # Reversing turns the run's points round, in place
 >>> backbone.pathways[0].points[0]
 (500, 1700)
 >>> backbone.reverse().pathways[0].points[0]
 (10260.0, 4500.0)
+>>> # Turn it back, for the pages that follow
 >>> _ = backbone.reverse()
 ```
 

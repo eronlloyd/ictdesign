@@ -20,6 +20,7 @@ holds when it is full:
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.transitions import conduits_for, tray_holds
+>>> # The most Cat 6A cables the tray may hold
 >>> tray_holds("generic:ladder-12x4", "cat6a")
 339
 ```
@@ -27,6 +28,7 @@ holds when it is full:
 Then the conduits that hold the same, in each size:
 
 ```pycon
+>>> # Split a full tray's cables over conduits of each size
 >>> full = [CableLine.of("cat6a", 339)]
 >>> for size, name in ((53, "2 in"), (78, "3 in"), (103, "4 in")):
 ...     held = conduits_for(full, f"emt-{size}")
@@ -47,12 +49,15 @@ with one to spare. `through_conduits` cuts the tray, lays them, and starts it ag
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> from ictdesign.pathways.transitions import through_conduits
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=25, elevation_deg=30):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
+>>> # The tray runs on both sides of a ceiling no one can reach above
 >>> lobby = Keepout("Lobby ceiling", rect(4000, 0, 4000, 3000), "ceiling", 2500, 2525)
 >>> tray = Pathway("T-1", ((500, 1500), (11500, 1500)), 304.8, 2700, product="generic:ladder-12x4")
+>>> # Cut the tray there and cross in two rows of 4 in conduit
 >>> crossing = through_conduits(tray, lobby.outline, full, "emt-103", rows=2)
 >>> for name, held in crossing.cables.items():
 ...     print(name, sum(line.count for line in held))
@@ -61,6 +66,7 @@ T-1 conduit-A2 68
 T-1 conduit-A3 68
 T-1 conduit-B1 68
 T-1 conduit-B2 67
+>>> # Conduits left empty for later
 >>> crossing.spare
 ['T-1 conduit-B3']
 >>> level = Layout(Floor("Level 1", rect(0, 0, 12000, 3000), ceiling_mm=3900, keepouts=[lobby]))
@@ -82,6 +88,7 @@ Review each part with what it carries:
 
 ```pycon
 >>> from ictdesign.pathways.review import Carried, route
+>>> # Check the conduits with their cables, then the tray on each side
 >>> pipes = [way.name for way in crossing.conduits]
 >>> route(level, pipes).review(Carried(cables=crossing.cables))
 []
@@ -103,10 +110,12 @@ Review each part with what it carries:
 The conduits follow the tray's line and turn together:
 
 ```pycon
+>>> # A tray that turns a corner over the closed ceiling
 >>> bent = Pathway(
 ...     "T-2", ((500, 1500), (6500, 1500), (6500, 7500)), 304.8, 2700, product="generic:ladder-12x4"
 ... )
 >>> corner = Keepout("Lobby ceiling", rect(3200, 0, 5000, 4800), "ceiling", 2500, 2525)
+>>> # The conduits follow the turn, with one spare
 >>> turned = through_conduits(bent, corner.outline, [CableLine.of("cat6a", 200)], "emt-78", spare=1)
 >>> floor = Layout(Floor("Level 1", rect(0, 0, 8200, 8000), ceiling_mm=3900, keepouts=[corner]))
 >>> floor.pathways += turned.pathways
@@ -130,6 +139,7 @@ At the end of a corridor the tray stops, and its cables go on in hooks. Count th
 
 ```pycon
 >>> from ictdesign.pathways.transitions import hook_lines, hooks_along
+>>> # How many lines of 4 in hooks do 150 cables need?
 >>> area = [CableLine.of("cat6a", 150)]
 >>> hook_lines(area, 4)
 2
@@ -137,6 +147,7 @@ At the end of a corridor the tray stops, and its cables go on in hooks. Count th
 >>> office.pathways.append(
 ...     Pathway("T-3", ((400, 1500), (4000, 1500)), 304.8, 2700, product="generic:ladder-12x4")
 ... )
+>>> # The hooks start 150 mm past the end of the tray
 >>> onward = Pathway("H", ((4150, 1500), (8600, 1500)), 101.6, 2700)
 >>> lines = hooks_along(onward, area, 4)
 >>> office.pathways += [way for way, held in lines]
@@ -155,6 +166,7 @@ drop-out plate on the end of the tray keeps the last rung from pressing into the
 Hooks change to conduit at a closed ceiling, a riser or a wall. The same function does it:
 
 ```pycon
+>>> # Hooks cross a closed ceiling in conduit, just as a tray does
 >>> hooks = Pathway("H-1", ((500, 1500), (11500, 1500)), 101.6, 2700, product="generic:jhook-4")
 >>> over = through_conduits(hooks, lobby.outline, [CableLine.of("cat6a", 60)], "emt-78")
 >>> hall = Layout(Floor("Level 1", rect(0, 0, 12000, 3000), ceiling_mm=3900, keepouts=[lobby]))
@@ -185,17 +197,21 @@ This route changes four times: tray, conduits over the lobby, tray, then J-hooks
 ```pycon
 >>> from ictdesign.pathways import guide_lines
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A tray, conduits over the lobby, the tray again, then hooks
 >>> cables = [CableLine.of("cat6a", 60)]
 >>> first = Pathway("T-1", ((500, 1500), (10500, 1500)), 304.8, 2700, product="generic:ladder-12x4")
 >>> last = Pathway("H-1", ((10600, 1500), (15500, 1500)), 101.6, 2700, product="generic:jhook-4")
 >>> way = Layout(Floor("Level 1", rect(0, 0, 16000, 3000), ceiling_mm=3900, keepouts=[lobby]))
 >>> way.pathways += [*through_conduits(first, lobby.outline, cables, "emt-78").pathways, last]
+>>> # A cabinet at each end of the route
 >>> cabinet = rack_type("generic-cabinet-42u-600x1070")
 >>> for name, x in (("A01", 1800), ("B01", 13800)):
 ...     _ = way.place(Rack(cabinet, name=name), x, 965, facing="south")
+>>> # One line through every pathway, to join them for routing
 >>> line = guide_lines.draw(way, "Route 1", ((500, 1500), (15500, 1500)))
 >>> line.pathways
 ('T-1', 'T-1 conduit-A1', 'T-1 conduit-A2', 'T-1 after', 'H-1')
+>>> # An empty list: each pathway follows on from the one before
 >>> guide_lines.check(way)
 []
 ```
@@ -205,14 +221,17 @@ The routing engine now takes cables across each gap, as long as it is 6 in or le
 ```pycon
 >>> from ictdesign.routing import build
 >>> from ictdesign.routing.assign import Request, assign
+>>> # Turn the pathways into a network, and send 12 bundles of 5 cables through it
 >>> graph = build(way)
 >>> five = CableLine.of("cat6a", 5)
 >>> bundles = [Request(f"Bundle {n}", "rack:A01", "rack:B01", five) for n in range(1, 13)]
 >>> done = assign(graph, way, bundles, standard="nec")
+>>> # Did every bundle find a route?
 >>> all(placed.route for placed in done.placed)
 True
 >>> print(f"{done.placed[0].route.length_mm / 1000:.1f} m")
 13.5 m
+>>> # Keep the fullest stretch of each pathway
 >>> fullest = {}
 >>> for fill in done.fills:
 ...     fullest[fill.pathway] = max(fill.fill_pct, fullest.get(fill.pathway, 0))
@@ -240,6 +259,7 @@ Move the hooks half a meter away, and the check says where the route no longer h
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Start the hooks 400 mm later, and the gap is too wide for the cables
 >>> way.pathways[-1] = replace(last, points=((11000, 1500), (15500, 1500)))
 >>> for problem in guide_lines.check(way):
 ...     print(problem.message)

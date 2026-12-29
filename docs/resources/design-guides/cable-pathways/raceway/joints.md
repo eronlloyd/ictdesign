@@ -15,6 +15,7 @@ The parts list counts the kits, and the order gives them by maker and size:
 ```pycon
 >>> from ictdesign.pathways.raceway_parts import order_list
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # A 6 x 4 run with one corner, a cover and a flared end
 >>> room = Layout(Floor("Room", rect(0, 0, 9000, 4000), ceiling_mm=3300))
 >>> room.pathways.append(
 ...     Pathway(
@@ -26,6 +27,7 @@ The parts list counts the kits, and the order gives them by maker and size:
 ...         fitted=("cover", "trumpet-flare"),
 ...     )
 ... )
+>>> # One maker's parts list, with its expandable section for the last length
 >>> for line in order_list(room, "fiberguide", expandable=True):
 ...     print(line.quantity, line.number or "(no number)", line.name)
 1 FGS-MH9E-B Horizontal bend 90°

@@ -10,12 +10,15 @@ the corner on each side, and let the bundle sweep between them. Where the angle 
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A line of J-hooks by size: 1, 2 or 4 in
 >>> def hooks(name, size_in, points, z=2700):
 ...     return Pathway(name, points, size_in * 25.4, z, product=f"generic:jhook-{size_in}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=40, elevation_deg=20):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
+>>> # The same corner, turned square and in two steps
 >>> corner = Layout(Floor("Corner", rect(0, 0, 8000, 5000), ceiling_mm=3300))
 >>> corner.pathways += [
 ...     hooks("Square", 4, ((500, 1000), (3500, 1000), (3500, 4500))),
@@ -36,8 +39,10 @@ hook as if it were a pulley: lift it in instead.
 
 ```pycon
 >>> from ictdesign.pathways.moves import go_around
+>>> # A column in the way, from the floor to the ceiling
 >>> column = Keepout("Column C-4", rect(3700, 1700, 600, 600), "column", 0, None)
 >>> room = Layout(Floor("Room", rect(0, 0, 8000, 4000), ceiling_mm=3300, keepouts=[column]))
+>>> # Draw the line straight, then let the library take it round
 >>> straight = hooks("H-1", 4, ((500, 2000), (7500, 2000)))
 >>> room.pathways.append(go_around(straight, column))
 >>> around = pathway_plan(room)

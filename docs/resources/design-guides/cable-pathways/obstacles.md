@@ -45,6 +45,7 @@ Three rules hold for all of them:
 >>> from ictdesign.pathways.moves import go_around, go_over, go_under
 >>> from ictdesign.pathways.review import route
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # The same route three times: a tray, a conduit and a line of hooks, side by side
 >>> def three(length_mm=9000, z=2700):
 ...     ways = []
 ...     kinds = (
@@ -57,15 +58,18 @@ Three rules hold for all of them:
 ...         points = ((400, y), (length_mm - 400, y))
 ...         ways.append(Pathway(name, points, product(kind).outer_mm, z, product=kind))
 ...     return ways
+>>> # A room with whatever obstacles you give it
 >>> def room(*obstacles, length_mm=9000, ceiling_mm=3900):
 ...     floor = Floor(
 ...         "Room", rect(0, 0, length_mm, 4600), ceiling_mm=ceiling_mm, keepouts=list(obstacles)
 ...     )
 ...     return Layout(floor)
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=25, elevation_deg=30):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
+>>> # Check each kind of pathway on its own, and return what is wrong
 >>> def review(layout):
 ...     kinds = {}
 ...     for way in layout.pathways:
@@ -88,6 +92,7 @@ Here the tray has 200 cables and the hooks have 60. [Transitions](transitions.md
 
 ```pycon
 >>> from ictdesign.pathways.transitions import through_conduits
+>>> # No one can reach above this ceiling, so cables cross it in conduit
 >>> closed = Keepout("Closed ceiling", rect(3500, 0, 3000, 4600), "ceiling", 2540, 2565)
 >>> tray, conduit, hooks = three(10000)
 >>> lobby = room(closed, length_mm=10000)
@@ -97,7 +102,9 @@ Here the tray has 200 cables and the hooks have 60. [Transitions](transitions.md
 ...     lobby.pathways += crossing.pathways
 Tray: 200 cables in 3 of emt-103
 Hooks: 60 cables in 2 of emt-78
+>>> # A conduit needs no change to cross it
 >>> lobby.pathways.append(conduit)
+>>> # An empty list means no findings
 >>> review(lobby)
 []
 >>> view = look(lobby)
@@ -114,8 +121,10 @@ the tray or the last hook, with bushings, and bonded to the tray.
 Go over it if there is room above, since that keeps head room and leaves the duct free to be worked on:
 
 ```pycon
+>>> # The duct's underside is at 2,600 mm and its top at 2,950 mm
 >>> duct = Keepout("Duct", rect(4000, 0, 600, 4600), "duct", 2600, 2950)
 >>> crossed = room(duct)
+>>> # Each pathway comes back in parts: before, over and after the duct
 >>> for way in three():
 ...     crossed.pathways += go_over(way, duct, climb_deg=45)
 >>> review(crossed)
@@ -134,6 +143,7 @@ The size of a conduit matters here. A 4 in elbow for telecom turns on a 48 in ra
 2 in one to get over the same duct:
 
 ```pycon
+>>> # A larger conduit needs a longer bend, so it has to rise higher
 >>> for kind in ("conduit:emt-53", "conduit:emt-103"):
 ...     pipe = Pathway("C", ((400, 2300), (8600, 2300)), product(kind).outer_mm, 2700, product=kind)
 ...     print(kind, "rises", round(go_over(pipe, duct)[1].elevation_mm - 2700), "mm")
@@ -148,6 +158,7 @@ Where the ceiling is tight, cross with more conduits of a smaller size.
 A beam reaches the slab, so there is no over. Go under it, if the head room below allows:
 
 ```pycon
+>>> # A beam up to the ceiling leaves only the way under it
 >>> beam = Keepout("Beam", rect(4200, 0, 300, 4600), "beam", 2700, 3900)
 >>> under = room(beam)
 >>> for way in three():
@@ -174,6 +185,7 @@ the structural engineer's decision, and in a post-tensioned slab or beam it can 
 ...     for n in range(3)
 ... ]
 >>> hall = room(*columns)
+>>> # Pair each pathway with the column in its way
 >>> for way, column in zip(three(), columns):
 ...     hall.pathways.append(go_around(way, column))
 >>> review(hall)
@@ -196,8 +208,10 @@ its own:
 >>> from ictdesign.pathways.drops import Sleeve
 >>> from ictdesign.pathways.firestop import RatedBarrier, penetrations
 >>> rated = room()
+>>> # A wall with a 2-hour fire rating, across all three pathways
 >>> rated.barriers.append(RatedBarrier("Corridor wall", ((4500, 0), (4500, 4600)), 2))
 >>> rated.pathways += three()
+>>> # One rated opening in the wall for each pathway
 >>> rated.pathway_items += [
 ...     Sleeve("S-1", 4500, 1000, kind="slot", width_mm=450, depth_mm=250, rated=True),
 ...     Sleeve("S-2", 4500, 2300, diameter_mm=78, rated=True),
@@ -229,16 +243,19 @@ A tray and a conduit climb. A hook can't: it holds a bundle from below, and a ca
 So the hooks hand over to a conduit or a riser tray:
 
 ```pycon
+>>> # The slab above, with one opening for all three risers
 >>> slab = Keepout(
 ...     "Slab", rect(0, 0, 9000, 4600), "slab", 3900, 4100, openings=(rect(4000, 600, 800, 3400),)
 ... )
 >>> shaft = Keepout("Shaft wall", rect(4900, 0, 150, 4600), "wall", 0, 6500)
+>>> # Join a run on each level at x = 4,500 mm, where the riser goes up
 >>> def floors():
 ...     both = room(slab, shaft)
 ...     for low in three():
 ...         y = low.points[0][1]
 ...         pipe = low.name == "Hooks"
 ...         kind = "conduit:emt-78" if pipe else low.product
+...         # Hooks can't climb, so they hand over to a conduit before the riser
 ...         if pipe:
 ...             both.pathways.append(replace(low, points=((400, y), (3000, y))))
 ...         start = 3100 if pipe else 400
@@ -256,6 +273,7 @@ So the hooks hand over to a conduit or a riser tray:
 []
 >>> model = ifc_model(up, detail="fine", share=True)
 >>> model.spaces = []
+>>> # Leave the slab out of the picture, so the risers show
 >>> model.elements = [part for part in model.elements if part.name != "Slab"]
 >>> view = model_view(model, azimuth_deg=335, elevation_deg=20, labels=False)
 ```
@@ -266,6 +284,7 @@ So the hooks hand over to a conduit or a riser tray:
 Ask the review what it thinks of hooks that go straight up, and it says why not:
 
 ```pycon
+>>> # What goes wrong when hooks try to climb
 >>> climb = room(ceiling_mm=7800)
 >>> climb.pathways += [
 ...     Pathway("H-1", ((400, 1000), (4500, 1000)), 101.6, 2700, product="generic:jhook-4"),
@@ -281,9 +300,11 @@ An air valve box, a fan or a damper looks like something to go over. But a perso
 filter or reset its link. Draw that space as part of the obstacle, and go around both:
 
 ```pycon
+>>> # The valve, and the space in front of it that has to stay clear
 >>> box = Keepout("Air valve", rect(4000, 1900, 900, 500), "equipment", 2600, 2950)
 >>> access = Keepout("Access", rect(4000, 2400, 900, 760), "clearance", 0, 3900)
 >>> plant = room(box, access, ceiling_mm=3900)
+>>> # Send the conduit round the two as if they were one
 >>> both = Keepout("Air valve and access", rect(4000, 1900, 900, 1260), "clearance", 0, 3900)
 >>> tray, conduit, hooks = three()
 >>> plant.pathways += [tray, go_around(conduit, both), hooks]
@@ -303,9 +324,11 @@ Where the structure or the ceiling steps down, the route comes down *before* the
 work, and stays down:
 
 ```pycon
+>>> # The structure drops, so the pathways drop from 3,200 to 2,500 mm before it
 >>> low = Keepout("Low structure", rect(5200, 0, 3800, 4600), "beam", 2850, 3900)
 >>> stepped = room(low)
 >>> for way in three(z=3200):
+...     # Two parts that meet at x = 4,000 mm become one run with a riser
 ...     (x0, y), (x1, _) = way.points
 ...     stepped.pathways += [
 ...         replace(way, points=((x0, y), (4000, y))),
@@ -337,6 +360,7 @@ Some places aren't on offer. An exit stair is built to stay free of smoke, so al
 what serves the stair itself. An elevator's shaft is only for the elevator. Take the route around both:
 
 ```pycon
+>>> # Go round a stair on the level, in two square turns
 >>> stair = Keepout("Exit stair", rect(3500, 0, 2400, 3200), "wall", 0, 3900)
 >>> core = Layout(Floor("Core", rect(0, 0, 9000, 7000), ceiling_mm=3900, keepouts=[stair]))
 >>> for name, kind, x, y0, y1 in (

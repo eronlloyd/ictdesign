@@ -10,21 +10,26 @@ turns a corner starts a riser. Every one of them counts toward the 180 degrees o
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.pathways.components import product
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A conduit by its size: 53 is metric size 53, or 2 in
 >>> def conduit(name, points, kind="emt-53", z=2700):
 ...     od_mm = product(f"conduit:{kind}").outer_mm
 ...     return Pathway(name, points, od_mm, z, product=f"conduit:{kind}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=30):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
 >>> from ictdesign.pathways.moves import go_over, go_under
 >>> from ictdesign.pathways.review import route
+>>> # The duct fills the height from 2,500 to 2,900 mm
 >>> duct = Keepout("Duct", rect(4000, 0, 600, 3000), "duct", 2500, 2900)
 >>> over = Layout(Floor("Room", rect(0, 0, 9000, 3000), ceiling_mm=3800, keepouts=[duct]))
+>>> # The conduit comes back in three parts: before, over and after
 >>> over.pathways += go_over(conduit("C-1", ((500, 1500), (8500, 1500))), duct, climb_deg=45)
 >>> [(way.name, round(way.elevation_mm)) for way in over.pathways]
 [('C-1', 2700), ('C-1 over Duct', 3000), ('C-1 after Duct', 2700)]
 >>> from ictdesign.pathways.drops import pull_runs
+>>> # Length and bends of each pull, from end to end
 >>> pull_runs(over)
 [(('C-1', 'C-1 over Duct', 'C-1 after Duct'), [('C-1 start', 'C-1 after Duct end', 8.248, 180.0)])]
 >>> view = look(over)
@@ -41,6 +46,7 @@ and there is nothing left in it for a corner.
 It takes the least floor, and it is the wrong answer for conduit: four 90s are 360 degrees, twice what one pull may have.
 
 ```pycon
+>>> # Straight up and down takes four bends of 90 degrees
 >>> tight = Layout(Floor("Room", rect(0, 0, 9000, 3000), ceiling_mm=4600, keepouts=[duct]))
 >>> tight.pathways += go_over(conduit("C-1", ((500, 1500), (8500, 1500))), duct, climb_deg=90)
 >>> for issue in route(tight, [way.name for way in tight.pathways]).review():
@@ -57,6 +63,7 @@ If there is no room for the 45s, put a pull box on top, where a person can reach
 ## Under
 
 ```pycon
+>>> # The beam reaches the ceiling, so the conduit goes under it
 >>> beam = Keepout("Beam", rect(4000, 0, 300, 3000), "beam", 2650, 3300)
 >>> below = Layout(Floor("Room", rect(0, 0, 9000, 3000), ceiling_mm=3300, keepouts=[beam]))
 >>> below.pathways += go_under(conduit("C-1", ((500, 1500), (8500, 1500))), beam)
@@ -75,6 +82,7 @@ A dip outdoors, or in a cold place, fills with water. Give it a drain, or keep i
 ```pycon
 >>> wall = Keepout("Wall", rect(4300, 0, 150, 3000), "wall", 0, 6500)
 >>> tall = Layout(Floor("Riser", rect(0, 0, 8000, 3000), ceiling_mm=7600, keepouts=[wall]))
+>>> # Two runs that meet at one point on two levels make a riser
 >>> tall.pathways += [
 ...     conduit("C-1", ((500, 1500), (4000, 1500))),
 ...     conduit("C-1 above", ((4000, 1500), (7500, 1500)), z=6800),

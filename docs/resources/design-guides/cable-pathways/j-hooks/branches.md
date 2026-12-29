@@ -10,12 +10,15 @@ Divide the bundle *at* a hook, so that both parts start from something that hold
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A line of J-hooks by size: 1, 2 or 4 in
 >>> def hooks(name, size_in, points, z=2700):
 ...     return Pathway(name, points, size_in * 25.4, z, product=f"generic:jhook-{size_in}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=40, elevation_deg=20):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
 ...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
+>>> # A 4 in line splits into two 2 in lines
 >>> split = Layout(Floor("Level 1", rect(0, 0, 9000, 5000), ceiling_mm=3300))
 >>> split.pathways += [
 ...     hooks("H-1", 4, ((400, 1500), (4058, 1500))),
@@ -41,6 +44,7 @@ a tree:
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.jhooks import check_hooks
 >>> office = Layout(Floor("Level 2", rect(0, 0, 5000, 4000), ceiling_mm=3300))
+>>> # Three lines on one support, 200 mm apart in height
 >>> for n, name in enumerate(("Data", "Security", "A/V")):
 ...     office.pathways.append(hooks(name, 4, ((500, 2000), (4000, 2000)), 2900 - 200 * n))
 >>> cables = {
@@ -48,6 +52,7 @@ a tree:
 ...     "Security": [CableLine.of("cat6", 60)],
 ...     "A/V": [CableLine.of("cat6a", 40)],
 ... }
+>>> # Compare the cables in each line with what its hooks hold
 >>> for one in check_hooks(office, cables, fastener="angle-bracket"):
 ...     print(one.name, one.cables, "of", one.holds, [p.kind for p in one.problems])
 A/V 40 of 98 []

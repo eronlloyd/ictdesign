@@ -16,6 +16,7 @@ two 90° bends. The slope is kinder to the cables. The 90s take the least floor.
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
@@ -24,6 +25,7 @@ two 90° bends. The slope is kinder to the cables. The 90s take the least floor.
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> ladder = "generic:ladder-12x4"
 >>> room = Layout(Floor("Room", rect(0, 0, 7000, 7000), ceiling_mm=4600))
+>>> # The same climb at four angles
 >>> for n, climb_deg in enumerate((30, 45, 60, 90)):
 ...     y = 1000 + n * 1600
 ...     room.pathways += [
@@ -35,8 +37,10 @@ two 90° bends. The slope is kinder to the cables. The 90s take the least floor.
 ...             product=ladder,
 ...             climb_deg=climb_deg,
 ...         ),
+...         # A run that ends where another starts, higher up, climbs to it
 ...         Pathway(f"{climb_deg} high", ((3500, y), (6500, y)), 304.8, 3500, product=ladder),
 ...     ]
+>>> # The tray each climb needs, and the floor length it takes
 >>> for riser in components(room):
 ...     if riser.kind == "riser":
 ...         (x0, *_), (x1, *_) = riser.points
@@ -69,8 +73,10 @@ ceiling, it also keeps room above to lay cables in:
 ```pycon
 >>> from ictdesign.pathways.moves import MoveError, check_moves, go_over, go_under
 >>> from ictdesign.spaces.floor import Keepout
+>>> # The duct fills the height from 2,500 to 2,900 mm
 >>> duct = Keepout("Duct", rect(4000, 0, 600, 3000), "duct", 2500, 2900)
 >>> tray = Pathway("T-1", ((500, 1500), (8500, 1500)), 304.8, 2600, product=ladder)
+>>> # The tray comes back in three parts: before, over and after
 >>> over = Layout(Floor("Room", rect(0, 0, 9000, 3000), ceiling_mm=3800, keepouts=[duct]))
 >>> over.pathways += go_over(tray, duct, climb_deg=45, ceiling_mm=3800)
 >>> [(way.name, way.elevation_mm) for way in over.pathways]
@@ -88,6 +94,7 @@ ceiling, it also keeps room above to lay cables in:
 Where the obstacle is close to a wall, or the ceiling is crowded on both sides, go straight up:
 
 ```pycon
+>>> # The same duct, straight up and over
 >>> tight = Layout(Floor("Room", rect(0, 0, 9000, 3000), ceiling_mm=4400, keepouts=[duct]))
 >>> tight.pathways += go_over(tray, duct, climb_deg=90)
 >>> [(way.name, way.elevation_mm) for way in tight.pathways]
@@ -103,6 +110,7 @@ detail most often missed: with a 12 in inside radius and a 4 in tray, two 90s ca
 (711 mm). Below that, use a slope.
 
 ```pycon
+>>> # Under a low ceiling there is no room, and the library says so
 >>> try:
 ...     go_over(tray, duct, climb_deg=90, ceiling_mm=3650)
 ... except MoveError as error:
@@ -115,6 +123,7 @@ T-1 over Duct needs 64 mm more height under the ceiling for the tray and 300 mm 
 Going under costs head room, so `go_under` won't go below 7 ft (2134 mm) unless told to:
 
 ```pycon
+>>> # The beam reaches the ceiling, so the tray goes under it
 >>> beam = Keepout("Beam", rect(4000, 0, 300, 3000), "beam", 2650, 3300)
 >>> below = Layout(Floor("Room", rect(0, 0, 9000, 3000), ceiling_mm=3300, keepouts=[beam]))
 >>> below.pathways += go_under(tray, beam)

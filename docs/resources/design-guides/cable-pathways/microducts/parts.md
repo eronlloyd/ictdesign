@@ -8,6 +8,7 @@ end:
 ```pycon
 >>> from ictdesign.pathways.blown_fiber_views import sections
 >>> from ictdesign.pathways.microducts import Product
+>>> # "md" is a single tube, and "fp" a cable of several
 >>> def riser(ways):
 ...     return Product.make("md" if ways == 1 else "fp", ways, microduct="8.5-6", jacket="riser")
 >>> view = sections([riser(ways) for ways in (1, 2, 3, 4, 7, 12, 19, 24)])
@@ -37,6 +38,7 @@ the last word. The same 7-way in each:
 ```pycon
 >>> from ictdesign.pathways.microducts import JACKETS
 >>> from ictdesign.precision import fmt
+>>> # The same 7-way cable in each jacket
 >>> for jacket, name in JACKETS.items():
 ...     tube = Product.make("fp", 7, microduct="8.5-6", jacket=jacket)
 ...     kg = tube.weight_kg_per_m
@@ -53,6 +55,7 @@ Armored: 33.3 mm across, 0.47 kg/m
 Larger tubes take larger cables, and are made for the trench between buildings:
 
 ```pycon
+>>> # The same cable made of larger and larger tubes
 >>> outside = [Product.make("fp", 7, microduct=size) for size in ("5-3.5", "8.5-6", "12.7-10", "18-14")]
 >>> view = sections(outside)
 ```

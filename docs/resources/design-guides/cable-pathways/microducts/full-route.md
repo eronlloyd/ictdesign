@@ -19,6 +19,7 @@ come from another building, 240 m away, to two cabinets on the floor above, with
 | Up the riser and away | Two of 90° |
 
 ```pycon
+>>> # The duct, the column, two corners and the riser
 >>> turns_deg = 4 * 45 + 4 * 45 + 2 * 90 + 2 * 90
 >>> turns_deg
 720
@@ -35,15 +36,18 @@ The tray's fittings turn on a 12 in radius. Start with a 7-way:
 >>> from ictdesign.pathways.blown_fiber import Network, Tube, check
 >>> from ictdesign.pathways.microducts import Product
 >>> from ictdesign.units import in_to_mm
+>>> # The tube cable from the entrance to the room above, by its number of ways
 >>> def inside(name, ways, jacket="riser"):
 ...     return Tube(
 ...         name,
+...         # "fp" is a cable of several tubes; 8.5-6 is a tube's outside and inside diameter in mm
 ...         Product.make("fp", ways, microduct="8.5-6", jacket=jacket),
 ...         "Entrance",
 ...         "TR-2",
 ...         26.9,
 ...         space="riser",
 ...         turns_deg=turns_deg,
+...         # The tightest turn on the route: the tray's 12 in fittings
 ...         tightest_mm=in_to_mm(12),
 ...     )
 >>> for problem in check(Network((inside("T1", 7),))):
@@ -54,6 +58,7 @@ T1 turns round 304.8 mm, tighter than the 406.4 mm it may be held to: use wider 
 Either the tray gets wider fittings, or the tube cable gets smaller. The tray is there already, so two 4-ways go in:
 
 ```pycon
+>>> # Two smaller cables bend tightly enough
 >>> check(Network((inside("T1", 4), inside("T2", 4))))
 []
 ```
@@ -66,6 +71,7 @@ Outside, a 4-way in the ground. At the entrance, gas blocks. On the floor above,
 
 ```pycon
 >>> from ictdesign.pathways.blown_fiber import Blown, Join
+>>> # A 4-way in the ground, and single tubes ("md") to the cabinets
 >>> yard = Product.make("fp", 4, microduct="8.5-6")
 >>> single = Product.make("md", microduct="8.5-6", jacket="plenum")
 >>> net = Network(
@@ -77,12 +83,14 @@ Outside, a 4-way in the ground. At the entrance, gas blocks. On the floor above,
 ...         Tube("D2", single, "TR-2", "A02", 21, space="plenum"),
 ...     ),
 ...     joins=(
+...         # ("OSP", 1) is tube 1 of cable OSP; a gas block seals the joint
 ...         Join("Entrance", ("OSP", 1), ("T1", 1), "gas-block"),
 ...         Join("Entrance", ("OSP", 2), ("T2", 1), "gas-block"),
 ...         Join("TR-2", ("T1", 1), ("D1", 1)),
 ...         Join("TR-2", ("T2", 1), ("D2", 1)),
 ...     ),
 ...     cables=(
+...         # A 24-fiber cable, 3.9 mm across, blown in from the first tube of its path
 ...         Blown("F-01", 3.9, "Building B", "A01", ("OSP", 1), fibers=24),
 ...         Blown("F-02", 3.9, "Building B", "A02", ("OSP", 2), fibers=24),
 ...     ),
@@ -103,6 +111,7 @@ have to fail apart, give them two trenches.
 
 ```pycon
 >>> from ictdesign.pathways.tray import calculate
+>>> # Both 4-ways in the tray, with a cable of 0.012 kg/m in every tube
 >>> tubes = net.tubes[1].product.line(2, cable_kg_per_m=4 * 0.012)
 >>> held = calculate("nec", "ladder", 304.8, 101.6, [tubes])
 >>> print(f"{held.fill_pct:.0f}% of the 12 in ladder")
@@ -122,6 +131,7 @@ have to fail apart, give them two trenches.
 2 each Gas block connector, 8.5/6 mm
 2 each Straight coupler, 8.5/6 mm
 16 each End cap, 8.5/6 mm
+>>> # Paths with no cable in them yet
 >>> print(len(spares(net)), "paths to spare")
 8 paths to spare
 ```

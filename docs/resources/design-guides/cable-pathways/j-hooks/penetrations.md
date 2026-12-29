@@ -8,8 +8,10 @@ Hooks stop at a wall. Only the cables go through, so the opening is sized for th
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A line of J-hooks by size: 1, 2 or 4 in
 >>> def hooks(name, size_in, points, z=2700):
 ...     return Pathway(name, points, size_in * 25.4, z, product=f"generic:jhook-{size_in}")
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, azimuth_deg=40, elevation_deg=20):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
@@ -21,11 +23,13 @@ Hooks stop at a wall. Only the cables go through, so the opening is sized for th
 >>> from ictdesign.pathways.review import mark, route
 >>> level = Layout(Floor("Level 2", rect(0, 0, 12000, 4000), ceiling_mm=3600))
 >>> level.pathways.append(hooks("H-1", 4, ((500, 2000), (11500, 2000))))
+>>> # Hooks through a wall with a 2-hour fire rating, and no sleeve yet
 >>> level.barriers.append(RatedBarrier("Corridor wall", ((7000, 0), (7000, 4000)), rating_h=2))
 >>> issues = route(level, "H-1").review()
 >>> for issue in issues:
 ...     print(issue.problem.message)
 H-1 crosses the 2 h Corridor wall at (7000, 2000) with no sleeve or opening there.
+>>> # Draw the plan, with each finding marked on it
 >>> before = mark(pathway_plan(level), issues)
 ```
 
@@ -36,11 +40,14 @@ Size the sleeves for the bundle as conduits are sized, and add one that stays em
 
 ```pycon
 >>> from ictdesign.pathways.transitions import conduits_for
+>>> # How the cables split over 3 in sleeves
 >>> [sum(line.count for line in held) for held in conduits_for([CableLine.of("cat6a", 60)], "emt-78")]
 [30, 30]
+>>> # Add a rated sleeve where they cross, and the finding goes away
 >>> level.pathway_items.append(Sleeve("S-1", 7000, 2000, diameter_mm=78, rated=True))
 >>> route(level, "H-1").review()
 []
+>>> # The schedule of openings: what goes through each one, and the rating it needs
 >>> for p in penetrations(level):
 ...     print(f"{p.tag}: {p.penetrant}, {p.category}, F {p.f_rating_h:g} h, in {p.sleeve}")
 FS-1: cables, W-L-3xxx, F 2 h, in S-1

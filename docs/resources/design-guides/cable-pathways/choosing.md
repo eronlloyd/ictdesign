@@ -47,6 +47,7 @@ These carry the same Cat 6A cables, each within its own limit:
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.transitions import conduits_for, hook_lines, tray_holds
 >>> trays = "ladder-6x4", "ladder-12x4", "ladder-18x4", "ladder-24x4"
+>>> # For each cable count, find the narrowest tray, the conduits and the hooks that hold it
 >>> for count in (24, 48, 96, 200, 339, 600):
 ...     cables = [CableLine.of("cat6a", count)]
 ...     tray = next(name for name in trays if tray_holds(f"generic:{name}", "cat6a") >= count)
@@ -75,12 +76,14 @@ Drawn to the same scale, for the full 12 in ladder:
 >>> from ictdesign.pathways.components import product
 >>> from ictdesign.pathways.transitions import hooks_along
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # The same 339 cables three ways: a tray, conduits and J-hooks
 >>> full = [CableLine.of("cat6a", 339)]
 >>> same = Layout(Floor("Same", rect(0, 0, 3400, 4600), ceiling_mm=3300))
 >>> same.pathways.append(
 ...     Pathway("T", ((300, 500), (3100, 500)), 304.8, 2700, product="generic:ladder-12x4")
 ... )
 >>> pipe = Pathway("C", ((300, 1300), (3100, 1300)), 114.3, 2700, product="conduit:emt-103")
+>>> # One 4 in conduit, copied beside itself as often as the cables need
 >>> same.pathways += conduit_array(pipe, columns=len(conduits_for(full, "emt-103")), side="right")
 >>> same.pathways += [
 ...     way for way, held in hooks_along(Pathway("H", ((300, 3400), (3100, 3400))), full, 4)

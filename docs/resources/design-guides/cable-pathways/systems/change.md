@@ -8,6 +8,7 @@ a whole run: the trays beside it already work. This page moves only the stretch 
 >>> from ictdesign.pathways.arrays import conduit_array
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # The hall from the earlier pages: a duct, three cabinets, three trays and three conduits
 >>> duct = Keepout("Supply duct", rect(5000, 0, 700, 5000), "duct", 2950, 3350)
 >>> room = Floor("North end", rect(0, 0, 12000, 5000), ceiling_mm=3900, keepouts=[duct])
 >>> hall = Layout(room)
@@ -36,6 +37,7 @@ a whole run: the trays beside it already work. This page moves only the stretch 
 at each end are made, and the rest stays where it was. Do it for all three:
 
 ```pycon
+>>> # Move one stretch of every conduit to a new height, and leave the rest
 >>> def dip(layout, start_mm, end_mm, z_mm):
 ...     run = systems.get(layout, "Backbone")
 ...     for pathway in run.pathways:
@@ -44,6 +46,7 @@ at each end are made, and the rest stays where it was. Do it for all three:
 ...     return run
 >>> from copy import deepcopy
 >>> from ictdesign.pathways.review import route
+>>> # Work on a copy, so the real layout stays as it is
 >>> trial = deepcopy(hall)
 >>> run = dip(trial, 4300, 6400, 2850)
 >>> for finding in route(trial, "Backbone").review():
@@ -61,6 +64,7 @@ landed where its rod would go through the duct.
 ```pycon
 >>> from ictdesign.ifc import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # A 3D view, without the room itself or labels
 >>> def look(layout, **options):
 ...     model = ifc_model(layout, detail="fine", share=True)
 ...     model.spaces = []
@@ -76,6 +80,7 @@ landed where its rod would go through the duct.
 By hand you would nudge the stretch, look, and nudge again. In code, try them all and let the review choose:
 
 ```pycon
+>>> # Try each start, end and height on a fresh copy, and note what the review finds
 >>> tried = {}
 >>> for start in range(3300, 4900, 300):
 ...     for end in (6100, 6700, 7300):
@@ -86,7 +91,9 @@ By hand you would nudge the stretch, look, and nudge again. In code, try them al
 ...             tried[start, end, z] = kinds
 >>> len(tried)
 54
+>>> # Keep the places where only the bends are left to fix
 >>> clear = [place for place, kinds in tried.items() if kinds == {"pull"}]
+>>> # Of those, the shortest dip
 >>> best = min(clear, key=lambda place: place[1] - place[0])
 >>> len(clear), best
 (18, (4800, 6700, 2750))
@@ -97,6 +104,7 @@ By hand you would nudge the stretch, look, and nudge again. In code, try them al
 ## Put the bends right
 
 ```pycon
+>>> # Keep the old layout, then make the change for real
 >>> before = deepcopy(hall)
 >>> run = dip(hall, *best)
 >>> for pull in run.pulls():
@@ -110,6 +118,7 @@ A pull box past the dip makes two pulls of each conduit:
 
 ```pycon
 >>> from ictdesign.pathways.drops import PullBox
+>>> # A pull box in each conduit, 600 mm past the dip
 >>> for number, name in enumerate(("C-A1~3", "C-A2~3", "C-A3~3"), 1):
 ...     hall.pathway_items.append(PullBox(f"PB-{number}", best[1] + 600, 1580 + 120 * number, name))
 >>> for pull in run.pulls():
