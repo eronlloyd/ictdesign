@@ -7,7 +7,8 @@ rack-scale parts that go in them (``rack_equipment``) and whole racks built from
 spaces, grids, rows of racks and pathways (``floor``), in height with coordination zones and aisle
 containment (``hall``), with their hot or cold aisles closed (``containment``), with cable routes
 through their pathways (``routes``), one coordinate frame from plan to 3D (``frame``), stable keys
-for every element (``keys``) and NetBox objects and back (``netbox``); a building's TIA-607
+for every element (``keys``), NetBox objects and back (``netbox``) and one review that runs
+every check a layout has something for (``review``); a building's TIA-607
 telecommunications bonding, checked and sized, with its busbars and bonds on the floor plan
 (``bonding``), its backbone cabling and riser pathways, checked (``backbone``), its entrance
 conduits, protectors and demarcation points (``entrance``), the sizes of its telecommunications
