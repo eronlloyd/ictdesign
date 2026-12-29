@@ -61,6 +61,7 @@ KINDS: dict[str, tuple[str, str, str]] = {
     "door-position-switch": ("IfcSensor", "CONTACTSENSOR", ""),
     "request-to-exit": ("IfcSensor", "MOVEMENTSENSOR", "REQUESTTOEXIT"),
     "manual-release": ("IfcAlarm", "BREAKGLASSBUTTON", "DOORRELEASE"),
+    "exit-alarm": ("IfcAlarm", "SIREN", "EXITALARM"),
     "power-supply": ("IfcTransformer", "RECTIFIER", "LOCKPOWERSUPPLY"),
     "reader": ("IfcSensor", "IDENTIFIERSENSOR", "CARDREADER"),
     "access-controller": ("IfcController", "PROGRAMMABLE", "ACCESSCONTROLLER"),

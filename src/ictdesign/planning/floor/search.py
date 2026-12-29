@@ -66,6 +66,7 @@ from typing import Any
 from ... import __version__
 from ...spaces.floor import Layout
 from ...spaces.racks import Rack
+from .check_in import CheckInChoice
 from .pod_cables import PodCable, PodCabling, PodStretch, cabling
 from .pod_fit import fit_pods
 from .pods import Mda, Pod, PodPlan, PodRacks, PodTrays
@@ -76,6 +77,7 @@ __all__ = ["Design", "Found", "Progress", "search", "starts"]
 
 VERSION = 1  # a change that finds other layouts for the same request takes the next number
 # the measures that read only where things stand
+OF_DOORS = ("walk_m", "check_in_walk_m", "open_floor_m2")  # those the doors' uses and places change
 OF_LAYOUT = ("racks", "areas", "gap_m", "walk_m", "check_in_walk_m", "open_floor_m2")
 Start = tuple[str, str, Spacing]  # its name, the axis its rows run along, and its sizes
 FILLS = ("tray_fill_pct", "limit_used_pct")
@@ -227,7 +229,7 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
            mda_lines: Sequence[int] = (1, 2), slack_mm: int = 0, standard: str = "tia",
            keep: int = 5, target_value: float | None = None,
            post_gap_mm: int = 0, bay_cabinets: Sequence[int] = (4,),
-           fabrics: Sequence[str] = (),
+           fabrics: Sequence[str] = (), check_in: CheckInChoice | None = None,
            workers: int = 1, folder: str | Path | None = None,
            progress: Callable[[Progress], object] | None = None,
            stop: Callable[[], bool] | None = None) -> Found:  # fmt: skip
@@ -267,6 +269,9 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         How many cabinets stand between two of those gaps, each number tried.
     fabrics
         The fabrics of ``cables`` that are on; the others lie in no tray. All of them by default.
+    check_in
+        How to choose the check-in door of each layout (``planning.floor.check_in``), when the
+        room leaves it open.
     workers
         How many processes to run. With more than one, a script that is run directly keeps its own
         work under ``if __name__ == "__main__":``.
@@ -291,11 +296,11 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         raise RuleError(f"{rules.name}: a search needs a goal to tell a better layout by.")
     if not rows_along or set(rows_along) - set("xy") or keep < 1 or workers < 1:
         raise RuleError('Rows run along "x", "y" or "xy", and a search keeps and runs at least 1.')
-    if not any(k.kind == "door" for k in room.floor.keepouts):
+    if not check_in and not any(k.kind == "door" for k in room.floor.keepouts):
         raise RuleError(f"{room.floor.name} has no door: nobody could get in, or out.")
     ask = _Ask(room, rules, racks, tuple(cables), rack, trays or PodTrays(),
                tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value,
-               post_gap_mm, tuple(fabrics))  # fmt: skip
+               post_gap_mm, tuple(fabrics), check_in)  # fmt: skip
     bays = {s: f", a post every {s.bay_cabinets} cabinets" if post_gap_mm else ""
             for s in sizes(rules, post_gap_mm, bay_cabinets)}  # fmt: skip
     todo = [(f"rows along {axis}, {name}{bay}", axis, x) for axis in dict.fromkeys(rows_along)
@@ -349,6 +354,11 @@ class _Ask:
     target_value: float | None = None
     post_gap_mm: int = 0
     fabrics: tuple[str, ...] = ()
+    check_in: CheckInChoice | None = None
+
+    def doors(self, layout: Layout) -> Layout:
+        """A layout with its check-in door chosen, when that is left open."""
+        return self.check_in.settle(layout, self.rules) if self.check_in else layout
 
     @property
     def bar(self) -> tuple[float, ...] | None:
@@ -367,7 +377,7 @@ class _Ask:
         """A layout again, from what was kept of it."""
         plan = _plan(self, start, x["plan"])
         return Design(
-            self.cabling(plan, plan.place(self.room, self.rack)),
+            self.cabling(plan, self.doors(plan.place(self.room, self.rack))),
             x["limits"],
             x["goals"],
             start,
@@ -385,6 +395,7 @@ class _Try:
         self.measured = 0
         self.wrong: Limit | None = None  # the limit it broke, once that is known
         self._layout: Layout | None = None
+        self._doors: Layout | None = None
         self._cabling: PodCabling | None = None
 
     @property
@@ -394,6 +405,13 @@ class _Try:
         return self._layout
 
     @property
+    def doors(self) -> Layout:
+        """The layout with its check-in door, which takes a walk from each door to choose."""
+        if self._doors is None:
+            self._doors = self.ask.doors(self.layout)
+        return self._doors
+
+    @property
     def cabling(self) -> PodCabling:
         if self._cabling is None:
             self._cabling = self.ask.cabling(self.plan, self.layout)
@@ -401,12 +419,13 @@ class _Try:
 
     def rest(self) -> None:
         """Let go of the cabinets and cables until the plan's turn comes: hundreds may wait."""
-        self._layout = self._cabling = None
+        self._layout = self._doors = self._cabling = None
 
     def _take(self, rule: Limit | Goal, got: dict[str, float]) -> float:
         if rule.id not in got:
             # laying the cables takes longer than placing the cabinets
-            got[rule.id] = _take(rule, self.layout if rule.measure in OF_LAYOUT else self.cabling)
+            of = self.doors if rule.measure in OF_DOORS else self.layout
+            got[rule.id] = _take(rule, of if rule.measure in OF_LAYOUT else self.cabling)
         return got[rule.id]
 
     def next_goal(self) -> bool:
@@ -742,7 +761,8 @@ class _Kept:
         text = re.sub(r" at 0x[0-9a-f]+", "", repr((VERSION, __version__, asked)))
         # what says nothing new is left out, so that searches kept before still count
         for nothing in (", uses=(), access=''", ", under=False", ", tier=()", ", upper=()",
-                        ", building=None, mirrored_from=''", ", together=()"):  # fmt: skip
+                        ", building=None, mirrored_from=''", ", together=()",
+                        ", check_in=None"):  # fmt: skip
             text = text.replace(nothing, "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None

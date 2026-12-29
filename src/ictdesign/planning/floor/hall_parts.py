@@ -29,6 +29,8 @@ from typing import TYPE_CHECKING, Any
 from ...parts.assembly import AssemblyType, Line, Occurrence, PartType, Placement
 from ...parts.assembly import bom as _bom
 from ...pathways.services import service_parts
+from ...security.doors import lock_function
+from ...spaces.keys import rack_name
 from ...supports.poles import Pole, choose, poles
 from ...units import in_to_mm
 from .hang import Body, Spot, drop
@@ -53,6 +55,7 @@ _KINDS = {
 # what a cooling unit and a power rack are in a building model, and their look
 _GEAR = {"cdu": ("IfcHeatExchanger", "PLATE", "cooling"),
          "power-rack": ("IfcTransformer", "RECTIFIER", "power")}  # fmt: skip
+_READER_MM = 1070.0  # a card reader above the floor: our default, within reach of a wheelchair
 _PLATE_MM = 150.0, 150.0, 10.0  # a pole's ceiling plate as drawn: the makers' sheets give no size
 _POLE_ANCHOR = PartType("generic:pole-anchor", "Anchor for a ceiling pole's plate", "anchor",
                         "hardware", source="Four a pole, as our default: the ceiling and the "
@@ -179,8 +182,8 @@ def _floor_parts(made: Finished) -> list[tuple[Any, ...]]:
 
 def materials(made: Finished, *, share: bool = False) -> list[tuple[Any, ...]]:
     """The bill of materials of a hall but for its cabinets and cables: trays, supports, racking
-    and devices, its cooling units, power racks, busways, pipes, hoses and whips, and its raised
-    floor and bonding grid, if it has them.
+    and devices, its cooling units, power racks, busways, pipes, hoses and whips, its raised
+    floor and bonding grid, and the hardware, readers and cables of its doors, if it has them.
 
     Parameters
     ----------
@@ -205,7 +208,8 @@ def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
                        ) -> list[list[tuple[Any, ...]]]:  # fmt: skip
     """The bill of ``materials`` of each phase of a hall that opens in phases. A fitting or a
     support that several trays share goes in with the first of them, so that nothing is opened up
-    again for a later one. Everything but the trays and what holds them goes in with phase 1.
+    again for a later one. Everything but the trays and what holds them goes in with phase 1, with
+    all the doors' hardware.
 
     Parameters
     ----------
@@ -249,6 +253,7 @@ def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
     counted[0] += _occurrences(hung(made))
     out = [_by_size(built, each) for each in counted]
     out[0] += _floor_parts(made)
+    out[0] += _door_parts(made)
     for n, lines in enumerate(out, 1):
         now = replace(made.layout, service_runs=[
                           r for r in made.layout.service_runs if laid.get(r.name, 1) == n],
@@ -267,6 +272,73 @@ def _gear_parts(gear: Iterable[Gear]) -> list[tuple[Any, ...]]:
     """The cooling units and power racks, as lines of the bill."""
     count = Counter((g.item.slug, g.item.name) for g in gear)
     return [(n, "each", f"generic:{slug}", name, "element") for (slug, name), n in count.items()]
+
+
+def _door_parts(made: Finished) -> list[tuple[Any, ...]]:
+    """The hardware, readers, controller and cables of the doors, as lines of the bill."""
+    if (found := made.secured) is None:
+        return []
+    n: Counter[tuple[str, str, str]] = Counter()
+    for d in found.doors:
+        for h in d.hardware.ordered:
+            if h.category == "power-supply" and found.want.controller:
+                continue  # the controller's supply feeds every lock
+            how = f", {h.kind.name}" if h.product else ""
+            what = f"{h.product or h.kind.name}{how}"
+            if h.function:
+                what += f", {lock_function(h.function).name.lower()}"
+            n[f"door-{h.category}", what, "each"] += h.quantity
+        for r in d.door.readers:
+            n["door-reader", f"Card reader, {r.protocol.upper()}", "each"] += 1
+    if c := found.want.controller:
+        n["access-controller", c.name, "each"] += 1
+        n["door-power-supply", f"Power supply for locks, {c.voltage_v:g} V, {c.supply_a:g} A, "
+          f"{c.supply_outputs} outputs, {c.battery_ah:g} Ah battery", "each"] += 1  # fmt: skip
+    lengths: Counter[str] = Counter()
+    for x in found.cables():
+        lengths[x.spec] += round(x.length_m * 1000)
+    return [*((k, unit, f"generic:{_slug(what)}", what, "accessory")
+              for (_, what, unit), k in n.items()),
+            *((mm / 1000, "m", f"generic:{_slug(spec)}", f"Door cable, {spec}", "accessory")
+              for spec, mm in lengths.items())]  # fmt: skip
+
+
+def _door_elements(made: Finished, schema: str) -> list[Element]:
+    """Each door with its hardware, a reader beside its lock, and the controller in its cabinet. A
+    door of the architect's model stays there: only its hardware is new, with the door's own
+    GlobalId."""
+    from ...security.ifc import device, door
+
+    if (found := made.secured) is None:
+        return []
+    theirs = {k.name: k.source_id[4:] for k in made.layout.floor.keepouts
+              if k.kind == "door" and k.source_id.startswith("ifc:")}  # fmt: skip
+    fed = found.want.controller is not None  # by the controller's supply, so with none of their own
+    out: list[Element] = []
+    for d in found.doors:
+        (x, y), (ix, iy) = d.hinge_at, d.inward
+        side = 1 if d.opening.hinge == "right" else -1
+        along = iy * side + 0.0, ix * side + 0.0  # from the hinges to the latch, north up
+        items = tuple(h for h in d.hardware.items if not (fed and h.category == "power-supply"))
+        new = door(d.opening, replace(d.hardware, items=items), at=(x, -y, 0.0), x_axis=along,
+                   schema=schema, space=d.opening.to_space)  # fmt: skip
+        if ident := theirs.get(d.name):
+            at = "ICTD_AtDoor", (("Door", ("IfcLabel", d.name)), ("GlobalId", ("IfcLabel", ident)))
+            new = [replace(e, parent="", tag=d.name, psets=(*e.psets, at)) for e in new[1:]]
+        out += new
+        wide = d.opening.width_mm + 150  # past the latch, on the wall outside
+        rx, ry = x + along[0] * wide - ix * 100, -y + along[1] * wide + iy * 100
+        out += [device("reader", f"{d.name} reader", at=(rx, ry, _READER_MM), x_axis=along,
+                       schema=schema, tag=d.name)
+                for _ in d.door.readers]  # fmt: skip
+    c = found.want.controller
+    rack = next((d.rack for d in found.doors if d.rack), "")
+    for r in made.layout.racks:
+        if c and rack and rack_name(made.layout, r) == rack:
+            a, b, e, f = r.box_mm
+            out.append(device("access-controller", c.name, at=((a + e) / 2, -(b + f) / 2, 0.0),
+                              schema=schema, tag=rack))  # fmt: skip
+    return out
 
 
 def _by_size(built: Layout, counted: Iterable[Occurrence]) -> list[tuple[Any, ...]]:
@@ -399,7 +471,8 @@ def model(
         kw = {"hung": [t for t, _ in fit_trapezes(built, share=True)], **kw}
     m = ifc_model(built, schema=schema, **kw)
     return replace(m, elements=[*m.elements, *elements(devices, schema=schema),
-                                *_gear_elements(_gear(made), schema)])  # fmt: skip
+                                *_gear_elements(_gear(made), schema),
+                                *_door_elements(made, schema)])  # fmt: skip
 
 
 def _gear_elements(gear: Iterable[Gear], schema: str) -> list[Element]:
