@@ -30,6 +30,8 @@ maker's system.
 import csv
 import io
 import itertools
+import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING
@@ -50,6 +52,7 @@ __all__ = ["KINDS", "FirestopError", "Construction", "Penetrant", "constructions
            "schedule_table"]  # fmt: skip
 
 KINDS = ("wall", "floor")
+TOUCH_MM = 0.5  # nearer to a wall's line than this is on it
 SLEEVE_TOL_MM = 300.0  # how near a sleeve must be to a crossing to be its opening
 
 
@@ -244,6 +247,77 @@ def _cross(a, b, c, d) -> tuple[float, float] | None:
     if -EPS <= t <= 1 + EPS and -EPS <= u <= 1 + EPS:
         return (round(a[0] + t * r[0], 3), round(a[1] + t * r[1], 3))
     return None
+
+
+def _through(path, wall) -> list[tuple[float, float]]:
+    """Where a path of plan points goes from one side of a wall to the other. A path that only
+    touches the wall, runs along it, or passes its end doesn't go through it."""
+    found: list[tuple[float, float]] = []
+    for (cx, cy), (dx, dy) in itertools.pairwise(wall):
+        ux, uy = dx - cx, dy - cy
+        length = math.hypot(ux, uy)
+        if length < EPS:
+            continue
+        before = None  # the last point off the wall's line, and how far off it was
+        on = None  # the last point since then that is on it
+        for x, y in path:
+            off = (ux * (y - cy) - uy * (x - cx)) / length
+            if abs(off) < TOUCH_MM:
+                on = (x, y)
+                continue
+            if before is not None and before[2] * off < 0:
+                t = before[2] / (before[2] - off)
+                px, py = on or (before[0] + t * (x - before[0]), before[1] + t * (y - before[1]))
+                along = (ux * (px - cx) + uy * (py - cy)) / length
+                # A bend of the wall is part of it; only its two ends are free.
+                first = TOUCH_MM if (cx, cy) == wall[0] else -TOUCH_MM
+                last = TOUCH_MM if (dx, dy) == wall[-1] else -TOUCH_MM
+                at = (round(px, 3), round(py, 3))
+                if first < along < length - last and at not in found:
+                    found.append(at)
+            before, on = (x, y, off), None
+    return found
+
+
+def _unsleeved(layout: Layout, path: Sequence[tuple[float, float]]) -> list[
+        tuple[RatedBarrier, tuple[float, float]]]:  # fmt: skip
+    """Where cables on ``path`` would go through a rated wall with no opening for them: no sleeve
+    or slot of the layout is within 300 mm.
+
+    A path that only touches a wall, runs along it, or passes its end doesn't go through it.
+
+    Parameters
+    ----------
+    layout
+        The floor layout, with its ``barriers`` and its sleeves.
+    path
+        The points the cables go through on the plan, in mm.
+
+    Returns
+    -------
+    list[tuple[RatedBarrier, tuple[float, float]]]
+        Each wall and the point on it, wall by wall.
+
+    Examples
+    --------
+    >>> from ictdesign.spaces.floor import Floor, Layout, rect
+    >>> wall = RatedBarrier("TR wall", ((3000, 0), (3000, 4000)))
+    >>> lay = Layout(Floor("Level 1", rect(0, 0, 9000, 6000)), barriers=[wall])
+    >>> [(b.name, at) for b, at in _unsleeved(lay, [(1000, 2000), (8000, 2000)])]
+    [('TR wall', (3000.0, 2000.0))]
+    >>> _unsleeved(lay, [(1000, 5000), (8000, 5000)])  # past the end of the wall
+    []
+    """
+    from .drops import Sleeve
+
+    sleeves = [s for s in layout.pathway_items if isinstance(s, Sleeve) and s.barrier == "wall"]
+    return [
+        (b, (x, y))
+        for b in layout.barriers
+        if b.kind == "wall"
+        for x, y in _through(path, b.points)
+        if not any(abs(s.x_mm - x) + abs(s.y_mm - y) <= SLEEVE_TOL_MM for s in sleeves)
+    ]
 
 
 def _near_line(p, pts, tol: float) -> bool:
