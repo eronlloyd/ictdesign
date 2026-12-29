@@ -398,8 +398,8 @@ def _onto_the_floor(hall: HallFile) -> list[str]:
     high = fmt(up.height_mm, "height_mm", commas=False)
     return [
         f"the raised floor is {high} over the slab, and the building model doesn't say how "
-        "equipment gets onto it: give a ramp or a step at the hall's door in [way_in], or a step of "
-        "0 if the slab is lower there."
+        "equipment gets onto it: give a ramp or a step at the hall's door in [way_in], or a step "
+        "of 0 if the slab is lower there."
     ]
 
 
