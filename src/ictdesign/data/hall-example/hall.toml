@@ -251,7 +251,7 @@ tray_tier = 2
 # [[service]]
 # kind = "coolant-supply"
 # back_mm = 850                             # its middle, behind the cabinets' front
-# elevation_mm = 2900                       # its underside
+# elevation_mm = 2900                       # its underside; below 0 for under the raised floor
 # size = "dn150"
 # rows = "1-4, 9"                           # by number; the rows that use it when left out
 #

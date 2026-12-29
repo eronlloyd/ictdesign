@@ -145,12 +145,14 @@ def over_floor(layout: Layout) -> list[Over]:
     size = {c.pathway: (c.width_mm, c.depth_mm) for c in parts if c.kind == "segment"}
     out = []
     for w in layout.pathways:
+        if w.kind == "underfloor":
+            continue
         wide, deep = size.get(w.name, (w.width_mm, w.depth_mm))
         kind = "power" if w.service == "power" else "tray"
         out += [Over(w.name, kind, b, w.elevation_mm, w.elevation_mm + deep)
                 for b in replace(w, width_mm=wide).boxes()]  # fmt: skip
     out += [Over(r.name, r.service, r.box_mm, r.elevation_mm, r.elevation_mm + r.height_mm)
-            for r in layout.service_runs]  # fmt: skip
+            for r in layout.service_runs if r.elevation_mm >= 0]  # fmt: skip
     for t in trapezes(layout, parts, share=True):
         holds = tuple(dict.fromkeys(h.pathway for h in t.holds))
         name = f"Trapeze under {_short(holds)}"
@@ -443,7 +445,7 @@ def _row(layout: Layout, row: str) -> str:
     if row:
         return row
     up = [w.boxes() for w in layout.pathways if w.kind == "overhead"]
-    up += [[r.box_mm] for r in layout.service_runs]
+    up += [[r.box_mm] for r in layout.service_runs if r.elevation_mm >= 0]
     beside = [box for _, box, _ in _aisles(layout)]
 
     def worth(name: str) -> tuple[int, int, int]:
