@@ -72,6 +72,17 @@ open. The [markups guide](markups.md) shows it end to end:
 $ ictutils markups set.pdf --pdf report.pdf --csv punch.csv --fail-on-open
 ```
 
+## See a design while you write it
+
+`ictutils preview` runs a Python file that writes SVG drawings and shows them on a page of your own computer. Save
+the file and the page redraws. An error is shown on the page, over the last good drawing:
+
+```sh
+ictutils preview library.py
+```
+
+In a pipeline, `--once` runs the file a single time, lists the drawings it wrote and exits with 1 if it failed.
+
 ## Open the design in a drawing
 
 `ictutils design` shows the design a PDF, SVG, DXF or PNG carries, saves it as JSON, or writes a copy

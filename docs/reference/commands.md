@@ -26,6 +26,18 @@ Build a cable assembly catalog from a SKU list.
 | `--no-pdf` | write no PDF |
 | `--check` | only check the SKUs; write nothing |
 
+## `ictutils preview`
+
+Show a design file's drawings in the browser, redrawn on every save.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the design, a Python file that writes SVG drawings |
+| `--port` *PORT* | port on this computer (default: 8321) (default `8321`) |
+| `--no-browser` | don't open the browser |
+| `--once` | run it once and list its drawings |
+
 ## `ictutils budget`
 
 Check an optical power budget for a path attenuation.

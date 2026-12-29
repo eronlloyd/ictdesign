@@ -1825,6 +1825,43 @@ def cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextI
     return FAIL if args.fail_on_clearance and count["met"] < len(clears) else PASS
 
 
+def cmd_preview(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    """``ictutils preview``: show a design file's drawings, and draw them again on every save."""
+    import threading
+    import webbrowser
+
+    from .preview import HOST, Preview, serve
+
+    preview = Preview(args.file)
+    if args.once:
+        run = preview.refresh()
+        if args.json:
+            names = [name for name, _ in run.drawings]
+            result = {"ok": run.ok, "text": run.text, "error": run.error, "drawings": names}
+            out.write(json.dumps(result) + "\n")
+        else:
+            out.write(run.text)
+            err.write(run.error)
+            out.write("".join(f"{name}\n" for name, _ in run.drawings))
+        return PASS if run.ok else FAIL
+    server, stop = serve(preview, port=args.port), threading.Event()
+    address = f"http://{HOST}:{server.server_address[1]}/"
+    threading.Thread(target=preview.watch, args=(stop,), daemon=True).start()
+    out.write(f"{preview.path.name} is at {address} and redraws when you save it. "
+              "Press Ctrl+C to stop.\n")  # fmt: skip
+    out.flush()
+    if not args.no_browser:
+        webbrowser.open(address)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        out.write("\n")
+    finally:
+        stop.set()
+        server.server_close()
+    return PASS
+
+
 def _budget_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--margin", type=float, help="system margin, dB (default: the preset's)")
     p.add_argument("--penalty", type=float, help="optical path penalty, dB (default: the preset's)")
@@ -1856,6 +1893,13 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--no-pdf", action="store_true", help="write no PDF")
     p.add_argument("--check", action="store_true", help="only check the SKUs; write nothing")
     p.set_defaults(run=cmd_catalog)
+
+    p = command("preview", "Show a design file's drawings in the browser, redrawn on every save.")
+    p.add_argument("file", help="the design, a Python file that writes SVG drawings")
+    p.add_argument("--port", type=int, default=8321, help="port on this computer (default: 8321)")
+    p.add_argument("--no-browser", action="store_true", help="don't open the browser")
+    p.add_argument("--once", action="store_true", help="run it once and list its drawings")
+    p.set_defaults(run=cmd_preview)
 
     p = command("budget", "Check an optical power budget for a path attenuation.")
     p.add_argument("--preset", help="equipment preset, such as 10gbase-lr (see --list)")
