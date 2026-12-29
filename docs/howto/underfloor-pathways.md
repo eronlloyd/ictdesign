@@ -175,7 +175,7 @@ overhead. A wireway has no rated load, so give its weight with its cables, here 
 >>> unknown
 []
 >>> max(loads, key=lambda b: b.load_kn)
-BracketLoad(pathway='Link', pedestal='P75', load_kn=0.594)
+BracketLoad(pathway='Link', pedestal='P75', load_kn=0.594, bracket='')
 >>> check_brackets(loads)
 []
 ```
