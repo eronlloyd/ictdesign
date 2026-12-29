@@ -184,6 +184,9 @@ class Keepout:
     openings: tuple[tuple[Point, ...], ...] = ()  # the outlines of the holes through it
     uses: tuple[str, ...] = ()  # what a door is for, such as "check-in" (planning.floor.doors)
     access: str = ""  # who may use a door, such as "restricted"
+    # which way a door swings (spaces.door_swings.hang_doors); empty when it isn't known
+    hinge: str = field(default="", kw_only=True)  # the side its hinge is on, or "both"
+    opens: str = field(default="", kw_only=True)  # the way it opens, such as "south"
 
     @property
     def leads_out(self) -> bool:

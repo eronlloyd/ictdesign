@@ -230,9 +230,9 @@ def inputs(layout: Layout) -> str:
                        else row(x) for x in getattr(layout, k, ()))
              for k in ("barriers", "plenums", "pathway_items")}  # fmt: skip
 
-    def kept(k: Keepout) -> str:  # what a door is for and who may use it change no route
+    def kept(k: Keepout) -> str:  # a door's use, access and swing change no route
         said = dataclasses.asdict(k)
-        del said["uses"], said["access"]
+        del said["uses"], said["access"], said["hinge"], said["opens"]
         return json.dumps(said, sort_keys=True, default=repr)
 
     def tray(w: Pathway) -> str:  # what it doesn't have isn't said, so a stamp stays

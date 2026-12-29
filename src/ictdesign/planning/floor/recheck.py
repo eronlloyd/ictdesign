@@ -277,15 +277,17 @@ def _way(was: Layout, room: Layout) -> Point:
 
 def _in(layout: Layout, room: Layout) -> Layout:
     """A layout with the building around it as a newer model has it: its own racks, trays, areas
-    and door uses, with the newer walls, columns, doors, ceiling and rooms."""
-    doors = {k.source_id: k for k in layout.floor.keepouts if k.kind == "door" and k.uses}
+    and door uses and swings, with the newer walls, columns, doors, ceiling and rooms."""
+    doors = {k.source_id: k for k in layout.floor.keepouts
+             if k.kind == "door" and (k.uses or k.hinge)}  # fmt: skip
     named = {k.name: k for k in doors.values()}
 
     def used(k: Keepout) -> Keepout:
         as_it_was = doors.get(k.source_id) or named.get(k.name)
         if k.kind != "door" or as_it_was is None:
             return k
-        return replace(k, uses=as_it_was.uses, access=as_it_was.access)
+        return replace(k, uses=as_it_was.uses, access=as_it_was.access,
+                       hinge=as_it_was.hinge, opens=as_it_was.opens)  # fmt: skip
 
     ours = [k for k in layout.floor.keepouts if not _read(k.source_id)]
     floor = replace(layout.floor, outline=room.floor.outline, ceiling_mm=room.floor.ceiling_mm,
