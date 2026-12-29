@@ -235,6 +235,8 @@ ALLOWED = [
     ("tests/test_ifc_read.py", 'METRE")', "an IFC schema name"),
     ("tests/ifc_architect.py", 'METRE")', "an IFC schema name"),
     ("tests/ifc_architect.py", '"IfcBuildingStorey"', "an IFC schema name"),
+    ("tests/ifc_dock_building.py", 'METRE")', "an IFC schema name"),
+    ("tests/ifc_dock_building.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/ifc_hall.py", 'METRE")', "an IFC schema name"),
     ("tests/ifc_hall.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("examples/floor/mixed_use_building.py", '"METRE"', "an IFC schema name"),

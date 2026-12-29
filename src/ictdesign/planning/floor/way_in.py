@@ -215,11 +215,9 @@ _LIFT = (("car width", "car_width_mm", "lift_car_width_mm"),
 
 def _much(value: float, unit: str) -> str:
     """A number of a check in words."""
-    if unit == "mm":
-        return f"{value:g} mm" if value == round(value) else f"{value:.0f} mm"
-    names = {"kg": "x_kg", "%": "x_pct"}
+    names = {"mm": "x_mm", "kg": "x_kg", "%": "x_pct"}
     if unit in names:
-        return fmt(value, names[unit], places={"kg": 0, "%": 1}[unit], commas=False)
+        return fmt(value, names[unit], places=1 if unit == "%" else 0, commas=False)
     return f"{value:.1f} {unit}"
 
 

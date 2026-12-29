@@ -322,8 +322,8 @@ def _boxes(outline: Sequence[Point]) -> list[Box]:
     """What stands on an outline, as boxes: whole, cut at its corners, or in strips when a side
     isn't square to the building."""
     whole = bounding_box(outline)
-    size = (whole[2] - whole[0]) * (whole[3] - whole[1])
-    if len(outline) == 4 and size - polygon_area(outline) < 1e-6 * size:
+    wide, deep = whole[2] - whole[0], whole[3] - whole[1]
+    if len(outline) == 4 and wide * deep - polygon_area(outline) < COINCIDENT_MM * (wide + deep):
         return [whole]
     sides = [*pairwise(outline), (outline[-1], outline[0])]
     if all(min(abs(p[0] - q[0]), abs(p[1] - q[1])) <= 1 for p, q in sides):
