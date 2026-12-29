@@ -743,12 +743,12 @@ def cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
             return PASS
         if not args.hall:
             raise InputError("give the hall's file, or --example FOLDER to write one to start from")
-        for option in ("model", "assemblies", "study"):
+        for option in ("model", "assemblies", "study", "handoff"):
             if getattr(args, option) and not args.out:
                 raise InputError(f"--{option} needs --out FOLDER to write to")
         if args.model:
             _needs_ifc()
-        if args.assemblies:
+        if args.assemblies or args.handoff:
             _needs_pdf()
         hall = load(args.hall)
         how: dict[str, Any] = hall.request() | {"workers": args.workers}
@@ -775,11 +775,15 @@ def cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
         raise InputError(str(e)) from None
     try:
         made = finish(hall, found.designs, how["rules"])
+        data, text = _hall_data(hall, how["rules"], found, made, advice)
     except ICTDesignError as e:
         raise InputError(str(e)) from None
     files = _hall_files(hall, made, args) if args.out else []
-    data, text = _hall_data(hall, how["rules"], found, made, advice)
     data["files"] = files
+    if made and args.handoff:
+        files += (sheets := _hall_handoff(hall, made[0], how["rules"], Path(args.out)))[0]
+        data["handoff"] = sheets[1]
+        text += "\n" + sheets[2]
     if files:
         text += f"\nWritten: {', '.join(files)}"
     _emit(out, data, args.json, text)
@@ -832,6 +836,8 @@ def _hall_files(hall, made, args) -> list[str]:
         "layout-1-phases-bom.csv",
         "layout-1-phases-parts.csv",
         "layout-1-power.svg",
+        "layout-1-handoff.pdf",
+        "layout-1-assumptions.csv",
     ):  # an earlier search's
         (folder / name).unlink(missing_ok=True)
     if made:
@@ -860,9 +866,7 @@ def _hall_files(hall, made, args) -> list[str]:
                 tables["layout-1-phases-parts.csv"] = _by_phase(BOM_HEADER, phased.materials)
         for name, rows in tables.items():
             files.append(str(folder / name))
-            table = io.StringIO()
-            csv.writer(table, lineterminator="\n").writerows(rows)
-            _write(files[-1], table.getvalue().encode())
+            _write_csv(files[-1], rows)
         files.append(str(folder / "layout-1-overhead.svg"))
         _write(files[-1], svg_file(overhead_section(made[0].layout)))
         files += _hall_cabling(hall, made[0], args, folder)
@@ -900,6 +904,30 @@ def _hall_cabling(hall, made, args, folder: Path) -> list[str]:
             files.append(str(folder / f"layout-1-study{end}.json"))
             _write(files[-1], (dumps(records) + "\n").encode())
     return files
+
+
+def _hall_handoff(hall, made, rules, folder: Path) -> tuple[list[str], dict[str, Any], str]:
+    """The sheets for each person who has to agree to the best layout, and the list of what it
+    assumes: the files, how many values each person is asked for, and the same in words."""
+    from .planning.floor.assumptions import assumptions
+    from .planning.floor.handoff import handoff_pdf
+
+    listed = assumptions(hall, made, rules)
+    files = [str(folder / "layout-1-handoff.pdf"), str(folder / "layout-1-assumptions.csv")]
+    _write(files[0], handoff_pdf(hall, made, rules, listed))
+    _write_csv(files[1], listed.rows())
+    asked = {who: n for who, values in listed.by_person().items()
+             if (n := sum(v.open for v in values))}  # fmt: skip
+    data = {"assumed": len(listed.assumed), "confirmed": len(listed.confirmed), "asked": asked}
+    people = ", ".join(f"{who} {n}" for who, n in asked.items())
+    text = f"To confirm: {len(listed.assumed)} assumed values{f' ({people})' if people else ''}; "
+    return files, data, text + f"{len(listed.confirmed)} confirmed."
+
+
+def _write_csv(path: str, rows: Iterable[Sequence]) -> None:
+    table = io.StringIO()
+    csv.writer(table, lineterminator="\n").writerows(rows)
+    _write(path, table.getvalue().encode())
 
 
 def _needs_pdf() -> None:
@@ -1731,7 +1759,10 @@ def cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextI
         raise InputError("--scale is the 48 of 1:48, more than 0")
     examples = _examples(args)
     data = _read_bytes(args.file, stdin)
-    t = recreate(data, examples, page=args.page - 1, ratio=args.scale)
+    if not 0 <= args.tray_above_rack < float("inf"):
+        raise InputError("--tray-above-rack is a distance in mm, 0 or more")
+    t = recreate(data, examples, page=args.page - 1, ratio=args.scale,
+                 tray_above_rack_mm=args.tray_above_rack)  # fmt: skip
     quantities, clears = t.quantities(), t.clearances(args.clearance)
     problems = t.problems(args.clearance)
     for p in problems:
@@ -1758,6 +1789,14 @@ def cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextI
                         "confidence": _r(q.confidence), "names": list(q.names)}
                        for q in quantities],
         "objects": objects,
+        "trays": [{"name": w.name, "carrier": w.carrier, "width_mm": w.width_mm,
+                   "points_mm": [list(p) for p in w.points], "elevation_mm": w.elevation_mm,
+                   "confidence": t.trays[w.name].confidence,
+                   "sheet_box_mm": [round(v, 2) for v in t.trays[w.name].box_mm]}
+                  for w in t.layout.pathways],
+        "rack_heights": [{"rack": h.rack, "height_mm": h.height_mm, "side": h.side,
+                          "scale": h.scale, "sheet_box_mm": [round(v, 2) for v in h.box_mm]}
+                         for h in t.heights.values()],
         "outside_room": len(t.elsewhere),
         "clearances": [{"rack": c.rack, "side": c.side, "clear_mm": c.clear_mm,
                         "against": c.against, "required_mm": c.required_mm, "outcome": c.outcome}
@@ -1944,7 +1983,7 @@ def parser() -> argparse.ArgumentParser:
                         "sheet's top left corner; "
                         "write it as --ignore=-150,-60,150,60 for a negative X or Y, which is "
                         "from the right or bottom edge; repeatable")  # fmt: skip
-    p.add_argument("--dpi", type=float, default=100.0, help="the resolution compared")
+    p.add_argument("--dpi", type=float, default=150.0, help="the resolution compared")
     p.add_argument("--fail-on-change", action="store_true", help="exit 1 if any sheet differs")
     p.set_defaults(run=cmd_markups_diff)
 
@@ -2007,6 +2046,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--study", metavar="CABINETS",
                    help="with --out, also write the best layout as the file tray-study reads, with "
                    "the cables of these cabinets: 'P01-*' for pod 1, '*' for all")  # fmt: skip
+    p.add_argument(
+        "--handoff",
+        action="store_true",
+        help="with --out, also write a sheet for each person who has to agree (PDF), and every "
+        "value the plan assumes, with who confirms it (CSV)",
+    )
     p.add_argument("--quiet", action="store_true", help="don't say how far the search is")
     p.add_argument("--example", metavar="FOLDER",
                    help="write an example hall and its rules there, to start from")  # fmt: skip
@@ -2204,6 +2249,14 @@ def parser() -> argparse.ArgumentParser:
         type=float,
         metavar="RATIO",
         help="the scale when you know it, 48 for 1:48 (default: read from the sheet)",
+    )
+    p.add_argument(
+        "--tray-above-rack",
+        type=float,
+        default=300.0,
+        metavar="MM",
+        help="the gap from the tallest rack to the trays over it, which a plan doesn't give "
+        "(default: 300)",
     )
     p.add_argument(
         "--clearance",

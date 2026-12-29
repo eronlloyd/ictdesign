@@ -130,7 +130,7 @@ def _dimensions(sheet: Sheet, work: Linework, region: Box) -> list[Evidence]:
     return out
 
 
-def _stated(sheet: Sheet, view: Box) -> list[Evidence]:
+def stated(sheet: Sheet, view: Box) -> list[Evidence]:
     """The scale text of the view's title: the nearest one under it."""
     best: tuple[float, Evidence] | None = None
     x, y, w, h = view
@@ -224,7 +224,7 @@ def evidence(sheet: Sheet, view: Box, *, racks: Iterable[tuple[float, float]] = 
     x, y, w, h = view
     m = margin_mm
     region = (x - m, y - m, w + 2 * m, h + 2 * m)
-    return [*_stated(sheet, view), *_dimensions(sheet, Linework(sheet.segments), region),
+    return [*stated(sheet, view), *_dimensions(sheet, Linework(sheet.segments), region),
             *_bars(sheet, view), *_objects(racks)]  # fmt: skip
 
 
@@ -268,7 +268,8 @@ def settle(found: Sequence[Evidence]) -> Calibration:
         problems.append(Problem("scale", f"Dimension {e.detail} doesn't fit the others: "
                                 f"1:{e.ratio:.1f}, not 1:{ratio:.1f}. It may be overridden or "
                                 "out of date.", severity="warning"))  # fmt: skip
-    good = [r for r in measured if abs(r / ratio - 1) <= 2 * AGREE_SHARE]
+    # Two that disagree may leave none near their median: all of them then say how sure it is.
+    good = [r for r in measured if abs(r / ratio - 1) <= 2 * AGREE_SHARE] or measured
     if by["text"]:
         stated = by["text"][0]
         if abs(stated / ratio - 1) <= AGREE_SHARE:

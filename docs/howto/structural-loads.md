@@ -224,6 +224,8 @@ Wind (chapter 26 to 31), structural engineer: to come
 
 ## Learn more
 
+- [Hand a hall plan over](hand-a-hall-plan-over.md): a sheet for the structural engineer, with a blank for
+  each rating.
 - [Put a hall plan on a raised floor](raised-floor-hall.md).
 - [Check equipment routes](equipment-routes.md): what stops a load on its way.
 - [Compare hall layouts](compare-hall-layouts.md): floor load beside fill, walks and yield.

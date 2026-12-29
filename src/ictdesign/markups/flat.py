@@ -31,6 +31,7 @@ PDF too, though a scan's text is only read where the file has a text layer.
 import colorsys
 import io
 from collections import deque
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -170,40 +171,47 @@ def _highlighted(image, cell_px: int):
 
 
 def _regions(mask: Any, cell_px: int, gap_cells: int) -> list[tuple[int, int, int, int]]:
-    """Boxes (x0, y0, x1, y1, in pixels) of the groups of set pixels: cells of ``cell_px``
-    with any pixel set, joined when within ``gap_cells`` of each other."""
+    """Boxes (x0, y0, x1, y1, in pixels) of the ``_groups`` of set pixels."""
+    boxes = (_box_px(mask, cells, cell_px) for cells in _groups(mask, cell_px, gap_cells))
+    return [box for box in boxes if box]
+
+
+def _box_px(mask: Any, cells: Iterable[tuple[int, int]], cell_px: int
+            ) -> tuple[int, int, int, int] | None:  # fmt: skip
+    """The box (x0, y0, x1, y1, in pixels) round what is set in and between ``cells``."""
+    rows, cols = zip(*cells, strict=True)
+    x, y = min(cols) * cell_px, min(rows) * cell_px
+    box = (x, y, min(mask.width, (max(cols) + 1) * cell_px),
+           min(mask.height, (max(rows) + 1) * cell_px))  # fmt: skip
+    tight = mask.crop(box).getbbox()
+    return (x + tight[0], y + tight[1], x + tight[2], y + tight[3]) if tight else None
+
+
+def _groups(mask: Any, cell_px: int, gap_cells: int) -> list[list[tuple[int, int]]]:
+    """The groups of set pixels, each as its cells (row, column): cells of ``cell_px`` with any
+    pixel set, joined when within ``gap_cells`` of each other."""
     w, h = mask.size
     cols, rows = (w + cell_px - 1) // cell_px, (h + cell_px - 1) // cell_px
     grid = _any_cells(mask, cell_px, cols, rows)
     seen = [[False] * cols for _ in range(rows)]
-    boxes = []
+    groups = []
     for r in range(rows):
         for c in range(cols):
             if not grid[r][c] or seen[r][c]:
                 continue
             q = deque([(r, c)])
             seen[r][c] = True
-            r0 = r1 = r
-            c0 = c1 = c
+            cells = []
             while q:
                 y, x = q.popleft()
-                r0, r1, c0, c1 = min(r0, y), max(r1, y), min(c0, x), max(c1, x)
+                cells.append((y, x))
                 for yy in range(max(0, y - gap_cells), min(rows, y + gap_cells + 1)):
                     for xx in range(max(0, x - gap_cells), min(cols, x + gap_cells + 1)):
                         if grid[yy][xx] and not seen[yy][xx]:
                             seen[yy][xx] = True
                             q.append((yy, xx))
-            box = (
-                c0 * cell_px,
-                r0 * cell_px,
-                min(w, (c1 + 1) * cell_px),
-                min(h, (r1 + 1) * cell_px),
-            )
-            tight = mask.crop(box).getbbox()
-            if tight:
-                boxes.append((box[0] + tight[0], box[1] + tight[1], box[0] + tight[2],
-                              box[1] + tight[3]))  # fmt: skip
-    return boxes
+            groups.append(cells)
+    return groups
 
 
 def _together(a, b):

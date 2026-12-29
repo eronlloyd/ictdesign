@@ -35,6 +35,7 @@ from ...supports.racking import tube
 from ..power_cooling import GEAR_COLORS, TAGS
 from ..structural_loads import add_loads
 from .areas import RESERVED, add_grid
+from .assumptions import Register, assumptions
 from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
 from .columns import assumed_note
@@ -92,6 +93,7 @@ __all__ = [
     "device_plans",
     "every_cable",
     "finish",
+    "loads_of",
     "loads_plan",
     "plan",
     "results",
@@ -263,6 +265,15 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         over its cabinets, ``clear_mm``, and what is ``lowest`` there (``planning.floor.overhead``).
         When the file has a ``[power]`` or a ``[[service]]``, ``power`` says what the best layout
         draws, how it is cooled and what runs over its rows (``power_sheet.said``).
+        When the file says who confirmed a value, ``assumptions`` counts the values the best layout
+        uses that are still ``assumed`` and those ``confirmed``, and lists what ``changed`` since:
+        each ``what`` with its ``value``, what it ``was``, and ``by`` whom and ``on`` which day.
+        ``planning.floor.assumptions`` lists them all.
+
+    Raises
+    ------
+    RuleError
+        The file says that somebody confirmed something the plan doesn't use.
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
     notes: list[str] = []
@@ -313,7 +324,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         if under := floored.under:
             notes += under_notes(under) + _first(under.problems)
             floor["underfloor"] = under_said(under)
-        if hall.structure and (loads := _loads(hall, made[0], routes, up)):
+        if hall.structure and (loads := loads_of(hall, made[0], routes, up)):
             notes += load_notes(loads)
             floor["structure"] = loads_said(hall.structure, loads)
         if served := made[0].served:
@@ -323,6 +334,12 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         doors, said = _doors(hall, rules, closed)
         notes += said
         notes += _hung(made[0])
+        if hall.confirmed:
+            listed = assumptions(hall, made[0], rules)
+            floor["assumptions"] = _agreed(listed)
+            notes += [f"{v.name} is {v.said} now: it was {v.was_said} when {v.by} confirmed it on "
+                      f"{v.on}, so it counts as assumed again." for v in listed.assumed
+                      if v.by]  # fmt: skip
         if built:
             floor["phases"] = [_phase(built, end) for end in built.ends]
             notes += [p.message for p in built.problems]
@@ -342,6 +359,13 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
             **doors, **columns,
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
+
+
+def _agreed(listed: Register) -> dict[str, Any]:
+    """How many values are still assumed, and which changed since somebody confirmed them."""
+    return {"assumed": len(listed.assumed), "confirmed": len(listed.confirmed),
+            "changed": [{"what": v.what, "value": v.value, "was": v.was, "by": v.by, "on": v.on}
+                        for v in listed.assumed if v.by]}  # fmt: skip
 
 
 def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Drawing:
@@ -457,9 +481,26 @@ def _add_walks(d: Drawing, layout: Layout) -> None:
              visible=False)  # fmt: skip
 
 
-def _loads(hall: HallFile, made: Finished, routes: Sequence[EquipmentRoutes] | None = None,
-           up: RaisedHall | None = None) -> HallLoads | None:  # fmt: skip
-    """What a layout puts on the structure, with the cables of every fabric in its trays."""
+def loads_of(hall: HallFile, made: Finished, routes: Sequence[EquipmentRoutes] | None = None,
+             up: RaisedHall | None = None) -> HallLoads | None:  # fmt: skip
+    """What a layout puts on the structure, with the cables of every fabric in its trays.
+
+    Parameters
+    ----------
+    hall
+        The hall it was found for.
+    made
+        A design, as ``finish`` made it.
+    routes
+        The hall's ``equipment_routes`` in it, when they were found already.
+    up
+        Its raised floor, when it was checked already.
+
+    Returns
+    -------
+    HallLoads | None
+        The loads and their checks, or None when the hall's file has no ``[structure]``.
+    """
     if hall.structure is None:
         return None
     return hall.check_loads(made.design.plan, made.layout, routes=routes, raised=up,
@@ -483,7 +524,7 @@ def loads_plan(hall: HallFile, made: Finished) -> Drawing | None:
     Drawing | None
         The plan, or None when the hall's file has no ``[structure]``.
     """
-    found = _loads(hall, made)
+    found = loads_of(hall, made)
     return add_loads(_bare(made), found) if found else None
 
 

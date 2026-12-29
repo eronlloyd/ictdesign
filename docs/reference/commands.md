@@ -138,7 +138,7 @@ Say what changed from one issue of a drawing set to the next, sheet by sheet, fr
 | `--by` *BY* | pair the pages by sheet number or by their order (one of `sheet`, `page`) (default `sheet`) |
 | `--rename` *RENAME* | a sheet that was renumbered, repeatable |
 | `--ignore` *IGNORE* | a place not to compare, on every sheet or the one named, in mm from the sheet's top left corner; write it as --ignore=-150,-60,150,60 for a negative X or Y, which is from the right or bottom edge; repeatable |
-| `--dpi` *DPI* | the resolution compared (default `100`) |
+| `--dpi` *DPI* | the resolution compared (default `150`) |
 | `--fail-on-change` | exit 1 if any sheet differs |
 
 ## `ictutils markups export`
@@ -198,6 +198,7 @@ Find the best layouts of a data hall, from one TOML file.
 | `--model` | with --out, also write the best layout's parts list (CSV) and building model (IFC), with the cameras, access points and lights |
 | `--assemblies` | with --out, also write the schedule of cable assemblies, by fabric (PDF) |
 | `--study` *STUDY* | with --out, also write the best layout as the file tray-study reads, with the cables of these cabinets: 'P01-*' for pod 1, '*' for all |
+| `--handoff` | with --out, also write a sheet for each person who has to agree (PDF), and every value the plan assumes, with who confirms it (CSV) |
 | `--quiet` | don't say how far the search is |
 | `--example` *EXAMPLE* | write an example hall and its rules there, to start from |
 
@@ -404,6 +405,7 @@ Count what a room holds on a bare PDF plan, from one example rack.
 | `--symbol` *SYMBOL* | a box round one copy of another symbol to find, such as ups=300,120,25,45; repeatable |
 | `--page` *PAGE* | the page, from 1 (default `1`) |
 | `--scale` *SCALE* | the scale when you know it, 48 for 1:48 (default: read from the sheet) |
+| `--tray-above-rack` *TRAY_ABOVE_RACK* | the gap from the tallest rack to the trays over it, which a plan doesn't give (default: 300) (default `300`) |
 | `--clearance` *CLEARANCE* | the clearance to hold the racks against, from data/clearances.toml (default `tia-569-equipment-room`) |
 | `--csv` *CSV* | write the quantities as CSV (- to print them instead of the table) |
 | `--markup` *MARKUP* | write the sheet with the takeoff marked up |

@@ -286,6 +286,9 @@ package covers.
 - [Power and cool a planned hall](power-and-cool-a-planned-hall.md): give a planned hall its loads,
   keep floor places for its cooling units, run busways and coolant pipes over its rows, and check
   every hose, whip and bundle down to the cabinets.
+- [Hand a hall plan over](hand-a-hall-plan-over.md): list every value a planned hall assumes, print
+  a sheet for the architect and each engineer to confirm it on, and put what comes back into the
+  hall's file.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
@@ -447,8 +450,8 @@ package covers.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page) and line
   charts, layered like every other drawing and placed on a sheet beside it.
 - [Recreate a drawing from a PDF](recreate-drawing.md): read a telecom room off a bare vector sheet,
-  find its racks from one example, settle the scale, rebuild the room as a native layout, check the
-  clearance in front of each rack and mark up the sheet.
+  find its racks from one example, settle the scale, rebuild the room as a native layout with its
+  overhead tray and rack heights, check the clearance in front of each rack and mark up the sheet.
 - [Draw flows as a Sankey diagram, or on the plan](flows.md): power, heat and fiber as bands as wide
   as their amounts, checked so that what goes into a step comes out, and laid along their routes on
   a plan or an elevation.

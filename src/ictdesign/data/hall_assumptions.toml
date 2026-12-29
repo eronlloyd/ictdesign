@@ -1,0 +1,791 @@
+# What a planned hall assumes where its file says nothing (planning.floor.assumptions, #994), so that
+# every such value can be put in front of the person who confirms it.
+#
+# [[value]]: a field of a hall's file (planning.floor.hall_file) with a default.
+# - field: its name with its table's; [] stands for the name of one of several tables.
+# - name, unit: what it is, in plain words. No unit for a count, a share or a choice.
+# - used: what in the plan rests on it.
+# - ask: who confirms it.
+# - when: only where the plan uses it: no-model (a room without a building model), airflow, coolant,
+#   dc or busway.
+# - source: where the default comes from.
+# [[found]]: a value the structural loads or the power and cooling had to assume.
+# - key: its name there; one that ends in "of" is followed by the cabinets it is for.
+# - what: the field of the hall's file that takes its place, or a name of its own where none does.
+#
+# A field with a default that is a choice and not a value to confirm is listed in
+# tests/test_planning_floor_assumptions.py, which fails for a field in neither place.
+
+[[value]]
+field = "room.ceiling_mm"
+name = "Clear height to the ceiling"
+unit = "mm"
+used = "Everything overhead, and the clear heights"
+ask = "architect"
+when = "no-model"
+source = "The library's own default"
+
+[[value]]
+field = "room.column_grid.size_mm"
+name = "Side of a column, with its finish"
+unit = "mm"
+used = "Where rows and corridors fit"
+ask = "structural engineer"
+source = "The library's own default"
+
+[[value]]
+field = "pods.mda"
+name = "Cabinets in a main distribution area"
+unit = ""
+used = "How many pods fit"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "pods.mdas"
+name = "Main distribution areas"
+unit = ""
+used = "How many pods fit, and the trunks"
+ask = "owner"
+source = "The library's own default"
+
+[[value]]
+field = "cabinet"
+name = "Cabinet"
+unit = ""
+used = "The size of every cabinet"
+ask = "owner"
+source = "The library's own default"
+
+[[value]]
+field = "trays.row_in"
+name = "Row tray, width and depth"
+unit = "in"
+used = "Tray fill, supports and loads"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "trays.backbone_in"
+name = "Backbone tray, width and depth"
+unit = "in"
+used = "Tray fill, supports and loads"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "trays.cross_in"
+name = "Cross tray and row crossing, width and depth"
+unit = "in"
+used = "Tray fill, supports and loads"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "trays.carrier"
+name = "Kind of tray"
+unit = ""
+used = "Fill limit, fittings and supports"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "trays.elevation_mm"
+name = "Underside of the lowest trays"
+unit = "mm"
+used = "Everything overhead, and the clear heights"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "trays.cross_trays"
+name = "Cross trays that join the backbone trays"
+unit = ""
+used = "The way round a tray that is lost"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "trays.straight_mm"
+name = "Straight tray between two fittings"
+unit = "mm"
+used = "Where trays and rows fit"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "trays.gap_mm"
+name = "Gap between a tray and a column"
+unit = "mm"
+used = "Where trays and rows fit"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "containment.swing"
+name = "Aisle doors that swing"
+unit = ""
+used = "The corridor left beside an open door"
+ask = "owner"
+source = "The library's own default"
+
+[[value]]
+field = "containment.roof"
+name = "Roof over a closed aisle"
+unit = ""
+used = "What is overhead, and the sprinklers' and lights' reach"
+ask = "owner"
+source = "The library's own default"
+
+[[value]]
+field = "containment.doors"
+name = "Doors at the ends of a closed aisle"
+unit = ""
+used = "The corridor left beside an open door"
+ask = "owner"
+source = "The library's own default"
+
+[[value]]
+field = "doors.door[].access"
+name = "Who may use the door"
+unit = ""
+used = "The door's lock, and the doors' tags"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "equipment.load[].wheel_share"
+name = "Share of the weight on one wheel"
+unit = ""
+used = "The rolling load on the floor"
+ask = "owner"
+source = "Half of it, as a load that tips crossing a joint stands on fewer wheels than it has"
+
+[[value]]
+field = "grid.tile"
+name = "Side of a floor tile"
+unit = "mm"
+used = "Areas, and a raised floor's panels"
+ask = "architect"
+source = "The library's own default"
+
+[[value]]
+field = "grid.start"
+name = "Corner of a tile, from the room's corner"
+unit = "mm"
+used = "Areas, and a raised floor's panels"
+ask = "architect"
+source = "The library's own default"
+
+[[value]]
+field = "distribution.rule[].apart_mm"
+name = "Least space between two areas"
+unit = "mm"
+used = "Where the areas stand"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "racking.gap_mm"
+name = "Gap in a row for each post"
+unit = "mm"
+used = "How many cabinets fit, and the posts' sizes"
+ask = "structural engineer"
+source = "The library's own default"
+
+[[value]]
+field = "racking.footing"
+name = "What the posts stand on"
+unit = ""
+used = "The load under a post"
+ask = "structural engineer"
+source = "The library's own default"
+
+[[value]]
+field = "ceiling.safety_factor"
+name = "Safety factor on the ceiling grid"
+unit = ""
+used = "Which grids hold the trays"
+ask = "structural engineer"
+source = "The library's own default"
+
+[[value]]
+field = "raised_floor.height"
+name = "Height of the raised floor"
+unit = "mm"
+used = "The panels' supports, and the room under them"
+ask = "architect"
+source = "The library's own default"
+
+[[value]]
+field = "raised_floor.panel"
+name = "Floor panel"
+unit = ""
+used = "What the raised floor carries"
+ask = "architect"
+source = "The library's own default"
+
+[[value]]
+field = "raised_floor.understructure"
+name = "Understructure of the raised floor"
+unit = ""
+used = "What the raised floor carries"
+ask = "architect"
+source = "The library's own default"
+
+[[value]]
+field = "underfloor.row_in"
+name = "Row tray under the floor, width and depth"
+unit = "in"
+used = "Tray fill"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "underfloor.backbone_in"
+name = "Backbone tray under the floor, width and depth"
+unit = "in"
+used = "Tray fill"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "underfloor.cross_in"
+name = "Cross tray under the floor, width and depth"
+unit = "in"
+used = "Tray fill"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "underfloor.carrier"
+name = "Kind of tray under the floor"
+unit = ""
+used = "Fill limit and fittings"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "underfloor.rise_c"
+name = "How much warmer the air leaves the cabinets"
+unit = "°C"
+used = "How many airflow panels are laid"
+ask = "mechanical engineer"
+when = "airflow"
+source = "The library's own default"
+
+[[value]]
+field = "underfloor.bond_every"
+name = "Tiles between the bonding grid's conductors"
+unit = "tiles"
+used = "The bonding grid"
+ask = "electrical engineer"
+source = "The library's own default"
+
+[[value]]
+field = "structure.floor"
+name = "Kind of floor"
+unit = ""
+used = "Which ratings decide"
+ask = "structural engineer"
+source = "The library's own default"
+
+[[value]]
+field = "cameras.doors"
+name = "Task of the cameras at doors"
+unit = ""
+used = "Where cameras go"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "cameras.floor"
+name = "Task of the cameras over the floor"
+unit = ""
+used = "Where cameras go"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "cameras.covered_pct"
+name = "Share of the open floor the cameras see"
+unit = "%"
+used = "How many cameras there are"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "cameras.height_mm"
+name = "Height of the cameras"
+unit = "mm"
+used = "What cameras see, and the clear heights"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "cameras.h_px"
+name = "Picture width"
+unit = "px"
+used = "What a camera sees"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "cameras.v_px"
+name = "Picture height"
+unit = "px"
+used = "What a camera sees"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "cameras.hfov_deg"
+name = "How wide a camera looks"
+unit = "°"
+used = "What a camera sees"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "cameras.size_mm"
+name = "Size of a camera"
+unit = "mm"
+used = "What it runs into"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "cameras.weight_kg"
+name = "Weight of a camera"
+unit = "kg"
+used = "Its support"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "cameras.cable_m"
+name = "Longest camera cable"
+unit = "m"
+used = "Which rack a camera's cable goes to"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "wireless.type"
+name = "Access point"
+unit = ""
+used = "Where access points go"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "wireless.band"
+name = "Band the plan is for"
+unit = ""
+used = "Where access points go"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "wireless.signal_dbm"
+name = "Least signal"
+unit = "dBm"
+used = "Where access points go"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "wireless.covered_pct"
+name = "Share of the open floor with that signal"
+unit = "%"
+used = "How many access points there are"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "wireless.height_mm"
+name = "Height of the access points"
+unit = "mm"
+used = "The signal, and the clear heights"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "wireless.row_loss_db"
+name = "Signal lost through a row of cabinets"
+unit = "dB"
+used = "The signal"
+ask = "telecom designer"
+source = "Our own estimate, until a survey of a hall like this one"
+
+[[value]]
+field = "wireless.containment_loss_db"
+name = "Signal lost through a closed aisle's wall"
+unit = "dB"
+used = "The signal"
+ask = "telecom designer"
+source = "Our own estimate, until a survey of a hall like this one"
+
+[[value]]
+field = "wireless.channel_mhz"
+name = "Width of a channel"
+unit = "MHz"
+used = "The channel of each access point"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "wireless.size_mm"
+name = "Size of an access point"
+unit = "mm"
+used = "What it runs into"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "wireless.weight_kg"
+name = "Weight of an access point"
+unit = "kg"
+used = "Its support"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "wireless.cable_m"
+name = "Longest access point cable"
+unit = "m"
+used = "Which rack its cable goes to"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "lights.lux"
+name = "Average light level in the aisles"
+unit = "lx"
+used = "Where lights go"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.face_lux"
+name = "Average light level on the cabinets"
+unit = "lx"
+used = "Where lights go"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.at_mm"
+name = "Height the light is measured at"
+unit = "mm"
+used = "Where lights go"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.least_pct"
+name = "Least level, as a share of the average"
+unit = "%"
+used = "Where lights go"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.light_lm"
+name = "Light from one light"
+unit = "lm"
+used = "How many lights there are"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.draw_w"
+name = "Power of one light"
+unit = "W"
+used = "The lights' load"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.kept_pct"
+name = "Light left between cleanings"
+unit = "%"
+used = "How many lights there are"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.height_mm"
+name = "Underside of the lights"
+unit = "mm"
+used = "The light level, and the clear heights"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.length_mm"
+name = "Length of a light"
+unit = "mm"
+used = "What it runs into"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.width_mm"
+name = "Width of a light"
+unit = "mm"
+used = "What it runs into"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.deep_mm"
+name = "Depth of a light"
+unit = "mm"
+used = "What it runs into"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.weight_kg"
+name = "Weight of a light"
+unit = "kg"
+used = "Its support"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "lights.apart_mm"
+name = "Widest space between two lines of lights"
+unit = "mm"
+used = "Where lights go"
+ask = "electrical engineer"
+source = "Made up: put in the level the project works to, and the maker's figures"
+
+[[value]]
+field = "power.cdu"
+name = "Cooling unit"
+unit = ""
+used = "The cooling units, and the positions they take"
+ask = "mechanical engineer"
+when = "coolant"
+source = "The library's own default"
+
+[[value]]
+field = "power.power_rack"
+name = "Power rack"
+unit = ""
+used = "The power racks, and the positions they take"
+ask = "electrical engineer"
+when = "dc"
+source = "The library's own default"
+
+[[value]]
+field = "power.busway"
+name = "Busway"
+unit = ""
+used = "The busways of each row"
+ask = "electrical engineer"
+when = "busway"
+source = "The library's own default"
+
+[[value]]
+field = "power.coolant"
+name = "Coolant"
+unit = ""
+used = "The flow in the pipes and hoses"
+ask = "mechanical engineer"
+when = "coolant"
+source = "The library's own default"
+
+[[value]]
+field = "search.slack_mm"
+name = "Slack added to each cable"
+unit = "mm"
+used = "Cable lengths, and the cables to buy"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "search.standard"
+name = "Fill limit of a tray"
+unit = ""
+used = "The fullest tray allowed"
+ask = "telecom designer"
+source = "The library's own default: the limit of ANSI/TIA-569"
+
+[[found]]
+key = "distributed_kn_m2"
+what = "room.distributed_kn_m2"
+name = "Load the floor carries, spread evenly"
+unit = "kN/m²"
+used = "The floor load checks"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "rolling_kn"
+what = "room.rolling_kn"
+name = "Load the floor carries on one wheel"
+unit = "kN"
+used = "The floor load checks"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "concentrated_kn"
+what = "structure.concentrated_kn"
+name = "Load the floor carries on one foot or post"
+unit = "kN"
+used = "The floor load checks"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "hanging_kn_m2"
+what = "structure.hanging_kn_m2"
+name = "Load that may hang from the structure above"
+unit = "kN/m²"
+used = "The hung load check"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "impact"
+what = "structure.impact_factor"
+name = "Factor on what rolls in, over joints and sills"
+unit = ""
+used = "The rolling load on the floor"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "weight of cooling units"
+what = "weight of cooling units"
+name = "Heaviest cooling unit or power rack, full"
+unit = "kg"
+used = "The floor load checks"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "weight of other cabinets"
+what = "structure.weight_kg.*"
+name = "Every other cabinet, full"
+unit = "kg"
+used = "The floor load checks"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "weight of"
+what = "structure.weight_kg"
+name = "Cabinet, full"
+unit = "kg"
+used = "The floor load checks"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "cable_kg_per_m"
+what = "cable density"
+name = "Density of a cable whose weight isn't known"
+unit = "kg/m³"
+used = "The hung load check"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "tray_kg_per_m2"
+what = "tray weight"
+name = "Weight of a tray, for each square meter of it"
+unit = "kg/m²"
+used = "The hung load check"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "it_kw of"
+what = "power.it_kw"
+name = "Load of a cabinet"
+unit = "kW"
+used = "Power, cooling, and the positions kept"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "rise_c"
+what = "power.rise_c"
+name = "How much warmer the coolant comes back"
+unit = "°C"
+used = "The flow in the pipes and hoses"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "cdu_spare"
+what = "power.cdu_spare"
+name = "Spare cooling units in each pod"
+unit = ""
+used = "The positions kept in each pod"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "power_rack_spare"
+what = "power.power_rack_spare"
+name = "Spare power racks in each pod"
+unit = ""
+used = "The positions kept in each pod"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "voltage_v"
+what = "power.voltage_v"
+name = "Voltage of the busways"
+unit = "V"
+used = "The busways of each row"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "utilization_pct"
+what = "power.utilization_pct"
+name = "Most of its rating a busway is loaded to"
+unit = "%"
+used = "The busways of each row"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "paths"
+what = "power.paths"
+name = "Power paths to each row"
+unit = ""
+used = "The busways of each row"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "spare_paths"
+what = "power.spare_paths"
+name = "Power paths that may be lost"
+unit = ""
+used = "The busways of each row"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "power_factor"
+what = "power factor"
+name = "Power factor of the load"
+unit = ""
+used = "The busways of each row"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "power_rack_efficiency_pct"
+what = "power rack efficiency"
+name = "Efficiency of the power racks"
+unit = "%"
+used = "What the hall takes from its feed"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "busway_gap_mm"
+what = "busway gap"
+name = "Space between two busways"
+unit = "mm"
+used = "What is over each row"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "busway_above_tray_mm"
+what = "busway above tray"
+name = "Space between a tray and the busway over it"
+unit = "mm"
+used = "What is over each row"
+source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"

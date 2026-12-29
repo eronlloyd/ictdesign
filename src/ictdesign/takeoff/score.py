@@ -15,6 +15,7 @@ one.
 
 from dataclasses import dataclass
 
+from ..spaces.floor import Pathway
 from .clearance import DEFAULT, clear
 from .recreate import Takeoff
 from .revit import RevitSheet
@@ -32,7 +33,8 @@ class Score:
     of place; the scale's error as a share; whether the door is right; and, of the clearance
     tests on the true layout (``outcomes``), how many come out the same on the recreated one,
     how many are ``unknown`` there, and how many say ``met`` where the truth is ``missed``
-    (``false_met``, the error that matters most)."""
+    (``false_met``, the error that matters most). A tray of the ``trays`` is found when its width
+    is within 10 mm, its line within 25 mm and its ends within 50 mm."""
 
     racks: int
     racks_found: int
@@ -49,12 +51,16 @@ class Score:
     outcomes_agree: int
     outcomes_unknown: int
     false_met: int
+    trays: int = 0
+    trays_found: int = 0
+    trays_wrong: int = 0
 
     @property
     def perfect(self) -> bool:
         """Everything found, nothing made up, every facing and clearance outcome right."""
         return (self.racks_found == self.racks == self.facings_right and not self.racks_wrong
                 and self.objects_found == self.objects and not self.objects_wrong
+                and self.trays_found == self.trays and not self.trays_wrong
                 and self.door_right and self.outcomes_agree == self.outcomes)  # fmt: skip
 
 
@@ -64,6 +70,15 @@ def _iou(a: Box, b: Box) -> float:
     if w <= 0 or h <= 0:
         return 0.0
     return w * h / (a[2] * a[3] + b[2] * b[3] - w * h)
+
+
+def _same_tray(a: Pathway, b: Pathway) -> bool:
+    """Whether two straight trays are one: along the page's axes, and drawn either way."""
+    (a0, a1), (b0, b1) = sorted(a.points), sorted(b.points)
+    along = 0 if abs(a1[0] - a0[0]) > abs(a1[1] - a0[1]) else 1
+    return abs(a.width_mm - b.width_mm) <= 10 and all(
+        abs(p[along] - q[along]) <= 50 and abs(p[1 - along] - q[1 - along]) <= 25
+        for p, q in ((a0, b0), (a1, b1)))  # fmt: skip
 
 
 def score(takeoff: Takeoff, answer: RevitSheet) -> Score:
@@ -107,6 +122,8 @@ def score(takeoff: Takeoff, answer: RevitSheet) -> Score:
     got = {(c.rack, c.side): c.outcome for c in takeoff.clearances(DEFAULT)}
     read = {k: got.get((pairs.get(k[0], ""), k[1]), "missing") for k in want}
     found = sum(d.kind == "rack" for d in takeoff.detections)
+    ways = takeoff.layout.pathways
+    trays_found = sum(any(_same_tray(a, b) for b in ways) for a in answer.layout.pathways)
     return Score(
         racks=len(racks), racks_found=len(matched), racks_wrong=found - len(matched),
         objects=len(objects), objects_found=sum(i in pairs for i in objects),
@@ -119,4 +136,6 @@ def score(takeoff: Takeoff, answer: RevitSheet) -> Score:
         outcomes_agree=sum(read[k] == v for k, v in want.items()),
         outcomes_unknown=sum(v == "unknown" for v in read.values()),
         false_met=sum(v == "missed" and read[k] == "met" for k, v in want.items()),
+        trays=len(answer.layout.pathways), trays_found=trays_found,
+        trays_wrong=len(ways) - trays_found,
     )  # fmt: skip

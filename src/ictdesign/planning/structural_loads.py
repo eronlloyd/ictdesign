@@ -843,8 +843,8 @@ def add_loads(d: Drawing, found: HallLoads, *, layer: str = "structural-loads") 
         d.add(Text(bounds[0], y + size / 2, says, size, anchor="start", layer=layer,
                    color="#111827" if c.ok else "#b91c1c"))  # fmt: skip
         y += size * 1.5
-    if found.assumptions:
-        names = "; ".join(a.note for a in found.assumptions.values())
+    if open_ := [a.note for a in found.assumptions.values() if a.status != "confirmed"]:
+        names = "; ".join(open_)
         d = _wrapped(d, f"Assumed, to be confirmed: {names}.", bounds[0], y + size * 0.4,
                      bounds[2] - bounds[0], size, layer)  # fmt: skip
     return d.fit(size) if d.view else d
