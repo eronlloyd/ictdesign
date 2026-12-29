@@ -11,9 +11,11 @@ inside it warms if the heat stays and the cooling doesn't:
 ```pycon
 >>> from ictdesign.spaces.cooling import fluid
 >>> pg25 = fluid("pg25")
+>>> # How long the coolant in the pipes can soak up the heat
 >>> def seconds(liters, rise_c, heat_kw):
 ...     stores_kj_per_l_c = pg25.density_kg_per_m3 / 1000 * pg25.cp_kj_per_kg_c
 ...     return liters * stores_kj_per_l_c * rise_c / heat_kw
+>>> # 30 L in one rack, a rise of 15 °C, 102 kW
 >>> f"{seconds(30, 15, 102):.0f} s"
 '18 s'
 ```

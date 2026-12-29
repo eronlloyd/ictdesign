@@ -22,6 +22,7 @@ quantity carries its unit in its name. A field left at its default is left out.
 ```pycon
 >>> import json
 >>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
+>>> # A rack with one panel, as a plain dictionary
 >>> rack = Rack(
 ...     rack_type("generic-cabinet-42u-600x1070"),
 ...     [Device(device_type("patch-panel-24-1u"), 42, name="PP-A")],
@@ -55,8 +56,10 @@ quantity carries its unit in its name. A field left at its default is left out.
   }
  ]
 }
+>>> # Every record says what it is and which version of the schema it follows
 >>> data["format"], data["schema"], data["name"]
 ('ictdesign.rack', 1, 'AD02')
+>>> # Read it back: the result equals the rack
 >>> Rack.from_dict(data) == rack
 True
 
@@ -94,11 +97,13 @@ True
 from ictdesign import serialize
 from ictdesign.cabling.splices import FiberCable, SplicePlan, Splitter
 
+# One cable in, one out, and a splitter between them
 feeder, drop, splitter = FiberCable("F1", 48), FiberCable("D1", 12), Splitter("S1", 8)
 plan = SplicePlan([feeder, splitter], [drop], name="Closure 7")
 plan.join(feeder, 1, drop, 1, count=4)
 plan.join(splitter, splitter.output(1), drop, 5, count=4)
 
+# Save it, load it, and compare
 serialize.save(plan, "closure-7.json")
 assert serialize.load("closure-7.json") == plan
 ```
@@ -109,6 +114,7 @@ hand-written record can start with just the fields:
 
 ```pycon
 >>> from ictdesign.spaces.racks import RackType
+>>> # Fields you leave out get their usual values
 >>> RackType.from_dict({"model": "Open frame, 45U", "u_height": 45, "form_factor": "2-post-frame"})
 RackType(model='Open frame, 45U', u_height=45, form_factor='2-post-frame', width=19, starting_unit=1, desc_units=False, outer_width_mm=None, outer_height_mm=None, outer_depth_mm=None, mounting_depth_mm=None, weight_kg=None, max_weight_kg=None, slug='', source='', unit_mm=44.45, openings=(), managers=())
 
@@ -126,6 +132,7 @@ named everywhere else, rack and device types from the catalog by slug (one of yo
 >>> from ictdesign import serialize
 >>> from ictdesign.network.wireless.wifi import AccessPoint
 >>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
+>>> # A layout holds rooms, racks and devices that refer to one another
 >>> tr = Space("telecommunications-room", "TR-2", rect(30000, 14000, 6000, 6000))
 >>> office = Space("work-area", "Open office", rect(0, 0, 24000, 14000), served_by=tr)
 >>> level2 = Layout(Floor("Level 2", rect(0, 0, 36000, 20000)), spaces=[tr, office])
@@ -134,10 +141,12 @@ named everywhere else, rack and device types from the catalog by slug (one of yo
 ... )
 >>> level2.devices.append(AccessPoint("AP-1", 6000, 7600, type="wifi6e-tri-band"))
 >>> record = serialize.to_dict(level2)
+>>> # The rack's room is written as a reference, not as a copy
 >>> record["racks"][0]
 {'rack': {'rack_type': 'generic-cabinet-42u-600x1070', 'name': 'A01'}, 'x_mm': 33000, 'y_mm': 15500, 'space': 'TR-2'}
 >>> record["devices"][0]["is"]
 'access-point'
+>>> # Read back, the rack points at the same room object again
 >>> again = serialize.from_dict(record)
 >>> again == level2, again.racks[0].space is again.spaces[0]
 (True, True)
@@ -154,6 +163,7 @@ value raises `SerializationError`, a `ValueError` whose message starts with the 
 
 ```pycon
 >>> from ictdesign.serialize import SerializationError
+>>> # A wrong value names its place in the record
 >>> bad = {**data, "devices": [{"device_type": {"model": "Server", "u_height": "2U"}, "position": 10}]}
 >>> try:
 ...     Rack.from_dict(bad)
@@ -179,6 +189,7 @@ schema one version at a time, and refuses one of a newer schema, naming the newe
 version of the library reads:
 
 ```pycon
+>>> # A record from a newer version is refused, not half read
 >>> try:
 ...     Rack.from_dict({**data, "schema": 2})
 ... except SerializationError as exc:
@@ -221,6 +232,7 @@ schema until its `format` and `schema` are added.
 
 ```pycon
 >>> from ictdesign.serialize import json_schema, schema_file
+>>> # The schema for one kind of record
 >>> s = json_schema("cable")
 >>> s["$id"]
 'https://ictdesign.dev/schemas/cable-1.schema.json'
@@ -242,6 +254,7 @@ layout.
 ```pycon
 >>> from ictdesign.cabling.assemblies import assembly
 >>> from ictdesign.cabling.connections import Cable, Termination
+>>> # The panel in NetBox's own field names
 >>> panel = device_type("fiber-enclosure-1u").to_netbox()
 >>> list(panel)
 ['manufacturers', 'device_types', 'rear_port_templates', 'front_port_templates']
@@ -266,6 +279,7 @@ load cables. It is the same string a [TRACE record's](trace-format.md) connectio
 
 ```pycon
 >>> from ictdesign.cabling.build import NETBOX_FIELD, resolve
+>>> # What NetBox has no field for is kept in a custom field
 >>> line = trunk.to_netbox()["custom_fields"][NETBOX_FIELD]
 >>> resolve(line).part_number
 'MPO12PF-MPO12PF-OM4-15M-B'

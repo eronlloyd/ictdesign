@@ -9,6 +9,7 @@ from ictdesign.ifc.view import model_view
 from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 
 room = Layout(Floor("Trough", rect(0, 0, 2800, 2000), ceiling_mm=3200))
+# A ventilated trough and a solid one, side by side
 for name, y, carrier in (("T-3", 500, "ventilated"), ("T-4", 1400, "solid")):
     room.pathways.append(
         Pathway(
@@ -20,6 +21,7 @@ for name, y, carrier in (("T-3", 500, "ventilated"), ("T-4", 1400, "solid")):
             elevation_mm=2600,
         )
     )
+# A 3D view, without the room itself or labels
 model = ifc_model(room, detail="fine")
 model.spaces = []
 d = model_view(model, azimuth_deg=30, elevation_deg=35, labels=False)

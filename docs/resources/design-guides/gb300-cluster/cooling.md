@@ -10,6 +10,7 @@ The same heat with the same 10 °C rise, in air and in water:
 
 ```pycon
 >>> from ictdesign.spaces.capacity import fluid
+>>> # Flow = heat / (density x specific heat x temperature rise)
 >>> def flow_l_s(heat_kw, medium, rise_k):
 ...     density_kg_m3, specific_heat_kj_kg_k = fluid(medium)
 ...     return heat_kw / (density_kg_m3 * specific_heat_kj_kg_k * rise_k) * 1000
@@ -43,6 +44,7 @@ Lenovo gives the split for its GB300 rack as about 90 % to liquid and 10 % to ai
 are cooled by air only:
 
 ```pycon
+>>> # Eight racks of 132 kW, with 90 % of the heat taken by liquid
 >>> racks, rack_kw, liquid_share = 8, 132, 0.90
 >>> liquid_kw = racks * rack_kw * liquid_share
 >>> room_kw = 1200  # NVIDIA's figure for the scalable unit
@@ -60,6 +62,7 @@ aisles as that one did.
 With a 10 °C rise in the loop, one rack needs:
 
 ```pycon
+>>> # One rack's flow, from liters per second to liters per minute
 >>> rack_l_min = flow_l_s(rack_kw * liquid_share, "water", 10) * 60
 >>> f"{rack_l_min:.0f} L/min, {rack_l_min / (rack_kw * liquid_share):.2f} L/min for each kW"
 '171 L/min, 1.44 L/min for each kW'
@@ -74,6 +77,7 @@ which is the one the Open Compute Project's guidance on cooling loops uses:
 
 ```pycon
 >>> from math import ceil, pi, sqrt
+>>> # The bore that keeps the water to 2.3 m/s
 >>> def bore_mm(flow_l_min, speed_m_s=2.3):
 ...     return sqrt(4 * flow_l_min / 60000 / (pi * speed_m_s)) * 1000
 >>> for name, count in (("one rack", 1), ("a row of four", 4), ("both rows", 8)):
@@ -95,6 +99,7 @@ stops, the GPUs overheat in well under a minute, so there must be a second that 
 
 ```pycon
 >>> from ictdesign.spaces.capacity import modules
+>>> # Cooling units of 1,300 kW, without a spare and with one
 >>> modules(liquid_kw, 1300, redundancy="N"), modules(liquid_kw, 1300, redundancy="N+1")
 (1, 2)
 ```
@@ -115,6 +120,7 @@ The dew point comes from the room's temperature and humidity. At 25 °C and 50 %
 
 ```pycon
 >>> from math import log
+>>> # The Magnus formula: the air's water vapor sets the dew point
 >>> room_c, humidity = 25, 0.50
 >>> g = log(humidity) + 17.62 * room_c / (243.12 + room_c)
 >>> f"{243.12 * g / (17.62 - g):.1f} °C"

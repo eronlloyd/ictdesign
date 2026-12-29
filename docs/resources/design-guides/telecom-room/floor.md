@@ -12,6 +12,7 @@ serves. [`spaces.floor`](../../../reference/spaces/floor.md) holds the model:
 >>> from ictdesign.cabling.horizontal import Jack, Outlet
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Space, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # One telecommunications room serves the whole floor
 >>> room = Space("telecommunications-room", "TR-3", rect(18000, 10000, 4200, 3600))
 >>> floor = Floor(
 ...     "Level 3",
@@ -30,6 +31,7 @@ serves. [`spaces.floor`](../../../reference/spaces/floor.md) holds the model:
 ...     "Meeting 4": rect(20000, 19000, 4000, 5000),
 ... }
 >>> level = Layout(floor, name="Level 3", spaces=[room])
+>>> # Each area is served by that room
 >>> level.spaces += [Space("work-area", name, area, served_by=room) for name, area in areas.items()]
 >>> for name, x in (("A01", 18900), ("A02", 19600)):
 ...     _ = level.place(Rack(rack_type("generic-4-post-42u"), name=name), x, 11300)
@@ -42,12 +44,14 @@ jack: `3TR.A01-39:07` is floor 3, its TR, rack A01, the panel at unit 39, port 7
 ANSI/TIA-606.
 
 ```pycon
+>>> # Jacks take panel ports in order, from the top panel down
 >>> ports = iter(f"3TR.A01-{unit}:{port:02d}" for unit in (39, 36, 33, 30) for port in range(1, 49))
 >>> def place(tag, x, y, faceplate, use="data"):
 ...     jacks = (Jack("cat6a", next(ports)), Jack("cat6a", next(ports)))
 ...     level.outlets.append(
 ...         Outlet(tag, x, y, faceplate=faceplate, use=use, served_from="TR-3", jacks=jacks)
 ...     )
+>>> # A desk outlet every 3.5 m across and 2.4 m up
 >>> desks = [
 ...     (x, y)
 ...     for x in (2500, 6000, 9500, 13000, 27000, 30500, 34000, 37500)
@@ -60,9 +64,11 @@ ANSI/TIA-606.
 >>> access_points = [(x, y) for x in (4250, 11250, 28750, 35750) for y in (6000, 18000)]
 >>> for n, (x, y) in enumerate(access_points, 1):
 ...     place(f"3-AP{n}", x, y, "2-port-ceiling", "wireless")
+>>> # Outlets, and the cables to them
 >>> len(level.outlets), sum(len(outlet.jacks) for outlet in level.outlets)
 (84, 168)
 >>> from ictdesign.spaces.walls import WallOpening, plan_shapes, walls
+>>> # Draw the plan, then add the room's walls and its door
 >>> door = WallOpening(3, 900, 2100, name="Door", hinge="end", swing="out", offset_mm=300)
 >>> shell = plan_shapes(walls(room.outline), [door])
 >>> plan = floor_plan(level, title="Level 3: outlets").add(*shell)
@@ -79,6 +85,7 @@ circle means the ceiling.
 ```pycon
 >>> from ictdesign.cabling.horizontal import check
 >>> from ictdesign.spaces.sizing import check as check_size
+>>> # Empty results: every link is short enough, and the room is large enough
 >>> check(level), check_size(level)
 ([], [])
 ```
@@ -90,6 +97,7 @@ for its floor.
 
 ```pycon
 >>> from ictdesign.cabling.horizontal import links
+>>> # The shortest link, the longest, and all of them together
 >>> lengths_m = sorted(link.length_m for link in links(level))
 >>> lengths_m[0], lengths_m[-1], round(sum(lengths_m))
 (13.508, 35.208, 4061)
@@ -103,6 +111,7 @@ Cable comes in boxes or reels of 305 m, and the end of each is wasted. Allow 10 
 
 ```pycon
 >>> from math import ceil
+>>> # Boxes of 305 m, with 10 % for waste
 >>> ceil(sum(lengths_m) * 1.10 / 305)
 15
 ```
@@ -113,12 +122,14 @@ The installer works from a list with one line for each cable:
 
 ```pycon
 >>> from ictdesign.cabling.horizontal import cable_schedule
+>>> # The first rows of the schedule
 >>> for row in cable_schedule(level)[:3]:
 ...     print(row)
 ('3TR.A01-30:01', '3-M1', 1, 'cat6a', '', '10.4', '4.0', '3.3', '17.8', 'estimated')
 ('3TR.A01-30:02', '3-M1', 2, 'cat6a', '', '10.4', '4.0', '3.3', '17.8', 'estimated')
 ('3TR.A01-30:03', '3-M2', 1, 'cat6a', '', '12.0', '4.0', '3.3', '19.4', 'estimated')
 >>> from ictdesign.cabling.labels import check as check_labels, label_csv
+>>> # Labels follow the rules, one line for each
 >>> check_labels(level), len(label_csv(level).splitlines()) - 1
 ([], 420)
 ```
@@ -135,10 +146,12 @@ predicts the signal from generic access points:
 ```pycon
 >>> from ictdesign.network.wireless.heatmap import heat_layer
 >>> from ictdesign.network.wireless.wifi import AccessPoint, coverage
+>>> # An access point 500 mm from each ceiling outlet
 >>> for n, (x, y) in enumerate(access_points, 1):
 ...     level.devices.append(
 ...         AccessPoint(f"AP-{n}", x, y + 500, type="wifi6e-tri-band", outlet=f"3-AP{n}")
 ...     )
+>>> # The share of the floor with at least -67 dBm
 >>> for band in ("5 GHz", "6 GHz"):
 ...     print(band, coverage(level, band).share(-67))
 5 GHz 1.0

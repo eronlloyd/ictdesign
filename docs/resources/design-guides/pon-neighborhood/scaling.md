@@ -8,6 +8,7 @@ can reach, and lists what to settle before the first trench.
 ```pycon
 >>> from ictdesign.network.pon.ftth import design
 >>> from ictdesign.spaces.towns import town
+>>> # Double the homes, and see what grows
 >>> for homes in (500, 1000):
 ...     net = design(town(homes, seed=0), pon_class="xgs-pon-n1")
 ...     loss_db = max(b.downstream.max_loss_db for b in net.budgets().values())
@@ -31,6 +32,7 @@ outward:
 >>> from ictdesign.network.pon import plan_area
 >>> print("km  " + "".join(f"{f'1:{split}':>8}" for split in (8, 16, 32, 64)))
 km       1:8    1:16    1:32    1:64
+>>> # The margin left at each distance and split
 >>> for km in (2, 5, 10, 15, 20):
 ...     area = plan_area("One hub", 125, distance_m=km * 1000, take_rate_pct=60, pon_class="xgs-pon-n1")
 ...     print(f"{km:2}  " + "".join(f"{o.margin_db:8.1f}" for o in area.options))
@@ -46,6 +48,7 @@ first estimate. The finished design counts more splices and its attenuator, so i
 
 ```pycon
 >>> from ictdesign.network.pon import port_reach
+>>> # How much farther could the longest port reach?
 >>> net = design(town(500, seed=0), pon_class="xgs-pon-n1")
 >>> longest = net.splitters[-1]
 >>> reach = port_reach(net.odns[longest.name].graph, longest.olt_port, pon_class="xgs-pon-n1")
@@ -66,6 +69,7 @@ colors, so both can run on one feeder, joined by a filter in the central office 
 
 ```pycon
 >>> from ictdesign.network.pon import wavelength_plan
+>>> # GPON and XGS-PON together on the same fiber
 >>> both = wavelength_plan(["gpon", "xgs-pon"], gpon_upstream="reduced")
 >>> both.passes, both.loss_db("wdm1r")
 (True, {'gpon': 0.8, 'xgs-pon': 1.0})

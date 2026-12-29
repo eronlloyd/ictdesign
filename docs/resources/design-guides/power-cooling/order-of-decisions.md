@@ -25,11 +25,13 @@ and the busways over the fullest row.
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.power_cooling import RackLoad, Services, open_places, power_and_cooling
+>>> # One layout, used for every question below
 >>> hall = example()
 >>> pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": 16})
 >>> found = search(**replace(hall, pods=pods).request()).best
 >>> places = open_places(found.cabling.plan, kept="SERVICE")
 >>> gpu, network = RackLoad.of_system("*-GPU*", "dgx-gb200"), RackLoad.network("*")
+>>> # Change one thing, and see the positions and busways it takes
 >>> def answer(what, rack=gpu, **services):
 ...     plan = power_and_cooling(found.layout, [rack, network], places, Services(**services))
 ...     row = max(plan.rows, key=lambda r: r.load_kw)

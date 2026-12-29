@@ -8,6 +8,7 @@ it gets there.
 
 ```pycon
 >>> from ictdesign.spaces.racks import Device, Rack, RackType, check, device_type, elevation
+>>> # The rack itself, then what fills it from unit 3 up
 >>> mgx = RackType(
 ...     "NVL72 rack, 48U, 600 × 1068 mm",
 ...     48,
@@ -24,6 +25,7 @@ it gets there.
 ...     ("nvidia-nvl72-power-shelf", range(34, 38)),
 ...     ("nvidia-sn2201", range(38, 40)),
 ... )
+>>> # One device in every unit listed
 >>> devices = [Device(device_type(slug), unit) for slug, units in parts for unit in units]
 >>> rack = Rack(mgx, devices, name="CR-01")
 >>> check(rack).u_used, len(devices)
@@ -42,6 +44,7 @@ exact units here are this guide's drawing, not a dimension to build from.
 HPE gives its version as 3,300 lb with the coolant in it. Over the rack's own footprint:
 
 ```pycon
+>>> # Pounds to kilograms, then the load over the rack's footprint in kN/m²
 >>> weight_kg = 3300 * 0.45359237
 >>> footprint_m2 = 0.600 * 1.068
 >>> round(weight_kg), round(weight_kg * 9.80665 / 1000 / footprint_m2, 1)
@@ -76,6 +79,7 @@ busbar that runs down the rack. Every tray draws from the busbar. The shelves ar
 that either half alone can carry the rack:
 
 ```pycon
+>>> # Six power supplies of 5.5 kW in a shelf, and four shelves on a side
 >>> shelf_kw = 6 * 5.5
 >>> shelf_kw, 4 * shelf_kw
 (33.0, 132.0)
@@ -86,6 +90,7 @@ sources, A and B, all the way back to the switchboards. Then each shelf has a fe
 
 ```pycon
 >>> from ictdesign.power.circuits import Feed
+>>> # What a 60 A feed may carry at each voltage
 >>> for volts in (400, 415, 480):
 ...     feed = Feed("A1", volts, 60, "three-phase")
 ...     print(f"{volts} V: {shelf_kw} kW of the {feed.available_w / 1000:.1f} kW a 60 A feed may carry")

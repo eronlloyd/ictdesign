@@ -21,6 +21,7 @@ fitter, and the 18 kW that leaves by air is cubic meters an hour to whoever move
 ```pycon
 >>> from math import sqrt
 >>> from ictdesign.spaces.cooling import airflow_m3_per_h, flow_lpm, fluid
+>>> # One 120 kW rack: its current, its coolant and its air
 >>> amps = 120_000 / (sqrt(3) * 415)
 >>> coolant_lpm = flow_lpm(102, 10, fluid("pg25"))
 >>> air_m3_per_h = airflow_m3_per_h(18, 12)
@@ -51,6 +52,7 @@ Air can't cool a rack like this one alone. If it took all of the heat, this much
 one cabinet:
 
 ```pycon
+>>> # The same rack cooled by air alone
 >>> airflow_m3_per_h(120, 12)
 29821
 ```

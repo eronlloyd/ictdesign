@@ -23,6 +23,7 @@ switch and link. `group` gathers the like ones together to draw it:
 >>> from ictdesign.network.rail import by_su, fabric_counts, superpod
 >>> from ictdesign.network.topology import check, group
 >>> from ictdesign.schematic.models import from_topology
+>>> # One scalable unit, drawn one box per group
 >>> su = superpod("dgx-h100", sus=1)
 >>> d = from_topology(group(su, by_su))
 ```
@@ -36,10 +37,12 @@ A switch is oversubscribed when more can arrive from below than its uplinks can 
 compares the two for every switch:
 
 ```pycon
+>>> # A leaf's bandwidth down to the nodes and up to the spines
 >>> report = check(su)
 >>> leaf = report.capacity["su1-r1-leaf1"]
 >>> leaf.down_gbps, leaf.up_gbps
 (12800.0, 12800)
+>>> # The worst ratio on any leaf, and any problems
 >>> worst = max(c.ratio for name, c in report.capacity.items() if "leaf" in name)
 >>> worst, report.problems
 (1.0, ())
@@ -55,6 +58,7 @@ even. If one spine got more links than another, traffic for it would arrive unev
 
 ```pycon
 >>> from collections import Counter
+>>> # Count the links from each leaf to each spine
 >>> up = Counter()
 >>> for link in su.links:
 ...     if "leaf" in link.a and "spine" in link.b:
@@ -88,6 +92,7 @@ need a 33rd port facing down:
 
 ```pycon
 >>> from ictdesign.network.rail import RailError, rail_optimized
+>>> # One node too many for a 64-port leaf
 >>> try:
 ...     rail_optimized(33, nodes_per_su=33, leaf_ports=64)
 ... except RailError as problem:
@@ -99,6 +104,7 @@ What if the fabric manager goes elsewhere, and all 32 places are nodes? Then the
 exactly 1:1:
 
 ```pycon
+>>> # 32 nodes fill the leaves exactly
 >>> full = rail_optimized(32, nodes_per_su=32, leaf_ports=64, optic="ndr-400g-sr4")
 >>> c = fabric_counts(full)
 >>> c.nodes, c.node_links, c.spine_links

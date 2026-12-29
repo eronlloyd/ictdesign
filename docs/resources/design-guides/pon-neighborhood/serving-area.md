@@ -12,6 +12,7 @@ keeps 15 % of each part:
 
 ```pycon
 >>> from ictdesign.network.pon.ftth import usable
+>>> # Keep 15 % spare in every part
 >>> for part, capacity in (
 ...     ("terminal ports", 8),
 ...     ("splitter outputs", 32),
@@ -32,6 +33,7 @@ So a terminal takes 6 homes, and a splitter 27.
 Every port of every terminal gets its own fiber from the hub, and those fill the hub first:
 
 ```pycon
+>>> # Terminals on one hub, and the homes they serve
 >>> terminals = usable(288, 15) // 8
 >>> terminals, terminals * usable(8, 15)
 (30, 180)
@@ -43,6 +45,7 @@ At 27 homes to a splitter, that takes five:
 
 ```pycon
 >>> from math import ceil
+>>> # Splitters for 125 homes
 >>> ceil(125 / usable(32, 15))
 5
 ```
@@ -55,6 +58,7 @@ choices for 125 homes, the farthest 1.9 km away:
 
 ```pycon
 >>> from ictdesign.network.pon import plan_area
+>>> # Every split for 125 homes, with the margin and the speed each leaves
 >>> area = plan_area("One hub", 125, distance_m=1900, take_rate_pct=60, pon_class="xgs-pon-n1")
 >>> for o in area.options:
 ...     print(
