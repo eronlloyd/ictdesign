@@ -1,5 +1,5 @@
 ---
-index: 168
+index: 182
 group: "Spaces and data halls"
 summary: "list every value a planned hall assumes, print a sheet for the architect and each engineer to confirm it on, and put what comes back into the hall's file."
 ---
