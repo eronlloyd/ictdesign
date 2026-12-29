@@ -57,7 +57,7 @@ from .detect import (
 from .elevations import RackHeight, rack_heights
 from .page import Segment, Sheet, read_sheet
 from .scale import Calibration, evidence, settle, ticks
-from .trays import TrayRun, find_trays
+from .trays import TrayRun, find_trays, repeats, solid_trays
 
 __all__ = ["Quantity", "Takeoff", "markup", "recreate"]
 
@@ -885,7 +885,15 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
         notes.append("Kept clear of but not identified: " + ", ".join(unknown) + ".")
     # Trays are looked for in the room only: a legend's or an elevation's lines are none.
     runs, pairs = find_trays(sheet, box, cal.ratio)
-    trays = _trays(runs, layout, cal.ratio, to_model, tray_above_rack_mm, notes)
+    shift = (0.0, 0.0)
+    if not runs:
+        runs, shift = _overhead(sheet, box, cal.ratio, notes)
+
+    def from_view(p: Point) -> Point:
+        mx, my = to_model((p[0] - shift[0], p[1] - shift[1]))
+        return min(max(mx, 0.0), box[2] * cal.ratio), min(max(my, 0.0), box[3] * cal.ratio)
+
+    trays = _trays(runs, layout, cal.ratio, from_view, tray_above_rack_mm, notes)
     loose = [s for s in loose if not any(r.holds(s) for r in (*runs, *pairs))]
     for r in pairs:
         long = fmt(r.length_mm * cal.ratio / 1000, "length_m", places=1)
@@ -904,6 +912,28 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
                  "neither.")  # fmt: skip
     return Takeoff(layout, tuple(openings), tuple(detections), tuple(elsewhere), box, cal, page,
                    tuple(notes), names, tuple(loose), trays, heights)  # fmt: skip
+
+
+def _overhead(sheet: Sheet, box: Box, ratio: float, notes: list[str]
+              ) -> tuple[list[TrayRun], Point]:  # fmt: skip
+    """The trays drawn in solid lines on another view of the room, and how far that view is
+    from the floor plan. A tray may run on into a wall's lining, so look a little past the
+    room."""
+    best: tuple[list[TrayRun], Point] = [], (0.0, 0.0)
+    views = 0
+    for dx, dy in repeats(sheet, box):
+        x, y, w, h = box[0] + dx, box[1] + dy, box[2], box[3]
+        m = LINING_MM
+        runs = solid_trays(sheet, (x - m, y - m, w + 2 * m, h + 2 * m), ratio)
+        views += bool(runs)
+        if len(runs) > len(best[0]):
+            best = runs, (dx, dy)
+    if best[0]:
+        notes.append("Trays read from another plan of the same room on the sheet, laid over the "
+                     "floor plan by its walls.")  # fmt: skip
+    if views > 1:
+        notes.append(f"{views} other plans of the room show trays; the one with the most is used.")
+    return best
 
 
 def _trays(runs: Sequence[TrayRun], layout: Layout, ratio: float, to_model, above_rack_mm: float,

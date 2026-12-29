@@ -35,7 +35,7 @@ from ictdesign.takeoff.page import Label, Segment, Sheet
 from ictdesign.takeoff.recreate import _filled_room
 from ictdesign.takeoff.revit import PROBLEMS, RevitSheetError
 from ictdesign.takeoff.scale import Evidence, evidence, length_mm, settle
-from ictdesign.takeoff.trays import find_trays
+from ictdesign.takeoff.trays import find_trays, repeats
 
 
 def takeoff(s, **kw):
@@ -539,10 +539,12 @@ def test_without_an_elevation_the_height_is_the_rack_type_s(monkeypatch):
 # --- a room as an AutoCAD sheet may draw it ----------------------------------------------------
 
 
-def solid_walled_room(*, arrow=True) -> bytes:
+def solid_walled_room(*, arrow=True, overhead=(), rungs=2) -> bytes:
     """A made-up room at 1:50: solid gray walls plotted as triangles, a lining line inside them,
     an alcove 26 mm wide, a door 18 mm wide, two racks that look the same turned round, an arrow
-    at the south side of each, and their elevation, whose names the plan doesn't have."""
+    at the south side of each, and their elevation, whose names the plan doesn't have. With
+    ``overhead``, boxes of trays in the room, the room is drawn again 150 mm lower with them in
+    solid lines, each rung as ``rungs`` lines."""
     from reportlab.pdfgen.canvas import Canvas
 
     mm, high = 72 / 25.4, 300
@@ -577,6 +579,17 @@ def solid_walled_room(*, arrow=True) -> bytes:
               (96, 46, 58, 4), (46, 50, 4, 60), (150, 50, 4, 10), (150, 78, 4, 36),
               (46, 110, 104, 4)):  # fmt: skip
         wall(*w)
+        if overhead:
+            wall(w[0], w[1] + 150, *w[2:])
+    for x, y, w, h in overhead:
+        y += 150
+        box(x, y, w, h)
+        for n in range(int(max(w, h) // 6)):
+            for at in (3 + 6 * n, 3.5 + 6 * n)[:rungs]:
+                if w > h:
+                    line(x + at, y, x + at, y + h)
+                else:
+                    line(x, y + at, x + w, y + at)
     line(50.4, 50, 50.4, 110)
     for x in (80, 100):
         box(x, 75, 10, 8)
@@ -612,6 +625,36 @@ def test_the_arrow_beside_a_symmetric_rack_gives_its_front():
     assert not any("is a guess" in n for n in t.notes)
     t = recreate(solid_walled_room(arrow=False), [SYMMETRIC])
     assert sum("is a guess" in n for n in t.notes) == 2
+
+
+# A run from wall to wall and a branch down from it to the south wall, in paper mm.
+RUNWAYS = ((50.4, 56, 99.6, 12), (110, 68, 12, 42))
+
+
+@pytest.mark.parametrize("rungs", [1, 2])
+def test_solid_trays_on_a_plan_of_their_own_are_laid_over_the_floor_plan(rungs):
+    t = recreate(solid_walled_room(overhead=RUNWAYS, rungs=rungs), [SYMMETRIC])
+    across, down = t.layout.pathways
+    # The room's corner is at (50.4, 30) on the paper, at 1:50.
+    assert across.points == (pytest.approx((0, 1600), abs=5), pytest.approx((4980, 1600), abs=5))
+    assert down.points == (pytest.approx((3280, 1900), abs=5), pytest.approx((3280, 4000), abs=5))
+    assert (across.width_mm, down.width_mm) == (600, 600)
+    assert [r.rungs for r in t.trays.values()] == [16, 7]
+    assert any("another plan of the same room" in n for n in t.notes)
+
+
+def test_a_room_drawn_once_or_with_nothing_overhead_has_no_trays():
+    assert not recreate(solid_walled_room(), [SYMMETRIC]).layout.pathways
+    # The second plan is there, and a box without rungs is no tray.
+    t = recreate(solid_walled_room(overhead=RUNWAYS, rungs=0), [SYMMETRIC])
+    assert not t.layout.pathways
+
+
+def test_another_plan_of_the_room_is_found_by_its_walls():
+    sheet = read_sheet(solid_walled_room(overhead=RUNWAYS))
+    [(right, down)] = repeats(sheet, (50, 30, 100, 80))
+    assert (right, down) == pytest.approx((0, 150), abs=0.01)
+    assert repeats(read_sheet(solid_walled_room()), (50, 30, 100, 80)) == []
 
 
 def test_an_elevation_with_names_the_plan_does_not_have_still_gives_the_height():
