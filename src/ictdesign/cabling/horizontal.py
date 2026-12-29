@@ -33,6 +33,7 @@ that isn't a telecommunications space, and work areas with too few outlet ports
 import csv
 import io
 import itertools
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -40,10 +41,12 @@ from ..copper.components import categories
 from ..data import rows
 from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
-from ..identifiers import IdentifierError
+from ..identifiers import IdentifierError, Panel, panel_of
 from ..identifiers import Port as PortId
 from ..problems import Problem as BaseProblem
 from ..spaces.floor import SPACE_KINDS, Layout, Space
+from ..spaces.racks import Device as RackDevice
+from ..spaces.racks import RackType
 
 __all__ = [
     "FIBER_MEDIA", "MOUNTINGS", "OTHER_MEDIA", "SERVING_KINDS", "USES",
@@ -442,7 +445,7 @@ class Link:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong with the outlets of a layout: its ``kind`` (``floor``, ``space``,
-    ``duplicate``, ``served-from``, ``work-area``), a ``message`` and what it concerns
+    ``duplicate``, ``served-from``, ``link``, ``work-area``), a ``message`` and what it concerns
     (``refs``: outlet tags or space names)."""
 
 
@@ -484,6 +487,80 @@ def _rack_end(layout: Layout, panel_port: str, served_from: str) -> Point3 | Non
     xs = [q[0] for q in space.outline]
     ys = [q[1] for q in space.outline]
     return (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, _ceiling_mm(layout, space)
+
+
+def _outlets(tags: Iterable[str]) -> str:
+    """The outlets a message is about, the first few by name."""
+    tags = list(dict.fromkeys(tags))
+    more = f" and {len(tags) - 3} more" if len(tags) > 4 else ""
+    return ("outlet " if len(tags) == 1 else "outlets ") + ", ".join(
+        tags[:3] if more else tags) + more  # fmt: skip
+
+
+def _link_problems(layout: Layout) -> list[Problem]:
+    """Links that end where nothing can take them: in a rack the room doesn't hold, at a unit
+    with no panel or on a port past the panel's last. A room with no racks yet, and a rack
+    with no devices, say nothing: that part of the design isn't drawn."""
+    ends: dict[tuple[str, str], dict[Panel, list[tuple[PortId, str]]]] = {}
+    for o in layout.outlets:
+        for j in o.jacks:
+            if j.link:
+                port = PortId.parse(j.link)
+                rack = ends.setdefault((o.served_from, port.panel.rack.tile), {})
+                rack.setdefault(port.panel, []).append((port, o.tag))
+    out: list[Problem] = []
+    for (room, tile), panels in ends.items():
+        space = _space(layout, room) if room else None
+        near = [p for p in layout.racks if not room or (space is not None and (
+            p.space is space or _holds(space, *_middle(p.box_mm))))]  # fmt: skip
+        placed = [p for p in layout.racks if tile in (layout.location(p), p.rack.name)]
+        if not placed:
+            if near:
+                tags = [tag for cabled in panels.values() for _, tag in cabled]
+                out.append(Problem("link", f"Rack {tile}, where the cables of {_outlets(tags)} "
+                                   f"end, isn't in {room or 'the layout'}.",
+                                   tuple(dict.fromkeys(tags))))  # fmt: skip
+            continue
+        devices = [(d, p.rack.rack_type) for p in placed for d in p.rack.devices
+                   if d.position is not None]  # fmt: skip
+        if devices:
+            for panel, cabled in panels.items():
+                out += _panel_problems(tile, panel, cabled, devices)
+    return out
+
+
+def _middle(box: tuple[float, float, float, float]) -> tuple[float, float]:
+    return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+
+
+def _panel_problems(tile: str, panel: Panel, cabled: list[tuple[PortId, str]],
+                    devices: list[tuple[RackDevice, RackType]]) -> list[Problem]:  # fmt: skip
+    """What is wrong with the cables on one panel of a rack that is in the layout."""
+    if not panel.unit.isdecimal():
+        return []  # named by the project's own scheme, not by its unit
+    tags = [tag for _, tag in cabled]
+    refs = tuple(dict.fromkeys(tags))
+    named = [(d, int(panel_of(panel.rack, d, rt).unit)) for d, rt in devices]
+    here = [d for d, unit in named if unit == int(panel.unit)]
+    panels = [d for d in here if d.ports_type.front_ports]
+    if panels:
+        most = max(sum(t.count for t in d.ports_type.front_ports) for d in panels)
+        return [Problem("link", f"Outlet {tag} is cabled to {port}, but {panels[0].label} has "
+                        f"{most} ports.", (tag,))
+                for port, tag in cabled
+                if (last := port.last or port.port).isdecimal()
+                and not 1 <= int(last) <= most]  # fmt: skip
+    where = f"{tile} unit {panel.unit}, where the cables of {_outlets(tags)} end,"
+    if here:
+        if any(d.ports_type.interfaces for d in here):
+            return [Problem("link", f"{where} holds {here[0].label}, not a patch panel.", refs)]
+        return []  # a panel whose type doesn't say how many ports it has
+    # A panel is named by its top unit, and its position in the rack is its lowest
+    for d, unit in named:
+        if d.ports_type.front_ports and unit - d.device_type.u_height < int(panel.unit) < unit:
+            return [Problem("link", f"{where} is inside {d.label}: a panel is named by its top "
+                            f"unit, {unit}.", refs)]  # fmt: skip
+    return [Problem("link", f"{where} holds no patch panel.", refs)]
 
 
 def _square(a: Point3, b: Point3, z: float) -> list[Point3]:
@@ -583,8 +660,9 @@ def check(layout: Layout, *, rules: str = "commercial") -> list[Problem]:
     list[Problem]
         Each outlet off the floor (``floor``) or outside the space it names (``space``), each
         tag or panel port used twice (``duplicate``), each outlet served from a space that is
-        missing or isn't a telecommunications space (``served-from``), and each work area with
-        too few outlet ports, or whose best twisted pair is below the minimum category
+        missing or isn't a telecommunications space (``served-from``), each link that ends in a
+        rack, unit or port that isn't there, once the room has racks (``link``), and each work
+        area with too few outlet ports, or whose best twisted pair is below the minimum category
         (``work-area``); estimated links longer than a permanent link may be (``length``);
         consolidation points unknown, too near their room or serving too many work areas
         (``cp``); and MUTOAs serving too many work areas, or other outlets serving more than
@@ -652,6 +730,7 @@ def check(layout: Layout, *, rules: str = "commercial") -> list[Problem]:
                 )
             else:
                 used[j.link] = o.tag
+    out += _link_problems(layout)
     for tag, n in tags.items():
         if n > 1:
             out.append(Problem("duplicate", f"Outlet tag {tag} is used {n} times.", (tag,)))
