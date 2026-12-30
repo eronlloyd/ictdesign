@@ -4,3 +4,4 @@ video, `stills` draws each step, `script` lists the steps as text, and `check` f
 name a missing part. It is a record in the `.ict` package, `ictdesign.sequence`, and
 [Explain a design step by step](docs/howto/explain-in-steps.md) shows one for a planned hall
 (#1280).
+The MCP server lists `sequence` among the kinds of record it reads.

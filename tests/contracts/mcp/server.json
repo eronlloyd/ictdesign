@@ -17,6 +17,7 @@
     "rack",
     "rack-type",
     "room-plan",
+    "sequence",
     "splice-plan",
     "topology",
     "tray-study",
