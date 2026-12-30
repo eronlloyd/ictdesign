@@ -107,13 +107,13 @@ A rack is a typed object that checks itself and saves to JSON. Here is cabinet A
 [`spaces.racks`](../../reference/spaces/racks.md) and drawn with its ports:
 
 ```pycon
->>> from ictdesign.spaces.racks import Device, Rack, check, device_type, elevation, rack_type
+>>> from ictdesign.spaces.racks import Device, Rack, device_type, elevation, rack_report, rack_type
 >>> rack = Rack(
 ...     rack_type("generic-cabinet-42u-600x1070"),
 ...     [Device(device_type("patch-panel-24-1u"), 42, name="PP-A")],
 ...     name="AD02",
 ... )
->>> check(rack).passes
+>>> rack_report(rack).passes
 True
 >>> rack.to_dict()["format"]
 'ictdesign.rack'

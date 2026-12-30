@@ -250,7 +250,7 @@ circuit's problems are numbered at the end of its row and listed below the table
 ...     Circuit(Feed("PP-1A-14", 208, 30), conductor("12 AWG Cu"), 45, [Load("A02", 5200)]),
 ...     Circuit(Feed("PP-1B-12", 208, 30), conductor("8 AWG Cu"), 60, [Load("A03", 4000)]),
 ... ]
->>> d = from_circuits([c.check() for c in circuits])
+>>> d = from_circuits([c.calculate() for c in circuits])
 ```
 
 <!-- output: d as voltage-drop.svg -->

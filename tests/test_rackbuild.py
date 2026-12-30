@@ -5,7 +5,14 @@ import pytest
 from ictdesign.cabling.build import BuildError
 from ictdesign.spaces import rackbuild
 from ictdesign.spaces.rackbuild import Mount, RackBuild, describe, diagnose, parse
-from ictdesign.spaces.racks import Device, DeviceType, check, device_type, elevation, rack_type
+from ictdesign.spaces.racks import (
+    Device,
+    DeviceType,
+    device_type,
+    elevation,
+    rack_report,
+    rack_type,
+)
 
 A01 = """rack A01, generic-cabinet-42u-600x1070, power 5 kW
 U42 PP-A01-1, patch-panel-24-1u
@@ -30,7 +37,7 @@ def test_text_round_trips():
     ups = rack.devices[4]
     assert (ups.position, ups.face, ups.name) == (10, "rear", "UPS-A01")
     assert rack.devices[5].position is None
-    assert check(rack).passes
+    assert rack_report(rack).passes
 
 
 def test_names_types_and_spellings():
@@ -144,7 +151,7 @@ def test_type_lines_make_device_types():
     assert (dt.airflow, dt.role.slug, dt.source) == ("front-to-rear", "server",
                                                        rackbuild.CUSTOM_SOURCE)  # fmt: skip
     assert rack.devices[2].device_type is dt
-    assert check(rack).allocated_w == 900.0  # 2 × 450 W; the shelf draws none
+    assert rack_report(rack).allocated_w == 900.0  # 2 × 450 W; the shelf draws none
 
 
 def test_type_lines_round_trip_and_come_first():

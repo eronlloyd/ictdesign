@@ -20,7 +20,7 @@ rules down to one, and returns the fabric as a [`Topology`](../../../reference/n
 
 ```pycon
 >>> from ictdesign.network.rail import by_su, fabric_counts, superpod
->>> from ictdesign.network.topology import check, group
+>>> from ictdesign.network.topology import group, topology_report
 >>> from ictdesign.schematic.models import from_topology
 >>> su = superpod("dgx-gb300", sus=1, optic="xdr-800g-dr4", media="smf-os2")
 >>> c = fabric_counts(su)
@@ -39,7 +39,7 @@ rules down to one, and returns the fabric as a [`Topology`](../../../reference/n
 A switch is oversubscribed when more can arrive from below than its uplinks can carry:
 
 ```pycon
->>> report = check(su)
+>>> report = topology_report(su)
 >>> leaf = report.capacity["su1-r1-leaf1"]
 >>> leaf.down_gbps, leaf.up_gbps
 (57600.0, 57600)

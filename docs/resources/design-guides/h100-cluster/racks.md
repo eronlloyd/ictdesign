@@ -29,7 +29,7 @@ deep. The lowest node starts at unit 3, where a server lift can reach it, and a 
 pairs leaves room to work:
 
 ```pycon
->>> from ictdesign.spaces.racks import Device, Rack, RackType, check, elevation
+>>> from ictdesign.spaces.racks import Device, Rack, RackType, elevation, rack_report
 >>> cabinet = RackType(
 ...     "Cabinet, 48U, 800 × 1200 mm",
 ...     48,
@@ -42,7 +42,7 @@ pairs leaves room to work:
 ... )
 >>> nodes = [Device(dgx, unit, name=f"DGX-{n:02}") for n, unit in enumerate((3, 11, 22, 30), 1)]
 >>> rack = Rack(cabinet, nodes, name="CR-01")
->>> report = check(rack)
+>>> report = rack_report(rack)
 >>> report.u_used, round(report.weight_kg, 1), report.maximum_w, report.problems
 (32.0, 521.8, 40800, ())
 >>> d = elevation(rack, faces=("front",))

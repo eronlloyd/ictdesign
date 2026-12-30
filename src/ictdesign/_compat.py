@@ -12,7 +12,7 @@ from typing import Any, TypeVar
 
 F = TypeVar("F", bound=Callable[..., Any])
 
-__all__ = ["alias", "keywords", "renamed", "renamed_args"]
+__all__ = ["alias", "keywords", "renamed", "renamed_args", "renamed_function"]
 
 
 def renamed(**old_to_new: str):
@@ -88,6 +88,21 @@ def keywords(*names: str) -> Callable[[F], F]:
         return call  # type: ignore[return-value]  # it takes what fn takes
 
     return wrap
+
+
+def renamed_function[Fn: Callable[..., Any]](old: str, fn: Fn) -> Fn:
+    """The function or method ``old``, which warns and calls ``fn``, its new name: ``check =
+    renamed_function("check", rack_report)``."""
+
+    @functools.wraps(fn)
+    def call(*args, **kw):
+        path = f"{fn.__module__.removeprefix('ictdesign.')}.{fn.__qualname__}"
+        warnings.warn(f"{path.removesuffix(fn.__name__)}{old}() is now {path}(); {old!r} goes in "
+                      "the next minor version.", DeprecationWarning, stacklevel=2)  # fmt: skip
+        return fn(*args, **kw)
+
+    call.__doc__ = f"Deprecated: the old name of ``{fn.__name__}``."
+    return call  # type: ignore[return-value]  # it takes what fn takes
 
 
 def renamed_args(**old_to_new: str) -> Callable[[F], F]:

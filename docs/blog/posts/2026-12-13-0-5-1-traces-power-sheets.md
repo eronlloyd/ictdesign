@@ -102,7 +102,7 @@ A 30 A, 208 V branch circuit, shaped as NetBox keeps a power feed, with a 4.2 kW
 >>> a = Feed("PP-1A-12", voltage_v=208, amperage_a=30, power_panel="PP-1A")
 >>> a.available_w
 4992
->>> r = Circuit(a, conductor("10 AWG Cu"), length_m=30, loads=[Load("A01", 4200)]).check()
+>>> r = Circuit(a, conductor("10 AWG Cu"), length_m=30, loads=[Load("A01", 4200)]).calculate()
 >>> r.current_a, r.utilization_pct, r.drop_pct, r.passes
 (20.19, 67.3, 1.91, True)
 ```
@@ -111,7 +111,7 @@ A heavier rack on a thinner, longer run fails, and the check says why, down to t
 conductor's ampacity against its breaker:
 
 ```pycon
->>> big = Circuit(a, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).check()
+>>> big = Circuit(a, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).calculate()
 >>> for problem in big.failures:
 ...     print(problem)
 PP-1A-12 carries 5200 W, over its 4992 W available (80 % of 30 A at 208 V).
@@ -123,7 +123,7 @@ PP-1A-12 needs 31.25 A (125 % of continuous); 12 AWG Cu carries 20 A (NEC 210.19
 A modular UPS with N+1 redundancy, checked with one module failed:
 
 ```pycon
->>> from ictdesign.power.ups import Ups, check
+>>> from ictdesign.power.ups import Ups, calculate
 >>> n1 = Ups(
 ...     "UPS-1",
 ...     module_kw=50,
@@ -132,7 +132,7 @@ A modular UPS with N+1 redundancy, checked with one module failed:
 ...     redundancy="N+1",
 ...     efficiency=((0.5, 0.96), (1.0, 0.96)),
 ... )
->>> rr = check(n1, [140_000])
+>>> rr = calculate(n1, [140_000])
 >>> n1.capacity_kw, rr.module_pct, rr.failed_module_pct, rr.passes
 (150, 70.0, 93.3, True)
 ```

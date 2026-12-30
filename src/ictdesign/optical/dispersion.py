@@ -6,7 +6,7 @@ compensation) as a negative ``compensation_ps_per_nm``.
 
 **Chromatic dispersion (CD)** adds linearly: each span contributes its coefficient times its
 length, in ps/nm. A category allows a range of coefficients, so the link's CD is a range too;
-``chromatic_dispersion()`` returns it, and ``check()`` compares its worst end with a receiver's
+``chromatic_dispersion()`` returns it, and ``calculate()`` compares its worst end with a receiver's
 tolerance.
 
 **PMD** adds in quadrature: the differential group delay of independent sections combines as
@@ -20,7 +20,7 @@ the square root of the sum of squares, so the link design value is
 (1064, 1488)
 >>> round(pmd_ps(link), 2)
 1.79
->>> check(link, 1550, cd_tolerance_ps_per_nm=(-800, 1600), pmd_tolerance_ps=10).passes
+>>> calculate(link, 1550, cd_tolerance_ps_per_nm=(-800, 1600), pmd_tolerance_ps=10).passes
 True
 """
 
@@ -28,6 +28,7 @@ import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from .._compat import renamed_function
 from ..errors import ICTDesignError
 from .media import Fiber, FiberError, fiber
 
@@ -162,7 +163,7 @@ def pmd_ps(spans: Iterable[Span]) -> float:
     return math.sqrt(sum(s.category.pmdq_ps_per_sqrt_km**2 * s.length_km for s in spans))
 
 
-def check(
+def calculate(
     spans: Sequence[Span],
     wavelength_nm: float,
     *,
@@ -198,3 +199,6 @@ def check(
             raise DispersionError("The CD tolerance's lowest value is above its highest.")
     return Check(chromatic_dispersion(spans, wavelength_nm), pmd_ps(spans), tol,
                  pmd_tolerance_ps)  # fmt: skip
+
+
+check = renamed_function("check", calculate)  # the old name, until 0.8

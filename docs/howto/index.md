@@ -482,6 +482,8 @@ package covers.
 - [Color and label a layout by rules](style-rules.md): color and label a layout by rules on its
   attributes, as QGIS does: list every rack, tray, conduit, support and cable with its attributes,
   select by an expression, and use the same rules on plans, in 3D and in a style file.
+- [Animate a drawing](animate.md): parts that appear, slide in, draw themselves and change state in
+  one SVG file that plays by itself, and the same animation as a GIF or a video.
 
 ## :ict-terminal: Automation and agents
 

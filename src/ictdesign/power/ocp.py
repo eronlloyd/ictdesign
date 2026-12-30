@@ -12,16 +12,16 @@ rating with one of them out (N+1):
 >>> bus_window()
 BusWindow(slug='orv3-51v', name='ORv3 51 V', nominal_v=51, min_v=46, max_v=52, source=...)
 
-**Its load.** ``check()`` adds up the IT gear on the busbar against the shelves, and works
+**Its load.** ``calculate()`` adds up the IT gear on the busbar against the shelves, and works
 out each node's current, and the busbar's, at the bottom of the window. A node's current must
 stay within its input connector's 100 A:
 
 >>> from ictdesign.power.circuits import Load
 >>> nodes = [Load(f"GPU-{i}", 4200) for i in range(1, 7)]
->>> result = check(r, nodes)
+>>> result = calculate(r, nodes)
 >>> result.load_w, result.busbar_a, result.passes
 (25200, 547.83, True)
->>> for problem in check(r, nodes + [Load("GPU-7", 5000)]).failures:
+>>> for problem in calculate(r, nodes + [Load("GPU-7", 5000)]).failures:
 ...     print(problem)
 A07 draws 30200 W; its 2 shelves give 30000 W with one rectifier each out.
 GPU-7 draws 108.7 A at 46 V; an ORv3 IT gear connector carries 100 A.
@@ -61,14 +61,16 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
+from .._compat import renamed_function
 from ..data import by_slug
 from ..errors import ICTDesignError
 from ..precision import fmt
 from .circuits import Load
 
 __all__ = ["OcpError", "BusWindow", "Shelf", "bus_window", "shelf", "Rack48", "RackResult",
-           "check", "Load", "PowerRack", "power_rack", "FeedResult", "feed", "SpotFeed",
-           "spot_feed", "SpotResult", "spot_check", "MvSource", "mv_source"]  # fmt: skip
+           "calculate", "check", "Load", "PowerRack", "power_rack", "FeedResult", "feed",
+           "SpotFeed", "spot_feed", "SpotResult", "spot_check", "MvSource",
+           "mv_source"]  # fmt: skip
 
 
 class OcpError(ICTDesignError):
@@ -206,7 +208,7 @@ class RackResult:
         return not self.problems
 
 
-def check(rack: Rack48, loads: list[Load]) -> RackResult:
+def calculate(rack: Rack48, loads: list[Load]) -> RackResult:
     """The IT gear on ``rack``'s busbar against its shelves (one rectifier out in each), each
     node's input connector and, if given, the busbar's rating, at the window's lowest
     voltage.
@@ -248,6 +250,9 @@ def check(rack: Rack48, loads: list[Load]) -> RackResult:
             problems.append(f"{ld.name} needs {ld.min_v:g} V; the {w.name} busbar may fall to "
                             f"{w.min_v:g} V.")  # fmt: skip
     return RackResult(rack, load, bus_a, node_a, tuple(problems))
+
+
+check = renamed_function("check", calculate)  # the old name, until 0.8
 
 
 @dataclass(frozen=True, slots=True)

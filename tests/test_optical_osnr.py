@@ -7,7 +7,7 @@ from ictdesign.optical.osnr import (
     OsnrError,
     Stage,
     ase_reference_dbm,
-    check,
+    calculate,
     link_osnr,
     per_channel_dbm,
 )
@@ -42,12 +42,12 @@ def test_per_channel_power_and_output_limit():
 
 
 def test_check_against_400zr():
-    ok = check("400zr", 1.0, [Stage(22, Amplifier(5.5))] * 2, margin_db=1)
+    ok = calculate("400zr", 1.0, [Stage(22, Amplifier(5.5))] * 2, margin_db=1)
     assert ok.passes and ok.required_db == 27
-    bad = check("400zr", 1.0, [Stage(22, Amplifier(5.5))] * 6)
+    bad = calculate("400zr", 1.0, [Stage(22, Amplifier(5.5))] * 6)
     assert not bad.passes
     with pytest.raises(OsnrError, match="not an amplified"):
-        check("p1l1-2d2", 0.0, [Stage(20, Amplifier(5))])
+        calculate("p1l1-2d2", 0.0, [Stage(20, Amplifier(5))])
 
 
 def test_errors():

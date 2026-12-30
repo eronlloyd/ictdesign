@@ -15,7 +15,7 @@ from ictdesign.optical.otdr.draw import (
     EventCheck,
     Limits,
     OtdrDrawError,
-    check,
+    grade_events,
     plot,
     trace_drawing,
 )
@@ -172,18 +172,18 @@ def test_before_and_after_overlay_keeps_distances():
 
 def test_check_against_limits():
     t = synthetic()
-    cks = check(t, Limits(event_loss_db=0.3, reflective_loss_db=0.5, reflectance_db=-45.0))
+    cks = grade_events(t, Limits(event_loss_db=0.3, reflective_loss_db=0.5, reflectance_db=-45.0))
     assert [c.passed for c in cks] == [True, False, None]  # the end is not checked
     assert cks[1].reasons == ("loss 0.6 dB is over 0.5 dB",
                               "reflectance -40 dB is over -45 dB")  # fmt: skip
     assert isinstance(cks[0], EventCheck)
-    assert check(t, Limits(), end_event=False)[2].passed is None  # nothing to check
-    assert check(t, Limits(reflectance_db=-20.0), end_event=False)[2].passed is True
+    assert grade_events(t, Limits(), end_event=False)[2].passed is None  # nothing to check
+    assert grade_events(t, Limits(reflectance_db=-20.0), end_event=False)[2].passed is True
 
 
 def test_events_without_values_are_not_checked():
     t = Trace(2, events=(Event(1, 100.0), Event(2, 200.0, loss_db=float("inf")), Event(3, 300.0)))
-    assert [c.passed for c in check(t, Limits(event_loss_db=0.1))] == [None, None, None]
+    assert [c.passed for c in grade_events(t, Limits(event_loss_db=0.1))] == [None, None, None]
     d = trace_drawing(t, limits=Limits(event_loss_db=0.1))
     assert texts(d).count("–") >= 6  # dashes for the values the trace doesn't give
 
