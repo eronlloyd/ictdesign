@@ -19,12 +19,15 @@ from ictdesign.draw import (
     Rect,
     Style,
     Text,
+    Transform,
     Use,
+    _callouts,
     svg_file,
 )
 from ictdesign.draw.animate import EASES, Timeline, TimelineError, _cut, ease
 from ictdesign.draw.drawing import curve_points
 from ictdesign.draw.states import ANIMATION_S, ANIMATIONS, state_css
+from ictdesign.draw.transform import IDENTITY
 from ictdesign.errors import ICTDesignError
 from ictdesign.geometry.plan import line_length
 
@@ -309,3 +312,216 @@ class TestGroupOpacity:
 
         assert b"/ca .5" in page(0.5) or b"/ca 0.5" in page(0.5)
         assert b"/ca" not in page(None)
+
+
+# --- callouts ------------------------------------------------------------------------------------
+
+
+def callouts(d: Drawing) -> list[Group]:
+    """The callouts on a drawing, out of the groups that move and fade them."""
+    out = []
+
+    def visit(items):
+        for it in items:
+            if isinstance(it, Group):
+                if it.meta.kind == "callout" and it.items:
+                    out.append(it)
+                visit(it.items)
+
+    visit(d.items)
+    return out
+
+
+def boxed(d: Drawing) -> tuple[float, float, float, float]:
+    """The box around the one callout of a drawing, where it is drawn."""
+    boxes = []
+
+    def visit(items, t):
+        for it in items:
+            if isinstance(it, Group):
+                if it.meta.kind == "callout":
+                    boxes.append(_callouts.bounds(d, it, t))
+                else:
+                    visit(it.items, t @ it.transform)
+
+    visit(d.items, IDENTITY)
+    (box,) = boxes
+    return box
+
+
+def test_an_arrow_comes_stays_and_goes():
+    d = scene()
+    t = Timeline(d).point_at("led", text="Link light", for_s=1, stay_s=2)
+    assert t.end_s == pytest.approx(3.3)
+    assert callouts(t.at(0)) == [] == callouts(t.at(t.end_s))
+    assert [type(i) for i in callouts(t.at(0.4))[0].items] == [Line]  # its shaft, half drawn
+    assert "Link light" in str(callouts(t.at(2))[0].items)
+    assert d.items == scene().items  # the drawing itself is as it was
+
+
+def test_an_arrow_points_at_the_edge_of_a_part_from_its_side():
+    t = Timeline(scene()).point_at("a", side="top", size=2, stay_s=None)
+    tip = boxed(t.at(t.end_s))[3]
+    assert tip == pytest.approx(10 - 0.25 * 2)  # the box starts at y = 10
+    assert boxed(Timeline(scene()).point_at(to=(50, 25), side="left", size=2).at(1))[2] == (
+        pytest.approx(49.5)
+    )
+
+
+def test_an_arrow_to_a_line_points_half_way_along_it():
+    x0, _, x1, y1 = boxed(Timeline(scene()).point_at("cord", side="top", size=2).at(1))
+    assert ((x0 + x1) / 2, y1) == (pytest.approx(50), pytest.approx(14.5))
+
+
+def test_an_arrow_keeps_clear_and_in_view():
+    d = Drawing(view=(0, 0, 100, 50)).add(
+        Rect(0, 0, 100, 50, fill="#ffffff"),
+        Rect(45, 0, 10, 8, meta=Meta("top")),
+        Rect(0, 0, 40, 30),
+        Rect(60, 0, 40, 30),
+    )
+    x0, y0, x1, y1 = boxed(Timeline(d).point_at("top", text="Here", size=3).at(1))
+    assert (x0 >= 0, y0 >= 8, x1 <= 100, y1 <= 50) == (True,) * 4  # only from under it
+
+
+def test_a_ring_goes_around_a_part():
+    x0, y0, x1, y1 = boxed(Timeline(scene()).ring("led", size=2).at(1))
+    assert (x0 + x1) / 2 == pytest.approx(95, abs=0.1) and (y0 + y1) / 2 == pytest.approx(15)
+    assert x0 < 94 and x1 > 96
+    long = Timeline(scene()).ring("cord", size=2)
+    assert isinstance(callouts(long.at(1))[0].items[0], Polyline)
+
+
+def test_callouts_go_where_their_part_goes():
+    t = Timeline(scene()).label("a", text="Moving", at_s=0, for_s=0.5, stay_s=10)
+    t.travel("a", along=((0, 0), (40, 0), (40, 20)), at_s=1, for_s=2, ease="linear")
+    before, after = boxed(t.at(1)), boxed(t.at(3))
+    assert [b - a for a, b in zip(before, after, strict=True)] == pytest.approx([40, 20, 40, 20])
+    late = Timeline(scene()).travel("a", along=((0, 0), (40, 0)), for_s=1).point_at(
+        "a", side="top", size=2)  # fmt: skip
+    x0, _, x1, _ = boxed(late.at(2))
+    assert (x0 + x1) / 2 == pytest.approx(45)  # over the part where it is now
+
+
+def test_a_callout_follows_a_part_inside_a_group_that_moves_and_is_turned():
+    d = Drawing(view=(0, 0, 100, 50)).add(
+        Group((Rect(0, 0, 4, 4, meta=Meta("in")),), Transform.rotate(90), meta=Meta("out"))
+    )
+    t = Timeline(d).label("in", text="x", at_s=0, for_s=0.1, stay_s=9)
+    t.travel("in", along=((0, 0), (0, 10)), at_s=1, for_s=1)  # down in the group is right here
+    a, b = boxed(t.at(0.9)), boxed(t.at(2))
+    assert b[0] - a[0] == pytest.approx(10) and b[1] - a[1] == pytest.approx(0)
+
+
+def test_a_tour_stops_at_each_note_and_ends_in_its_place():
+    way = ((0, 0), (60, 0), (60, 30))
+    t = Timeline(scene()).tour(
+        "a", along=way, notes={0: "Dock", 1: "Hall", -1: "Row"}, stop_s=1, for_s=3, into_place=True
+    )
+    where = {s: t._moved((0,), s) for s in (0.5, 3, 3.9, 6)}
+    assert where[0.5] == (-60, -30)  # at the first point, which has a note
+    assert where[3] == where[3.9] == (0, -30)  # 2 s to go 60 of 90
+    assert where[6] == (0, 0)
+    said = [re.findall(r"text='(\w+)'", str(callouts(t.at(s)))) for s in (0.9, 2, 3.9, 6)]
+    assert said == [["Dock"], ["Dock"], ["Hall"], ["Row"]]
+
+
+def test_a_tour_without_stops_goes_by():
+    t = Timeline(scene()).tour("a", along=((0, 0), (50, 0), (100, 0)), notes={1: "Half way"},
+                               stop_s=0, for_s=2, ease="linear")  # fmt: skip
+    assert t._moved((0,), 1.0)[0] == pytest.approx(50)
+    assert callouts(t.at(0.9)) == [] and callouts(t.at(1.2))
+
+
+def test_a_spotlight_dims_the_rest_but_not_the_page():
+    d = scene()
+    d.items.insert(0, Rect(0, 0, 100, 50, fill="#ffffff", meta=Meta("page")))
+    t = Timeline(d).spotlight("led", dim=0.2, for_s=1, stay_s=1)
+    during = dict(opacities(t.at(1.5)))
+    assert during["page"] == during["led"] == 1 and during["a"] == during["cord"] == 0.2
+    assert set(dict(opacities(t.at(t.end_s))).values()) == {1}
+
+
+def opacities(d: Drawing) -> list[tuple[str, float]]:
+    out = []
+
+    def visit(items, k):
+        for it in items:
+            own = k * (it.opacity if isinstance(it, Group) and it.opacity is not None else 1)
+            if it.meta.id:
+                out.append((it.meta.id, own))
+            if isinstance(it, Group):
+                visit(it.items, own)
+
+    visit(d.items, 1.0)
+    return out
+
+
+def test_a_spotlight_moves_on_and_ends():
+    t = Timeline(scene()).spotlight("a", stay_s=None).spotlight("cord", stay_s=None).spotlight()
+    assert t.end_s == pytest.approx(1.2)
+    first, second = dict(opacities(t.at(0.4))), dict(opacities(t.at(0.8)))
+    assert (first["a"], first["cord"]) == (1, 0.15) and (second["a"], second["cord"]) == (0.15, 1)
+    assert set(dict(opacities(t.at(1.2))).values()) == {1}
+
+
+def test_a_dimmed_part_can_still_come_in():
+    t = Timeline(scene()).show("a", at_s=1, for_s=1).spotlight("cord", at_s=0, stay_s=5)
+    assert "a" not in dict(opacities(t.at(0.5)))
+    assert dict(opacities(t.at(3)))["a"] == pytest.approx(0.15)
+
+
+def test_a_pulse_comes_back():
+    t = Timeline(scene()).pulse("a", times=2, for_s=1, low=0.5)
+    assert [dict(opacities(t.at(s)))["a"] for s in (0, 0.5, 1, 1.5, 2)] == [1, 0.5, 1, 0.5, 1]
+
+
+def test_a_named_callout_can_be_hidden_and_others_are_never_picked():
+    t = Timeline(scene()).ring("a", stay_s=None, name="mark").caption("Look", stay_s=None)
+    t.hide("mark", for_s=0.5)
+    assert len(callouts(t.at(t.end_s))) == 1
+    with pytest.raises(TimelineError, match="No part"):
+        t.show(kind="callout")
+    with pytest.raises(TimelineError, match="No part"):
+        t.show("mar*")
+
+
+def test_callouts_are_drawn_over_every_layer_and_play_in_the_file():
+    t = Timeline(scene()).tour("a", along=((0, 0), (50, 0)), notes={0: "Go", 1: "There"})
+    svg = t.point_at("led", text="Light").caption("Done").svg()
+    xml.dom.minidom.parseString(svg)
+    text = svg.decode()
+    assert text.index('data-kind="callout"') > text.index("cabling/labels")
+    assert "transform: translate(50px, 0px)" in css_of(svg)
+
+
+@pytest.mark.parametrize(
+    ("step", "options", "why"),
+    [
+        ("point_at", {"side": "up"}, "side is one of"),
+        ("point_at", {"length": 0}, "length must"),
+        ("point_at", {"to": (1, 1)}, "not both"),
+        ("point_at", {"for_s": 0}, "for_s above 0"),
+        ("ring", {"shape": "star"}, "shape is"),
+        ("ring", {"size": 0}, "size must"),
+        ("ring", {"stay_s": -1}, "stay_s"),
+        ("label", {"text": "x", "side": "top"}, "side is one of"),
+        ("spotlight", {"dim": 1}, "dim is"),
+        ("spotlight", {"stay_s": -1}, "stay_s"),
+        ("pulse", {"times": 0}, "times of 1"),
+        ("pulse", {"for_s": 0.2}, "third of a second"),
+        ("tour", {"along": ((0, 0),), "notes": {}}, "some length"),
+        ("tour", {"along": ((0, 0), (1, 0)), "notes": {2: "x"}}, "points 0 to 1"),
+    ],
+)
+def test_callouts_that_cannot_be_drawn_say_why(step, options, why):
+    with pytest.raises(TimelineError, match=why):
+        getattr(Timeline(scene()), step)("a", **options)
+
+
+def test_a_tour_takes_one_part_and_a_first_move():
+    with pytest.raises(TimelineError, match="several"):
+        Timeline(scene()).tour("*", along=((0, 0), (1, 0)), notes={})
+    moved = Timeline(scene()).slide_in("a", dx=5)
+    with pytest.raises(TimelineError, match="first move"):
+        moved.travel("a", along=((0, 0), (1, 0)), into_place=True)
