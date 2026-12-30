@@ -232,6 +232,7 @@ nav = [
       ] },
       { "Automation and agents" = [
         { "Check designs in a pipeline with ictutils" = "howto/command-line.md" },
+        { "Validate a whole design with one command" = "howto/validate-a-design.md" },
         { "Design with an agent through MCP" = "howto/mcp-server.md" },
         { "Write cabling and racks as text" = "howto/text.md" },
         { "Check a design against codes and standards" = "howto/provisions.md" },
@@ -788,6 +789,7 @@ nav = [
     { "takeoff" = "reference/takeoff.md" },
     { "underlay" = "reference/underlay.md" },
     { "units" = "reference/units.md" },
+    { "validation" = "reference/validation.md" },
     { "versions" = "reference/versions.md" },
     { "Data files" = [
       "reference/data/index.md",

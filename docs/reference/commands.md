@@ -9,7 +9,7 @@ Run it as `ictutils` once the package is installed, or as `python -m ictdesign`.
 | Exit code | Meaning |
 |---|---|
 | 0 | Everything passed |
-| 1 | A check failed: a SKU that can't be built, a channel over budget or that doesn't mate, a trace that fails acceptance, or what a `--fail-on` option names |
+| 1 | A check failed: a SKU that can't be built, a channel over budget or that doesn't mate, a trace that fails acceptance, an error `validate` finds in a design, or what a `--fail-on` option names |
 | 2 | Bad usage or input: an unknown option, a file that can't be read or parsed |
 
 ## `ictutils catalog`
@@ -390,6 +390,18 @@ Say what changed in a design since a version, or between two.
 | `file` | the *.ict file, the folder or a Python design |
 | `old` | the earlier version (default: the latest) |
 | `new` | the later version (default: the design as it is) |
+
+## `ictutils validate`
+
+Check a whole design against the library's rules and your own.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the design: a *.ict file, its folder, a Python design or a record saved as JSON (- for JSON from standard input) |
+| `--rules` *RULES* | also run your own rules, a provisions file (TOML), or one of the library's checklists by name; repeatable (default `[]`) |
+| `--strict` | exit 1 also when a rule can't be answered |
+| `--csv` *CSV* | write the results as CSV (- to print it, not the report) |
 
 ## `ictutils restore`
 

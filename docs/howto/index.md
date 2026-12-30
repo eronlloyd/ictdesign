@@ -498,6 +498,9 @@ package covers.
 
 - [Check designs in a pipeline with `ictutils`](command-line.md): channel budgets, SKU checks and
   catalog builds from the command line, and in CI.
+- [Validate a whole design with one command](validate-a-design.md): one command that runs every
+  check and checklist on a design, adds an owner's own rules, says what it couldn't tell, and stops
+  a pipeline on an error.
 - [Design with an agent through MCP](mcp-server.md): the `ictdesign-mcp` server connected to a
   client, a design built and checked step by step, the evaluation set and the security notes.
 - [Write cabling and racks as text](text.md): assemblies, channels and racks as lines of text that

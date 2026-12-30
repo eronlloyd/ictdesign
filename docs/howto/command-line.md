@@ -83,6 +83,11 @@ ictutils preview library.py
 
 In a pipeline, `--once` runs the file a single time, lists the drawings it wrote and exits with 1 if it failed.
 
+## Validate a whole design
+
+`ictutils validate design.ict` runs every check and checklist that applies to a design, and your own rules
+with them. The [guide to validating a design](validate-a-design.md) goes through its report.
+
 ## Open the design in a drawing
 
 `ictutils design` shows the design a PDF, SVG, DXF or PNG carries, saves it as JSON, or writes a copy

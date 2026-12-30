@@ -210,6 +210,9 @@ what is still missing, requirements first:
 [('tr/busbar', ('TR-2',)), ('racks', ('A1', 'B1'))]
 ```
 
+To run a checklist with every other check of a design, [validate the design](validate-a-design.md)
+with one command.
+
 `scene_from_sheet_set(ss)` audits a set against `checklist("construction-set")`: a cover and
 an index, a number, date, drawn and checked on the title block, a scale and notes on each
 sheet, and a legend and north arrow on each plan. A checklist of your own, an owner's or your

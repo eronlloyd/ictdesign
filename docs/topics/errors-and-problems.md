@@ -92,6 +92,9 @@ The layout has no outlets.
 It needs the weight of the cables on each pathway: call ictdesign.pathways.trapezes.check_trapezes.
 ```
 
+To check a design file as a whole, with checklists and an owner's rules too,
+[validate it](../howto/validate-a-design.md) with one command.
+
 `Layout.check()` is the quicker one: it covers only racks, spaces and how pathways lie over them.
 
 ## A calculation says whether it passes
