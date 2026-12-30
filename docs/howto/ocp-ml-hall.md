@@ -22,11 +22,14 @@ spec gives inches and feet; the library keeps millimeters:
 
 ```pycon
 >>> from ictdesign.spaces.hall import aisle_profile
+>>> # The published profile: its aisles, in millimeters
 >>> p = aisle_profile("ocp-ml")
 >>> round(p.cold_aisle_mm), round(p.hot_aisle_mm), round(p.transit_aisle_mm)
 (2083, 1372, 3658)
+>>> # How often the rows repeat, how high the ceiling is, and the busways
 >>> round(p.aisle_pitch_mm), round(p.ceiling_mm), p.ceiling_busways
 (7315, 5486, 2)
+>>> # Power per foot of row
 >>> p.blended_kw_per_ft, p.peak_kw_per_ft
 (25, 350)
 >>> p.also
@@ -38,6 +41,7 @@ widest least width of them all. The rack envelope is the largest rack the hall i
 and the load it brings onto the floor:
 
 ```pycon
+>>> # The space one rack takes, and its weight
 >>> env = p.rack
 >>> env.name, round(env.width_mm), round(env.depth_mm), round(env.height_mm), round(env.load_kg)
 ('OCP ML rack', 711, 1219, 2540, 3629)
@@ -55,6 +59,7 @@ gets two busways and a fiber tray over it, and each rack a 50 kW power budget. S
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, RackGroup, Structure, rect
 >>> from ictdesign.spaces.racks import Rack, RackType
+>>> # A rack of that size, and a hall of them to try things in
 >>> ml_rack = RackType(
 ...     "OCP ML rack",
 ...     52,
@@ -93,8 +98,10 @@ gets two busways and a fiber tray over it, and each rack a 50 kW power budget. S
 ...         y += env.row_depth_mm + (2286 if k % 2 == 0 else hot_mm)
 ...     return layout
 >>> good = hall()
+>>> # The aisles between the rows
 >>> [(a, b, kind, round(w)) for a, b, kind, w, _ in good.aisles()]
 [('row-a', 'row-b', 'cold', 2286), ('row-b', 'row-c', 'hot', 1422), ('row-c', 'row-d', 'cold', 2286)]
+>>> # An empty list: it follows the profile
 >>> good.check()
 []
 ```
@@ -116,6 +123,7 @@ draw) over the row's length:
 
 ```pycon
 >>> from ictdesign.spaces.hall import row_density
+>>> # How much power each row has per foot and per meter
 >>> [
 ...     (r.group, r.racks, r.it_kw, round(r.kw_per_ft, 1), round(r.kw_per_m, 1))
 ...     for r in row_density(good)
@@ -139,6 +147,7 @@ Here is the same hall with a mistake for each: a 1,200 mm hot aisle, row D at 1 
 4,500 mm ceiling and a floor rated 35 kN/m²:
 
 ```pycon
+>>> # The same hall with four mistakes in it
 >>> bad = hall(ceiling_mm=4500, kw=(50, 50, 50, 1000), hot_mm=1200, floor_kn_m2=35)
 >>> for problem in bad.check():
 ...     print(problem)

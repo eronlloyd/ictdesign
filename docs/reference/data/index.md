@@ -80,7 +80,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`framing.toml`](framing.md) | stud, box, rule | 10 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
 | [`glossary.toml`](glossary.md) | term | 29 |  |
-| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 108 |  |
+| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 119 |  |
 | [`hall_door_security.toml`](hall_door_security.md) | set, lock, limit | 11 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
@@ -121,8 +121,8 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh, olt_card, ont, terminal | 40 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
-| [`raceway_parts.toml`](raceway_parts.md) | leg, maker, part | 263 |  |
-| [`raceways.toml`](raceways.md) | size | 6 |  |
+| [`raceway_parts.toml`](raceway_parts.md) | leg, maker, part | 298 |  |
+| [`raceways.toml`](raceways.md) | tube_fit, size | 9 |  |
 | [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 107 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racking.toml`](racking.md) | tube, steel, rule | 18 |  |
@@ -166,15 +166,16 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
 | [`tray_accessories.toml`](tray_accessories.md) | accessory | 19 |  |
-| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 50 |  |
+| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 48 |  |
 | [`tray_bridges.toml`](tray_bridges.md) | series, kit | 16 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
 | [`tray_joints.toml`](tray_joints.md) | growth, joint | 8 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 7 |  |
 | [`tray_sizes.toml`](tray_sizes.md) | family | 3 |  |
-| [`tray_supports.toml`](tray_supports.md) | support | 5 |  |
+| [`tray_supports.toml`](tray_supports.md) | support | 10 |  |
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |
 | [`underlay.toml`](underlay.md) | feature, placement | 18 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
 | [`utility_colors.toml`](utility_colors.md) | color | 8 |  |
 | [`vault_hardware.toml`](vault_hardware.md) | rack, arm, part, rule, seal | 19 |  |
+| [`way_in.toml`](way_in.md) | assumed | 9 |  |

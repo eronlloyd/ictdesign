@@ -36,8 +36,11 @@ with every link running at full speed:
 
 ```pycon
 >>> gpus = 248
+>>> # 7 billion results of 2 bytes each
 >>> gradients_gb = 7e9 * 2 / 1e9  # gigabytes
+>>> # Each GPU sends nearly twice the whole set
 >>> sent_gb = 2 * gradients_gb * (gpus - 1) / gpus
+>>> # Gigabytes to gigabits, over the speed of the port
 >>> for gbps in (10, 100, 400):
 ...     print(f"{gbps:3} Gb/s per GPU: {sent_gb * 8 / gbps:5.2f} s for each exchange")
  10 Gb/s per GPU: 22.31 s for each exchange
@@ -69,6 +72,7 @@ The step between them is large. NVIDIA gives NVLink on the H100 as 900 GB/s for 
 both directions. A 400 Gb/s port counted the same way:
 
 ```pycon
+>>> # One GPU's NVLink bandwidth, beside its network port
 >>> nvlink_gb_s = 900
 >>> port_gb_s = 400 / 8 * 2  # bits to bytes, both directions
 >>> port_gb_s, nvlink_gb_s / port_gb_s

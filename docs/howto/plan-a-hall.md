@@ -33,6 +33,7 @@ and what makes one better. `hall.toml` says the rest:
 | What the doors are for | `[doors]` | [Check-in, emergency exits and equipment](hall-doors.md), and who may use them. Every door is only a way out when it is left out. `[doors.check_in]` lets the search pick the check-in door |
 | What is on the doors | `[security]` | [Locks, readers, alarms and the controller](secure-hall-doors.md). Nothing says how the doors are secured when it is left out |
 | What has to move | `[equipment]` | [Cabinets, lifts and the doors they use](equipment-routes.md). No routes are checked when it is left out |
+| The way in | `[way_in]` | [From the dock to the hall](way-in-from-the-dock.md): the dock's doors, and what lifts, ramps and floors on the way allow. For a room from an IFC file |
 | Several fabrics, and which are on | `fabric` on each `[[cable]]`, `fabric_maps`, `[[scenario]]` | [Production, storage and management](fabric-maps.md) over one hall. One fabric, when left out |
 | Which rows each area may use | `[distribution]` | [The MDA in the first rows of a pod](area-rules.md), and the like. Any row, when it is left out |
 | What to keep free | `[grid]`, `[[area]]` | The floor's tiles, and [areas reserved](reserve-floor-areas.md) for a lift, staging or later growth. None are when it is left out |
@@ -150,11 +151,14 @@ Python, the same file gives the arguments of a search:
 >>> from ictdesign.planning.floor.hall_file import load, write_example
 >>> from ictdesign.planning.floor.hall_results import plan
 >>> from ictdesign.planning.floor.search import search
+>>> # Write the example files, then read them
 >>> files = write_example("hall-2")
 >>> hall = load("hall-2/hall.toml")
+>>> # Find the best layout
 >>> found = search(**hall.request())
 >>> found.best.goals
 {'pods': 8, 'tray-room': 22.3}
+>>> # Draw it
 >>> d = plan(hall, found.best)
 ```
 

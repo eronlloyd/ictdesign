@@ -11,6 +11,7 @@ types](../../../reference/spaces/racks.md), each with its source:
 
 ```pycon
 >>> from ictdesign.spaces.racks import device_type
+>>> # The node, from the device library
 >>> dgx = device_type("nvidia-dgx-h100")
 >>> dgx.model, dgx.u_height, dgx.weight_kg, dgx.maximum_draw
 ('NVIDIA DGX H100', 8, 130.45, 10200)
@@ -63,6 +64,7 @@ fabrics both are the same product, NVIDIA's Quantum-2 QM9700, an InfiniBand swit
 high:
 
 ```pycon
+>>> # The switch used for leaves and spines
 >>> leaf = device_type("nvidia-qm9700")
 >>> [(p.count, p.type) for p in leaf.interfaces]
 [(64, '400gbase-x-osfp'), (1, '1000base-t')]

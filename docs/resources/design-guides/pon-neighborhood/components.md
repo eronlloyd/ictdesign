@@ -13,9 +13,11 @@ network. The transceivers in its ports have a **class**, which says how much los
 
 ```pycon
 >>> from ictdesign.network.pon.classes import path_class
+>>> # The least and the most loss the class allows
 >>> n1 = path_class("xgs-pon-n1")
 >>> n1.min_loss_db, n1.max_loss_db
 (14.0, 29.0)
+>>> # The transmitter's lowest power, and the receiver's two limits
 >>> n1.downstream.launch_min_dbm, n1.downstream.sensitivity_dbm, n1.downstream.overload_dbm
 (2.0, -28.0, -9.0)
 ```
@@ -43,6 +45,7 @@ service.
 
 ```pycon
 >>> from ictdesign.network.pon.cabinets import fdh_type
+>>> # A hub cabinet: its slots, ports and size
 >>> hub = fdh_type("fdh-288")
 >>> hub.splitter_slots, hub.distribution_ports, hub.parking_ports
 (9, 288, 64)

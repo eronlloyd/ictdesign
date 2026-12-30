@@ -14,6 +14,11 @@ Steps follow one another: each starts when the one before it ends, unless ``at_s
 step picks its parts by ``Meta`` id (``"rack-*"`` takes them all), ``kind``, ``style`` or
 ``layer``, and ``each_s`` starts them one after another in the order they are drawn.
 
+Some steps lead the eye and leave the drawing as it was: ``point_at`` draws an arrow to a part,
+``ring`` a line around it, ``label`` names it, ``spotlight`` dims the rest, ``pulse`` makes it
+blink and ``caption`` says what is happening. They go when their ``stay_s`` is over. A callout
+goes wherever its part goes, and ``tour`` carries a part along a path with a note at each stop.
+
 >>> from ictdesign.draw import Drawing, Line, Meta, Rect
 >>> d = Drawing(view=(0, 0, 60, 20))
 >>> _ = d.add(Rect(2, 5, 10, 10, meta=Meta("a")), Rect(48, 5, 10, 10, meta=Meta("b")),
@@ -32,7 +37,7 @@ from __future__ import annotations
 import bisect
 import itertools
 import math
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from functools import partial
@@ -40,12 +45,13 @@ from typing import Any
 
 from ..errors import ICTDesignError
 from ..geometry.plan import line_length, point_along
+from . import _callouts
 from .drawing import SEP, Drawing, arc_points, bezier, shape_bounds
 from .lower import leaves, lower_items
-from .shapes import Arc, Curve, Group, Line, Meta, Polyline, Style, Use
+from .shapes import Arc, Circle, Curve, Group, Line, Meta, Polyline, Style, Text, Use
 from .states import ANIMATION_S
 from .svg import _file, _Motion, _with_style, _write, font_css
-from .transform import IDENTITY, translate
+from .transform import IDENTITY, Transform, translate
 
 __all__ = ["EASES", "Timeline", "TimelineError", "ease"]
 
@@ -60,6 +66,8 @@ EASES: dict[str, tuple[float, float, float, float]] = {
     "ease-in-out": (0.42, 0.0, 0.58, 1.0),
 }
 _LINES = (Line, Polyline, Curve, Arc)
+CALLOUT = "#c2410c"  # an arrow's color unless a step gives one: dark orange, 5:1 on white
+_GONE_S = 0.3  # how long a callout takes to fade away
 
 
 class TimelineError(ICTDesignError):
@@ -166,6 +174,8 @@ class _Part:
     drawn: _Track | None = None
     back: bool = False  # drawn in from the end of its lines
     state: _Track | None = None  # (state, label)
+    light: _Track | None = None  # dimmed by a spotlight, or blinking
+    follows: Path = ()  # the part that this callout moves with
     flows: list[_Flow] = field(default_factory=list)
 
 
@@ -184,6 +194,12 @@ class Timeline:
 
     A part that a step brings in (``show``, ``draw_in``, ``slide_in``) is hidden until then.
     Parts no step names are there throughout.
+
+    ``point_at``, ``ring``, ``label`` and ``caption`` add callouts of their own to the drawing,
+    on the layer ``"callouts"``. They take ``stay_s``, how long a callout stays once it is
+    there; the next step starts when it has gone. With ``stay_s=None`` it stays to the end and
+    the next step starts as soon as it is there, and ``name`` gives it an id, so that ``hide``
+    can take it away.
 
     Parameters
     ----------
@@ -206,6 +222,7 @@ class Timeline:
         self._cursor = 0.0  # where the next step starts
         self._end = 0.0
         self._parts: dict[Path, _Part] = {}
+        self._own = len(self.drawing.items)  # the drawing's own parts; callouts come after them
 
     @property
     def end_s(self) -> float:
@@ -372,7 +389,8 @@ class Timeline:
 
     def travel(self, *ids: str, along: Sequence[Point], kind: str = "", style: str = "",
                layer: str = "", at_s: float | None = None, for_s: float = 2.0,
-               each_s: float = 0.0, ease: str = "ease-in-out") -> Timeline:  # fmt: skip
+               each_s: float = 0.0, ease: str = "ease-in-out",
+               into_place: bool = False) -> Timeline:  # fmt: skip
         """Parts are carried along a path and stay where it ends: a pulling head through a
         tray, a rack on its way to its place.
 
@@ -382,7 +400,7 @@ class Timeline:
             The parts, by id.
         along
             The path's points, two or more. A part goes as far as the path does from its first
-            point, so draw it there.
+            point, so draw it there; or with ``into_place``, draw it where the path ends.
         kind
             The parts of this kind.
         style
@@ -397,6 +415,9 @@ class Timeline:
             How long after one part the next starts.
         ease
             How its speed changes on the way.
+        into_place
+            Whether the path ends, not starts, where the part is drawn: it comes in at the
+            path's start and ends in its place.
 
         Returns
         -------
@@ -409,6 +430,8 @@ class Timeline:
             raise TimelineError("travel takes a path with some length, and some time.")
         shares = _shares(points, length, ease)
         for part, t0, t1 in self._steps(ids, kind, style, layer, at_s, for_s, each_s, ease):
+            if into_place:
+                self._bring(part, points, t0)
             if part.offset is None:
                 part.offset = _Track((0.0, 0.0))
             x0, y0 = part.offset.last
@@ -537,6 +560,411 @@ class Timeline:
         self._end = max(self._end, self._cursor)
         return self
 
+    # --- callouts ------------------------------------------------------------------------------
+
+    def point_at(self, *ids: str, to: Point | None = None, text: str = "", side: str = "",
+                 length: float | None = None, size: float | None = None, color: str = CALLOUT,
+                 name: str = "", kind: str = "", style: str = "", layer: str = "",
+                 at_s: float | None = None, for_s: float = 0.6, each_s: float = 0.0,
+                 stay_s: float | None = 2.0) -> Timeline:  # fmt: skip
+        """An arrow draws itself to each part, with words at its tail, stays and goes.
+
+        It points at the part's edge, or half way along a part that is one line, and
+        moves with a part that moves. It comes from the side that hides the least of the drawing.
+
+        Parameters
+        ----------
+        *ids
+            The parts, by id.
+        to
+            A point to aim at instead of a part.
+        text
+            The words at its tail.
+        side
+            Which side of the part it comes from: ``"top"``, ``"bottom"``, ``"left"``,
+            ``"right"``, or a corner such as ``"top-left"``.
+        length
+            How long it is, in drawing units.
+        size
+            The size of its words, in drawing units; the rest follows it. By default it is taken
+            from the drawing's size.
+        color
+            Its color.
+        name
+            An id for it, so that ``hide`` can name it.
+        kind
+            The parts of this kind.
+        style
+            The shapes in this named style.
+        layer
+            What is on this layer.
+        at_s
+            When it starts; by default when the step before it ends.
+        for_s
+            How long the arrow takes to draw.
+        each_s
+            How long after one arrow the next starts.
+        stay_s
+            How long it stays once it is there; None is to the end.
+
+        Returns
+        -------
+        Timeline
+            This timeline.
+        """
+        if side and side not in _callouts.SIDES:
+            raise TimelineError(f"side is one of {', '.join(_callouts.SIDES)}, not {side!r}.")
+        if length is not None and length <= 0:
+            raise TimelineError(f"length must be more than 0, not {length:g}.")
+        em = self._size(size)
+        for place, t0, part in self._places(ids, to, kind, style, layer, at_s, each_s):
+            ride = self._ride(part, t0, for_s, stay_s)
+            shapes = _callouts.arrow(self.drawing, place, text, side=side, length=length, size=em,
+                                     color=color, **ride)  # fmt: skip
+            self._callout(shapes, name, t0, for_s, stay_s, part)
+        return self
+
+    def ring(self, *ids: str, shape: str = "", size: float | None = None, color: str = CALLOUT,
+             name: str = "", kind: str = "", style: str = "", layer: str = "",
+             at_s: float | None = None, for_s: float = 0.6, each_s: float = 0.0,
+             stay_s: float | None = 2.0) -> Timeline:  # fmt: skip
+        """A line draws itself around each part, stays and goes.
+
+        Parameters
+        ----------
+        *ids
+            The parts, by id.
+        shape
+            ``"circle"`` or ``"box"``; by default a circle, or a box for a long part.
+        size
+            The size of a callout's words, in drawing units, which its width and gap follow. By
+            default it is taken from the drawing's size.
+        color
+            Its color.
+        name
+            An id for it, so that ``hide`` can name it.
+        kind
+            The parts of this kind.
+        style
+            The shapes in this named style.
+        layer
+            What is on this layer.
+        at_s
+            When it starts; by default when the step before it ends.
+        for_s
+            How long the line takes to draw.
+        each_s
+            How long after one part the next starts.
+        stay_s
+            How long it stays once it is there; None is to the end.
+
+        Returns
+        -------
+        Timeline
+            This timeline.
+        """
+        if shape not in ("", "circle", "box"):
+            raise TimelineError(f'shape is "circle" or "box", not {shape!r}.')
+        em = self._size(size)
+        for place, t0, part in self._places(
+            ids, None, kind, style, layer, at_s, each_s, whole=True
+        ):
+            line = _callouts.ring(place, shape, em, color)
+            self._callout([line], name, t0, for_s, stay_s, part)
+        return self
+
+    def label(self, *ids: str, text: str, spot: Point | None = None, side: str = "",
+              size: float | None = None, color: str = CALLOUT, name: str = "", kind: str = "",
+              style: str = "", layer: str = "", at_s: float | None = None, for_s: float = 0.5,
+              each_s: float = 0.0, stay_s: float | None = 2.0) -> Timeline:  # fmt: skip
+        """Words on a leader from a dot on a part, that go wherever the part goes, as a car's
+        features are named while it drives.
+
+        Parameters
+        ----------
+        *ids
+            The parts, by id.
+        text
+            The words.
+        spot
+            Where on the part the dot is, as a point of the finished drawing. By default the
+            part's middle.
+        side
+            Which way the words are from the dot: ``"top-right"``, ``"top-left"``,
+            ``"bottom-right"`` or ``"bottom-left"``; by default where they hide the least of the
+            drawing as they come.
+        size
+            The size of its words, in drawing units; the rest follows it. By default it is taken
+            from the drawing's size.
+        color
+            Its color.
+        name
+            An id for it, so that ``hide`` can name it.
+        kind
+            The parts of this kind.
+        style
+            The shapes in this named style.
+        layer
+            What is on this layer.
+        at_s
+            When it starts; by default when the step before it ends.
+        for_s
+            How long the leader takes to draw.
+        each_s
+            How long after one label the next starts.
+        stay_s
+            How long it stays once it is there; None is to the end.
+
+        Returns
+        -------
+        Timeline
+            This timeline.
+        """
+        if side and side not in _callouts.CORNERS:
+            raise TimelineError(f"side is one of {', '.join(_callouts.CORNERS)}, not {side!r}.")
+        em = self._size(size)
+        for place, t0, part in self._places(ids, None, kind, style, layer, at_s, each_s):
+            if spot is not None:
+                dx, dy = self._moved(part, t0)
+                x, y = spot[0] + dx, spot[1] + dy
+                place = (x, y, x, y)
+            shapes = _callouts.label(self.drawing, place, text, side=side, size=em, color=color,
+                                     **self._ride(part, t0, for_s, stay_s))  # fmt: skip
+            self._callout(shapes, name, t0, for_s, stay_s, part)
+        return self
+
+    def tour(self, part: str, *, along: Sequence[Point], notes: Mapping[int, str],
+             stop_s: float = 1.5, spot: Point | None = None, side: str = "",
+             size: float | None = None, color: str = CALLOUT, at_s: float | None = None,
+             for_s: float = 6.0, ease: str = "ease-in-out",
+             into_place: bool = False) -> Timeline:  # fmt: skip
+        """A part is carried along a path (``travel``) and labeled as it goes: at each point
+        that has a note it stops, and its label then rides with it until the next one.
+
+        Parameters
+        ----------
+        part
+            The part, by id.
+        along
+            The path's points, two or more, as ``travel`` takes them.
+        notes
+            The words for each point that has some, by its place in ``along``: 0 is the first
+            point and -1 the last.
+        stop_s
+            How long it stops at a note; with 0 it goes by without stopping.
+        spot
+            Where on the part the labels' dot is, as ``label`` takes it.
+        side
+            Which way the labels are from it, as ``label`` takes it.
+        size
+            The size of the words, in drawing units.
+        color
+            The labels' color.
+        at_s
+            When it starts; by default when the step before it ends.
+        for_s
+            How long it moves, without its stops.
+        ease
+            How its speed changes on the way from one stop to the next.
+        into_place
+            Whether the path ends, not starts, where the part is drawn.
+
+        Returns
+        -------
+        Timeline
+            This timeline.
+        """
+        points = [(float(x), float(y)) for x, y in along]
+        length = line_length(points) if len(points) > 1 else 0.0
+        if not length or for_s <= 0 or stop_s < 0:
+            raise TimelineError("tour takes a path with some length, some time, and a stop_s of "
+                                "0 or more.")  # fmt: skip
+        found = self._find((part,), "", "", "")
+        if len(found) != 1:
+            raise TimelineError(f"tour takes one part, and {part!r} is several.")
+        said: dict[int, str] = {}
+        for i, words in notes.items():
+            if not -len(points) <= i < len(points):
+                raise TimelineError(f"The path has points 0 to {len(points) - 1}, not {i}.")
+            said[i % len(points)] = words
+        # Where each leg ends, and the time at each note
+        start = t = self._start(at_s, for_s)
+        times: dict[int, float] = {}
+        if into_place:
+            self._bring(self._parts.setdefault(found[0], _Part()), points, t)
+        if stop_s:
+            a = 0
+            for b in sorted({*said, len(points) - 1}):
+                leg = points[a : b + 1]
+                far = line_length(leg) if b > a else 0.0
+                if far:
+                    took = for_s * far / length
+                    self.travel(part, along=leg, at_s=t, for_s=took, ease=ease)
+                    t += took
+                if b in said:
+                    times[b] = t
+                    t += stop_s
+                a = b
+        else:
+            self.travel(part, along=points, at_s=t, for_s=for_s, ease=ease)
+            ways = _shares(points, length, ease)
+            for i in said:
+                way = line_length(points[: i + 1]) / length if i else 0.0
+                times[i] = start + for_s * min(ways, key=lambda w: abs(w[1] - way))[0]
+            t += for_s
+        order = sorted(times)
+        for i, after in itertools.zip_longest(order, order[1:]):
+            t0 = times[i]
+            until = max(t, t0 + 2.0) if after is None else times[after]
+            draw = min(0.5, max(until - t0 - _GONE_S, 0.1))
+            stay = max(until - t0 - draw - _GONE_S, 0.0)
+            self.label(part, text=said[i], spot=spot, side=side, size=size, color=color, at_s=t0,
+                       for_s=draw, stay_s=stay)  # fmt: skip
+        self._until(max(t, self._cursor))
+        return self
+
+    def caption(self, text: str, *, at: Point | None = None, size: float | None = None,
+                color: str = "#0b0b0b", name: str = "", at_s: float | None = None,
+                for_s: float = 0.4, stay_s: float | None = 2.0) -> Timeline:  # fmt: skip
+        """Words fade in, stay and go, to say what is happening.
+
+        Parameters
+        ----------
+        text
+            The words; a newline starts a new line.
+        at
+            The middle of their last line's foot; by default at the foot of the drawing. Leave
+            room for them there.
+        size
+            The size of the words, in drawing units. By default it is taken
+            from the drawing's size.
+        color
+            Their color.
+        name
+            An id for them, so that ``hide`` can name them.
+        at_s
+            When it starts; by default when the step before it ends.
+        for_s
+            How long the words take to fade in.
+        stay_s
+            How long they stay once they are there; None is to the end.
+
+        Returns
+        -------
+        Timeline
+            This timeline.
+        """
+        em = self._size(size)
+        x, y, w, h = self.drawing.view
+        px, py = at or (x + w / 2, y + h - 0.6 * em)
+        start = self._start(at_s, 0.0)
+        words = _callouts.words(text, px, py, em, color)
+        self._callout([words], name, start, for_s, stay_s)
+        return self
+
+    def spotlight(self, *ids: str, dim: float = 0.15, kind: str = "", style: str = "",
+                  layer: str = "", at_s: float | None = None, for_s: float = 0.4,
+                  stay_s: float | None = 2.0) -> Timeline:  # fmt: skip
+        """Everything but these parts dims, stays so and comes back. A background that fills the
+        view, and callouts, keep their look.
+
+        With ``stay_s=None`` the rest stays dim until the next ``spotlight``, which moves the
+        light to its own parts; one that names no parts lights everything again.
+
+        Parameters
+        ----------
+        *ids
+            The parts, by id.
+        dim
+            How opaque the rest is meanwhile, from 0 to 1.
+        kind
+            The parts of this kind.
+        style
+            The shapes in this named style.
+        layer
+            What is on this layer.
+        at_s
+            When it starts; by default when the step before it ends.
+        for_s
+            How long the light takes to change.
+        stay_s
+            How long the rest stays dim; None is until the next ``spotlight``.
+
+        Returns
+        -------
+        Timeline
+            This timeline.
+        """
+        if not 0 <= dim < 1:
+            raise TimelineError(f"dim is from 0 up to 1, not {dim:g}.")
+        if stay_s is not None and stay_s < 0:
+            raise TimelineError("stay_s can't be negative.")
+        start, rest = self._start(at_s, for_s), set()
+        if ids or kind or style or layer:
+            rest = self._others(set(self._find(ids, kind, style, layer)))
+        lit = start + for_s
+        for path in {*rest, *(p for p, part in self._parts.items() if part.light)}:
+            part = self._parts.setdefault(path, _Part())
+            part.light = part.light or _Track(1.0)
+            before, after = part.light.last, dim if path in rest else 1.0
+            if before != after:
+                part.light.add("spotlight", start, [(start, before, "ease-in-out"),
+                                                    (lit, after, "linear")])  # fmt: skip
+            if stay_s is not None and after < 1:
+                off = lit + stay_s
+                back = [(off, after, "ease-in-out"), (off + for_s, 1.0, "linear")]
+                part.light.add("spotlight", lit, back)
+        self._until(lit if stay_s is None or not rest else lit + stay_s + for_s)
+        return self
+
+    def pulse(self, *ids: str, times: int = 3, low: float = 0.2, kind: str = "",
+              style: str = "", layer: str = "", at_s: float | None = None, for_s: float = 0.7,
+              each_s: float = 0.0) -> Timeline:  # fmt: skip
+        """Parts dim and come back a few times.
+
+        Parameters
+        ----------
+        *ids
+            The parts, by id.
+        times
+            How many times.
+        low
+            How opaque a part is at its dimmest, from 0 to 1.
+        kind
+            The parts of this kind.
+        style
+            The shapes in this named style.
+        layer
+            What is on this layer.
+        at_s
+            When it starts; by default when the step before it ends.
+        for_s
+            How long each time takes. Keep it above a third of a second: faster flashes can
+            harm people with photosensitive epilepsy.
+        each_s
+            How long after one part the next starts.
+
+        Returns
+        -------
+        Timeline
+            This timeline.
+        """
+        if times < 1 or not 0 <= low < 1:
+            raise TimelineError("pulse takes times of 1 or more, and a low from 0 up to 1.")
+        if for_s < 1 / 3:
+            raise TimelineError(f"for_s must be at least a third of a second, not {for_s:g}: "
+                                "faster flashes can harm people.")  # fmt: skip
+        total = times * for_s
+        for part, t0, _ in self._steps(ids, kind, style, layer, at_s, total, each_s, "linear"):
+            part.light = part.light or _Track(1.0)
+            full = part.light.last
+            keys = []
+            for n in range(times):
+                keys += [(t0 + n * for_s, full, "ease-in-out"),
+                         (t0 + (n + 0.5) * for_s, full * low, "ease-in-out")]  # fmt: skip
+            part.light.add("pulse", t0, [*keys, (t0 + total, full, "linear")])
+        return self
+
     # --- what it gives -------------------------------------------------------------------------
 
     def at(self, t_s: float) -> Drawing:
@@ -568,7 +996,8 @@ class Timeline:
                 if f.shown.at(t_s) > 0:
                     head = f.head.at(t_s)
                     out += self._over(it, f, partial(_cut, a=head - f.share, b=head))
-            offset = part.offset.at(t_s) if part.offset else (0.0, 0.0)
+            opacity *= part.light.at(t_s) if part.light else 1.0
+            offset = part.offset.at(t_s) if part.offset else self._moved(part.follows, t_s)
             if opacity < 1 or offset != (0.0, 0.0):
                 move = translate(*offset) if offset != (0.0, 0.0) else IDENTITY
                 out = [Group(tuple(out), move, opacity=opacity if opacity < 1 else None)]
@@ -651,6 +1080,10 @@ class Timeline:
             tracks = {k: v for k, v in (("opacity", part.opacity), ("offset", part.offset)) if v}
             if tracks:
                 out = [_Motion(tuple(out), css=css.of(tracks))]
+            for track in self._moves(part.follows):  # as the part that a callout belongs to
+                out = [_Motion(tuple(out), css=css.of({"offset": track}))]
+            if part.light:  # apart, so that it dims a part that is still fading in
+                out = [_Motion(tuple(out), css=css.of({"opacity": part.light}))]
             return out
 
         d = self._rebuilt(moving)
@@ -703,6 +1136,122 @@ class Timeline:
         self._end = max(self._end, self._cursor)
         return out
 
+    def _start(self, at_s: float | None, for_s: float) -> float:
+        start = self._cursor if at_s is None else float(at_s)
+        if start < 0 or for_s < 0:
+            raise TimelineError("at_s and for_s can't be negative.")
+        return start
+
+    def _until(self, t: float) -> None:
+        self._cursor = t
+        self._end = max(self._end, t)
+
+    def _size(self, size: float | None) -> float:
+        if size is not None and size <= 0:
+            raise TimelineError(f"size must be more than 0, not {size:g}.")
+        return _callouts.text_size(self.drawing) if size is None else float(size)
+
+    def _callout(self, shapes: list[Any], name: str, t0: float, for_s: float,
+                 stay_s: float | None, on: Path = ()) -> None:  # fmt: skip
+        """Add a callout to the drawing: its line draws itself, and the rest follows."""
+        if for_s <= 0 or (stay_s is not None and stay_s < 0):
+            raise TimelineError("A callout takes a for_s above 0, and a stay_s of 0 or more.")
+        there, n = t0 + for_s, len(self.drawing.items)
+        self.drawing.items.append(_callouts.marked(shapes, name, self._moved(on, t0)))
+        whole = self._parts[(n,)] = _Part(follows=on)
+        for i, it in enumerate(shapes):
+            part = self._parts[n, i] = _Part()
+            if isinstance(it, _LINES):
+                self._enter(part, t0)
+                part.drawn = _Track(0.0, [(t0, 0.0, "ease-in-out"), (there, 1.0, "linear")])
+            elif isinstance(it, Text) and len(shapes) == 1:  # words alone
+                part.opacity = _Track(0.0, [(t0, 0.0, "ease-in-out"), (there, 1.0, "linear")])
+            elif isinstance(it, Text):  # the words come with the second half of the arrow
+                part.opacity = _Track(0.0, [((t0 + there) / 2, 0.0, "ease-in-out"),
+                                            (there, 1.0, "linear")])  # fmt: skip
+            else:  # a dot comes first, an arrow's head last
+                first = isinstance(it, Circle)
+                part.opacity = _Track(0.0, [(t0 if first else there, 1.0, "linear")])
+        if stay_s is not None:
+            gone = there + stay_s
+            there = gone + _GONE_S
+            keys = [(gone, 1.0, "ease-in-out"), (there, 0.0, "linear")]
+            self._opacity(whole, 1.0).add("a callout", gone, keys)
+        self._until(there)
+
+    def _places(self, ids: tuple[str, ...], to: Point | None, kind: str, style: str, layer: str,
+                at_s: float | None, each_s: float, *, whole: bool = False
+                ) -> list[tuple[_callouts.Box, float, Path]]:  # fmt: skip
+        """Where each part is when its callout comes, with that time and the part."""
+        start = self._start(at_s, each_s)
+        if to is not None:
+            if ids or kind or style or layer:
+                raise TimelineError("Point at parts or at a point, not both.")
+            return [((float(to[0]), float(to[1]), float(to[0]), float(to[1])), start, ())]
+        out = []
+        for i, path in enumerate(self._find(ids, kind, style, layer)):
+            t0 = start + i * each_s
+            it, t = self._item(path), translate(*self._moved(path, t0)) @ self._around(path)
+            line = [] if whole else _callouts.only_line(it, t)
+            if line:
+                x, y = _callouts.half_way(line)
+                box: _callouts.Box | None = (x, y, x, y)
+            else:
+                box = _callouts.bounds(self.drawing, it, t)
+            if box is None:
+                raise TimelineError("There is nothing to see in that part.")
+            out.append((box, t0, path))
+        return out
+
+    def _around(self, path: Path) -> Transform:
+        """How the groups that a part is in place it."""
+        t = IDENTITY
+        for i in range(1, len(path)):
+            t = t @ self._item(path[:i]).transform
+        return t
+
+    def _moves(self, path: Path) -> list[_Track]:
+        """The ways a part moves, itself and with the groups it is in, on the drawing."""
+        out = []
+        for i in range(1, len(path) + 1):
+            part = self._parts.get(path[:i])
+            if part and part.offset:
+                t, own = self._around(path[:i]), part.offset
+                keys = [(at, t.vector(*v), how) for at, v, how in own.keys]
+                out.append(_Track(t.vector(*own.first), keys))
+        return out
+
+    def _moved(self, path: Path, t_s: float) -> Point:
+        """How far a part is from its own place at a moment."""
+        spots = [track.at(t_s) for track in self._moves(path)]
+        return sum(x for x, _ in spots), sum(y for _, y in spots)
+
+    def _ride(self, path: Path, t0: float, for_s: float, stay_s: float | None) -> dict[str, Any]:
+        """Where a callout goes with its part while it stays, as far as the steps so far say."""
+        x0, y0 = self._moved(path, t0)
+        end = max(self._end, t0) if stay_s is None else t0 + for_s + stay_s
+        spots = [self._moved(path, t0 + (end - t0) * k / 8) for k in range(9)]
+        return {"ride": list(dict.fromkeys((x - x0, y - y0) for x, y in spots)),
+                "mine": path[0] if len(path) == 1 else None}  # fmt: skip
+
+    def _others(self, chosen: set[Path]) -> set[Path]:
+        """The fewest parts that hold everything but the chosen ones, a page's background and
+        the callouts."""
+        around = {path[:i] for path in chosen for i in range(1, len(path))}
+
+        def visit(items: Iterable[Any], path: Path, t: Transform) -> Iterator[Path]:
+            for i, it in enumerate(items):
+                here = (*path, i)
+                if here in around:
+                    yield from visit(it.items, here, t @ it.transform)
+                elif here not in chosen:
+                    box = None if isinstance(it, (Group, Use)) else (
+                        _callouts.bounds(self.drawing, it, t))  # fmt: skip
+                    if not _callouts.is_page(self.drawing, box):
+                        yield here
+
+        return set(visit(self.drawing.items[: self._own], (), IDENTITY))
+
     def _find(self, ids: tuple[str, ...], kind: str, style: str, layer: str) -> list[Path]:
         """The outermost parts that match, by their place in the drawing, in drawing order; with
         ids, in the ids' order."""
@@ -731,7 +1280,9 @@ class Timeline:
 
         found: dict[Path, None] = {}
         for wanted in ids or ("",):
-            mine = dict.fromkeys(visit(d.items, (), "0", wanted))
+            mine = dict.fromkeys(visit(d.items[: self._own], (), "0", wanted))
+            mine |= {(i,): None for i in range(self._own, len(d.items))  # a callout, by its name
+                     if wanted and d.items[i].meta.id == wanted}  # fmt: skip
             if not mine:
                 asked = {"id": wanted, "kind": kind, "style": style, "layer": layer}
                 said = ", ".join(f"{k} {v!r}" for k, v in asked.items() if v)
@@ -755,6 +1306,14 @@ class Timeline:
         """A part hidden until ``t0``, unless an earlier step has brought it in."""
         if part.opacity is None:
             part.opacity = _Track(0.0, [(t0, 1.0, "linear")])
+
+    def _bring(self, part: _Part, points: Sequence[Point], t0: float) -> None:
+        """Have a part come in at the start of a path that ends where it is drawn."""
+        if part.offset is not None:
+            raise TimelineError("into_place is for a part's first move.")
+        self._enter(part, t0)
+        (x0, y0), (x1, y1) = points[0], points[-1]
+        part.offset = _Track((x0 - x1, y0 - y1))
 
     def _rebuilt(self, change: Callable[[Path, Any, _Part, str], list[Any]]) -> Drawing:
         """The drawing with ``change`` made to each part that a step names, inside out."""

@@ -32,7 +32,9 @@ idea, and it is easiest to see in one address:
 
 ```pycon
 >>> from ictdesign.network.subnet import calculate
+>>> # Any address in the network will do
 >>> r = calculate("192.168.10.77/26")
+>>> # The network, its mask, and the devices it can hold
 >>> r.network, r.netmask, r.usable_hosts
 ('192.168.10.64/26', '255.255.255.192', 62)
 ```
@@ -42,6 +44,7 @@ prefix from /8 to /32. It is a portrait page, made to print:
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # Draw the sheet
 >>> d = sheet("ipv4-subnetting").page("letter-portrait")
 ```
 
@@ -55,6 +58,7 @@ tell you which one an address is in:
 
 ```pycon
 >>> from ictdesign.network.subnet import special_range
+>>> # Addresses with a special use
 >>> for address in ("10.0.0.5", "100.70.1.2", "169.254.7.7", "192.0.2.10"):
 ...     print(address, "-", special_range(address).use)
 10.0.0.5 - Private use
@@ -69,6 +73,7 @@ IPv6 subnetting is easier, since nearly every LAN is a /64 and the question is o
 have. The IPv6 sheet covers the parts that are new:
 
 ```pycon
+>>> # Draw the sheet
 >>> d = sheet("ipv6-addressing").page(sheet("ipv6-addressing").formats[0])
 ```
 
@@ -82,6 +87,7 @@ to serve and let it do the arithmetic:
 
 ```pycon
 >>> from ictdesign.network.ipam import Need, allocate
+>>> # Give each group a part of the range
 >>> plan = allocate(
 ...     "10.20.0.0/22",
 ...     [

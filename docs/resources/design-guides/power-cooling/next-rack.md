@@ -16,9 +16,11 @@ The library holds the load of three generations. Here they are on the five-pod l
 >>> pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": 16})
 >>> found = search(**replace(hall, pods=pods).request()).best
 >>> places = open_places(found.cabling.plan, kept="SERVICE")
+>>> # The same floor, for another rack and another coolant rise
 >>> def on_this_floor(system, rise_c):
 ...     loads = [RackLoad.of_system("*-GPU*", system), RackLoad.network("*")]
 ...     return power_and_cooling(found.layout, loads, places, Services(rise_c=rise_c))
+>>> # Three generations of rack, at two rises
 >>> for system in ("dgx-gb200", "dgx-gb300", "dgx-vera-rubin-nvl72"):
 ...     for rise_c in (10, 14):
 ...         plan = on_this_floor(system, rise_c)
@@ -40,6 +42,7 @@ A pod keeps 16 positions here, and some rows have a few more open. GB300 racks a
 14 °C. **The floor lasts for two more generations. The ceiling doesn't:**
 
 ```pycon
+>>> # What the last one breaks on this floor
 >>> later = on_this_floor("dgx-vera-rubin-nvl72", 14)
 >>> for problem in later.check():
 ...     print(problem)

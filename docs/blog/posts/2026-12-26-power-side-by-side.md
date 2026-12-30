@@ -36,10 +36,13 @@ power at the device, from [`power.poe`](../../reference/power/poe.md):
 
 ```pycon
 >>> from ictdesign.power.poe import power_class
+>>> # The largest PoE class
 >>> c = power_class(8)
+>>> # Watts at the device, watts at the switch, on all four pairs
 >>> c.pd_w, c.pse_w, c.four_pair
 (71.3, 90.0, True)
 >>> from ictdesign.refsheets import sheet
+>>> # Draw the sheet
 >>> d = sheet("power-side-by-side").page("wide")
 
 ```
@@ -59,9 +62,12 @@ keep its far end inside the voltage window even with the battery nearly flat.
 
 ```pycon
 >>> from ictdesign.power.dc import window
+>>> # The voltages of a 48 V plant
 >>> w = window()
+>>> # Lowest, normal, highest, and highest in a fault
 >>> w.min_v, w.nominal_v, w.max_v, w.abnormal_max_v
 (40.5, 48, 57.0, 60.0)
+>>> # Draw the sheet
 >>> d = sheet("dc-plants").page("wide")
 
 ```
@@ -77,8 +83,10 @@ its battery how long it holds. The UPS sheet gives all three, from
 
 ```pycon
 >>> from ictdesign.power import ups
+>>> # Three kinds of UPS, and their IEC class
 >>> [(m.name, m.iec_class) for m in ups.modes()][:3]
 [('passive standby', 'VFD'), ('line interactive', 'VI'), ('double conversion', 'VFI')]
+>>> # Draw the sheet
 >>> d = sheet("ups-topologies").page("wide")
 
 ```

@@ -24,6 +24,7 @@ long, or fall outside the open hours:
 ```pycon
 >>> from datetime import date, datetime, timezone
 >>> from ictdesign.av.scheduling import BookableRoom, Booking, check, free
+>>> # A room that takes 12 people, and three bookings
 >>> room = BookableRoom("2.104", "Conference 2.104", capacity=12)
 >>> def at(h, m=0):
 ...     return datetime(2027, 1, 12, h, m, tzinfo=timezone.utc)
@@ -32,6 +33,7 @@ long, or fall outside the open hours:
 ...     Booking("2.104", at(10), at(11), "Vendor call", "Sam", attendees=6),
 ...     Booking("2.104", at(14), at(15, 30), "Training", "Ana", attendees=10),
 ... ]
+>>> # Two of them are too close together
 >>> for p in check(room, day):
 ...     print(p)
 error (booking-overlap): Conference 2.104: “Vendor call” starts 10:00, inside the 5 min buffer after “Design review” (ends 10:00).
@@ -41,9 +43,11 @@ error (booking-overlap): Conference 2.104: “Vendor call” starts 10:00, insid
 Moving the call to 11:00 clears it, and `free` gives what is left of the day:
 
 ```pycon
+>>> # Move one, and the list is empty
 >>> day[1] = Booking("2.104", at(11), at(12), "Vendor call", "Sam", attendees=6)
 >>> check(room, day)
 []
+>>> # The gaps left in the day
 >>> [(a.strftime("%H:%M"), b.strftime("%H:%M")) for a, b in free(room, day, date(2027, 1, 12))]
 [('07:00', '08:55'), ('10:05', '10:55'), ('12:05', '13:55'), ('15:35', '19:00')]
 
@@ -56,6 +60,7 @@ endings, which any calendar reads. `from_ical` reads it back:
 
 ```pycon
 >>> from ictdesign.av.scheduling import from_ical, to_ical
+>>> # Write a calendar file, and read it back
 >>> text = to_ical(room, day, stamp=at(8))
 >>> text.count("BEGIN:VEVENT"), from_ical(text) == day
 (3, True)
@@ -81,6 +86,7 @@ room plan draws it:
 ...     seats=14,
 ...     openings=(Opening(3, 915, 2135, offset_mm=800, hinge="start", swing="in"),),
 ... )
+>>> # The panel goes on the latch side of the door, outside
 >>> sp = panel(conf)
 >>> sp.wall, sp.offset_mm, sp.outside, sp.top
 (3, 1995.0, True, 1220.0)
@@ -98,6 +104,7 @@ booking and the rest of the day:
 
 ```pycon
 >>> from ictdesign.av.scheduling import door_card
+>>> # What the panel shows at 9:20
 >>> d = door_card(room, day, at(9, 20))
 
 ```
@@ -121,6 +128,7 @@ each room's share of its open hours and how full its bookings run, as
 ![The day's schedule for Conference 2.104 on Tuesday 12 January 2027: free 07:00 to 08:55, Design review 09:00 to 10:00, free, Vendor call 11:00 to 12:00, free, Training 14:00 to 15:30 and free to 19:00](images/av-day-schedule.svg)
 
 ```pycon
+>>> # How much of the day the room is in use
 >>> u = utilization_table([room], day, [date(2027, 1, 12)])
 >>> u.rows[0]
 ('Conference 2.104', '3', '3.5', '12', '29%', '12', '67%')

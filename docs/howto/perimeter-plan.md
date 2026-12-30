@@ -34,11 +34,14 @@ Coordinates are in meters, as on the site plan. A fence is closed unless you say
 ...     rating,
 ...     zones_along,
 ... )
+>>> # A fence round the site, in meters
 >>> fence = Fence("Site fence", [(0, 0), (120, 0), (120, 80), (0, 80)])
 >>> fence.length_m
 400.0
+>>> # How long a zone of this kind may be
 >>> detection_kind("fence-vibration").max_zone_m
 100.0
+>>> # So it takes four
 >>> zones = zones_along(fence, "fence-vibration")
 >>> [(z.number, z.start_m, z.end_m) for z in zones]
 [(1, 0.0, 100.0), (2, 100.0, 200.0), (3, 200.0, 300.0), (4, 300.0, 400.0)]
@@ -50,9 +53,11 @@ A gate sits at a distance along the fence. A barrier line has the crash rating f
 report, and an older K rating is read as the ASTM F2656 rating it matches:
 
 ```pycon
+>>> # The building, a gate, and bollards before the door
 >>> building = [(30, 30), (90, 30), (90, 52), (30, 52)]
 >>> gate = Gate("Main gate", at_m=98, width_m=8, rating="M50-P1")
 >>> bollards = Barrier("Front bollards", [(30, 15), (90, 15)], "K8")
+>>> # The older rating's present name
 >>> str(rating("K8"))
 'M40-P1'
 ```
@@ -66,6 +71,7 @@ Say what the owner requires: here an M50-P1 rating, 25 m between the barriers an
 and clear ground on both sides of the fence. The generator pad stands 4 m inside it:
 
 ```pycon
+>>> # What the site needs, and what doesn't meet it
 >>> needs = {"required": "M50-P1", "building": building, "standoff_m": 25}
 >>> for p in check(fence, zones, gates=[gate], barriers=[bollards], obstacles=[(60, 4)], **needs):
 ...     print(p.kind, "-", p.message)
@@ -82,6 +88,7 @@ move out to 4 m from the fence, which leaves 26 m to the building, and the gener
 beside the building:
 
 ```pycon
+>>> # Move the gate into one zone, and use stronger bollards farther out
 >>> gate = Gate("Main gate", at_m=110, width_m=8, rating="M50-P1")
 >>> bollards = Barrier("Front bollards", [(30, 4), (90, 4)], "M50-P1")
 >>> check(fence, zones, gates=[gate], barriers=[bollards], obstacles=[(100, 45)], **needs)
@@ -94,6 +101,7 @@ beside the building:
 gate and barriers named with their ratings, the clear zones and the standoff line:
 
 ```pycon
+>>> # Draw the plan
 >>> plan = perimeter_plan(
 ...     fence, zones, gates=[gate], barriers=[bollards], building=building, standoff_m=25
 ... )

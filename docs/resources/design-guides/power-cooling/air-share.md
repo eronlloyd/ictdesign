@@ -10,9 +10,11 @@ Each GPU rack leaves 18 kW to the room, and a pod's network racks add theirs:
 
 ```pycon
 >>> from ictdesign.spaces.cooling import airflow_m3_per_h, limit
+>>> # 32 GPU racks leave 18 kW each to the air; 12 network racks give off 16 kW
 >>> air_kw = 32 * 18 + 12 * 16
 >>> air_kw, airflow_m3_per_h(air_kw, 12)
 (768, 190855)
+>>> # One GPU rack's airflow, and the load at which air alone runs out
 >>> airflow_m3_per_h(18, 12), limit("air-cooled-rack-kw")
 (4473, 15)
 ```
@@ -42,10 +44,12 @@ GPU rack alone is over the 15 kW that a closed aisle handles well.
 
 ```pycon
 >>> from ictdesign.spaces.cooling import rear_door
+>>> # A rear door adds depth to the back of every rack
 >>> door = rear_door()
 >>> door.added_depth_mm
 426.72
 >>> hot_aisle_mm = 1829  # the example hall's, 6 ft
+>>> # What is left of the hot aisle with doors on both sides
 >>> round(hot_aisle_mm - 2 * door.added_depth_mm)
 976
 ```
@@ -79,6 +83,7 @@ to the front through any gap, and the gaps are nearly always around the cabling.
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.power_cooling import RackLoad, open_places, power_and_cooling
+>>> # Lay out the example hall, and check its air
 >>> found = search(**example().request()).best
 >>> loads = [RackLoad.of_system("*-GPU*", "dgx-gb200"), RackLoad.network("*")]
 >>> plan = power_and_cooling(found.layout, loads, open_places(found.cabling.plan))

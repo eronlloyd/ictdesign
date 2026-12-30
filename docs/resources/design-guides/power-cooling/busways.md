@@ -38,6 +38,7 @@ A busway of 1,000 A at 415 V, kept to 80 % of its rating because the load is con
 
 ```pycon
 >>> from math import ceil, sqrt
+>>> # 80 % of a 1,000 A busway at 415 V, three-phase
 >>> busway_kw = 0.80 * sqrt(3) * 415 * 1000 / 1000
 >>> f"{busway_kw:.0f} kW"
 '575 kW'
@@ -46,6 +47,7 @@ A busway of 1,000 A at 415 V, kept to 80 % of its rating because the load is con
 The fullest row in the hall has 20 GPU racks and five network racks:
 
 ```pycon
+>>> # 20 GPU racks and 5 network racks in one row
 >>> row_kw = 20 * 120 + 5 * 16
 >>> path_kw = row_kw / 3  # with one of four paths lost
 >>> row_kw, round(path_kw), ceil(path_kw / busway_kw)
@@ -63,14 +65,17 @@ One busway isn't enough for a path, so each path takes two. **Eight busways hang
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.power_cooling import RackLoad, Services, open_places, power_and_cooling
+>>> # Lay out the example hall
 >>> hall = example()
 >>> pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": 16})
 >>> found = search(**replace(hall, pods=pods).request()).best
 >>> places = open_places(found.cabling.plan, kept="SERVICE")
 >>> loads = [RackLoad.of_system("*-GPU*", "dgx-gb200"), RackLoad.network("*")]
+>>> # The most loaded row, for any choice of busway
 >>> def fullest(**services):
 ...     plan = power_and_cooling(found.layout, loads, places, Services(**services))
 ...     return max(plan.rows, key=lambda row: row.load_kw)
+>>> # Try each size: fewer amps means more busways to hang
 >>> for amps in (250, 400, 600, 800, 1000):
 ...     row = fullest(busway=f"track-{amps}a")
 ...     count = row.paths * row.busways_per_path
@@ -89,6 +94,7 @@ with the owner, not a detail.
 Two paths would hang more over the row, not less:
 
 ```pycon
+>>> # Two paths, one of them spare: each must carry the whole row
 >>> two = fullest(paths=2, spare_paths=1)
 >>> two.paths * two.busways_per_path, two.hung_kg_per_m
 (10, 277.1)
@@ -103,12 +109,14 @@ layers:
 >>> from ictdesign.pathways.services import RowService, check_services, over_row
 >>> from ictdesign.spaces.floor import Floor, Layout, PlacedRack, RackGroup, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Five racks of the row, enough to see what hangs over it
 >>> cabinet, group = rack_type("generic-cabinet-42u-600x1070"), RackGroup("row-7", "Row 7")
 >>> racks = [
 ...     PlacedRack(Rack(cabinet, name=f"GPU{n}"), 600 * n, 1500, "south", group) for n in range(1, 6)
 ... ]
 >>> part = Layout(Floor("Part of row 7", rect(0, 0, 4800, 4200), ceiling_mm=4000), racks=racks)
 >>> services = [RowService("telecom-tray", back_mm=535, elevation_mm=2700, size="generic:ladder-24x4")]
+>>> # Two layers of four busways, one for each path
 >>> for layer, elevation_mm in enumerate((3160, 3495), start=1):
 ...     for path, back_mm in zip("ABCD", (235, 435, 635, 835)):
 ...         services.append(
@@ -121,6 +129,7 @@ layers:
 ...             )
 ...         )
 >>> part = over_row(part, "Row 7", services)
+>>> # An empty list: nothing over the row collides
 >>> check_services(part)
 []
 ```
@@ -128,6 +137,7 @@ layers:
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # Draw only the row, not the room round it
 >>> model = ifc_model(part)
 >>> model.spaces = []
 >>> eight = model_view(model, azimuth_deg=60, elevation_deg=12, labels=False)
@@ -152,6 +162,7 @@ place for the pipes.
 The weight adds up as well:
 
 ```pycon
+>>> # The weight over each meter, then over the whole row of 25 racks
 >>> kg_per_m = sum(run.kg_per_m for run in part.service_runs)
 >>> row_m = 25 * 0.6
 >>> f"{kg_per_m:.0f} kg/m, {kg_per_m * row_m / 1000:.1f} t over the row"
@@ -166,6 +177,7 @@ Give that figure to the structural engineer early, before the ceiling's hanging 
 1,984 kW has 2,300 kW to draw on. The check takes a path away first:
 
 ```pycon
+>>> # One busway to a path is too few, and the check says so
 >>> short = power_and_cooling(found.layout, loads, places, Services(busways_per_path=1))
 >>> print(next(p for p in short.check() if p.kind == "row"))
 error (row): Row 6 draws 1,984 kW, over the 1,725 kW of its busways with 1 of 4 paths lost.

@@ -10,6 +10,7 @@ lists the decisions to make before the first rack is bolted down.
 >>> from ictdesign.network.rail import by_su, fabric_counts, superpod
 >>> print("SUs  nodes   GPUs  leaves  spines  links  transceivers")
 SUs  nodes   GPUs  leaves  spines  links  transceivers
+>>> # Count the fabric at each size
 >>> for sus in (1, 2, 3, 4):
 ...     c = fabric_counts(superpod("dgx-h100", sus))
 ...     links = c.node_links + c.spine_links
@@ -34,6 +35,7 @@ whole cluster.
 ```pycon
 >>> from ictdesign.network.topology import group
 >>> from ictdesign.schematic.models import from_topology
+>>> # Four units, drawn one box per group
 >>> d = from_topology(group(superpod("dgx-h100", 4), by_su))
 ```
 
@@ -79,6 +81,7 @@ of their own in the center. Trays join everything:
 ... }
 >>> outline = rect(0, 0, 19200, 15600)
 >>> hall = Layout(Floor("Hall 1", outline, ceiling_mm=4500, grids=(Grid(),), structure=Structure(12.0)))
+>>> # Place one cabinet by name, with its role and the space it needs
 >>> def place(name, x, y, facing, group=None):
 ...     return hall.place(
 ...         Rack(cabinet, name=name),
@@ -89,8 +92,10 @@ of their own in the center. Trays join everything:
 ...         role=roles[name[:2]],
 ...         clearance=clearance("generic-cold-aisle"),
 ...     )
+>>> # {0} becomes the number of the scalable unit
 >>> row_a = "CR-{0}1 CR-{0}2 NR-{0}1 MR-{0}1 CR-{0}3 CR-{0}4"
 >>> row_b = "CR-{0}5 CR-{0}6 NR-{0}2 SR-{0}1 CR-{0}7 CR-{0}8"
+>>> # The corner where each of the four units starts
 >>> corners = ((2400, 2400), (12000, 2400), (2400, 9600), (12000, 9600))
 >>> for su, (x0, y0) in enumerate(corners, 1):
 ...     for row, names, y, facing in (("A", row_a, y0, "north"), ("B", row_b, y0 + 2400, "south")):
@@ -99,7 +104,9 @@ of their own in the center. Trays join everything:
 ...             _ = place(name, x0 + 800 * i, y, facing, group)
 ...     hall.containment.append(Containment(f"su{su}-A", f"su{su}-B", "hot"))
 >>> spines = RackGroup("spines", "Spines")
+>>> # The spines stand in the middle, between the units
 >>> _ = place("SP-01", 8800, 7200, "south", spines), place("SP-02", 9600, 7200, "south", spines)
+>>> # A tray over each row, and a backbone across them all
 >>> hall.pathways += [
 ...     Pathway(f"Row {n}", ((2400, y), (16800, y)), 600)
 ...     for n, y in enumerate((3000, 5400, 10200, 12600), 1)
@@ -118,6 +125,7 @@ tested and handed over by itself.
 ```pycon
 >>> from ictdesign.spaces.floor import floor_plan
 >>> from ictdesign.spaces.walls import WallOpening, plan_shapes, walls
+>>> # Take the trays off the plan while it is drawn, then put them back
 >>> trays, hall.pathways = hall.pathways, []
 >>> d = floor_plan(hall, title="Hall 1: four H100 scalable units", clearances=False)
 >>> door = WallOpening(4, 2400, 2700, name="Door 1", leaves=2, hinge="start", swing="out")
@@ -136,6 +144,7 @@ whether multimode optics still work:
 ```pycon
 >>> from ictdesign.spaces.routes import route
 >>> at = {placed.rack.name: placed for placed in hall.racks}
+>>> # The route from every leaf rack to each spine rack, with 3 m of slack
 >>> lengths = {
 ...     (leaf, spine): route(hall, at[leaf], at[spine], slack_m=3).length_m
 ...     for leaf in at
@@ -154,6 +163,7 @@ another room and the longest path would grow by the length of the hall.
 
 ```pycon
 >>> from ictdesign.spaces.racks import device_type
+>>> # 127 nodes, at the most each one draws
 >>> nodes_kw = 127 * device_type("nvidia-dgx-h100").maximum_draw / 1000
 >>> f"{nodes_kw:,.1f} kW for the nodes alone"
 '1,295.4 kW for the nodes alone'

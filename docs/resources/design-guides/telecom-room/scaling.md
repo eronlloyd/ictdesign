@@ -16,10 +16,12 @@ switches use 12 of the 48. The rest is for what comes next, because pulling a ca
 ...     RiserPathway,
 ...     backbone_report,
 ... )
+>>> # Two paths up the building, so one can fail
 >>> tower = BuildingBackbone("Building 1", diverse=True)
 >>> tower.spaces.append(BackboneSpace("ER-1", 1, kind="entrance-room"))
 >>> for path in "AB":
 ...     tower.pathways.append(RiserPathway(f"SLV-{path}", "emt", 103))
+>>> # Four floors, each with a cable on both paths
 >>> for level in range(2, 6):
 ...     tower.spaces.append(BackboneSpace(f"TR-{level}", level))
 ...     for path, detour_m in (("A", 10), ("B", 22)):
@@ -30,6 +32,7 @@ switches use 12 of the 48. The rest is for what comes next, because pulling a ca
 ...                 f"TR-{level}",
 ...                 "smf-os2",
 ...                 24,
+...                 # Path A or B across the floor, 4 m a level, then 5 m of slack
 ...                 detour_m + 4 * (level - 1) + 5,
 ...                 (f"SLV-{path}",),
 ...                 10.5,
@@ -52,6 +55,7 @@ One copper conductor joins the busbars of all the rooms to the primary busbar in
 ```pycon
 >>> from ictdesign.spaces.bonding import Backbone, BondedRoom, Building
 >>> from ictdesign.spaces.bonding import bonding_report
+>>> # The same building, bonded from the entrance up
 >>> building = Building("Building 1", service="Main switchboard MSB")
 >>> building.rooms.append(
 ...     BondedRoom("ER-1", 1, kind="entrance-room", busbar="PBB", panel=True, steel=True, racks=4)
@@ -59,6 +63,7 @@ One copper conductor joins the busbars of all the rooms to the primary busbar in
 >>> building.rooms += [BondedRoom(f"TR-{n}", n, panel=True, steel=True, racks=2) for n in range(2, 6)]
 >>> building.backbones.append(Backbone("TBB-1", ("ER-1", "TR-2", "TR-3", "TR-4", "TR-5"), length_m=18))
 >>> report = bonding_report(building)
+>>> # No problems, and the size chosen for the bonding backbone
 >>> report.problems, report.tbb_sizes
 ((), {'TBB-1': '2/0 AWG'})
 >>> from ictdesign.schematic.models import from_bonding
@@ -74,6 +79,7 @@ Each floor takes the next block, so its addresses follow from its number:
 
 ```pycon
 >>> from ipaddress import ip_network
+>>> # Each level gets the next block of addresses
 >>> ipv4 = {n: ip_network(f"10.3.{4 * n}.0/22") for n in range(1, 6)}
 >>> ipv6 = {n: ip_network(f"2001:db8:0:{n}00::/56") for n in range(1, 6)}
 >>> for n in range(1, 6):

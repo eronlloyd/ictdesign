@@ -25,6 +25,7 @@ both equipment cords:
 
 ```pycon
 >>> from ictdesign.cabling.assemblies import assembly
+>>> # A stock cord from the library, and what its end is labeled
 >>> cord = assembly("lc-lc-duplex-os2-3m")
 >>> cord.name, cord.type, cord.end_label("A")
 ('LC-LC duplex OS2, 3 m', 'smf-os2', '2 × LC/UPC')
@@ -35,6 +36,7 @@ new name and length:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # The same cable type, 1.2 km long
 >>> link = replace(cord, name="Permanent link, OS2, 1.2 km", length=1200)
 >>> link.length_m
 1200.0
@@ -48,6 +50,7 @@ TIA-606 identifier:
 
 ```pycon
 >>> from ictdesign.cabling.channels import Channel, Equipment, Part
+>>> # Everything the light passes through, from switch to switch
 >>> channel = Channel(
 ...     (
 ...         Equipment("Switch A", "lc", ports=2),
@@ -60,6 +63,7 @@ TIA-606 identifier:
 ...     ),
 ...     name="Building 1 to building 2",
 ... )
+>>> # An empty list means the parts fit together
 >>> channel.problems()
 []
 >>> channel.length_m
@@ -78,6 +82,7 @@ mated pair of connectors inside the channel. The switches' own ports aren't coun
 part of the transceivers' budget.
 
 ```pycon
+>>> # The loss of each part at 1310 nm, then the total
 >>> for row in channel.loss(1310):
 ...     print(f"{row.what}: {row.db:.2f} dB")
 Fiber, 1206 m: 1.21 dB
@@ -97,9 +102,11 @@ own module's). `calculate_power()` works out the budget against our channel's lo
 
 ```pycon
 >>> from ictdesign.optical.budget import PowerInput, calculate_power
+>>> # Compare the loss with what the optics allow
 >>> budget = calculate_power(PowerInput.from_preset("10gbase-lr", attenuation_max_db=round(loss, 2)))
 >>> round(budget.max_attenuation_db, 2), round(budget.min_attenuation_db, 2)
 (6.2, 0.0)
+>>> # The weakest light at the receiver, and whether that is enough
 >>> budget.rx_power_min_dbm, budget.passes
 (-10.91, True)
 >>> round(budget.sensitivity_margin_db, 2), round(budget.used_pct)
@@ -118,6 +125,7 @@ of short links: connectors, not distance, use most of the budget.
 **What if the buildings were 5 km apart?** Try it:
 
 ```pycon
+>>> # What if the link were 5 km long?
 >>> far = replace(link, length=5000)
 >>> far_channel = Channel(channel.items[:3] + (far,) + channel.items[4:])
 >>> far_loss = round(far_channel.total_loss(1310), 2)
@@ -130,6 +138,7 @@ At 6.51 dB the channel is 0.31 dB over budget. But the TIA figures are worst cas
 connectors to IEC 61753-1 grade B (at most 0.25 dB a mated pair) instead brings it back:
 
 ```pycon
+>>> # Connectors of a better grade lose less
 >>> graded = round(far_channel.total_loss(1310, grade="B"), 2)
 >>> graded, calculate_power(PowerInput.from_preset("10gbase-lr", attenuation_max_db=graded)).passes
 (5.51, True)
@@ -145,6 +154,7 @@ adds the two test connections at the ends to the channel's loss:
 
 ```pycon
 >>> from ictdesign.optical.testing import loss_limit
+>>> # The most loss the standard allows for this channel
 >>> limit = loss_limit(channel, 1310)
 >>> round(limit.limit_db, 2)
 4.21
@@ -159,6 +169,7 @@ A measured loss above 4.21 dB at 1310 nm means something was installed badly.
 ```pycon
 >>> from ictdesign.cabling.channels import channel_drawing
 >>> from ictdesign.draw import svg_file
+>>> # SVG text, ready to save to a file
 >>> svg = svg_file(channel_drawing(channel, wavelength_nm=1310))
 ```
 

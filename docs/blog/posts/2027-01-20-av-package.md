@@ -38,6 +38,7 @@ Conference 2.104 is 6 by 8 meters, seats 13 at one table, and has its door on wa
 >>> from ictdesign.av.rooms import Opening, Room
 >>> from ictdesign.av.seating import arrange
 >>> from ictdesign.spaces.floor import rect
+>>> # A conference room for 13
 >>> room = Room(
 ...     "Conference 2.104",
 ...     rect(0, 0, 6000, 8000),
@@ -45,6 +46,7 @@ Conference 2.104 is 6 by 8 meters, seats 13 at one table, and has its door on wa
 ...     seats=13,
 ...     openings=(Opening(3, 915, 2135, offset_mm=800, hinge="start", swing="in"),),
 ... )
+>>> # Place the seats
 >>> seats = arrange(room)
 
 ```
@@ -58,12 +60,16 @@ camera under the display misses the far end of the table; a 12× PTZ camera fram
 
 ```pycon
 >>> from ictdesign.av.conferencing import PlacedCamera, camera, camera_plan, check
+>>> # One camera doesn't see everyone
 >>> for p in check(room, [PlacedCamera("CAM-1", (3000, 150), camera("fixed-hd"))], seats):
 ...     print(p)
 error (unframed): Conference 2.104: 5 seats (L5, L6, R5...) no camera frames: outside every field of view or too far for a readable face. Add a camera, or one with a narrower view.
+>>> # A camera that turns
 >>> ptz = [PlacedCamera("CAM-1", (3000, 150), camera("ptz-12x"))]
+>>> # An empty list: that solved it
 >>> check(room, ptz, seats)
 []
+>>> # Draw what it sees
 >>> d = camera_plan(room, ptz, seats)
 
 ```
@@ -81,19 +87,26 @@ capacity and the buffer between meetings. The door card is what the panel shows 
 >>> from datetime import datetime, timezone
 >>> from ictdesign.av.scheduling import BookableRoom, Booking, door_card, panel
 >>> from ictdesign.av.scheduling import check as check_bookings
+>>> # A booking panel by the door
 >>> sp = panel(room)
+>>> # Which wall, how far along, outside, and how high
 >>> sp.wall, sp.offset_mm, sp.outside, sp.top
 (3, 1995.0, True, 1220.0)
+>>> # The room as people book it
 >>> bookable = BookableRoom("2.104", "Conference 2.104", capacity=13)
+>>> # A time on that day
 >>> def at(h, m=0):
 ...     return datetime(2027, 1, 12, h, m, tzinfo=timezone.utc)
+>>> # Three meetings
 >>> day = [
 ...     Booking("2.104", at(9), at(10), "Design review", "Lee", attendees=8),
 ...     Booking("2.104", at(11), at(12), "Vendor call", "Sam", attendees=6),
 ...     Booking("2.104", at(14), at(15, 30), "Training", "Ana", attendees=10),
 ... ]
+>>> # An empty list: none clash
 >>> check_bookings(bookable, day)
 []
+>>> # Draw the panel as it looks at 9:20
 >>> d = door_card(bookable, day, at(9, 20))
 
 ```
@@ -115,13 +128,19 @@ passes:
 ```pycon
 >>> from ictdesign.av.display import Display, Image
 >>> from ictdesign.av.verify import room_checklist
+>>> # This screen is a little small
 >>> small = Display("D-1", Image.from_diagonal(diagonal_in=86))
+>>> # Go through the checklist
 >>> c = room_checklist(room, seats, [small], [sp])
+>>> # One point fails
 >>> c.summary()
 {'pass': 3, 'fail': 1, 'open': 7}
+>>> # Which one?
 >>> [i.id for i in c.items if i.result == "fail"]
 ['PRE-5']
+>>> # Try a larger screen
 >>> c = room_checklist(room, seats, [Display("D-1", Image.from_diagonal(diagonal_in=98))], [sp])
+>>> # Nothing fails now
 >>> c.summary()
 {'pass': 4, 'fail': 0, 'open': 7}
 
@@ -131,10 +150,13 @@ On site, each item gets its result and a note, and the table goes in the handove
 
 ```pycon
 >>> from ictdesign.draw import Drawing
+>>> # Write down what was tested on site
 >>> c.record("SYS-1", "pass", note="Image 1220 mm high at 1100 mm, measured.")
 >>> c.record("POST-2", "fail", note="Text unreadable from E1 with the blinds open.")
+>>> # The new totals
 >>> c.summary()
 {'pass': 5, 'fail': 1, 'open': 5}
+>>> # Put the checklist on a sheet
 >>> d = Drawing(title="Conference 2.104: verification").add(*c.table().draw(0, 0)).fit(4)
 
 ```

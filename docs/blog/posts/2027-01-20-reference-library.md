@@ -32,7 +32,9 @@ The sheets are filed by subject, from fiber and copper to power, wireless and do
 ```pycon
 >>> from collections import Counter
 >>> from ictdesign.refsheets import SHEETS, sheet
+>>> # Every sheet in the library
 >>> sheets = [sheet(slug) for slug in SHEETS]
+>>> # How many of each kind
 >>> for category, n in Counter(s.category for s in sheets).most_common():
 ...     print(n, category)
 11 Fiber and optical
@@ -59,9 +61,12 @@ is a function. It calls the same models a design is checked with, so its numbers
 the library's, and drawing it twice gives the same file to the byte:
 
 ```pycon
+>>> # Pick one
 >>> s = sheet("rj45-pinouts")
+>>> # The same sheet always gives the same drawing
 >>> s.digest("wide") == sheet("rj45-pinouts").digest("wide")
 True
+>>> # Draw it
 >>> d = s.page("wide")
 ```
 
@@ -76,8 +81,10 @@ The footer carries a revision. It goes up whenever what the sheet shows changes,
 whether the copy on the wall is the current one:
 
 ```pycon
+>>> # How often sheets have changed
 >>> sorted({s.revision for s in sheets})
 [3, 4, 5]
+>>> # What still has to be verified
 >>> s.verify
 ('ANSI/TIA-568.2-D (#136)', 'IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)')
 ```
@@ -88,7 +95,9 @@ The table on a sheet is data, not a picture of data. Every row has its source, a
 gives it as CSV and JSON:
 
 ```pycon
+>>> # The data behind a sheet
 >>> poe = sheet("poe-at-a-glance")
+>>> # The first lines of its table
 >>> for line in poe.data_csv("classes").decode().splitlines()[:3]:
 ...     print(line)
 id,name,pse_w,pd_w,four_pair,source

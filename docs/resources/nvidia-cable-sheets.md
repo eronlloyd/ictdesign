@@ -39,6 +39,7 @@ The sheets are drawn from [`su_cables.toml`](../reference/data/su_cables.md), wh
 
 ```pycon
 >>> from ictdesign.network.su_cables import architectures, su_counts
+>>> # Count the cords of one scalable unit, without the optics
 >>> for slug, a in architectures().items():
 ...     cords = [c for c in su_counts(slug) if not c.item.endswith("optic")]
 ...     total = sum(c.quantity or 0 for c in cords)
@@ -73,6 +74,7 @@ Scaled up to the size of NVIDIA's own tables, 24 of 27 counts match. These three
 
 ```pycon
 >>> from ictdesign.network.su_cables import published_totals
+>>> # Print only the totals that differ from the published ones
 >>> for slug in architectures():
 ...     for t in published_totals(slug):
 ...         if t.difference:

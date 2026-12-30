@@ -23,7 +23,9 @@ stage three 8 ohm loudspeakers wired in parallel to a low-impedance channel:
 
 ```pycon
 >>> from ictdesign.av.loads import Amplifier, Load, Zone, check
+>>> # One amplifier with four channels of 120 W
 >>> amp = Amplifier("AMP-1", power_w=120, channels=4, min_impedance_ohm=4)
+>>> # 16 speakers tapped at 4 W on a 70 V line
 >>> lobby = Zone(
 ...     "Z1 Lobby",
 ...     [Load(f"L{k}", tap_w=4) for k in range(1, 17)],
@@ -40,6 +42,7 @@ stage three 8 ohm loudspeakers wired in parallel to a low-impedance channel:
 ...     cable="18 AWG Cu",
 ...     length_m=120,
 ... )
+>>> # Low-impedance speakers wire straight to the channel, with no taps
 >>> stage = Zone(
 ...     "Z3 Stage",
 ...     [Load(f"M{k}", impedance_ohm=8) for k in range(1, 4)],
@@ -49,6 +52,7 @@ stage three 8 ohm loudspeakers wired in parallel to a low-impedance channel:
 ...     cable="14 AWG Cu",
 ...     length_m=20,
 ... )
+>>> # What is wrong, zone by zone
 >>> for p in check([lobby, hall, stage], [amp]):
 ...     print(p)
 warning (amp-headroom): Z2 Hall: 112 W of taps is 93% of AMP-1 channel 2's 120 W, over the 80% that leaves headroom.
@@ -68,6 +72,7 @@ Tapping the hall at 4 W and pulling 14 AWG fixes both of its warnings. Taking on
 off the stage zone brings it to 4 ohm, and 12 AWG keeps its short run under 0.5 dB:
 
 ```pycon
+>>> # Lower taps and thicker cable for the hall
 >>> hall = Zone(
 ...     "Z2 Hall",
 ...     [Load(f"H{k}", tap_w=4) for k in range(1, 15)],
@@ -76,6 +81,7 @@ off the stage zone brings it to 4 ohm, and 12 AWG keeps its short run under 0.5 
 ...     cable="14 AWG Cu",
 ...     length_m=120,
 ... )
+>>> # One speaker fewer on the stage
 >>> stage = Zone(
 ...     "Z3 Stage",
 ...     [Load("M1", impedance_ohm=8), Load("M2", impedance_ohm=8)],
@@ -85,6 +91,7 @@ off the stage zone brings it to 4 ohm, and 12 AWG keeps its short run under 0.5 
 ...     cable="12 AWG Cu",
 ...     length_m=20,
 ... )
+>>> # An empty list: every zone works
 >>> check([lobby, hall, stage], [amp])
 []
 
@@ -101,6 +108,7 @@ long runs go on a 70.7 or 100 V line.
 ```pycon
 >>> from ictdesign.av.loads import zone_schedule
 >>> from ictdesign.draw import Drawing
+>>> # The same zones as a table on a sheet
 >>> table = zone_schedule([lobby, hall, stage], [amp])
 >>> d = Drawing(title="Zone schedule").add(*table.draw(0, 0)).fit(4)
 

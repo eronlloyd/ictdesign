@@ -35,11 +35,13 @@ carries keynote T1 in its own data, so every plan of it is tagged.
 >>> from ictdesign.draw.keynotes import KeynoteRef, KeynoteRegister
 >>> from ictdesign.draw.logos import ictdesign_logo
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+>>> # Notes with a number of their own
 >>> notes = (
 ...     KeynoteRegister()
 ...     .add("T1", "Bond the cable tray to the TGB.", "27 05 26")
 ...     .add("T2", "Fire-stop the sleeve after the cables are pulled.", "27 05 28")
 ... )
+>>> # A tray with its note
 >>> tray = Rect(
 ...     1000,
 ...     2000,
@@ -49,13 +51,16 @@ carries keynote T1 in its own data, so every plan of it is tagged.
 ...     width=30.0,
 ...     meta=Meta(id="tray-1", data=(("keynote", "T1"),)),
 ... )
+>>> # The plan
 >>> plan = Drawing().add(
 ...     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0), tray, Text(9600, 9000, "TR-1, west", 400)
 ... )
+>>> # A small map of the whole building
 >>> key = Drawing().add(
 ...     Rect(0, 0, 19200, 13200, stroke="#000", width=200.0, meta=Meta(id="west")),
 ...     Rect(19200, 0, 19200, 13200, stroke="#000", width=200.0, meta=Meta(id="east")),
 ... )
+>>> # The set, with its project and logo
 >>> ss = SheetSet(
 ...     Project("Example data center", "P-001", firm="Example Design Group", logo=ictdesign_logo()),
 ...     [],
@@ -70,11 +75,17 @@ carries keynote T1 in its own data, so every plan of it is tagged.
 ...         "UPS": "Uninterruptible power supply",
 ...     },
 ... )
+>>> # Leave room for the notes
 >>> box = ss.split(notes=True)[0]
+>>> # Point a note at the sleeve
 >>> sleeve = KeynoteRef("T2", (17500, 2300), tag_at=(18200, 4000))
+>>> # The plan at 1:50
 >>> view = View(plan, box, "1:50", "Floor plan, west", "1", keynotes=(sleeve,))
+>>> # Put it on a sheet
 >>> ss.sheets.append(Sheet("T-101", "Floor plan, west", [view], key_areas=("west",)))
+>>> # Draw the pages
 >>> general, floor = ss.pages()
+>>> # An empty list: no problems
 >>> [(p.kind, p.message) for p in ss.check()]
 []
 ```
@@ -90,6 +101,7 @@ draw with its meaning, and only the abbreviations some sheet uses. UPS is in the
 but on no sheet, so it stays off:
 
 ```pycon
+>>> # The abbreviations it found on the sheets
 >>> ss.abbreviations_used()
 {'TGB': 'Telecommunications grounding busbar'}
 ```
@@ -118,6 +130,7 @@ from the set:
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet
 >>> from ictdesign.draw.store import Revision
 >>> from ictdesign.draw.transmittal import Transmittal, transmittal
+>>> # A set of two sheets
 >>> ss = SheetSet(
 ...     Project("Example data center", "P-001", firm="Example Design Group"),
 ...     [
@@ -130,9 +143,11 @@ from the set:
 ...         Revision("B", "2026-12-15", note="Issued for permit"),
 ...     ],
 ... )
+>>> # The letter that goes with them
 >>> sent = transmittal(
 ...     ss, Transmittal("TR-002", "Owner's representative\nExample Owner LLC", "For approval")
 ... )
+>>> # One page to send along
 >>> [p.title for p in sent]
 ['TR-002 Transmittal']
 ```

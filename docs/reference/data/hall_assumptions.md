@@ -130,7 +130,7 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 
 ## `[[found]]`
 
-22 rows.
+33 rows.
 
 | `key` | `what` | `name` | `unit` | `used` | Source |
 |---|---|---|---|---|---|
@@ -156,7 +156,19 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 | power_rack_efficiency_pct | power rack efficiency | Efficiency of the power racks | % | What the hall takes from its feed | [1] |
 | busway_gap_mm | busway gap | Space between two busways | mm | What is over each row | [1] |
 | busway_above_tray_mm | busway above tray | Space between a tray and the busway over it | mm | What is over each row | [1] |
+| way in: door_height_mm | way_in.door_height_mm | Clear height of a door on the way in, where nobody gives one | mm | Whether a load gets through the building's doors | [2] |
+| way in: slope_pct | way_in.slope_pct | Steepest ramp on the way in | % | The ramps on the way in | [2] |
+| way in: step_mm | way_in.step_mm | Highest step a load rolls over | mm | The steps on the way in | [2] |
+| way in: people | way_in.people | People who ride a lift with a load |  | What a lift carries | [2] |
+| way in: person_kg | way_in.person_kg | Weight of each person in a lift | kg | What a lift carries | [2] |
+| way in: lift_car_width_mm | way_in.lift_car_width_mm | Clear width of a lift's car | mm | Whether a load fits in the lift | [2] |
+| way in: lift_car_depth_mm | way_in.lift_car_depth_mm | Clear depth of a lift's car | mm | Whether a load fits in the lift | [2] |
+| way in: lift_car_height_mm | way_in.lift_car_height_mm | Clear height of a lift's car | mm | Whether a load fits in the lift | [2] |
+| way in: lift_rated_kg | way_in.lift_rated_kg | Load a lift is rated for | kg | Whether the lift carries a load | [2] |
+| way in: rolling_kn | way_in.rolling_kn | Load on one wheel that the floors on the way in carry | kN | The floors on the way in | [2] |
+| way in: distributed_kn_m2 | way_in.distributed_kn_m2 | Spread load that the floors on the way in carry | kN/m² | The floors on the way in | [2] |
 
 **Sources**
 
 1. Each value has its own: see data/structural_loads.toml and data/planning.toml
+2. Each value has its own: see data/way_in.toml and data/structural_loads.toml

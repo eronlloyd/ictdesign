@@ -33,6 +33,7 @@ For a rack of 72 GPUs, NVIDIA gives NVLink as 130 TB/s in all, counting both dir
 also has one 800 Gb/s port to the network outside the rack. Counted the same way:
 
 ```pycon
+>>> # One GPU's share of a rack's NVLink bandwidth, beside its network port
 >>> nvlink_gb_s = 130_000 / 72
 >>> port_gb_s = 800 / 8 * 2  # bits to bytes, both directions
 >>> round(nvlink_gb_s), port_gb_s, round(nvlink_gb_s / port_gb_s)
@@ -62,7 +63,9 @@ of the data. Take a model with 70 billion parameters whose results are 2 bytes e
 best case, with every link at full speed:
 
 ```pycon
+>>> # 70 billion results of 2 bytes each
 >>> results_gb = 70e9 * 2 / 1e9  # gigabytes
+>>> # Every GPU sends and receives nearly twice the whole set
 >>> def exchange_s(gpus, gb_s):
 ...     return 2 * results_gb * (gpus - 1) / gpus / gb_s
 >>> for name, gpus, gb_s in (

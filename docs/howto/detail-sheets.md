@@ -34,9 +34,11 @@ V-2). `port_patch` draws one panel's ports, all of them or `count` from port `st
 ```pycon
 >>> from ictdesign.cabling import details, trace
 >>> from ictdesign.cabling.racksheet import rack_sheet
+>>> # Read the record of the row, and see which details it needs
 >>> doc = trace.load("row-a.trace.json")
 >>> rack_sheet(doc, scale="1:10").details
 ['PP-A', 'PP-B']
+>>> # Draw the first 16 ports of one panel
 >>> drawing = details.port_patch(doc, "PP-A", count=16)
 >>> drawing.title, drawing.desc
 ('Port-patch detail: PP-A, ports 1 to 16 of 48 (NTS)', '16 ports, 12 cabled.')
@@ -61,6 +63,7 @@ when it stops short:
 
 ```pycon
 >>> from ictdesign.cabling import details, trace
+>>> # Find the breakout cables, and draw the first
 >>> row_b = trace.load("row-b.trace.json")
 >>> details.breakouts(row_b)
 [0]
@@ -87,6 +90,7 @@ The incoming fiber is named by its number and TIA-598 color, as text, never as a
 
 ```pycon
 >>> from ictdesign.cabling import details, trace
+>>> # Find the cassettes, and draw one
 >>> row_b = trace.load("row-b.trace.json")
 >>> details.cassettes(row_b)
 ['CAS-1', 'CAS-2']
@@ -109,6 +113,7 @@ splices:
 
 ```pycon
 >>> from ictdesign.cabling import trace
+>>> # Follow one port to the far end, with the loss at each step
 >>> row_b = trace.load("row-b.trace.json")
 >>> for hop in row_b.path("SRV-1 front P2"):
 ...     print(hop, hop.loss_db)
@@ -140,8 +145,10 @@ from ictdesign.cabling import trace
 from ictdesign.cabling.racksheet import rack_set
 from ictdesign.draw.sheets import Project
 
+# Every sheet for the row, as one set
 row_b = trace.load("row-b.trace.json")
 drawing_set = rack_set(row_b, project=Project("Row B compute", number="EX-0413"))
+# Nothing is wrong with the set, and these are its sheets
 assert drawing_set.check() == []
 assert [s.number for s in drawing_set.ordered()] == [
     "T-000",

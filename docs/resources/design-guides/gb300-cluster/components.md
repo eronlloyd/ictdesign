@@ -9,6 +9,7 @@ The tray is the computer. Eighteen of them fill most of the rack, each one unit 
 
 ```pycon
 >>> from ictdesign.spaces.racks import device_type
+>>> # The compute tray, from the device library
 >>> tray = device_type("nvidia-gb300-compute-tray")
 >>> tray.u_height
 1
@@ -64,6 +65,7 @@ The compute fabric uses NVIDIA's Quantum-X800 Q3400, an InfiniBand switch four u
 Ethernet fabric uses the Spectrum-4 SN5600:
 
 ```pycon
+>>> # The three switches, with their height and ports
 >>> for slug in ("nvidia-q3400", "nvidia-sn5600", "nvidia-sn2201"):
 ...     switch = device_type(slug)
 ...     ports = switch.interfaces[0]

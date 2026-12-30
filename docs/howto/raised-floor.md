@@ -23,12 +23,16 @@ the slab. The walls don't fall on the tile lines, so the last row is cut:
 ```pycon
 >>> from ictdesign.spaces.floor import Grid, rect
 >>> from ictdesign.spaces.raised_floor import RaisedFloor, framing_plan
+>>> # One foot in millimeters
 >>> FT = 304.8
+>>> # A cage with a column in it
 >>> cage = rect(0, 0, 24 * FT, 18.5 * FT)
 >>> column = (15.5 * FT, 11.5 * FT, 16.5 * FT, 12.5 * FT)
 >>> floor = RaisedFloor(cage, Grid(pitch_mm=2 * FT), height_mm=2 * FT, columns=(column,))
+>>> # How many tiles, and how many are cut
 >>> len(floor.tiles), sum(t.cut for t in floor.tiles)
 (120, 16)
+>>> # What to order
 >>> for part, count in floor.parts():
 ...     print(count, part)
 120 Steel panel filled with concrete, 1,250 lb
@@ -47,15 +51,19 @@ what a full rack-scale GPU system does, and two hold the network and weigh 700 k
 
 ```pycon
 >>> from ictdesign.spaces.raised_floor import FloorLoad, check_loads
+>>> # Seven cabinets, five of them heavy
 >>> row = [
 ...     FloorLoad(f"A{n + 1}", (4 * FT + n * 600, 4 * FT, 4 * FT + (n + 1) * 600, 4 * FT + 1200), kg)
 ...     for n, kg in enumerate([1470] * 5 + [700] * 2)
 ... ]
+>>> # Will the floor hold them?
 >>> result = check_loads(floor, row)
 >>> result.ok
 True
+>>> # Yes, but ten tiles need a closer look
 >>> len(result.problems)
 10
+>>> # What one of them says
 >>> print(result.problems[0].message)
 AC03: the feet of A1 may add up to 8.01 kN (1,800 lb); the panel is rated for 5.56 kN (1,250 lb) on one spot. Ask its maker, or lay a stronger one.
 >>> d = framing_plan(floor, row, title="Cage floor, 1,250 lb panels")
@@ -87,6 +95,7 @@ Without the real cabinet's drawing, a cabinet stands on four feet, 75 mm in from
 Each foot goes on to the four pedestals around it, with their share of the panels:
 
 ```pycon
+>>> # The most on one pedestal, and what it can hold
 >>> result.heaviest.load_kn, round(floor.under.pedestal_kn, 1)
 (8.31, 26.7)
 ```
@@ -102,9 +111,11 @@ carry half of it. A panel also takes less from a wheel than from a foot:
 
 ```pycon
 >>> from ictdesign.spaces.raised_floor import check_move, panels_for
+>>> # Rolling a heavy cabinet over it
 >>> for problem in check_move(floor, "GPU cabinet", 1470):
 ...     print(problem.message)
 GPU cabinet: one wheel may carry 7.21 kN (1,620 lb), over the 4.45 kN (1,000 lb) a panel takes for 10 passes.
+>>> # A light one is fine
 >>> check_move(floor, "Network cabinet", 700)
 []
 ```
@@ -112,6 +123,7 @@ GPU cabinet: one wheel may carry 7.21 kN (1,620 lb), over the 4.45 kN (1,000 lb)
 So the way in decides, not the place the cabinet ends up in. Ask which panels do take it:
 
 ```pycon
+>>> # Panels strong enough for it
 >>> for p in panels_for(point_kn=8.01, rolling_kn=7.21):
 ...     print(p.slug, "-", p.label)
 concrete-2500 - Steel panel filled with concrete, 2,500 lb
@@ -132,6 +144,7 @@ A retrofit seldom changes the whole floor. Lay stronger panels under the heavy c
 airflow panels in front of them:
 
 ```pycon
+>>> # Stronger panels under the feet, and grates in the aisle
 >>> strong = {t: "concrete-2500" for t in (p.refs[0] for p in result.problems)}
 >>> grates = {f"A{c}05": "grate-1000" for c in "CDEFG"}
 >>> mixed = RaisedFloor(cage, floor.grid, 2 * FT, changed={**strong, **grates}, columns=(column,))
@@ -140,6 +153,7 @@ airflow panels in front of them:
 105 Steel panel filled with concrete, 1,250 lb
 10 Steel panel filled with concrete, 2,500 lb
 5 Aluminum grate, 56% open, 1,000 lb
+>>> # An empty result: nothing left to ask
 >>> check_loads(mixed, row).problems
 ()
 >>> d = framing_plan(mixed, row, title="Stronger panels under the GPU cabinets")
@@ -162,9 +176,11 @@ the layout, where `Layout.check` and the [equipment routes](equipment-routes.md)
 
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout
+>>> # The same floor in a room plan
 >>> layout = Layout(Floor("Cage", cage, structure=floor.structure(), grids=(floor.grid,)))
 >>> layout.floor.structure.concentrated_kn, layout.floor.structure.rolling_kn
 (5.56, 4.448)
+>>> # Its height comes back from the plan
 >>> RaisedFloor.of(layout).height_mm
 609.6
 ```

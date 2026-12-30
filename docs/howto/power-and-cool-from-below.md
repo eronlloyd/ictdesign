@@ -54,6 +54,7 @@ The same in Python, for the example hall. The loads are made up, so use your own
 >>> from ictdesign.planning.floor.raised import HallRaisedFloor
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.floor.underfloor import HallUnderfloor
+>>> # The example hall on a 900 mm raised floor, with its power and coolant
 >>> hall = replace(
 ...     example(),
 ...     raised_floor=HallRaisedFloor(900, weight_kg={"GPU*": 1470, "*": 900}),
@@ -64,6 +65,7 @@ The same in Python, for the example hall. The loads are made up, so use your own
 ...         HallService("coolant-return", 1050, -500, "dn150"),
 ...     ),
 ... )
+>>> # Find the layout, then read what goes under the floor
 >>> ask = hall.request()
 >>> found = search(**{**ask, "keep": 1})
 >>> best = finish(hall, found.designs, ask["rules"])[0]
@@ -78,6 +80,7 @@ Where a pipe is asked for may be over a line of pedestals. It then moves sideway
 of them and of the trays and services at its height:
 
 ```pycon
+>>> # The two pipes under row 2
 >>> supply, back = best.layout.service_runs[:2]
 >>> for run in (supply, back):
 ...     print(f"{run.name}: {run.width_mm:.0f} mm wide, its middle at y = {run.points[0][1]:.0f} mm")
@@ -95,6 +98,7 @@ cabinet, from its front to its rear:
 ```pycon
 >>> from ictdesign.pathways.underfloor import underfloor_section
 >>> from ictdesign.spaces.hall import SectionLine
+>>> # Cut the section where a hose comes up into a cabinet
 >>> hose = next(c for c in best.layout.connections if c.run == supply.name)
 >>> x, y, _ = hose.points[-1]
 >>> line = SectionLine("A", (x, y - 1200), (x, y + 900))
@@ -122,6 +126,7 @@ below:
 
 ```pycon
 >>> from collections import Counter
+>>> # Every connection that starts under the floor
 >>> below = [c for c in best.layout.connections if c.points[0][2] < 0]
 >>> Counter((c.service, c.opening) for c in below)
 Counter({('coolant', 'open base'): 384})
@@ -145,6 +150,7 @@ More pedestals are needed under 184 tiles (G23, G24, G25, G26 and 180 more): a c
 under it has room far enough from its edges:
 
 ```pycon
+>>> # Anything wrong with the pipes? An empty list means no
 >>> pipes = {run.name for run in best.layout.service_runs}
 >>> problems = best.served.check(best.layout, best.design.cabling)
 >>> [p.message for p in problems if p.refs[-1] in pipes]
@@ -172,6 +178,7 @@ list, where the hoses under the floor have a line of their own:
 
 ```pycon
 >>> from ictdesign.planning.floor.hall_parts import materials
+>>> # The pipe and the hoses to order
 >>> for quantity, unit, _, name, *_ in materials(best):
 ...     if "hose" in name or "pipe" in name:
 ...         print(f"{quantity:,} {unit}: {name}")

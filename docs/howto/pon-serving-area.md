@@ -32,14 +32,18 @@ planner tries each ratio at the farthest home's distance:
 
 ```pycon
 >>> from ictdesign.network.pon import plan_area
+>>> # How many homes, how far, and how many will buy
 >>> plan = plan_area(
 ...     "Maple Ridge", 120, distance_m=6000, take_rate_pct=60, growth_pct=10, pon_class="xgs-pon-n1"
 ... )
+>>> # Homes to serve, outputs to build, and the split it chose
 >>> plan.subscribers, plan.outputs_needed, plan.chosen.split
 (80, 132, 32)
+>>> # The splitters and ports that takes
 >>> c = plan.chosen
 >>> c.splitters, c.olt_ports, round(c.fill_pct, 1)
 (5, (3, 5), 50.0)
+>>> # Why a larger split wasn't chosen
 >>> plan.options[-1].why
 'Over the power budget: the path can lose 29.12 dB, over the class maximum of 29 dB.'
 
@@ -56,6 +60,7 @@ each 100 m of drop from its homes:
 
 ```pycon
 >>> from ictdesign.network.pon import cascaded
+>>> # Split in two steps: by 4 in a cabinet, then by 8 near the homes
 >>> odn = cascaded([4, 8], 5500, distribution_m=[400], drop_m=100)
 >>> odn.graph.nodes["s1-1"]["kind"], odn.graph.nodes["s2-1"]["kind"], odn.spare_legs()
 ('cabinet', 'terminal', {})
@@ -69,11 +74,14 @@ loss, downstream at 1577 nm and upstream at 1270 nm, and the power each receiver
 
 ```pycon
 >>> from ictdesign.network.pon import ont_budgets
+>>> # The loss and the light at one home
 >>> b = ont_budgets(odn.graph, pon_class="xgs-pon-n1")["ont-1"]
 >>> round(b.max_loss_db, 2), round(b.downstream.rx_min_dbm, 2)
 (27.42, -24.4)
+>>> # How much is to spare, down and up
 >>> round(b.downstream.sensitivity_margin_db, 2), round(b.upstream.sensitivity_margin_db, 2)
 (2.6, 1.58)
+>>> # The least it can lose is too little
 >>> round(b.min_loss_db, 2), b.passes
 (13.6, False)
 
@@ -88,9 +96,11 @@ analysis at once and says what to change, as the library's
 ```pycon
 >>> from collections import Counter
 >>> from ictdesign.network.pon import check
+>>> # Every home gets too much light
 >>> found = check(odn, pon_class="xgs-pon-n1")
 >>> Counter(p.kind for p in found)
 Counter({'overload': 64, 'attenuator': 32})
+>>> # What the check says about one
 >>> print(found[0].message)
 ont-1: the path can lose as little as 13.6 dB, under the class minimum of 14 dB: add an attenuator.
 
@@ -100,6 +110,7 @@ Counting the cable's lowest attenuation, 0.25 dB/km, the 6 km of fiber brings ev
 over the floor, and the port passes:
 
 ```pycon
+>>> # Counted with better fiber, so with less loss, it fits
 >>> check(odn, pon_class="xgs-pon-n1", min_fiber_db_per_km=0.25)
 []
 
@@ -117,9 +128,11 @@ first:
 
 ```pycon
 >>> from ictdesign.network.pon import odn_return_loss, port_reach
+>>> # The light sent back, against what is allowed
 >>> orl = odn_return_loss(odn.graph, pon_class="xgs-pon-n1")
 >>> round(orl.from_olt_db, 1), round(min(orl.from_onu_db.values()), 1), orl.min_orl_db
 (34.6, 47.6, 32.0)
+>>> # How far a home could be, and what stops it
 >>> reach = port_reach(odn.graph, pon_class="xgs-pon-n1")
 >>> ont = reach.onts["ont-1"]
 >>> ont.fiber_km, ont.limit, round(ont.spare_km, 2), reach.category.slug
@@ -139,6 +152,7 @@ loss, and the worst ONT in red. The losses are downstream, at 1577 nm; give
 
 ```pycon
 >>> from ictdesign.network.pon import split_plan
+>>> # The network with its losses
 >>> d = split_plan(odn, pon_class="xgs-pon-n1")
 >>> d.title
 'Split plan, XGS-PON class N1: worst ONT ont-1, 26.4 dB'
@@ -174,6 +188,7 @@ bands and finds a coexistence element with a port for each. G-PON's regular upst
 overlaps XGS-PON's, which the check reports when told the services:
 
 ```pycon
+>>> # Can G-PON and XGS-PON share the fiber? Not like this
 >>> [
 ...     p.kind
 ...     for p in check(
@@ -189,9 +204,11 @@ a WDM1r element, whose port losses go into each service's budget:
 
 ```pycon
 >>> from ictdesign.network.pon import wavelength_plan
+>>> # With narrower G-PON and a filter they can
 >>> plan = wavelength_plan(["gpon", "xgs-pon", "video"], gpon_upstream="reduced")
 >>> plan.passes, [e.slug for e in plan.elements]
 (True, ['wdm1r-video-otdr'])
+>>> # What that filter costs each service
 >>> plan.loss_db("wdm1r-video-otdr")
 {'gpon': 1.0, 'xgs-pon': 1.5, 'video': 1.7}
 >>> print(plan.notes[0])

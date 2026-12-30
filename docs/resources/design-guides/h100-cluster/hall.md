@@ -36,6 +36,7 @@ the floor, which is rated here at 12 kN/m²:
 ...     weight_kg=158,
 ...     max_weight_kg=1500,
 ... )
+>>> # Fill a cabinet by the first two letters of its name
 >>> def rack(name):
 ...     units = {"CR": (3, 11, 22, 30), "NR": range(38, 44)}.get(name[:2], ())
 ...     units = units[:3] if name == "CR-08" else units  # the fabric manager took its fourth
@@ -47,6 +48,7 @@ the floor, which is rated here at 12 kN/m²:
 ...     "MR": RackRole("management", "Management", "#2a78d6"),
 ...     "SR": RackRole("storage", "Storage", "#eda100"),
 ... }
+>>> # The same hall for any order of cabinets, so two can be compared
 >>> def suite(row_a, row_b, cross_x_mm):
 ...     outline = rect(0, 0, 9600, 8400)
 ...     floor = Floor("SU-1", outline, ceiling_mm=4500, grids=(Grid(),), structure=Structure(12.0))
@@ -66,6 +68,7 @@ the floor, which is rated here at 12 kN/m²:
 ...             )
 ...         hall.pathways.append(Pathway(f"Tray {row}", ((2400, y + 600), (9300, y + 600)), 600))
 ...     hall.pathways.append(Pathway("Cross", ((cross_x_mm, 5400), (cross_x_mm, 300)), 600))
+...     # Close the aisle between the two rows as a hot aisle
 ...     hall.containment = [Containment("row-a", "row-b", "hot")]
 ...     return hall
 ```
@@ -74,6 +77,7 @@ The first arrangement puts the network racks at the end of their rows, where peo
 them. The second puts them in the middle:
 
 ```pycon
+>>> # Network racks at the end of each row, or in the middle
 >>> end = suite("CR-01 CR-02 CR-03 CR-04 NR-01 MR-01", "CR-05 CR-06 CR-07 CR-08 NR-02 SR-01", 6000)
 >>> middle = suite("CR-01 CR-02 NR-01 MR-01 CR-03 CR-04", "CR-05 CR-06 NR-02 SR-01 CR-07 CR-08", 4400)
 >>> end.check(), middle.check()
@@ -92,8 +96,10 @@ the other. The cord is 3 mm thick and weighs 9 g a meter:
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.routing import Cable, route_cables
+>>> # One bundle of cords, with 3 m of slack on each
 >>> def cords(name, a, b, count):
 ...     return Cable(name, a, b, CableLine("MPO cord", 3.0, count, 0.009), slack_m=3)
+>>> # Four cords from each node: two to each network rack
 >>> cables = [
 ...     cords(f"CR-0{n} to NR-0{m}", f"CR-0{n}", f"NR-0{m}", 12 if n == 8 else 16)
 ...     for n in range(1, 9)
@@ -114,6 +120,7 @@ inside their rack.
 ends:
 
 ```pycon
+>>> # Route the same cords through both halls
 >>> for name, hall in (("end", end), ("middle", middle)):
 ...     plan = route_cables(hall, cables)
 ...     longest = max(c.length_m for c in plan.cables)
@@ -139,6 +146,7 @@ crated node on its lift:
 ```pycon
 >>> from ictdesign.spaces.floor import floor_plan
 >>> from ictdesign.spaces.walls import WallOpening, plan_shapes, walls
+>>> # Take the trays off the plan while it is drawn, then put them back
 >>> trays, middle.pathways = middle.pathways, []
 >>> d = floor_plan(middle, dimensions=True, title="SU-1: one H100 scalable unit")
 >>> door = WallOpening(4, width_mm=1200, height_mm=2400, name="Door 1", swing="out", hinge="start")
@@ -154,6 +162,7 @@ leaves and two spines, near the tray that their cords come from:
 
 ```pycon
 >>> from ictdesign.spaces.hall import row_elevation
+>>> # One row seen from the front, and later cut across both
 >>> d = row_elevation(middle, "row-a", title="Row A, front", drops=False)
 ```
 
@@ -166,6 +175,7 @@ leaves and two spines, near the tray that their cords come from:
 
 ```pycon
 >>> from ictdesign.pathways.routing import fill_plan
+>>> # How full each stretch of tray is
 >>> plan = route_cables(middle, cables)
 >>> d = fill_plan(middle, plan, title="SU-1: tray fill, compute fabric")
 >>> for s in plan.segments:
@@ -204,6 +214,7 @@ Cut across both rows, the hall shows the heights that have to agree:
 
 ```pycon
 >>> from ictdesign.spaces.hall import SectionLine, section
+>>> # Cut the hall across both rows
 >>> d = section(middle, SectionLine("A", (2800, 1200), (2800, 7200)))
 ```
 

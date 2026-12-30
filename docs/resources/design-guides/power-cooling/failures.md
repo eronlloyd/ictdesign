@@ -15,17 +15,20 @@ and take the next.
 >>> from ictdesign.planning.power_cooling import RackLoad, Services, open_places, power_and_cooling
 >>> hall = example()
 >>> loads = [RackLoad.of_system("*-GPU*", "dgx-gb200"), RackLoad.network("*")]
+>>> # Lay out the hall with places kept for cooling units, and a coolant rise
 >>> def cooled(keep, rise_c):
 ...     pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": keep})
 ...     best = search(**replace(hall, pods=pods).request()).best
 ...     places = open_places(best.cabling.plan, kept="SERVICE")
 ...     return power_and_cooling(best.layout, loads, places, Services(rise_c=rise_c))
+>>> # Five pods on a small rise, or six on a larger one
 >>> five, six = cooled(16, 10), cooled(10, 14)
 ```
 
 ## A power path
 
 ```pycon
+>>> # The most loaded row, as its paths fail one by one
 >>> row = max(six.rows, key=lambda r: r.load_kw)
 >>> for lost in (0, 1, 2):
 ...     feed_kw = (row.paths - lost) * row.busways_per_path * row.busway_kw
@@ -45,6 +48,7 @@ The two designs both have a spare unit in every pod. They aren't equal once the 
 ```pycon
 >>> from ictdesign.spaces.rack_equipment import equipment
 >>> unit_lpm = equipment("cdu-2mw").flow_lpm
+>>> # The last pod's flow, with some of its units lost
 >>> def share_pct(plan, lost):
 ...     pod = plan.pods[-1]
 ...     return round(min(100 * (pod.cdus - lost) * unit_lpm / pod.flow_lpm, 100))

@@ -20,6 +20,7 @@ has one panel in it:
 >>> from ictdesign import package, versions
 >>> from ictdesign.design import Design, add_rack, connect, move, place
 >>> from ictdesign.spaces import placing
+>>> # A room and a rack in it, written as text
 >>> room = placing.from_text("""
 ... room TR-1, 12 ft x 10 ft
 ... rack R1, generic-2-post-45u, facing south
@@ -28,6 +29,7 @@ has one panel in it:
 ... """)
 >>> racks = add_rack(Design("TR-1"), "R1", "generic-2-post-45u")
 >>> racks = place(racks, "R1", "patch-panel-24-1u", 45, name="PP-A")
+>>> # Put both in one package, and save the first version
 >>> p = package.package("TR-1", room, racks)
 >>> p = versions.save(p, "First layout", date="2026-12-01", by="Sam")
 
@@ -37,6 +39,7 @@ An **issue** is what you sent to someone, with its purpose. The purposes are tho
 [transmittal](../reference/draw/transmittal.md):
 
 ```pycon
+>>> # A purpose makes it an issue, not only a checkpoint
 >>> p = versions.save(p, "C01", purpose="For construction", date="2026-12-10", by="Sam")
 >>> [(v.name, v.kind, v.date) for v in versions.versions(p)]
 [('First layout', 'checkpoint', '2026-12-01'), ('C01', 'issue', '2026-12-10')]
@@ -52,10 +55,12 @@ Work goes on after the issue. The rack moves, the panel goes down two units, and
 and a cable come in:
 
 ```pycon
+>>> # Move the rack, move a panel, add another and connect them
 >>> p = p.replace(placing.place(room, "R1", ["left 36 in from west wall"]))
 >>> racks = move(racks, "PP-A", 43)
 >>> racks = place(racks, "R1", "patch-panel-24-1u", 41, name="PP-B")
 >>> p = p.replace(connect(racks, "PP-A 1-12 > PP-B 1-12"))
+>>> # What changed since C01
 >>> for change in versions.diff(versions.at(p, "C01"), p):
 ...     print(change.message)
 R1 moves 6 in east.
@@ -77,6 +82,7 @@ their own:
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, PlacedRack, rect
 >>> from ictdesign.spaces.layout_changes import compare
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # The same hall twice, with other racks and a wider tray
 >>> def hall(names, tray_mm):
 ...     cabinet = rack_type("generic-cabinet-42u-600x1070")
 ...     racks = [PlacedRack(Rack(cabinet, name=n), x, 1500) for n, x in names.items()]
@@ -84,6 +90,7 @@ their own:
 ...     return Layout(Floor("Hall 1", rect(0, 0, 9000, 6000)), racks=racks, pathways=[tray])
 >>> before = hall({"A1": 1200, "A2": 1800, "A3": 2400}, 300)
 >>> after = hall({"A1": 1200, "A3": 3000, "A4": 3600}, 450)
+>>> # What changed between the two
 >>> for change in compare(before, after):
 ...     print(change.message)
 Rack A2 is removed.
@@ -102,13 +109,16 @@ version closes a round, as a commit in git can close issues. `round_note` writes
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.markups.design import DesignMarkup, DesignMarkups
+>>> # Two questions asked on the drawing
 >>> ask = DesignMarkup(1, "dot", ((1000, 800),), comment="Can PP-A go lower?", by="Sam")
 >>> look = DesignMarkup(2, "dot", ((2500, 800),), comment="Check the door swing", by="Sam")
 >>> p = versions.save(p.replace(DesignMarkups((ask, look))), "C02", by="Sam")
+>>> # Settle the first one, then say so in the next issue
 >>> p = p.replace(DesignMarkups((replace(ask, status="closed"), look)))
 >>> versions.round_note(p)
 'Settles markup 1.'
 >>> p = versions.save(p, "C03", note=versions.round_note(p), by="Sam")
+>>> # The questions raised and settled in each round
 >>> [(r.version, r.raised, r.settled) for r in versions.rounds(p)][-2:]
 [('C02', (1, 2), ()), ('C03', (), (1,))]
 
@@ -124,9 +134,11 @@ did the work says, and doesn't settle it.
 old state back as a new version. Here C03 has it all already:
 
 ```pycon
+>>> # Go back to C01; the later versions are kept
 >>> p = versions.restore(p, "C01", date="2026-12-15", by="Sam")
 >>> [v.name for v in versions.versions(p)]
 ['First layout', 'C01', 'C02', 'C03', 'Restored from C01']
+>>> # An empty list: nothing differs from C01
 >>> versions.diff(versions.at(p, "C01"), p)
 []
 

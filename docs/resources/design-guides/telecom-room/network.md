@@ -10,6 +10,7 @@ backbone path A and the other path B:
 
 ```pycon
 >>> from ictdesign.network.topology import Device, NetLink, Topology, Vlan, topology_report
+>>> # One VLAN for each use of the network
 >>> names = {
 ...     310: "Staff",
 ...     320: "Voice",
@@ -18,12 +19,14 @@ backbone path A and the other path B:
 ...     350: "Building",
 ...     399: "Management",
 ... }
+>>> # Three access switches, each linked to both distribution switches
 >>> level = Topology("Level 3", redundant=True, vlans=[Vlan(n, name) for n, name in names.items()])
 >>> level.devices += [Device("DIST-1", "distribution"), Device("DIST-2", "distribution")]
 >>> for name in ("SW-1", "SW-2", "SW-3"):
 ...     level.devices.append(Device(name, "access", access_ports=48, access_gbps=1, vlans=tuple(names)))
 ...     level.links += [NetLink(name, above, 10) for above in ("DIST-1", "DIST-2")]
 >>> report = topology_report(level)
+>>> # No problems, and the ratio of bandwidth down to up
 >>> report.problems, report.capacity["SW-1"].ratio
 ((), 2.4)
 >>> from ictdesign.schematic.models import from_topology
@@ -56,6 +59,7 @@ Each floor gets one block, so that a floor is a single line in the routing table
 ```pycon
 >>> from ictdesign.network.ipam import Need, allocate
 >>> from ictdesign.network.ipam.drawing import address_plan
+>>> # Hosts on each VLAN, then a subnet large enough for each
 >>> hosts = {310: 72, 320: 72, 330: 200, 340: 16, 350: 16, 399: 12}
 >>> needs = [Need(names[vlan], hosts=count, vlan=vlan) for vlan, count in hosts.items()]
 >>> ipv4 = allocate("10.3.12.0/22", needs)
@@ -68,6 +72,7 @@ Each floor gets one block, so that a floor is a single line in the routing table
 In IPv6 there is nothing to size. Every VLAN gets a /64, and the floor a /56 with room for 256 of them:
 
 ```pycon
+>>> # The same VLANs in IPv6
 >>> ipv6 = allocate("2001:db8:0:300::/56", needs)
 >>> d6 = address_plan(ipv6, title="Level 3, IPv6")
 ```

@@ -65,10 +65,14 @@ highlighted:
 >>> from ictdesign.draw import to_svg
 >>> from ictdesign.draw.graph import Route, topology
 >>> from ictdesign.network.clos import leaf_spine
+>>> # A network of two spines and four leaves
 >>> fabric = leaf_spine(2, 4, uplink_gbps=400, downlinks=48, downlink_gbps=100, servers=2)
+>>> # What we know about one switch
 >>> fabric.nodes["spine2"]
 {'role': 'spine', 'tier': 0}
+>>> # The way between two servers
 >>> path = ["leaf1-srv1", "leaf1", "spine2", "leaf4", "leaf4-srv2"]
+>>> # Draw the network, with that way marked
 >>> d = topology(fabric, node_style="role", routes=[Route(path, "East-west")])
 >>> d.title
 'Topology: 14 nodes, 16 edges'
@@ -81,7 +85,9 @@ highlighted:
 edge and route carries a `Meta`, so the interactive SVG can tell a page what was clicked:
 
 ```pycon
+>>> # Keep the names of the parts in the SVG
 >>> live = to_svg(d, interactive=True)
+>>> # Every node, edge and route can be found
 >>> [live.count(f'data-kind="{k}"') for k in ("node", "edge", "route")]
 [14, 16, 1]
 ```
@@ -104,7 +110,9 @@ little as they can:
 
 ```pycon
 >>> from ictdesign.draw.route import orthogonal
+>>> # Something in the way
 >>> rack = (10, 0, 10, 10)  # x, y, width, height
+>>> # The line goes around it
 >>> orthogonal((0, 3), (30, 3), [rack], margin=2)
 [(0, 3), (0, -2), (30, -2), (30, 3)]
 ```
@@ -127,6 +135,7 @@ from ictdesign.spaces.racks import Device, DeviceType, PortTemplate, Rack, rack_
 
 --8<-- "examples/blog/drawing_engine.py:patching"
 
+# Save it as a file
 Path("cross-connect.svg").write_bytes(svg_file(patching()))
 ```
 <!-- fmt:on -->
@@ -142,10 +151,13 @@ with the `[pdf]` and `[dxf]` extras:
 >>> from ictdesign.draw import svg_file
 >>> from ictdesign.draw.dxf import to_dxf
 >>> from ictdesign.draw.pdf import pdf_file
+>>> # One drawing as an SVG
 >>> svg_file(d)[:38]
 b'<?xml version="1.0" encoding="UTF-8"?>'
+>>> # as a PDF
 >>> pdf_file(d)[:8]
 b'%PDF-1.4'
+>>> # and for CAD
 >>> b"LWPOLYLINE" in to_dxf(d)
 True
 ```

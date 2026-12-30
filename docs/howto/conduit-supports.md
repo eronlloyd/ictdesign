@@ -19,6 +19,7 @@ With no spacing given, the supports are as far apart as the code allows:
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.conduit_supports import check_support
+>>> # Is this clip strong enough, at the usual spacing?
 >>> cables = [CableLine.of("cat6a", 9)]
 >>> held = check_support("conduit:rmc-53", "pedestal-clip", cables)
 >>> print(held.load_kg, "of", held.rated_kg, "kg, supports", held.spacing_m, "m apart")
@@ -31,6 +32,7 @@ support-load
 Closer supports carry less each. So does a lighter conduit:
 
 ```pycon
+>>> # Closer together, it is; and lighter conduit weighs less
 >>> check_support("conduit:rmc-53", "pedestal-clip", cables, spacing_m=1.8).problems
 ()
 >>> check_support("conduit:emt-53", "pedestal-clip", cables).load_kg
@@ -43,6 +45,7 @@ Closer supports carry less each. So does a lighter conduit:
 
 ```pycon
 >>> from ictdesign.pathways.conduit_supports import support, supports_for
+>>> # Every support made for this conduit, by its load
 >>> for slug in supports_for("conduit:emt-103"):
 ...     print(f"{slug:<18}{support(slug, 'conduit:emt-103').load_kg:>7} kg")
 strut-clamp        181.44 kg
@@ -56,6 +59,7 @@ Some ratings are the load at which a clip fails, not one to design to, and some 
 own. The check says so:
 
 ```pycon
+>>> # A clip in the wrong use says so
 >>> for slug in ("push-clip", "rod-clip"):
 ...     for problem in check_support("conduit:emt-21", slug).problems:
 ...         print(problem)
@@ -71,12 +75,14 @@ It uses the supports where they are laid out:
 ```pycon
 >>> from ictdesign.pathways.conduit_supports import check_conduits
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # Two runs of 30 m, one steel and one PVC
 >>> office = Layout(Floor("Level 2", rect(0, 0, 32000, 6000), ceiling_mm=3500))
 >>> for name, y, kind in (("Riser feed", 1000, "emt-103"), ("Yard feed", 1600, "pvc40-103")):
 ...     office.pathways.append(
 ...         Pathway(name, ((1000, y), (31000, y)), product=f"conduit:{kind}", elevation_mm=2900)
 ...     )
 >>> load = {name: [CableLine.of("cat6a", 90)] for name in ("Riser feed", "Yard feed")}
+>>> # Check both runs at once
 >>> for held in check_conduits(office, load, support="hanger"):
 ...     print(held.name, held.spacing_m, "m,", held.load_kg, "of", held.rated_kg, "kg")
 Riser feed 2.909 m, 32.59 of 104.33 kg
@@ -95,6 +101,7 @@ temperature on the day:
 
 ```pycon
 >>> from ictdesign.pathways.conduit_supports import expansion
+>>> # PVC grows with heat: 30 m of it between -10 and 40 °C
 >>> run = expansion("conduit:pvc40-103", 30, low_c=-10, high_c=40)
 >>> run.change_mm, run.fittings, run.opening_mm(install_c=20)
 (91.3, 1, 36.5)
@@ -104,6 +111,7 @@ temperature on the day:
 
 ```pycon
 >>> from ictdesign.pathways.conduit_supports import check_expansion
+>>> # The PVC run needs an expansion fitting
 >>> for problem in check_expansion(office, low_c=-10, high_c=40):
 ...     print(problem)
 warning (expansion): Yard feed, straight run 1: 30 m of PVC changes by 91.3 mm from -10 to 40 °C: put in 1 expansion fitting.
@@ -121,6 +129,7 @@ A conduit body such as an LB turns cables too tightly, and some owners don't all
 
 ```pycon
 >>> from ictdesign.pathways.drops import PullBox, check
+>>> # A conduit body is too small a place to pull these cables
 >>> office.pathway_items.append(PullBox("LB-1", 15000, 1000, "Riser feed", body="LB"))
 >>> for problem in check(office):
 ...     print(problem)

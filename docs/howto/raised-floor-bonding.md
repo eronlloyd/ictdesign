@@ -33,6 +33,7 @@ the pedestals and a secondary bonding busbar, SBB-4, near one corner:
 ...     rect,
 ... )
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A room with two rows and trays under the floor
 >>> kind = rack_type("generic-cabinet-42u-600x1070")
 >>> racks = [
 ...     PlacedRack(
@@ -55,6 +56,7 @@ the pedestals and a secondary bonding busbar, SBB-4, near one corner:
 ...         ("Link", ((5614, 2100), (5614, 3900))),
 ...     )
 ... ]
+>>> # The busbar, and the room it serves
 >>> outline = rect(0, 0, 7200, 6000)
 >>> busbar = Busbar("SBB-4", 6600, 300)
 >>> layout = Layout(
@@ -74,6 +76,7 @@ on each pedestal where two cross:
 ```pycon
 >>> from ictdesign.spaces.raised_floor import RaisedFloor, rack_load
 >>> from ictdesign.spaces.raised_floor_bonding import bonding_grid, bonding_plan, check_grid
+>>> # A grid of copper under the floor
 >>> grid = bonding_grid(RaisedFloor.of(layout))
 >>> grid.size, grid.length_m, len(grid.clamps)
 ('6 AWG', 52.8, 16)
@@ -90,12 +93,15 @@ tray a bond of its own to the nearest conductor. The
 specifications don't allow bonds run from one cabinet to the next:
 
 ```pycon
+>>> # Tie it to the busbar
 >>> layout.bonding += grid.bonds(layout, busbar)
 >>> check_grid(grid, layout)
 []
 >>> from ictdesign.spaces.bonding import plan_check, schedule
+>>> # Everything in the room is bonded
 >>> plan_check(layout)
 []
+>>> # The bonds as a schedule
 >>> for row in schedule(layout)[:5]:
 ...     print(row)
 ('SBB-4', 'SBB busbar', 'Suite 4', '', '', '')
@@ -114,6 +120,7 @@ bonds work better at high frequencies; a closer grid makes them shorter:
 
 ```pycon
 >>> from ictdesign.spaces.bonding import bond_length_m
+>>> # A closer grid takes more copper, and shorter bonds
 >>> for every in (4, 2, 1):
 ...     closer = bonding_grid(grid.floor, every=every)
 ...     rbcs = [b for b in closer.bonds(layout, busbar) if b.kind == "rbc"]
@@ -129,6 +136,7 @@ A grid with wider gaps and one tie doesn't pass:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Too wide a grid, and too thin a tie
 >>> wide = bonding_grid(grid.floor, every=8)
 >>> bad = replace(layout, bonding=[busbar, *wide.bonds(layout, busbar, ties=1, tie_size="6 AWG")])
 >>> for problem in check_grid(wide, bad):
@@ -142,6 +150,7 @@ GRID-1 to the busbar: use 1/0 AWG or larger.
 ## List the parts
 
 ```pycon
+>>> # What to order
 >>> for part, count in grid.parts(layout):
 ...     print(f"{count:g} {part}")
 64.8 Conductor, 6 AWG copper, m

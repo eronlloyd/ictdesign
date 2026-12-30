@@ -30,6 +30,7 @@ behind it so the OTDR can see the far connection:
 ```pycon
 >>> from ictdesign.cabling.catalog import channel
 >>> from ictdesign.optical import otdr
+>>> # The link as it was designed
 >>> link = channel(
 ...     [
 ...         "2LCU-2LCU-OS2-3M-B",
@@ -50,10 +51,12 @@ behind it so the OTDR can see the far connection:
 length in the fiber (5 m at least). A clean shot passes:
 
 ```pycon
+>>> # A trace of it, made up here, and compared
 >>> shot = otdr.synthetic(link, 1310, 10, seed=1)
 >>> result = otdr.compare(shot, link)
 >>> result.passes
 True
+>>> # Each event against its limit
 >>> print("\n".join(result.lines()))
 OTDR acceptance at 1310 nm: PASS (fiber 1,206 m, design 1,206 m)
   connection at 3 m (LC adapter): 0.38 dB, limit 0.75 dB
@@ -65,6 +68,7 @@ connector `grade`, and a reflectance limit when you pass a return loss `rl_grade
 connector at the far panel fails on both:
 
 ```pycon
+>>> # A dirty connector: it loses and reflects too much
 >>> dirty = otdr.synthetic(
 ...     link, 1310, 10, seed=4, omit=[1], extra=[otdr.SyntheticEvent(1203.0, 1.2, -35.0)]
 ... )
@@ -86,6 +90,7 @@ link fails on its length and on every event past the first few hundred meters:
 
 ```pycon
 >>> from ictdesign.cabling.channels import Bulk, Channel, End, Equipment
+>>> # Outside, the fiber is longer than the route
 >>> feeder = Bulk("Feeder", "smf-os2", 4000.0, a=End("lc"), b=End("lc"), outside_plant=True)
 >>> route = Channel((Equipment("Hut A", "lc"), feeder, Equipment("Hut B", "lc")))
 >>> osp = otdr.synthesize([], 4080.0, pulse_width_ns=100, seed=5)
@@ -98,6 +103,7 @@ Give `compare()` the cable's meters of fiber per meter of cable as `fiber_length
 scales every designed position and the designed length before it compares:
 
 ```pycon
+>>> # Say how much longer, and it passes
 >>> print("\n".join(otdr.compare(osp, route, fiber_length_factor=1.02).lines()))
 OTDR acceptance at 1310 nm: PASS (fiber 4,080 m, design 4,080 m)
 ```
@@ -116,6 +122,7 @@ the designed events between. Here is the 1.2 km of cable between the two panels,
 inside plant OS2 may lose 1.0 dB/km at 1310 nm:
 
 ```pycon
+>>> # The loss between the two connections
 >>> near, far = (m.expected for m in otdr.compare(shot, link).matches)
 >>> spanned = otdr.compare(shot, link, span=(near, far))
 >>> print(spanned.lines()[-1])
@@ -142,6 +149,7 @@ An event the design doesn't have is either an unplanned splice or a bend. A bend
 at the longer wavelength, so one trace can't say which:
 
 ```pycon
+>>> # A loss in the middle, where nothing should be
 >>> bent = otdr.synthetic(link, 1550, 10, seed=2, extra=[otdr.SyntheticEvent(600.0, 0.8)])
 >>> [p.kind for p in otdr.compare(bent, link).problems]
 ['extra-event']
@@ -150,6 +158,7 @@ at the longer wavelength, so one trace can't say which:
 Give it the 1310 nm shot as `other` and it can:
 
 ```pycon
+>>> # Much less at the shorter wavelength: a bend
 >>> short = otdr.synthetic(link, 1310, 10, seed=3, extra=[otdr.SyntheticEvent(600.0, 0.15)])
 >>> [p.message for p in otdr.compare(bent, link, other=short).problems]
 ['a bend at 600 m: 0.8 dB at the longer wavelength against 0.15 dB']
@@ -163,6 +172,7 @@ are mirrored to the A end, and each event's loss is the mean of the two directio
 `testing.bidirectional_loss_db()` gives it. `Comparison.matches` keeps both readings:
 
 ```pycon
+>>> # Test from the other end too, and take the mean
 >>> from_b = otdr.synthetic(link, 1310, 10, seed=5)
 >>> result = otdr.compare(shot, link, b_to_a=from_b)
 >>> [(m.expected.position_m, m.loss_db) for m in result.matches]
@@ -175,6 +185,7 @@ share, and gives each its mean loss. Here a splice joins fibers that backscatter
 so it reads 0.6 dB from A and a gain of 0.2 dB from B:
 
 ```pycon
+>>> # A splice that seems to gain from one side
 >>> a = otdr.synthesize([otdr.SyntheticEvent(700.0, 0.6)], 2000.0, seed=1)
 >>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
 >>> print("\n".join(otdr.bidirectional(a, b).lines()))
@@ -194,6 +205,7 @@ the splice and the average 0.2 dB:
 
 ```pycon
 >>> from ictdesign.optical.otdr.draw import trace_drawing
+>>> # The average of both traces
 >>> both = otdr.average(a, b)
 >>> [(round(e.position_m), e.loss_db) for e in otdr.analyze(both).events][:1]
 [(700, 0.2)]
@@ -212,6 +224,7 @@ its reflectance:
 
 ```pycon
 >>> from ictdesign.optical.otdr.draw import Limits, bidirectional_table
+>>> # A longer list, tested from both ends
 >>> a = otdr.synthesize(
 ...     [
 ...         otdr.SyntheticEvent(300.0, 0.2),
@@ -226,6 +239,7 @@ its reflectance:
 ...     2000.0,
 ...     seed=2,
 ... )
+>>> # What one event may lose and reflect
 >>> limits = Limits(event_loss_db=0.3, reflective_loss_db=0.75, reflectance_db=-48.0)
 >>> d = bidirectional_table(otdr.bidirectional(a, b), limits=limits)
 
@@ -241,6 +255,7 @@ it a page:
 
 ```pycon
 >>> from ictdesign.optical.otdr.draw import bidirectional_sheet
+>>> # The table with the traces above it
 >>> d = bidirectional_sheet(a, b, limits=limits)
 
 ```
@@ -256,9 +271,11 @@ finds each step and reflection, fits each event's loss by least squares over the
 sections either side of it, and takes each section's slope as its attenuation:
 
 ```pycon
+>>> # Find the events in a trace that has none marked
 >>> found = otdr.analyze(bent)
 >>> [(round(e.position_m, 1), e.kind, e.loss_db) for e in found.events]
 [(599.8, 'non-reflective', 0.8), (1203.0, 'reflective', None), (1206.0, 'reflective', 25.357)]
+>>> # The loss per kilometer of each part, and the noise
 >>> [round(s.db_per_km, 2) for s in found.sections[:2]], found.noise_db
 ([0.4, 0.4], 0.0194)
 ```
@@ -270,6 +287,7 @@ than three pulses can't be found at all, which is what a launch cord is for: thi
 `compare()` (and [`optical.otdr.draw`](../reference/optical/otdr/draw.md)) can use them:
 
 ```pycon
+>>> # Too close to the start to be told apart, so one is missing
 >>> [(p.kind, round(p.position_m)) for p in otdr.compare(found.apply(bent), link).problems]
 [('missing', 3), ('extra-event', 600)]
 ```
@@ -281,11 +299,13 @@ when the curve past it no longer falls as fiber does: a 1:8 splitter 2 km out, a
 fiber on to 3.5 km.
 
 ```pycon
+>>> # A splitter looks like the end of the fiber
 >>> pon = otdr.synthesize(
 ...     [otdr.SyntheticEvent(2000.0, 10.5, name="1:8 splitter")], 3500.0, pulse_width_ns=100, seed=2
 ... )
 >>> [round(e.position_m) for e in otdr.analyze(pon).events]
 [2000]
+>>> # Unless you say there are splitters
 >>> [(round(e.position_m), round(e.loss_db, 1)) for e in otdr.analyze(pon, splitters=True).events]
 [(2000, 10.5), (3500, 25.0)]
 ```
@@ -296,6 +316,7 @@ reports nothing past that point but a reflection that stands clear of the noise,
 fiber. Here a 100 km fiber is shot with too little dynamic range, and its end doesn't reflect:
 
 ```pycon
+>>> # A fiber too long for the tester
 >>> far = otdr.synthesize(
 ...     [otdr.SyntheticEvent(25_000, 0.3)],
 ...     100_000,
@@ -306,6 +327,7 @@ fiber. Here a 100 km fiber is shot with too little dynamic range, and its end do
 ...     end_reflectance_db=-70.0,
 ...     seed=3,
 ... )
+>>> # No end found: the trace runs into noise at 62 km
 >>> lost = otdr.analyze(far)
 >>> lost.end_m, round(lost.noise_m / 1000, 1), lost.lost_in_noise
 (None, 62.0, True)
@@ -323,6 +345,7 @@ never measured. `compare()` reports it as an error, so the link fails until it i
 >>> from ictdesign.cabling.channels import Bulk, Channel, End, Equipment
 >>> trunk = Bulk("Trunk", "smf-os2", 100_000.0, a=End("lc"), b=End("lc"), outside_plant=True)
 >>> haul = Channel((Equipment("A", "lc"), trunk, Equipment("B", "lc")))
+>>> # So it can't pass
 >>> result = otdr.compare(lost.apply(far), haul)
 >>> result.passes, [(p.kind, p.severity) for p in result.problems if p.kind == "no-end"]
 (False, [('no-end', 'error')])
@@ -338,6 +361,7 @@ fiber place the same splice far closer to each other than a threshold on the cur
 `to_dict()` gives JSON-safe values for a pipeline or a test report:
 
 ```pycon
+>>> # The result as data
 >>> data = otdr.compare(bent, link, other=short).to_dict()
 >>> data["passes"], data["problems"][0]["kind"], round(data["problems"][0]["position_m"], 1)
 (False, 'bend', 600.0)

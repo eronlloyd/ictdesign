@@ -69,12 +69,15 @@ Every result carries `ok` and `problems`. A line that does not read is a problem
 
 ```pycon
 >>> from ictdesign import api
+>>> # A mistake comes back with a hint
 >>> r = api.assembly("2 x LC/UPC -> 2 x LC/UPC, OM6, 3 m")
 >>> r["ok"], r["problems"][0]["message"], r["problems"][0]["hint"]
 (False, '“OM6” is not a cable type.', 'Did you mean OM5?')
+>>> # The part of the text that is wrong
 >>> p = r["problems"][0]
 >>> p["text"][p["span"][0] : p["span"][1]]
 'OM6'
+>>> # Spelled right, it has a part number
 >>> api.assembly("2 x LC/UPC -> 2 x LC/UPC, OS2, 3 m")["part_number"]
 '2LCU-2LCU-OS2-3M-B'
 ```
@@ -92,6 +95,7 @@ or none:
 
 ```pycon
 >>> from ictdesign import api
+>>> # Make a design in one call, with a list of steps
 >>> r = api.design_edit(
 ...     None,
 ...     [
@@ -115,6 +119,7 @@ or none:
 ...         {"op": "connect", "line": "FP-A1 1-2 to FP-B1 1-2, lc-lc-duplex-om4-2m"},
 ...     ],
 ... )
+>>> # How many steps were done, and the design as text
 >>> r["ok"], r["applied"], r["design"]["revision"]
 (True, 6, 7)
 >>> print(r["text"])
@@ -130,6 +135,7 @@ duplex cord on one port:
 
 ```pycon
 >>> from ictdesign import api
+>>> # One plug too many for the ports
 >>> d = api.design_edit(
 ...     None,
 ...     [
@@ -144,6 +150,7 @@ duplex cord on one port:
 ...         {"op": "connect", "line": "FP-A1 1 to FP-A1 2, lc-lc-duplex-om4-2m"},
 ...     ],
 ... )
+>>> # Where the problem is, and what to do
 >>> p = d["problems"][0]
 >>> p["path"], p["message"], p["hint"]
 ('cables[0]', 'The cable has 2 plugs on end A but lands on 1 port.', 'Land it on 2 ports, as 1-2.')
@@ -154,6 +161,7 @@ text)` draws it, and in Python the design draws the same way:
 
 ```pycon
 >>> from ictdesign import api, design, serialize
+>>> # Two panels in two racks, joined
 >>> r = api.design_edit(
 ...     None,
 ...     [
@@ -176,6 +184,7 @@ text)` draws it, and in Python the design draws the same way:
 ...         {"op": "connect", "line": "FP-A1 1-2 to FP-B1 1-2, lc-lc-duplex-om4-2m"},
 ...     ],
 ... )
+>>> # Draw the design an agent made
 >>> d = design.cross_connect(serialize.from_dict(r["design"])).drawing()
 ```
 
@@ -192,10 +201,12 @@ rules as two TOML texts, and `hall_example` gives a made-up pair to change:
 
 ```pycon
 >>> from ictdesign import api
+>>> # Plan the example hall
 >>> e = api.hall_example()
 >>> r = api.hall_plan(e["hall"], e["rules"], svg=True)
 >>> r["ok"], r["finished"], r["most_pods_possible"]
 (True, True, 9)
+>>> # How well the best layout does
 >>> r["layouts"][0]["goals"]
 {'pods': 8, 'tray-room': 22.3}
 >>> r["svg"].startswith("<svg")
@@ -216,6 +227,7 @@ drive it:
 >>> import anyio
 >>> from mcp import Client
 >>> from ictdesign.mcp import server
+>>> # What an agent does when it calls a tool
 >>> async def lookup():
 ...     async with Client(server()) as client:
 ...         r = await client.call_tool("lookup", {"table": "device-types", "query": "switch 48"})

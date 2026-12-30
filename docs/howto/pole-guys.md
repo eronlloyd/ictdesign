@@ -29,10 +29,12 @@ tension section:
 >>> from ictdesign.pathways.aerial import Span
 >>> from ictdesign.pathways.structures import Pole
 >>> from ictdesign.spaces.site import Site
+>>> # Four poles in a line that turns at the third
 >>> fiber = osp_cable("loose-tube-144").line()
 >>> at = {"P-1": (0, 0), "P-2": (60000, 0), "P-3": (120000, 0), "P-4": (172000, -30000)}
 >>> site = Site("Quarry Lane", poles=[Pole(tag, x, y, 12.2) for tag, (x, y) in at.items()])
 >>> tags = list(at)
+>>> # A span between each two
 >>> site.pathways += [
 ...     Span(f"S-{i + 1}", (at[a], at[b]), a=a, b=b, cables=(fiber,), section="A", heights_m=(6.5, 6.5))
 ...     for i, (a, b) in enumerate(zip(tags, tags[1:]))
@@ -52,6 +54,7 @@ times the NESC grade B strength factor):
 
 ```pycon
 >>> from ictdesign.pathways import pole_loading
+>>> # What the wind and the wires ask of each pole
 >>> header = pole_loading.SCHEDULE_HEADER
 >>> header[0], header[2], header[5], header[7]
 ('Pole', 'Unbalanced pull (kN)', 'Groundline moment (kN·m)', 'Of capacity (%)')
@@ -69,6 +72,7 @@ leaves the resultant of two tensions 30° apart, which the pole can take, at 73 
 the same with its reasons:
 
 ```pycon
+>>> # The end poles are pulled over
 >>> [p.refs for p in pole_loading.check(site)]
 [('P-1', 'S-1'), ('P-4', 'S-3')]
 ```
@@ -83,11 +87,13 @@ the two spans. Guyed at the strand's height, the pull leaves no moment at the gr
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.pathways.structures import Guy
+>>> # A guy at each end and at the corner
 >>> guys = {
 ...     "P-1": Guy(6.5, 4.5, 180),
 ...     "P-3": Guy(6.5, 4.5, 285, anchor_n=20000),
 ...     "P-4": Guy(6.5, 4.5, 30),
 ... }
+>>> # Put them on, and look again
 >>> site.poles[:] = [replace(p, guys=(guys[p.tag],)) if p.tag in guys else p for p in site.poles]
 >>> for row in pole_loading.schedule(site):
 ...     print(row[0], row[3], row[7], row[8])
@@ -95,6 +101,7 @@ P-1 0.00 6 yes
 P-2 0.00 12 no
 P-3 0.00 12 yes
 P-4 0.00 6 yes
+>>> # An empty list: every pole holds
 >>> pole_loading.check(site)
 []
 ```
@@ -120,6 +127,7 @@ harder than the strand does. `guy_loads` gives each guy's tension against what i
 anchor maker's is given:
 
 ```pycon
+>>> # The pull in each guy, and the most it may have
 >>> for g in pole_loading.guy_loads(site):
 ...     print(g.pole, round(g.tension_n / 1000, 1), round(g.allowed_n / 1000, 1), g.anchor_n)
 P-1 21.3 24.0 None
@@ -131,9 +139,11 @@ Where a lot line or a driveway shortens the lead, the tension climbs. At a 2 m l
 pulls 41 kN, more than 6M strand allows, and 10M strand takes it:
 
 ```pycon
+>>> # An anchor too near the pole overloads the guy
 >>> site.poles[0] = replace(site.poles[0], guys=(Guy(6.5, 2.0, 180),))
 >>> [p.kind for p in pole_loading.check(site)]
 ['guy']
+>>> # A stronger strand holds it
 >>> site.poles[0] = replace(site.poles[0], guys=(Guy(6.5, 2.0, 180, strand="10m"),))
 >>> pole_loading.check(site)
 []

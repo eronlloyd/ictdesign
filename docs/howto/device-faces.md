@@ -18,6 +18,7 @@ put the ports on its 3D model, and set the length of each cable in
 ```pycon
 >>> from ictdesign.spaces.device_faces import face_drawing, face_layout
 >>> from ictdesign.spaces.rack_equipment import equipment
+>>> # Draw the tray with two of its cages filled
 >>> tray = equipment("mgx-compute-tray")
 >>> d = face_drawing(tray, seated=["osfp1", "osfp2"])
 ```
@@ -32,6 +33,7 @@ says so.
 `places` gives each thing by name, its middle measured from the lower left corner:
 
 ```pycon
+>>> # Where one port is on the face, in millimeters
 >>> front = face_layout(tray)
 >>> cage = front.places("port")["osfp3"]
 >>> cage.x_mm, cage.z_mm, cage.width_mm, cage.height_mm, cage.assumed
@@ -47,6 +49,7 @@ management ports:
 
 ```pycon
 >>> from ictdesign.spaces.device_faces import FaceLayout, Slot
+>>> # One slot can stand for a whole grid of cages
 >>> cages = Slot(
 ...     "port",
 ...     28,
@@ -61,6 +64,7 @@ management ports:
 ...     group_gap_mm=5,
 ... )
 >>> mgmt = Slot("port", 450, 32, "mgmt{n}", 2, shape="8p8c-jack", rows=2, pitch_y_mm=20)
+>>> # A 19 in switch, 1 RU high, with both groups on it
 >>> switch = FaceLayout(482.6, 44.45, (cages, mgmt), name="Switch, 32 cages")
 >>> d = face_drawing(switch)
 ```
@@ -72,6 +76,7 @@ management ports:
 edge:
 
 ```pycon
+>>> # Check the face against the switch's list of ports
 >>> names = [*(f"osfp{n}" for n in range(1, 34)), "mgmt1", "mgmt2"]
 >>> for problem in switch.check(names):
 ...     print(problem)
@@ -86,6 +91,7 @@ rack-scale part of your own takes its slots directly:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Start from a tray the library has, and change its slots
 >>> mine = replace(
 ...     equipment("mgx-switch-tray"),
 ...     slots=(
@@ -104,6 +110,7 @@ port, a `handle`, a `latch`, a `light` or a `button`. A connector's `contacts` d
 (`H` high power, `L` low power) and signal pins (`S`):
 
 ```pycon
+>>> # Or place each part yourself
 >>> rear = FaceLayout(
 ...     83.4,
 ...     40,
@@ -127,6 +134,7 @@ sizes, and marks the places as assumed:
 
 ```pycon
 >>> from ictdesign.spaces.racks import device_type
+>>> # This face is only a sketch: nobody measured it
 >>> face_layout(device_type("nvidia-sn5600")).schematic
 True
 ```

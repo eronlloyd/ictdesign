@@ -499,6 +499,7 @@ from ictdesign.design import Design, add_rack, connect, place
 from ictdesign.markups.design import Anchor, DesignMarkup, DesignMarkups
 from ictdesign.spaces.placing import from_text
 
+# A room, written as plain text
 room = from_text("""
 room TR-1, 12 ft x 10 ft
 door D1, south wall, 36 in, 12 in from west wall
@@ -507,11 +508,13 @@ rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in
   left 30 in from west wall, because the ladder comes down here
 """)
 
+# A rack with two panels, and a cord for each of 12 ports
 racks = add_rack(Design("TR-1"), "R1", "generic-2-post-45u")
 racks = place(racks, "R1", "patch-panel-24-1u", 45, name="PP-A")
 racks = place(racks, "R1", "patch-panel-24-1u", 43, name="PP-B")
 racks = connect(racks, "PP-A 1-12 > PP-B 1-12")
 
+# A comment pinned to the rack, so it moves with it
 comment = DesignMarkup(
     1,
     "dot",
@@ -522,6 +525,7 @@ comment = DesignMarkup(
     anchors=(Anchor(("item", "R1"), 762, 609.6),),
 )
 
+# Put all three in one file, then read it back
 design = package.package("TR-1", room, racks, DesignMarkups((comment,)))
 package.save(design, "TR-1.ict")
 
@@ -537,6 +541,7 @@ from `room-plan.ict.json`:
 import json
 import zipfile
 
+# The file is a zip archive of JSON: look inside
 with zipfile.ZipFile("TR-1.ict") as z:
     plan = json.loads(z.read("room-plan.ict.json"))
 assert plan["items"][0]["at"][1] == {

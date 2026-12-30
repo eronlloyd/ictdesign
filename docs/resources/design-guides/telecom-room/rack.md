@@ -10,6 +10,7 @@ below it, and can be half a meter long:
 
 ```pycon
 >>> from ictdesign.spaces.racks import Device, Rack, device_type, elevation, rack_report, rack_type
+>>> # What goes in the rack: part, lowest unit and name
 >>> equipment = [
 ...     ("fiber-enclosure-1u", 42, "Backbone fibers, A and B"),
 ...     ("cable-manager-1u", 41, "Cable manager"),
@@ -24,6 +25,7 @@ below it, and can be half a meter long:
 ... ]
 >>> a01 = Rack(rack_type("generic-4-post-42u"), name="A01")
 >>> a01.devices += [Device(device_type(slug), unit, name=name) for slug, unit, name in equipment]
+>>> # Problems, units used and units in all
 >>> report = rack_report(a01)
 >>> report.problems, report.u_used, report.u_total
 ((), 15.0, 42)
@@ -43,10 +45,12 @@ each, a common size. A phone is class 2 and an access point class 6:
 
 ```pycon
 >>> from ictdesign.power.poe import Port, Switch, budget
+>>> # Access points on each switch, and 24 phones
 >>> access_points = {"SW-1": 3, "SW-2": 3, "SW-3": 2}
 >>> budgets = []
 >>> for name, count in access_points.items():
 ...     ports = [Port(f"Phone {n}", pd_class=2, length_m=35) for n in range(1, 25)]
+...     # Priority 1 is served first when power is short
 ...     ports += [Port(f"AP {n}", pd_class=6, length_m=35, priority=1) for n in range(1, count + 1)]
 ...     budgets.append(budget(Switch(name, budget_w=740, pse="Type 4", base_w=90), ports))
 >>> for b in budgets:
@@ -67,10 +71,12 @@ The UPS carries the switches, and through them the phones and access points:
 >>> from ictdesign.power.batteries import energy_runtime_min
 >>> from ictdesign.power.ups import Ups
 >>> from ictdesign.power.ups import calculate as ups_result
+>>> # The UPS, with its efficiency at a quarter load and at full load
 >>> ups = Ups("UPS-1", module_kw=2.7, module_kva=3, efficiency=((0.25, 0.91), (1.0, 0.94)))
 >>> load = ups_result(ups, budgets)
 >>> round(load.load_w), round(load.load_va), load.utilization_pct, load.passes
 (1369, 1441, 50.7, True)
+>>> # Minutes on a 1,000 Wh battery
 >>> energy_runtime_min(1000, load.load_w, efficiency=0.9)
 39.4
 ```
@@ -84,6 +90,7 @@ are enough.
 Most of the power the switches draw does not stay in the room. It leaves over the data cables and warms the offices:
 
 ```pycon
+>>> # Heat in the room: the switches, and what the UPS loses
 >>> room_w = sum(b.heat_btu_per_h for b in budgets) / 3.412 + load.input_w - load.load_w
 >>> round(load.input_w), round(room_w)
 (1488, 526)

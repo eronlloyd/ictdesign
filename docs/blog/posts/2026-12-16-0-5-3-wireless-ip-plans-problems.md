@@ -141,6 +141,7 @@ checked against the work area rules:
 >>> from ictdesign.cabling.horizontal import Jack, Outlet, check
 >>> from ictdesign.spaces.floor import Floor, Layout, Space, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A floor with an open office and a telecom room
 >>> lay = Layout(
 ...     Floor("Level 3", rect(0, 0, 24000, 12000)),
 ...     spaces=[
@@ -149,12 +150,17 @@ checked against the work area rules:
 ...         Space("work-area", "Office 301", rect(18000, 0, 6000, 6000)),
 ...     ],
 ... )
+>>> # A rack in the telecom room
 >>> rack = lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01"), 21000, 7500)
+>>> # Number the panel's ports as we go
 >>> ports = iter(range(1, 100))
+>>> # A jack takes the next free port
 >>> def jack(media="cat6a"):
 ...     return Jack(media, f"3TR.A01-40:{next(ports):02d}")
+>>> # Three outlets along the wall
 >>> for i, x in enumerate((3000, 9000, 15000)):
 ...     lay.outlets.append(Outlet(f"3-10{i}", x, 3000, served_from="TR-3", jacks=(jack(), jack())))
+>>> # Add one for an access point and one for an office
 >>> lay.outlets += [
 ...     Outlet(
 ...         "3-AP1",
@@ -167,9 +173,11 @@ checked against the work area rules:
 ...     ),
 ...     Outlet("3-301", 23800, 3000, faceplate="1-port-wall", served_from="TR-3", jacks=(jack(),)),
 ... ]
+>>> # One work area has too few ports
 >>> for p in check(lay):
 ...     print(p)
 error (work-area): Work area Office 301 has 1 outlet ports; it needs at least 2.
+>>> # Draw the plan with its links
 >>> plan = floor_plan(lay, links=True, title="Level 3 outlets and links")
 
 ```
@@ -183,13 +191,16 @@ the splice's real loss:
 
 ```pycon
 >>> from ictdesign.optical import otdr
+>>> # A test from each end of the fiber
 >>> a = otdr.synthesize([otdr.SyntheticEvent(8000.0, 0.6)], 20000.0, seed=1)
 >>> b = otdr.synthesize([otdr.SyntheticEvent(12000.0, -0.2)], 20000.0, seed=2)
+>>> # Put them together
 >>> for line in otdr.bidirectional(a, b).lines():
 ...     print(line)
 Bidirectional at 1310 nm: fiber 20,000 m from A, 20,000 m from B
   8,000 m: A 0.6 dB, B -0.2 dB, mean 0.2 dB (gainer)
 >>> from ictdesign.optical.otdr.draw import bidirectional_sheet
+>>> # Draw both on one sheet
 >>> d = bidirectional_sheet(a, b)
 
 ```
@@ -203,6 +214,7 @@ its routes summarize to one prefix, and the plan drawn as a bar over its address
 ```pycon
 >>> from ictdesign.network.ipam import Need, allocate_sites
 >>> from ictdesign.network.ipam.drawing import address_plan
+>>> # Addresses for two sites
 >>> campus = allocate_sites(
 ...     "10.30.0.0/20",
 ...     {
@@ -210,8 +222,10 @@ its routes summarize to one prefix, and the plan drawn as a bar over its address
 ...         "Annex": [Need("Staff", hosts=60, vlan=10), Need("Voice", hosts=20, vlan=20)],
 ...     },
 ... )
+>>> # The range each site gets
 >>> [(b.name, b.network) for b in campus.blocks.subnets]
 [('HQ', '10.30.0.0/22'), ('Annex', '10.30.4.0/24')]
+>>> # Draw the plan
 >>> d = address_plan(campus)
 
 ```
@@ -225,7 +239,9 @@ alike:
 ```pycon
 >>> from ictdesign.network.ipam import Subnet, check
 >>> from ictdesign.problems import Problem, errors
+>>> # A gateway outside its own network
 >>> found = check([Subnet("Voice", "10.30.1.0/25", gateway="10.30.2.1", hosts=90)])
+>>> # What kind of problem, and where
 >>> [(p.kind, p.refs, isinstance(p, Problem)) for p in errors(found)]
 [('gateway', ('Voice',), True)]
 
@@ -236,6 +252,7 @@ And one `except` catches whatever the library rejects:
 ```pycon
 >>> from ictdesign.errors import ICTDesignError
 >>> from ictdesign.network.ipam import Need, allocate
+>>> # A mistake in the input says what to do
 >>> try:
 ...     allocate("10.0.0.5/24", [Need("Staff", hosts=10)])
 ... except ICTDesignError as e:
@@ -248,12 +265,15 @@ A hybrid feed to a radio, with a short fiber leg and a longer power leg at each 
 
 ```pycon
 >>> from ictdesign.cabling import assemblies, build
+>>> # Different leg lengths for fiber and power
 >>> feed = build.parse(
 ...     "2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m, "
 ...     "breakout A fiber 1 m power 3 m, breakout B fiber 0.5 m power 2 m"
 ... )
+>>> # Its part number, and the volts lost at 10 A
 >>> feed.part_number, feed.voltage_drop_v(10)
 ('2LCA-2LCA-OS2+2X12AWGCUSTR-60M-B-F1P3F0.5P2', 6.38)
+>>> # Draw it
 >>> d = assemblies.assembly_drawing(feed)
 
 ```
@@ -266,9 +286,12 @@ Each pluggable names the document that defines it and its management interface:
 
 ```pycon
 >>> from ictdesign.parts.specifications import defining, specification
+>>> # The documents that define this form factor
 >>> [(s.name, s.layer) for s in defining("qsfp28")]
 [('SFF-8661', 'form-factor'), ('SFF-8665', 'form-factor'), ('SFF-8679', 'form-factor'), ('SFF-8636', 'management')]
+>>> # One of them
 >>> s = specification("qsfp-dd-hw")
+>>> # Its revision, and whether it is current
 >>> s.revision, s.status
 ('7.1', 'active')
 

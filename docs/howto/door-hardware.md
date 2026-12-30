@@ -30,6 +30,7 @@ disagree or a set is incomplete:
 ```pycon
 >>> from ictdesign.security.doors import Hardware, HardwareSet, Opening
 >>> from ictdesign.security.schedule import Schedule, check
+>>> # What goes on the office door
 >>> office = HardwareSet(
 ...     "01",
 ...     (
@@ -38,6 +39,7 @@ disagree or a set is incomplete:
 ...         Hardware("stop", finish="626"),
 ...     ),
 ... )
+>>> # The stair door needs more
 >>> stair = HardwareSet(
 ...     "02",
 ...     (
@@ -49,6 +51,7 @@ disagree or a set is incomplete:
 ...     ),
 ...     note="Vertical rod exit devices, less bottom rod.",
 ... )
+>>> # Which door gets which set
 >>> schedule = Schedule(
 ...     openings=(
 ...         Opening(
@@ -74,6 +77,7 @@ disagree or a set is incomplete:
 ...     ),
 ...     sets=(office, stair),
 ... )
+>>> # An empty list: every opening is complete
 >>> check(schedule, min_grade=1)
 []
 ```
@@ -91,6 +95,7 @@ fine, with a warning to confirm stair re-entry:
 
 ```pycon
 >>> from ictdesign.security import egress
+>>> # Can people get out, and back in from the stair?
 >>> for p in egress.check(schedule.openings[1], stair, egress.Use(occupancy="B", stair=True)):
 ...     print(p.kind, p.severity, p.source)
 stair-reentry warning IBC 2021 1010.2.6
@@ -113,16 +118,19 @@ schedule had 104A as `RH`, it would say so:
 >>> from ictdesign.security import fit
 >>> from ictdesign.spaces.floor import rect
 >>> from ictdesign.spaces.walls import WallOpening, walls
+>>> # The same doors on the floor plan
 >>> room = walls(rect(0, 0, 6000, 4500))
 >>> plan = [
 ...     WallOpening(4, 915, 2134, offset_mm=600, hinge="end", swing="in", tag="104A"),
 ...     WallOpening(1, 1830, 2134, leaves=2, hinge="end", swing="out", tag="104B"),
 ... ]
+>>> # Does each schedule row match its door on the plan?
 >>> for o, w in zip(schedule.openings, plan, strict=True):
 ...     hw = schedule.hardware_set(o.hardware_set)
 ...     print(o.tag, fit.check(o, hw, plan=(w, room[w.wall - 1], "Office 104")))
 104A []
 104B []
+>>> # The wrong hand is caught
 >>> wrong = replace(schedule.openings[0], handing="RH")
 >>> for p in fit.check(wrong, office, plan=(plan[0], room[3], "Office 104")):
 ...     print(p.message)
@@ -159,6 +167,7 @@ shaded, with a key of the codes:
 
 ```pycon
 >>> from ictdesign.security.elevations import door_elevation, mounting
+>>> # A door with a card reader
 >>> access = HardwareSet(
 ...     "03",
 ...     (
@@ -180,9 +189,11 @@ shaded, with a key of the codes:
 ...     to_space="Lab 110",
 ...     hardware_set="03",
 ... )
+>>> # Where each part goes on the door
 >>> mounting("closer").on, mounting("request-to-exit").on
 ('head-hinge', 'wall')
 >>> elevation_110 = door_elevation(lab, access, wall_devices=(("R", 1016, "Card reader"),))
+>>> # The heights shown on the drawing
 >>> [it.text for it in elevation_110.items if type(it).__name__ == "Dim"]
 ['2700 mm', '1016 mm AFF', '2134 mm', '915 mm']
 
@@ -200,6 +211,7 @@ specification or a hardware supplier:
 ```pycon
 >>> from ictdesign.draw import Drawing
 >>> from ictdesign.security.sheets import door_schedule
+>>> # The door schedule, as a table on a drawing
 >>> doors_table = Drawing().add(*door_schedule(schedule).draw(0, 0)).fit(4)
 ```
 
@@ -209,6 +221,7 @@ specification or a hardware supplier:
 ```pycon
 >>> from ictdesign.draw import Drawing
 >>> from ictdesign.security.sheets import hardware_schedule
+>>> # One row for each set and door
 >>> sets = hardware_schedule(schedule)
 >>> sets_table = Drawing().add(*sets.draw(0, 0)).fit(4)
 >>> print(sets.csv().splitlines()[3])

@@ -33,15 +33,19 @@ element (its style in the model, such as `telecom-carrier` or `cabinet`).
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.rackbuild import parse
+>>> # A small telecom room
 >>> lay = Layout(Floor("TR 1", rect(0, 0, 4000, 3000), ceiling_mm=3000))
+>>> # Three cabinets
 >>> _ = lay.row(
 ...     [parse(f"rack A0{i}, generic-cabinet-42u-600x1070") for i in (1, 2, 3)],
 ...     (1200, 1000),
 ...     facing="south",
 ... )
+>>> # A runway over them
 >>> lay.pathways.append(
 ...     Pathway("Runway", ((500, 1900), (3500, 1900)), elevation_mm=2400, product="generic:runway-12")
 ... )
+>>> # A style file for the review
 >>> review = loads_style("""
 ... [style]
 ... name = "Pathway review"
@@ -51,6 +55,7 @@ element (its style in the model, such as `telecom-carrier` or `cabinet`).
 ... [styles.cabinet]
 ... material = { color = "#cbd5e0", transparency = 0.7, edges = "#4a5568" }
 ... """)
+>>> # Draw the room in 3D with it
 >>> view = model_view(ifc_model(lay), style=review, labels=False)
 ```
 
@@ -65,10 +70,14 @@ does:
 
 ```pycon
 >>> from ictdesign.ifc.write import to_ifc
+>>> # The same style in the IFC file
 >>> model = to_ifc(lay, style=review)
+>>> # The colors in that file
 >>> styles = {s.Name: s.Styles[0] for s in model.by_type("IfcSurfaceStyle")}
+>>> # The cabinets are nearly clear
 >>> styles["cabinet"].Transparency
 0.7
+>>> # All the styles it holds
 >>> sorted(styles)
 ['cabinet', 'space', 'support', 'telecom-carrier']
 ```

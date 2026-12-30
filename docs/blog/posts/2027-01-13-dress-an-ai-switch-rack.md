@@ -33,7 +33,9 @@ right. Cables to the same far rack share a bundle.
 ```pycon
 >>> from ictdesign.cabling.dressing import dress, dressing_drawing
 >>> from ictdesign.network.netbox import superpod_build
+>>> # Lay the cables of one rack in bundles
 >>> rack = dress(superpod_build("dgx-b200"), "SU1-NET")
+>>> # Draw it
 >>> d = dressing_drawing(rack)
 ```
 
@@ -47,7 +49,9 @@ so nobody threads a new bundle behind an old one. Bundles that stay in the rack 
 knows its ties and straps:
 
 ```pycon
+>>> # The first bundle
 >>> b = rack.bundles[0]
+>>> # Where it goes, its cables, and the length of its strap
 >>> b.number, b.switch, b.far, b.count, b.strap_mm
 (1, 'su1-r8-leaf1', 'SU1-R01', 4, 49)
 ```
@@ -56,6 +60,7 @@ knows its ties and straps:
 
 ```pycon
 >>> from ictdesign.cabling.dressing import check
+>>> # Is there room for the cables?
 >>> print(check(rack)[0].message)
 SU1-NET has 0U clear at the top: leave about 4U for the cables to turn.
 ```

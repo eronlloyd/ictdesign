@@ -32,7 +32,9 @@ zooms in on each kind of event:
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # Pick the sheet
 >>> s = sheet("reading-an-otdr-trace")
+>>> # Draw it
 >>> d = s.page("wide")
 ```
 
@@ -49,6 +51,7 @@ Bent glass leaks more at 1550 nm than at 1310 nm, while a splice loses about the
 Shoot both and compare:
 
 ```pycon
+>>> # Every event on it, with its loss
 >>> for item in s.items():
 ...     table, row = s.item(item)
 ...     print(item, row["what"], row["loss_db"])
@@ -75,6 +78,7 @@ A longer pulse sees farther and blurs more:
 ```pycon
 >>> from ictdesign.optical import otdr
 >>> from ictdesign.refsheets.otdr import link
+>>> # A longer pulse covers more fiber
 >>> for pulse_ns in (10, 30, 100, 300, 1000):
 ...     trace = otdr.synthetic(link(), 1310, pulse_ns, seed=1)
 ...     print(pulse_ns, "ns covers", round(trace.pulse_length_m, 1), "m of fiber")
