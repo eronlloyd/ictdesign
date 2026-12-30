@@ -9,10 +9,8 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 permissions:
   contents: read
-# A newer event on a pull request cancels its older runs; pushes to a branch are never canceled.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# No concurrency group: fragments is a required check, and a run canceled by a new label blocks the
+# merge, even when a newer run on the same commit passes.
 jobs:
   fragments:
     runs-on: ubuntu-latest
