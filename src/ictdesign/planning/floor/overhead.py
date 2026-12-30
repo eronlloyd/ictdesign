@@ -80,6 +80,7 @@ from .rules import RuleError
 
 if TYPE_CHECKING:
     from ...spaces.floor import Layout, PlacedRack
+    from ...spaces.raised_floor import RaisedFloor
 
 __all__ = ["Clear", "Over", "check_overhead", "clear_heights", "over_floor", "overhead_section",
            "section_across"]  # fmt: skip
@@ -126,7 +127,7 @@ class Over:
 
 
 def over_floor(layout: Layout) -> list[Over]:
-    """Everything over a layout's floor, with the building's columns and the pathways under a
+    """Everything over a layout's floor, with the building's columns and what runs under a
     raised floor (below 0).
 
     Parameters
@@ -443,7 +444,7 @@ def _row(layout: Layout, row: str) -> str:
     if row:
         return row
     up = [w.boxes() for w in layout.pathways if w.kind == "overhead"]
-    up += [[r.box_mm] for r in layout.service_runs]
+    up += [[r.box_mm] for r in layout.service_runs if r.elevation_mm >= 0]
     beside = [box for _, box, _ in _aisles(layout)]
 
     def worth(name: str) -> tuple[int, int, int]:
@@ -527,8 +528,8 @@ def _behind(a: Box, b: Box) -> bool:
 
 
 def overhead_section(layout: Layout, line: SectionLine | None = None, *, row: str = "",
-                     beyond_mm: float = BEYOND_MM, problems: bool = True, title: str = ""
-                     ) -> Drawing:  # fmt: skip
+                     beyond_mm: float = BEYOND_MM, problems: bool = True, title: str = "",
+                     floor: RaisedFloor | None = None) -> Drawing:  # fmt: skip
     """A cut across a row of cabinets and its neighbors, with all that hangs over them.
 
     Parameters
@@ -546,6 +547,9 @@ def overhead_section(layout: Layout, line: SectionLine | None = None, *, row: st
         Whether to run ``check_overhead``, outline what it names in red and list it.
     title
         The drawing's title.
+    floor
+        The raised floor, to draw its pedestals where they stand. The lines of the layout's tiles
+        when left out, or a tile apart when it has none.
 
     Returns
     -------
@@ -581,7 +585,7 @@ def overhead_section(layout: Layout, line: SectionLine | None = None, *, row: st
     seen = _in_view(line, v, over, (lo, hi), beyond_mm)
     here = [p for p in found if any(_names(s.of.name, p) for s in seen)]
     bad = {s.of.name for s in seen if any(_names(s.of.name, p) for p in here)}
-    _building(d, layout, lo, hi)
+    _building(d, layout, lo, hi, _pedestals(layout, line, v, lo, hi, floor))
     raised = layout.floor.structure.raised_floor_mm or 0.0
     taken = _cabinets(d, racks, v, -raised - TEXT_MM * 5)
     for s in seen:
@@ -611,7 +615,19 @@ def _names(name: str, p: Problem) -> bool:
     return False
 
 
-def _building(d: Drawing, layout: Layout, lo: float, hi: float) -> None:
+def _pedestals(layout: Layout, line: SectionLine, v: ElevationView, lo: float, hi: float,
+               floor: RaisedFloor | None) -> list[float]:  # fmt: skip
+    """Where the raised floor's pedestals are across the section: on the lines of its tiles, or a
+    tile apart when the layout has no such grid."""
+    if g := floor.grid if floor else layout.floor.tiles:
+        k = 1 if line.direction[1] else 0
+        ats = [v.u((at, at)) for _, at in g.lines(layout.floor.bounds)[k]]
+        return [u for u in ats if lo < u < hi]
+    tile = layout.floor.structure.tile_mm or 600.0
+    return [lo + tile * (i + 0.5) for i in range(int((hi - lo) // tile))]
+
+
+def _building(d: Drawing, layout: Layout, lo: float, hi: float, posts: Sequence[float]) -> None:
     ceiling, t = layout.floor.ceiling_mm, TEXT_MM
     raised = layout.floor.structure.raised_floor_mm or 0.0
     d.add(Rect(lo, raised, hi - lo, 120, fill="#d6d5cf", stroke=INK, width=5, layer="spaces",
@@ -620,10 +636,8 @@ def _building(d: Drawing, layout: Layout, lo: float, hi: float) -> None:
     if raised:
         d.add(Rect(lo, 0, hi - lo, 40, fill="#ffffff", stroke=INK, width=5, layer="spaces",
                    title="Raised floor panels"))  # fmt: skip
-        tile = layout.floor.structure.tile_mm or 600.0
-        n = int((hi - lo) // tile)
-        d.add(*(Line(lo + tile * (i + 0.5), 40, lo + tile * (i + 0.5), raised, stroke="#9b9a93",
-                     width=20, layer="spaces", title="Pedestal") for i in range(n)))  # fmt: skip
+        d.add(*(Line(u, 40, u, raised, stroke="#9b9a93", width=20, layer="spaces",
+                     title="Pedestal") for u in posts))  # fmt: skip
         levels.append((-raised, f"Slab −{fmt(raised, 'mm', unit=False)}"))
     d.add(Line(lo, -ceiling, hi, -ceiling, stroke=INK, width=10, layer="spaces"))
     for z, says in levels:
