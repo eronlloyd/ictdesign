@@ -2,8 +2,9 @@
 
 A design is drawn over somebody else's building, and the building keeps changing. ``compare``
 takes a floor of the last issue and the same floor of the new one, and lists what is added, removed,
-moved, resized, renamed or rated differently: rooms, walls, doors, columns, shafts and furniture.
-``overlay`` draws the list on the new floor, as it was in blue and as it is in red.
+moved, resized, renamed or rated differently: rooms, walls, doors, columns, shafts, expansion
+joints and furniture. ``overlay`` draws the list on the new floor, as it was in blue and as it is
+in red.
 
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Space, rect
 >>> def issue(wide, *more):
@@ -111,6 +112,13 @@ def _parts(floor: Layout, furniture: Iterable[Furniture]) -> list[_Part]:
     for k in floor.floor.keepouts:
         rated = f"{hours[k.name]:g} h" if hours.get(k.name) else ""
         out.append(_Part(k.kind, k.name, k.outline, k.source_id, (("fire rating", rated),)))
+    for j in floor.floor.joints:
+        if j.source_id:  # one the hall's file gives is not the building's to change
+            likely = j.name.startswith("Likely joint")
+            strips = replace(j, width_mm=None).strips()  # its width may be the file's
+            x0, y0, x1, y1 = bounding_box([p for b in strips for p in (b[:2], b[2:])])
+            out.append(_Part("likely joint" if likely else "expansion joint", j.name,
+                             ((x0, y0), (x1, y0), (x1, y1), (x0, y1)), j.source_id))  # fmt: skip
     out += [_Part("furniture", f.name or f.kind, f.outline, f.source_id) for f in furniture]
     return [p for p in out if len(p.outline) > 2]
 

@@ -298,6 +298,9 @@ package covers.
 - [Power and cool a hall from under its floor](power-and-cool-from-below.md): run a planned hall's
   coolant pipes and power under its raised floor: between the pedestals, with a hose or whip up
   through a panel into the bottom of every cabinet that uses them.
+- [Plan around a building's expansion joint](building-expansion-joints.md): plan a data hall that
+  lies across an expansion joint of the building: find the joint in the model, keep rows, racking
+  and closed aisles off it, and give each tray over it a splice that moves.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
@@ -321,13 +324,13 @@ package covers.
   IFC model read at once, with what each room is for and whose it is: floor plans colored by use or
   tenant, an area schedule, each room served from a telecom room within reach, a first set of
   outlets for each room, a connection for each tenant, the riser and a drawing set.
-- [Choose a room size for your pods](choose-a-room-size.md): find the room lengths that suit a pod,
-  the least floor for each number of pods, and what matters more: a room's length, its width or its
-  shape.
 - [Work on a raised floor in a live room](raised-floor-work.md): plan the work on a raised floor in
   a room that stays live: how many panels may be open at once, which to lift for the new trays,
   which to change before the cabinets roll in, and in what order to set the cabinets and lay the
   airflow panels.
+- [Choose a room size for your pods](choose-a-room-size.md): find the room lengths that suit a pod,
+  the least floor for each number of pods, and what matters more: a room's length, its width or its
+  shape.
 
 ## :ict-power: Power and bonding
 

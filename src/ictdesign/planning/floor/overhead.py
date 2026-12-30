@@ -51,6 +51,7 @@ from ...draw import (
     Dim,
     Drawing,
     Group,
+    Layer,
     Line,
     Rect,
     Style,
@@ -70,6 +71,7 @@ from ...pathways.trapezes import TrapezeParts, trapezes
 from ...pathways.tray_supports import reach, supports
 from ...precision import COINCIDENT_MM, fmt
 from ...problems import Problem
+from ...spaces.building_joints import JOINT_COLOR, sure_joints
 from ...spaces.containment import closures
 from ...spaces.hall import ElevationView, Heights, SectionLine, check_heights, top_mm
 from ...supports.racking import POST_KIND, tube
@@ -590,6 +592,7 @@ def overhead_section(layout: Layout, line: SectionLine | None = None, *, row: st
     here = [p for p in found if any(_names(s.of.name, p) for s in seen)]
     bad = {s.of.name for s in seen if any(_names(s.of.name, p) for p in here)}
     _building(d, layout, lo, hi, _pedestals(layout, line, v, lo, hi, floor))
+    _joints(d, layout, line, v, (lo, hi))
     raised = layout.floor.structure.raised_floor_mm or 0.0
     taken = _cabinets(d, racks, v, -raised - TEXT_MM * 5)
     for s in seen:
@@ -648,6 +651,28 @@ def _building(d: Drawing, layout: Layout, lo: float, hi: float, posts: Sequence[
         d.add(Line(lo - t * 2, -z, lo, -z, stroke=INK, width=4, layer="dimensions"),
               Text(lo - t * 2.4, -z, says, t, color=INK, anchor="end",
                    layer="dimensions"))  # fmt: skip
+
+
+def _joints(d: Drawing, layout: Layout, line: SectionLine, v: ElevationView,
+            span: tuple[float, float]) -> None:  # fmt: skip
+    """The building's expansion joints where the cut goes over one: the gap in the slab, and a line
+    up to the ceiling that everything over it is let move at."""
+    raised, t = layout.floor.structure.raised_floor_mm or 0.0, TEXT_MM
+    for j in sure_joints(layout):
+        at = j.crossed(line.start, line.end)
+        if at is None or not span[0] < (u := v.u(at)) < span[1]:
+            continue
+        d.layers.setdefault("spaces/joints", Layer(label="Expansion joints"))
+        d.styles.setdefault("joint-cut", Style(fill="#ffffff", stroke=JOINT_COLOR, width=8,
+                                               layer="spaces/joints"))  # fmt: skip
+        d.styles.setdefault("joint-line", Style(stroke=JOINT_COLOR, width=10, dash=True,
+                                                layer="spaces/joints"))  # fmt: skip
+        d.add(Rect(u - j.wide_mm / 2, raised, j.wide_mm, 120, style="joint-cut", title=j.name),
+              Line(u, raised, u, -layout.floor.ceiling_mm, style="joint-line", title=j.name),
+              Text(u - t * 0.7, -layout.floor.ceiling_mm / 2,
+                   f"{j.name}: expansion joint, moves {fmt(j.movement_mm, 'moves_mm')}", t,
+                   rotate=-90, color=JOINT_COLOR, halo="#ffffff", layer="spaces/joints")
+              )  # fmt: skip
 
 
 def _cabinets(d: Drawing, racks: Sequence[PlacedRack], v: ElevationView, below: float

@@ -75,6 +75,7 @@ from ..draw import (
     Text,
     standard_layers,
 )
+from ..draw._clear import Texts
 from ..draw.drawing import Layer
 from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box
@@ -167,14 +168,15 @@ def _pole(d: Drawing, p, font: float, label: str) -> None:
         d.add(Text(p.x_mm, p.y_mm + font * 1.4, label, font, style="structure-label"))
 
 
-def _mid(points) -> tuple[Point, float]:
-    """The middle of a polyline and the direction of its segment there, degrees as read."""
+def _part_way(points, share: float) -> tuple[Point, float]:
+    """The point ``share`` of the way along a polyline and the direction of its segment there,
+    degrees as read."""
     total = sum(math.dist(a, b) for a, b in itertools.pairwise(points))
     run = 0.0
     for a, b in itertools.pairwise(points):
         seg = math.dist(a, b)
-        if run + seg >= total / 2 and seg > 0:
-            t = (total / 2 - run) / seg
+        if run + seg >= total * share and seg > 0:
+            t = (total * share - run) / seg
             deg = math.degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0]))
             if deg > 90 or deg < -90:
                 deg += 180 if deg < 0 else -180
@@ -183,12 +185,19 @@ def _mid(points) -> tuple[Point, float]:
     return points[0], 0.0
 
 
-def _label_along(d: Drawing, points, text: str, font: float, style: str) -> None:
-    (x, y), deg = _mid(points)
-    r = math.radians(deg)
-    off = font * 1.1  # above the line as read
-    d.add(Text(x - math.sin(r) * off, y - math.cos(r) * off, text, font * 0.85, rotate=deg,
-               style=style))  # fmt: skip
+def _label_along(d: Drawing, texts: Texts, points, text: str, font: float, style: str) -> None:
+    """Label a line along it: over its middle, or where that would cover other text, under it,
+    then nearer an end, then farther off."""
+    options = []
+    for rows in (1.1, 2.4, 3.7):  # from the line to the middle of the text, in heights
+        for share in (0.5, 0.35, 0.65, 0.2, 0.8):
+            (x, y), deg = _part_way(points, share)
+            r = math.radians(deg)
+            for side in (1, -1):  # above the line as read, then below
+                off = font * rows * side
+                options.append(Text(x - math.sin(r) * off, y - math.cos(r) * off, text,
+                                    font * 0.85, rotate=deg, style=style))  # fmt: skip
+    d.add(texts.place(options))
 
 
 def _label_past_start(d: Drawing, points, text: str, font: float, style: str) -> None:
@@ -260,6 +269,7 @@ def site_plan(site: Site, *, utilities: bool = True, closures: bool = True, labe
             )
             if labels:
                 _label_past_start(d, u.points, f"{u.name} · {c.slug}", font, "note")
+    along = []  # the pathways' labels, placed last, clear of the names of what they join
     for w in site.pathways:
         if isinstance(w, DuctRoute):
             d.add(
@@ -270,18 +280,18 @@ def site_plan(site: Site, *, utilities: bool = True, closures: bool = True, labe
                     title=f"Duct route {w.name}",
                 )
             )
-            if labels:
-                _label_along(d, w.points, f"{w.name} · {w.ducts} × {w.size} mm", font,
-                             "pathway-label")  # fmt: skip
+            along.append((w.points, f"{w.name} · {w.ducts} × {w.size} mm"))
         elif isinstance(w, Span):
             d.add(Polyline(tuple(w.points), style="span", title=f"Span {w.name}"))
-            if labels:
-                _label_along(d, w.points, f"{w.name} · {w.length_m:.1f} m", font,
-                             "pathway-label")  # fmt: skip
+            along.append((w.points, f"{w.name} · {w.length_m:.1f} m"))
     for s in site.structures:
         _structure(d, s, font, labels)
     for p in site.poles:
         _pole(d, p, font, p.tag if labels else "")
+    if labels:
+        texts = Texts(font * 10, d)
+        for points, text in along:
+            _label_along(d, texts, points, text, font, "pathway-label")
     if closures:
         at = {s.tag: s.point for s in site.structures} | {p.tag: p.point for p in site.poles}
         for c in site.closures:
@@ -404,9 +414,6 @@ def strand_map(site: Site, *, title: str | None = None) -> Drawing:
                        "spans.", ext)  # fmt: skip
     for w in spans:
         d.add(Polyline(tuple(w.points), style="span", title=f"Span {w.name}"))
-        section = f" · {w.section}" if w.section else ""
-        _label_along(d, w.points, f"{w.name} · {w.length_m:.1f} m · {w.strand.upper()}{section}",
-                     font, "pathway-label")  # fmt: skip
     for p in site.poles:
         for g in p.guys:
             ux, uy = g.direction
@@ -419,6 +426,12 @@ def strand_map(site: Site, *, title: str | None = None) -> Drawing:
             d.add(Text(ax + ux * font * 2, ay + uy * font * 2 + font * 0.3, f"{g.lead_m:g} m",
                        font * 0.8, style="note"))  # fmt: skip
         _pole(d, p, font, f"{p.tag} · {p.length_m:g}-{p.pole_class}")
+    texts = Texts(font * 10, d)
+    for w in spans:
+        section = f" · {w.section}" if w.section else ""
+        _label_along(d, texts, w.points,
+                     f"{w.name} · {w.length_m:.1f} m · {w.strand.upper()}{section}",
+                     font, "pathway-label")  # fmt: skip
     return d.fit(font * 3)
 
 
@@ -839,15 +852,20 @@ def pole_elevation(site: Site, pole: str, *, title: str | None = None) -> Drawin
     for a in p.attachments:
         owner = f" · {a.owner}" if a.owner else ""
         rows.append((a.height_m, a.kind, a.label or f"{a.kind}{owner}"))
+    strands: dict[tuple[float, str], list[str]] = {}  # spans that meet at one height, on one line
     for w in site.pathways:
         if isinstance(w, Span) and w.heights_m and p.tag in (w.a, w.b):
             h = w.heights_m[0] if w.a == p.tag else w.heights_m[1]
-            rows.append((h, "communication", f"strand {w.strand.upper()} ({w.name})"))
+            strands.setdefault((h, w.strand.upper()), []).append(w.name)
+    rows += [(h, "communication", f"strand {size} ({', '.join(names)})")
+             for (h, size), names in strands.items()]  # fmt: skip
+    below = -math.inf  # the last label's height: one close under it moves down clear of it
     for h, kind, label in sorted(rows, reverse=True):
         y = -h * 1000
+        below = max(y, below + font)
         style = "supply" if kind in ("supply", "neutral", "streetlight") else "communication"
         d.add(Line(-font * 4, y, font * 4, y, style=style, title=f"{label} at {h:.2f} m"))
-        d.add(Text(font * 4.4, y, f"{h:.2f} m  {label}", font * 0.8, anchor="start",
+        d.add(Text(font * 4.4, below, f"{h:.2f} m  {label}", font * 0.8, anchor="start",
                    style="pathway-label"))  # fmt: skip
     for g in p.guys:
         y = -g.height_m * 1000

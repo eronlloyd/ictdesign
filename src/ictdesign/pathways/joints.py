@@ -3,7 +3,8 @@
 A tray run is made of pieces, and each place two of them meet is a chance for the tray to stop being
 one conductor. ``joints`` finds them all: the splices between sections, the turns made on site in
 a wire basket, whose wires are cut, the expansion splices a long run needs, and the gaps where two
-trays stop short of each other.
+trays stop short of each other. Where a tray goes over an expansion joint of the building
+(``Floor.joints``), it has an expansion splice there too.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> lay = Layout(Floor("Hall", rect(0, 0, 100000, 6000), ceiling_mm=3600))
@@ -36,12 +37,14 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from ..data import by_slug
 from ..errors import ICTDesignError
 from ..precision import fmt, round_up
 from ..problems import Placed, Problem
+from ..spaces.building_joints import sure_joints
 from ..units import ft_to_m
 from .assemblies import FIELD_TURNS
 from .components import END_PIECES, OPEN_TRAYS, Component, components, material_key, runs
@@ -49,12 +52,15 @@ from .components import END_PIECES, OPEN_TRAYS, Component, components, material_
 if TYPE_CHECKING:
     from ..spaces.floor import Layout
 
-__all__ = ["CHANGE_C", "GAP_MM", "Joint", "JointError", "check_joints", "growth_mm", "joint_kinds",
-           "joints", "longest_run_m"]  # fmt: skip
+__all__ = ["BUILDING", "CHANGE_C", "GAP_MM", "Joint", "JointError", "check_joints",
+           "growth_mm", "joint_kinds", "joints", "longest_run_m"]  # fmt: skip
 
 CHANGE_C = 14.0  # an indoor space's warmest day less its coldest, about 25 °F: a design default
 _MOVE_MM = 25.4  # the most one expansion splice takes: 1 in
 FACING = math.cos(math.radians(45))
+BUILDING = "building"  # the kind of a joint in a tray at an expansion joint of the building
+NEAR_MM = 610.0  # a splice this near the building's joint moves to it: 2 ft
+_ASIDE_MM = 3000.0  # and this far from a fitting over it, the splice goes on the straight run
 GAP_MM = 1500.0  # two trays that stop this close, facing each other, are one route with a gap in it
 
 Point = tuple[float, float]
@@ -68,16 +74,22 @@ class JointError(ICTDesignError):
 @dataclass(frozen=True, slots=True)
 class Joint:
     """A place where two pieces of tray meet: its ``kind`` (``joint_kinds``), where it ``at``, the
-    ``refs`` of the pieces or pathways it joins and the bonding ``jumpers`` it takes."""
+    ``refs`` of the pieces or pathways it joins and the bonding ``jumpers`` it takes. At an
+    expansion joint of the building they are the joint's name, the tray and the piece it crosses,
+    and ``cut`` says that the tray is cut for it, as no splice is near enough to move there."""
 
     kind: str
     at: Point3
     refs: tuple[str, ...]
     jumpers: int
+    cut: bool = False
 
     @property
     def key(self) -> str:
-        """Its key: its kind and the last of what it joins (``joint:gap:Hallway``)."""
+        """Its key: its kind and the last of what it joins (``joint:gap:Hallway``), after the
+        building's own joint where it is at one."""
+        if self.kind == BUILDING:
+            return f"joint:{self.kind}:{self.refs[0]}:{self.refs[-1]}"
         return f"joint:{self.kind}:{self.refs[-1]}"
 
 
@@ -197,8 +209,12 @@ def joints(layout: Layout, *, change_c: float = CHANGE_C) -> list[Joint]:
                 add("expansion", near.points[0], run.key, near.key)
             else:
                 add("expansion", at, run.key)
+    at_joints = _at_building_joints(layout) if layout.floor.joints else []
+    moved = {j.refs[-1] for j in at_joints if not j.cut}
     for c in between:
-        add("splice", c.points[0], c.key)
+        if c.key not in moved:
+            add("splice", c.points[0], c.key)
+    out += at_joints
     ends = [(w, w.points[i], _out(w.points[i], w.points[j]))
             for w in layout.pathways for i, j in ((0, 1), (-1, -2))
             if any(c.pathway == w.name for c in straight)]  # fmt: skip
@@ -221,6 +237,59 @@ def joints(layout: Layout, *, change_c: float = CHANGE_C) -> list[Joint]:
                     a.name, b.name)  # fmt: skip
     order = list(takes)
     return sorted(out, key=lambda j: order.index(j.kind))
+
+
+def _at_building_joints(layout: Layout) -> list[Joint]:
+    """The expansion splices where open trays go over the building's expansion joints. A tray that
+    goes over one in a fitting has it on the nearest straight run that goes the same way: one that
+    runs along the joint would not let the tray move."""
+    straight: dict[str, list[Component]] = {}
+    for c in components(layout):
+        if c.kind == "segment" and c.carrier in OPEN_TRAYS:
+            straight.setdefault(c.pathway, []).append(c)
+    jumpers = joint_kinds()[BUILDING]["jumpers"]
+    out: dict[str, Joint] = {}
+    for joint in sure_joints(layout):
+        for w in layout.pathways:
+            for a, b in pairwise(w.points):
+                if w.name not in straight or (over := joint.crossed(a, b)) is None:
+                    continue
+                pieces = [c for c in straight[w.name] if _same_way(c, a, b)]
+                if not pieces:
+                    continue
+                off, at, c = min(((math.dist(over, p), p, c) for c in pieces
+                                  for p in [_nearest(over, c)]), key=lambda x: x[0])  # fmt: skip
+                if off > _ASIDE_MM:
+                    continue
+                later = [o for o in pieces if _starts_at_a_splice(o)
+                         and math.dist(o.points[0][:2], at) <= NEAR_MM]  # fmt: skip
+                near = min(later, key=lambda o: math.dist(o.points[0][:2], at), default=None)
+                metal = material_key(c.product) != "fiberglass"
+                j = Joint(BUILDING, (*at, c.points[0][2]), (joint.name, w.name, (near or c).key),
+                          jumpers if metal else 0, near is None)  # fmt: skip
+                out.setdefault(j.key, j)
+    return list(out.values())
+
+
+def _same_way(c: Component, a: Point, b: Point) -> bool:
+    """Whether a straight piece runs the way of the line from ``a`` to ``b``."""
+    one, two = _out(c.points[0][:2], c.points[1][:2]), _out(a, b)
+    return abs(one[0] * two[0] + one[1] * two[1]) >= FACING
+
+
+def _starts_at_a_splice(c: Component) -> bool:
+    """Whether a piece is the second or a later section of a run."""
+    last = c.key.rpartition(":")[2]
+    return last[:1] == "s" and last[1:].isdigit() and last != "s1"
+
+
+def _nearest(p: Point, c: Component) -> Point:
+    """The place on a straight piece nearest to a point."""
+    (ax, ay, _), (bx, by, _) = c.points
+    far = (bx - ax) ** 2 + (by - ay) ** 2
+    t = ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / far if far else 0.0
+    t = min(1.0, max(0.0, t))
+    return round(ax + (bx - ax) * t, 1), round(ay + (by - ay) * t, 1)
 
 
 def check_joints(layout: Layout, *, change_c: float = CHANGE_C) -> list[Problem]:

@@ -27,7 +27,7 @@ from ..draw import (
     standard_layers,
     text_width,
 )
-from ..draw._clear import clear_tags
+from ..draw._clear import Texts, clear_tags
 from ..draw.parts import bundle
 from ..errors import ICTDesignError
 from ..geometry.plan import (
@@ -40,6 +40,7 @@ from ..geometry.plan import (
     line_spans,
 )
 from ..precision import fmt
+from .building_joints import JOINT_COLOR
 from .door_swings import leaves
 from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack, Space
 from .floor_capacity import Candidate
@@ -255,6 +256,40 @@ def _reserved_names(d: Drawing, layout: Layout) -> None:
         right = (a + c) / 2 > (x0 + x1) / 2
         d.add(Text(c - 40 if right else a + 40, y, said, size, anchor="end" if right else "start",
                    halo="#ffffff", style="reserved-label"))  # fmt: skip
+
+
+def _joints(d: Drawing, layout: Layout) -> list[tuple[str, str]]:
+    """The building's expansion joints across the floor, each with its name past the wall it ends
+    at, and the likely ones as a line. Gives what the legend says of them."""
+    keys = []
+    for status, style, said in (("sure", "joint", "Expansion joint"),
+                                ("likely", "joint-likely", "Likely expansion joint")):  # fmt: skip
+        here = [j for j in layout.floor.joints if j.status == status]
+        if not here:
+            continue
+        keys.append((style, said))
+        d.layers.setdefault("spaces/joints", Layer(label="Expansion joints"))
+        sure = status == "sure"
+        d.styles[style] = Style(layer="spaces/joints", fill="#c5f6fa" if sure else "none",
+                                stroke=JOINT_COLOR, width=20.0 if sure else 14.0,
+                                dash=not sure)  # fmt: skip
+        d.styles["joint-label"] = Style(layer="spaces/joints", color=JOINT_COLOR)
+        for j in here:
+            title = f"{j.name}: {said.lower()}, moves {fmt(j.movement_mm, 'moves_mm')}"
+            if sure:
+                d.add(*(Rect(a, b, c - a, e - b, style=style, title=title)
+                        for a, b, c, e in j.strips()))  # fmt: skip
+            else:
+                d.add(Polyline(j.points, style=style, title=title))
+            (ax, ay), (bx, by) = j.points[0], j.points[-1]
+            if abs(bx - ax) > abs(by - ay):  # along x: past its east end
+                x, y = max((ax, ay), (bx, by))
+                d.add(Text(x + 220, y, j.name, 170, rotate=-90.0, halo="#ffffff",
+                           style="joint-label"))  # fmt: skip
+            else:  # past its north end
+                y, x = min((ay, ax), (by, bx))
+                d.add(Text(x, y - 330, j.name, 170, halo="#ffffff", style="joint-label"))
+    return keys
 
 
 def _racking(d: Drawing, layout: Layout) -> None:
@@ -504,7 +539,8 @@ OUTLET_MM = 360.0  # an outlet symbol's width on the plan
 
 def draw_outlets(d: Drawing, layout: Layout, style: str = "") -> None:
     """Draw ``layout.outlets``: the TIA triangle, point down, at each outlet's point, boxed for
-    a floor box and ringed at a ceiling, with its tag beside it. The styles are ``outlet``,
+    a floor box and ringed at a ceiling, with its tag beside it: on the right, or where that
+    would cover other text, on the left, below or above. The styles are ``outlet``,
     ``outlet-box`` and ``outlet-label``, with ``style`` in front of each. The symbol carries what
     the outlet is as ``Meta`` data (``tag``, ``use``, ``space``, ``served_from``), so a style can
     pick outlets by it (``draw.styles.highlight``)."""
@@ -513,6 +549,13 @@ def draw_outlets(d: Drawing, layout: Layout, style: str = "") -> None:
 
     w = OUTLET_MM
     h = w * 0.866
+    size = 140.0
+    # the least a sheet prints text at, 1.8 mm, is 180 mm on a plan at 1:100
+    texts, marks = Texts(10 * size, d, smallest=180.0), Texts(10 * size)
+    for o in layout.outlets:
+        x, y = o.x_mm, o.y_mm
+        marks.add([(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2),
+                   (x - w / 2, y + h / 2)])  # fmt: skip
     for o in layout.outlets:
         x, y = o.x_mm, o.y_mm
         tri = ((x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x, y + h / 2))
@@ -525,7 +568,12 @@ def draw_outlets(d: Drawing, layout: Layout, style: str = "") -> None:
             d.add(Circle(x, y, w * 0.75, style=f"{style}outlet-box", meta=box))
         d.add(Polygon(tri, style=f"{style}outlet", meta=Meta.of(outlet_key(o), "outlet", **about),
                       title=f"{o.tag} · {o.type.name} · {jack_summary(o)}"))  # fmt: skip
-        d.add(Text(x + w * 0.85, y, o.tag, 140, anchor="start", style=f"{style}outlet-label"))
+        look = f"{style}outlet-label"
+        options = [Text(x + w * 0.85, y, o.tag, size, anchor="start", style=look),
+                   Text(x - w * 0.85, y, o.tag, size, anchor="end", style=look),
+                   Text(x, y + w * 1.05, o.tag, size, style=look),
+                   Text(x, y - w * 1.05, o.tag, size, style=look)]  # fmt: skip
+        d.add(texts.place(options, marks))
 
 
 def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
@@ -1383,6 +1431,7 @@ def floor_plan(
             d.add(Text((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2, k.name, size,
                        rotate=90.0 if kh > kw else 0.0, style="keepout-label"))  # fmt: skip
             parts[-1][2].append(d.items[-1])
+    drawn_joints = _joints(d, layout)
     for g in fl.grids:
         if g.kind != "columns":
             continue
@@ -1656,6 +1705,7 @@ def floor_plan(
                                           if k.on_floor and k.kind == "door"]))  # fmt: skip
     if any(k.on_floor and k.kind not in ("door", "racking-post", "reserved") for k in fl.keepouts):
         keys.append(("keepout", "Keepout"))
+    keys += drawn_joints
     if reserved:
         keys.append(("keepout-reserved", "Reserved area"))
     if layout.racking:

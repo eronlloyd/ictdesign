@@ -508,6 +508,15 @@ def test_the_results_the_sheets_and_the_assumptions_have_the_way_in(planned):
 
 
 @needs_ifc
+def test_the_way_in_stays_in_the_results_over_a_raised_floor(model, tmp_path):
+    raised = '[raised_floor]\nheight = 600\npanel = "concrete-1250"\n[grid]\ntile = 600\n'
+    hall = load(written(tmp_path, model, HALL + WAY + raised))
+    found = search(**hall.request(), target_value=2)
+    data = results(hall, hall.ruleset(), found, finish(hall, found.designs[:1]))
+    assert data["raised_floor"] and data["way_in"][0]["way"]
+
+
+@needs_ifc
 def test_the_command_writes_the_sheet_and_removes_an_old_one(model, tmp_path, capsys):
     path = written(tmp_path, model, HALL + WAY)
     out = tmp_path / "out"

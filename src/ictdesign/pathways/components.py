@@ -87,6 +87,7 @@ from .. import data
 from .._frozen import read_only
 from ..errors import ICTDesignError
 from ..precision import PARALLEL, at_least, close, coincident, fmt, round_up
+from ..spaces.building_joints import sure_joints
 from ..supports.frames import INSET_MM, OVERHANG_MM
 from ..units import ft_to_m, in_to_mm
 
@@ -1286,6 +1287,8 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
             for i in range(1, n)
         ]
         at = sorted([*held, *between, *(t for t in at if lo - t > reach0 or t - hi > reach1)])
+    if layout.floor.joints:
+        at = _beside_joints(at, seg, layout, frozenset(held or ()))
     for i, t in enumerate(at):
         f = t / length if length else 0.5
         x, y = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
@@ -1304,6 +1307,27 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
                              pts, seg.width_mm, seg.depth_mm, w.service,
                              arms=(_unit((x0, y0), (x1, y1)),), mount=by))  # fmt: skip
     return out
+
+
+def _beside_joints(at: list[float], seg: Component, layout: Layout,
+                   held: frozenset[float]) -> list[float]:  # fmt: skip
+    """The places of a run's supports with none on an expansion joint of the building, where it
+    would be fixed to both sides, and one on each side of it, near enough to hold the expansion
+    splice there."""
+    (x0, y0, _), (x1, y1, _) = seg.points
+    for joint in sure_joints(layout):
+        if (p := joint.crossed((x0, y0), (x1, y1))) is None:
+            continue
+        t, half = math.dist(p, (x0, y0)), joint.wide_mm / 2
+        near = in_to_mm(_support_rules()["fitting"]["within_in"])
+        clear = half + SPLICE_CLEAR_MM
+        at = [q for q in at if q in held or abs(q - t) >= clear - _EPS]
+        for side in (-1, 1):
+            if any(clear - _EPS <= (q - t) * side <= near + _EPS for q in at):
+                continue
+            if 0 <= (q := t + side * max(clear, near / 2)) <= seg.length_mm:
+                at.append(q)
+    return sorted(at)
 
 
 def _held_by(layout: Layout, w: Pathway, carrier: str, seg: Component, at: tuple[float, float],

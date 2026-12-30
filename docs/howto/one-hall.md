@@ -146,3 +146,7 @@ and lifts, and what stops a load on it.
 
 Crop the building before adding outlets, devices or containment. A crop can't tell which room those
 belong to, so it stops and says so instead of leaving them out.
+
+A long building may have [an expansion joint](building-expansion-joints.md) through a hall. It is read with
+the room when the model names one, and a gap in the slab or two close lines of columns are noted as a
+likely one.

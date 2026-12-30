@@ -53,7 +53,11 @@ Expansion splice (jumpers: 2). Its plates slide in slotted holes, so they can't 
 Hinged splice (jumpers: 0). The makers we read list theirs as bonded without a jumper. Check yours, and add one on each side if it isn't listed.
 Basket turned or joined on site (jumpers: 1). The wires that carried the current were cut to make the turn.
 Gap in the tray (jumpers: 1). Two trays that stop short of each other, at a wall or between levels, are two separate pieces of metal.
+Expansion splice at a joint of the building (jumpers: 2). The two parts of the building move apart, so the tray has to slide there: its plates can't be counted on to conduct, and take one jumper on each side.
 ```
+
+[Plan around a building's expansion joint](../../../../howto/building-expansion-joints.md) shows how a planned hall
+gets that last one.
 
 The library finds every joint of a layout. Here are a ladder 99 m long and a basket that stops at a wall and goes on
 beyond it:
