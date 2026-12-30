@@ -41,6 +41,7 @@ from .strut import (
     G_N_PER_KG,
     SupportError,
     anchor,
+    anchor_for,
     hole_factor,
     lateral_factor,
     nut,
@@ -48,11 +49,20 @@ from .strut import (
     sag_ratio_default,
 )
 
-__all__ = ["Load", "Check", "AnchorLoad", "FrameResult", "SCHEDULE_HEADER", "analyze",
-           "anchor_schedule"]  # fmt: skip
+__all__ = ["NOT_CHECKED", "Load", "Check", "AnchorLoad", "Rating", "FrameResult",
+           "SCHEDULE_HEADER", "analyze", "check_anchors", "anchor_schedule", "continuous_mm",
+           "most_mm"]  # fmt: skip
 
 SCHEDULE_HEADER = ("Frame", "Anchor", "Type", "X (mm)", "Y (mm)", "Z (mm)", "Load (kg)",
                    "Rated (kg)")  # fmt: skip
+
+NOT_CHECKED = (
+    "earthquakes, and any other push from the side",
+    "bracing",
+    "channel nuts slipping along the strut, and the strut twisting",
+    "the building the anchors hold to",
+)
+"""What no check of a frame covers, for the structural engineer."""
 _PIECES = 8  # beam elements between one support or load and the next
 
 
@@ -107,12 +117,16 @@ class AnchorLoad:
 
 @dataclass(frozen=True, slots=True)
 class FrameResult:
-    """A frame's loads worked out: every ``Check``, every ``AnchorLoad`` and the problems."""
+    """A frame's loads worked out: every ``Check``, every ``AnchorLoad``, the problems, and what was
+    left ``unchecked``. No problems doesn't mean that it is safe to build. ``ratings`` has the load
+    that each pathway of a layout counted at (``pathways.trapezes``)."""
 
     frame: str
     checks: tuple[Check, ...]
     anchors: tuple[AnchorLoad, ...]
     problems: tuple[Problem, ...]
+    unchecked: tuple[str, ...] = NOT_CHECKED
+    ratings: tuple[Rating, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +148,89 @@ class _Beam:
     sag_mm: list[float]
     moment_nmm: list[float]
     reactions_n: list[float]
+
+
+@dataclass(frozen=True, slots=True)
+class Rating:
+    """The load in each meter of a pathway that its supports were checked for, without the
+    pathway's own weight (``own_kg_per_m``). ``given`` says that it is the maker's or the planned
+    cables', and not the typical rating of its kind at its usual support span, which closer supports
+    and stronger trays raise."""
+
+    pathway: str
+    kg_per_m: float
+    given: bool
+    own_kg_per_m: float = 0.0
+
+
+def continuous_mm(at_mm: Sequence[float], start_mm: float, end_mm: float) -> list[float]:
+    """The length of an even load that each support holds under a rail that runs on over them all.
+
+    It is by the three-moment equation, with the load from ``start_mm`` to ``end_mm``. The middle
+    one of three takes 1.25 times the halfway share:
+
+    >>> [round(v, 1) for v in continuous_mm([0, 1000, 2000], 0, 2000)]
+    [375.0, 1250.0, 375.0]
+
+    Parameters
+    ----------
+    at_mm
+        Where the supports are, in order, each at a place of its own.
+    start_mm, end_mm
+        The load's ends, past the first and the last support or at them.
+
+    Returns
+    -------
+    list[float]
+        A length for each support. They add up to the whole.
+    """
+    if len(at_mm) < 2:
+        return [end_mm - start_mm] * len(at_mm)
+    gaps = [b - a for a, b in pairwise(at_mm)]
+    first, last = at_mm[0] - start_mm, end_mm - at_mm[-1]
+    n = len(at_mm)
+    # The bending over each support, for a load of 1 a millimeter: known at the two ends.
+    a = [[0.0] * n for _ in range(n)]
+    b = [0.0] * n
+    a[0][0] = a[-1][-1] = 1.0
+    b[0], b[-1] = -(first**2) / 2, -(last**2) / 2
+    for i in range(1, n - 1):
+        p, q = gaps[i - 1], gaps[i]
+        a[i][i - 1 : i + 2] = [p, 2 * (p + q), q]
+        b[i] = -(p**3 + q**3) / 4
+    m = _solve(a, b, 2)
+    out = [first, *[0.0] * (n - 2), last]
+    for i, gap in enumerate(gaps):
+        out[i] += gap / 2 + (m[i + 1] - m[i]) / gap
+        out[i + 1] += gap / 2 + (m[i] - m[i + 1]) / gap
+    return out
+
+
+def most_mm(at_mm: Sequence[float], start_mm: float, end_mm: float) -> list[float]:
+    """The length of an even load to check each support for.
+
+    It is from halfway to the support before it to halfway to the next, or its share of a rail that
+    runs on (``continuous_mm``) if that is more. A splice near a support may let the rail bend there
+    or hold it straight, so either can be the true one.
+
+    >>> most_mm([0, 1000, 2000], 0, 2000)
+    [500.0, 1250.0, 500.0]
+
+    Parameters
+    ----------
+    at_mm, start_mm, end_mm
+        As for ``continuous_mm``.
+
+    Returns
+    -------
+    list[float]
+        A length for each support. They add up to more than the whole.
+    """
+    mids = [start_mm, *((a + b) / 2 for a, b in pairwise(at_mm)), end_mm]
+    halves = [float(b - a) for a, b in pairwise(mids)] if at_mm else []
+    if any(b - a < 1 for a, b in pairwise(at_mm)):
+        return halves
+    return [max(a, b) for a, b in zip(halves, continuous_mm(at_mm, start_mm, end_mm), strict=True)]
 
 
 def _solve(a: list[list[float]], b: list[float], band: int) -> list[float]:
@@ -208,6 +305,34 @@ def _beam(length_mm: float, ei_nmm2: float, supports_mm: Sequence[float],
         if i == len(elements) - 1:
             moment.append(abs(ends[3]))
     return _Beam(x, u[::2], moment, reactions)
+
+
+def check_anchors(frame: Frame, structure: str) -> list[Problem]:
+    """What of a frame's anchors can't hold to the structure over it, one problem for each kind.
+
+    >>> from ictdesign.supports.frames import Tier, trapeze
+    >>> for p in check_anchors(trapeze("T1", [Tier(3000, 600)], top_mm=4000), "concrete"):
+    ...     print(p.message)
+    T1: a beam clamp holds to steel, and what is over it is concrete: use a spot-insert.
+
+    Parameters
+    ----------
+    frame
+        The frame.
+    structure
+        What its rods and seats hold to: ``steel``, ``concrete`` or ``deck``.
+
+    Returns
+    -------
+    list[Problem]
+        The problems.
+    """
+    usual = anchor_for(structure)
+    kinds = [h.anchor for h in frame.hangers if not h.hung_from] + [s.anchor for s in frame.seats]
+    return [Problem("anchor-structure", f"{frame.name}: a {anchor(k).name.lower()} holds to "
+                    f"{anchor(k).structure}, and what is over it is {structure}: use a {usual}.",
+                    (frame.name,), "error", anchor(k).source)
+            for k in dict.fromkeys(kinds) if anchor(k).structure != structure]  # fmt: skip
 
 
 def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = None,
@@ -324,7 +449,12 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
             problems.append(Problem(
                 "anchor-load", f"{name}: the {kind.name.lower()} holds {kg:.1f} kg, over its "
                 f"{limit:.1f} kg rating.", (name,), "error", kind.source))  # fmt: skip
-    return FrameResult(frame.name, tuple(checks), tuple(out), tuple(problems))
+    loose = [anchor(k).name.lower() for k in dict.fromkeys(a.anchor for a in out)
+             if anchor(k).safety_factor is None]  # fmt: skip
+    left = tuple(f"what the {k}'s rating holds in reserve: its source gives no safety factor"
+                 for k in loose)  # fmt: skip
+    return FrameResult(frame.name, tuple(checks), tuple(out), tuple(problems),
+                       (*NOT_CHECKED, *left))  # fmt: skip
 
 
 def _over(checks: list[Check], problems: list[Problem], c: Check, what: str, source: str) -> None:

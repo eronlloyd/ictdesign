@@ -171,9 +171,10 @@ def test_the_brackets_carry_the_whole_run():
     assert unknown == []
     (tray,) = [c for c in components(laid(way)) if c.kind == "segment"][:1]
     kn_m = (rated_kg_per_m(tray) + 5) * 9.80665 / 1000
-    assert sum(b.load_kn for b in loads) == pytest.approx(5.4 * kn_m, abs=0.01)
+    # each pair is checked for the more of its halfway share and its share of a tray that runs on
+    assert 5.4 * kn_m < sum(b.load_kn for b in loads) < 5.6 * kn_m
     # each pair holds 0.6 m; the near posts are 200 mm away, so they take two thirds
-    assert max(b.load_kn for b in loads) == pytest.approx(0.6 * kn_m * 2 / 3, abs=1e-3)
+    assert max(b.load_kn for b in loads) == pytest.approx(0.6 * kn_m * 2 / 3, rel=0.06)
 
 
 def test_brackets_and_racking_take_one_load():

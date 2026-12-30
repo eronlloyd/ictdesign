@@ -41,7 +41,8 @@ from ..parts.assembly import Line, PartType
 from ..precision import PARALLEL, snap
 from .strut import Profile, SupportError, anchor, hole_factor, nut, profile, rod
 
-__all__ = ["Member", "Hanger", "Joint", "Seat", "Frame", "Tier", "trapeze", "cut_list"]
+__all__ = ["Member", "Hanger", "Joint", "Seat", "Frame", "Tier", "trapeze", "anchor_part",
+           "cut_list"]  # fmt: skip
 
 _TOL_MM = 1.0  # how far off a member's axis a rod still passes through it
 OVERHANG_MM = 127.0  # a trapeze strut past each side of what it carries: 5 in (trapeze-width)
@@ -261,9 +262,9 @@ class Frame:
             if h.hung_from:
                 add(_nut(h.size), 1)
             else:
-                add(_anchor(h.anchor, h.size), 1)
+                add(anchor_part(h.anchor, h.size), 1)
         for s in self.seats:
-            add(_anchor(s.anchor, s.size), 1)
+            add(anchor_part(s.anchor, s.size), 1)
         for m in self.members:
             for _, h in self.hung_on(m.name):
                 for kind, label in (("hex-nut", "Hex nut"), ("square-washer", "Square washer")):
@@ -288,7 +289,21 @@ def _channel(m: Member) -> PartType:
                     "accessory", "m", source=s.source)  # fmt: skip
 
 
-def _anchor(slug: str, size: str) -> PartType:
+def anchor_part(slug: str, size: str) -> PartType:
+    """What an anchor is counted as.
+
+    Parameters
+    ----------
+    slug
+        Its type (``supports.strut.anchors``).
+    size
+        Its rod's size, in inches: ``3/8``.
+
+    Returns
+    -------
+    PartType
+        The part, such as ``generic:beam-clamp-3-8``.
+    """
     a = anchor(slug)
     return PartType(f"generic:{slug}-{_flat(size)}", f"{a.name}, {size} in rod", "anchor",
                     "hardware", source=a.source)  # fmt: skip

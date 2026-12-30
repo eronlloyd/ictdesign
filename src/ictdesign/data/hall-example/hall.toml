@@ -294,6 +294,7 @@ tray_tier = 2
 # rolling_kn, go under [room]. What rolls in is under [equipment].
 # [structure]
 # floor = "suspended-slab"                  # or "slab-on-grade": it decides which ratings govern
+# above = "steel"                           # beams overhead; or "concrete" or "deck": it picks the anchors
 # rack_systems = {"GPU*" = "dgx-gb200"}     # cabinets that are a known system, for its weight
 # weight_kg = {"*" = 900}                   # the others, full; the first that fits counts
 # concentrated_kn = 9                       # on one foot or post: the structural engineer's

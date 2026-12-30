@@ -330,8 +330,9 @@ def test_trapezes_stand_as_far_apart_as_the_load_allows():
     light = trapeze_spacing(LADDER, 40)
     assert light.max_mm == pytest.approx(3657.6) and "usual support span" in light.governs
     heavy = trapeze_spacing("generic:ladder-24x4", 110, rating=rating)
-    # Two rods, each on a 149.7 kg clamp: 2 x 149.7 / 110 is 2.72 m, less the strut's weight.
-    assert heavy.governs == "the anchors" and heavy.max_mm == pytest.approx(2700, abs=30)
+    # Two rods, each on a 149.7 kg clamp, and the trapeze next to a run's end holds 1.25 times its
+    # halfway share: 2 x 149.7 / (110 x 1.25) is 2.18 m, less the strut's weight.
+    assert heavy.governs == "the anchors" and heavy.max_mm == pytest.approx(2155, abs=25)
     stacked = trapeze_spacing("generic:ladder-24x4", 110, tiers=2, rating=rating)
     assert stacked.max_mm < heavy.max_mm / 2 + 1
     assert trapeze_spacing("generic:basket-12x4", 60).max_mm == 0  # over its rating at any span

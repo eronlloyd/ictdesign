@@ -80,7 +80,7 @@ class LightNeeds:
     deep_mm: float = 80.0
     weight_kg: float = 3.0
     apart_mm: float = 3000.0
-    anchor: str = "beam-clamp"
+    anchor: str = ""
 
     def __post_init__(self) -> None:
         if min(self.lux, self.light_lm, self.apart_mm) <= 0 or min(self.face_lux, self.draw_w) < 0:
@@ -376,7 +376,8 @@ def place_lights(layout: Layout, needs: LightNeeds | None = None) -> LightPlan:
             f"of the plan's corner, gets {floor[x, y]:.0f}."))  # fmt: skip
     hung.sort(key=lambda h: (h[0].at[1], h[0].at[0]))
     lights = [HungLight(f"L-{n:03d}", *h) for n, h in enumerate(hung, 1)]
-    problems += check_drops([(e.name, needs.body(), e.spot) for e in lights], anchor=needs.anchor)
+    problems += check_drops([(e.name, needs.body(), e.spot) for e in lights], anchor=needs.anchor,
+                            above=layout.floor.structure.above)  # fmt: skip
     keep = [Keepout(e.name, rect(*_corner(needs, e)), kind="lighting", z_min_mm=e.spot.z_mm,
                     z_max_mm=e.spot.z_mm + needs.deep_mm) for e in lights]  # fmt: skip
     out = replace(layout, floor=replace(layout.floor,

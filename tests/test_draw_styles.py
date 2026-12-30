@@ -284,6 +284,17 @@ def test_a_style_file_carries_the_shared_header_and_one_without_it_reads():
         st.loads_style(text.replace('"ictdesign.style"', '"ictdesign.layout"'))
 
 
+def test_a_second_highlight_leaves_the_first_alone():
+    d = Drawing(view=(0, 0, 20, 10)).add(
+        Rect(0, 0, 9, 1, meta=Meta.of("T-1", "tray", fill_pct=62)),
+        Rect(0, 4, 9, 1, meta=Meta.of("T-2", "tray", fill_pct=12)),
+    )
+    red = highlight(d, "fill_pct > 40", Style(fill="#ff0000"))
+    both = highlight(red, "fill_pct < 40", Style(fill="#00ff00"))
+    assert [both.style(i).fill for i in both.items] == ["#ff0000", "#00ff00"]
+    assert red.style(red.items[1]).fill != "#00ff00"
+
+
 LOADED = {
     "single": Single("load", "over"),
     "categorized": Categorized("load", "fill_pct", (Rule("45", "over"), Rule("50", "over"))),

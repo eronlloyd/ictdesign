@@ -116,7 +116,8 @@ def test_module_sheet_has_plan_rows_and_schedules():
     assert sheet.title == "Pod: module type"
     assert len(module_sheet(ss, pod(), "T-502", elevations=False).views) == 1
     ss.sheets.append(sheet)
-    assert ss.check() == []
+    # the row elevations are too small for a number at every rack unit
+    assert [(p.kind, p.severity) for p in ss.check()] == [("text-overlap", "warning")]
 
 
 def test_stamped_sheet_puts_checks_in_the_notes():

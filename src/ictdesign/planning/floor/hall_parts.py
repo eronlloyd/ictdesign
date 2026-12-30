@@ -32,6 +32,7 @@ from ...pathways.services import service_parts
 from ...security.doors import lock_function
 from ...spaces.keys import rack_name
 from ...supports.poles import Pole, choose, poles
+from ...supports.strut import anchor_for
 from ...units import in_to_mm
 from .hang import Body, Spot, drop
 from .rows import _slug
@@ -75,7 +76,7 @@ class Hung:
     kind: str
     body: Body
     spot: Spot
-    anchor: str = "beam-clamp"
+    anchor: str = ""
     rack: str = ""
     cable_m: float = 0.0
 
@@ -110,14 +111,16 @@ def hung(made: Finished) -> list[Hung]:
         The cameras, then the access points, then the lights.
     """
     out = []
+    usual = anchor_for(made.layout.floor.structure.above)
     if c := made.cameras:
-        out += [Hung(k.name, "camera", c.needs.body(), k.spot, rack=k.rack, cable_m=k.cable_m)
+        out += [Hung(k.name, "camera", c.needs.body(), k.spot, usual, k.rack, k.cable_m)
                 for k in c.cameras]  # fmt: skip
     if w := made.wireless:
-        out += [Hung(k.name, "access-point", w.needs.body(), k.spot, w.needs.anchor, k.rack,
-                     k.cable_m) for k in w.points]  # fmt: skip
+        out += [Hung(k.name, "access-point", w.needs.body(), k.spot,
+                     w.needs.anchor or usual, k.rack, k.cable_m) for k in w.points]  # fmt: skip
     if n := made.lights:
-        out += [Hung(k.name, "light", n.needs.body(k.along_x), k.spot, n.needs.anchor)
+        out += [Hung(k.name, "light", n.needs.body(k.along_x), k.spot,
+                     n.needs.anchor or usual)
                 for k in n.lights]  # fmt: skip
     return out
 

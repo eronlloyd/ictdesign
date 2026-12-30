@@ -18,16 +18,18 @@ reviewer.
 Provisional, with the conventions registry: the checks and their kinds may change before 1.0.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from functools import cache
+from typing import Any
 
 from .. import data
 from ..errors import pick
 from ..precision import COINCIDENT_MM, at_least, within
 from ..problems import Problem
-from .drawing import Drawing, text_box
+from .drawing import Drawing, shape_bounds, text_box
 from .labels import _box, _overlap
-from .shapes import Text
+from .shapes import Group, Rect, Text, Use
+from .transform import IDENTITY, Transform
 
 __all__ = ["LEGEND_LAYERS", "check", "clearance"]
 
@@ -72,6 +74,42 @@ def _hit(a, b) -> bool:
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
+def _inside(box, window) -> bool:
+    return (
+        at_least(box[0], window[0], COINCIDENT_MM)
+        and at_least(box[1], window[1], COINCIDENT_MM)
+        and within(box[2], window[2], COINCIDENT_MM)
+        and within(box[3], window[3], COINCIDENT_MM)
+    )
+
+
+def _cut(a, b):
+    """What two boxes share, or None when they only touch or lie apart."""
+    box = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    return box if box[0] < box[2] and box[1] < box[3] else None
+
+
+def _shown(
+    d: Drawing, items, t: Transform = IDENTITY, layer: str = "0", window=None
+) -> Iterator[tuple[Any, Transform, str, Any]]:
+    """Every shape with its transform, its layer and the window it shows through: the extent
+    the ``clip`` of each group round it leaves, or None where nothing cuts it. A group whose
+    clip leaves nothing is skipped."""
+    for it in items:
+        if not isinstance(it, (Group, Use)):
+            yield it, t, d.layer_of(it, layer), window
+            continue
+        here, seen = t @ it.transform, window
+        if isinstance(it, Group) and it.clip:
+            seen = shape_bounds(Rect(*it.clip), here, d.font)
+            if window is not None and seen is not None:
+                seen = _cut(seen, window)
+            if seen is None:
+                continue
+        inner = it.items if isinstance(it, Group) else it.component.items
+        yield from _shown(d, inner, here, d.layer_of(it, layer), seen)
+
+
 def _is_legend(layer: str, legend_layers: Sequence[str]) -> bool:
     parts = layer.split("/")
     return any(name in parts for name in legend_layers)
@@ -87,10 +125,13 @@ def check(drawing: Drawing, *, legend_layers: Sequence[str] = LEGEND_LAYERS,
     * ``text-overlap``: two texts whose boxes (turned with the text) overlap by more than
       ``text_overlap`` of the smaller one's area (a run of text set in pieces, such as an
       equation or a colored part of a word, only touches);
-    * ``text-clipped``: a text that runs past the drawing's view, so it is cut off;
+    * ``text-clipped``: a text that runs past the drawing's view, or past the edge of a cropped
+      view on a sheet (a ``Group`` with a ``clip``), so it is cut off;
     * ``legend-over-content``: a text outside the legend that lies within
       ``legend_clearance`` times its size of the legend's extent (shapes on
       ``legend_layers``).
+
+    A text that lies wholly outside the crop is hidden, so it counts for nothing.
 
     Parameters
     ----------
@@ -121,17 +162,24 @@ def check(drawing: Drawing, *, legend_layers: Sequence[str] = LEGEND_LAYERS,
     """
     tc = clearance("text-overlap") if text_overlap is None else text_overlap
     lc = clearance("legend") if legend_clearance is None else legend_clearance
-    texts, legend = [], []
-    for it, t, layer in drawing.walk():
+    texts, legend, cropped = [], [], []
+    for it, t, layer, window in _shown(drawing, drawing.items):
         on_legend = _is_legend(layer, legend_layers)
         if isinstance(it, Text) and it.text.strip():
             poly = [t.apply(x, y) for x, y in text_box(it)]
             poly = [poly[0], poly[2], poly[3], poly[1]]
-            texts.append((it.text, poly, _box(poly), on_legend, it.size * t.scale_factor))
-        if on_legend:
-            from .drawing import shape_bounds
-
-            if (b := shape_bounds(it, t, drawing.font)) is not None:
+            box = _box(poly)
+            if window is not None:
+                seen = _cut(box, window)
+                if seen is None:
+                    continue  # outside the crop: no reader sees it
+                if not _inside(box, window):
+                    cropped.append(it.text)
+                box = seen
+            texts.append((it.text, poly, box, on_legend, it.size * t.scale_factor))
+        if on_legend and (b := shape_bounds(it, t, drawing.font)) is not None:
+            b = b if window is None else _cut(b, window)
+            if b is not None:
                 legend.append(b)
     out: list[Problem] = []
     order = sorted(range(len(texts)), key=lambda i: texts[i][2][0])
@@ -152,17 +200,14 @@ def check(drawing: Drawing, *, legend_layers: Sequence[str] = LEGEND_LAYERS,
                                    "place labels with draw.labels.place_labels.", (wa, wb),
                                    "warning"))  # fmt: skip
     vx, vy, vw, vh = drawing.view
-    for words, _, (x0, y0, x1, y1), _, _ in texts:
-        inside = (
-            at_least(x0, vx, COINCIDENT_MM)
-            and at_least(y0, vy, COINCIDENT_MM)
-            and within(x1, vx + vw, COINCIDENT_MM)
-            and within(y1, vy + vh, COINCIDENT_MM)
-        )
-        if not inside:
+    for words, _, box, _, _ in texts:
+        if not _inside(box, (vx, vy, vx + vw, vy + vh)):
             out.append(Problem("text-clipped", f"“{words}” runs past the drawing's edge and is "
                                "cut off: wrap it (draw.text.wrap) or move it in.", (words,),
                                "warning"))  # fmt: skip
+    for words in cropped:
+        out.append(Problem("text-clipped", f"“{words}” is cut through by the edge of a cropped "
+                           "view: move the crop or the text.", (words,), "warning"))  # fmt: skip
     if legend:
         box = (min(b[0] for b in legend), min(b[1] for b in legend),
                max(b[2] for b in legend), max(b[3] for b in legend))  # fmt: skip

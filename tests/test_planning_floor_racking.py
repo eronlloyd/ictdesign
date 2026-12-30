@@ -20,6 +20,7 @@ from ictdesign.planning.floor.rules import RuleError
 from ictdesign.spaces.containment import close_aisles
 from ictdesign.spaces.floor import Floor, Keepout, Layout, rect
 from ictdesign.spaces.racks import Rack, rack_type
+from ictdesign.supports.racking import tube
 
 SIZES = Spacing((1829, 2440), (1830, 3050), (6, 10), post_gap_mm=120, bay_cabinets=4)
 CABINET = Rack(rack_type("generic-cabinet-42u-600x1070"))
@@ -81,6 +82,47 @@ def test_a_small_hall():
     assert (len(r.xs_mm), len(r.ys_mm), len(fit.posts)) == (8, 8, 64)
     assert r.levels_mm == (plan.trays.elevation_mm,)
     assert serialize.from_dict(serialize.to_dict(fit.layout)) == fit.layout
+
+
+def test_the_trays_own_rating_can_be_given():
+    plan, lay = one(hall())
+    typical = fit_racking(plan, lay)
+    given = fit_racking(plan, lay, HallRacking(tray_rating_kg_per_m=148.8))
+    assert {(r.kg_per_m, r.given) for x in given.results for r in x.ratings} == {(148.8, True)}
+    assert not any(r.given for x in typical.results for r in x.ratings)
+    assert given.works and given.heaviest_kg > typical.heaviest_kg
+
+
+def test_a_load_nobody_knows_is_not_a_pass():
+    """A wireway has no typical rating, so the racking is never said to work until one is given."""
+    plan, lay = one(hall())
+    lay.pathways[:] = [replace(w, product="generic:wireway-8x8", carrier="wireway",
+                               width_mm=203.2, depth_mm=203.2)
+                       for w in lay.pathways]  # fmt: skip
+    fit = fit_racking(plan, lay)
+    assert not fit.works and {p.kind for p in fit.stops} == {"load-unknown"}
+    with pytest.raises(RuleError, match="no rated load"):
+        best_racking([plan], lambda _: lay)
+    assert fit_racking(plan, lay, HallRacking(tray_rating_kg_per_m=60)).works
+
+
+def test_what_it_leaves_out_is_listed():
+    fit = fit_racking(*one(hall()))
+    assert fit.works and any("earthquakes" in u for u in fit.unchecked)
+    assert "face to face" in fit.notes[0]
+
+
+def test_the_base_plates_go_in_the_gaps():
+    fit = fit_racking(*one(hall()))
+    [r] = fit.layout.racking
+    assert r.plate_mm == (100, 250) or r.plate_mm == (tube(r.post).side_mm, 250)
+    assert not [p for p in fit.problems if p.kind == "racking-plate"]
+    wide = fit_racking(*one(hall()), HallRacking(plate_mm=(200, 200)))
+    assert not wide.works and wide.stops[0].kind == "racking-plate"
+    turned = Layout(Floor("Hall", rect(0, 0, 14000, 20000), ceiling_mm=4000))
+    plan = pod_plans(row_plans(Room.of(turned, "y"), SIZES, pairs=True)[0], POD, mda_lines=(1,))[0]
+    [t] = fit_racking(plan, close_aisles(plan.place(turned, CABINET), "cold")).layout.racking
+    assert t.plate_mm == r.plate_mm[::-1]
 
 
 def test_no_post_stands_in_a_reserved_area():
@@ -159,6 +201,13 @@ def test_columns_in_the_way(x):
         for cx, cy, wide, deep in columns:
             steel = (ax - 38, ay - 38, bx + 38, by + 38)
             assert not boxes_overlap(steel, (cx, cy, cx + wide, cy + deep))
+
+
+@pytest.mark.parametrize("bad", [
+    {"plate_mm": (0, 250)}, {"plate_mm": (100,)}, {"tray_rating_kg_per_m": 0}])  # fmt: skip
+def test_plates_and_ratings_that_make_no_sense(bad):
+    with pytest.raises(RuleError):
+        HallRacking(**bad)
 
 
 def test_what_makes_no_sense():

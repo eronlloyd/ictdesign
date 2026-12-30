@@ -49,7 +49,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule, expansion, movement, body_rule | 55 |  |
 | [`conduit_supports.toml`](conduit_supports.md) | support | 17 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 56 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 59 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 19 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
@@ -126,7 +126,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`raceways.toml`](raceways.md) | tube_fit, size | 9 |  |
 | [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 107 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
-| [`racking.toml`](racking.md) | tube, steel, rule | 18 |  |
+| [`racking.toml`](racking.md) | tube, steel, rule | 22 |  |
 | [`racks.toml`](racks.md) | role, openings, managers, rack_type, device_type, module_type | 52 |  |
 | [`raised_floors.toml`](raised_floors.md) | panel, understructure, rule, bracket, cutout, conductor | 41 | provisional |
 | [`references.toml`](references.md) | reference | 6 |  |

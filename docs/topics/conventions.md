@@ -420,6 +420,34 @@ In a telecom room the cables from floor sleeves come up the wall on a ladder fix
 - **Data:** `data/backboards.toml`
 - **Source:** ictdesign design convention
 
+### anchor-suits-structure
+
+A hanger rod's anchor suits what is over it: a clamp on the flange of a steel beam, and an insert cast in a concrete slab or a metal deck.
+
+- **Basis:** convention, reported as error by default
+- **Exceptions:** In a slab that stands already the structural engineer chooses the anchor.
+- **Problem kinds:** `anchor-structure`
+- **Enforced by:** `ictdesign.supports.checks.check_anchors`, `tests/test_trapezes.py::test_the_anchors_suit_what_is_overhead`
+- **Source:** ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)
+
+### support-load-in-full
+
+A support is checked for the tray's own weight as well as its full rated load, and one with supports on both sides for the more of its halfway share and its share of a tray that runs on over it.
+
+- **Basis:** convention, reported as error by default
+- **Exceptions:** With a cable plan or a weight for each meter given, the cables count at that.
+- **Enforced by:** `ictdesign.supports.checks.most_mm`, `tests/test_trapezes.py::test_what_an_anchor_passed_without_the_trays_weight`
+- **Source:** ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)
+
+### racking-base-plate
+
+A racking post's base plate fits the gap between cabinets, with room for its anchors and for the drill that sets them.
+
+- **Basis:** convention, reported as error by default
+- **Problem kinds:** `racking-plate`
+- **Enforced by:** `ictdesign.pathways.racking.in_the_way`, `tests/test_racking.py::test_base_plates_have_to_fit_beside_the_cabinets`
+- **Source:** ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)
+
 ## Routing
 
 ### no-square-turns

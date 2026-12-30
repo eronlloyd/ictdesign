@@ -1,0 +1,1 @@
+Outlets, and the devices plugged into them, carry what they are on a floor plan: their tag, use, type and switch. So `draw.styles.highlight(plan, "switch = 'SW-2'", style)` colors one network, and label rules can name them. `spaces.attributes` gives each a row, with keys from `spaces.keys.outlet_key` and `served_device_key`.

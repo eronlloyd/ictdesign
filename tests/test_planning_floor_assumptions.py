@@ -132,9 +132,12 @@ CHOICES = {
     "equipment.doors", "grid.split", "area[].tiles", "area[].corner", "area[].size",
     "area[].near", "area[].weight_kg", "distribution.racks", "distribution.rule[].pod",
     "distribution.rule[].alone", "racking.bay_cabinets", "racking.frames", "racking.posts",
-    "racking.beams", "ceiling.systems", "raised_floor.stronger", "raised_floor.weight_kg",
+    "racking.beams", "racking.plate_mm", "racking.tray_rating_kg_per_m",
+    "ceiling.systems", "raised_floor.stronger", "raised_floor.weight_kg",
     "underfloor.cables", "underfloor.heat_kw", "underfloor.airflow_panel",
     "underfloor.pressure_pa", "underfloor.busbar_mm", "structure.source",
+    "structure.above",  # steel, which the list says when the file doesn't
+
     "structure.rack_systems", "structure.kg_per_m", "structure.loads", "cameras.to",
     "wireless.to", "wireless.anchor", "lights.anchor", "buildout.phase[].pods",
     "buildout.phase[].rest", "buildout.phase[].name", "buildout.phase[].date",

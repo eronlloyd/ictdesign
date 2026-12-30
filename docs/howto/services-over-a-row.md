@@ -194,7 +194,7 @@ own weight, a pipe full of coolant:
 >>> from ictdesign.pathways.racking import check_racking, put_up
 >>> from ictdesign.supports.racking import Racking
 >>> # A steel frame standing over the row
->>> steel = Racking("Row 1", (1900, 4500), (1450, 2620), (2600, 3000))
+>>> steel = Racking("Row 1", (1900, 4500), (1450, 2620), (2600, 3000), plate_mm=(101.6, 250))
 >>> # Is it strong enough?
 >>> [(_, result)] = check_racking(put_up(room, steel))
 >>> # Empty: no problems

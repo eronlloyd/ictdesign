@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesign.draw import Drawing, Line, Text
+from ictdesign.draw import Drawing, Group, Line, Text
 from ictdesign.draw.legibility import check, clearance
 from ictdesign.refsheets import SHEETS
 
@@ -36,6 +36,24 @@ def test_text_that_runs_off_the_view_is_clipped():
     d.add(Text(40, 10, "Fiber reach exceeds the budget by 3 dB", 3, anchor="start"))
     [p] = check(d)
     assert p.kind == "text-clipped" and "cut off" in p.message
+
+
+def test_a_crop_hides_what_is_outside_it_and_cuts_what_is_on_its_edge():
+    d = Drawing(view=(0, 0, 100, 60))
+    inside, hidden = Text(20, 20, "Row A", 3), Text(80, 20, "Row B", 3)
+    off_page, on_edge = Text(300, 20, "Row C", 3), Text(40, 30, "Row D", 3)
+    d.add(Group((inside, hidden, off_page), clip=(10, 10, 30, 30)), Text(80, 20, "Note", 3))
+    assert check(d) == []  # Row B lies under the note, but nobody sees it
+    d.add(Group((on_edge,), clip=(10, 10, 30, 30)))
+    [p] = check(d)
+    assert (p.kind, p.refs) == ("text-clipped", ("Row D",)) and "crop" in p.message
+
+
+def test_a_crop_inside_a_crop_shows_only_what_both_do():
+    d = Drawing(view=(0, 0, 100, 60))
+    inner = Group((Text(20, 20, "Row A", 3), Text(50, 20, "Row B", 3)), clip=(0, 0, 60, 60))
+    d.add(Group((inner,), clip=(10, 10, 20, 20)), Text(50, 20, "Note", 3))
+    assert check(d) == []
 
 
 def test_a_legend_over_a_label_is_flagged_and_one_in_an_open_corner_is_not():

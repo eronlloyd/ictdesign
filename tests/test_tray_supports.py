@@ -120,7 +120,7 @@ def test_the_check_adds_the_load_between_supports():
     assert check(room()) == []
     (said,) = check(room(), kg_per_m={"T1": 200})
     assert said.kind == "support-load" and "over the 290 kg" in said.message
-    assert check(room("wall-arm-braced"), kg_per_m={"T1": 200}) == []
+    assert check(room("wall-arm-braced"), kg_per_m={"T1": 140}) == []
 
 
 def test_a_center_hangers_rod_may_not_run_into_a_duct():

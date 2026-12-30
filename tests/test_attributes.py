@@ -3,9 +3,11 @@
 import pytest
 
 from ictdesign.cabling.cables import CableLine
+from ictdesign.cabling.devices import Device
+from ictdesign.cabling.horizontal import Outlet
 from ictdesign.draw import Style, Text
 from ictdesign.draw.label_rules import LabelRule, fields, label, things
-from ictdesign.draw.styles import SEP, Material, Rule, RuleBased, StyleSheet, apply_style
+from ictdesign.draw.styles import SEP, Material, Rule, RuleBased, StyleSheet, apply_style, highlight
 from ictdesign.ifc.model import ifc_model
 from ictdesign.ifc.view import model_view
 from ictdesign.pathways import systems
@@ -193,3 +195,30 @@ def test_the_fields_of_a_table(room):
     found = fields(attributes(room))
     assert found["carrier"] == ("conduit", "ladder")
     assert set(found["part"]) >= {"rack", "pathway", "segment", "bend", "support"}
+
+
+def test_a_plan_colors_outlets_and_devices_by_what_they_are(room):
+    room.outlets = [
+        Outlet("S1", 2000, 3000, served_from="A1", space="Office"),
+        Outlet("P1", 5000, 3000, served_from="A1", faceplate="4-port-floor"),
+    ]
+    room.devices = [
+        Device("PC-S1", 2000, 3800, outlet="S1", switch="SW-1"),
+        Device("PC-P1", 5000, 3800, outlet="P1", switch="SW-2"),
+    ]
+    table = attributes(room)
+    assert table["outlet:S1"]["space"] == "Office"
+    assert "space" not in table["outlet:P1"]
+    assert where(table, "switch = 'SW-2'") == ["served-device:PC-P1"]
+    assert where(table, "part = 'outlet' and space = 'Office'") == ["outlet:S1"]
+
+    # The drawing knows as much by itself, with no table given
+    orange = highlight(floor_plan(room), "switch = 'SW-2'", Style(stroke="#c05621"))
+    colored = [i for i in orange.items if orange.style(i).stroke == "#c05621"]
+    assert {dict(i.meta.data)["tag"] for i in colored} == {"PC-P1"}
+    assert len(colored) == 2  # the device and the line to its outlet
+    ids = [i.meta.id for i in floor_plan(room).items if getattr(i, "meta", None) and i.meta.id]
+    assert len(ids) == len(set(ids))
+
+    marked = attributes(room, own={"S1": {"phase": 2}})
+    assert where(marked, "phase = 2") == ["outlet:S1"]

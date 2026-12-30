@@ -64,7 +64,7 @@ Here is the example hall in Python, with its trunks below and its cords overhead
 >>> # What it says about the space down there
 >>> for note in said["notes"][-4:]:
 ...     print("-", note)
-- under the floor, 348 m of tray between the pedestals, and 48 openings for cables. Brackets on the pedestals would carry up to 0.49 kN (111 lb) each, with every tray at its rated load.
+- under the floor, 348 m of tray between the pedestals, and 48 openings for cables. Brackets on the pedestals would carry up to 0.59 kN (132 lb) each, with every tray at its rated load.
 - airflow panels: 265 of “Directional aluminum grate, 60% open, 1,500 lb”. At 12.5 Pa the cooling units supply 933,338 m³/h, 48,238 of it through the joints and openings.
 - bonding grid: 1,172 m of 6 AWG copper on 264 clamps.
 - Air along x has the room of a clear height of 420 mm under the floor: Corridor 2 underfloor backbone tray, Row 3 underfloor tray, Row 4 underfloor tray, Row 7 underfloor tray and 13 more take up 19.9 % of it at x = 29700 mm. The advice is 610 mm. So for 1 more.
@@ -98,7 +98,7 @@ that faces no other row has its panels in the two tiles in front of it.
   "trays": 28,
   "tray_m": 347.8,
   "openings": 48,
-  "bracket_kn": 0.495,
+  "bracket_kn": 0.588,
   "airflow": {
     "pressure_pa": 12.5,
     "panels": 265,

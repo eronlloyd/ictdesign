@@ -17,6 +17,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from ...supports.strut import SupportError, anchor_for
 from ..reference import PlanningError
 from ..structural_loads import (
     FloorRatings,
@@ -45,10 +46,12 @@ class HallStructure:
     """What carries the hall, and what stands on it.
 
     ``floor`` is the slab, ``slab-on-grade`` or ``suspended-slab``; with a ``[raised_floor]`` it is
-    the slab under it. ``concentrated_kn`` is what it carries on one point and ``hanging_kn_m2``
-    what may hang from the structure above; ``source`` names the engineer's drawing or letter. The
-    room has the other two ratings, ``distributed_kn_m2`` and ``rolling_kn``. Each one that nobody
-    gives is assumed.
+    the slab under it. ``above`` is what everything overhead hangs from, ``steel`` beams, a
+    ``concrete`` slab or a metal ``deck``, and so what anchors its rods get: clamps on steel are
+    assumed until it is given. ``concentrated_kn`` is what it carries on one point and
+    ``hanging_kn_m2`` what may hang from the structure above; ``source`` names the engineer's
+    drawing or letter. The room has the other two ratings, ``distributed_kn_m2`` and ``rolling_kn``.
+    Each one that nobody gives is assumed.
 
     ``rack_systems`` names the rack-scale system some cabinets are, for its weight, and
     ``weight_kg`` gives the weight of others when full: by kind or by name, ``*`` for any letters,
@@ -66,11 +69,16 @@ class HallStructure:
     kg_per_m: dict[str, float] = field(default_factory=dict)
     impact_factor: float | None = None
     loads: dict[str, str] = field(default_factory=dict)
+    above: str = ""
 
     def __post_init__(self) -> None:
         if self.floor == "raised-floor":
             raise RuleError("floor is the slab's: slab-on-grade or suspended-slab. A raised floor "
                             "has its own table, [raised_floor].")  # fmt: skip
+        try:
+            anchor_for(self.above)
+        except SupportError as e:
+            raise RuleError(f"above: {e}") from None
         try:
             self.ratings()
             self.weights()

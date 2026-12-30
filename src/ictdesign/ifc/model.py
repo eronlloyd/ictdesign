@@ -2548,7 +2548,8 @@ def _racking_elements(layout: Layout, schema: str, down: float) -> list[Element]
                                         ("Broken", told(v for a, b in r.broken
                                                         for v in (*a, *b))),
                                         ("Footing", _label(r.footing) if r.footing != "slab"
-                                                    else None)),
+                                                    else None),
+                                        ("Plate", told(r.plate_mm) if r.plate_mm else None)),
                                   )))  # fmt: skip
         half = post.side_mm / 2
         low = down if r.footing == "slab" else 0.0

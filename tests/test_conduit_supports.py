@@ -113,7 +113,8 @@ def test_every_conduit_of_a_layout():
     (c,) = check_conduits(lay, cables)
     assert c.name == "C-1" and not c.problems and 2.5 < c.spacing_m <= 3
     alone = check_support("conduit:emt-53", lines=cables["C-1"], spacing_m=c.spacing_m)
-    assert c.load_kg == pytest.approx(alone.load_kg, abs=0.05)
+    # the conduit runs on over its supports, so one in the middle holds more than its halfway share
+    assert alone.load_kg < c.load_kg < 1.25 * alone.load_kg
     cables["C-1"] = [CableLine.of("cat6a", 40)]
     (weak,) = check_conduits(lay, cables, support={"C-1": "pedestal-clip"})
     assert [p.kind for p in weak.problems] == ["support-load"]

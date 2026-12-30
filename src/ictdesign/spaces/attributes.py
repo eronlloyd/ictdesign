@@ -1,10 +1,10 @@
 """The attributes of everything on a floor layout, by key, for style and label rules to test.
 
 QGIS gives every feature a row in an attribute table, and its style and label rules are expressions
-over that row. ``attributes(layout)`` is that table for a layout: a row for each rack, space and
-pathway, for each piece of a pathway (its sections, fittings and supports), and for each cable once
-the cables are routed. Drawings and models name their parts by the same keys (``spaces.keys``), so
-one table serves every view of the layout:
+over that row. ``attributes(layout)`` is that table for a layout: a row for each rack, space,
+pathway, outlet and device at an outlet, for each piece of a pathway (its sections, fittings and
+supports), and for each cable once the cables are routed. Drawings and models name their parts by
+the same keys (``spaces.keys``), so one table serves every view of the layout:
 
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> lay = Layout(Floor("Hall", rect(0, 0, 9000, 6000)))
@@ -16,9 +16,9 @@ one table serves every view of the layout:
 ('segment', 'Main', 'ladder', 304.8, 7.5)
 
 ``part`` says what a row is about: ``rack``, ``space``, ``pathway``, ``segment``, ``bend``, ``tee``,
-``support``, ``cable`` and so on. It is the same in every view, where a drawing or a model has a
-``kind`` of its own. Every quantity's name ends in its unit. A field that says nothing about a part
-isn't in its row, and reads as ``null`` in an expression.
+``support``, ``outlet``, ``device``, ``cable`` and so on. It is the same in every view, where a
+drawing or a model has a ``kind`` of its own. Every quantity's name ends in its unit. A field that
+says nothing about a part isn't in its row, and reads as ``null`` in an expression.
 
 **What fills it**: the layout itself, always. ``cables``, a routed ``pathways.routing.CablePlan``,
 adds a row for each cable and the fill of each section. ``problems``, the results of any checks,
@@ -39,9 +39,19 @@ from typing import TYPE_CHECKING
 
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM
-from .keys import pathway_key, rack_key, rack_name, run_key, space_key
+from .keys import (
+    outlet_key,
+    pathway_key,
+    rack_key,
+    rack_name,
+    run_key,
+    served_device_key,
+    space_key,
+)
 
 if TYPE_CHECKING:
+    from ..cabling.devices import Device
+    from ..cabling.horizontal import Outlet
     from ..pathways.components import Component
     from ..pathways.routing import CablePlan, RoutedCable
     from ..problems import Problem
@@ -90,6 +100,10 @@ def attributes(layout: Layout, *, cables: CablePlan | None = None,
         table[rack_key(layout, p)] = _rack(layout, p)
     for s in layout.spaces:
         table[space_key(s)] = _space(s)
+    for o in layout.outlets:
+        table[outlet_key(o)] = _outlet(o)
+    for d in layout.devices:
+        table[served_device_key(d)] = _device(d)
     named = {m: s for s in layout.systems for m in s.pathways}
     whole: dict[str, Row] = {}
     for w in layout.pathways:
@@ -182,6 +196,18 @@ def _space(s: Space) -> Row:
 
     return _said({**_is(space_key(s), "space"), "name": s.name, "use": s.kind,
                   "area_m2": round(abs(area_and_centroid(s.outline)[0]) / 1e6, 2)})  # fmt: skip
+
+
+def _outlet(o: Outlet) -> Row:
+    return _said({**_is(outlet_key(o), "outlet"), "name": o.tag, "tag": o.tag, "use": o.use,
+                  "type": o.type.name, "mounting": o.mounting, "jacks": len(o.jacks),
+                  "space": o.space, "served_from": o.served_from})  # fmt: skip
+
+
+def _device(d: Device) -> Row:
+    return _said({**_is(served_device_key(d), "device"), "name": d.tag, "tag": d.tag,
+                  "use": d.kind, "type": d.device_type.name, "outlet": d.outlet,
+                  "space": d.space, "switch": d.switch})  # fmt: skip
 
 
 def _pathway(w: Pathway) -> Row:
@@ -331,7 +357,7 @@ def _keys(table: Mapping[str, Row], ref: str) -> list[str]:
         return [ref]
     return [k for k, row in table.items()
             if row.get("name") == ref and row["kind"] in ("rack", "space", "pathway", "segment",
-                                                          "cable")]  # fmt: skip
+                                                          "cable", "outlet", "device")]  # fmt: skip
 
 
 def _own(table: dict[str, Row], own: Mapping[str, Mapping[str, object]]) -> None:

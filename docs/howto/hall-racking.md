@@ -57,10 +57,10 @@ frames the closed aisles too, so close them first:
 ...         f"{f.frame:<9}{len(f.posts)} posts, {f.steel_kg / 1000:.1f} t, "
 ...         f"{f.heaviest_kg:.0f} kg on a post, {f.hung} hung, {steel.post}"
 ...     )
-corridor 200 posts, 21.9 t, 610 kg on a post, 2 hung, hss-4x4x3/16
-corridor 294 posts, 19.8 t, 310 kg on a post, 2 hung, hss-3x3x3/16
-pod      294 posts, 17.5 t, 306 kg on a post, 37 hung, hss-3x3x3/16
-pod      200 posts, 13.8 t, 351 kg on a post, 38 hung, hss-3x3x3/16
+corridor 200 posts, 21.9 t, 681 kg on a post, 2 hung, hss-4x4x3/16
+corridor 294 posts, 19.8 t, 331 kg on a post, 2 hung, hss-3x3x3/16
+pod      294 posts, 17.5 t, 331 kg on a post, 37 hung, hss-3x3x3/16
+pod      200 posts, 13.8 t, 357 kg on a post, 38 hung, hss-3x3x3/16
 ```
 
 A choice that fails a check is never in the list. The order is the fewest tray supports still hung from the
@@ -94,7 +94,7 @@ Every post is a keepout on the floor, so the [walks](pods-and-trays.md) and
 >>> # The post that carries the most
 >>> worst = max(best.posts, key=lambda p: p.down_kg)
 >>> worst.x_mm, worst.y_mm, worst.down_kg
-(9450.0, 11561.0, 609.6)
+(9450.0, 11561.0, 681.1)
 ```
 
 The checks and their limits are those of [the racking guide](pod-racking.md), which are our own choices in
@@ -113,7 +113,11 @@ bay_cabinets = [4, 6]    # how many cabinets between two gaps: each is tried
 ```
 
 Layouts that the rules can't tell apart are put in the order of their racking. `frames` narrows the choice
-to `"corridor"` or `"pod"`, and `posts` and `beams` to the tubes you can buy.
+to `"corridor"` or `"pod"`, and `posts` and `beams` to the tubes you can buy. `plate_mm` is the size of
+the plate under each post, along the row and then across it. Without it, a plate fills the gap in the row
+and leaves some room beside it. `tray_rating_kg_per_m` is the most a meter of your trays may hold, from their
+maker: without it each tray counts at a load typical of its kind, and the notes that `hall-plan` prints say
+which. They also say what no check of the racking covers.
 
 On a raised floor the posts stand on the slab, so they are longer: see
 [Put a hall plan on a raised floor](raised-floor-hall.md).

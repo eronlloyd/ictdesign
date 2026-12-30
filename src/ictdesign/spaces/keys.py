@@ -50,11 +50,14 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from collections.abc import Sequence
 
     from ..cabling.connections import Cable
+    from ..cabling.devices import Device as ServedDevice
+    from ..cabling.horizontal import Outlet
     from .floor import Keepout, Layout, Pathway, PlacedRack, Problem, Space
     from .racks import Device, Rack
 
 __all__ = ["rack_key", "rack_name", "row_key", "find_rack", "space_key", "keepout_key",
            "pathway_key", "run_key", "device_key", "device_keys", "port_key", "cable_key",
+           "outlet_key", "served_device_key",
            "part_key", "parent_key", "unique_key", "keys", "duplicates"]  # fmt: skip
 
 
@@ -340,6 +343,38 @@ def cable_key(cable: Cable) -> str:
         return f"cable:{cable.label}"
     a, b = cable.a_terminations[0], cable.b_terminations[0]
     return f"cable:{a.device}:{a.side}:{a.port}>{b.device}:{b.side}:{b.port}"
+
+
+def outlet_key(outlet: Outlet) -> str:
+    """A telecommunications outlet: its tag.
+
+    Parameters
+    ----------
+    outlet
+        The outlet (``cabling.horizontal.Outlet``).
+
+    Returns
+    -------
+    str
+        The key.
+    """
+    return f"outlet:{outlet.tag}"
+
+
+def served_device_key(device: ServedDevice) -> str:
+    """A device at an outlet: its tag. A device in a rack has a ``device_key``.
+
+    Parameters
+    ----------
+    device
+        The device (``cabling.devices.Device``).
+
+    Returns
+    -------
+    str
+        The key.
+    """
+    return f"served-device:{device.tag}"
 
 
 def keys(layout: Layout) -> list[tuple[str, str]]:
