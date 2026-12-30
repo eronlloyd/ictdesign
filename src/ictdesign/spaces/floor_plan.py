@@ -280,19 +280,32 @@ def _backboards(d: Drawing, layout: Layout) -> None:
             d.add(Line(ax + ux * at, ay + uy * at, dx + ux * at, dy + uy * at, style="backboard"))
 
 
+def _runs(d: Drawing, layout: Layout, below: bool) -> None:
+    """Busways, busbars and pipes over the rows, or those ``below`` a raised floor, dashed."""
+    end = "-below" if below else ""
+    for r in layout.service_runs:
+        if (r.elevation_mm < 0) != below:
+            continue
+        color = _SERVICE_LOOKS[r.kind][0]
+        d.styles.setdefault(f"service-{r.kind}{end}", Style(
+            fill=color, stroke=color, width=8.0, opacity=0.45, dash=below,
+            layer="underfloor/services" if below else "pathways/services"))  # fmt: skip
+        x0, y0, x1, y1 = r.box_mm
+        d.add(Rect(x0, y0, x1 - x0, y1 - y0, style=f"service-{r.kind}{end}",
+                   title=f"{r.name} · {r.elevation_mm:g} AFF"))  # fmt: skip
+
+
+def _roof_openings(layout: Layout) -> set[tuple[str, str]]:
+    """The cabinets and openings that something comes down into."""
+    return {(c.rack, c.opening) for c in layout.connections if c.points[0][2] >= 0}
+
+
 def _services(d: Drawing, layout: Layout) -> None:
     """Busways, busbars and pipes over the rows, and the openings they are connected to."""
     from .keys import rack_name
 
-    for kind in dict.fromkeys(r.kind for r in layout.service_runs):
-        color = _SERVICE_LOOKS[kind][0]
-        d.styles[f"service-{kind}"] = Style(fill=color, stroke=color, width=8.0, opacity=0.45,
-                                            layer="pathways/services")  # fmt: skip
-    for r in layout.service_runs:
-        x0, y0, x1, y1 = r.box_mm
-        d.add(Rect(x0, y0, x1 - x0, y1 - y0, style=f"service-{r.kind}",
-                   title=f"{r.name} · {r.elevation_mm:g} AFF"))  # fmt: skip
-    used = {(c.rack, c.opening) for c in layout.connections}
+    _runs(d, layout, below=False)
+    used = _roof_openings(layout)
     if not used:
         return
     d.styles["rack-opening"] = Style(fill="#212529", stroke=INK, width=4.0,
@@ -1314,6 +1327,7 @@ def floor_plan(
                 d.add(Rect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1], style=style, title=w.name,
                            meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
             ways[w.name] = d.items[at:]
+    _runs(d, layout, below=True)
     if layout.racking:
         d.styles["keepout-racking-post"] = Style(layer="spaces/racking", fill="#495057",
                                                  stroke=INK, width=8.0)  # fmt: skip
@@ -1619,11 +1633,13 @@ def floor_plan(
         keys.append(("keepout-reserved", "Reserved area"))
     if layout.racking:
         keys += [("keepout-racking-post", "Racking post"), ("racking-beam", "Racking beam")]
-    keys += [(f"service-{k}", _SERVICE_LOOKS[k][1])
-             for k in dict.fromkeys(r.kind for r in layout.service_runs)]  # fmt: skip
+    keys += [(f"service-{k}-below", f"{_SERVICE_LOOKS[k][1]} under the floor") if low else
+             (f"service-{k}", _SERVICE_LOOKS[k][1])
+             for k, low in dict.fromkeys((r.kind, r.elevation_mm < 0)
+                                         for r in layout.service_runs)]  # fmt: skip
     if layout.backboards:
         keys.append(("backboard", "Plywood backboard"))
-    if layout.connections:
+    if _roof_openings(layout):
         keys.append(("rack-opening", "Opening in a cabinet's roof"))
     if any(not k.on_floor for k in fl.keepouts):
         keys.append(("keepout-overhead", "Overhead keepout"))

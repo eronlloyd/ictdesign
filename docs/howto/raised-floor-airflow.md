@@ -162,6 +162,7 @@ panels.
 ## Learn more
 
 - [Plan what runs under a hall's raised floor](plan-underfloor.md): these panels laid by the hall planner.
+- [Power and cool a hall from under its floor](power-and-cool-from-below.md): coolant pipes in the same space.
 - [Run trays under a raised floor](underfloor-pathways.md).
 - [Bond a raised floor](raised-floor-bonding.md).
 - [Put a hall plan on a raised floor](raised-floor-hall.md).

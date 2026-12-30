@@ -551,6 +551,8 @@ def _strips(layout: Layout, cabling: PodCabling | None, kg_per_m: Mapping[str, f
                                 round(total, 1), None if rated is None else round(rated, 1),
                                 round(_kn(most), 2), hung))  # fmt: skip
     for r in layout.service_runs:
+        if r.elevation_mm < 0:
+            continue  # under a raised floor: on the slab, and nothing hangs
         on = any(k.levels_mm[-1] + 1.0 >= r.elevation_mm and _meet(k.box_mm, r.box_mm)
                  for k in layout.racking)  # fmt: skip
         kg = r.kg_per_m * math.dist(*r.points) / 1000
