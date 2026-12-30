@@ -656,6 +656,11 @@ def loads_plan(hall: HallFile, made: Finished) -> Drawing | None:
 
 def _bare(made: Finished) -> Drawing:
     """The plan without the devices and lights placed on it, which have their own symbols."""
+    return floor_plan(without_devices(made).layout, clearances=False, problems=False)
+
+
+def without_devices(made: Finished) -> Finished:
+    """The design without its cameras, access points and lights, for a plan of the rest."""
     placed = {c.name for c in made.cameras.cameras} if made.cameras else set()
     placed |= {p.name for p in made.wireless.points} if made.wireless else set()
     placed |= {e.name for e in made.lights.lights} if made.lights else set()
@@ -663,8 +668,8 @@ def _bare(made: Finished) -> Drawing:
     floor = replace(layout.floor, keepouts=[k for k in layout.floor.keepouts
                                             if k.name not in placed])  # fmt: skip
     devices = [d for d in layout.devices if d.tag not in placed]
-    return floor_plan(replace(layout, floor=floor, devices=devices), clearances=False,
-                      problems=False)  # fmt: skip
+    return replace(made, layout=replace(layout, floor=floor, devices=devices), cameras=None,
+                   wireless=None, lights=None)  # fmt: skip
 
 
 def device_plans(made: Finished) -> dict[str, Drawing]:

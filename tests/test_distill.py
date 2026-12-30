@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from ictdesign import distill
+from ictdesign import distill, provisions
 from ictdesign.data import DataError, rows
 from ictdesign.distill import apply_review, read_source, review_csv, review_rows, verify
 from ictdesign.provisions import (
@@ -508,3 +508,84 @@ def test_releases_count_up_and_need_a_change():
     assert distill.release(fixed, first).release == 2
     with pytest.raises(DataError, match="not an earlier release"):
         distill.release(replace(fixed, edition="2"), first)
+
+
+# --- cases and what was not checked --------------------------------------------------------------
+
+
+def _rows(*rows):
+    doc = provisions.loads("""
+[document]
+slug = "inv"
+name = "An invented standard"
+edition = "1"
+source = "Written for this test"
+
+[[provision]]
+point = "x"
+kind = "requirement"
+summary = "x"
+source = "x"
+""")
+    made = tuple(
+        provisions.Provision("inv", "1", kind="requirement", source="s", **row) for row in rows
+    )
+    return replace(doc, provisions=made)
+
+
+WIDTH = (provisions.Value("width_mm", ">=", 1200, status="validated", validated_by="A"),)
+DONE = {"status": "validated", "validated_by": "A", "clause": "4.1"}
+
+
+def test_a_case_that_disagrees_holds_a_release_back():
+    good = provisions.Case({"width_mm": 1200}, "met", "at the limit")
+    row = {"point": "aisle", "summary": "Aisles", "values": WIDTH, **DONE}
+    assert distill.unready(_rows(row | {"cases": (good,)})) == []
+    bad = provisions.Case({"width_mm": 1100}, "met")
+    [left] = distill.unready(_rows(row | {"cases": (good, bad)}))
+    assert left.kind == "case"
+    assert "case 2: expected met, but got missed: width_mm is 1100" in left.message
+
+
+def test_untried_names_the_kinds_of_case_a_row_lacks():
+    row = {"point": "aisle", "summary": "Aisles", "values": WIDTH}
+    assert distill.untried(_rows(row)) == {"aisle": ("met", "missed", "at the limit")}
+    cases = tuple(
+        provisions.Case(g, e)
+        for g, e in (
+            ({"a": 3, "width_mm": 1200}, "met"),
+            ({"a": 3, "width_mm": 9}, "missed"),
+            ({"a": 1, "width_mm": 9}, "met"),  # comes out not applicable, so it doesn't count
+        )
+    )
+    row |= {"applies_when": "a > 2", "cases": cases}
+    assert distill.untried(_rows(row)) == {"aisle": ("not applicable",)}
+
+
+def test_unchecked_gives_a_reason_for_each_row():
+    doc = _rows(
+        {"point": "a", "summary": "a", "values": WIDTH, **DONE},
+        {"point": "b", "summary": "b", "clause_type": "judgment", **DONE},
+        {"point": "c", "summary": "c", "clause_type": "outside-design", **DONE},
+        {"point": "d", "summary": "d", "clause_type": "needs-data", "note": "Slope", **DONE},
+        {"point": "e", "summary": "e", "clause_type": "not-a-rule", **DONE},
+        {"point": "f", "summary": "f", "check": "manual", "coverage": "covered", **DONE},
+        {"point": "g", "summary": "g", "check": "manual", "coverage": "partial", **DONE},
+        {"point": "h", "summary": "h", "check": "manual", "coverage": "covered",
+         "exceptions": "Small rooms"},
+    )  # fmt: skip
+    found = [(u.point, u.group) for u in distill.unchecked(doc)]
+    assert found == [("a", "check"), ("g", "part"), ("h", "part"), ("d", "input"),
+                     ("b", "engineer"), ("c", "outside"), ("h", "review")]  # fmt: skip
+    lines = distill.unchecked_csv(doc).splitlines()
+    assert lines[0] == "group,id,clause,page,kind,summary,why"
+    assert lines[4].endswith("inv:1/d,4.1,,requirement,d,Slope")
+
+
+@pytest.mark.parametrize("slug", provisions.documents())
+def test_the_librarys_own_cases_come_out_as_expected(slug):
+    assert [t.says for t in distill.try_cases(provisions.document(slug)) if not t.ok] == []
+
+
+def test_the_osha_width_row_has_every_kind_of_case():
+    assert "working-space/width" not in distill.untried(provisions.document("osha-1910-303"))

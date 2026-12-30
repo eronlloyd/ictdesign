@@ -32,7 +32,8 @@ import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 
-from ...draw import Drawing, Rect, Style, Text
+from ...draw import Drawing, Rect, Style, Text, text_width
+from ...draw.drawing import text_box
 from ...geometry.plan import Box, Point, bounding_box, boxes_overlap, rect
 from ...precision import EPS, fmt
 from ...problems import Problem
@@ -442,6 +443,8 @@ def add_lights(d: Drawing, plan: LightPlan, *, levels: bool = True) -> Drawing:
     """
     needs, half = plan.needs, GRID_MM / 2
     d.styles["light-level"] = Style(opacity=0.45)
+    doors = [bounding_box(text_box(i)) for i, _, _ in d.walk()
+             if isinstance(i, Text) and i.style == "door-label"]  # fmt: skip
     for x, y, lux in plan.levels if levels else ():
         dark = lux < needs.lux * needs.least_pct / 100 - EPS
         color = "#b91c1c" if dark else "#fde68a" if lux < needs.lux else "#facc15"
@@ -453,6 +456,11 @@ def add_lights(d: Drawing, plan: LightPlan, *, levels: bool = True) -> Drawing:
                    title=f"{e.name}, {e.lane}"))  # fmt: skip
     for lane in plan.lanes:
         x, y = lane.box_mm[0] + 300, (lane.box_mm[1] + lane.box_mm[3]) / 2
-        d.add(Text(x, y + 500, f"{lane.lux:.0f} lx", 240, anchor="start", color="#854d0e",
+        says = f"{lane.lux:.0f} lx"
+        wide = text_width(says, 240)
+        x += next((s for s in range(0, max(int(lane.box_mm[2] - x - wide), 1), 100)
+                   if not any(boxes_overlap((x + s, y + 300, x + s + wide, y + 700), b)
+                              for b in doors)), 0)  # fmt: skip
+        d.add(Text(x, y + 500, says, 240, anchor="start", color="#854d0e",
                    halo="#ffffff", layer=LAYER))  # fmt: skip
     return d

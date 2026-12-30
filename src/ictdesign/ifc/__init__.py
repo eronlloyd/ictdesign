@@ -29,6 +29,9 @@ thin adapters that hand the result to `IfcOpenShell <https://ifcopenshell.org/>`
   a whole fitted rack (``spaces.fitted_racks``).
 * ``ifc.igz`` and ``ifc.mesh``: ``write_igz`` and ``write_obj``, any of these models as a native
   IngeTrazo document, or as a mesh for programs that don't read IFC.
+* ``ifc.ids`` and ``ifc.ids_check``: IDS files, what a model must hold, written, read and checked
+  against a model of any program.
+* ``ifc.bcf``: BCF files, issues about a model with the elements and a camera, written and read.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> m = ifc_model(Layout(Floor("TR", rect(0, 0, 3000, 3000))))

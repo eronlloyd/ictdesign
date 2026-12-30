@@ -364,6 +364,7 @@ A **markup**:
 | `photos` | the paths of its photos in the package | |
 | `ref` | its id in the file of another program that it came from; a reply has one too | |
 | `checked` | true once somebody has looked at it again themselves | |
+| `step`, `at_s` | for a note on an animation, the step of its [sequence](#55-an-explanation-sequence) and the moment, in seconds from the start | |
 
 An **anchor** has the `part` (its kind, then what names it) and `x_mm` and `y_mm`, the top left
 corner of that part's box in the drawing. A program that finds the part somewhere else MUST move

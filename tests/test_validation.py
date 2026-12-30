@@ -1,196 +1,116 @@
-"""One validation of a whole design: checks and checklists together, and nothing passed that isn't
-known."""
+"""The list of data rows that need validation, and writing the answers back."""
 
-import csv
-import io
-import json
+import tomllib
 from dataclasses import replace
+from importlib import resources
 
 import pytest
 
-from ictdesign import package, provisions, serialize, versions
-from ictdesign.audit import AuditError
-from ictdesign.cli import FAIL, PASS, USAGE, main
-from ictdesign.design import Design, add_rack
-from ictdesign.spaces import placing
-from ictdesign.spaces.bonding import Bond, Busbar
-from ictdesign.spaces.floor import Floor, Layout, PlacedRack, Space, rect
-from ictdesign.spaces.racks import Rack, rack_type
-from ictdesign.spaces.review import review
-from ictdesign.validation import OUTCOMES, ValidationError, validate
+from ictdesign import validation
+from ictdesign.validation import Answer, ValidationError, apply, pending
 
-HEAD = """
-[document]
-slug = "owner"
-name = "Owner's standard"
-edition = "2026"
-authority = "owner"
-source = "Owner's standard"
-"""
+DATA = resources.files("ictdesign.data")
+TRACK = "busway:support/track"
 
 
-def rule(point: str, check: str, kind: str = "requirement", more: str = "") -> str:
-    return (f'''
-[[provision]]
-point = "{point}"
-kind = "{kind}"
-summary = "Rule {point}"
-check = "{check}"
-source = "Section 1"
-{more}
-''')  # fmt: skip
+def item(name=TRACK):
+    return next(i for i in pending() if i.id == name)
 
 
-def floor(busbar: bool = True) -> Layout:
-    layout = Layout(Floor("L1", rect(0, 0, 9000, 6000)))
-    layout.spaces.append(Space("telecommunications-room", "TR-1", rect(0, 0, 4000, 3000)))
-    cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"), name="A1")
-    layout.racks.append(PlacedRack(cabinet, x_mm=1000, y_mm=1000))
-    if busbar:
-        layout.bonding.append(Busbar("SBB-1", 3800, 200, role="SBB"))
-        layout.bonding.append(Bond("B-1", "rbc", "SBB-1", "A1"))
-    return layout
+def answer(i, **kw):
+    return Answer(i.id, i.fingerprint, **{"checked": "2027-01-04", **kw})
 
 
-def run(*argv, stdin=""):
-    out, err = io.StringIO(), io.StringIO()
-    return main(["validate", *argv], out, err, io.StringIO(stdin)), out.getvalue(), err.getvalue()
+def marked(value):
+    """How many sources say "needs validation", at any depth."""
+    if isinstance(value, dict):
+        own = "needs validation" in str(value.get("source", "")).lower()
+        return own + sum(marked(v) for v in value.values())
+    return sum(marked(v) for v in value) if isinstance(value, list) else 0
 
 
-@pytest.fixture
-def saved(tmp_path):
-    path = tmp_path / "l1.ict"
-    package.save(package.package("L1", floor()), path)
-    return str(path)
+def test_every_marked_row_is_listed_once():
+    items = pending()
+    texts = validation._files()
+    assert len(items) == sum(marked(tomllib.loads(t)) for t in texts.values()) > 1000
+    assert len({i.id for i in items}) == len(items)
 
 
-def test_something_missing_fails_though_its_check_had_nothing_to_look_at():
-    layout = floor(busbar=False)
-    assert "bonding" in {s.name for s in review(layout).skipped}
-    (error,) = validate(layout).errors
-    assert error.rule == "telecom-room:2026/tr/busbar"
-    assert error.where == ("TR-1",) and "not TR-1" in error.message
-    assert validate(floor()).ok
+def test_item_points_at_its_row():
+    i = item()
+    line = DATA.joinpath("busway.toml").read_text(encoding="utf-8").splitlines()[i.line - 1]
+    assert line == "[[support]]" and i.table == "support"
+    assert i.fields == {"slug": "track", "span_in": 60, "section_ft": 13}
+    assert "SL-709272" in i.source
 
 
-def test_every_problem_of_the_review_is_a_result():
-    layout = floor()
-    layout.racks[0] = replace(layout.racks[0], x_mm=8900)  # off the edge of the floor
-    found = validate(layout)
-    told = {(r.kind, r.message, r.severity) for r in found.results}
-    problems = review(layout).problems
-    assert problems
-    assert {(p.kind, p.message, p.severity) for p in problems} <= told
-    assert not found.ok
+def test_planner_rows_come_first():
+    flags = [i.planner for i in pending()]
+    assert flags == sorted(flags, reverse=True) and any(flags) and not all(flags)
+    assert {f"{stem}.toml" for stem in validation._PLANNER} <= set(validation._files())
 
 
-def test_each_result_has_one_outcome_and_only_a_failure_has_a_severity():
-    found = validate(floor())
-    assert {r.outcome for r in found.results} <= set(OUTCOMES)
-    assert all(bool(r.severity) == (r.outcome == "failed") for r in found.results)
-    assert sum(found.count().values()) == len(found.results)
+def test_every_row_can_be_answered():
+    items = pending()
+    changed = apply(answer(i, where="page 4") for i in items)
+    assert set(changed) == {i.file for i in items}
+    assert sum(marked(tomllib.loads(t)) for t in changed.values()) == 0
 
 
-def test_a_check_that_needs_more_than_the_layout_is_not_run_rather_than_not_applicable():
-    by_rule = {r.rule: r for r in validate(floor()).results}
-    assert by_rule["deliveries"].outcome == "not-run"
-    assert "check_equipment" in by_rule["deliveries"].message
-    assert by_rule["outlets"].outcome == "not-applicable"
+def test_only_the_answered_lines_change():
+    i = item()
+    before = DATA.joinpath("busway.toml").read_text(encoding="utf-8").splitlines()
+    after = apply([answer(i, fields={"span_in": 48.5})])["busway.toml"].splitlines()
+    differ = [(a, b) for a, b in zip(before, after, strict=True) if a != b]
+    assert len(differ) == 2 and differ[0] == ("span_in = 60", "span_in = 48.5")
+    assert "(checked 2027-01-04)" in differ[1][1]
 
 
-@pytest.mark.parametrize(("check", "kind", "outcome", "severity"), [
-    ("audit: count rack per telecommunications-room >= 1", "requirement", "passed", ""),
-    ("audit: count rack per telecommunications-room >= 2", "requirement", "failed", "error"),
-    ("audit: count rack per telecommunications-room >= 2", "recommendation", "failed", "warning"),
-    ("audit: count busbar per entrance-room >= 1", "requirement", "not-applicable", ""),
-    ("audit: every sheet has legend", "requirement", "not-known", ""),
-    ("manual", "requirement", "not-known", ""),
-])  # fmt: skip
-def test_an_owners_rule(check, kind, outcome, severity):
-    rules = provisions.loads(HEAD + rule("one", check, kind))
-    (found,) = [r for r in validate(floor(), rules=[rules]).results if r.rule == "owner:2026/one"]
-    assert (found.outcome, found.severity, found.source) == (outcome, severity, "Section 1")
+def test_a_comment_after_a_value_stays(monkeypatch):
+    text = (
+        '[[a]]\nslug = "x"\nname = "one # two" # why\nw_mm = 5.30# as sold\n'
+        'source = "S (needs validation)"\n'
+    )
+    monkeypatch.setattr(validation, "_files", lambda: {"a.toml": text})
+    (i,) = pending()
+    out = apply([answer(i, fields={"name": 'a "b"', "w_mm": 6})])["a.toml"]
+    assert out.splitlines()[2:4] == ['name = "a \\"b\\"" # why', "w_mm = 6# as sold"]
 
 
-def test_a_rule_applies_by_what_the_design_is():
-    text = rule("one", "audit: count rack >= 5", more="applies_when = \"use = 'hospital'\"")
-    rules = [provisions.loads(HEAD + text)]
-    assert validate(floor(), rules=rules).ok
-    assert not validate(floor(), rules=rules, context={"use": "hospital"}).ok
+def test_nested_rows_are_told_apart(monkeypatch):
+    row = '[[a.b]]\nw_mm = {}\nsource = "S, needs validation"\n'
+    text = f'[[a]]\nslug = "x"\n{row.format(1)}[[a]]\nslug = "y"\n{row.format(2)}{row.format(3)}'
+    monkeypatch.setattr(validation, "_files", lambda: {"a.toml": text})
+    assert [i.fields["w_mm"] for i in pending()] == [1, 2, 3]
+    assert len({i.id for i in pending()}) == 3
 
 
-def test_a_package_is_validated_record_by_record():
-    room = placing.from_text("""
-        room TR-1, 12 ft x 10 ft
-        rack R1, generic-2-post-45u, facing south
-          rear 24 in from north wall
-          left 30 in from west wall
-        """)
-    racks = add_rack(Design("TR-1"), "R2", "generic-2-post-45u")
-    p = versions.save(package.package("TR-1", room, racks), "First", date="2026-12-30")
-    found = validate(p)
-    assert {r.rule for r in found.results} == {"room", "design", "package"}
-    assert "rack-not-in-room" in {r.kind for r in found.errors}
-    assert found.unchecked == ()  # a saved version isn't part of the design as it is
-    assert found.name == "TR-1"
+def test_the_licensing_check_stays_open(monkeypatch):
+    text = '[a]\nsource = "S (needs validation and the licensing check)"\n'
+    monkeypatch.setattr(validation, "_files", lambda: {"a.toml": text})
+    out = apply([answer(pending()[0], where="page 2")])["a.toml"]
+    assert "(checked 2027-01-04, page 2; needs the licensing check)" in out
 
 
-def test_what_no_rule_reads_is_named_and_never_passes_alone():
-    kind = rack_type("generic-4-post-42u")
-    with pytest.raises(ValidationError, match="nothing here to validate"):
-        validate(kind)
-    p = package.package("Both", floor(), kind)
-    (path,) = validate(p).unchecked
-    assert "rack-type" in path and path in str(validate(p))
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"id": "busway:support/none"}, "not waiting"),
+        ({"fingerprint": "sha256:0"}, "has changed"),
+        ({"checked": "yesterday"}, "not a date"),
+        ({"where": "needs validation"}, "where it was checked"),
+        ({"fields": {"depth_in": 2}}, "no field depth_in"),
+        ({"fields": {"span_in": "48"}}, "can't become"),
+        ({"fields": {"span_in": True}}, "can't become"),
+        ({"fields": {"span_in": float("nan")}}, "can't become"),
+        ({"fields": {"source": "mine"}}, "by hand"),
+    ],
+)
+def test_answers_that_are_refused(change, message):
+    with pytest.raises(ValidationError, match=message):
+        apply([replace(answer(item()), **change)])
 
 
-def test_rules_with_no_layout_to_run_on_are_refused():
-    rules = [provisions.loads(HEAD + rule("one", "audit: count rack >= 1"))]
-    with pytest.raises(ValidationError, match="need a floor layout"):
-        validate(add_rack(Design(), "R1", "generic-4-post-42u"), rules=rules)
-
-
-def test_a_test_that_cannot_be_read_stops_it():
-    rules = [provisions.loads(HEAD + rule("one", "audit: racks are nice"))]
-    with pytest.raises(AuditError, match="is not an audit test"):
-        validate(floor(), rules=rules)
-
-
-def test_the_command_passes_and_fails_by_exit_code(saved, tmp_path):
-    code, out, _ = run(saved)
-    assert code == PASS and out.startswith("L1: 0 errors, ")
-    broken = tmp_path / "broken.json"
-    serialize.save(floor(busbar=False), broken)
-    code, out, _ = run(str(broken))
-    assert code == FAIL and "tr/busbar" in out
-    assert run("-", stdin=broken.read_text())[0] == FAIL
-
-
-def test_not_known_fails_only_when_strict(saved, tmp_path):
-    rules = tmp_path / "owner.toml"
-    rules.write_text(HEAD + rule("one", "manual"), encoding="utf-8")
-    code, out, _ = run(saved, "--rules", str(rules))
-    assert code == PASS and "1 not known" in out.splitlines()[0]
-    assert run(saved, "--rules", str(rules), "--strict")[0] == FAIL
-    assert run(saved, "--strict")[0] == PASS
-
-
-def test_json_and_csv_hold_every_result(saved, tmp_path):
-    where = tmp_path / "out.csv"
-    code, out, _ = run(saved, "--json", "--csv", str(where))
-    data = json.loads(out)
-    rows = list(csv.DictReader(io.StringIO(where.read_text(encoding="utf-8"))))
-    assert code == PASS and data["ok"] is True
-    assert [r["rule"] for r in rows] == [r["rule"] for r in data["results"]]
-    assert run(saved, "--csv", "-")[1] == where.read_text(encoding="utf-8")
-
-
-@pytest.mark.parametrize("argv", [
-    ("nowhere.ict",), ("nowhere.json",), ("SAVED", "--rules", "nowhere.toml"),
-    ("SAVED", "--rules", "BAD"),
-])  # fmt: skip
-def test_bad_input_is_a_usage_error(argv, saved, tmp_path):
-    bad = tmp_path / "bad.toml"
-    bad.write_text("not = [toml", encoding="utf-8")
-    code, _, err = run(*({"SAVED": saved, "BAD": str(bad)}.get(a, a) for a in argv))
-    assert code == USAGE and err.startswith("ictutils validate: error: ")
+def test_one_answer_for_each_row():
+    with pytest.raises(ValidationError, match="answered 2 times"):
+        apply([answer(item()), answer(item())])

@@ -8,7 +8,7 @@ summary: "one command that runs every check and checklist on a design, adds an o
 
 The library has dozens of checks, and an owner has rules of their own. `ictutils validate` runs all
 that apply to a design and gives one report: what failed, what passed, and what the design doesn't
-say enough to answer. From Python, [`validation`](../reference/validation.md) does the same.
+say enough to answer. From Python, [`design_validation`](../reference/design_validation.md) does the same.
 
 A design that passes met the rules that ran. It isn't proof that the design is right.
 

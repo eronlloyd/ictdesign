@@ -319,6 +319,25 @@ tray_tier = 2
 # # doors = ["Exit"]                        # the same for a door
 # # partition = [{name = "Dust wall", x_mm = 100, y_mm = 9000, width_mm = 9000, depth_mm = 100}]
 
+# What the title blocks of the drawing set say, which hall-plan --sheets writes. Take the marks off
+# these lines, and add a revision each time the set goes out.
+# [sheets]
+# paper = "A1"                              # or "A0", "ARCH D" and so on
+# project = "Example data center, hall 1"
+# number = "2027-014"
+# client = "Example Cloud"
+# address = "1 Example Way"
+# firm = "Example ICT"                      # who draws it
+# issue = "Issued for review"
+# date = "2027-01-15"
+# drawn = "AB"
+# checked = "CD"
+# approved = "EF"
+# [[sheets.revision]]
+# name = "A"
+# issued = "2027-01-15"
+# note = "First issue"
+
 # When somebody agrees to a value the plan uses, take the marks off these lines, and repeat them for each.
 # hall-plan --handoff lists every value it assumed by the name to put here. If the value changes later,
 # it counts as assumed again.

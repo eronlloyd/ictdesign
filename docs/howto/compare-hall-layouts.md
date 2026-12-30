@@ -130,6 +130,8 @@ LengthSteps(pods=6, spare_mm=11700, more_mm=300, more_pods=9)
 ```
 
 This empty room of 46 m is only 0.3 m short of three more pods.
+[Choose a room size for your pods](choose-a-room-size.md) finds the lengths that suit a pod before there is a
+room.
 
 ## What was assumed
 

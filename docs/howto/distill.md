@@ -197,7 +197,76 @@ its unit and its second unit, and `stated_value` works the number out for you.
 every provision and value is validated. A design is then
 [pinned](editions.md) to that release.
 
-## 5. Keep it and use it
+## 5. Try each rule
+
+A number can be right and the rule still wrong: the comparison reversed, a condition on the wrong
+row, an exception forgotten. So write a few made-up designs for each rule, with the outcome *you*
+expect from reading the document: one that meets it, one that misses it, one exactly at the limit,
+and one it doesn't apply to, when it has a condition. Each is a `[[provision.case]]` row (`Case`). `try_cases` works out
+every case and compares:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.distill import try_cases, untried
+>>> from ictdesign.provisions import Case
+>>> # Two designs for the aisle rule, and what each should come to
+>>> cases = (
+...     Case({"raised_floor": False, "width_mm": 1200}, "met", "slab, at the limit"),
+...     Case({"raised_floor": True, "width_mm": 1200}, "missed", "raised floor, too narrow"),
+... )
+>>> aisle = replace(review.document["aisle-width"], cases=cases)
+>>> rows = tuple(aisle if p.point == aisle.point else p for p in review.document)
+>>> tried = replace(review.document, provisions=rows)
+>>> for t in try_cases(tried):
+...     print(t.ok, "|", t.label, "|", t.says)
+True | case “slab, at the limit” | met: width_mm is 1200, and must be at least 1200.
+True | case “raised floor, too narrow” | missed: width_mm is 1200, and must be at least 1500.
+>>> # The kinds of case each rule still lacks
+>>> untried(tried)
+{'row-length': ('met', 'missed', 'at the limit')}
+
+```
+
+`judge` works out one design without a case. A field it needs and isn't given makes the outcome
+`unknown`, never `met`:
+
+```pycon
+>>> from ictdesign.provisions import judge
+>>> # Nobody said whether the floor is raised
+>>> j = judge(tried, "aisle-width", {"width_mm": 1600})
+>>> j.outcome, j.why
+('unknown', 'raised_floor is not given')
+
+```
+
+When a clause has an exception, write it in your own words in `exceptions` and as a condition in
+`except_when`; a design it holds for is `not-applicable`. A case that comes out otherwise than
+expected holds a release back (`unready`).
+
+## 6. Say what was not checked
+
+A check knows only the rules it was given, so its report has to say what it left out. Give each
+clause a `clause_type`, and keep the ones you won't automate as rows too: `checkable`, `needs-data`
+(a calculation or a field the design lacks), `judgment`, `outside-design` (installation, testing,
+paperwork) or `not-a-rule`. `unchecked` then lists every row that no check decides, with the reason:
+
+```pycon
+>>> from ictdesign.distill import UNCHECKED, unchecked
+>>> # What a clean result would not tell you
+>>> for u in unchecked(tried):
+...     print(u.point, "|", UNCHECKED[u.group], "|", u.why)
+aisle-width | No check in the library tests it on a design | Compare it by hand.
+row-length | No check in the library tests it on a design | Compare it by hand.
+aisle-width | Not yet compared with the document by a person | Its clause, meaning and numbers are a draft.
+row-length | Not yet compared with the document by a person | Its clause, meaning and numbers are a draft.
+
+```
+
+The review marked each value, and the provisions themselves are still `proposed`: a person also
+confirms each clause and summary. `unchecked_csv` writes the same report for a spreadsheet. It can't
+list a clause that no row cites, so compare the clause numbers with the document's own contents.
+
+## 7. Keep it and use it
 
 Save the reviewed document as a provisions file. A project's own goes beside the design;
 the library's are in `data/provisions/`. Each edition is a file of its own, so the next

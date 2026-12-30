@@ -1,9 +1,11 @@
 """Firestop at rated barriers (pathways.firestop, #571 step 7)."""
 
+from dataclasses import replace
+
 import pytest
 
 from ictdesign.cabling.horizontal import Jack, Outlet
-from ictdesign.draw import to_svg
+from ictdesign.draw import Rect, Text, to_svg
 from ictdesign.pathways.drops import Sleeve
 from ictdesign.pathways.firestop import (
     FirestopError,
@@ -18,7 +20,7 @@ from ictdesign.pathways.firestop import (
     schedule_csv,
     schedule_table,
 )
-from ictdesign.spaces.floor import Floor, Layout, Pathway, floor_plan, rect
+from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, floor_plan, rect
 
 
 def _layout() -> Layout:
@@ -110,3 +112,21 @@ def test_schedule_and_plan():
     assert "Corridor wall · 1 h" in svg and "FS-1 · W-L-4xxx" in svg and ">1 HR</text>" in svg
     assert 'stroke="#d03b3b"' in svg
     assert "FS-1 · " not in to_svg(floor_plan(lay, barriers=False))
+
+
+def test_a_walls_rating_keeps_clear_of_an_outlet_and_a_door_tag():
+    def rating(lay):
+        d = floor_plan(lay)
+        return next(i for i in d.items if isinstance(i, Text) and i.text == "1 HR")
+
+    lay = _layout()
+    usual = rating(lay)
+    lay.outlets.append(Outlet("2-002", usual.x + 50, usual.y - 100))
+    moved = rating(lay)
+    assert (moved.x, moved.y) == (usual.x, 4840)  # halfway along
+    door = Keepout("201A", rect(9950, 4300, 100, 900), kind="door")
+    lay.floor = replace(lay.floor, keepouts=[door])
+    tag = next(i for i in floor_plan(lay).items if isinstance(i, Rect) and i.style == "door-tag")
+    clear = rating(lay)
+    assert not (tag.x < clear.x + 65 and clear.x - 65 < tag.x + tag.w
+                and tag.y < clear.y and clear.y - 300 < tag.y + tag.h)  # fmt: skip

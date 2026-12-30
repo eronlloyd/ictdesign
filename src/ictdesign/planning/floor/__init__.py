@@ -44,7 +44,7 @@ by stock length. ``planning.floor.pod_bridges`` suggests a cable bridge, an opti
 where busy flows cross in the trays, and ``planning.floor.diverse_paths`` checks that the trunks of
 two MDAs run apart.
 ``planning.floor.floor_use`` splits the floor by what it is used for, and says how much longer a
-room must be to hold more pods.
+room must be to hold more pods. ``planning.floor.room_sizes`` finds the room sizes that suit a pod.
 ``planning.floor.overhead`` cuts through a row to show what hangs over it, measures the clear
 heights and checks what runs into what.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
@@ -63,7 +63,8 @@ runs busways, coolant pipes and busbars over the rows, and ``planning.floor.powe
 opens a hall in phases and says how it stands at the end of each, and
 ``planning.floor.phase_sheet`` draws them side by side. ``planning.floor.assumptions`` lists every
 value a layout uses that the hall's file doesn't give, with who confirms it, and
-``planning.floor.handoff`` draws the sheets for them. ``planning.floor.recheck``
+``planning.floor.handoff`` draws the sheets for them. ``planning.floor.hall_set`` puts the hall's
+plans, sections, schedules and those sheets on one numbered drawing set. ``planning.floor.recheck``
 lists the layouts saved for a building by hall, and checks them in a newer model of it.
 ``planning.floor.hang`` finds where a device can hang over a hall: ``planning.floor.cameras``
 places security cameras there, ``planning.floor.hall_wifi`` Wi-Fi access points and

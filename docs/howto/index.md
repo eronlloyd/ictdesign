@@ -157,6 +157,11 @@ package covers.
   cabinets with their clearances checked, and a cabinet's plan, side and front views.
 - [Model a telecom room in IFC](ifc.md): cabinets, panels, a cable runway with its supports and
   cords connected port to port, written as an IFC4X3 file that validates, and read back.
+- [Check an IFC model against an owner's requirements](ids.md): ask for what an IFC model must hold
+  in buildingSMART's IDS format, check a model against it, and send what is missing back as BCF
+  issues.
+- [Exchange issues about a building model](bcf.md): write issues about a building model as a BCF
+  file, with the elements and a camera, and read the answers from Revit and other programs.
 - [Coordinate a data hall in height](hall-views.md): stacked pathways, lights and sprinklers, aisle
   containment, coordination zones that follow their spaces, height checks, row elevations and
   sections.
@@ -293,8 +298,8 @@ package covers.
   keep floor places for its cooling units, run busways and coolant pipes over its rows, and check
   every hose, whip and bundle down to the cabinets.
 - [Hand a hall plan over](hand-a-hall-plan-over.md): list every value a planned hall assumes, print
-  a sheet for the architect and each engineer to confirm it on, and put what comes back into the
-  hall's file.
+  a sheet for the architect and each engineer to confirm it on, put what comes back into the hall's
+  file, and issue the hall as one drawing set.
 - [Power and cool a hall from under its floor](power-and-cool-from-below.md): run a planned hall's
   coolant pipes and power under its raised floor: between the pedestals, with a hose or whip up
   through a panel into the bottom of every cabinet that uses them.
@@ -328,6 +333,9 @@ package covers.
   a room that stays live: how many panels may be open at once, which to lift for the new trays,
   which to change before the cabinets roll in, and in what order to set the cabinets and lay the
   airflow panels.
+- [Choose a room size for your pods](choose-a-room-size.md): find the room lengths that suit a pod,
+  the least floor for each number of pods, and what matters more: a room's length, its width or its
+  shape.
 
 ## :ict-power: Power and bonding
 

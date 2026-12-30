@@ -666,10 +666,12 @@ class Timeline:
         if shape not in ("", "circle", "box"):
             raise TimelineError(f'shape is "circle" or "box", not {shape!r}.')
         em = self._size(size)
+        left, top, wide, high = self.drawing.view
+        view = (left, top, left + wide, top + high)
         for place, t0, part in self._places(
             ids, None, kind, style, layer, at_s, each_s, whole=True
         ):
-            line = _callouts.ring(place, shape, em, color)
+            line = _callouts.ring(place, shape, em, color, view)
             self._callout([line], name, t0, for_s, stay_s, part)
         return self
 
