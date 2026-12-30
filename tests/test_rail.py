@@ -15,10 +15,10 @@ from ictdesign.network.topology import (
     FiberRun,
     NetLink,
     Topology,
-    check,
     fiber_runs,
     group,
     optic,
+    topology_report,
 )
 from ictdesign.schematic.models import from_fiber_runs, from_topology
 from ictdesign.schematic.telecom import Switch
@@ -92,7 +92,7 @@ def test_vera_rubin_twin_plane_tables(sus, per_plane, leaves, spines_per_plane, 
 def test_every_superpod_builds_and_is_non_blocking():
     for slug, row in superpods().items():
         t = superpod(slug, 2)
-        report = check(t)
+        report = topology_report(t)
         assert report.problems == (), slug
         leaves = [d.name for d in t.devices if d.tier == "leaf"]
         assert all(report.capacity[n].ratio <= 1.0 for n in leaves), slug
@@ -201,7 +201,7 @@ def test_spine_count_and_limits():
 
 def test_fabric_is_non_blocking_and_placed():
     t = b200(63)
-    report = check(t)
+    report = topology_report(t)
     assert report.problems == ()
     assert report.capacity["su1-r1-leaf1"].ratio == 1.0
     assert t.device("node5").location == "SU1-R02"
@@ -245,10 +245,10 @@ def test_group_gathers_sus():
                      "SU2 nodes": 32, "SU3 leaves": 8, "SU3 nodes": 32, "SU4 leaves": 8,
                      "SU4 nodes": 31, "UFM": 1}  # fmt: skip
     assert sum(k.count for k in g.links) == 2044
-    assert check(g).capacity["SU1 leaves"].ratio == 1.0
+    assert topology_report(g).capacity["SU1 leaves"].ratio == 1.0
     redundant = Topology("R", devices=[Device("S", "spine", quantity=2), Device("L", "leaf")],
                          links=[NetLink("L", "S", 100)], redundant=True)  # fmt: skip
-    assert check(redundant).problems == ()  # a group of two is two switches
+    assert topology_report(redundant).problems == ()  # a group of two is two switches
 
 
 def test_drawings():

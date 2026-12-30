@@ -19,10 +19,10 @@ module's own extras (``position_m`` on an OTDR acceptance), but every problem is
 ``Problem``:
 
 >>> from ictdesign.problems import Problem, as_dict, errors
->>> from ictdesign.spaces.racks import Device, Rack, check, device_type, rack_type
+>>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_report, rack_type
 >>> rack = Rack(rack_type("generic-cabinet-42u-600x1070"), [
 ...     Device(device_type("server-2u"), 10), Device(device_type("switch-48-1u"), 11)])
->>> [p] = errors(check(rack).problems)
+>>> [p] = errors(rack_report(rack).problems)
 >>> isinstance(p, Problem), p.kind, p.refs, p.severity
 (True, 'overlap', (0, 1), 'error')
 >>> as_dict(p)["refs"]

@@ -3,7 +3,7 @@ import pytest
 from ictdesign.optical.dispersion import (
     DispersionError,
     Span,
-    check,
+    calculate,
     chromatic_dispersion,
     pmd_ps,
 )
@@ -33,13 +33,13 @@ def test_pmd_adds_in_quadrature():
 
 def test_check_against_tolerances():
     link = [Span("G.652.D", 80)]
-    ok = check(link, 1550, cd_tolerance_ps_per_nm=1600, pmd_tolerance_ps=5)
+    ok = calculate(link, 1550, cd_tolerance_ps_per_nm=1600, pmd_tolerance_ps=5)
     assert ok.passes and ok.cd_margin_ps_per_nm == pytest.approx(1600 - 18.6 * 80)
-    bad = check(link, 1550, cd_tolerance_ps_per_nm=(-400, 800))
+    bad = calculate(link, 1550, cd_tolerance_ps_per_nm=(-400, 800))
     assert bad.cd_passes is False and not bad.passes and bad.pmd_passes is None
-    assert check(link, 1550, pmd_tolerance_ps=1).pmd_passes is False
+    assert calculate(link, 1550, pmd_tolerance_ps=1).pmd_passes is False
     with pytest.raises(DispersionError):
-        check(link, 1550, cd_tolerance_ps_per_nm=(10, -10))
+        calculate(link, 1550, cd_tolerance_ps_per_nm=(10, -10))
 
 
 def test_errors():

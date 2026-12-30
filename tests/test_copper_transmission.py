@@ -3,7 +3,7 @@ import pytest
 from ictdesign.copper.transmission import (
     Span,
     TransmissionError,
-    check,
+    calculate,
     combined_cord_length_m,
     connection_loss_db,
     limits,
@@ -69,20 +69,20 @@ def test_connection_loss():
 
 def test_a_full_length_channel_of_each_category_passes():
     for c in ("Cat 5e", "Cat 6", "Cat 6A"):
-        r = check([Span(c, 5, cord_awg=24), Span(c, 90), Span(c, 5, cord_awg=24)])
+        r = calculate([Span(c, 5, cord_awg=24), Span(c, 90), Span(c, 5, cord_awg=24)])
         assert r.passes, (c, r.failures)
         assert r.length_m == 100.0
         assert r.connections == 4
 
 
 def test_a_permanent_link_passes_and_rejects_cords():
-    assert check([Span("Cat 6A", 90)], "permanent-link").passes
-    r = check([Span("Cat 6A", 85), Span("Cat 6A", 3, cord_awg=24)], "permanent-link")
+    assert calculate([Span("Cat 6A", 90)], "permanent-link").passes
+    r = calculate([Span("Cat 6A", 85), Span("Cat 6A", 3, cord_awg=24)], "permanent-link")
     assert "A permanent link has no cords" in r.failures[0]
 
 
 def test_lengths_cords_and_connections_are_checked():
-    r = check([Span("Cat 6", 92), Span("Cat 6", 12, cord_awg=24)], connections=5)
+    r = calculate([Span("Cat 6", 92), Span("Cat 6", 12, cord_awg=24)], connections=5)
     assert r.failures[:3] == (
         "Horizontal cable is 92 m; at most 90 m.",
         "Cords total 12 m; at most 10 m.",
@@ -94,29 +94,29 @@ def test_lengths_cords_and_connections_are_checked():
 
 def test_fewer_connections_leave_more_margin():
     spans = [Span("Cat 6A", 90)]
-    four = check(spans).item("insertion_loss")
-    two = check(spans, connections=2).item("insertion_loss")
+    four = calculate(spans).item("insertion_loss")
+    two = calculate(spans, connections=2).item("insertion_loss")
     assert two.margin > four.margin
     with pytest.raises(TransmissionError, match="negative"):
-        check(spans, connections=-1)
+        calculate(spans, connections=-1)
 
 
 def test_hot_cable_and_thin_cords_use_up_the_margin():
-    cool = check([Span("Cat 6A", 90), Span("Cat 6A", 10, cord_awg=24)])
+    cool = calculate([Span("Cat 6A", 90), Span("Cat 6A", 10, cord_awg=24)])
     assert cool.passes
-    hot = check([Span("Cat 6A", 90, temperature_c=50), Span("Cat 6A", 10, cord_awg=24)])
+    hot = calculate([Span("Cat 6A", 90, temperature_c=50), Span("Cat 6A", 10, cord_awg=24)])
     assert not hot.passes
     assert hot.item("insertion_loss").mhz == 500
-    thin = check([Span("Cat 6A", 90), Span("Cat 6A", 10, cord_awg=28)])
+    thin = calculate([Span("Cat 6A", 90), Span("Cat 6A", 10, cord_awg=28)])
     assert not thin.passes
 
 
 def test_a_channel_performs_at_its_weakest_part():
     assert weakest(["Cat 6A", "Cat 5e", "Cat 6"]).slug == "cat5e"
-    r = check([Span("Cat 6A", 90), Span("Cat 5e", 5, cord_awg=24)])
+    r = calculate([Span("Cat 6A", 90), Span("Cat 5e", 5, cord_awg=24)])
     assert r.category.slug == "cat5e"
     assert r.passes
-    r = check([Span("Cat 6A", 90), Span("Cat 5e", 5, cord_awg=24)], target="Cat 6A")
+    r = calculate([Span("Cat 6A", 90), Span("Cat 5e", 5, cord_awg=24)], target="Cat 6A")
     assert r.failures[0].startswith("Category 5e is below Category 6A")
     with pytest.raises(TransmissionError, match="No categories"):
         weakest([])
@@ -128,9 +128,9 @@ def test_spans_are_checked():
     with pytest.raises(TransmissionError, match="not a known"):
         Span("Cat 9", 10)
     with pytest.raises(TransmissionError, match="at least one span"):
-        check([])
+        calculate([])
     with pytest.raises(TransmissionError, match="no insertion loss limit"):
-        check([Span("Cat 7", 10)], target="Cat 6A")
+        calculate([Span("Cat 7", 10)], target="Cat 6A")
 
 
 def test_cord_length_formula():

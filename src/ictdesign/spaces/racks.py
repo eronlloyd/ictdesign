@@ -17,7 +17,7 @@ Generic racks and equipment come from ``data/racks.toml`` (``rack_types()``, ``d
 ...     Device(device_type("patch-panel-24-1u"), 42, name="PP-A"),
 ...     Device(device_type("server-2u"), 20),
 ... ])
->>> report = check(rack)
+>>> report = rack_report(rack)
 >>> report.passes, report.u_used
 (True, 3.0)
 """
@@ -32,6 +32,7 @@ from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Any, Literal, get_args
 
+from .._compat import renamed_function
 from .._frozen import read_only
 from ..data import LENGTH_MM, by_slug, rows, value
 from ..draw import (
@@ -916,7 +917,7 @@ def _slots(device: Device, start: int) -> range:
     return range(lo, lo + round(device.device_type.u_height * 2))
 
 
-def check(rack: Rack) -> RackReport:
+def rack_report(rack: Rack) -> RackReport:
     """Space, weight, power and airflow of a rack and its devices.
 
     Parameters
@@ -1001,6 +1002,9 @@ def check(rack: Rack) -> RackReport:
         power_budget_w=rack.power_budget_w,
         problems=tuple(problems),
     )
+
+
+check = renamed_function("check", rack_report)  # the old name, until 0.8
 
 
 # --- catalog ---------------------------------------------------------------------------------
@@ -1461,7 +1465,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
     ids = ids or device_keys([rack])[0]
     if len(ids) != len(rack.devices):
         raise RackError(f"{len(ids)} ids for {len(rack.devices)} devices: give one for each.")
-    report = report or check(rack)
+    report = report or rack_report(rack)
     flagged = {i for p in report.problems if p.kind != "airflow" for i in p.refs}
     height = rt.u_height * rt.unit_mm
     title_h = 24.0
@@ -1568,7 +1572,7 @@ __all__ = ["RackError",
     "InstalledModule", "ModuleBayTemplate", "ModuleType", "Rack", "RackReport",
     "RackHeight", "FRAME_ALLOWANCE_MM", "OPEN_U_MM", "UNIT_PITCHES_MM", "rack_height",
     "Opening", "OPENING_FACES", "OPENING_SERVICES", "VerticalManager", "with_managers",
-    "RackType", "Role", "check", "device_type", "device_types", "elevation",
+    "RackType", "Role", "rack_report", "check", "device_type", "device_types", "elevation",
     "module_type", "module_types",
     "port_map", "rack_type", "rack_types", "roles",
 ]  # fmt: skip

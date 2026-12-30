@@ -447,7 +447,7 @@ error (bond): TR-2: bond the panelboard's ACEG bus to SBB-2 (6 AWG min).
 
 The runway over the cabinet and the panelboard that serves the room still need their bonds.
 With them, the room is clean, and `rooms` gives the rows that
-[`spaces.bonding.check`](bonding.md) sizes for the whole building:
+[`spaces.bonding.bonding_report`](bonding.md) sizes for the whole building:
 
 ```pycon
 >>> lay.bonding += [
@@ -675,7 +675,7 @@ each riser pathway running from the lowest floor with a riser to the highest, fo
 
 ```pycon
 >>> from ictdesign.spaces.backbone import BackboneCable, Riser, building, plan_check
->>> from ictdesign.spaces.backbone import check as check_backbone
+>>> from ictdesign.spaces.backbone import backbone_report
 >>> from ictdesign.spaces.backbone import schedule_table as backbone_table
 >>> level1.risers.append(Riser("R-1", 5500, 19500, "SLV-A"))
 >>> lay.risers.append(Riser("R-2", 30500, 19500, "SLV-A"))
@@ -725,7 +725,7 @@ under the Level 1 ceiling:
 ... )
 >>> [(p.name, p.floors) for p in hq.pathways]
 [('SLV-A', (1, 2))]
->>> check_backbone(hq).problems
+>>> backbone_report(hq).problems
 ()
 >>> plan = floor_plan(level1, title="Level 1 entrance room and riser")
 >>> table = backbone_table(hq)

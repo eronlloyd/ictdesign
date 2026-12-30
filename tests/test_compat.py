@@ -28,6 +28,14 @@ def test_keywords_refuse_too_many_or_twice():
         _shift(1, 2, 3, scale=4)
 
 
+def test_a_renamed_function_still_works_and_warns():
+    from ictdesign.power.ups import Ups, calculate, check
+
+    ups = Ups("UPS-A", 3, 3)
+    with pytest.warns(DeprecationWarning, match=r"power.ups.check\(\) is now power.ups.calculate"):
+        assert check(ups, [1000]) == calculate(ups, [1000])
+
+
 def test_a_library_calculation_names_its_quantities():
     c = conductor("12 AWG Cu")
     assert loop_ohm(c, 50, sets=2) == loop_ohm(c, 50) / 2

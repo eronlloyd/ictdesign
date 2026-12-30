@@ -34,7 +34,7 @@ U42 PP-A01-1, patch-panel-24-1u
 U40 SW-A01-1, switch-48-1u
 U20 server-2u
 
-``parse`` refuses a rack that ``racks.check`` does not pass (a device off the rails, two
+``parse`` refuses a rack that ``racks.rack_report`` does not pass (a device off the rails, two
 devices in one unit, too much weight or power), pointing at the device's line; ``diagnose``
 lists every problem instead, airflow warnings too:
 
@@ -89,8 +89,8 @@ from .racks import (
     Device,
     DeviceType,
     Rack,
-    check,
     device_types,
+    rack_report,
     rack_types,
     roles,
 )
@@ -358,7 +358,7 @@ def _read(text: str) -> tuple[Rack | None, list[str], list[BuildError], list[int
 
 def _problems(rack: Rack, texts: list[str], lines: list[int] | None = None) -> list[BuildError]:
     out = []
-    for p in check(rack).problems:
+    for p in rack_report(rack).problems:
         hint = _HINTS.get(p.kind, "")
         if not p.refs:
             e = BuildError(f"Rack: {p.message}", texts[0], None, hint)
@@ -377,7 +377,7 @@ def _problems(rack: Rack, texts: list[str], lines: list[int] | None = None) -> l
 def diagnose(text: str) -> list[BuildError]:
     """Every problem with a rack's text, each a ``BuildError`` naming its ``line`` (from 1, the
     rack line first) with the line's text, a span in it and a hint; empty when the rack is
-    good. Lines that do not read are all listed; ``racks.check`` runs when every line reads,
+    good. Lines that do not read are all listed; ``racks.rack_report`` runs when every line reads,
     and its problems carry their ``kind``, airflow warnings included.
 
     Parameters
@@ -398,7 +398,7 @@ def diagnose(text: str) -> list[BuildError]:
 
 def parse(text: str) -> Rack:
     """The rack the text describes (see the module docs). Raises ``BuildError`` for its first
-    problem: a line that does not read, or one that keeps ``racks.check`` from passing
+    problem: a line that does not read, or one that keeps ``racks.rack_report`` from passing
     (airflow warnings do not).
 
     Parameters
@@ -414,7 +414,7 @@ def parse(text: str) -> Rack:
     Raises
     ------
     BuildError
-        A line does not read, or the rack does not pass ``racks.check``.
+        A line does not read, or the rack does not pass ``racks.rack_report``.
     """
     found = [e for e in diagnose(text) if getattr(e, "kind", "") != "airflow"]
     if found:

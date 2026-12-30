@@ -946,6 +946,7 @@ ictdesign.copper.transmission.Span.insertion_loss_db(mhz)
 ictdesign.copper.transmission.Span.is_cord
 ictdesign.copper.transmission.TIA_CORDS_M
 ictdesign.copper.transmission.TransmissionError
+ictdesign.copper.transmission.calculate(spans, link=, *, connections=, target=)
 ictdesign.copper.transmission.check(spans, link=, *, connections=, target=)
 ictdesign.copper.transmission.combined_cord_length_m(horizontal_m, cord_awg=)
 ictdesign.copper.transmission.connection_loss_db(category, mhz)
@@ -998,7 +999,7 @@ ictdesign.draw.Drawing.save(path)
 ictdesign.draw.Drawing.style(it, theme=, *, state=)
 ictdesign.draw.Drawing.walk()
 ictdesign.draw.Earth(x, y, w, h, holes=, tile=, layer=, style=, title=, meta=)
-ictdesign.draw.Group(items=, transform=, title=, layer=, meta=, clip=)
+ictdesign.draw.Group(items=, transform=, title=, layer=, meta=, clip=, opacity=)
 ictdesign.draw.Hatch(pattern=, scale=, color=, angle=, outline=)
 ictdesign.draw.IDENTITY
 ictdesign.draw.INK
@@ -1449,7 +1450,7 @@ ictdesign.draw.shapes.Component(name, items=, title=)
 ictdesign.draw.shapes.Curve(points, stroke=, width=, dash=, layer=, title=, style=, meta=)
 ictdesign.draw.shapes.Dim(x1, y1, x2, y2, text, offset, vertical=, layer=, style=, title=, meta=, size=, stack=)
 ictdesign.draw.shapes.Earth(x, y, w, h, holes=, tile=, layer=, style=, title=, meta=)
-ictdesign.draw.shapes.Group(items=, transform=, title=, layer=, meta=, clip=)
+ictdesign.draw.shapes.Group(items=, transform=, title=, layer=, meta=, clip=, opacity=)
 ictdesign.draw.shapes.Hatch(pattern=, scale=, color=, angle=, outline=)
 ictdesign.draw.shapes.Line(x1, y1, x2, y2, stroke=, width=, dash=, layer=, arrow=, style=, meta=, title=)
 ictdesign.draw.shapes.MARKS
@@ -2377,6 +2378,7 @@ ictdesign.network.topology.group(topology, key=, *, name=)
 ictdesign.network.topology.max_ratio(tier)
 ictdesign.network.topology.optic(slug)
 ictdesign.network.topology.tier_rank(tier)
+ictdesign.network.topology.topology_report(topology)
 ictdesign.network.wireless.antennas.AntennaError
 ictdesign.network.wireless.antennas.AntennaType(slug, name, kind, gain_dbi, mhz, source, v_beamwidth_deg=, h_beamwidth_deg=, downtilt_deg=, front_to_back_db=, band_gains=, needs_validation=, measured=)
 ictdesign.network.wireless.antennas.AntennaType.covers(mhz)
@@ -2777,6 +2779,7 @@ ictdesign.optical.dispersion.Dispersion.worst_ps_per_nm
 ictdesign.optical.dispersion.DispersionError
 ictdesign.optical.dispersion.Span(fiber, length_km, compensation_ps_per_nm=)
 ictdesign.optical.dispersion.Span.category
+ictdesign.optical.dispersion.calculate(spans, wavelength_nm, *, cd_tolerance_ps_per_nm=, pmd_tolerance_ps=)
 ictdesign.optical.dispersion.check(spans, wavelength_nm, *, cd_tolerance_ps_per_nm=, pmd_tolerance_ps=)
 ictdesign.optical.dispersion.chromatic_dispersion(spans, wavelength_nm)
 ictdesign.optical.dispersion.pmd_ps(spans)
@@ -2875,6 +2878,7 @@ ictdesign.optical.osnr.OsnrResult(launch_dbm, stages, osnr_db, wavelength_nm, ba
 ictdesign.optical.osnr.Stage(loss_db, amplifier)
 ictdesign.optical.osnr.StageResult(input_dbm, output_dbm, osnr_db, cumulative_osnr_db)
 ictdesign.optical.osnr.ase_reference_dbm(wavelength_nm=, bandwidth_ghz=)
+ictdesign.optical.osnr.calculate(iface, launch_dbm, stages, *, margin_db=, **kwargs)
 ictdesign.optical.osnr.check(iface, launch_dbm, stages, *, margin_db=, **kwargs)
 ictdesign.optical.osnr.link_osnr(launch_dbm, stages, *, wavelength_nm=, bandwidth_ghz=, transmitter_osnr_db=, channels=)
 ictdesign.optical.osnr.per_channel_dbm(total_dbm, channels)
@@ -2938,6 +2942,7 @@ ictdesign.optical.otdr.draw.bidirectional_sheet(a_to_b, b_to_a, *, limits=, resu
 ictdesign.optical.otdr.draw.bidirectional_table(result, *, limits=, labels=, title=, width_mm=)
 ictdesign.optical.otdr.draw.check(trace, limits, *, end_event=)
 ictdesign.optical.otdr.draw.check_pairs(result, limits)
+ictdesign.optical.otdr.draw.grade_events(trace, limits, *, end_event=)
 ictdesign.optical.otdr.draw.plot(trace, ax=, *, overlay=, reverse_overlay=, labels=, limits=, expected=, window_m=, descending=, end_event=)
 ictdesign.optical.otdr.draw.trace_drawing(trace, *, overlay=, reverse_overlay=, labels=, limits=, expected=, window_m=, descending=, width_mm=, table=, end_event=, title=, summary=, height_mm=, span=, callouts=)
 ictdesign.optical.testing.Acceptance(channel, limits, events, inspection)
@@ -3698,6 +3703,7 @@ ictdesign.power.batteries.runtime_min(b, load_w, *, efficiency=, temperature_c=,
 ictdesign.power.batteries.strings_for(load_w, runtime_min, cells, table, *, efficiency=, temperature_c=, aging=, margin=)
 ictdesign.power.batteries.temperature_factor(temperature_c)
 ictdesign.power.circuits.Circuit(feed, conductor, length_m, loads=, sets=, temperature_c=, source_v=, max_drop_pct=, edition=, insulation_c=, ambient_c=, current_carrying=, marked_75=, continuous=)
+ictdesign.power.circuits.Circuit.calculate()
 ictdesign.power.circuits.Circuit.check()
 ictdesign.power.circuits.CircuitError
 ictdesign.power.circuits.CircuitResult(circuit, load_w, current_a, utilization_pct, drop_v, drop_pct, end_v, problems, ampacity=)
@@ -3810,6 +3816,7 @@ ictdesign.power.ocp.SpotResult(spot, load_kw, per_feed_kw, problems)
 ictdesign.power.ocp.SpotResult.failures
 ictdesign.power.ocp.SpotResult.passes
 ictdesign.power.ocp.bus_window(slug=)
+ictdesign.power.ocp.calculate(rack, loads)
 ictdesign.power.ocp.check(rack, loads)
 ictdesign.power.ocp.feed(rack, loads_kw, *, cable_kw=)
 ictdesign.power.ocp.mv_source(slug=)
@@ -3883,6 +3890,7 @@ ictdesign.power.ups.UpsResult.failures
 ictdesign.power.ups.UpsResult.heat_btu_per_h
 ictdesign.power.ups.UpsResult.passes
 ictdesign.power.ups.W_TO_BTU_PER_H
+ictdesign.power.ups.calculate(u, loads, *, power_factor=, runtime_target_min=, temperature_c=)
 ictdesign.power.ups.check(u, loads, *, power_factor=, runtime_target_min=, temperature_c=)
 ictdesign.power.ups.load_w(item)
 ictdesign.power.ups.mode(name)
@@ -5348,6 +5356,7 @@ ictdesign.spaces.backbone.Problem(kind, message, refs=, severity=, source=)
 ictdesign.spaces.backbone.Riser(tag, x_mm, y_mm, pathway, conduit=, size=)
 ictdesign.spaces.backbone.RiserPathway(name, conduit=, size=, floors=)
 ictdesign.spaces.backbone.SCHEDULE_HEADER
+ictdesign.spaces.backbone.backbone_report(building)
 ictdesign.spaces.backbone.building(name, layouts, cables=, *, diverse=)
 ictdesign.spaces.backbone.check(building)
 ictdesign.spaces.backbone.max_length_m(family)
@@ -5372,6 +5381,7 @@ ictdesign.spaces.bonding.SCHEDULE_HEADER
 ictdesign.spaces.bonding.area_kcmil(size)
 ictdesign.spaces.bonding.bond_length_m(layout, bond)
 ictdesign.spaces.bonding.bond_path(layout, bond)
+ictdesign.spaces.bonding.bonding_report(building)
 ictdesign.spaces.bonding.bonds(layout)
 ictdesign.spaces.bonding.busbar_space(layout, bar)
 ictdesign.spaces.bonding.busbars(layout)
@@ -5734,6 +5744,7 @@ ictdesign.spaces.racks.module_type(slug)
 ictdesign.spaces.racks.module_types()
 ictdesign.spaces.racks.port_map(front, rear)
 ictdesign.spaces.racks.rack_height(rt)
+ictdesign.spaces.racks.rack_report(rack)
 ictdesign.spaces.racks.rack_type(slug)
 ictdesign.spaces.racks.rack_types()
 ictdesign.spaces.racks.roles()

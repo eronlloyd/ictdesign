@@ -38,6 +38,20 @@ Show a design file's drawings in the browser, redrawn on every save.
 | `--no-browser` | don't open the browser |
 | `--once` | run it once and list its drawings |
 
+## `ictutils animate`
+
+Play the timeline a Python file makes, as an SVG, a GIF or a video.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | a Python file that makes a draw.animate Timeline |
+| `-o`, `--out` *OUT* | the file to write: .svg, .gif, .png, .webp, .mp4, .mov or .webm (video needs FFmpeg) |
+| `--name` *NAME* | the Timeline's name in the file (default: story, timeline, or the only one) |
+| `--fps` *FPS* | frames a second (default: 15, a video 30) |
+| `--width` *WIDTH* | width in pixels (default: 960, a video 1920) |
+| `--loops` *LOOPS* | times an image plays (default: on and on) |
+
 ## `ictutils budget`
 
 Check an optical power budget for a path attenuation.

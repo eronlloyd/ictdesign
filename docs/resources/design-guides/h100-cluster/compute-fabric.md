@@ -21,7 +21,7 @@ switch and link. `group` gathers the like ones together to draw it:
 
 ```pycon
 >>> from ictdesign.network.rail import by_su, fabric_counts, superpod
->>> from ictdesign.network.topology import check, group
+>>> from ictdesign.network.topology import group, topology_report
 >>> from ictdesign.schematic.models import from_topology
 >>> su = superpod("dgx-h100", sus=1)
 >>> d = from_topology(group(su, by_su))
@@ -36,7 +36,7 @@ A switch is oversubscribed when more can arrive from below than its uplinks can 
 compares the two for every switch:
 
 ```pycon
->>> report = check(su)
+>>> report = topology_report(su)
 >>> leaf = report.capacity["su1-r1-leaf1"]
 >>> leaf.down_gbps, leaf.up_gbps
 (12800.0, 12800)

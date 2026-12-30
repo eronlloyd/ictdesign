@@ -35,7 +35,7 @@ it is on:
 ...     BackboneSpace,
 ...     BuildingBackbone,
 ...     RiserPathway,
-...     check,
+...     backbone_report,
 ... )
 >>> b = BuildingBackbone("Building 1", diverse=True)
 >>> b.spaces += [BackboneSpace("ER-1", 1, kind="entrance-room"), BackboneSpace("TR-2", 2)]
@@ -44,7 +44,7 @@ it is on:
 ...     BackboneCable("BB-2A", "ER-1", "TR-2", "smf-os2", 24, 19.5, ("SLV-A",), 10.5, path="A"),
 ...     BackboneCable("BB-2B", "ER-1", "TR-2", "smf-os2", 24, 31.5, ("SLV-B",), 10.5, path="B"),
 ... ]
->>> check(b).problems
+>>> backbone_report(b).problems
 ()
 ```
 
@@ -61,7 +61,7 @@ it is on:
 
 ```pycon
 >>> b.cables[1].pathways = ("SLV-A",)
->>> [p.message for p in check(b).problems]
+>>> [p.message for p in backbone_report(b).problems]
 ["TR-2's paths share SLV-A."]
 ```
 
