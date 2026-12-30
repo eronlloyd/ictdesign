@@ -109,7 +109,7 @@ check it against the document it names (#1140).
 **Sources**
 
 1. IBM, Power Systems site preparation, Floor construction and floor loading: while a rack is moved, one caster may carry up to half its weight (needs validation, #1140)
-2. IBM, Power Systems site preparation, Floor construction and floor loading: one panel may carry up to a third of a rack that stands on it, or a third of two racks side by side (needs validation, #1140)
+2. IBM, Power Systems site preparation, Floor construction and floor loading: one panel may carry up to a third of a rack that stands on it, or a third of two racks side by side; read here as the most that one of a rack's feet carries (needs validation, #1140)
 3. IBM, Power Systems site preparation, Floor construction and floor loading: 10 lb/ft² for a raised floor and its cables, used for a panel whose maker gives no weight (needs validation, #1140)
 4. Our own: a cabinet stands on four feet, 75 mm in from each side. Give the feet of the real cabinet when they are known
 5. 2010 ADA Standards for Accessible Design, 405.2: at least 12 long for each 1 of rise; IBM, Power Systems site preparation, Access, gives the same for ramps to a computer room's floor (needs validation, #1140)

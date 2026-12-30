@@ -108,9 +108,9 @@ least that the US Department of Veterans Affairs asks of a floor's pedestals and
 >>> standing.ok, len(standing.problems)
 (True, 24)
 >>> print(standing.problems[0].message)
-AL05: the feet of R1-1 add up to 6.37 kN (1,433 lb); the panel is rated for 5.56 kN (1,250 lb) on one spot. Ask its maker, or lay a stronger one.
+AL05: the feet of R1-1 may add up to 7.08 kN (1,592 lb); the panel is rated for 5.56 kN (1,250 lb) on one spot. Ask its maker, or lay a stronger one.
 >>> standing.heaviest.load_kn, round(today.under.pedestal_kn, 1)
-(5.72, 26.7)
+(7.26, 26.7)
 ```
 
 No foot is over the panel's rating, but two on one panel are together. The pedestals have plenty left. The
