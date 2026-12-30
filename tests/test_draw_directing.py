@@ -182,3 +182,17 @@ def test_a_note_on_an_animation_names_its_step_and_moment():
     assert serialize.loads(serialize.dumps(kept)) == kept
     with pytest.raises(DesignMarkupError, match="at_s"):
         DesignMarkup(1, "text", ((1, 2),), "Slower", at_s=8.2)
+
+
+def test_a_box_moves_the_camera_to_an_area_or_to_a_part():
+    corners = [(8, 8), (22, 52)]
+    assert meant("box", corners, a_room())[0] == "rack-a"
+    area = mark("box", corners, a_room())
+    assert area == Action("zoom", path=(Waypoint(8, 8), Waypoint(22, 52)))
+    part = mark("box", corners, a_room(), part="rack-a")
+    assert part == Action("zoom", ("rack-a",))
+    assert [say(a) for a in (area, part, Action("zoom"))] == [
+        "Zoom to an area", "Zoom to rack-a", "Zoom to the whole drawing"]  # fmt: skip
+    assert mark("box", [(1, 55), (5, 58)], a_room()).do == "zoom"  # nothing needs to be there
+    with pytest.raises(SequenceError, match="no text"):
+        mark("box", corners, a_room(), text="Here")

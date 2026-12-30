@@ -204,6 +204,32 @@ The numbers in `notes` are places in the path: 0 is its first point and -1 its l
 the cabinet goes by without stopping. For one label on a moving part, use `label`; its `spot` puts
 the dot on a detail, such as a door handle.
 
+## Move the camera
+
+`zoom` brings the camera close to a part, and it stays there until the next `zoom`. With no parts it
+goes back to the whole drawing. Here the floor plan from above is seen from up close: the cable
+leaves the first cabinet, the camera moves back to show the way it takes, then goes to its end:
+
+```pycon
+>>> close = (
+...     Timeline(plan)
+...     .zoom(to=((600, 900), (3600, 3000)), for_s=0)  # an area, by two of its corners
+...     .draw_in(style="route-0", for_s=4)
+...     .zoom(at_s=1, for_s=2)  # the whole plan, while the cable is on its way
+...     .zoom("pathway:Tray:2", for_s=1.5)  # the second leg of the tray
+...     .point_at("pathway:Tray:2", text="Drops here")  # sized for what the camera shows
+...     .zoom()  # and back
+... )
+>>> svg = close.svg()
+
+```
+
+<!-- output: svg as animate-zoom.svg -->
+![Animated: from close to the first cabinet, a cable starts along the tray as the view widens to the whole floor plan, then moves in on the second leg of the tray, where an arrow says Drops here, and back out](images/animate-zoom.svg)
+
+Lines and words grow with the drawing, and a `caption` stays where it is on the screen. Give people
+time to follow: a second or more for a move, and a pause before the next.
+
 ## Make a GIF or a video
 
 Chats, slides and video editors often take no SVG. [`draw.movie`](../reference/draw/movie.md) draws

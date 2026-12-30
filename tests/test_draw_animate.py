@@ -24,6 +24,7 @@ from ictdesign.draw import (
     _callouts,
     svg_file,
 )
+from ictdesign.draw._callouts import bounds
 from ictdesign.draw.animate import EASES, Timeline, TimelineError, _cut, ease
 from ictdesign.draw.drawing import curve_points
 from ictdesign.draw.states import ANIMATION_S, ANIMATIONS, state_css
@@ -533,3 +534,84 @@ def test_a_tour_takes_one_part_and_a_first_move():
     moved = Timeline(scene()).slide_in("a", dx=5)
     with pytest.raises(TimelineError, match="first move"):
         moved.travel("a", along=((0, 0), (1, 0)), into_place=True)
+
+
+# --- the camera ---
+
+
+def shown(d: Drawing, name: str) -> tuple[float, ...]:
+    """The box of a part on the drawing, through the groups that move it."""
+
+    def visit(items, t):
+        for it in items:
+            if it.meta.id == name:
+                yield bounds(d, it, t)
+            elif isinstance(it, Group):
+                yield from visit(it.items, t @ it.transform)
+
+    return next(visit(d.items, IDENTITY))
+
+
+def test_the_camera_goes_to_a_part_and_back():
+    t = Timeline(scene()).zoom("b", for_s=1).wait(1).zoom(for_s=1)
+    assert t.end_s == 3
+    x0, y0, x1, y1 = shown(t.at(1), "b")
+    # 10 by 10 with 15% round it is 13 of the 50 high; it is at the right edge, so it stays there
+    assert y1 - y0 == pytest.approx(500 / 13)
+    assert (y0 + y1) / 2 == pytest.approx(25)
+    assert x1 == pytest.approx(100)
+    assert shown(t.at(2), "b") == pytest.approx((x0, y0, x1, y1))
+    assert ids(t.at(3)) == ids(scene())
+    half = shown(t.at(0.5), "b")
+    assert half[3] - half[1] == pytest.approx((10 + 500 / 13) / 2)
+
+
+def test_the_camera_shows_an_area_and_never_past_the_drawing():
+    t = Timeline(scene()).zoom(to=((50, 40), (30, 30)), for_s=0)
+    group = t.at(0).items[0]
+    assert group.clip == (0, 0, 100, 50)
+    move = group.items[0].transform
+    assert move.apply(30, 30) == pytest.approx((0, 0))
+    assert move.apply(50, 40) == pytest.approx((100, 50))
+    whole = Timeline(scene()).zoom(to=((-500, -500), (500, 500)), for_s=1)
+    assert ids(whole.at(1)) == ids(scene())
+
+
+def test_callouts_suit_what_the_camera_shows_and_a_caption_stays():
+    t = Timeline(scene()).zoom("led", for_s=1)
+    t.point_at("led", text="On", stay_s=None).caption("Look", stay_s=None)
+    d = t.at(t.end_s)
+    camera, caption = d.items
+    arrow = callouts(camera.items[0])[0]
+    words = next(i for i in arrow.items if isinstance(i, Text))
+    scale = camera.items[0].transform.a
+    assert scale > 10
+    assert words.size * scale == pytest.approx(callouts(d)[-1].items[0].size)
+    assert caption.items[0].text == "Look"
+    near = bounds(d, words)
+    x, y, w, h = t._seen(t.end_s).view
+    assert x <= near[0] and near[2] <= x + w and y <= near[1] and near[3] <= y + h
+
+
+def test_the_camera_in_an_svg_scales_a_group():
+    svg = Timeline(scene()).zoom("b", for_s=1).svg(fonts=False).decode()
+    xml.dom.minidom.parseString(svg)
+    assert "scale(1);" in svg
+    assert "scale(3.84615385);" in svg
+    assert "clip-path" in svg
+    assert 'data-kind="camera"' in svg
+    assert "scale(" not in Timeline(scene()).show("b").svg(fonts=False).decode()
+
+
+@pytest.mark.parametrize(("said", "why"), [
+    ({"ids": ("b",), "to": ((0, 0), (1, 1))}, "not both"),
+    ({"to": ((5, 5), (5, 5))}, "empty"),
+    ({"ids": ("b",), "margin": -1}, "margin"),
+    ({"ids": ("b",), "ease": "bounce"}, "ease"),
+    ({"ids": ("gone",)}, "gone"),
+    ({"at_s": 0}, "before"),
+])  # fmt: skip
+def test_a_camera_move_that_cannot_be_is_refused(said, why):
+    t = Timeline(scene()).zoom("a", for_s=1)
+    with pytest.raises(TimelineError, match=why):
+        t.zoom(*said.pop("ids", ()), **said)

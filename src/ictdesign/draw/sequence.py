@@ -53,7 +53,7 @@ __all__ = ["Action", "Cite", "Moment", "Sequence", "SequenceError", "Step", "Way
 
 Do = Literal[
     "show", "hide", "draw_in", "slide_in", "travel", "flow", "set_state", "point_at", "ring",
-    "label", "spotlight", "pulse", "tour",
+    "label", "spotlight", "pulse", "tour", "zoom",
 ]  # fmt: skip
 Side = Literal[
     "", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right"
@@ -62,7 +62,7 @@ Ease = Literal["linear", "ease-in", "ease-out", "ease-in-out"]
 
 _CALLOUTS = ("point_at", "ring", "label")
 _STAYS = (*_CALLOUTS, "spotlight")
-_EASED = ("show", "hide", "draw_in", "slide_in", "travel", "tour")
+_EASED = ("show", "hide", "draw_in", "slide_in", "travel", "tour", "zoom")
 _PATHS = ("travel", "tour")
 _PICKS = frozenset({"parts", "kind", "style", "layer"})
 _TIMES = frozenset({"start", "delay_s", "for_s"})
@@ -81,6 +81,7 @@ _TAKES: dict[str, frozenset[str]] = {
     "spotlight": _PICKS | _TIMES | {"stay", "stay_s"},
     "pulse": _PICKS | _TIMES | {"each_s", "times"},
     "tour": _PICKS | _TIMES | {"ease", "path", "into_place", "stop_s", "side", "color"},
+    "zoom": _PICKS | _TIMES | {"ease", "path"},
 }
 
 
@@ -125,7 +126,11 @@ class Action:
     ``text`` is a callout's words, or the new state in words. ``path`` is where a part goes, with
     the notes of a ``tour``; ``into_place`` ends it where the part is drawn. ``dx_mm`` and
     ``dy_mm`` are how far from its place a part slides in. The other fields are those of the
-    ``Timeline`` method. An action refuses a field that it doesn't take."""
+    ``Timeline`` method.
+
+    ``zoom`` moves the camera to its parts, or to the area between the two points of its ``path``,
+    or with neither back to the whole drawing; it stays there, through later steps too, until the
+    next ``zoom``. An action refuses a field that it doesn't take."""
 
     do: Do
     parts: tuple[str, ...] = ()
@@ -158,7 +163,11 @@ class Action:
         for name, default in _DEFAULTS.items():
             if getattr(self, name) != default and name not in _TAKES[self.do]:
                 raise SequenceError(f"{self.do} takes no {name}.")
-        if not (self.parts or self.kind or self.style or self.layer):
+        picks = bool(self.parts or self.kind or self.style or self.layer)
+        if self.do == "zoom":
+            if self.path and (picks or len(self.path) != 2 or any(p.note for p in self.path)):
+                raise SequenceError("zoom takes parts, or a path of two corners without notes.")
+        elif not picks:
             raise SequenceError(f"{self.do} needs its parts: ids, or a kind, style or layer.")
         for name in ("delay_s", "for_s", "each_s", "stay_s", "stop_s"):
             if (value := getattr(self, name)) is not None and value < 0:
@@ -378,6 +387,8 @@ def check(sequence: Sequence, drawing: Drawing) -> list[Problem]:
     find = Timeline(drawing)._find
     for step in sequence.steps:
         for a in step.actions:
+            if a.do == "zoom" and not (a.parts or a.kind or a.style or a.layer):
+                continue  # to an area, or the whole drawing
             for one in a.parts or ("",):
                 if one in marks:
                     continue
@@ -405,6 +416,9 @@ def _played(sequence: Sequence, drawing: Drawing, captions: bool) -> tuple[Timel
         page = replace(drawing, view=(x, y, w, h + band), items=[*drawing.items, foot])
     t = Timeline(page if band else drawing, hold_s=sequence.hold_s)
     t._own = len(drawing.items)  # the band is no part of the drawing for a step to find
+    t._frame = drawing.view  # and the camera leaves it alone
+    if band:
+        t._still.add(len(drawing.items))
     moments = []
     now = 0.0
     for step, words in zip(sequence.steps, lines, strict=True):
@@ -460,6 +474,9 @@ def _do(t: Timeline, step: Step, a: Action, start: float, until: float | None = 
     if "reverse" in takes:
         said["reverse"] = a.reverse
     parts = a.parts
+    if a.do == "zoom" and a.path:
+        (x0, y0), (x1, y1) = ((p.x_mm, p.y_mm) for p in a.path)
+        said["to"] = ((x0, y0), (x1, y1))
     if a.do in _PATHS:
         said |= {"along": [(p.x_mm, p.y_mm) for p in a.path], "into_place": a.into_place}
     if a.do == "tour":
