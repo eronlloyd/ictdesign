@@ -35,7 +35,6 @@ from dataclasses import dataclass
 from itertools import combinations
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import fmt, round_down, round_up
 
@@ -204,7 +203,6 @@ def band(wavelength_nm_: float) -> str:
     raise GridError(f"{wavelength_nm_:g} nm is outside the O to U bands (1260 to 1675 nm).")
 
 
-@keywords("lower_thz", "upper_thz")
 def fixed_grid(spacing_ghz: float = 100.0, band_name: str = "C",
                *, lower_thz: float | None = None,
                upper_thz: float | None = None) -> tuple[float, ...]:  # fmt: skip
@@ -352,7 +350,6 @@ def cwdm_channel(wavelength_nm_: float) -> int:
     raise GridError(f"{wavelength_nm_:g} nm is outside the CWDM grid (1261 to 1621 nm).")
 
 
-@keywords("lower_thz", "upper_thz")
 def check_plan(
     slots: Sequence[Slot],
     band_name: str | None = "C",

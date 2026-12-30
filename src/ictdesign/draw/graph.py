@@ -29,7 +29,6 @@ from dataclasses import dataclass, field
 from string import Formatter
 from typing import Any, cast
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM
 from .drawing import INK, MUTED, Drawing
@@ -69,7 +68,6 @@ class Graph:
     def add_node(self, n: Hashable, **attrs: Any) -> None:
         self.nodes.setdefault(n, {}).update(attrs)
 
-    @keywords("key")
     def add_edge(self, u: Hashable, v: Hashable, *, key: Hashable = None, **attrs: Any) -> None:
         self.add_node(u)
         self.add_node(v)
@@ -125,7 +123,6 @@ def from_networkx(G: Any) -> Graph:
     return g
 
 
-@keywords("source", "target", "name", "key", "edges")
 def from_node_link(data: Mapping[str, Any], *, source: str = "source", target: str = "target",
                    name: str = "id", key: str = "key",
                    edges: str | None = None) -> Graph:  # fmt: skip
@@ -238,7 +235,6 @@ def _sort_layers(values: Iterable[Any], order: Sequence[Any] | None) -> list[Any
         return seen
 
 
-@keywords("order", "sweeps")
 def layered(
     g: Graph,
     key: str

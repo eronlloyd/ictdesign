@@ -51,7 +51,6 @@ import math
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass, field
 
-from .._compat import keywords
 from ..draw import INK, MUTED, Circle, Drawing, Line, Polygon, Polyline, Rect, Style, Text
 from ..draw.graph import Graph
 from ..errors import ICTDesignError
@@ -84,7 +83,6 @@ class Roadm:
     latency_us: float = 0.0
 
 
-@keywords("passband_ghz", "order", "mux_loss_db", "preamp", "booster")
 def route_and_select(name: str, wss_loss_db: float = 6.0, *, passband_ghz: float | None = None,
                      order: float = 3.0, mux_loss_db: float = 4.0,
                      preamp: Amplifier | None = None,
@@ -327,7 +325,6 @@ def _amp_shape(x: float, y: float, title: str) -> Polygon:
     return Polygon(((x - h, y - h), (x + h, y), (x - h, y + h)), style="amp", title=title)
 
 
-@keywords("title", "osnr_required_db")
 def path_drawing(p: PathResult, width_mm: float = 240.0, *, title: str = "",
                  osnr_required_db: float | None = None) -> Drawing:  # fmt: skip
     """The path as a span diagram (nodes, links and amplifiers, spaced by distance) over a

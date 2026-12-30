@@ -29,7 +29,6 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 
 from .. import __release_date__
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM, fmt
 from ..problems import Problem
@@ -150,7 +149,6 @@ def _greedy(x0: float, x1: float, room: float, keep: list[Span], overlap: float,
     return out
 
 
-@keywords("keep", "overlap", "first")
 def cut_spans(x0: float, x1: float, room: float, *, keep: Sequence[Span] = (),
               overlap: float = 6.0, first: float | None = None) -> list[Span]:  # fmt: skip
     """The spans of a drawing from ``x0`` to ``x1`` that strips ``room`` long show: as few as
@@ -273,7 +271,6 @@ class Plan:
         return self.strips[-1].page
 
 
-@keywords("orientation", "scale", "keep", "overlap_mm")
 def plan(d: Drawing, paper_name: str | Paper = "letter", *, orientation: str = "landscape",
          scale: float = 1.0, keep: Sequence[Span] = (),
          overlap_mm: float = 6.0) -> Plan:  # fmt: skip
@@ -392,8 +389,6 @@ def _letter(k: int) -> str:
     return LETTERS[k] if k < n else LETTERS[k // n - 1] + LETTERS[k % n]
 
 
-@keywords("orientation", "scale", "keep", "overlap_mm", "at", "title", "scale_label",
-          "anchor", "notice")  # fmt: skip
 def paginate(d: Drawing, paper_name: str | Paper = "letter", *, orientation: str = "landscape",
              scale: float = 1.0, keep: Sequence[Span] = (), overlap_mm: float = 6.0,
              at: Callable[[float], str] | None = None, title: str = "", scale_label: str = "",

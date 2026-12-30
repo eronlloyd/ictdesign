@@ -55,7 +55,6 @@ test. The cell voltages are planning values, and the window comes from ETSI EN 3
 from dataclasses import dataclass
 from functools import cache
 
-from .._compat import keywords
 from ..data import rows
 from ..precision import fmt
 from .circuits import Circuit, CircuitError, CircuitResult, Feed, Load
@@ -157,7 +156,6 @@ class Plant:
         return (self.rectifiers - REDUNDANCY[self.redundancy]) * self.rectifier_a
 
 
-@keywords("sets", "edition")
 def feed(plant: Plant, name: str, fuse_a: float, conductor: Conductor, length_m: float,
          loads: list[Load], *, sets: int = 1, edition: str = "2023") -> CircuitResult:  # fmt: skip
     """One fused feed from ``plant``, checked from the plant's lowest voltage: the fuse a

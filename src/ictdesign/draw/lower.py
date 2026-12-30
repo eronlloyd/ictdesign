@@ -26,7 +26,6 @@ from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from .._compat import keywords
 from ..geometry.plan import line_length, point_along
 from ..precision import round_up
 from .drawing import (
@@ -179,7 +178,6 @@ class GroupOp:
     state: str = ""
 
 
-@keywords("layers", "tree", "hidden")
 def lower(drawing: Drawing, theme: dict[str, Style] | None = None, *, layers: bool = True,
           tree: tuple[LayerNode, ...] | None = None, hidden: bool = False) -> tuple:  # fmt: skip
     """The drawing as primitives, in drawing order: a ``GroupOp`` for each layer, bottom to
@@ -218,7 +216,6 @@ def lower(drawing: Drawing, theme: dict[str, Style] | None = None, *, layers: bo
     return tuple(lowering.layer(node) for node in tree)
 
 
-@keywords("theme", "layer", "hidden", "state")
 def lower_items(
     drawing: Drawing,
     items: Iterable[Any],
@@ -284,7 +281,6 @@ def leaves(
             yield op, transform
 
 
-@keywords("tolerance")
 def flatten(
     segments: Sequence[Segment], steps_per_turn: int = 72, *, tolerance: float = 0.0
 ) -> list[tuple[list[tuple[float, float]], bool]]:
@@ -578,7 +574,6 @@ def circle(cx: float, cy: float, r: float) -> tuple[Segment, ...]:
     return (("M", cx + r, cy), ("A", cx, cy, r, 0.0, -360.0), CLOSE)
 
 
-@keywords("rx")
 def rect(x: float, y: float, w: float, h: float, *, rx: float = 0.0) -> tuple[Segment, ...]:
     """A rectangle, its corners rounded to ``rx`` (at most half its width or height), drawn
     from the top right counter-clockwise as seen on the page, as ``rect_points``.

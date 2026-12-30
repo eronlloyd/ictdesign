@@ -72,7 +72,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 
-from .._compat import keywords
 from ..copper.poe import PoEError, Port, PseType, Switch, power_class, pse_type
 from ..data import rows
 from ..precision import fmt, round_up, within
@@ -87,7 +86,6 @@ METHODS = ("class", "draw")
 W_TO_BTU_PER_H = 3.412142
 
 
-@keywords("temperature_c")
 def conductor_resistance_ohm(awg: int, length_m: float, *, temperature_c: float = 20.0) -> float:
     """The DC resistance of one solid copper conductor of ``awg``, ``length_m`` long, from
     ``power.conductors``.
@@ -319,7 +317,6 @@ class BudgetResult:
         return round((self.ac_input_w - poe) * W_TO_BTU_PER_H, 1)
 
 
-@keywords("method")
 def budget(switch: Switch, ports: Iterable[Port], *, method: str = "class") -> BudgetResult:
     """A switch's ports against its PoE budget. ``method`` is ``"class"`` (each port reserves
     its class's PSE power, as most switches do without LLDP) or ``"draw"`` (each port takes
@@ -473,7 +470,6 @@ def _nec() -> tuple[dict, ...]:
     return tuple(rows("poe", "nec_ampacity"))
 
 
-@keywords("rating_c", "half_conductors")
 def nec_ampacity_a(awg: int, cables: int, *, rating_c: int = 60,
                    half_conductors: bool = False) -> float:  # fmt: skip
     """NEC Table 725.144: the most current per conductor for ``cables`` 4-pair cables of
@@ -538,7 +534,6 @@ def _cable_watts_per_m(current_per_pair_a: float, powered_pairs: int, awg: int,
     return 2 * powered_pairs * per_conductor**2 * r
 
 
-@keywords("awg", "installed_in", "ambient_c", "powered_pairs", "rating_c")
 def bundle(
     cables: int,
     current_per_pair_a: float,
@@ -601,7 +596,6 @@ def bundle(
                         rating_c, round(rise, 2), round(p, 4), limit, allowed)  # fmt: skip
 
 
-@keywords("installed_in", "ambient_c", "powered_pairs", "rating_c")
 def max_bundle(
     current_per_pair_a: float,
     awg: int = 24,
@@ -645,7 +639,6 @@ def max_bundle(
     return n
 
 
-@keywords("horizontal_m")
 def derated_horizontal_m(conductor_c: float, screened: bool = False,
                          *, horizontal_m: float = 90.0) -> float:  # fmt: skip
     """The horizontal cable length that has the insertion loss of ``horizontal_m`` at 20 °C

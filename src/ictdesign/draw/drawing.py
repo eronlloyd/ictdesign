@@ -10,7 +10,6 @@ from operator import attrgetter
 from pathlib import Path
 from typing import Any
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM
 from .shapes import (
@@ -488,7 +487,6 @@ class Drawing:
         self.items.extend(items)
         return self
 
-    @keywords("state")
     def style(self, it: Any, theme: dict[str, Style] | None = None, *, state: str = "") -> Style:
         """The look of a shape: its own values, then its named style (from ``theme`` first,
         then the drawing's), then the defaults.
@@ -691,7 +689,6 @@ def _boxes(d: Drawing, items, t: Transform):
             yield b
 
 
-@keywords("layer", "drawing")
 def walk(
     items: Iterable[Any],
     transform: Transform = IDENTITY,
@@ -1019,7 +1016,6 @@ def dim_geometry(
     return line, ext, ticks, text
 
 
-@keywords("size", "fit")
 def dim_texts(d: Dim, font: float, *, size: float | None = None,
               fit: bool = False) -> list[tuple[str, float, float, float]]:  # fmt: skip
     """A dimension's text, in one row or, with a second unit that doesn't fit along its line
@@ -1234,7 +1230,6 @@ def hatch_outline(it: Any) -> list[tuple[float, float]]:
     return []
 
 
-@keywords("units", "dot")
 def hatch_segments(
     points: Sequence[tuple[float, float]], h: Hatch, *, units: str = "mm", dot: float = 0.1
 ) -> list[tuple[float, float, float, float]]:

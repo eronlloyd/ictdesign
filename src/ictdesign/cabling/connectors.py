@@ -21,7 +21,6 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Literal
 
-from .._compat import keywords
 from .._frozen import read_only
 from ..data import rows
 from ..draw import (
@@ -204,7 +203,6 @@ class PortPlace:
     ay: float = 0.0
 
 
-@keywords("u_height", "rows_", "group", "label_mm", "right_mm")
 def panel_layout(ports: int, slug: str | Connector, *, u_height: float = 1.0,
                  rows_: int | None = None, group: int = 6, label_mm: float = 0.0,
                  right_mm: float = 0.0) -> list[PortPlace]:  # fmt: skip
@@ -281,7 +279,6 @@ def panel_layout(ports: int, slug: str | Connector, *, u_height: float = 1.0,
     return out
 
 
-@keywords("dx", "dy")
 def adapters(places: list[PortPlace], slug: str, *, dx: float = 0.0, dy: float = 0.0) -> list:
     """The adapter bodies for ``places`` (none when each port is its own cutout).
 
@@ -317,7 +314,6 @@ PORT_STYLES = {
 
 
 @cache
-@keywords("u_height", "rows_", "numbers")
 def patch_panel(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | None = None,
                 numbers: bool = True) -> Component:  # fmt: skip
     """A panel face built from its parameters: the faceplate, and each port as a placement of
@@ -340,7 +336,6 @@ def patch_panel(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | No
                      tuple(items), title=f"{ports}-port {c.name} panel, {u_height:g}U")  # fmt: skip
 
 
-@keywords("u_height", "rows_")
 def panel_drawing(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | None = None
                   ) -> Drawing:  # fmt: skip
     """A panel on its own, for a data sheet or a check of the layout.

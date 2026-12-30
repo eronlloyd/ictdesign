@@ -35,7 +35,6 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Literal
 
-from .._compat import keywords
 from ..cabling import channels as chn
 from ..data import rows
 from ..errors import ICTDesignError
@@ -76,7 +75,6 @@ class LossLimit:
                 f"{self.end_connection_db:g} dB end connections)")  # fmt: skip
 
 
-@keywords("method", "grade")
 def loss_limit(ch: chn.Channel, wavelength_nm: int, *, method: str = "one-cord",
                grade: str = "") -> LossLimit:  # fmt: skip
     """The Tier 1 loss limit for ``ch`` at ``wavelength_nm``, with the test cords referenced by
@@ -124,7 +122,6 @@ class Event:
     reflectance_db: float | None = None  # the most it may reflect (None: no grade given)
 
 
-@keywords("grade", "rl_grade")
 def otdr_events(ch: chn.Channel, wavelength_nm: int, *, grade: str = "",
                 rl_grade: str = "") -> list[Event]:  # fmt: skip
     """The events an OTDR trace of ``ch`` should show, A end to B end: each part's position,
@@ -310,7 +307,6 @@ def _table(slug: str) -> Criteria:
     return found
 
 
-@keywords("scratches")
 def inspect(
     slug: str,
     defects: Iterable[tuple[str, float]] = (),
@@ -377,7 +373,6 @@ class Acceptance:
         return out
 
 
-@keywords("method", "grade", "rl_grade", "inspection")
 def acceptance(
     ch: chn.Channel,
     wavelengths: Sequence[int] = (1310, 1550),

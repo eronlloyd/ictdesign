@@ -46,7 +46,6 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 
-from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from ..precision import at_least
@@ -360,7 +359,6 @@ def _ordered() -> tuple[TwistedPair, ...]:
     return tuple(c for c in cables("twisted-pair") if isinstance(c, TwistedPair))
 
 
-@keywords("connections", "target")
 def check(
     spans: Sequence[Span],
     link: str = "channel",

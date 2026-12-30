@@ -17,7 +17,6 @@ import itertools
 import math
 from typing import TYPE_CHECKING, Any
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import SEP, Drawing, hex6
 from .lower import ClipOp, GroupOp, PathOp, TextOp, flatten, lower
@@ -44,7 +43,6 @@ def _pillow():
         raise ImportError("PNG output needs Pillow: pip install ictdesign[png]") from e
 
 
-@keywords("theme", "background", "supersample", "font", "width_px")
 def to_image(
     drawing: Drawing,
     dpi: float = 200.0,

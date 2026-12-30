@@ -26,7 +26,6 @@ import re
 from typing import Any
 from xml.sax.saxutils import escape, quoteattr
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import SEP, Drawing
 from .lower import (
@@ -54,9 +53,6 @@ from .transform import _f
 from .truetype import font
 
 
-@keywords(
-    "standalone", "theme", "id_prefix", "classes", "class_prefix", "interactive", "layers", "fonts"
-)
 def to_svg(drawing: Drawing, css_class: str = "", *, standalone: bool = False,
            theme: dict[str, Style] | None = None, id_prefix: str = "", classes: bool = False,
            class_prefix: str = "d-", interactive: bool = False,
@@ -783,7 +779,6 @@ def _text(op: TextOp, attrs: str, title: str = "") -> str:
     return head + spans + "</text>"
 
 
-@keywords("attrs", "valign", "line_spacing")
 def svg_text(
     x: float,
     y: float,

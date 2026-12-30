@@ -28,7 +28,6 @@ import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from .media import Fiber, FiberError, fiber
 
@@ -163,7 +162,6 @@ def pmd_ps(spans: Iterable[Span]) -> float:
     return math.sqrt(sum(s.category.pmdq_ps_per_sqrt_km**2 * s.length_km for s in spans))
 
 
-@keywords("cd_tolerance_ps_per_nm", "pmd_tolerance_ps")
 def check(
     spans: Sequence[Span],
     wavelength_nm: float,

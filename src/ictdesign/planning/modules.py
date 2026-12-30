@@ -42,7 +42,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from .._compat import keywords
 from ..data import rows as data_rows
 from ..network.rail import fabric_counts, superpod, superpods
 from ..network.topology import fiber_runs
@@ -659,7 +658,6 @@ class Support(Step):
 DEFAULT_MODULES = (Compute, Network, Hall, Power, Cooling, Support)
 
 
-@keywords("revision")
 def compose(
     requirement: Requirement, modules: Iterable[Step] | None = None, *, revision: str = ""
 ) -> CapacityPlan:

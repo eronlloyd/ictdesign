@@ -32,7 +32,6 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from .._compat import alias
 from ..cabling.cables import CableLine
 from ..errors import UnknownNameError
 from ..identifiers import IdentifierError
@@ -135,10 +134,7 @@ class BuildingBackbone:
 class Problem(BaseProblem):
     """Something wrong: its ``kind`` ("length", "fill", "pathway", "connect", "diversity" or
     "panel"; on plans "align", "stack" or "space"), a ``message``, and the cable, pathway, space
-    or riser it concerns (``refs``, its name). ``concerns`` is the deprecated name of that
-    name."""
-
-    concerns = alias("Problem", "concerns", "refs", lambda p: p.refs[0] if p.refs else "")
+    or riser it concerns (``refs``, its name)."""
 
 
 def _problem(kind: str, message: str, concerns: str = "") -> Problem:

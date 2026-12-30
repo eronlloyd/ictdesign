@@ -42,7 +42,6 @@ from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..geometry.plan import inside
 from ..precision import EPS, PARALLEL, fmt
 from .components import (
@@ -686,18 +685,6 @@ _KINDS = (
 )
 
 
-@keywords(
-    "parts",
-    "supports",
-    "waterfalls",
-    "legend",
-    "radius_kits",
-    "problems",
-    "look",
-    "radii",
-    "centerlines",
-    "share",
-)
 def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = None,
                  supports: bool = True, waterfalls: bool = True, legend: bool = True,
                  radius_kits: Mapping[str, float] | None = None,
@@ -893,17 +880,6 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     return d.fit(300)
 
 
-@keywords(
-    "supports",
-    "waterfalls",
-    "title",
-    "radius_kits",
-    "problems",
-    "look",
-    "radii",
-    "centerlines",
-    "share",
-)
 def pathway_plan(layout: Layout, *, supports: bool = True, waterfalls: bool = True,
                  title: str | None = None, radius_kits: Mapping[str, float] | None = None,
                  problems: bool = True, look: str = "material",
