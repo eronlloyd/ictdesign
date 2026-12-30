@@ -61,7 +61,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..precision import PARALLEL
-from .building_joints import Footprint, find_joints, named
+from .building_joints import Footprint, find_joints, named, named_gap
 from .model import Element, Geometry, IfcModel
 from .read import IfcReadError
 
@@ -294,6 +294,8 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
             if s := shape(e):
                 jointed.append(Footprint(e, s.outline, s.top))
             continue
+        if named_gap(e) and (s := shape(e)):  # only likely, so it stays what it is as well
+            jointed.append(Footprint(e, s.outline, s.top))
         if cls == "IfcSlab" and e.predefined in ("FLOOR", "BASESLAB", ""):
             s = shape(e)
             if s:

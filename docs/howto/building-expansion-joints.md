@@ -44,9 +44,15 @@ IFC 4 has no class for an expansion joint, so
 
 | What the model has | What it counts as |
 |---|---|
-| An element named or typed as one, such as *Expansion joint 2* or *EJ-1* | A joint, drawn with its name |
+| An element named or typed as one, such as *Expansion joint 2* or *EJ-1* | A joint, drawn with its mark or name |
+| An element of Revit's category *Expansion Joints*, whatever its family is called | A joint, when the file says the category |
+| A long, narrow element named as a gap, such as *Gap 50* | *Likely joint 1*, and a note |
 | Two slabs with a gap of 10 to 300 mm between long sides | *Likely joint 1*, and a note |
 | Two lines of columns up to 1.5 m apart, side by side | *Likely joint 1*, and a note |
+
+Revit exports its expansion joints as generic `IfcBuildingElementProxy` objects
+([Autodesk's mapping](https://help.autodesk.com/cloudhelp/2027/ENU/Revit-Model/files/GUID-9242BC69-F943-4EFF-986A-BAAD69A3E08B.htm)).
+Ask for the export with *Export Revit property sets* on: the file then has each one's category and mark.
 
 A likely joint changes nothing until the hall's file says what it is. Give its name to confirm it, and
 its movement if you have it, or say that it isn't one:

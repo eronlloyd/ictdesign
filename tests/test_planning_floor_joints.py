@@ -193,6 +193,42 @@ def test_a_joint_in_a_pipe_is_not_the_buildings(tmp_path, cls):
     assert lay.floor.joints == ()
 
 
+@needs_ifc
+def test_revits_own_expansion_joint_is_found_by_its_category(tmp_path):
+    """Revit writes one as a proxy named by its family, type and id, with its category in a property
+    set of its own."""
+    import ifcopenshell.api as api
+
+    from ictdesign.ifc.site import site_from_ifc
+
+    name = "Floor cover:300 mm:481516"
+    f = building(more=[("IfcBuildingElementProxy", name, 14.0, -0.3, 14.06, 12.3, 0.01)])
+    path = tmp_path / "campus.ifc"
+    f.write(str(path))
+    assert site_from_ifc(path, space="Data hall 1").floor.joints == ()  # nothing says what it is
+    [o] = f.by_type("IfcBuildingElementProxy")
+    ps = api.run("pset.add_pset", f, product=o, name="Other")
+    api.run("pset.edit_pset", f, pset=ps, properties={"Category": "Expansion Joints"})
+    f.write(str(path))
+    [j] = site_from_ifc(path, space="Data hall 1").floor.joints
+    assert (j.name, j.status, j.width_mm) == ("Floor cover:300 mm", "sure", 60)
+    api.run("pset.edit_pset", f, pset=ps, properties={"Mark": "EJ-4"})
+    f.write(str(path))
+    assert site_from_ifc(path, space="Data hall 1").floor.joints[0].name == "EJ-4"
+
+
+@needs_ifc
+@pytest.mark.parametrize(("name", "found"), [("Gap:50 mm:481516", 1), ("Air gap", 0),
+                                             ("Building Expansion Gap:50 mm:99", 1)])  # fmt: skip
+def test_an_element_named_as_a_gap(tmp_path, name, found):
+    lay = site(tmp_path, more=[("IfcBuildingElementProxy", name, 14.0, -0.3, 14.05, 12.3, 0.01)])
+    assert len(lay.floor.joints) == found
+    if name.startswith("Gap"):  # it doesn't say which kind, so somebody has to
+        [j] = lay.floor.joints
+        assert (j.name, j.status) == ("Likely joint 1", "likely")
+        assert j.found == "an element named “Gap:50 mm”"
+
+
 HALVES = (("Slab 1", -0.3, -6.6, 14.0, 12.3), ("Slab 1b", 14.04, -6.6, 40.6, 12.3))
 PAIRS = [("IfcColumn", f"C{n}", x, y, x + 0.3, y + 0.3, 4.0)
          for n, (x, y) in enumerate(((5.0, 1.0), (5.8, 1.0), (5.0, 9.0), (5.8, 9.0)))]  # fmt: skip

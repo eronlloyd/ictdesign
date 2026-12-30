@@ -1,17 +1,21 @@
 """Where a building model has, or seems to have, an expansion joint.
 
 IFC has no class for an expansion joint: IFC 4.3 has a type for the device that covers one, and
-earlier versions have nothing. ``find_joints`` looks for one in three ways, the surest first:
+earlier versions have nothing. ``find_joints`` looks for one in four ways, the surest first:
 
 * an element **named** as one (*Expansion joint 2*, *Movement joint*, *EJ-1*) or typed as one
-  (``EXPANSION_JOINT_DEVICE``), such as its cover. It is a joint;
+  (``EXPANSION_JOINT_DEVICE``), such as its cover. It is a joint. So is one that Revit has in its
+  category *Expansion Joints*: that comes out as an ``IfcBuildingElementProxy``, under whatever name
+  its family has, and the file says the category only when it was exported with Revit's own
+  properties;
+* a long, narrow element **named as a gap** (*Gap 50*): what kind of gap isn't said;
 * a **gap in the slab**: two slabs side by side, at one height, with a narrow gap between their
   edges;
 * two **lines of columns** close together, each column of one beside a column of the other, as where
   one part of a building ends and the next begins.
 
-The last two are only likely: the gap may be a pour strip, and the columns may hold up a wall. They
-count for nothing until somebody confirms them (``spaces.building_joints``).
+The last three are only likely: a gap may be a pour strip, and the columns may hold up a wall.
+They count for nothing until somebody confirms them (``spaces.building_joints``).
 
 A part of a pipe, duct or tray that is called an expansion joint is not one of the building's, and
 is left out.
@@ -42,6 +46,9 @@ JOINT_CLASSES = ("IfcDiscreteAccessory", "IfcBuildingElementProxy", "IfcCovering
 _NAMED = re.compile(r"\b(expansion|movement|seismic)[ _-]*(joints?|gaps?)\b|"
                     r"\bexp\.?[ _-]*(joint|jt)\b|\bEJ[ _-]?\d*\b|EXPANSION_?JOINT",
                     re.IGNORECASE)  # fmt: skip
+_CATEGORY = re.compile(r"\bexpansion joints?\b", re.IGNORECASE)  # Revit's, in "Category"
+_GAP = re.compile(r"(?<!air )\bgaps?\b", re.IGNORECASE)
+_REVIT_ID = re.compile(r":\d+$")  # a Revit name is family:type:id
 _LONG_MM = 1000.0  # shorter than this, it is a cover in a wall or a doorway
 _SLIM = 4.0  # a joint is at least so many times longer than it is wide
 _GAP_MM = (10.0, 300.0)  # between two slabs: less is a pour joint, more is an opening
@@ -85,8 +92,26 @@ class _Find:
 
 def named(e: Element) -> bool:
     """Whether an element's name or type says that it is an expansion joint of the building."""
-    said = " ".join((e.name, e.object_type, e.predefined, e.description))
-    return e.ifc_class in JOINT_CLASSES and bool(_NAMED.search(said.replace("_", " ")))
+    if e.ifc_class not in JOINT_CLASSES:
+        return False
+    return bool(_NAMED.search(_said(e))) or any(
+        k == "Category" and _CATEGORY.search(str(v[1])) for _, props in e.psets for k, v in props
+    )
+
+
+def named_gap(e: Element) -> bool:
+    """Whether an element's name or type says that it is a gap, and not which kind."""
+    return e.ifc_class in JOINT_CLASSES and not named(e) and bool(_GAP.search(_said(e)))
+
+
+def _said(e: Element) -> str:
+    return " ".join((e.name, e.object_type, e.predefined, e.description)).replace("_", " ")
+
+
+def _called(e: Element) -> str:
+    """What to call an element: its ``Mark``, or its name without the number Revit ends it with."""
+    mark = next((str(v[1]) for _, props in e.psets for k, v in props if k == "Mark" and v[1]), "")
+    return mark or _REVIT_ID.sub("", e.name) or e.object_type
 
 
 def _along(box: Box) -> tuple[int, float, float, float, float]:
@@ -105,7 +130,7 @@ def _by_name(shapes: Iterable[Footprint]) -> list[_Find]:
         if end - start < _LONG_MM or end - start < _SLIM * wide:
             continue
         here = _Find(axis, at, start, end, round(wide, 1) or None,
-                     s.of.name or s.of.object_type or "Expansion joint",
+                     _called(s.of) or "Expansion joint",
                      "its name in the model", (s.of.key,))  # fmt: skip
         for n, f in enumerate(out):
             if (f.axis == axis and abs(f.at_mm - at) <= _IN_LINE_MM
@@ -179,7 +204,7 @@ def find_joints(shapes: Iterable[Footprint], slabs: Sequence[Footprint] = (),
     Parameters
     ----------
     shapes
-        The elements named as a joint (``named``).
+        The elements named as a joint (``named``) or as a gap (``named_gap``).
     slabs
         The floor's slabs.
     columns
@@ -192,7 +217,11 @@ def find_joints(shapes: Iterable[Footprint], slabs: Sequence[Footprint] = (),
         likely one is named ``Likely joint 1`` and on.
     """
     kept: list[_Find] = []
-    for f in (*_by_name(shapes), *_by_slabs(slabs), *_by_columns(columns)):
+    every = list(shapes)
+    sure = _by_name(s for s in every if named(s.of))
+    gaps = [replace(f, name="", found=f"an element named “{f.name}”")
+            for f in _by_name(s for s in every if not named(s.of))]  # fmt: skip
+    for f in (*sure, *gaps, *_by_slabs(slabs), *_by_columns(columns)):
         if not any(k.axis == f.axis and abs(k.at_mm - f.at_mm) <= _SAME_MM
                    and min(k.end, f.end) > max(k.start, f.start) for k in kept):  # fmt: skip
             kept.append(f)
