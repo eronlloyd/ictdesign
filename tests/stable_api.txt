@@ -1120,14 +1120,17 @@ ictdesign.draw.cords.Problem(kind, message, refs=, severity=, source=)
 ictdesign.draw.cords.ProblemKind
 ictdesign.draw.cords.cord(a, b, via=, *, length_mm=, bend_radius_mm=, lead_mm=, style=, stroke=, width=, layer=, title=, meta=)
 ictdesign.draw.diff.CHANGED
+ictdesign.draw.diff.CLOUD
 ictdesign.draw.diff.Change(number, status, label, layer, old=, new=, areas=, moved_from=, moved_to=, offset=, motion=, layout=)
 ictdesign.draw.diff.Change.bounds
 ictdesign.draw.diff.Change.describe(units=)
 ictdesign.draw.diff.Change.layer_name
 ictdesign.draw.diff.Change.title
+ictdesign.draw.diff.ChangeCloud(area, revision, title=)
 ictdesign.draw.diff.DIFF_TOLERANCE
 ictdesign.draw.diff.DiffError
 ictdesign.draw.diff.DrawingDiff(old, new, same, changes, layout=)
+ictdesign.draw.diff.DrawingDiff.clouds(revision)
 ictdesign.draw.diff.DrawingDiff.count(status)
 ictdesign.draw.diff.DrawingDiff.drawing(*, clouds=, key=, unchanged=, show_moves=, title=)
 ictdesign.draw.diff.DrawingDiff.log()
@@ -1149,6 +1152,7 @@ ictdesign.draw.diff.TYPE_CHECKING
 ictdesign.draw.diff.cloud(box, arc)
 ictdesign.draw.diff.compare(old, new, *, tolerance=, gap=, ignore_layers=, moves=)
 ictdesign.draw.diff.delta(x, y, size, number, color)
+ictdesign.draw.diff.draw_clouds(clouds, place, busy=, within=)
 ictdesign.draw.diff.overlay(old, new, **kw)
 ictdesign.draw.diff.parts(drawing)
 ictdesign.draw.diff.raster_overlay(old, new, *, threshold=, same=, old_color=, new_color=)
@@ -1550,7 +1554,7 @@ ictdesign.draw.sheets.Table.split(height)
 ictdesign.draw.sheets.Table.width
 ictdesign.draw.sheets.TableDiff(table, changes)
 ictdesign.draw.sheets.TableDiff.counts()
-ictdesign.draw.sheets.View(drawing, box, scale=, title=, number=, crop=, graphic_scale=, min_text_mm=, ref=, marks=, north_deg=, keynotes=, model_keynotes=, match_lines=, as_drawn=)
+ictdesign.draw.sheets.View(drawing, box, scale=, title=, number=, crop=, graphic_scale=, min_text_mm=, ref=, marks=, north_deg=, keynotes=, model_keynotes=, match_lines=, changes=, as_drawn=)
 ictdesign.draw.sheets.View.TITLE_MM
 ictdesign.draw.sheets.View.content()
 ictdesign.draw.sheets.View.frame()
