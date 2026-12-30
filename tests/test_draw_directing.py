@@ -196,3 +196,27 @@ def test_a_box_moves_the_camera_to_an_area_or_to_a_part():
     assert mark("box", [(1, 55), (5, 58)], a_room()).do == "zoom"  # nothing needs to be there
     with pytest.raises(SequenceError, match="no text"):
         mark("box", corners, a_room(), text="Here")
+
+
+def test_a_path_carries_the_part_it_starts_on_or_brings_in_the_one_it_ends_on():
+    shaky = [(15, 45), (30, 45.1), (45, 44.9), (60, 45), (60.1, 30), (60, 5)]
+    assert meant("path", shaky, a_room()) == ("rack-a",)
+    away = mark("path", shaky, a_room())
+    assert away == Action("travel", ("rack-a",),
+                          path=(Waypoint(15, 45), Waypoint(60, 45), Waypoint(60, 5)))  # fmt: skip
+    assert say(away) == "Move rack-a"
+    place_in = mark("path", [(50, 55), (85, 45)], a_room(), text="Its place")
+    assert (place_in.do, place_in.parts, place_in.into_place) == ("tour", ("rack-b",), True)
+    assert [p.note for p in place_in.path] == ["", "Its place"]
+    assert timeline(Sequence(steps=(Step("s", "", (away, place_in)),)), a_room()).end_s > 8
+    across = [(15, 45), (85, 45)]
+    assert meant("path", across, a_room()) == ("rack-a", "rack-b")
+    assert not mark("path", across, a_room()).into_place
+    assert mark("path", across, a_room(), part="rack-b").into_place
+
+
+def test_a_path_needs_a_part_and_some_length():
+    with pytest.raises(SequenceError, match="no part there"):
+        mark("path", [(50, 5), (50, 20)], a_room())
+    with pytest.raises(SequenceError, match="some length"):
+        mark("path", [(15, 45), (15, 45)], a_room())

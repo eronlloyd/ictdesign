@@ -369,6 +369,15 @@ def test_an_arrow_points_at_the_edge_of_a_part_from_its_side():
     )
 
 
+def test_an_arrow_from_a_side_with_no_room_goes_in_over_its_part():
+    d = Drawing(view=(0, 0, 100, 50)).add(Rect(40, 5, 58, 40, meta=Meta("rack")))
+    x0, _, x1, _ = boxed(Timeline(d).point_at("rack", side="right", size=2).at(1))
+    assert x0 == pytest.approx(93)  # 7 long, up to the drawing's edge
+    assert x1 == pytest.approx(100)
+    tip = boxed(Timeline(d).point_at("rack", side="right", size=2, length=60).at(1))[0]
+    assert tip == pytest.approx(69)  # no further than the middle
+
+
 def test_an_arrow_to_a_line_points_half_way_along_it():
     x0, _, x1, y1 = boxed(Timeline(scene()).point_at("cord", side="top", size=2).at(1))
     assert ((x0 + x1) / 2, y1) == (pytest.approx(50), pytest.approx(14.5))

@@ -47,8 +47,9 @@ Point = tuple[float, float]
 Box = tuple[float, float, float, float]
 
 # What a person draws, and the action it stands for
-MARKS = {"arrow": "point_at", "circle": "ring", "label": "label", "box": "zoom"}
+MARKS = {"arrow": "point_at", "circle": "ring", "label": "label", "box": "zoom", "path": "travel"}
 _REACH = 0.01  # how near a line a mark must be to mean it, as a share of the drawing's size
+_BEND = 0.005  # how far a path may be from the one drawn, once its small shakes are out
 _LINES = (Line, Polyline, Curve, Arc)
 _SAID = {
     "show": "Show", "hide": "Hide", "draw_in": "Draw", "slide_in": "Slide in", "travel": "Move",
@@ -63,14 +64,15 @@ def meant(kind: str, points: Items[Point], drawing: Drawing) -> tuple[str, ...]:
 
     An arrow and a label mean the smallest part at their point, then what holds it. A line counts
     as being where it runs, and comes first. A circle and a box mean the part they fit best.
+    A path means the parts where it starts, then those where it ends.
 
     Parameters
     ----------
     kind
-        What was drawn: ``"arrow"``, ``"circle"``, ``"label"`` or ``"box"``.
+        What was drawn: ``"arrow"``, ``"circle"``, ``"label"``, ``"box"`` or ``"path"``.
     points
         Where, in the drawing's units: the tail and head of an arrow, two opposite corners of the
-        box or of that around a circle, or the point of a label.
+        box or of that around a circle, the point of a label, or the points of a path.
     drawing
         The drawing it is on.
 
@@ -85,6 +87,8 @@ def meant(kind: str, points: Items[Point], drawing: Drawing) -> tuple[str, ...]:
         There is no such mark, or it has too few points.
     """
     _checked(kind, points)
+    if kind == "path":
+        return _once(name for p in (points[0], points[-1]) for name in meant("label", [p], drawing))
     parts = list(_parts(drawing))
     if kind in ("circle", "box"):
         (ax, ay), (bx, by) = points[0], points[-1]
@@ -107,7 +111,9 @@ def mark(kind: str, points: Items[Point], drawing: Drawing, *, text: str = "",
          part: str = "") -> Action:  # fmt: skip
     """The action that a mark stands for: ``point_at`` for an arrow, ``ring`` for a circle and
     ``label`` for a label, which stay until their step ends, and ``zoom`` for a box, to the area
-    drawn unless a ``part`` is named.
+    drawn unless a ``part`` is named. A path is a ``travel`` of the part it starts on, or of the
+    one it ends on, which then comes in along it to its place; with words it is a ``tour``, which
+    shows them where it ends.
 
     Parameters
     ----------
@@ -143,6 +149,19 @@ def mark(kind: str, points: Items[Point], drawing: Drawing, *, text: str = "",
         return Action("zoom", path=tuple(Waypoint(*p) for p in (points[0], points[-1])))
     if not (part or found):
         raise SequenceError("There is no part there. Mark one that the drawing names.")
+    if kind == "path":
+        name = part or found[0]
+        starts = meant("label", points[:1], drawing)
+        ends = meant("label", points[-1:], drawing)
+        near = _BEND * math.sqrt(drawing.view[2] * drawing.view[3])
+        way = _smooth(points, near)
+        if len(way) < 2 or (way[0] == way[-1] and len(way) == 2):
+            raise SequenceError("Draw a path with some length.")
+        stops = [Waypoint(round(x, 1), round(y, 1)) for x, y in way]
+        if text:
+            stops[-1] = replace(stops[-1], note=text)
+        return Action("tour" if text else "travel", (name,), path=tuple(stops),
+                      into_place=name in ends and name not in starts)  # fmt: skip
     more: dict[str, Any] = {"text": text} if text else {}
     if kind == "arrow":
         (ax, ay), (bx, by) = points[0], points[-1]
@@ -377,6 +396,21 @@ def _overlap(a: Box, b: Box) -> float:
         return 0.0
     both = sum((c[2] - c[0]) * (c[3] - c[1]) for c in (a, b)) - w * h
     return w * h / both
+
+
+def _smooth(points: Items[Point], near: float) -> list[Point]:
+    """The points of a line drawn by hand that matter: those farther than ``near`` from a straight
+    line between the others (Ramer, Douglas and Peucker)."""
+    keep = {0, len(points) - 1}
+    todo = [(0, len(points) - 1)]
+    while todo:
+        a, b = todo.pop()
+        far = max(range(a + 1, b), default=None,
+                  key=lambda i: _away(points[i], points[a], points[b]))  # fmt: skip
+        if far is not None and _away(points[far], points[a], points[b]) > near:
+            keep.add(far)
+            todo += [(a, far), (far, b)]
+    return [points[i] for i in sorted(keep)]
 
 
 def _away(p: Point, a: Point, b: Point) -> float:
