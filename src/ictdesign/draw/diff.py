@@ -19,6 +19,9 @@ alike wherever they are only *moved*, and a part that moved and changed is drawn
 shapes moved to where it is now, so only what differs shows. Plans and elevations, where a
 part's place is the design, are compared as drawn, without it.
 
+``DrawingDiff.clouds("B")`` gives the changes as revision clouds to issue on the plan itself, in its
+own colors (``draw.sheets.View.changes``; ``draw.revise`` does it for a whole set).
+
 ``DrawingDiff.drawing()`` draws the result as a new ``Drawing`` that every output writes:
 what is unchanged in light gray, the old version's shapes in blue and the new version's in
 red, each change in a revision cloud with a numbered delta, and a list of the changes beside
@@ -44,7 +47,7 @@ It does not see changes outside the model, such as in a PDF made elsewhere: for 
 
 import math
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, fields, replace
 from pathlib import Path, PurePath
 from typing import TYPE_CHECKING, Any
@@ -243,6 +246,81 @@ class Change:
 
 
 @dataclass(frozen=True, slots=True)
+class ChangeCloud:
+    """A place on a plan that changed at a ``revision``: its ``area`` (x0, y0, x1, y1) in the
+    drawing's units, and a ``title`` that says how, the cloud's hover text."""
+
+    area: Box
+    revision: str
+    title: str = ""
+
+
+def draw_clouds(clouds: Iterable[ChangeCloud], place: Callable[[float, float],
+                tuple[float, float]], busy: Iterable[Box] = (), within: Box | None = None
+                ) -> list:  # fmt: skip
+    """Revision clouds at paper size, each with a triangle that names its revision. Clouds of one
+    revision that would meet are drawn as one.
+
+    Parameters
+    ----------
+    clouds
+        The clouds.
+    place
+        Where a point of the drawing is on the sheet.
+    busy
+        What a triangle keeps clear of where it can, such as the plan's labels, on the sheet.
+    within
+        What shows of the drawing, on the sheet. A cloud outside it is left out.
+
+    Returns
+    -------
+    list
+        A group for each cloud, on the ``notes`` layer.
+    """
+    placed: list[tuple[Box, str, tuple[str, ...]]] = []
+    for c in clouds:
+        (ax, ay), (bx, by) = place(c.area[0], c.area[1]), place(c.area[2], c.area[3])
+        box = (min(ax, bx) - _PAD_MM, min(ay, by) - _PAD_MM,
+               max(ax, bx) + _PAD_MM, max(ay, by) + _PAD_MM)  # fmt: skip
+        if within:
+            box = (max(box[0], within[0]), max(box[1], within[1]),
+                   min(box[2], within[2]), min(box[3], within[3]))  # fmt: skip
+            if box[2] - box[0] <= _PAD_MM or box[3] - box[1] <= _PAD_MM:
+                continue
+        titles: tuple[str, ...] = (c.title,) if c.title else ()
+        while met := [p for p in placed if p[1] == c.revision and _meet(p[0], box)]:
+            box = _union([box, *(p[0] for p in met)])
+            titles = tuple(dict.fromkeys(t for ts in (*(p[2] for p in met), titles) for t in ts))
+            placed = [p for p in placed if p not in met]
+        placed.append((box, c.revision, titles))
+    taken, out = [*busy, *(p[0] for p in placed)], []
+    size, high = _DELTA_MM, _DELTA_MM * math.sqrt(3) / 2
+    for (x0, y0, x1, y1), revision, titles in placed:
+        off = _ARC_MM * 0.35 + 0.4  # past the scallops
+        spots = [(x, y) for y in (y0 - off, y1 + off + high) for x in (x0 + size / 2,
+                                                                       x1 - size / 2)]  # fmt: skip
+        spots += [(x, y) for x in (x0 - off - size / 2, x1 + off + size / 2)
+                  for y in (y0 + high, y1)]  # fmt: skip
+        x, y = next((at for at in spots if not any(_meet(b, (at[0] - size / 2, at[1] - high,
+                                                             at[0] + size / 2, at[1]))
+                                                   for b in taken)), spots[0])  # fmt: skip
+        taken.append((x - size / 2, y - high, x + size / 2, y))
+        round_it = replace(cloud((x0, y0, x1, y1), _ARC_MM), stroke=NEW, width=0.35, layer="notes")
+        letter = [replace(i, layer="notes") for i in delta(x, y, size, revision, NEW)]
+        out.append(Group((round_it, *letter), title="; ".join(titles), layer="notes",
+                         meta=Meta(kind=CLOUD)))  # fmt: skip
+    return out
+
+
+CLOUD = "revision-cloud"  # the kind of a cloud's group on a sheet
+_PAD_MM, _ARC_MM, _DELTA_MM = 1.5, 4.0, 6.0  # round a change, a scallop and a triangle, on paper
+
+
+def _meet(a: Box, b: Box) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+@dataclass(frozen=True, slots=True)
 class DrawingDiff:
     """The comparison of two drawings (see ``compare``): the shapes they share, ``same``, as
     drawn in the new one, and the ``changes``."""
@@ -304,6 +382,27 @@ class DrawingDiff:
                 f"{same} shape{'' if same == 1 else 's'} unchanged.")  # fmt: skip
         units = self.new.units
         return "\n".join([head, *(c.describe(units) for c in self.changes)])
+
+    def clouds(self, revision: str) -> tuple[ChangeCloud, ...]:
+        """A cloud for each place that changed, for ``draw.sheets.View.changes``: the sheet draws
+        them over the plan as it is, at paper size.
+
+        Parameters
+        ----------
+        revision
+            The revision its triangles name, such as ``"B"``.
+
+        Returns
+        -------
+        tuple[ChangeCloud, ...]
+            The clouds, in reading order. A part that only the layout moved has none.
+
+        >>> from ictdesign.draw import Drawing, Rect
+        >>> compare(Drawing(), Drawing().add(Rect(0, 0, 5, 5, title="R1"))).clouds("B")
+        (ChangeCloud(area=(0.0, 0.0, 5.0, 5.0), revision='B', title='Added: R1'),)
+        """
+        return tuple(ChangeCloud(a, revision, f"{c.title}: {c.label}")
+                     for c in self.changes if not c.layout for a in c.areas)  # fmt: skip
 
     def drawing(self, *, clouds: bool = True, key: bool = True, unchanged: bool = True,
                 show_moves: bool | None = None, title: str = "") -> Drawing:  # fmt: skip
@@ -1331,7 +1430,7 @@ def cloud(box: Box, arc: float) -> Polyline:
     return Polyline(tuple(pts))
 
 
-def delta(x: float, y: float, size: float, number: int, color: str) -> list:
+def delta(x: float, y: float, size: float, number: int | str, color: str) -> list:
     """A revision delta: a triangle with ``number`` in it, its base centered under (x, y).
 
     Parameters
@@ -1343,7 +1442,7 @@ def delta(x: float, y: float, size: float, number: int, color: str) -> list:
     size
         The triangle's height.
     number
-        The revision number written in it.
+        The revision or the number written in it.
     color
         Its color.
 

@@ -64,7 +64,7 @@ from ..precision import COINCIDENT_MM, at_least, fmt, within
 from ..problems import Problem as BaseProblem
 from ..problems import Severity
 from ..units import MM_PER_IN, ft_to_m
-from .diff import cloud
+from .diff import ChangeCloud, cloud, draw_clouds
 from .drawing import (
     INK,
     MUTED,
@@ -1129,6 +1129,9 @@ class View:
     whose ``Meta`` data names a keynote is tagged too. ``match_lines`` mark where a plan cut
     into views continues (``draw.marks.MatchLine``).
 
+    ``changes`` are the places that changed since the last issue (``DrawingDiff.clouds``), each
+    drawn in a revision cloud with its revision in a triangle, over the plan in its own colors.
+
     A view with a ``title`` leaves out what its drawing has for a page of its own
     (``Drawing.page_parts``). The sheet draws the title, the graphic scale and a north arrow at the
     right end of the view's title. It has a legend of its own, or lists the drawing's in its notes
@@ -1150,6 +1153,7 @@ class View:
     match_lines: tuple[
         MatchLine, ...
     ] = ()  # where the plan continues in other views  # tag parts whose Meta data names a keynote
+    changes: tuple[ChangeCloud, ...] = ()  # what changed since the last issue, clouded
     as_drawn: tuple[str, ...] = ()  # the drawing's own page parts to keep: draw.drawing.PAGE_PARTS
 
     TITLE_MM = 12.0  # the room the view title takes under the view
@@ -2116,6 +2120,13 @@ class SheetSet:
             if self.pens is not None:
                 items = repen(items, d, self.pens)
             d.add(Group(tuple(items), title=v.title, clip=box if v.crop else None))
+            if v.changes:
+                vt, _, _ = v.transform(self.system)
+                words = [b for i, t, _ in Drawing(items=items).walk() if isinstance(i, Text)
+                         if (b := shape_bounds(i, t, i.size))]  # fmt: skip
+                x, y, w, h = box
+                d.add(*draw_clouds(v.changes, vt.apply, words,
+                                   (x, y, x + w, y + h) if v.crop else None))  # fmt: skip
             refs = v.keynote_refs()
             if refs:
                 vt, _, _ = v.transform(self.system)
