@@ -41,6 +41,7 @@ from math import ceil, cos, pi, sin
 from typing import TYPE_CHECKING, Literal, get_args
 
 from .._compat import keywords
+from .._frozen import read_only
 from ..data import rows
 from ..draw import (
     INK,
@@ -775,6 +776,7 @@ def _len(length_m: float) -> float:
 
 
 @cache
+@read_only
 def assemblies() -> dict[str, Assembly]:
     """The generic assemblies in ``data/assemblies.toml``, by slug."""
     return {r["slug"]: _assembly(r) for r in rows("assemblies", "assembly")}

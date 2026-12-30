@@ -54,6 +54,7 @@ from typing import TYPE_CHECKING, Any
 from ..cabling.cables import CableLine
 from ..cabling.constructions import cable as fiber_cable
 from ..cabling.interconnects import Cord, cords
+from ..errors import UnknownNameError
 from ..network.frontend import ethernet_counts, superpod_ethernet
 from ..network.rail import RailError, fabric_counts, superpod, superpods
 from ..network.topology import optic as optic_row
@@ -359,7 +360,7 @@ class TrayPlan:
         for r in self.routes:
             if r.name == name:
                 return r
-        raise KeyError(f"No {name!r} route in this plan; it has "
+        raise UnknownNameError(f"No {name!r} route in this plan; it has "
                        f"{', '.join(r.name for r in self.routes)}.")  # fmt: skip
 
     @property

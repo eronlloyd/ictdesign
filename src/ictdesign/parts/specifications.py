@@ -20,6 +20,7 @@ The form factors in ``data/form_factors.toml`` each name a document that defines
 from dataclasses import dataclass
 from functools import cache
 
+from .._frozen import read_only
 from ..data import rows
 from ..errors import ICTDesignError
 
@@ -57,6 +58,7 @@ class Specification:
 
 
 @cache
+@read_only
 def specifications() -> dict[str, Specification]:
     """The specifications in ``data/specifications.toml``, by slug."""
     out = {}

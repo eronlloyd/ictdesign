@@ -48,6 +48,7 @@ from dataclasses import dataclass, replace
 from functools import cache
 from typing import Any
 
+from .._frozen import read_only
 from ..data import rows
 from ..draw import (
     INK,
@@ -392,6 +393,7 @@ def _cabled(rack: FittedRack, names: tuple) -> FittedRack:
 
 
 @cache
+@read_only
 def fitted_racks() -> dict[str, FittedRack]:
     """The racks in ``data/fitted_racks.toml``, by slug.
 

@@ -24,9 +24,10 @@ from dataclasses import dataclass
 from functools import cache
 
 from .._compat import keywords
+from .._frozen import read_only
 from ..data import rows
 from ..draw import Circle, Component, Polygon, Polyline, Rect, Style, Text
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, pick
 
 TONES = {
     "smf-upc": "#2f6db5",
@@ -147,12 +148,14 @@ def _read(table: str) -> dict[str, Plug]:
 
 
 @cache
+@read_only
 def plugs() -> dict[str, Plug]:
     """The plugs in ``data/plugs.toml``, by slug."""
     return _read("plug")
 
 
 @cache
+@read_only
 def rf_plugs() -> dict[str, Plug]:
     """The RF coaxial plugs in ``data/plugs.toml`` (N, SMA, RP-SMA, TNC, BNC, QMA, 4.3-10), by
     slug: drawn like F with ``plug_face`` and ``plug_side``, but not yet used by panels or
@@ -533,6 +536,7 @@ class Polish:
 
 
 @cache
+@read_only
 def polishes() -> dict[str, Polish]:
     """The end-face polishes in ``data/plugs.toml``, by slug.
 
@@ -548,7 +552,7 @@ def polish_profile(slug: str, length_mm: float = 4.5, *, ferrule_mm: float = 2.5
     """A ferrule's tip in profile, end face at x = 0 to the left, the fiber along y = 0: square
     with a dome for PC and UPC (UPC's drawn rounder, as it is polished finer), tilted by the
     polish's angle for APC. The dome is exaggerated to show; the angle is to scale."""
-    po = polishes()[slug]
+    po = pick(polishes(), slug, "polish")
     r = ferrule_mm / 2
     tilt = math.tan(math.radians(po.angle_deg))
     dome = {"pc": 0.25, "upc": 0.5}.get(slug, 0.2)

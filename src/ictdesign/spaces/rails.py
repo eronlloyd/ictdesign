@@ -15,6 +15,7 @@ run 5/8, 5/8, then 1/2 in apart, and the 1/2 in gap marks the boundary between t
 from dataclasses import dataclass
 from functools import cache
 
+from .._frozen import read_only
 from ..data import rows
 from ..errors import ICTDesignError
 
@@ -39,6 +40,7 @@ class RailDimension:
 
 
 @cache
+@read_only
 def rail_dimensions() -> dict[str, RailDimension]:
     """Every rail dimension in ``data/rack_rails.toml``, by slug.
 

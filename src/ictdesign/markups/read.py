@@ -141,8 +141,8 @@ class Markup:
     columns: tuple[str, ...] = ()
     replies: tuple[Reply, ...] = ()
     number: int = 0
-    flattened: bool = False
-    leaders_mm: tuple[tuple[tuple[float, float], ...], ...] = ()
+    flattened: bool = field(default=False, kw_only=True)
+    leaders_mm: tuple[tuple[tuple[float, float], ...], ...] = field(default=(), kw_only=True)
     raw: tuple[tuple[str, str], ...] = field(default=(), repr=False)
 
     @property

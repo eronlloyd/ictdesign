@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from .._compat import keywords
+from .._frozen import read_only
 from ..data import rows
 from ..draw import Circle, Component, Polyline, Rect, Style, Text, Use, translate
 from ..draw.route import s_curve
@@ -119,6 +120,7 @@ class Join:
 
 
 @cache
+@read_only
 def joins() -> dict[str, Join]:
     """The parts in ``data/joins.toml``, by slug."""
     out = {}

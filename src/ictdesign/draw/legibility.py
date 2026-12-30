@@ -22,6 +22,7 @@ from collections.abc import Sequence
 from functools import cache
 
 from .. import data
+from ..errors import pick
 from ..precision import COINCIDENT_MM, at_least, within
 from ..problems import Problem
 from .drawing import Drawing, text_box
@@ -54,10 +55,8 @@ def clearance(slug: str) -> float:
     >>> clearance("text-overlap"), clearance("legend")
     (0.1, 0.5)
     """
-    for r in data.rows("legibility", "clearance"):
-        if r["slug"] == slug:
-            return float(r["clearance_multiple"])
-    raise KeyError(f"No clearance {slug!r} in legibility.toml.")
+    row = pick(data.by_slug("legibility", "clearance"), slug, "clearance")
+    return float(row["clearance_multiple"])
 
 
 def _grown(box, by: float):

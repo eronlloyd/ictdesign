@@ -56,6 +56,7 @@ from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from .. import data
+from .._frozen import read_only
 from ..draw import INK, MUTED, Arc, Circle, Dim, Drawing, Line, Polygon, Polyline, Rect, Text
 from ..errors import ICTDesignError
 from ..lines import LineError, fields, suggest
@@ -187,6 +188,7 @@ def _n(lbf: float | None) -> float | None:
 
 
 @cache
+@read_only
 def parts() -> dict[str, HardwarePart]:
     """Every part of ``data/pole_hardware.toml``, by slug: each bolt in each stock length,
     then the other parts.

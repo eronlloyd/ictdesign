@@ -22,6 +22,7 @@ from functools import cache
 from typing import Literal
 
 from .._compat import keywords
+from .._frozen import read_only
 from ..data import rows
 from ..draw import (
     INK,
@@ -75,6 +76,7 @@ class Connector:
 
 
 @cache
+@read_only
 def connectors() -> dict[str, Connector]:
     """The connector footprints, by slug."""
     return {

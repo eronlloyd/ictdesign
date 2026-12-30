@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from functools import cache
 from types import MappingProxyType
 
+from .._frozen import read_only
 from ..data import rows
 from ..errors import ICTDesignError
 
@@ -168,6 +169,7 @@ class Name:
 
 
 @cache
+@read_only
 def codes() -> dict[str, Code]:
     """Every code in the data, by its letters."""
     return {r["code"]: Code(r["code"], r["meaning"], r["medium"], r["reach_m"], r["source"])

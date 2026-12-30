@@ -134,7 +134,10 @@ def read_logo(source: str | Path) -> Drawing:
         raise LogoError(f"the logo is not an SVG file: it holds <{_tag(root)}>")
     view = _view(root)
     tolerance = max(view[2], view[3]) * FLATNESS
-    items = list(_shapes(root, IDENTITY, _Look(), tolerance))
+    try:
+        items = list(_shapes(root, IDENTITY, _Look(), tolerance))
+    except RecursionError:
+        raise LogoError("the logo's SVG has groups nested too deep to read") from None
     if not items:
         raise LogoError("the logo's SVG has no shapes to draw")
     fills = sorted({it.fill for it in items if isinstance(it, Polygon) and it.fill})
