@@ -289,8 +289,9 @@ def hung_over(racking: Racking, parts: Sequence[Component]) -> list[Problem]:
 
 
 def _on(racking: Racking, run: ServiceRun) -> bool:
-    """Whether a busway, busbar or pipe lies over a racking and not above its top."""
-    return (boxes_overlap(racking.box_mm, run.box_mm)
+    """Whether a busway, busbar or pipe lies over a racking, above the floor and not above its
+    top."""
+    return (run.elevation_mm >= 0 and boxes_overlap(racking.box_mm, run.box_mm)
             and run.elevation_mm <= racking.levels_mm[-1] + 1.0)  # fmt: skip
 
 

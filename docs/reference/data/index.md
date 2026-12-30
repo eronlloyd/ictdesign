@@ -140,7 +140,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`room_sizing.toml`](room_sizing.md) | tr_size, rule | 4 |  |
 | [`room_uses.toml`](room_uses.md) | group, use | 35 |  |
 | [`routing_rules.toml`](routing_rules.md) | rule | 10 |  |
-| [`row_services.toml`](row_services.md) | pipe, busbar, link, rule | 10 |  |
+| [`row_services.toml`](row_services.md) | pipe, busbar, link, rule | 11 |  |
 | [`security_access.toml`](security_access.md) | link, point, lock_load, device_load, standby, power_rule, wire | 31 |  |
 | [`security_hardware.toml`](security_hardware.md) | category, function, finish, hinge_rule, egress_rule, fit_rule | 62 |  |
 | [`security_intrusion.toml`](security_intrusion.md) | sensor, delay | 7 |  |

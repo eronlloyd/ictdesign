@@ -2569,13 +2569,14 @@ def _service_elements(layout: Layout, schema: str) -> list[Element]:
                 continue
             pre, obj = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORVOID",
                                object_type="")  # fmt: skip
+            high = top_mm(p) if o.face == "roof" else 0.0
             w, d = (o.width_mm, o.depth_mm)
             corners = [p.local(o.left_mm + u * w / 2, o.back_mm + v * d / 2)
                        for u, v in ((-1, -1), (1, 1))]  # fmt: skip
             x0, x1 = sorted(c[0] for c in corners)
             y0, y1 = sorted(c[1] for c in corners)
             out.append(Element(f"opening:{name}:{o.name}", "IfcBuildingElementProxy", pre, obj,
-                               f"{name}, {o.name} opening", _xyz(x0, y1, top_mm(p)),
+                               f"{name}, {o.name} opening", _xyz(x0, y1, high),
                                geometry=(Geometry("box", (0.0, 0.0, 0.0, _r(x1 - x0), _r(y1 - y0),
                                                           2.0)),),
                                style="opening"))  # fmt: skip

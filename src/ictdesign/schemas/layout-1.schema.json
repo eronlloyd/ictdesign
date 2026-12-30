@@ -786,7 +786,7 @@
     "Connection": {
       "type": "object",
       "title": "Connection",
-      "description": "One whip, hose or bundle from a service to a cabinet: the ``run`` it leaves (a tray's or a ``ServiceRun``'s name), the ``rack`` and the ``opening`` it goes in by (a vertical manager's name where there is no roof over it, or ``OVER_FRONT``), and the line of its middle in plan and height, bends and all. ``bundle`` is its number among the ``bundles`` of one run into one cabinet.",
+      "description": "One whip, hose or bundle from a service to a cabinet: the ``run`` it leaves (a tray's or a ``ServiceRun``'s name), the ``rack`` and the ``opening`` it goes in by (a vertical manager's name where there is no roof over it, ``OVER_FRONT`` or ``OPEN_BASE``), and the line of its middle in plan and height, bends and all. ``bundle`` is its number among the ``bundles`` of one run into one cabinet.",
       "properties": {
         "run": {
           "type": "string"
@@ -1908,6 +1908,12 @@
           }
         },
         "access": {
+          "type": "string"
+        },
+        "hinge": {
+          "type": "string"
+        },
+        "opens": {
           "type": "string"
         }
       },
@@ -3123,7 +3129,7 @@
     "ServiceRun": {
       "type": "object",
       "title": "ServiceRun",
-      "description": "A busway, busbar or pipe overhead: its centerline in plan, along x or y, the height of its underside, and its size across, up and per meter, full of coolant for a pipe.",
+      "description": "A busway, busbar or pipe, overhead or under a raised floor: its centerline in plan, along x or y, the height of its underside, and its size across, up and per meter, full of coolant for a pipe.",
       "properties": {
         "name": {
           "type": "string"

@@ -10,6 +10,7 @@ import pytest
 from ictdesign import cli
 from ictdesign.ifc.read import IfcReadError
 from ictdesign.ifc.site import building_from_ifc, read_again, site_from_ifc
+from ictdesign.pathways.services import ServiceRun
 from ictdesign.planning.floor.doors import DoorUse, with_uses
 from ictdesign.planning.floor.hall_file import load, write_example
 from ictdesign.planning.floor.hall_results import finish
@@ -449,6 +450,12 @@ def test_a_tray_under_the_floor_is_checked_too():
     in_it = drawn(column("C1", 8000, 8000), column("C2", 3000, 3149))
     assert [p.message for p in recheck_in(lay, in_it).problems] == [
         "Row 1 tray runs into column C2 under the floor."
+    ]
+    pipe = ServiceRun("Row 1 pipe", "coolant-supply", run, -300, 100, 100, 10.0, "dn100")
+    piped = recheck_in(replace(lay, pathways=[], service_runs=[pipe]), drawn(
+        column("C1", 8000, 8000), column("C2", 3000, 3049)))  # fmt: skip
+    assert [p.message for p in piped.problems] == [
+        "Row 1 pipe runs into column C2 under the floor."
     ]
     narrower = recheck_in(lay, drawn(column("C1", 4000, 8000), wide=5500))
     assert [p.message for p in narrower.problems] == ["Row 1 tray is not wholly inside the walls."]
