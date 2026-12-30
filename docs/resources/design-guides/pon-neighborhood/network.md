@@ -12,6 +12,7 @@ same seed always gives the same town:
 ```pycon
 >>> from collections import Counter
 >>> from ictdesign.spaces.towns import town
+>>> # A made-up town, and what stands on its lots
 >>> site = town(500, seed=0)
 >>> Counter(lot.use for lot in site.parcels)
 Counter({'residential': 449, 'commercial': 48, 'industrial': 3, 'central office': 1})
@@ -35,9 +36,11 @@ central office. That order matters, because each step depends on the one after i
 
 ```pycon
 >>> from ictdesign.network.pon.ftth import design
+>>> # Homes, terminals, hubs, splitters and OLTs in the design
 >>> net = design(site, pon_class="xgs-pon-n1", split=32, spare_pct=15)
 >>> len(net.onts), len(net.fats), len(net.fdhs), len(net.splitters), net.olts
 (500, 108, 4, 20, 2)
+>>> # Homes served by each hub
 >>> Counter(ont.fdh for ont in net.onts)
 Counter({'FDH-1': 132, 'FDH-2': 128, 'FDH-3': 124, 'FDH-4': 116})
 ```
@@ -49,6 +52,7 @@ because the first keeps three ports spare.
 
 ```pycon
 >>> from ictdesign.network.pon.ftth_views import route_plan
+>>> # The whole town, then one hub at a larger scale
 >>> d = route_plan(net, scale=5000)
 ```
 
@@ -72,6 +76,7 @@ the count of homes on it:
 
 ```pycon
 >>> from ictdesign.network.pon.ftth import CABLE_HEADER, cable_schedule
+>>> # The first cables of the schedule
 >>> print(*CABLE_HEADER, sep=" | ")
 Cable | Level | From | To | Fibers | Working | Length (m)
 >>> for row in cable_schedule(net)[:8]:
@@ -94,6 +99,7 @@ can share a pad.
 Added up for each kind:
 
 ```pycon
+>>> # Add up the cable by level: feeder, distribution and drop
 >>> length_m = Counter()
 >>> for cable in net.cables:
 ...     length_m[cable.level] += cable.length_m

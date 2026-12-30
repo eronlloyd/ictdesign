@@ -62,9 +62,11 @@ cites where they came from:
 
 ```pycon
 >>> from ictdesign import data
+>>> # Find the Cat 6A row in the data file
 >>> row = next(r for r in data.rows("cables", "cable") if r["slug"] == "cat6a")
 >>> row["od_in"], row["weight_lb_per_ft"], row["max_tension_lbf"]
 (0.3, 0.04, 25)
+>>> # Every row says where it comes from
 >>> row["source"]
 "Typical of manufacturers' data sheets; pulling limit ANSI/TIA-568"
 ```
@@ -73,6 +75,7 @@ The module that reads the file converts the values to metric once, when it loads
 
 ```pycon
 >>> from ictdesign.cabling.cables import CABLE_TYPES
+>>> # The same cable in metric units
 >>> cat6a = CABLE_TYPES["cat6a"]
 >>> round(cat6a.od_mm, 2), round(cat6a.weight_kg_per_m, 4), round(cat6a.max_tension_n)
 (7.62, 0.0595, 111)
@@ -87,6 +90,7 @@ fiber cable in a 27 mm duct:
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways import pull
+>>> # 120 m straight, a bend, then 80 m more
 >>> run = pull.Run(
 ...     (
 ...         pull.Section.straight(120),
@@ -96,8 +100,10 @@ fiber cable in a 27 mm duct:
 ...         pull.Section.straight(40),
 ...     )
 ... )
+>>> # Pull one fiber cable through it
 >>> fiber = [CableLine.of("fiber-osp", 1)]
 >>> p = pull.pull("Fiber", fiber, 27.0, run)
+>>> # The pull from each end, and the easier way
 >>> round(p.forward_tension_n), round(p.backward_tension_n), p.direction
 (135, 95, 'feed at B, pull out at A')
 ```
@@ -107,6 +113,7 @@ which end to feed from. Feeding at B, the end nearer the bends, finishes at 95 N
 135 N. Either is far below the cable's 2700 N rating, so tension isn't what governs this pull:
 
 ```pycon
+>>> # Share of the limit used, and which limit is closest
 >>> round(p.pct, 1), p.governing, p.passes_all
 (3.5, 'bend radius', True)
 ```
@@ -116,9 +123,11 @@ The bend radius does. The cable may be pulled around nothing tighter than 158 mm
 though the tension falls:
 
 ```pycon
+>>> # Make the bend tighter
 >>> sweep = pull.Section.bend(90, radius_m=0.15)
 >>> tight = pull.Run(tuple(sweep if s.kind == pull.BEND else s for s in run.sections))
 >>> t = pull.pull("Fiber", fiber, 27.0, tight)
+>>> # Now the cable is pressed too hard
 >>> [round(b.radius_pct) for b in t.bend_checks()], t.passes_all
 ([105, 105], False)
 ```
@@ -131,9 +140,11 @@ farther apart, the tray carries less, in proportion to the square of the spans:
 
 ```pycon
 >>> from ictdesign.pathways import tray
+>>> # What a class 12A tray holds, and over what span
 >>> c = tray.LOAD_CLASSES["12A"]
 >>> round(c.span_m, 2), round(c.load_kg_per_m, 1)
 (3.66, 74.4)
+>>> # The same tray with supports further apart
 >>> round(tray.rating_at_span(c.load_kg_per_m, c.span_m, 4.5), 1)
 49.2
 ```
@@ -145,6 +156,7 @@ farther apart, the tray carries less, in proportion to the square of the spans:
 
 ```pycon
 >>> from ictdesign.pathways import ductbank
+>>> # How deep each kind of duct has to be
 >>> for key, req in ductbank.DEPTH_REQUIREMENTS.items():
 ...     print(f"{key}: {req.min_depth_mm:.0f} mm")
 nec-rmc: 152 mm

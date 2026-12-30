@@ -575,6 +575,11 @@ def _piece(w: Pathway, name: str, first: int, last: int) -> Pathway:
         more["foot_mm"] = None
     if radii := getattr(w, "corner_radii_mm", ()):  # a site's duct has none
         more["corner_radii_mm"] = radii[first - 1:last - 1]  # fmt: skip
+    if slack := getattr(w, "slack_at", ()):  # each on the piece it is on
+        kept = list(pairwise(w.points[first - 1:last + 1]))  # fmt: skip
+        more["slack_at"] = tuple(
+            p for p in slack if min(_to_line(p, a, b)[0] for a, b in kept) <= COINCIDENT_MM
+        )
     return replace(w, name=name, points=w.points[first - 1:last + 1], **more)  # fmt: skip
 
 

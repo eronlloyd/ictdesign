@@ -12,12 +12,14 @@ an owner becomes a fact by the third revision.
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.power_cooling import RackLoad, Services, open_places, power_and_cooling
+>>> # Lay out the example hall
 >>> hall = example()
 >>> pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": 10})
 >>> found = search(**replace(hall, pods=pods).request()).best
 >>> places = open_places(found.cabling.plan, kept="SERVICE")
 >>> loads = [RackLoad.of_system("*-GPU*", "dgx-gb200"), RackLoad.network("*")]
 >>> plan = power_and_cooling(found.layout, loads, places)
+>>> # Every value the plan assumed, and who should confirm it
 >>> for name, value in plan.assumptions.items():
 ...     print(f"{name:<24}{value.value:>6g}  {value.owner}")
 rise_c                      10  mechanical
@@ -36,6 +38,7 @@ busway_above_tray_mm     304.8  electrical
 Give a value that somebody has confirmed, and it leaves the list:
 
 ```pycon
+>>> # Give the values yourself, and they are no longer assumptions
 >>> signed = Services(rise_c=14, cdu_spare=1, voltage_v=415, paths=4, spare_paths=1)
 >>> after = power_and_cooling(found.layout, loads, places, signed)
 >>> list(after.assumptions)

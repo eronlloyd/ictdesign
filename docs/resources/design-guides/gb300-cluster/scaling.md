@@ -11,6 +11,7 @@ pipe is hung.
 >>> from ictdesign.network.rail import fabric_counts, superpod
 >>> print("SUs  racks   GPUs  leaves  spines  links  Ethernet switches    MW")
 SUs  racks   GPUs  leaves  spines  links  Ethernet switches    MW
+>>> # Count both fabrics at each size
 >>> for sus in (2, 4, 8, 16):
 ...     c = fabric_counts(superpod("dgx-gb300", sus))
 ...     e = ethernet_counts(superpod_ethernet("dgx-gb300", sus))
@@ -35,6 +36,7 @@ Four spines serve one SU, with 18 links from each leaf to each. NVIDIA's table h
 to be spread evenly over all of the spines:
 
 ```pycon
+>>> # A leaf's 72 uplinks are shared evenly over the spines
 >>> for spines in (4, 8, 18, 36):
 ...     print(f"{spines} spines: {72 // spines} links from each leaf to each")
 4 spines: 18 links from each leaf to each
@@ -57,6 +59,7 @@ single-mode for the first unit, even though its own longest route is under 14 m.
 
 ```pycon
 >>> from ictdesign.spaces.capacity import modules
+>>> # Eight racks to a unit, 132 kW each, 90 % to the liquid
 >>> for sus in (1, 2, 4):
 ...     liquid_kw = sus * 8 * 132 * 0.90
 ...     n, n1 = (modules(liquid_kw, 1300, redundancy=r) for r in ("N", "N+1"))

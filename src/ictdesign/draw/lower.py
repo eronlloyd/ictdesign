@@ -164,7 +164,8 @@ class GroupOp:
     or ``Slot``, with no items: data for SVG, nothing for other outputs). ``source`` is the
     shape, group or ``Use``.
     ``state`` is the state its contents are drawn in (``Meta.state``, its own or inherited),
-    so an output that draws a component once can tell a placement drawn in a state."""
+    so an output that draws a component once can tell a placement drawn in a state.
+    ``opacity`` is a ``Group``'s own, of all it draws as one picture."""
 
     kind: str
     items: tuple = ()
@@ -176,6 +177,7 @@ class GroupOp:
     node: LayerNode | None = None
     source: object = None
     state: str = ""
+    opacity: float | None = None
 
 
 def lower(drawing: Drawing, theme: dict[str, Style] | None = None, *, layers: bool = True,
@@ -670,7 +672,8 @@ class _Lowering:
         if it.clip is not None:
             items = (ClipOp(rect(*it.clip), items),)
         out.append(GroupOp("group", items, it.transform, it.meta, it.title, layer,
-                           source=it, state=it.meta.state or self.state))  # fmt: skip
+                           source=it, state=it.meta.state or self.state,
+                           opacity=it.opacity))  # fmt: skip
 
     def use(self, it: Use, layer: str, out: list) -> None:
         c = it.component

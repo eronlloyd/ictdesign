@@ -13,6 +13,7 @@ out the fill for the 84 cables on each side:
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.tray import calculate
 >>> from ictdesign.units import in_to_mm
+>>> # Half of the floor's cables in each width of basket
 >>> bundle = [CableLine.of("cat6a", 84)]
 >>> for width_in in (4, 6, 8, 12):
 ...     result = calculate("tia", "basket", in_to_mm(width_in), in_to_mm(4), bundle)
@@ -33,6 +34,7 @@ more here and there. J-hooks are filled like conduit, to about 40 %:
 ```pycon
 >>> from math import pi
 >>> from ictdesign.pathways.components import products
+>>> # 40 % of the space in a hook, over the area of one cable
 >>> cable_mm = bundle[0].od_mm
 >>> for slug in ("generic:jhook-2", "generic:jhook-4"):
 ...     hook = products()[slug]
@@ -56,9 +58,11 @@ bundle is safe while its center stays within 15 °C of the room:
 
 ```pycon
 >>> from ictdesign.power.poe import bundle as heat, max_bundle
+>>> # 24 cables in a bundle, each wire with 0.6 A on it
 >>> result = heat(24, 0.6, awg=23, ambient_c=30)
 >>> result.rise_c, result.conductor_c, result.passes
 (1.67, 31.7, True)
+>>> # The largest bundle that stays cool enough
 >>> max_bundle(0.6, awg=23)
 205
 ```
@@ -76,6 +80,7 @@ category of system each needs:
 >>> from ictdesign.pathways.drops import Sleeve
 >>> from ictdesign.pathways.firestop import RatedBarrier, check, penetrations
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, Space, floor_plan, rect
+>>> # The room, with a tray through each of its rated walls
 >>> room = Space("telecommunications-room", "TR-3", rect(18000, 10000, 4200, 3600))
 >>> level = Layout(Floor("Level 3", rect(12000, 7000, 16000, 9000)), spaces=[room])
 >>> level.pathways += [
@@ -86,16 +91,19 @@ category of system each needs:
 ...     RatedBarrier("TR-3 west wall", ((18000, 10000), (18000, 13600)), 1),
 ...     RatedBarrier("TR-3 east wall", ((22200, 10000), (22200, 13600)), 1),
 ... ]
+>>> # Nothing seals the walls yet
 >>> for p in check(level):
 ...     print(p.message)
 T-1 west crosses the 1 h TR-3 west wall at (18000, 11700) with no sleeve or opening there.
 T-2 east crosses the 1 h TR-3 east wall at (22200, 11700) with no sleeve or opening there.
+>>> # Add a rated slot where each tray goes through
 >>> for tag, x in (("S-1", 18000), ("S-2", 22200)):
 ...     level.pathway_items.append(
 ...         Sleeve(tag, x, 11700, kind="slot", width_mm=200, depth_mm=150, rated=True)
 ...     )
 >>> check(level)
 []
+>>> # What the firestop has to do at each one
 >>> for p in penetrations(level):
 ...     print(p.tag, p.via, p.category, f"{p.f_rating_h:g} h")
 FS-1 T-1 west W-L-4xxx 1 h

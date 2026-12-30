@@ -32,6 +32,7 @@ product, and each row says so:
 
 ```pycon
 >>> from ictdesign.cabling.osp import osp_cables
+>>> # Every cable: size, diameter, and where it may go
 >>> for c in osp_cables():
 ...     count = f"{c.fibers}F" if c.fibers else f"{c.pairs} pr"
 ...     print(f"{c.slug:24} {count:7} {c.od_mm:5} mm  {', '.join(c.placements)}")
@@ -61,12 +62,16 @@ for:
 
 ```pycon
 >>> from ictdesign.cabling.osp import check_placement
+>>> # Those that may be buried
 >>> [c.slug for c in osp_cables(placement="buried")]
 ['loose-tube-armored-144', 'direct-buried-96', 'drop-flat-12', 'filled-copper-25-24awg', 'filled-copper-100-24awg']
+>>> # This one may not
 >>> check_placement("loose-tube-144", "buried")
 ['Loose tube, single jacket, all-dielectric, 144F may go in duct or lashed, not buried.']
+>>> # Those that hang without a strand, and how far
 >>> [(c.slug, c.max_span_m) for c in osp_cables(placement="self-support")]
 [('adss-144', 150.0), ('figure-8-96', 90.0), ('drop-flat-12', 60.0)]
+>>> # 180 m is too far for this one
 >>> check_placement("adss-144", "self-support", span_m=180)
 ['ADSS, all-dielectric self-supporting, 144F spans 180 m; its type is typically rated for 150 m.']
 ```
@@ -82,6 +87,7 @@ side, the micro cable's 288 fibers in 9 mm stand out, as does the figure-8's mes
 
 ```pycon
 >>> from ictdesign.draw.chart import Axis, BarChart, Series
+>>> # Compare their diameters
 >>> cables = osp_cables()
 >>> d = BarChart(
 ...     tuple(c.slug for c in cables),
@@ -105,7 +111,9 @@ diameter load the strand, or filled into a duct. Its limits come with it:
 
 ```pycon
 >>> from ictdesign.cabling.osp import osp_cable
+>>> # Two of one cable, ready to use in other tools
 >>> line = osp_cable("ribbon-288").line(2)
+>>> # How many, how thick, how hard to pull, how tight to bend
 >>> line.count, line.od_mm, line.max_tension_n, line.min_bend_radius_mm
 (2, 14.0, 2700.0, 280.0)
 ```

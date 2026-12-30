@@ -30,6 +30,7 @@ milliwatts. Every 3 dB doubles the power, and every 10 dB multiplies it by ten:
 
 ```pycon
 >>> from ictdesign.network.wireless import rf
+>>> # Change between dBm and milliwatts
 >>> rf.dbm_to_mw(20), round(rf.dbm_to_mw(23), 1), rf.mw_to_dbm(1000)
 (100.0, 199.5, 30.0)
 
@@ -48,9 +49,12 @@ less the feed's loss:
 ```pycon
 >>> from ictdesign.network.wireless.antennas import antenna
 >>> from ictdesign.network.wireless.passives import coax
+>>> # The middle of Wi-Fi channel 7
 >>> mhz = 2442
+>>> # What 3 m of coax takes away
 >>> feed_db = coax("1/2 in").insertion_loss_db(mhz, 3.0)
 >>> omni = antenna("ceiling-omni")
+>>> # The strength it sends out: power, minus the coax, plus the antenna
 >>> eirp = rf.eirp_dbm(tx_power_dbm=17, antenna_gain_dbi=omni.gain_dbi, loss_db=feed_db)
 >>> feed_db, omni.gain_dbi, eirp
 (0.35, 3.0, 19.65)
@@ -67,14 +71,18 @@ A stud wall is two boards, so it is drawn as two walls, one for each face:
 
 ```pycon
 >>> from ictdesign.network.wireless.materials import crossed, element
+>>> # One layer of gypsum board
 >>> board = element("gypsum-board-5-8")
 >>> board.name, board.loss_db(mhz)
 ('5/8 in gypsum board (one layer)', 1.3)
+>>> # A stud wall is two layers
 >>> walls = [
 ...     board.wall((6000, 0), (6000, 12_000), name="Office wall, west face"),
 ...     board.wall((6092, 0), (6092, 12_000), name="Office wall, east face"),
 ... ]
+>>> # Where the access point and the laptop are
 >>> ap, laptop = (2000, 6000), (14_000, 6000)
+>>> # The walls between them, and the angle at each
 >>> [(w.name, angle) for w, angle in crossed(walls, ap, laptop)]
 [('Office wall, west face', 0.0), ('Office wall, east face', 0.0)]
 
@@ -87,9 +95,11 @@ free-space loss:
 
 ```pycon
 >>> from ictdesign.network.wireless.propagation import free_space_db, multi_wall_db
+>>> # The loss through open air alone
 >>> distance_m = 12.0
 >>> free_space_db(distance_m, mhz)
 61.79
+>>> # Add the walls
 >>> path_db = multi_wall_db(
 ...     distance_m, mhz, walls_db=[w.loss_db_at(mhz, a) for w, a in crossed(walls, ap, laptop)]
 ... )
@@ -105,7 +115,9 @@ receiver's noise floor is kTB over the channel's bandwidth plus its noise figure
 difference is the signal-to-noise ratio:
 
 ```pycon
+>>> # What arrives at the laptop
 >>> received_dbm = round(eirp - path_db, 2)
+>>> # The noise it has to be heard over
 >>> noise_dbm = rf.noise_floor_dbm(bandwidth_hz=20e6, noise_figure_db=7)
 >>> received_dbm, noise_dbm, rf.sinr_db(signal_dbm=received_dbm, noise_dbm=noise_dbm)
 (-44.74, -93.96, 49.22)
@@ -123,11 +135,14 @@ in free space, through the stud wall, and through an 8 in concrete wall instead:
 
 ```pycon
 >>> from ictdesign.draw.chart import Axis, LineChart, Series
+>>> # A concrete wall, to compare
 >>> concrete = element("concrete-8")
 >>> stud_db = 2 * board.loss_db(mhz)
 >>> distances = (2, 4, 6, 8, 10, 12, 15, 20, 25, 30)
+>>> # The signal at a distance, through these walls
 >>> def level(d, walls_db=()):
 ...     return round(eirp - multi_wall_db(d, mhz, walls_db=walls_db), 1)
+>>> # Plot the signal against distance
 >>> chart = LineChart(
 ...     distances,
 ...     (
@@ -143,6 +158,7 @@ in free space, through the stud wall, and through an 8 in concrete wall instead:
 ...     y_axis=Axis("Received level (dBm)"),
 ...     title="Received level at 2442 MHz",
 ... )
+>>> # At 30 m: open office, stud wall, concrete
 >>> level(30), level(30, (stud_db,)), level(30, (concrete.loss_db(mhz),))
 (-50.1, -52.7, -65.1)
 
@@ -166,7 +182,9 @@ omni, and placed in an office beside a concrete core:
 >>> from ictdesign.network.wireless.das import parse
 >>> from ictdesign.network.wireless.heatmap import heat_map
 >>> from ictdesign.network.wireless.placement import PlacedAntenna, Placement
+>>> # The floor's outline
 >>> floor = ((0, 0), (30_000, 0), (30_000, 16_000), (0, 16_000))
+>>> # Add a concrete core to the stud wall
 >>> plan_walls = [
 ...     *walls,
 ...     concrete.wall((16_000, 4000), (22_000, 4000), name="Core"),
@@ -174,11 +192,15 @@ omni, and placed in an office beside a concrete core:
 ...     concrete.wall((22_000, 4000), (22_000, 12_000), name="Core"),
 ...     concrete.wall((16_000, 12_000), (22_000, 12_000), name="Core"),
 ... ]
+>>> # The radio, its cable and its antenna, as text
 >>> radio = parse("AP 17dBm/1 > coax:1/2:3 > ant:ceiling-omni:AP1")
 >>> placed = Placement((PlacedAntenna("AP1", 9000, 8000),))
+>>> # Work out the signal in every 1 m square
 >>> cov = coverage(radio, placed, mhz=mhz, outline=floor, walls=plan_walls, cell_mm=1000)
+>>> # The share of the floor at -67 dBm or better
 >>> cov.model, cov.share(-67.0)
 ('multi-wall (ITU-R P.525 plus ITU-R P.2040 walls)', 0.69)
+>>> # Show it as colors
 >>> wifi = heat_map(
 ...     cov, floor, threshold_dbm=-67, walls=plan_walls, placement=placed, title="AP1 at 2442 MHz"
 ... )

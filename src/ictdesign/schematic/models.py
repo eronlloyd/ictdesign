@@ -7,7 +7,7 @@ model found are written on the *checks* layer, in red, beside what they concern.
 
 * ``from_rack_power``: a rack's power, from ``spaces.racks``: a branch breaker and rack PDU
   for each feed, a bus down each side, and every device with its planned draw, fed from
-  each bus; the rack's total against its budget from ``racks.check``.
+  each bus; the rack's total against its budget from ``racks.rack_report``.
 * ``from_dc_plant``: a −48 V or 380 V plant's single line, from ``power.dc``: its rectifiers and
   battery on the bus, the BDFB, and each fused feed with its conductor, its load and the
   voltage left at the far end; the plant's load against its rectifiers.
@@ -25,13 +25,13 @@ model found are written on the *checks* layer, in red, beside what they concern.
   length, and the channel's loss.
 * ``from_bonding``: a building's TIA-607 bonding riser, from ``spaces.bonding``: each room
   on its floor with its busbar and what it bonds, the TBBs rising from the PBB, the BBCs
-  between them and the TBC to the electrical service, sized by ``bonding.check``.
+  between them and the TBC to the electrical service, sized by ``bonding.bonding_report``.
 * ``from_backbone``: a building's backbone riser, from ``spaces.backbone``: each space with
   its cross-connect, the backbone cables between them by media, count, length and pathway,
-  and each pathway's fill, checked by ``backbone.check``.
+  and each pathway's fill, checked by ``backbone.backbone_report``.
 * ``from_topology``: a logical network, from ``network.topology``: each tier as a row of
   switches with its oversubscription, the links between them by speed and count, the
-  fibers they light and the VLANs they carry, checked by ``topology.check``.
+  fibers they light and the VLANs they carry, checked by ``topology.topology_report``.
 * ``from_fiber_runs``: a fiber schedule, from ``network.topology.fiber_runs``: the links,
   connectors, fibers lit, strands and trunks between each pair of racks, rows or rooms.
 * ``from_plant``: a cross-connect map, from ``cabling.connections``: each room's racks and
@@ -55,8 +55,8 @@ from ..network.topology import (
     TopologyReport,
     fiber_runs,
     tier_rank,
+    topology_report,
 )
-from ..network.topology import check as check_topology
 from ..power.circuits import CircuitResult
 from ..power.dc import Plant as DcPlant
 from ..power.dc import PlantResult, plant_check
@@ -65,14 +65,12 @@ from ..power.fmp import LinkResult, TransmitterResult, transmitter_check
 from ..power.fmp import Transmitter as FmpTransmitter
 from ..power.poe import BudgetResult
 from ..power.ups import Ups, UpsResult, load_w
-from ..power.ups import check as check_ups
+from ..power.ups import calculate as ups_result
 from ..power.ups import mode as ups_mode
 from ..precision import fmt
-from ..spaces.backbone import BackboneReport, BuildingBackbone
-from ..spaces.backbone import check as check_backbone
-from ..spaces.bonding import BondingReport, Building
-from ..spaces.bonding import check as check_bonding
-from ..spaces.racks import Rack, RackReport, check
+from ..spaces.backbone import BackboneReport, BuildingBackbone, backbone_report
+from ..spaces.bonding import BondingReport, Building, bonding_report
+from ..spaces.racks import Rack, RackReport, rack_report
 from .elements import Box, Dot, Element, Label, Line, SchematicError
 from .power import (
     BDFB,
@@ -157,7 +155,7 @@ def from_rack_power(rack: Rack, feeds: tuple[str, ...] = ("A", "B"), *, circuit:
     panels : tuple of str, optional
         The panel each feed's breaker is in, by feed; by default ``PP-<feed>``.
     report : spaces.racks.RackReport, optional
-        The rack's check, if already made; else ``racks.check(rack)``.
+        The rack's check, if already made; else ``racks.rack_report(rack)``.
     pitch_mm : float
         The space between loads, top to bottom.
 
@@ -176,7 +174,7 @@ def from_rack_power(rack: Rack, feeds: tuple[str, ...] = ("A", "B"), *, circuit:
     """
     if not 1 <= len(feeds) <= 2:
         raise SchematicError("A rack has one feed or two (A and B).")
-    report = report or check(rack)
+    report = report or rack_report(rack)
     pdus = [dev for dev in rack.devices if _is_pdu(dev)]
     loads = sorted((dev for dev in rack.devices if not _is_pdu(dev) and dev.device_type.draw_w),
                    key=lambda dev: -(dev.top))  # fmt: skip
@@ -434,14 +432,14 @@ def from_ups(
     bypass around it (in a mode that has one) and the maintenance bypass around both, the
     output breaker and panel, and each load with its draw; under it the load against the
     usable capacity, the power drawn, the heat and the runtime, and every problem
-    ``power.ups.check`` found.
+    ``power.ups.calculate`` found.
 
     Parameters
     ----------
     ups : power.ups.Ups
         The UPS.
     loads : list
-        Its loads, as ``power.ups.check`` takes them: watts, racks, PoE budgets or circuits.
+        Its loads, as ``power.ups.calculate`` takes them: watts, racks, PoE budgets or circuits.
     result : power.ups.UpsResult, optional
         The UPS's check, if already made; else ``check(ups, loads)``.
     names : tuple of str, optional
@@ -468,7 +466,7 @@ def from_ups(
     loads = list(loads)
     if not loads:
         raise SchematicError("A UPS one-line needs at least one load.")
-    result = result or check_ups(ups, loads)
+    result = result or ups_result(ups, loads)
     d = Schematic(f"{ups.name} UPS one-line")
     d += Utility().right().at((0, 0))
     d += Breaker().length(16).label("Input").main()
@@ -537,7 +535,7 @@ class _Text:
 
 def from_circuits(results: list[CircuitResult], name: str = "Voltage drop schedule"
                   ) -> Schematic:  # fmt: skip
-    """A voltage drop schedule, from ``power.circuits.Circuit.check`` (or ``power.dc.feed``):
+    """A voltage drop schedule, from ``power.circuits.Circuit.calculate`` (or ``power.dc.feed``):
     a row for each circuit with its protection, conductor, length, load, current, voltage
     drop, far-end voltage and the conductor's ampacity, its problems numbered in red at the
     row's end and listed in full below the table.
@@ -564,7 +562,7 @@ def from_circuits(results: list[CircuitResult], name: str = "Voltage drop schedu
     >>> from ictdesign.power.circuits import Circuit, Feed, Load
     >>> from ictdesign.power.conductors import conductor
     >>> r = Circuit(Feed("PP-1A-12", 208, 30), conductor("10 AWG Cu"), 30,
-    ...             [Load("A01", 4200)]).check()
+    ...             [Load("A01", 4200)]).calculate()
     >>> d = from_circuits([r])
     >>> "1.91 %" in [getattr(e, "text", "") for e in d.elements]
     True
@@ -798,7 +796,7 @@ def from_bonding(building: Building, report: BondingReport | None = None) -> Sch
     building : spaces.bonding.Building
         The building.
     report : spaces.bonding.BondingReport, optional
-        Its check, if already made; else ``bonding.check(building)``.
+        Its check, if already made; else ``bonding.bonding_report(building)``.
 
     Returns
     -------
@@ -816,7 +814,7 @@ def from_bonding(building: Building, report: BondingReport | None = None) -> Sch
     from .power import Ground
     from .telecom import Bond, Busbar, Room
 
-    report = report or check_bonding(building)
+    report = report or bonding_report(building)
     pbb = building.pbb_room
     floors = sorted({r.floor for r in building.rooms})
     low = floors[0] if floors else 1
@@ -996,7 +994,7 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
     >>> sorted(e.id for e in d.elements if e.id)
     ['BB-2', 'xc-ER-1', 'xc-TR-2']
     """
-    report = report or check_backbone(building)
+    report = report or backbone_report(building)
     main = building.main_space
     floors = sorted({s.floor for s in building.spaces})
     low = floors[0] if floors else 1
@@ -1241,7 +1239,7 @@ def from_topology(topology: Topology, report: TopologyReport | None = None) -> S
     ['ACC-1', 'ACC-1-CORE-1', 'CORE-1']
     """
     t = topology
-    report = report or check_topology(t)
+    report = report or topology_report(t)
     d = Schematic(f"{t.name} logical network")
     marks = _Marks(d)
     ranks = sorted({tier_rank(dev.tier) for dev in t.devices})

@@ -16,7 +16,8 @@ unit with the same four, so that the second unit adds leaves and moves no cord:
 
 ```pycon
 >>> from ictdesign.network.frontend import ethernet_counts, ethernet_fabric
->>> from ictdesign.network.topology import check, group
+>>> from ictdesign.network.topology import group, topology_report
+>>> # 18 trays in each of 8 racks, all in one Ethernet fabric
 >>> trays = 18 * 8
 >>> ethernet = ethernet_fabric(trays, nodes_per_su=trays, spines=4, optic="400gbase-dr4")
 >>> n = ethernet_counts(ethernet)
@@ -24,7 +25,8 @@ unit with the same four, so that the second unit adds leaves and moves no cord:
 (4, 2, 2, 4)
 >>> n.node_links, n.storage_links, n.uplinks
 (288, 128, 272)
->>> capacity = check(ethernet).capacity
+>>> # Bandwidth down to bandwidth up, on one leaf of each kind
+>>> capacity = topology_report(ethernet).capacity
 >>> for name in ("eth-su1-leaf1", "eth-storage-leaf1", "eth-mgmt-leaf1"):
 ...     print(f"{name}: {capacity[name].ratio:g}:1")
 eth-su1-leaf1: 3:1
@@ -38,6 +40,7 @@ The storage leaves are non-blocking, because everything the trays read passes th
 
 ```pycon
 >>> from ictdesign.schematic.models import from_topology
+>>> # Give the devices of one kind the same name, to draw them as one box
 >>> def kind(device):
 ...     return "Compute trays" if device.name.startswith("node") else device.name.rstrip("0123456789")
 >>> d = from_topology(group(ethernet, kind))
@@ -52,6 +55,7 @@ The out-of-band network reaches the small management computers inside the equipm
 the equipment itself is off. A rack has far more of them than one of servers does:
 
 ```pycon
+>>> # Management ports in each compute rack
 >>> per_rack = {
 ...     "compute tray BMCs": 18,
 ...     "BlueField-3 BMCs": 18,

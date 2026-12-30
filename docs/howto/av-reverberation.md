@@ -27,6 +27,7 @@ floor, a gypsum ceiling, gypsum walls with glass along the east wall, and a wood
 >>> from ictdesign.av.acoustics import check, mid_rt60_s, rt60_s
 >>> from ictdesign.av.rooms import Opening, Room
 >>> from ictdesign.spaces.floor import rect
+>>> # A finish for each surface; "wall 2" overrides the other walls
 >>> finishes = {
 ...     "floor": "vinyl-tile",
 ...     "ceiling": "gypsum-ceiling",
@@ -43,8 +44,10 @@ floor, a gypsum ceiling, gypsum walls with glass along the east wall, and a wood
 ...     openings=(Opening(3, 915, 2135, name="Door"),),
 ...     finishes=finishes,
 ... )
+>>> # Seconds for sound to die away, by frequency
 >>> rt60_s(room)
 (0.73, 1.63, 2.66, 3.35, 2.65, 2.43)
+>>> # One number, for the speech range
 >>> mid_rt60_s(room)
 3.0
 
@@ -66,6 +69,7 @@ a training room aims for. Add about 69.3 m² of absorption at 500 to 1000 Hz.
 An acoustic tile ceiling adds most of it, and the room comes in just under the target:
 
 ```pycon
+>>> # Change the ceiling, and measure again
 >>> room.finishes["ceiling"] = "acoustic-tile"
 >>> rt60_s(room)
 (0.55, 0.65, 0.62, 0.57, 0.53, 0.56)
@@ -78,6 +82,7 @@ A full room is drier still: 30 seated people bring it to 0.51 s by Sabine's form
 formula, better suited to rooms with much absorption, gives a little less:
 
 ```pycon
+>>> # People absorb sound too; two formulas give slightly different times
 >>> mid_rt60_s(room, people=30), mid_rt60_s(room, people=30, method="eyring")
 (0.51, 0.43)
 
@@ -106,6 +111,7 @@ Background noise is given as an NC rating, from a mechanical engineer's predicti
 measurement. `check` compares it with the room type's target:
 
 ```pycon
+>>> # Add the noise of the room's air system
 >>> for p in check(room, people=30, nc_value=35):
 ...     print(p)
 error (background-noise): Training 1.20: background noise NC 35, over the NC 30 a training room aims for.
@@ -118,6 +124,7 @@ speech level over the noise. With 15 dB of speech over the noise the room is goo
 
 ```pycon
 >>> from ictdesign.av.acoustics import sti, sti_band
+>>> # How clear speech is, then how clear over a noisy background
 >>> full = rt60_s(room, people=30)
 >>> sti(full), sti_band(sti(full))
 (0.698, 'good')
@@ -144,6 +151,7 @@ acoustic gain of the room's worst microphone, and it adds those results too:
 ```pycon
 >>> from ictdesign.av.acoustics import summary_sheet
 >>> from ictdesign.av.microphones import nag_db, pag_db
+>>> # The gain the room allows, and the gain it needs
 >>> gain = pag_db(d0_m=12, d1_m=4, d2_m=4.5, ds_m=0.3), nag_db(d0_m=12, ead_m=2)
 >>> d = summary_sheet(room, people=30, nc_value=35, gain_db=gain)
 

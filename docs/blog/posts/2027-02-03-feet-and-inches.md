@@ -27,6 +27,7 @@ SketchUp has long had a better answer. It [holds every length in one unit](https
 
 ```pycon
 >>> from ictdesign.units import length_mm
+>>> # Four ways to write the same length
 >>> [length_mm(t) for t in ("3' 6\"", "3 ft 6 in", "42 in", "1066.8 mm")]
 [1066.8, 1066.8, 1066.8, 1066.8]
 ```
@@ -39,7 +40,9 @@ Rooms, cables, cross-connects, optical networks and pole hardware can all be wri
 
 ```pycon
 >>> from ictdesign.cabling.build import parse
+>>> # A cord in feet and inches
 >>> cord = parse("2 x LC/UPC -> 2 x LC/UPC, OS2, 3' 6\"")
+>>> # It keeps your units, and knows the meters
 >>> cord.length, cord.length_unit, cord.length_m
 (3.5, 'ft', 1.0668)
 ```
@@ -56,6 +59,7 @@ from ictdesign.spaces import placing
 from ictdesign.spaces.rack_views import rack_plan
 from ictdesign.spaces.racks import Rack, rack_type
 
+# A room written in feet and inches
 room = placing.from_text("""
 room TR-1, 12 ft x 10 ft
 door D1, south wall, 36 in, 12 in from west
@@ -63,6 +67,7 @@ rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in
   rear 36 in from north wall
   left 60 in from west wall
 """)
+# A cabinet and a table in mm
 cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"), name="R2")
 trays = Table(
     "Tray schedule",
@@ -74,6 +79,7 @@ trays = Table(
     ],
     [("CT-1", "304.8", "2743.2", "18.3"), ("CT-2", "457.2", "2438.4", "42.0")],
 )
+# Put the room on a sheet
 sheet = Sheet(
     "T-401",
     "Telecom room",
@@ -90,12 +96,15 @@ sheet = Sheet(
     ],
     tables=[(trays, 40, 215)],
 )
+# A set in feet and inches
 ss = SheetSet(
     Project("Example office"), [sheet], "ANSI B", cover=False, index_number="", units="ft-in"
 )
 page = ss.pages()[0]
+# Now show both units
 ss.units = "ft-in+mm"
 both = ss.pages()[0]
+# Did anything mix them up?
 print([p.message for p in ss.check() if p.kind == "units"])
 ```
 

@@ -29,7 +29,9 @@ differently. The library holds the published ones in
 
 ```pycon
 >>> from ictdesign.network.rail import superpods
+>>> # The reference design's own numbers
 >>> h100 = superpods()["dgx-h100"]
+>>> # Half of a leaf's ports go down to the nodes
 >>> down = h100["switch_ports"] // 2
 >>> down, h100["nodes_per_su"], h100["rails"]
 (32, 32, 8)
@@ -58,6 +60,7 @@ it:
 
 ```pycon
 >>> from ictdesign.network.rail import fabric_counts, superpod
+>>> # Count the devices and links of one unit
 >>> su = superpod("dgx-h100", sus=1)
 >>> c = fabric_counts(su)
 >>> print(f"{c.nodes} nodes, {c.nodes * 8} GPUs, {c.leaves} leaves, {c.spines} spines")

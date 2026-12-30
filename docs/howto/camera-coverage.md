@@ -29,8 +29,10 @@ a narrower 8 MP camera for the entrance:
 
 ```pycon
 >>> from ictdesign.security.video import Camera, dori
+>>> # Two cameras: pixels across and up, and the width of the view
 >>> wide = Camera("C1", h_px=2560, v_px=1440, hfov_deg=100)
 >>> entry = Camera("C2", h_px=3840, v_px=2160, hfov_deg=60)
+>>> # How far away each task still works, in meters
 >>> {t: round(d, 1) for t, d in dori(wide).items()}
 {'detect': 43.0, 'observe': 17.2, 'recognize': 8.6, 'identify': 4.3}
 >>> {t: round(d, 1) for t, d in dori(entry).items()}
@@ -48,10 +50,13 @@ their face gets a task's pixel density, taken at the slant distance from the len
 
 ```pycon
 >>> from ictdesign.security.video import Mount, task_range, view
+>>> # Mounted 3 m up and tilted down 15 degrees
 >>> high = Mount(height_m=3.0, tilt_deg=15)
+>>> # What it sees on the ground, from near to far
 >>> v = view(wide, high)
 >>> round(wide.vfov_deg, 1), round(v.near_m, 2), v.far_m
 (67.7, 1.05, inf)
+>>> # Where it can identify a face
 >>> [round(x, 2) for x in task_range(wide, high, "identify")]
 [1.05, 4.06]
 
@@ -68,6 +73,7 @@ density, on the same section view as the A/V sightlines:
 
 ```pycon
 >>> from ictdesign.security.elevations import camera_section
+>>> # The same view from the side, with its dimensions
 >>> c1_section = camera_section(wide, high, "identify")
 >>> [it.text for it in c1_section.items if type(it).__name__ == "Dim"]
 ['3000 mm lens height', 'blind 1.05 m', 'identify 1.05 to 4.06 m']
@@ -87,15 +93,18 @@ and the entrance camera in the north-east corner, looking across the room:
 ```pycon
 >>> from ictdesign.security.coverage import Placement, bands, check, gaps
 >>> from ictdesign.spaces.floor import rect
+>>> # A lobby with a screen in the middle that blocks the view
 >>> lobby = rect(0, 0, 14000, 9000)
 >>> desk = [((5000, 4000), (9000, 4000))]
 >>> east = Camera("C3", h_px=2560, v_px=1440, hfov_deg=100)
 >>> door_mount = Mount(height_m=2.7, tilt_deg=20)
+>>> # Where each camera stands, and the way it faces
 >>> cams = [
 ...     Placement(wide, high, (300, 300), facing_deg=-40),
 ...     Placement(entry, door_mount, (13700, 300), facing_deg=-135),
 ...     Placement(east, high, (13700, 8700), facing_deg=140),
 ... ]
+>>> # Each task's distances for the first camera
 >>> for t, a, b in bands(cams[0]):
 ...     print(f"{t:10} {a / 1000:5.1f} {b / 1000:5.1f} m")
 identify     1.0   4.1 m
@@ -112,11 +121,13 @@ desk's screen; `check` turns a shortfall into a problem. The owner asks for reco
 90 % of the lobby:
 
 ```pycon
+>>> # The share of the floor covered for each task
 >>> for t in ("observe", "recognize", "identify"):
 ...     print(t, gaps(cams, lobby, t, occluders=desk).covered_pct)
 observe 97.0
 recognize 88.3
 identify 58.9
+>>> # One finding: part of the floor isn't covered
 >>> (p,) = check(cams, lobby, "recognize", occluders=desk, required_pct=90)
 >>> print(p.message)
 The cameras serve recognize over 88.3 % of the area; 90 % is asked for. 59 sample points of 500 mm are not served.
@@ -126,6 +137,7 @@ The cameras serve recognize over 88.3 % of the area; 90 % is asked for. 59 sampl
 Turning the two corner cameras 5 degrees toward the walls they miss closes most of the gap:
 
 ```pycon
+>>> # Turn two of the cameras a few degrees, and it is
 >>> cams[0] = Placement(wide, high, (300, 300), facing_deg=-45)
 >>> cams[2] = Placement(east, high, (13700, 8700), facing_deg=135)
 >>> check(cams, lobby, "recognize", occluders=desk, required_pct=90)
@@ -173,6 +185,7 @@ over an A/V room or signal over a floor, clipped to any polygon:
 >>> from ictdesign.draw.heat import heat_grid, legend
 >>> from ictdesign.security.coverage import dori_scale, pixel_density
 >>> scale = dori_scale()
+>>> # Color the floor by the pixels the best camera puts on a face
 >>> cells, looks = heat_grid(
 ...     lobby,
 ...     250,
@@ -187,6 +200,7 @@ over an A/V room or signal over a floor, clipped to any polygon:
 ...     Line(5000, 4000, 9000, 4000, stroke="#000000", width=80, layer="spaces"),
 ...     Text(7000, 3750, "Reception screen", 220, halo="#ffffff", layer="labels"),
 ... )
+>>> # Name each camera on the drawing
 >>> for p in cams:
 ...     density = density.add(Text(p.at[0], p.at[1], p.name, 260, halo="#ffffff", layer="labels"))
 >>> density = density.add(*legend(scale, 14600, 0, 450, title="Face px/m, best camera")).fit(400)
@@ -210,10 +224,12 @@ and C24 at the ends):
 >>> from ictdesign.security.coverage import Placement, coverage_plan, gaps
 >>> from ictdesign.security.video import Camera, Mount
 >>> from ictdesign.spaces.walls import walls
+>>> # An L-shaped corridor, by its corners
 >>> hall = ((0, 0), (20000, 0), (20000, 14000), (17600, 14000), (17600, 2400), (0, 2400))
 >>> mount = Mount(height_m=2.7, tilt_deg=10)
 >>> def camera(name):
 ...     return Camera(name, h_px=2560, v_px=1440, hfov_deg=45)
+>>> # Two at the bend, and one at each end
 >>> cameras = [
 ...     Placement(camera("C21"), mount, (19700, 1200), facing_deg=180),
 ...     Placement(camera("C22"), mount, (18800, 300), facing_deg=270),
@@ -245,11 +261,14 @@ as its recognition band:
 
 ```pycon
 >>> from ictdesign.security import lighting
+>>> # The least light it needs for color, for black and white, and its infrared range
 >>> s = lighting.Sensitivity(color_lux=0.3, mono_lux=0.03, ir_range_m=30)
+>>> # What it records at noon, at dusk and in the dark
 >>> [lighting.mode(s, lux=lux) for lux in (300, 0.1, 0)]
 ['color', 'monochrome', 'infrared']
 >>> [lighting.check(p, s, lux=0, task="recognize") for p in cams]
 [[], [], []]
+>>> # Shorter infrared leaves the far end dark
 >>> short = lighting.Sensitivity(color_lux=0.3, ir_range_m=20)
 >>> for p in lighting.check(cams[1], short, lux=0, task="recognize"):
 ...     print(p.message)
@@ -265,6 +284,7 @@ day it records and how many days it is kept. A `Recorder` is its disks and RAID 
 
 ```pycon
 >>> from ictdesign.security import recording
+>>> # How much each camera records, and for how long
 >>> streams = [
 ...     recording.Stream("C1", mbps=6.0, retention_days=30),
 ...     recording.Stream("C2", mbps=12.0, retention_days=30),
@@ -272,10 +292,12 @@ day it records and how many days it is kept. A `Recorder` is its disks and RAID 
 ... ]
 >>> round(recording.total_tb(streams), 2), recording.total_mbps(streams)
 (6.8, 24.0)
+>>> # Too little disk for 30 days
 >>> small = recording.Recorder("NVR-1", disks=4, disk_tb=2, raid="raid5")
 >>> for p in recording.check(small, streams):
 ...     print(p.message)
 NVR-1: the streams need 6.80 TB for their retention; its 4 disks hold 6 TB as raid5, 4.8 TB less 20 % headroom.
+>>> # Larger disks, and the list is empty
 >>> recording.check(recording.Recorder("NVR-1", disks=4, disk_tb=4, raid="raid5"), streams)
 []
 
@@ -293,6 +315,7 @@ on a sheet and writes CSV:
 ```pycon
 >>> from ictdesign.draw import Drawing
 >>> from ictdesign.security.sheets import camera_schedule
+>>> # The cameras as a table, first as text, then on a sheet
 >>> table = camera_schedule(cams, streams=streams, title="Lobby: camera schedule")
 >>> print(table.csv().splitlines()[1])
 C1,2560 x 1440,100,3,15,-45,1.0-4.1,4.1-8.5,8.5-17.1,17.1-42.9,6,1.94

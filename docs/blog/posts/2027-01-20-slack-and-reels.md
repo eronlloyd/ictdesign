@@ -37,6 +37,7 @@ where it will be spliced, a coil in HH-3, and a snowshoe on the strand beside P-
 >>> from ictdesign.pathways.structures import Pole, Structure
 >>> from ictdesign.pathways.underground import DuctRoute
 >>> from ictdesign.spaces.site import Site
+>>> # A campus with a manhole, two handholes and three poles
 >>> site = Site(
 ...     "Campus",
 ...     structures=[
@@ -46,6 +47,7 @@ where it will be spliced, a coil in HH-3, and a snowshoe on the strand beside P-
 ...     ],
 ...     poles=[Pole(f"P-{i + 1}", x, 0, 12.2) for i, x in enumerate((705000, 750000, 800000))],
 ... )
+>>> # What joins them
 >>> site.pathways += [
 ...     DuctRoute("D-1", ((0, 0), (300000, 0)), a="MH-1", b="HH-2", elevation_mm=-610),
 ...     DuctRoute("D-2", ((300000, 0), (700000, 0)), a="HH-2", b="HH-3", elevation_mm=-610),
@@ -53,6 +55,7 @@ where it will be spliced, a coil in HH-3, and a snowshoe on the strand beside P-
 ...     Span("S-1", ((705000, 0), (750000, 0)), a="P-1", b="P-2", heights_m=(6.5, 6.5)),
 ...     Span("S-2", ((750000, 0), (800000, 0)), a="P-2", b="P-3", heights_m=(6.5, 6.5)),
 ... ]
+>>> # The cable: its way, its reels and its slack
 >>> f = Placement(
 ...     "F-101",
 ...     "ribbon-288",
@@ -60,6 +63,7 @@ where it will be spliced, a coil in HH-3, and a snowshoe on the strand beside P-
 ...     reel_m=600,
 ...     slack=(Slack("HH-2", 15, "closure"), Slack("HH-3", 15), Slack("P-2", 30, "snowshoe")),
 ... )
+>>> # Put it on the site, with a closure
 >>> site.cables.append(f)
 >>> site.closures.append(Closure("SC-1", "HH-2"))
 ```
@@ -73,8 +77,10 @@ whole cable, route plus slack:
 
 ```pycon
 >>> from ictdesign.cabling.osp import length_m, marks
+>>> # The length marks at each place, coming in and going out
 >>> [(m.at, m.arrive_m, m.leave_m) for m in marks(site, f)]
 [('MH-1', 0.0, 0.0), ('HH-2', 300.0, 315.0), ('HH-3', 715.0, 730.0), ('P-1', 735.0, 735.0), ('P-2', 780.0, 810.0), ('P-3', 860.0, 860.0)]
+>>> # Its whole length, in meters
 >>> length_m(site, f)
 860.0
 ```
@@ -87,6 +93,7 @@ closure slack) and the second takes the rest:
 
 ```pycon
 >>> from ictdesign.cabling.osp import reels
+>>> # The reels to order
 >>> [(r.a, r.b, r.length_m) for r in reels(site, f)]
 [('MH-1', 'HH-2', 315.0), ('HH-2', 'P-3', 545.0)]
 ```
@@ -99,8 +106,10 @@ splices, and a 288-fiber cable doesn't fit:
 
 ```pycon
 >>> from ictdesign.cabling.osp import check, splices
+>>> # Fibers to splice
 >>> splices(site, site.closures[0])
 288
+>>> # Too many for this closure
 >>> [p.message for p in check(site)]
 ['Closure SC-1 has 288 splices; a dome splice closure, 144 splices holds 144.']
 ```
@@ -112,7 +121,9 @@ radius across:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Use a smaller cable
 >>> site.cables[0] = f = replace(f, cable="loose-tube-144")
+>>> # 144 splices, and no problems
 >>> splices(site, site.closures[0]), check(site)
 (144, [])
 ```
@@ -124,6 +135,7 @@ the pathway and length between each, the marks, the slack coils and the closure:
 
 ```pycon
 >>> from ictdesign.spaces.site_plan import straight_line
+>>> # Draw the cable's way as one straight line
 >>> d = straight_line(site, "F-101")
 ```
 

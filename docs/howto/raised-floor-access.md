@@ -25,6 +25,7 @@ The hall is 14.7 m by 9.3 m, with a building column and a dock door in its west 
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, PlacedRack, RackGroup, Structure, rect
 >>> from ictdesign.spaces.raised_floor import RaisedFloor
 >>> from ictdesign.spaces.raised_floor_access import fit_grid
+>>> # A room with a dock door and a column
 >>> door = Keepout("Dock", rect(0, 1500, 100, 1800), "door", 0, 2500)
 >>> column = Keepout("C1", rect(7000, 4500, 500, 500), "column")
 >>> hall = Floor(
@@ -34,9 +35,11 @@ The hall is 14.7 m by 9.3 m, with a building column and a dock door in its west 
 ...     Structure(raised_floor_mm=300, tile_mm=600),
 ...     ceiling_mm=3500,
 ... )
+>>> # Lay the tiles from the corner: how many must be cut?
 >>> plain = RaisedFloor.of(Layout(hall))
 >>> sum(t.cut for t in plain.tiles)
 44
+>>> # Shift the grid, so that no cut tile lies at the door
 >>> fit = fit_grid(plain, doors=[(0, 1500, 100, 3300)])
 >>> fit.cut, fit.cut_at_doors, fit.narrowest_mm
 (42, 0, 300)
@@ -56,9 +59,11 @@ The door opens at the slab. A ramp of 1:12, as the ADA standards and IBM's site 
 
 ```pycon
 >>> from ictdesign.spaces.raised_floor_access import ramp_at, with_ramps
+>>> # A ramp up from the dock
 >>> ramp = ramp_at(fit.floor, "Dock", (0, 1500, 100, 3300))
 >>> ramp.length_mm, ramp.problems(fit.floor)
 (5400.0, [])
+>>> # The tiles it takes the place of
 >>> floor = with_ramps(fit.floor, [ramp])
 >>> len(fit.floor.tiles) - len(floor.tiles)
 27
@@ -80,6 +85,7 @@ a route goes up the ramp and doesn't turn on it:
 ```pycon
 >>> from ictdesign.planning.floor.equipment import Load, equipment_routes
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Two rows of racks
 >>> kind = rack_type("generic-cabinet-42u-600x1070")
 >>> racks = [
 ...     PlacedRack(
@@ -92,8 +98,10 @@ a route goes up the ramp and doesn't turn on it:
 ...     for n, y_mm, facing in ((1, 3900, "north"), (2, 6200, "south"))
 ...     for i in range(5)
 ... ]
+>>> # Keep clear of the ramp's sides
 >>> hall.keepouts.extend(ramp.rails())
 >>> layout = Layout(hall, racks=racks)
+>>> # The heaviest cabinet, and its longest way in
 >>> cabinet = Load("GPU cabinet", 1200, 600, 2300, 1470, side_mm=100)
 >>> routes = equipment_routes(layout, cabinet, "Dock")
 >>> routes.longest.rack, round(routes.longest.length_m, 1)
@@ -106,10 +114,13 @@ front wheels and its rear ones:
 
 ```pycon
 >>> from ictdesign.spaces.raised_floor_access import Way, access_plan, check_way_in
+>>> # The way to each place
 >>> ways = [Way(routes.to_rack(r).points, r.box_mm) for r in racks]
 >>> found = check_way_in(floor, cabinet, ways)
+>>> # The tiles rolled over, and how often at most
 >>> len(floor.tiles), len(found.passes), len(found.weak), max(found.passes.values())
 (373, 81, 81, 20)
+>>> # What the panels can't take
 >>> for problem in found.problems:
 ...     print(problem.message)
 GPU cabinet: one wheel may carry 7.21 kN (1,620 lb), over the 4.45 kN (1,000 lb) the panel takes for up to 10 passes, at 75 tiles on the way (AM04, AN04, AO04, AP05 and 71 more).
@@ -132,11 +143,13 @@ makers test: ask them about one in between.
 panel to use the one your floor's maker has:
 
 ```pycon
+>>> # Use stronger panels along the way
 >>> strong = found.strengthen()
 >>> for part, count in strong.parts()[:2]:
 ...     print(count, part)
 292 Steel panel filled with concrete, 1,250 lb
 81 Steel panel filled with concrete, 2,500 lb
+>>> # Check again, and nothing is wrong
 >>> again = check_way_in(strong, cabinet, ways)
 >>> again.problems
 ()

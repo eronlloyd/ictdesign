@@ -26,6 +26,7 @@ one runs 100 m out of MH-1, turns, runs 1.2 km along a road, and turns again int
 
 ```pycon
 >>> from ictdesign.pathways.underground import DuctRoute, pull_run
+>>> # A long duct with a bend near each end
 >>> route = DuctRoute(
 ...     "D-1",
 ...     ((0, -100000), (0, 0), (1200000, 0), (1200000, 100000)),
@@ -36,6 +37,7 @@ one runs 100 m out of MH-1, turns, runs 1.2 km along a road, and turns again int
 ... )
 >>> route.length_m
 1400.0
+>>> # The straight parts and bends, in order
 >>> [(s.kind, s.length_m or s.angle_deg) for s in pull_run(route).sections]
 [('straight', 100.0), ('bend', 90.0), ('straight', 1200.0), ('bend', 90.0), ('straight', 100.0)]
 ```
@@ -49,9 +51,11 @@ at B, and the other way, and keeps the lower. An 864-fiber rollable ribbon cable
 ```pycon
 >>> from ictdesign.cabling.osp import osp_cable
 >>> from ictdesign.pathways.underground import pull_cables
+>>> # A cable, and the most it may be pulled with
 >>> ribbon = osp_cable("ribbon-864")
 >>> ribbon.label, ribbon.max_tension_n
 ('Rollable ribbon, all-dielectric, 864F', 2700.0)
+>>> # Pull it through: a little too hard
 >>> s = pull_cables(route, [("F-2", [ribbon.line()])])
 >>> p = s.pulls[0]
 >>> p.direction, round(p.tension_n), p.governing, round(p.pct), s.passes
@@ -63,6 +67,7 @@ to its length, and each bend multiplies what comes into it (the capstan equation
 bend at the end of the long straight takes 1555 N to 2695 N:
 
 ```pycon
+>>> # How the pull grows along the way
 >>> [(step.section.kind, round(step.tension_n)) for step in p.forward]
 [('straight', 113), ('bend', 196), ('straight', 1555), ('bend', 2695), ('straight', 2809)]
 ```
@@ -72,6 +77,7 @@ sidewall bearing pressure, the tension leaving the bend over its radius, to comp
 cable maker's limit (the typical constructions carry none):
 
 ```pycon
+>>> # How hard it presses on each bend
 >>> [(round(b.tension_n), round(b.swbp_n_per_m)) for b in p.bend_checks()]
 [(196, 215), (2695, 2948)]
 ```
@@ -79,6 +85,7 @@ cable maker's limit (the typical constructions carry none):
 The friction is taken with pulling lubricant (0.35). Dry, it nearly doubles:
 
 ```pycon
+>>> # A worse lubricant nearly doubles it
 >>> round(pull_cables(route, [("F-2", [ribbon.line()])], friction=0.5).pulls[0].tension_n)
 5199
 ```
@@ -90,6 +97,7 @@ out and figure-eighted on the ground, then fed on into the next section. Put HH-
 along the road and the one route becomes two, each pulled on its own:
 
 ```pycon
+>>> # Cut the run in two with a hand hole
 >>> d1 = DuctRoute(
 ...     "D-1", ((0, -100000), (0, 0), (600000, 0)), a="MH-1", b="HH-2", ducts=2, elevation_mm=-900
 ... )
@@ -101,6 +109,7 @@ along the road and the one route becomes two, each pulled on its own:
 ...     ducts=2,
 ...     elevation_mm=-900,
 ... )
+>>> # Each half is easy
 >>> for r in (d1, d2):
 ...     s = pull_cables(r, [("F-2", [ribbon.line()])])
 ...     p = s.pulls[0]

@@ -27,6 +27,7 @@ layout. A 65 in panel on the front wall is the first guess:
 >>> from ictdesign.av.rooms import Opening, Room
 >>> from ictdesign.av.seating import arrange
 >>> from ictdesign.spaces.floor import rect
+>>> # Wall 3 has the door; the walls are numbered from the front
 >>> door = Opening(3, 915, 2135, name="Door", tag="2.104", hinge="end", swing="in")
 >>> room = Room(
 ...     "Conference 2.104",
@@ -39,6 +40,7 @@ layout. A 65 in panel on the front wall is the first guess:
 >>> seats = arrange(room)
 >>> seats.layout.name, len(seats.seats)
 ('Boardroom (one table)', 13)
+>>> # Is 65 in large enough for the farthest seat?
 >>> for p in check(seats, Display("TV", Image.from_diagonal(diagonal_in=65))):
 ...     print(p.message)
 Conference 2.104: seat E1 is 6.88 m from TV; an image 809.4 mm high at 3 % element height reaches 4.86 m (basic decision making). Use an image at least 1147 mm high.
@@ -50,12 +52,15 @@ away, with the smallest text 3 % of the image height. Seat E1, at the end of the
 image 1147 mm high. `panel` finds the smallest generic flat panel at least that tall:
 
 ```pycon
+>>> # The image height that text 3 % high needs, seen from 6.88 m
 >>> round(image_height_mm(6880, element_height_pct=3), 1)
 1146.7
+>>> # The smallest stock panel at least that high
 >>> big = panel(1147)
 >>> big.diagonal_in, big.height_mm
 (98.0, 1220.4)
 >>> tv = Display("TV", Image.from_diagonal(diagonal_in=98))
+>>> # An empty list: every seat can read it
 >>> check(seats, tv)
 []
 
@@ -80,6 +85,7 @@ is about 12 m from the front wall, so the image has to be about 2 m high, taller
 panel:
 
 ```pycon
+>>> # A larger room, with a projector and a screen
 >>> hall = Room(
 ...     "Lecture 1.120",
 ...     rect(0, 0, 10000, 14000),
@@ -104,6 +110,7 @@ Lowering the screen to 1000 mm clears it, and still leaves the image above the s
 front:
 
 ```pycon
+>>> # Hang the screen lower, and nobody has to look up too far
 >>> s1 = Display("S1", screen, kind="projection", bottom_mm=1000)
 >>> check(rows, s1)
 []
@@ -116,6 +123,7 @@ rows serves viewers only to 3.3 m:
 
 ```pycon
 >>> from ictdesign.av.display import farthest_viewer_mm
+>>> # How far back people may sit from a detailed image
 >>> farthest_viewer_mm(2100, method="adm", vertical_px=2160)
 3342.5
 
@@ -132,8 +140,10 @@ needs 15:1:
 
 ```pycon
 >>> from ictdesign.av.display import check_contrast, projected_contrast, throw_distance_mm
+>>> # How far from the screen the projector goes
 >>> throw_distance_mm(screen.width_mm, throw_ratio=1.6)
 5973.3
+>>> # Contrast with the lights up, then dimmed
 >>> for lux in (150, 50):
 ...     ratio = round(projected_contrast(7000, screen, ambient_lux=lux), 1)
 ...     print(lux, ratio, [p.message for p in check_contrast("P1", ratio, "bdm")])

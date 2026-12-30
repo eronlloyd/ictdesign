@@ -20,6 +20,7 @@ HDBaseT to a switcher, which feeds the display and sends audio to the DSP:
 
 ```pycon
 >>> from ictdesign.av.signal import Device, Link, Port, SignalGraph, check
+>>> # Each device lists its ports: a name, the signal, and in or out
 >>> laptop = Device("LT-1", "source", (Port("HDMI", "hdmi", "out"),))
 >>> tx = Device(
 ...     "TX-1", "transmitter", (Port("HDMI IN", "hdmi", "in"), Port("HDBT OUT", "hdbaset", "out"))
@@ -35,6 +36,7 @@ HDBaseT to a switcher, which feeds the display and sends audio to the DSP:
 ... )
 >>> display = Device("DISP-1", "display", (Port("HDMI 1", "hdmi", "in"),))
 >>> dsp = Device("DSP-1", "dsp", (Port("IN 1", "line-audio", "in"),))
+>>> # Each link: from, to, the kind of cable and its length in meters
 >>> g = SignalGraph(
 ...     (laptop, tx, sw, display, dsp),
 ...     (
@@ -44,6 +46,7 @@ HDBaseT to a switcher, which feeds the display and sends audio to the DSP:
 ...         Link("SW-1", "AUDIO OUT", "DSP-1", "IN 1", "line-audio", 1),
 ...     ),
 ... )
+>>> # A passive HDMI cable is too short for 12 m
 >>> for p in check(g):
 ...     print(p)
 error (too-long): C-003 SW-1 HDMI OUT 1 to DISP-1 HDMI 1: 12 m of HDMI cable, passive, past the 5 m it plans on. Use a longer-reach transport, such as HDMI active optical cable.
@@ -55,9 +58,11 @@ cable reaches, and then the laptop's picture gets to the display and its audio t
 
 ```pycon
 >>> from ictdesign.av.signal import reaches
+>>> # Use an active optical one instead
 >>> g = g.relink(2, transport="hdmi-aoc")
 >>> check(g)
 []
+>>> # Everything the laptop's signal gets to
 >>> reaches(g, "LT-1")
 ['TX-1', 'SW-1', 'DISP-1', 'DSP-1']
 
@@ -76,6 +81,7 @@ unconnected: the diagram numbers the problem where it is and lists it below.
 
 ```pycon
 >>> from ictdesign.schematic.models import from_av_signal
+>>> # Add a microphone, an amplifier and a speaker
 >>> mic = Device("MIC-1", "microphone", (Port("OUT", "mic-audio", "out"),))
 >>> dsp = Device(
 ...     "DSP-1",
@@ -98,6 +104,7 @@ unconnected: the diagram numbers the problem where it is and lists it below.
 ...         Link("DSP-1", "OUT 1", "AMP-1", "IN 1", "line-audio", 1),
 ...     ),
 ... )
+>>> # One finding: the speaker has no link yet
 >>> [p.kind for p in check(room)]
 ['unconnected']
 >>> d = from_av_signal(room, title="Conference 2.104: signal flow")
@@ -115,6 +122,7 @@ in order:
 
 ```pycon
 >>> from ictdesign.av.signal import labels
+>>> # A label for each end of each cable
 >>> for c in labels(g):
 ...     print(f"{c.source_end:36} {c.destination_end}")
 C-001 LT-1 HDMI > TX-1 HDMI IN       C-001 TX-1 HDMI IN < LT-1 HDMI

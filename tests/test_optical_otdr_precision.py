@@ -17,7 +17,7 @@ from ictdesign.cabling.channels import Bulk, Channel, Equipment
 from ictdesign.optical import otdr
 from ictdesign.optical.otdr import _analyze, _decode
 from ictdesign.optical.otdr._layout import library_layout
-from ictdesign.optical.otdr.draw import Limits, check, trace_drawing
+from ictdesign.optical.otdr.draw import Limits, grade_events, trace_drawing
 
 E = otdr.SyntheticEvent
 
@@ -259,7 +259,7 @@ def test_a_trace_that_shows_no_end_can_t_accept_the_link():
 def test_an_event_coded_reflective_without_a_reflectance_is_checked_on_its_loss_alone():
     events = (otdr.Event(1, 500.0, "reflective", loss_db=0.5, kinds=("reflective",)),
               otdr.Event(2, 900.0, "end"))  # fmt: skip
-    first = check(otdr.Trace(2, events=events), Limits(0.3, 0.75, -35.0))[0]
+    first = grade_events(otdr.Trace(2, events=events), Limits(0.3, 0.75, -35.0))[0]
     assert first.passed is True and first.reasons == ()
 
 

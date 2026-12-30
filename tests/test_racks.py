@@ -8,10 +8,10 @@ from ictdesign.spaces.racks import (
     Rack,
     RackError,
     RackType,
-    check,
     device_type,
     device_types,
     elevation,
+    rack_report,
     rack_type,
     rack_types,
     roles,
@@ -52,7 +52,7 @@ class TestCheck:
             Device(device_type("blank-2u"), 30),  # excluded from utilization
             Device(device_type("server-2u"), 10),
         )
-        report = check(r)
+        report = rack_report(r)
         assert report.passes and not report.problems
         assert report.u_used == 4
         assert report.utilization_pct == pytest.approx(400 / 42)
@@ -61,16 +61,16 @@ class TestCheck:
 
     def test_overlap_on_one_face(self):
         r = rack(Device(device_type("server-2u"), 10), Device(device_type("switch-48-1u"), 11))
-        (p,) = check(r).problems
+        (p,) = rack_report(r).problems
         assert p.kind == "overlap" and p.refs == (0, 1)
-        assert not check(r).passes
+        assert not rack_report(r).passes
 
     def test_full_depth_blocks_the_rear(self):
         r = rack(
             Device(device_type("server-1u"), 20),
             Device(device_type("pdu-1u"), 20, face="rear"),
         )
-        (p,) = check(r).problems
+        (p,) = rack_report(r).problems
         assert p.kind == "depth" and "full-depth" in p.message
 
     def test_half_depth_devices_share_a_unit(self):
@@ -78,16 +78,16 @@ class TestCheck:
             Device(device_type("patch-panel-24-1u"), 20),
             Device(device_type("pdu-1u"), 20, face="rear"),
         )
-        assert check(r).passes
+        assert rack_report(r).passes
 
     def test_off_the_rails(self):
         r = rack(Device(device_type("server-2u"), 42), Device(device_type("server-1u"), 0))
-        assert [p.kind for p in check(r).problems] == ["range", "range"]
+        assert [p.kind for p in rack_report(r).problems] == ["range", "range"]
 
     def test_half_units(self):
         half = DeviceType("Half-U bracket", u_height=0.5, is_full_depth=False)
         r = rack(Device(half, 10), Device(half, 10.5), Device(half, 10.5))
-        report = check(r)
+        report = rack_report(r)
         assert [p.kind for p in report.problems] == ["overlap"]
         assert report.u_used == 1.0
         with pytest.raises(ValueError, match="half unit"):
@@ -95,18 +95,18 @@ class TestCheck:
 
     def test_weight_and_power(self):
         servers = [Device(device_type("server-2u"), u) for u in range(1, 41, 2)]
-        report = check(rack(*servers, power_budget_w=5000))
+        report = rack_report(rack(*servers, power_budget_w=5000))
         assert report.weight_kg == pytest.approx(20 * 27)
         assert report.allocated_w == 20 * 650 and report.maximum_w == 20 * 1400
         assert [p.kind for p in report.problems] == ["power"]
-        heavy = check(Rack(rack_type("generic-wall-cabinet-12u"),
+        heavy = rack_report(Rack(rack_type("generic-wall-cabinet-12u"),
                            [Device(device_type("ups-2u"), 1), Device(device_type("ups-2u"), 3),
                             Device(device_type("ups-2u"), 5)]))  # fmt: skip
         assert [p.kind for p in heavy.problems] == ["weight"]
 
     def test_unracked_devices_count_for_weight_and_power(self):
         zero_u = DeviceType("Vertical PDU", u_height=0, weight_kg=8, maximum_draw=20)
-        report = check(rack(Device(zero_u, None)))
+        report = rack_report(rack(Device(zero_u, None)))
         assert report.weight_kg == 8 and report.allocated_w == 20 and report.u_used == 0
 
     def test_airflow_against_the_rest_is_a_warning(self):
@@ -115,7 +115,7 @@ class TestCheck:
             Device(device_type("switch-48-1u"), 39),
             Device(device_type("switch-48-1u"), 38, face="rear"),  # blows rear to front
         )
-        report = check(r)
+        report = rack_report(r)
         (p,) = report.problems
         assert p.kind == "airflow" and p.refs == (2,)
         assert report.passes  # a warning, not a failure

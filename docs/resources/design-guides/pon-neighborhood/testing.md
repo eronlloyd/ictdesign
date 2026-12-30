@@ -13,6 +13,7 @@ design says how high that number may be. For the farthest home:
 >>> from ictdesign.network.pon.ftth import design
 >>> from ictdesign.network.pon.testing import acceptance, otdr_events, power_meter_limits
 >>> from ictdesign.spaces.towns import town
+>>> # What a power meter should read at one home
 >>> net = design(town(500, seed=0), pon_class="xgs-pon-n1")
 >>> port = net.odns["FDH-4/S5"]
 >>> limits = power_meter_limits(port)
@@ -28,6 +29,7 @@ instruments have, and at 1270 and 1577 nm if yours can.
 connector:
 
 ```pycon
+>>> # Made-up readings for four homes, then 3.2 dB too much loss on one
 >>> readings = {name: {1310: limits[name][1310] - 1.5} for name in list(limits)[:4]}
 >>> bad = list(readings)[2]
 >>> readings[bad][1310] += 3.2
@@ -47,6 +49,7 @@ draws loss against distance, so it can say *where* the fault is. In a PON, the d
 **From the home**, there is one path back to the OLT, and it reads like any other fiber:
 
 ```pycon
+>>> # What an OTDR sees from the home, then from the central office
 >>> for event in otdr_events(port, "ONT-P-0418", side="ont", wavelength_nm=1625).events:
 ...     print(f"{event.position_m:7.1f} m  {event.kind:9} {event.loss_db:5.1f} dB")
     0.0 m  launch      0.0 dB

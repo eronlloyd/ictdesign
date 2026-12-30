@@ -9,6 +9,7 @@ A **row header** is a pair of pipes along the row, one for supply and one for re
 
 ```pycon
 >>> from ictdesign.spaces.cooling import branch_line_for, flow_lpm, fluid
+>>> # 20 GPU racks on one row's pipe, at a rise of 10 °C
 >>> row_lpm = flow_lpm(20 * 102, 10, fluid("pg25"))
 >>> row_lpm
 3023.2
@@ -20,6 +21,7 @@ library's branch lines are sized at 2.3 m/s. Here are its two row headers:
 ```pycon
 >>> from math import pi
 >>> from ictdesign.data import rows
+>>> # Speed = flow / area of the bore
 >>> def speed_m_per_s(lpm, pipe):
 ...     bore_m = (pipe["od_in"] - 2 * pipe["wall_in"]) * 0.0254
 ...     return lpm / 60_000 / (pi / 4 * bore_m**2)
@@ -34,6 +36,7 @@ The 4 in pipe is out of the question for this row. The 6 in pipe is a little ove
 Feed it from both ends, or from the middle, and each half carries half:
 
 ```pycon
+>>> # Two pipes share the flow, so each runs at half
 >>> dn150 = next(pipe for pipe in rows("row_services", "pipe") if pipe["slug"] == "dn150")
 >>> f"{speed_m_per_s(row_lpm / 2, dn150):.1f} m/s"
 '1.2 m/s'
@@ -55,6 +58,7 @@ its end, and the layout is your drawing.
 ## The branch to one rack
 
 ```pycon
+>>> # The hose to one rack of 102 kW
 >>> line = branch_line_for(102)
 >>> line.name, line.heat_kw
 ('2 in / DN50 branch line', 214)
@@ -71,6 +75,7 @@ some pressure to push coolant through it:
 
 ```pycon
 >>> from ictdesign.spaces.rack_cooling import coupling_drop_kpa
+>>> # The pressure lost in a coupling grows fast with the flow
 >>> for lpm in (5, 10, 15, 17.79):
 ...     print(f"{lpm:>5} L/min: {coupling_drop_kpa('uqd-08', lpm)} kPa")
     5 L/min: 1.0 kPa
@@ -97,6 +102,7 @@ flow, much more pressure.
 Water is heavy. The pipes are full from the day they are filled:
 
 ```pycon
+>>> # Steel at 8,000 kg/m³, full of coolant at 1,020
 >>> def full_kg_per_m(pipe):
 ...     od_m, bore_m = pipe["od_in"] * 0.0254, (pipe["od_in"] - 2 * pipe["wall_in"]) * 0.0254
 ...     return pi / 4 * ((od_m**2 - bore_m**2) * 8000 + bore_m**2 * 1020)

@@ -49,18 +49,22 @@ whether it is locked, and its CAD color and linetype. Every output reads the sam
 ...     annotation,
 ...     standard_layers,
 ... )
+>>> # A drawing with named layers
 >>> d = Drawing(
 ...     view=(0, 0, 100, 60),
 ...     layers=standard_layers("equipment", "cabling") | {"cabling/fiber": Layer(4, label="Fiber")},
 ...     styles={"tag": Style(color="#333", layer=annotation("cabling"))},
 ... )
+>>> # Each shape goes on a layer
 >>> d = d.add(
 ...     Rect(5, 5, 40, 20, stroke="#000", layer="equipment"),
 ...     Line(5, 30, 90, 30, layer="cabling/fiber"),
 ...     Text(50, 35, "F1", 3, style="tag"),
 ... )
+>>> # The layers at the top
 >>> [(node.name, node.label) for node in d.layer_tree()]
 [('equipment', 'Equipment'), ('cabling', 'Cabling')]
+>>> # The layers inside Cabling
 >>> [sub.label for sub in d.layer_tree()[1].sublayers]
 ['Fiber', 'Labels']
 ```
@@ -81,7 +85,9 @@ several pages is one group, so hiding *Labels* hides it on every sheet:
 
 ```pycon
 >>> from ictdesign.draw.pdf import pdf_pages
+>>> # A PDF of two pages
 >>> pdf = pdf_pages([d, d])
+>>> # Its layers can be switched on and off
 >>> b"/OCProperties" in pdf, pdf.count(b"/Type /OCG")
 (True, 4)
 ```
@@ -102,6 +108,7 @@ carries its name as `data-layer`, so a page can show and hide layers with a line
 
 ```pycon
 >>> from ictdesign.draw import to_svg
+>>> # The SVG has them too
 >>> svg = to_svg(d)
 >>> 'inkscape:groupmode="layer" inkscape:label="Fiber"' in svg
 True
@@ -129,6 +136,7 @@ one doesn't plot, a locked one is locked, and the label becomes the layer's desc
 >>> import io
 >>> import ezdxf
 >>> from ictdesign.draw.dxf import to_dxf
+>>> # And so does the CAD file
 >>> doc = ezdxf.read(io.StringIO(to_dxf(d).decode()))
 >>> sorted(layer.dxf.name for layer in doc.layers if layer.dxf.name[0] != "D")
 ['0', 'cabling', 'cabling-fiber', 'cabling-labels', 'equipment']

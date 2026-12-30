@@ -20,6 +20,7 @@ IngeTrazo isn't needed to write the files. The components with options need vers
 ```pycon
 >>> from collections import Counter
 >>> from ictdesign.ifc.igz_library import write_igz_library
+>>> # Write every component to a folder, and count them
 >>> files = write_igz_library("ICT components")
 >>> for folder, n in Counter(str(f.parent.as_posix()) for f in files).items():
 ...     print(n, folder)
@@ -61,6 +62,7 @@ Each has a function, for another part of the catalog or another number to begin 
 
 ```pycon
 >>> from ictdesign.ifc.igz_library import rack_row
+>>> # One model of eight racks
 >>> row = rack_row("mgx-1.2-example", racks=8)
 >>> top = row["scene"]["groups"][0]
 >>> top["name"], len(top["children"])
@@ -82,6 +84,7 @@ from ictdesign.ifc.igz_library import Attribute, make_dynamic
 from ictdesign.ifc.racks import equipment_model
 from ictdesign.spaces.rack_equipment import equipment
 
+# A switch whose depth can be changed
 switch = equipment("management-switch-1ru")
 doc = igz_document(equipment_model(switch))
 top = doc["scene"]["groups"][0]
@@ -109,6 +112,7 @@ make_dynamic(
     ],
     summary="Choose the depth.",
 )
+# Save it where IngeTrazo can open it
 Path("Switch with a choice of depth.igz").write_text(json.dumps(doc), encoding="utf-8")
 ```
 

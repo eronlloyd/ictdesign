@@ -24,6 +24,7 @@ network cabinet and four of GPUs, and four spine racks. Two MDAs of eight racks 
 
 ```pycon
 >>> from ictdesign.planning.floor.pods import PodRacks
+>>> # What one pod is made of, and the racks in it
 >>> racks = PodRacks(
 ...     su=("NET", "GPU1", "GPU2", "GPU3", "GPU4"), sus=8, network=(("SPINE", 4),), mda=8, mdas=2
 ... )
@@ -41,6 +42,7 @@ each position left over, because the network racks need somewhere to stand too:
 >>> from ictdesign.planning.floor.rows import Room, Spacing, row_plans
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, floor_plan, rect
 >>> from ictdesign.spaces.structural import ColumnGrid
+>>> # A room with columns and two doors
 >>> grid = ColumnGrid.even(50000, 26000, max_span_x_mm=13000, max_span_y_mm=13500, column_mm=400)
 >>> doors = [
 ...     Keepout("Way in", rect(0, 800, 100, 1800), "door"),
@@ -48,7 +50,9 @@ each position left over, because the network racks need somewhere to stand too:
 ... ]
 >>> floor = Floor("Hall 1", rect(0, 0, 50000, 26000), grid.keepouts() + doors, ceiling_mm=4000)
 >>> hall = Layout(floor)
+>>> # How wide the aisles are, and how long the rows
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
+>>> # The ways to set out the rows
 >>> rows = row_plans(Room.of(hall), sizes, pairs=True, worth=racks.worth)
 >>> for r in rows:
 ...     print(len(r.lines), "lines,", [q.cabinets for q in r.rows], "a line,", r.lost, "lost")
@@ -62,9 +66,11 @@ each position left over, because the network racks need somewhere to stand too:
 
 ```pycon
 >>> from ictdesign.planning.floor.pods import pod_plans
+>>> # Fill each with pods, and keep the one with the most
 >>> plan = max((pod_plans(r, racks)[0] for r in rows), key=lambda p: len(p.pods))
 >>> len(plan.pods), plan.sus, plan.open
 (6, 48, 206)
+>>> # Where the two MDAs stand
 >>> for m in plan.mdas:
 ...     print("MDA", m.letter, "beside main corridor", m.corridor + 1, "on line", m.lines[0] + 1)
 MDA A beside main corridor 1 on line 3
@@ -81,6 +87,7 @@ the middle main corridors, and their lines hold nothing else. `open` counts the 
 
 ```pycon
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Put the racks in the room
 >>> placed = plan.place(hall, Rack(rack_type("generic-cabinet-42u-600x1070")))
 >>> placed.racks[0].rack.name, placed.racks[-1].rack.name
 ('MDA-A-01', 'P06-SU08-GPU4')
@@ -97,6 +104,7 @@ short straight piece between them.
 
 ```pycon
 >>> from ictdesign.pathways.components import check_fittings
+>>> # An empty list: every tray joins the next
 >>> check_fittings(placed)
 []
 >>> [p.message for p in placed.check() if p.kind in ("floor", "keepout", "overlap", "pathway")]
@@ -116,6 +124,7 @@ rows between their ends, and takes some of them off the backbone tray. It goes a
 the rows as the columns and the backbone tray's fittings allow:
 
 ```pycon
+>>> # Add a tray across the rows of the first pod
 >>> crossed = plan.with_row_crossing(pod=1, side=0)
 >>> crossed.crossings[0].x_mm
 4200.0
@@ -132,6 +141,7 @@ hold, and deals them:
 
 ```pycon
 >>> from ictdesign.planning.floor.pod_fit import fit_pods
+>>> # Look for more pods than that
 >>> fit = fit_pods(Room.of(hall), sizes, racks)
 >>> best = fit.best
 >>> [q.cabinets for q in best.rows.rows], len(best.pods), best.open
@@ -146,6 +156,7 @@ hold, and deals them:
 It also gives a limit: how many pods no layout of this hall can pass under the same sizes.
 
 ```pycon
+>>> # At most nine could fit; eight were found
 >>> fit.at_most, fit.proven
 (9, False)
 ```
@@ -167,6 +178,7 @@ are made up:
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.planning.floor.pod_cables import PodCable, add_fills, cabling
 >>> from ictdesign.routing.tray_study import TrayAssembly
+>>> # The cables, and what each one joins
 >>> cord = TrayAssembly("MPO cord", CableLine.custom(3.0, 1, label="MPO cord"))
 >>> trunk = TrayAssembly("144F trunk", CableLine.custom(10.7, 1, label="144F trunk"))
 >>> cables = [
@@ -175,10 +187,12 @@ are made up:
 ...     PodCable(trunk, "SPINE", "MDA-A-*", 12, within="hall", in_turn=True, tray_tier=2),
 ...     PodCable(trunk, "SPINE", "MDA-B-*", 12, within="hall", in_turn=True, tray_tier=2),
 ... ]
+>>> # Route them all, and find the fullest tray
 >>> filled = cabling(best, fuller, cables, slack_mm=2000)
 >>> top = max(filled.fills(), key=lambda f: f.fill_pct)
 >>> f"{top.pathway}, tray tier {top.tier}: {top.fill_pct:.0f} % full, limit {top.limit_pct:.0f} %"
 'Corridor 2 backbone tray, tray tier 2: 22 % full, limit 50 %'
+>>> # The longest cable
 >>> f"{max(r.length_mm for r in filled.routes.values()) / 1000:.1f} m"
 '41.4 m'
 >>> d = add_fills(floor_plan(fuller, clearances=False, problems=False), filled)
@@ -195,6 +209,7 @@ same cables to the tray study, which draws them and lets you move them. Name som
 only their cables:
 
 ```pycon
+>>> # Only the cables from one group of racks
 >>> study = filled.study("P01-SPINE*")
 >>> len(study.routes), len(filled.routes)
 (40, 576)
@@ -217,11 +232,14 @@ stands on the floor. It works on any layout, not only one made here:
 
 ```pycon
 >>> from ictdesign.planning.floor.walks import add_walk, walks
+>>> # The longest walk to a door
 >>> out = walks(fuller)
 >>> f"{out.longest.length_m:.1f} m to the {out.longest.door}"
 '37.7 m to the Way in'
+>>> # If one door can't be used
 >>> f"{out.without('Exit').longest.length_m:.1f} m with the exit blocked"
 '73.4 m with the exit blocked'
+>>> # An empty result: nobody is cut off
 >>> out.cut_off
 ()
 >>> d = add_walk(floor_plan(fuller, clearances=False, problems=False), out.longest)
@@ -240,6 +258,7 @@ least 4 m each way:
 
 ```pycon
 >>> from ictdesign.planning.floor.open_floor import open_floor
+>>> # The largest open area, at least 4 m wide
 >>> x0, y0, x1, y1 = open_floor(fuller, shortest_side_mm=4000)
 >>> f"{(x1 - x0) / 1000:.1f} by {(y1 - y0) / 1000:.1f} m"
 '7.2 by 6.4 m'
@@ -254,6 +273,7 @@ The error says what stands in the way:
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.planning.floor.rules import RuleError
+>>> # Too many cabinets asked for, and it says why
 >>> try:
 ...     pod_plans(rows[0], replace(racks, mda=200))
 ... except RuleError as e:

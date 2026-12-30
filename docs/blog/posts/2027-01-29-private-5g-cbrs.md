@@ -28,7 +28,9 @@ band n48 can use it. The price is a power limit, and a database you have to ask 
 
 ```pycon
 >>> from ictdesign.network.wireless.bands import band
+>>> # Look up the band
 >>> n48 = band("n48")
+>>> # Its frequencies, sent and received in turn
 >>> n48.mhz, n48.duplex
 ((3550.0, 3700.0), 'tdd')
 ```
@@ -43,6 +45,7 @@ carrier, so it may radiate 33 dBm in all:
 
 ```pycon
 >>> import math
+>>> # The strength allowed on a 20 MHz carrier
 >>> carrier_mhz = 20
 >>> eirp_dbm = 30 + 10 * math.log10(carrier_mhz / 10)
 >>> round(eirp_dbm, 1)
@@ -56,6 +59,7 @@ NR carrier 20 MHz wide has 51 blocks of 12 subcarriers at 30 kHz spacing, so eac
 small share:
 
 ```pycon
+>>> # That is spread over 612 small carriers
 >>> per_subcarrier_dbm = eirp_dbm - 10 * math.log10(51 * 12)
 >>> round(per_subcarrier_dbm, 1)
 5.1
@@ -74,24 +78,30 @@ the EIRP, so take it back out of the level we feed it:
 >>> from ictdesign.network.wireless.coverage import Coverage, Source, predict
 >>> from ictdesign.network.wireless.materials import Wall
 >>> from ictdesign.network.wireless.placement import PlacedAntenna, Placement
+>>> # The antenna
 >>> omni = antenna("ceiling-omni")
+>>> # A long hall with two concrete walls
 >>> floor = ((0, 0), (60_000, 0), (60_000, 30_000), (0, 30_000))
 >>> walls = [
 ...     Wall((24_000, 0), (24_000, 30_000), "concrete", 0.2),
 ...     Wall((42_000, 0), (42_000, 30_000), "concrete", 0.2),
 ... ]
+>>> # The signal with small cells at these places
 >>> def cells(*points):
 ...     placed = [PlacedAntenna(f"SC{i}", x, y) for i, (x, y) in enumerate(points, 1)]
 ...     sources = [Source(p.name, omni, p, per_subcarrier_dbm - omni.gain_dbi) for p in placed]
 ...     found = predict(sources, mhz=3625, outline=floor, walls=walls)
 ...     return Coverage(3625, 1000, "multi-wall", tuple(found)), Placement(tuple(placed))
+>>> # One cell at the left
 >>> cov, placed = cells((12_000, 15_000))
+>>> # It covers 70 % of the floor
 >>> round(cov.share(-95), 2)
 0.7
 ```
 
 ```pycon
 >>> from ictdesign.network.wireless.heatmap import heat_map
+>>> # Show it as colors
 >>> d = heat_map(
 ...     cov, floor, threshold_dbm=-95, walls=walls, placement=placed, title="One CBRS small cell, RSRP"
 ... )
@@ -104,9 +114,12 @@ Concrete is hard on 3.6 GHz. Moving the cell to the middle of the floor puts one
 between it and either end:
 
 ```pycon
+>>> # Move it to the middle
 >>> middle, at = cells((33_000, 15_000))
+>>> # Now it covers all of it
 >>> round(middle.share(-95), 2)
 1.0
+>>> # The weakest place, before and after
 >>> min(c.dbm for c in cov.cells), min(c.dbm for c in middle.cells)
 (-115.01, -92.49)
 ```

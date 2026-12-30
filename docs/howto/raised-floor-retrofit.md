@@ -41,6 +41,7 @@ fence stands along tile lines, so that the panels on both sides of it can still 
 ...     rect,
 ... )
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A cage in a hall that already has a floor
 >>> sides = {
 ...     "north": rect(4800, 1200, 6000, 50),
 ...     "south": rect(4800, 6550, 6000, 50),
@@ -57,6 +58,7 @@ fence stands along tile lines, so that the panels on both sides of it can still 
 ...     ceiling_mm=3200,
 ...     grids=(Grid(origin_mm=(0, 0)),),
 ... )
+>>> # The racks to bring in
 >>> kind = rack_type("generic-cabinet-42u-600x1070")
 >>> racks = [
 ...     PlacedRack(
@@ -69,6 +71,7 @@ fence stands along tile lines, so that the panels on both sides of it can still 
 ...     for n, y_mm, facing in ((1, 1930, "south"), (2, 4800, "north"))
 ...     for i in range(6)
 ... ]
+>>> # A neighbor's tray, and two of ours
 >>> def tray(name, start, end, height_mm):
 ...     return Pathway(
 ...         name,
@@ -91,6 +94,7 @@ Then lay the floor as it is, here with 1,250 lb panels:
 
 ```pycon
 >>> from ictdesign.spaces.raised_floor import RaisedFloor
+>>> # The floor as it is today
 >>> today = RaisedFloor.of(layout, panel_slug="concrete-1250")
 >>> len(today.tiles), len(today.pedestals)
 (294, 330)
@@ -103,12 +107,15 @@ least that the US Department of Veterans Affairs asks of a floor's pedestals and
 
 ```pycon
 >>> from ictdesign.spaces.raised_floor import check_loads, rack_load
+>>> # Will it hold the racks?
 >>> loads = [rack_load(r, r.rack.name, 1300) for r in racks]
 >>> standing = check_loads(today, loads)
 >>> standing.ok, len(standing.problems)
 (True, 24)
+>>> # The feet of one rack are too much for one panel
 >>> print(standing.problems[0].message)
 AL05: the feet of R1-1 may add up to 7.08 kN (1,592 lb); the panel is rated for 5.56 kN (1,250 lb) on one spot. Ask its maker, or lay a stronger one.
+>>> # The pedestals are strong enough
 >>> standing.heaviest.load_kn, round(today.under.pedestal_kn, 1)
 (7.26, 26.7)
 ```
@@ -123,17 +130,20 @@ One wheel may carry half a cabinet, so the way in asks more of the floor than th
 ```pycon
 >>> from ictdesign.planning.floor.equipment import Load, equipment_routes
 >>> from ictdesign.spaces.raised_floor_access import Way, access_plan, check_way_in
+>>> # Can the cabinets get in?
 >>> cabinet = Load("Cabinet", 1200, 600, 2150, 1300, side_mm=100)
 >>> routes = equipment_routes(layout, cabinet, "Dock")
 >>> routes.cut_off
 ()
 >>> ways = [Way(routes.to_rack(r).points, r.box_mm) for r in racks]
+>>> # What the wheels do to the panels on the way
 >>> moving = check_way_in(today, cabinet, ways)
 >>> for problem in moving.problems:
 ...     print(problem.message)
 Cabinet: one wheel may carry 6.37 kN (1,433 lb), over the 4.45 kN (1,000 lb) the panel takes for up to 10 passes, at 38 tiles on the way (AL05, AM05, AN05, AO05 and 34 more).
 Cabinet: one wheel may carry 6.37 kN (1,433 lb), over the 3.56 kN (800 lb) the panel takes for up to 10,000 passes, at 16 tiles on the way (AA08, AB08, AC08, AD08 and 12 more).
 Cabinet rolls over 1 cut panel (AA08), which no rating covers. Ask the floor's maker how to support them.
+>>> # Change those panels, and only one cut panel is left
 >>> stronger = moving.strengthen()
 >>> after = check_way_in(stronger, cabinet, ways)
 >>> [p.message for p in after.problems]
@@ -146,6 +156,7 @@ The cut panel is at the wall, just inside the dock door: put a plate over it, or
 stronger panels on the way in also carry the cabinets where they stand:
 
 ```pycon
+>>> # Mark the panels to change
 >>> places = [r.box_mm for r in racks]
 >>> d = access_plan(stronger, after, places=places, title="Panels to change")
 ```
@@ -164,10 +175,12 @@ where it is, and the new ones move to the nearest lane:
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.pathways.underfloor import between_posts, check_underfloor
+>>> # Our trays run into the pedestals
 >>> for problem in check_underfloor(stronger, trays):
 ...     print(problem.message)
 Row 1 runs into 8 pedestals (P99, P100, P101, P102 and 4 more). Move it: see between_posts.
 Row 2 runs into 8 pedestals (P253, P254, P255, P256 and 4 more). Move it: see between_posts.
+>>> # Move them between, and the list is empty
 >>> fitted = [trays[0], *between_posts(stronger, trays[1:])]
 >>> check_underfloor(stronger, fitted)
 []
@@ -185,15 +198,18 @@ rolling load from its maker, so neither should be on the way in. With 4 kW of he
 ```pycon
 >>> from ictdesign.pathways.underfloor import check_cutouts, cutout, with_cutouts
 >>> from ictdesign.spaces.raised_floor_airflow import check_airflow, lay_airflow
+>>> # Air for the racks, and holes for their cables
 >>> heat_kw = {"R*": 4}
 >>> cooled = lay_airflow(stronger, layout, heat_kw)
 >>> behind = [(r.box_mm[0] + 300, 2100 if r.group.name == "Row 1" else 5700) for r in racks]
 >>> floor = with_cutouts(cooled, [cutout(cooled, cooled.tile_at(at).name) for at in behind])
 >>> check_cutouts(floor)
 []
+>>> # There is enough air
 >>> air = check_airflow(floor, layout, heat_kw)
 >>> air.problems, f"{air.supply_m3_per_h:,} m³/h"
 ((), '16,914 m³/h')
+>>> # One rack now stands on a cut panel
 >>> print(check_loads(floor, loads).problems[0].message)
 AL05: R1-1 stands on a cut panel, which has no rating.
 ```
@@ -206,6 +222,7 @@ on a panel with one, so ask the floor's maker whether those need a pedestal more
 
 ```pycon
 >>> from collections import Counter
+>>> # What to change in the floor
 >>> was = {t.name: t for t in today.tiles}
 >>> changes = Counter(
 ...     t.panel.label + (", with a cutout" if t.cut and not was[t.name].cut else "")
@@ -217,6 +234,7 @@ on a panel with one, so ask the floor's maker whether those need a pedestal more
 28 Steel panel filled with concrete, 2,500 lb
 14 Perforated steel panel, 25% open, 1,250 lb
 12 Steel panel filled with concrete, 2,500 lb, with a cutout
+>>> # The tiles that stay as they are
 >>> len(floor.tiles) - changes.total()
 240
 ```
@@ -233,6 +251,7 @@ the cabinets, trays and grid:
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.spaces.raised_floor_bonding import bonding_grid
+>>> # The floor as a building model
 >>> grid = bonding_grid(floor)
 >>> model = ifc_model(layout, raised_floor=floor, bonding_grid=grid)
 >>> pieces = Counter(e.ifc_class for e in model.elements if e.parent == "raised-floor")
@@ -246,6 +265,7 @@ under the floor:
 
 ```pycon
 >>> from ictdesign.ifc.view import model_view
+>>> # Take off half the panels to see under them
 >>> lifted = [
 ...     e
 ...     for e in model.elements
@@ -266,6 +286,7 @@ comes back from it as it was:
 >>> from ictdesign.ifc import to_ifc
 >>> from ictdesign.ifc.raised import read_raised_floor
 >>> from ictdesign.ifc.read import from_ifc
+>>> # Save it, and read it back the same
 >>> file = to_ifc(layout, raised_floor=floor, bonding_grid=grid)
 >>> read_raised_floor(from_ifc(file)) == floor
 True

@@ -29,11 +29,15 @@ its direction, so the direction is given once, on the first:
 
 ```pycon
 >>> from ictdesign.schematic import Breaker, Panelboard, Schematic, Transformer, Utility
+>>> # Start an empty diagram
 >>> d = Schematic("Feeder to PP-1")
+>>> # Each part starts where the last one ended
 >>> d += (utility := Utility("Utility")).down()
 >>> d += Breaker().length(14).label("400 A")
 >>> d += Transformer().length(16).label("480–208Y/120 V")
+>>> # Keep a name for the parts you need again
 >>> d += (pp := Panelboard("PP-1", taps=2))
+>>> # Named points on the parts, and where the next one goes
 >>> utility.south, pp.north, d.here
 ((0.0, 9.0), (0.0, 39.0), (0.0, 47.0))
 ```
@@ -54,10 +58,13 @@ anchor instead of where the chain is, so each branch starts at its tap:
 ```pycon
 >>> from ictdesign.schematic import RackPDU
 >>> pdus = []
+>>> # One breaker and one PDU for each tap
 >>> for i in (1, 2):
+...     # Start at the panel's tap, not at the last part
 ...     d += Breaker().down().at(pp.anchors[f"tap{i}"]).length(12).label("20 A")
 ...     d += (pdu := RackPDU(f"PDU-{i}"))
 ...     pdus.append(pdu)
+>>> # The tap, and the PDU below it
 >>> pp.tap1, pdus[0].south
 ((-10.0, 47.0), (-10.0, 67.5))
 ```
@@ -76,6 +83,7 @@ length. Here is a meter:
 ```pycon
 >>> from ictdesign.draw import Circle
 >>> from ictdesign.schematic import Element2Term
+>>> # A symbol of your own
 >>> class Meter(Element2Term):
 ...     kind = "meter"
 ...     default_layer = "power"
@@ -83,6 +91,7 @@ length. Here is a meter:
 ...
 ...     def symbol(self, ctx):
 ...         return [Circle(0, 0, 3.0, style="wire"), Circle(0, 0, 0.6, style="dot")]
+>>> # Use it like any other
 >>> m = Schematic().add(Meter(id="m-1").right().length(20))
 >>> m.start, m.end, m.placed.group.meta
 ((0.0, 0.0), (20.0, 0.0), Meta(id='m-1', kind='meter', data=()))
@@ -99,6 +108,7 @@ across and up or down, keeping clear of the blocks already placed, and draws it 
 as a `Link` would be:
 
 ```pycon
+>>> # Join two parts with a cable
 >>> link = d.route(pdus[0].south, pdus[1].south, "cat6a")
 >>> link.start, link.end
 ((-10.0, 67.5), (10.0, 67.5))
@@ -111,11 +121,13 @@ in the viewer, or a DXF for CAD. Every element is on a standard layer (power sym
 *power*, cables on *cabling*) with its labels on that layer's *labels* sublayer:
 
 ```pycon
+>>> # Power and cabling are on layers of their own
 >>> [n.name for n in d.drawing().layer_tree()]
 ['power', 'cabling']
 ```
 
 ```pycon
+>>> # The file's ending picks the format
 >>> d.save("feeder.svg").name
 'feeder.svg'
 >>> d.save("feeder.pdf").name  # needs ictdesign[pdf]
@@ -145,12 +157,15 @@ red:
 >>> from ictdesign.power.conductors import conductor
 >>> from ictdesign.power.dc import Load, Plant, feed
 >>> from ictdesign.schematic.models import from_dc_plant
+>>> # A DC plant with four rectifiers
 >>> plant = Plant("PL-1", rectifiers=4, rectifier_a=50)
+>>> # What it feeds, on which wire, and how far
 >>> feeds = [
 ...     feed(plant, "F-12", 40, conductor("2 AWG Cu"), 25, [Load("OLT-1", 1200)]),
 ...     feed(plant, "F-14", 40, conductor("6 AWG Cu"), 40, [Load("OLT-2", 1200)]),
 ...     feed(plant, "F-16", 20, conductor("10 AWG Cu"), 15, [Load("Router-1", 400)]),
 ... ]
+>>> # Draw it
 >>> d = from_dc_plant(plant, feeds)
 ```
 
@@ -166,7 +181,9 @@ efficiency, the heat and the battery runtime, new and at end of life:
 >>> from ictdesign.power.batteries import Battery, DischargeTable
 >>> from ictdesign.power.ups import Ups
 >>> from ictdesign.schematic.models import from_ups
+>>> # How long the battery lasts at each load, from its data sheet
 >>> table = DischargeTable((5, 10, 15, 30, 60), (420, 290, 225, 140, 80), end_v_per_cell=1.75)
+>>> # The UPS and its battery
 >>> ups = Ups(
 ...     "UPS-A01",
 ...     module_kw=10,
@@ -174,6 +191,7 @@ efficiency, the heat and the battery runtime, new and at end of life:
 ...     battery=Battery("BAT-A01", cells=40, table=table, strings=2),
 ...     efficiency=((0.5, 0.945), (1.0, 0.95)),
 ... )
+>>> # Draw it with three racks
 >>> d = from_ups(ups, [3000, 2500, 2000], names=("Rack A01", "Rack A02", "Rack A03"))
 ```
 
@@ -192,6 +210,7 @@ most each link can deliver. A link that fails a check is shown in red:
 ```pycon
 >>> from ictdesign.power.fmp import link, receiver, transmitter
 >>> from ictdesign.schematic.models import from_fmp
+>>> # The transmitter, and the remote receivers it feeds
 >>> tx = transmitter("voltserver-pcx500e-ac")
 >>> links = [
 ...     link(
@@ -228,6 +247,7 @@ most each link can deliver. A link that fails a check is shown in red:
 ...         space="plenum",
 ...     ),
 ... ]
+>>> # Draw it
 >>> d = from_fmp(tx, links, name="TX-1")
 ```
 
@@ -245,12 +265,14 @@ circuit's problems are numbered at the end of its row and listed below the table
 ```pycon
 >>> from ictdesign.power.circuits import Circuit, Feed, Load
 >>> from ictdesign.schematic.models import from_circuits
+>>> # Three branch circuits
 >>> circuits = [
 ...     Circuit(Feed("PP-1A-12", 208, 30), conductor("10 AWG Cu"), 30, [Load("A01", 4200)]),
 ...     Circuit(Feed("PP-1A-14", 208, 30), conductor("12 AWG Cu"), 45, [Load("A02", 5200)]),
 ...     Circuit(Feed("PP-1B-12", 208, 30), conductor("8 AWG Cu"), 60, [Load("A03", 4000)]),
 ... ]
->>> d = from_circuits([c.check() for c in circuits])
+>>> # Draw them
+>>> d = from_circuits([c.calculate() for c in circuits])
 ```
 
 <!-- output: d as voltage-drop.svg -->
@@ -270,15 +292,20 @@ strips:
 ```pycon
 >>> from ictdesign.schematic import Schematic
 >>> from ictdesign.schematic.wiring import Conductor, TerminalStrip, board
+>>> # A wiring diagram
 >>> d = Schematic("Door 101 wiring")
+>>> # A short way to place a terminal strip
 >>> def strip(name, uses, at, **kw):
 ...     return d.add(TerminalStrip(name, uses, **kw).anchor("nw").at(at))
+>>> # The power supply, the panel, the lock and the reader
 >>> ps = strip("TB-PS", ("+12V", "-12V", "+24V", "-24V"), (0, 0))
 >>> acp = strip("TB-ACP", ("RDR+", "RDR-", "D0", "D1", "DPS", "DPS"), (0, 50), first=11)
 >>> lock = strip("DR-101", ("LOCK+", "LOCK-", "DPS", "DPS"), (110, 0), side="west")
 >>> reader = strip("RDR-101", ("+12V", "GND", "D0", "D1"), (110, 50), side="west")
+>>> # Put a box around the equipment
 >>> _ = board(d, "PS-1 lock power supply", [ps])
 >>> _ = board(d, "ACP-1 access control panel", [acp])
+>>> # The wires to the lock and the door switch
 >>> for i, (a, b, color, awg) in enumerate(
 ...     [
 ...         (ps.t1, lock.t1, "RD", 18),
@@ -288,8 +315,10 @@ strips:
 ...     ]
 ... ):
 ...     _ = d.add(Conductor(a, b, color, awg, via_x=60 + 4 * i))
+>>> # The wires to the reader
 >>> for i, (n, color) in enumerate(zip((11, 12, 13, 14), ("RD", "BK", "GN", "WH"))):
 ...     _ = d.add(Conductor(acp.terminal(n), reader.terminal(i + 1), color, 22, via_x=84 - 4 * i))
+>>> # Two terminals, and where they are
 >>> acp.t11, reader.t1
 ((14.5, 56.75), (110.0, 56.75))
 ```

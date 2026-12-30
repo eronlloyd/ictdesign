@@ -22,15 +22,20 @@ and each head in front is a box that a line of sight may hit:
 ```pycon
 >>> from ictdesign.draw import Drawing, Style, Text
 >>> from ictdesign.draw.section import Section
+>>> # Stretch heights by half, to show small steps
 >>> s = Section(vertical_scale=1.5)
 >>> rows = [(3000, 0), (4000, 130), (5000, 290), (6000, 480)]  # distance, floor
+>>> # Build the stepped floor
 >>> floor = [(0, 0)]
 >>> for x, z in rows:
 ...     floor += [(x - 500, floor[-1][1]), (x - 500, z)]
 >>> floor.append((6500, 480))
+>>> # Eyes are 1.2 m above each step
 >>> eyes = [(x, z + 1200) for x, z in rows]
+>>> # Each head is a box around the eyes
 >>> heads = [(x - 90, z + 1200, x + 90, z + 1300) for x, z in rows]
 >>> screen = [(0, 1300), (0, 3300)]
+>>> # An empty drawing with its styles
 >>> d = Drawing(
 ...     stroke=12,
 ...     font=110,
@@ -43,8 +48,11 @@ and each head in front is a box that a line of sight may hit:
 ...         "blocked": Style(stroke="#c62828", dash=True),
 ...     },
 ... )
+>>> # The floor and the screen
 >>> _ = d.add(s.profile(floor, style="floor"), s.profile(screen, style="screen"))
+>>> # A dot for each eye
 >>> _ = d.add(*(s.mark(x, z, 45, style="eye") for x, z in eyes))
+>>> # A box for each head
 >>> _ = d.add(
 ...     *(s.profile([(a, b), (c, b), (c, e), (a, e), (a, b)], style="head") for a, b, c, e in heads)
 ... )
@@ -61,16 +69,20 @@ reading the real height whatever the vertical scale:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # A line from each eye to the bottom of the screen
 >>> for i, eye in enumerate(eyes):
+...     # It stops where it hits a head in front
 ...     ray, hit = s.ray(eye, (0, 1300), obstacles=heads[:i], style="sight")
 ...     _ = d.add(ray if hit is None else replace(ray, style="blocked"))
 ...     if i:
 ...         x, z = eyes[i - 1]
 ...         crossing = 1300 + (eye[1] - 1300) * x / eye[0]
 ...         _ = d.add(s.level(x, z, crossing, offset=-200))
+>>> # Add a caption
 >>> _ = d.add(
 ...     Text(*s.page(3250, 3200), "Lines of sight to the screen's bottom edge", 130, anchor="start")
 ... )
+>>> # Fit the page around it
 >>> d = d.fit(300)
 ```
 
@@ -82,7 +94,9 @@ A ray that meets an obstruction gives a `Hit`, with the point and the index of w
 
 ```pycon
 >>> from ictdesign.draw.section import clip_ray
+>>> # On a flat floor, the head in front
 >>> flat_heads = [(2910, 1200, 3090, 1320)]
+>>> # It blocks the view at this point
 >>> clip_ray((4000, 1200), (0, 1300), flat_heads).point
 (3090.0, 1222.75)
 ```
@@ -100,12 +114,18 @@ the head in front here, and each C-value is dimensioned over the eyes in front:
 >>> from ictdesign.av.seating import arrange
 >>> from ictdesign.av.sightlines import distances, rake, section
 >>> from ictdesign.spaces.floor import rect
+>>> # A lecture hall with 160 seats
 >>> hall = Room("Lecture 0.10", rect(0, 0, 14000, 16000), type="lecture-hall", seats=160)
+>>> # Place the seats
 >>> plan = arrange(hall)
+>>> # A 150 in screen
 >>> screen = Display("Screen", Image.from_diagonal(diagonal_in=150), bottom_mm=1220)
+>>> # How high each row must be to see over the next
 >>> floors = rake(distances(plan, screen), focus_mm=1220, c_mm=120, step_mm=10)
+>>> # The last row is 2.07 m up
 >>> floors[-1]
 2070.0
+>>> # Draw it from the side
 >>> d = section(plan, screen, floors=floors)
 ```
 
@@ -118,8 +138,10 @@ dashed, at the head it meets, which is what `av.sightlines.check` reports as `bl
 
 ```pycon
 >>> from ictdesign.av.sightlines import check
+>>> # With a flat floor, nine things are wrong
 >>> len(check(plan, screen))
 9
+>>> # Draw that too
 >>> d = section(plan, screen, vertical_scale=1.5)
 ```
 

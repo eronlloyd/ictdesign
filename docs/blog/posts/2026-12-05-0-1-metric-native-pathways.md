@@ -70,8 +70,10 @@ Conversions use the exact factors from their definitions, such as 1 in = 25.4 mm
 
 ```pycon
 >>> from ictdesign import units
+>>> # The one place an inch becomes millimeters
 >>> units.in_to_mm(1)
 25.4
+>>> # Feet to meters, and pounds of force to newtons
 >>> round(units.ft_to_m(328), 2), round(units.lbf_to_n(600))
 (99.97, 2669)
 ```
@@ -81,6 +83,7 @@ designator 27 is trade size 1:
 
 ```pycon
 >>> from ictdesign.pathways.sizes import TRADE_SIZES
+>>> # The trade sizes of metric 27 and 53
 >>> TRADE_SIZES[27].trade, TRADE_SIZES[53].trade
 ('1', '2')
 ```
@@ -93,10 +96,14 @@ Start with metric designator 41 (trade size 1-1/2):
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways import conduit
+>>> # Twelve Cat 6A cables and two fiber cables
 >>> cables = [CableLine.of("cat6a", 12), CableLine.of("fiber-osp", 2)]
+>>> # Do they fit a metric 41 EMT conduit?
 >>> fill = conduit.calculate("emt", 41, cables)
+>>> # The conduit, its trade size and the room inside
 >>> fill.conduit_label, fill.trade_size, round(fill.conduit_area_mm2)
 ('EMT', '1-1/2', 1314)
+>>> # No: 54.8 % full, and 40 % is the limit
 >>> round(fill.occupied_area_mm2), round(fill.fill_pct, 1), fill.limit_pct, fill.passes
 (720, 54.8, 40.0, False)
 ```
@@ -105,8 +112,10 @@ The cables take up 54.8% of the conduit's area, and NEC Chapter 9, Table 1 allow
 three or more cables. The result already knows the smallest EMT size that passes:
 
 ```pycon
+>>> # The smallest size that works
 >>> fill.min_size, TRADE_SIZES[fill.min_size].trade
 (53, '2')
+>>> # Try that one
 >>> bigger = conduit.calculate("emt", fill.min_size, cables)
 >>> round(bigger.fill_pct, 1), bigger.passes, round(bigger.remaining_area_mm2)
 (33.3, True, 146)
@@ -119,6 +128,7 @@ Trade size 2 passes at 33.3%, with 146 mm² to spare before it reaches the limit
 Invalid values fail when they're created, with a message that says what to fix:
 
 ```pycon
+>>> # A mistake gets a clear answer
 >>> CableLine.of("cat6a", 0)
 Traceback (most recent call last):
     ...

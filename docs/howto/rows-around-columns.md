@@ -21,11 +21,14 @@ the architect and engineer keep, and can take
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, rect
 >>> from ictdesign.spaces.structural import ColumnGrid
+>>> # Columns, spread evenly
 >>> grid = ColumnGrid.even(38000, 20000, max_span_x_mm=13000, max_span_y_mm=10000, column_mm=400)
+>>> # Two doors
 >>> doors = [
 ...     Keepout("Way in", rect(0, 800, 100, 1800), "door"),
 ...     Keepout("Exit", rect(37900, 17600, 100, 1200), "door"),
 ... ]
+>>> # The empty hall
 >>> hall = Layout(Floor("Hall 1", rect(0, 0, 38000, 20000), grid.keepouts() + doors))
 ```
 
@@ -34,6 +37,7 @@ turns them:
 
 ```pycon
 >>> from ictdesign.planning.floor.rows import Room
+>>> # Read the room from it
 >>> room = Room.of(hall)
 >>> room.length_mm, room.width_mm, len(room.columns), [d.name for d in room.doors]
 (38000, 20000, 2, ['Way in', 'Exit'])
@@ -48,7 +52,9 @@ in a row:
 
 ```pycon
 >>> from ictdesign.planning.floor.rows import Spacing
+>>> # Smallest and largest sizes it may use
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
+>>> # The rest has defaults
 >>> sizes.beside_column_mm, sizes.wall_mm, sizes.door_swing_mm, sizes.cabinet_mm
 (1200, 1200, 610, (600, 1070))
 ```
@@ -62,7 +68,9 @@ cabinet's doors need to swing, and the cabinet's own size.
 
 ```pycon
 >>> from ictdesign.planning.floor.rows import row_plans
+>>> # Try every way to lay out the rows
 >>> plans = row_plans(room, sizes)
+>>> # Lines, cabinets and what the columns cost
 >>> for p in plans:
 ...     print(
 ...         len(p.lines),
@@ -86,10 +94,14 @@ four clear lines. With no doors a sixth line would fit, but it would stand in fr
 ```pycon
 >>> from ictdesign.spaces.floor import floor_plan
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Pick a cabinet
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
+>>> # Put the first plan on the floor
 >>> placed = plans[0].place(hall, cabinet)
+>>> # An empty list: it all fits
 >>> [p.message for p in placed.check() if p.kind in ("floor", "keepout", "overlap")]
 []
+>>> # Draw it
 >>> d = floor_plan(placed, clearances=False, problems=False)
 ```
 
@@ -111,7 +123,9 @@ A row may only be worth the whole units it holds. `worth` says what a row of so 
 counts for, and `pairs` keeps an even number of rows, so that each has a main corridor at one end:
 
 ```pycon
+>>> # Now in pairs of rows, counting only full tens
 >>> units = row_plans(room, sizes, pairs=True, worth=lambda cabinets: cabinets // 10)
+>>> # The cabinets in each row
 >>> [r.cabinets for r in units[0].rows]
 [10, 10, 10, 20]
 ```
@@ -126,6 +140,7 @@ agree before it changes. `Spacing.of` reads them, and names every one that is mi
 
 ```pycon
 >>> from ictdesign.planning.floor.rules import RuleError, loads
+>>> # A rule file that leaves things out
 >>> rules = loads("""
 ... format = "ictdesign.layout-rules"
 ... schema = 1
@@ -141,6 +156,7 @@ agree before it changes. `Spacing.of` reads them, and names every one that is mi
 ... why = "Two people pass with a cart"
 ... ask = "owner"
 ... """)
+>>> # It names what is missing
 >>> try:
 ...     Spacing.of(rules)
 ... except RuleError as e:

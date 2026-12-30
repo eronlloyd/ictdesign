@@ -21,6 +21,7 @@ for one at each end of a row and between bays of `bay_cabinets` cabinets. Here i
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.pod_fit import fit_pods
 >>> from ictdesign.planning.floor.rows import Room, Spacing
+>>> # Plan the hall with a post at every 4 cabinets, then at every 6
 >>> hall = example()
 >>> ask = hall.request()
 >>> plans = []
@@ -45,9 +46,11 @@ frames the closed aisles too, so close them first:
 ```pycon
 >>> from ictdesign.planning.floor.racking import best_racking
 >>> from ictdesign.spaces.containment import close_aisles
+>>> # Close the cold aisles in each plan, then find the best frame
 >>> def place(plan):
 ...     return close_aisles(plan.place(ask["room"], ask["rack"]), "cold")
 >>> found = best_racking(plans, place)
+>>> # What each frame takes
 >>> for f in found:
 ...     steel = f.layout.racking[0]
 ...     print(
@@ -69,6 +72,7 @@ load of the first.
 
 ```pycon
 >>> from ictdesign.spaces.floor_plan import floor_plan
+>>> # Show the best one on the plan
 >>> best = found[0]
 >>> d = floor_plan(best.layout, clearances=False, problems=False)
 ```
@@ -87,6 +91,7 @@ Every post is a keepout on the floor, so the [walks](pods-and-trays.md) and
 `posts` has the load under each:
 
 ```pycon
+>>> # The post that carries the most
 >>> worst = max(best.posts, key=lambda p: p.down_kg)
 >>> worst.x_mm, worst.y_mm, worst.down_kg
 (9450.0, 11561.0, 609.6)

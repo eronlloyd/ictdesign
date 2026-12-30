@@ -15,8 +15,7 @@ from ictdesign.spaces.rack_products import (
     rack_parts,
     rack_product,
 )
-from ictdesign.spaces.racks import Device, Rack, RackError, device_type
-from ictdesign.spaces.racks import check as check_rack
+from ictdesign.spaces.racks import Device, Rack, RackError, device_type, rack_report
 
 
 def _kinds(problems):
@@ -88,7 +87,7 @@ def test_options_are_checked_and_order_does_not_matter():
 def test_two_post_carries_devices_and_orv3_waits_for_its_units():
     rt = rack_product("two-post-45u").rack_type()
     panel = device_type("patch-panel-24-1u")
-    report = check_rack(Rack(rt, devices=[Device(panel, 45)]))
+    report = rack_report(Rack(rt, devices=[Device(panel, 45)]))
     assert not report.problems
     with pytest.raises(RackError, match="48 mm"):
         rack_product("orv3").rack_type()

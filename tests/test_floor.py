@@ -1,5 +1,6 @@
 import pytest
 
+from ictdesign.cabling.horizontal import Outlet
 from ictdesign.draw import to_svg
 from ictdesign.spaces.clearances import Clearance, clearance
 from ictdesign.spaces.floor import (
@@ -381,3 +382,18 @@ def test_plan_is_on_standard_layers():
     for annotated in ("spaces/labels", "spaces/dimensions", "grid/labels", "equipment/labels",
                       "equipment/dimensions", "pathways/labels"):  # fmt: skip
         assert annotated in subs, annotated
+
+
+def test_a_copy_of_a_layout_shares_nothing_that_can_change():
+    first = Layout(room(), name="A")
+    rack = cab("R1")
+    first.place(rack, 1000, 1000)
+    first.outlets.append(Outlet("A", 3000, 3000))
+    second = first.copy()
+    assert second == first
+    second.place(cab("R2"), 3000, 1000)
+    second.outlets[0].tag = "B"
+    second.racks[0].rack.devices.append(Device(device_type("ups-2u"), 10))
+    assert [p.rack.name for p in first.racks] == ["R1"]
+    assert first.outlets[0].tag == "A"
+    assert not first.racks[0].rack.devices

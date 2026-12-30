@@ -147,7 +147,11 @@ def to_image(
         for op in ops:
             if isinstance(op, GroupOp):
                 inner = t if op.transform.is_identity else t @ op.transform
-                out += collect(op.items, inner)
+                kids = collect(op.items, inner)
+                if op.opacity is None or not kids:
+                    out += kids
+                elif op.opacity > 0:
+                    out.append((op, t, kids))
             elif isinstance(op, ClipOp):
                 pts = [p for sub, _ in flatten(op.segments) for p in sub]
                 kids = collect(op.items, t)
@@ -249,18 +253,53 @@ def to_image(
                 solid.putalpha(mask if fill[3] == 255 else mask.point(lambda v: v * fill[3] // 255))
                 img.alpha_composite(solid, (round(ox - px_), round(oy - py_)))
 
+        def reach(entries) -> list[tuple[float, float]]:
+            """Points round all that ``entries`` draw, in pixels."""
+            out: list[tuple[float, float]] = []
+            for op, t0, inside in entries:
+                t = page @ t0
+                if isinstance(op, GroupOp):
+                    out += reach(inside)
+                    continue
+                if op is None:
+                    pts, pad = inside[0], 0.0
+                elif isinstance(op, TextOp):
+                    pts, pad = op.corners(), max(op.halo_width, op.size / 4)
+                else:
+                    pts, pad = [p for run, _ in inside for p in run], op.width
+                pad = pad * t.scale_factor + 1
+                out += [(x + i * pad, y + j * pad)
+                        for x, y in px(t, pts) for i, j in ((-1, -1), (1, 1))]  # fmt: skip
+            return out
+
+        def box_of(pts) -> tuple[int, int, int, int] | None:
+            """The pixels that hold ``pts``, or None when they are off the image."""
+            x0 = max(0, math.floor(min(p[0] for p in pts)))
+            y0 = max(0, math.floor(min(p[1] for p in pts)))
+            x1 = min(iw, math.ceil(max(p[0] for p in pts)) + 1)
+            y1 = min(ih, math.ceil(max(p[1] for p in pts)) + 1)
+            return None if x1 <= x0 or y1 <= y0 else (x0, y0, x1, y1)
+
         for op, t0, subpaths in entries:
             t = page @ t0
-            if op is None:  # a clip: draw its content on a copy of the area, paste back inside
+            if isinstance(op, GroupOp):  # see-through: drawn on a copy of the area, then mixed in
+                pts = reach(subpaths)
+                box = box_of(pts) if pts else None
+                if box is None:
+                    continue
+                under = img.crop(box)
+                area = under.copy()
+                render(subpaths, area, ImageDraw.Draw(area, "RGBA"),
+                       Transform.translate(-box[0], -box[1]) @ page)  # fmt: skip
+                img.paste(Image.blend(under, area, op.opacity or 0.0), box[:2])
+            elif op is None:  # a clip: draw its content on a copy of the area, paste back inside
                 clip_pts, kids = subpaths
                 edge = px(t, clip_pts)
-                x0 = max(0, math.floor(min(p[0] for p in edge)))
-                y0 = max(0, math.floor(min(p[1] for p in edge)))
-                x1 = min(iw, math.ceil(max(p[0] for p in edge)) + 1)
-                y1 = min(ih, math.ceil(max(p[1] for p in edge)) + 1)
-                if x1 <= x0 or y1 <= y0:
+                box = box_of(edge)
+                if box is None:
                     continue
-                area = img.crop((x0, y0, x1, y1))
+                x0, y0 = box[:2]
+                area = img.crop(box)
                 render(kids, area, ImageDraw.Draw(area, "RGBA"),
                        Transform.translate(-x0, -y0) @ page)  # fmt: skip
                 mask = Image.new("L", area.size, 0)

@@ -99,7 +99,7 @@ class PodRacks:
             raise RuleError(f"{odd[0]} can't stand together: it is no network rack, or its run is "
                             "shorter than 1.")  # fmt: skip
         if self.areas:
-            self.areas.check(self.su, [k for k, _ in self.network], self.mdas)
+            self.areas.require(self.su, [k for k, _ in self.network], self.mdas)
 
     @property
     def network_racks(self) -> int:
@@ -182,7 +182,7 @@ class PodTrays:
         self._stacked()
         if self.cross_trays not in (1, 2):
             raise RuleError("One or two cross trays join the backbone trays.")
-        if self.held_by and support(self.held_by).mount != "center":
+        if self.held_by and support(self.held_by).mount not in ("center", "rod", "c"):
             raise RuleError(f"Row trays run over cabinets, away from the walls, so {self.held_by} "
                             "cannot hold them: use center-hanger.")  # fmt: skip
 

@@ -65,6 +65,7 @@ receive cord so the OTDR can see the far connection:
 ```pycon
 >>> from ictdesign.cabling.catalog import channel
 >>> from ictdesign.optical import otdr, testing
+>>> # The link as designed
 >>> link = channel(
 ...     [
 ...         "2LCU-2LCU-OS2-150M-B",
@@ -77,6 +78,7 @@ receive cord so the OTDR can see the far connection:
 ...     ],
 ...     "Building 1 to building 2",
 ... )
+>>> # What the test should show, and where
 >>> for e in testing.otdr_events(link, 1310):
 ...     print(e.position_m, e.kind, e.loss_db)
 150.0 connection 0.75
@@ -96,15 +98,22 @@ as it might come back from the field, written to a file and read again as any ot
 file would be:
 
 ```pycon
+>>> # Make up a test of that link
 >>> shot = otdr.synthetic(link, 1310, 30, seed=1)
+>>> # Save it in the format testers use
 >>> _ = otdr.write(shot, "a-1310.sor")
+>>> # Read it back
 >>> trace = otdr.read("a-1310.sor")
+>>> # It is the same trace
 >>> trace == shot
 True
+>>> # The settings of the test
 >>> trace.wavelength_nm, trace.pulse_width_ns, len(trace.samples)
 (1310.0, 30.0, 13501)
+>>> # What made it
 >>> trace.instrument.maker, trace.instrument.model
 ('ictdesign.dev', 'synthetic')
+>>> # The events the tester found
 >>> for e in trace.events:
 ...     print(round(e.position_m, 1), e.kind, e.loss_db, e.reflectance_db)
 150.0 reflective 0.375 -55.0
@@ -126,6 +135,7 @@ it:
 
 ```pycon
 >>> from ictdesign.optical.otdr.draw import Limits, trace_drawing
+>>> # Draw it, with the designed events marked
 >>> d = trace_drawing(trace, expected=testing.otdr_events(link, 1310))
 
 ```
@@ -143,6 +153,7 @@ matplotlib axes, to pan and zoom.
 length in the fiber, and checks it against its limit. The clean shot passes:
 
 ```pycon
+>>> # Compare the test with the design
 >>> result = otdr.compare(trace, link)
 >>> print("\n".join(result.lines()))
 OTDR acceptance at 1310 nm: PASS (fiber 2,700 m, design 2,700 m)
@@ -159,16 +170,22 @@ much more at the longer wavelength, so give `compare()` the 1310 nm shot as `oth
 return loss grade for a reflectance limit:
 
 ```pycon
+>>> # A dirty connector
 >>> dirty = otdr.SyntheticEvent(2550.0, 1.1, -35.0)
+>>> # A test with a missing splice, a bend and that connector
 >>> at_1550 = otdr.synthetic(
 ...     link, 1550, 30, seed=2, omit=[2], extra=[otdr.SyntheticEvent(900.0, 0.6), dirty]
 ... )
+>>> # The same link at another wavelength
 >>> at_1310 = otdr.synthetic(
 ...     link, 1310, 30, seed=3, omit=[2], extra=[otdr.SyntheticEvent(900.0, 0.12), dirty]
 ... )
+>>> # Compare both with the design
 >>> result = otdr.compare(at_1550, link, other=at_1310, rl_grade="2")
+>>> # It fails
 >>> result.passes
 False
+>>> # What is wrong, and where
 >>> for p in result.problems:
 ...     print(p.kind, "|", p.message)
 bend | a bend at 900 m: 0.6 dB at the longer wavelength against 0.12 dB
@@ -182,7 +199,9 @@ and `result.to_dict()` gives the lot as JSON for a test report. Drawn with both 
 and the same limits, the failures are red in the chart and in the table:
 
 ```pycon
+>>> # Limits to draw on the trace
 >>> limits = Limits(event_loss_db=0.3, reflective_loss_db=0.75, reflectance_db=-45.0)
+>>> # Draw both tests together
 >>> d = trace_drawing(
 ...     at_1550,
 ...     overlay=at_1310,
@@ -204,13 +223,18 @@ the two. Here the splice reads 0.42 dB from building 1, over its 0.3 dB limit, a
 0.12 dB from building 2:
 
 ```pycon
+>>> # A test from end A
 >>> a_to_b = otdr.synthetic(link, 1310, 30, seed=1, omit=[1], extra=[otdr.SyntheticEvent(1350.0, 0.42)])
+>>> # and one from end B
 >>> b_to_a = otdr.synthetic(
 ...     link, 1310, 30, seed=5, omit=[1], extra=[otdr.SyntheticEvent(1350.0, -0.12)]
 ... )
+>>> # From one end the splice looks bad
 >>> [p.message for p in otdr.compare(a_to_b, link).problems]
 ['splice at 1350 m (Fusion splice, 40 mm sleeve): loses 0.42 dB, over its 0.3 dB limit']
+>>> # Use both ends
 >>> result = otdr.compare(a_to_b, link, b_to_a=b_to_a)
+>>> # On average it is fine
 >>> result.passes, [(m.expected.position_m, m.loss_db) for m in result.matches]
 (True, [(150.0, 0.375), (1350.0, 0.15), (2550.0, 0.375)])
 
@@ -225,6 +249,7 @@ trace steps down about 0.1 dB instead, which, read from its own end, is the gain
 event table left out, each marker carries its event's loss, a gain as a negative one:
 
 ```pycon
+>>> # Draw both around the splice
 >>> d = trace_drawing(a_to_b, overlay=b_to_a, reverse_overlay=True, window_m=(1000, 1700), table=False)
 
 ```
@@ -243,7 +268,9 @@ dirty connector; the last event is the end of the fiber, whose "loss" is the dro
 noise:
 
 ```pycon
+>>> # Find the events from the trace alone
 >>> found = otdr.analyze(at_1550)
+>>> # Where they are, what kind, and their loss
 >>> for e in found.events:
 ...     print(round(e.position_m), e.kind, e.loss_db)
 150 reflective 0.375
@@ -251,6 +278,7 @@ noise:
 1350 non-reflective 0.15
 2550 reflective 1.101
 2700 reflective 25.005
+>>> # The loss of each stretch of fiber
 >>> [round(s.db_per_km, 2) for s in found.sections]
 [0.4, 0.4, 0.4, 0.4, 0.4]
 
@@ -265,9 +293,12 @@ drawings can use them, and the same analysis can be checked against any instrume
 back a bad file as a value in its place instead of stopping the run:
 
 ```pycon
+>>> # Save another trace
 >>> _ = otdr.write(at_1550, "a-1550.sor")
+>>> # And a file that isn't one
 >>> with open("broken.sor", "wb") as f:
 ...     _ = f.write(b"not a trace")
+>>> # Read them all; a bad file doesn't stop the rest
 >>> for name, t in zip(
 ...     ["a-1310.sor", "a-1550.sor", "broken.sor"],
 ...     otdr.read_many(["a-1310.sor", "a-1550.sor", "broken.sor"], errors="return"),

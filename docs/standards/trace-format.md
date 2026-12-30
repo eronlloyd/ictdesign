@@ -47,10 +47,12 @@ each problem naming its TRACE rule:
 
 ```pycon
 >>> from ictdesign.cabling import trace
+>>> # A file with nothing wrong gives an empty list
 >>> doc = trace.load("row-a.trace.json")
 >>> doc.problems()
 []
 >>> from dataclasses import replace
+>>> # Put one cable on the wrong plane, and check again
 >>> doc.connections[2] = replace(doc.connections[2], plane="front-end")
 >>> for problem in doc.problems():
 ...     print(problem)
@@ -75,6 +77,7 @@ server's power supplies reach two feeds, and `power_plan` gives the plane as a
 [`power.netbox`](../reference/power/netbox.md) plan, ready for NetBox:
 
 ```pycon
+>>> # A small file, written by hand: two feeds, two PDUs and a server
 >>> doc = trace.loads("""{
 ...   "trace": "0.1", "planes": [{"name": "power"}],
 ...   "feeds": [{"name": "A-1", "power_panel": "PP-A", "voltage_v": 208, "amperage_a": 20},
@@ -92,6 +95,7 @@ server's power supplies reach two feeds, and `power_plan` gives the plane as a
 >>> for problem in doc.problems():
 ...     print(problem)
 PW-5: SRV-1's 2 power supplies all take power from feed A-1: put them on two feeds.
+>>> # How much power is set aside on feed A-1
 >>> doc.power_plan().utilization()["A-1"].allocated_w
 400.0
 
@@ -105,6 +109,7 @@ the port. Equipment keeps its own name and port name (rule ID-5):
 
 ```pycon
 >>> from ictdesign.cabling import trace
+>>> # The identifier of a port, then the label of each cable
 >>> doc = trace.load("row-a.trace.json")
 >>> doc.identifier("PP-A rear MPO 1")
 '1DC.AD02-42:MPO1'
@@ -127,6 +132,7 @@ a cord, labeled near `\` far.
 
 ```pycon
 >>> from ictdesign.cabling import trace
+>>> # The cable schedule, as text for a spreadsheet
 >>> doc = trace.load("row-a.trace.json")
 >>> print(doc.schedule_csv())
 id,kind,a,b,assembly,media,plane,polarity,length_m,status
@@ -148,6 +154,7 @@ connection count so far (rule P-5), counted where a connection lands on a panel:
 
 ```pycon
 >>> from ictdesign.cabling import trace
+>>> # Follow one port to the far end
 >>> doc = trace.load("row-a.trace.json")
 >>> for hop in doc.path("LEAF-1 front Eth1"):
 ...     print(hop)
@@ -170,6 +177,7 @@ a design ceiling to hold against the link budget, not a measurement:
 
 ```pycon
 >>> from ictdesign.cabling import trace
+>>> # The loss up to each point on the way
 >>> doc = trace.load("row-a.trace.json")
 >>> [hop.loss_db for hop in doc.path("LEAF-1 front Eth1")]
 [0.0, 0.757, 0.757, 1.56, 1.56, 1.567]
@@ -184,6 +192,7 @@ single-mode, with a badge giving its identifier, assembly, media, polarity and l
 
 ```pycon
 >>> from ictdesign.cabling import trace
+>>> # The same path as a drawing
 >>> doc = trace.load("row-a.trace.json")
 >>> drawing = doc.path_drawing("LEAF-1 front Eth1")
 >>> drawing.title, drawing.desc
@@ -199,6 +208,7 @@ was made, and saving one that was loaded gives back the same bytes:
 
 ```pycon
 >>> from ictdesign.cabling import trace
+>>> # Saving and loading changes nothing
 >>> doc = trace.load("row-a.trace.json")
 >>> trace.loads(trace.dumps(doc)) == doc
 True

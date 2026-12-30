@@ -21,6 +21,7 @@ publisher, editions and dates), and nothing it says.
 
 ```pycon
 >>> from ictdesign.references import references
+>>> # The editions of one standard, newest first
 >>> tia = references()["tia-569"]
 >>> [(e.edition, e.status, e.published) for e in tia.editions]
 [('F', 'announced', ''), ('E', 'current', '2019-05-23'), ('D', 'superseded', '2015')]
@@ -39,6 +40,7 @@ invented for this guide; the newer one asks for wider aisles:
 
 ```pycon
 >>> from ictdesign import provisions
+>>> # An invented standard, in its 2019 edition
 >>> text = """
 ... [document]
 ... slug = "inv-100"
@@ -61,6 +63,7 @@ invented for this guide; the newer one asks for wider aisles:
 ... value = 1300
 ... stated = "1.3 m"
 ... """
+>>> # The old edition, and a new one with wider aisles
 >>> old = provisions.loads(text)
 >>> new = provisions.loads(
 ...     text.replace("2019", "2024").replace("1300", "1700").replace("1.3 m", "1.7 m")
@@ -78,6 +81,7 @@ List the editions in a file of your own, laid out as the library's, and read it 
 
 ```pycon
 >>> from ictdesign import references as refs
+>>> # Where to look for new editions, and how often
 >>> known = refs.loads("""
 ... [[reference]]
 ... slug = "inv-100"
@@ -99,6 +103,7 @@ List the editions in a file of your own, laid out as the library's, and read it 
 ... source = "Written for this guide"
 ... """)
 >>> from datetime import date
+>>> # What needs a look by July 2027
 >>> [r.slug for r in known.due(date(2027, 7, 1))]
 ['inv-100']
 ```
@@ -114,6 +119,7 @@ say why:
 
 ```pycon
 >>> from ictdesign.design import Design, add_basis
+>>> # Pin each hall to the edition it is designed to
 >>> mine = [old, new]
 >>> hall_a = add_basis(
 ...     Design("Hall A"),
@@ -134,6 +140,7 @@ enough: `add_basis(d, "tia-569")`. An agent does the same with the `add-basis` e
 1.5 m aisle passes in Hall A and fails in Hall B:
 
 ```pycon
+>>> # Each hall is checked against its own edition
 >>> for hall in (hall_a, hall_b):
 ...     [standard] = refs.pinned(hall.basis, mine)
 ...     limit = standard.limit("aisle-width", "width_mm")
@@ -150,13 +157,16 @@ gives a warning, and the release the design was checked against is still there t
 in place, it gives an error, since the pin's fingerprint no longer matches:
 
 ```pycon
+>>> # An empty list: the pins still match
 >>> refs.check(hall_a.basis, mine, known) + refs.check(hall_b.basis, mine, known)
 []
+>>> # A corrected release of the same edition gives a warning
 >>> fixed = provisions.dumps(new).replace("1700", "1750")
 >>> release_2 = provisions.loads(fixed.replace("release = 1", "release = 2"))
 >>> for p in refs.check(hall_b.basis, [*mine, release_2], known):
 ...     print(p.severity, "|", p.message)
 warning | inv-100:2024 has a newer release, 2; the design is pinned to 1.
+>>> # Changing the rows without a new release is an error
 >>> for p in refs.check(hall_b.basis, [old, provisions.loads(fixed)], known):
 ...     print(p.severity, "|", p.message)
 error | The rows of inv-100:2024 release 1 have changed since the design was pinned to them.

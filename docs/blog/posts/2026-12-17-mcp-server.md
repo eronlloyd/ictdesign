@@ -51,13 +51,16 @@ A line that does not read says where and how to fix it:
 
 ```pycon
 >>> from ictdesign import api
+>>> # What an agent sends: a cross-connect with a mistake
 >>> r = api.cross_connect("""
 ... rack A, generic-4-post-42u
 ... U40 FP-A1, fiber-enclosure-1u
 ... U38 FP-A2, fiber-enclosure-1u
 ... FP-A1 1 to FP-A2 1, lc-lc-duplex-om4-2m
 ... """)
+>>> # The first problem that comes back
 >>> p = r["problems"][0]
+>>> # The line it is on, and how to fix it
 >>> r["ok"], p["line"], p["hint"]
 (False, 4, 'Land it on 2 ports, as 1-2.')
 ```
@@ -69,6 +72,7 @@ call. The server keeps nothing between calls, so every step can be replayed:
 
 ```pycon
 >>> from ictdesign import api, design, serialize
+>>> # Build a design in steps
 >>> r = api.design_edit(
 ...     None,
 ...     [
@@ -92,8 +96,10 @@ call. The server keeps nothing between calls, so every step can be replayed:
 ...         {"op": "connect", "line": "FP-A1 1-2 to FP-B1 1-2, lc-lc-duplex-om4-2m"},
 ...     ],
 ... )
+>>> # It worked, and this is revision 7
 >>> r["ok"], r["design"]["revision"]
 (True, 7)
+>>> # Draw the design
 >>> d = design.cross_connect(serialize.from_dict(r["design"])).drawing()
 ```
 

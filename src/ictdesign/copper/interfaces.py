@@ -5,7 +5,7 @@ Three families:
 
 * **BASE-T** Ethernet (100BASE-TX to 40GBASE-T): the categories each runs over and how far.
   ``assess()`` takes a link of ``copper.transmission.Span``s and checks the weakest part's
-  category, the length, and the link's own limits (``copper.transmission.check``).
+  category, the length, and the link's own limits (``copper.transmission.calculate``).
 * **DOCSIS** cable modems: the downstream level window and the most upstream transmit power,
   which ``copper.budget`` checks an RF level budget against.
 * **SDI** video over coax: the most cable loss at half the clock frequency a receiver is
@@ -32,7 +32,7 @@ from functools import cache
 from ..data import rows
 from ..errors import ICTDesignError
 from .media import CableError, Coax, cable
-from .transmission import Span, TransmissionError, check, weakest
+from .transmission import Span, TransmissionError, calculate, weakest
 
 FAMILIES = ("base-t", "docsis", "sdi")
 
@@ -268,7 +268,7 @@ def assess(
         results = [Result("length", length, reach, "m", length <= reach)]
         problems = []
         try:
-            c = check(spans, "channel", connections=connections)
+            c = calculate(spans, "channel", connections=connections)
             problems += [f"Channel: {f}" for f in c.failures]
         except TransmissionError as e:
             problems.append(f"Channel limits not checked: {e}")

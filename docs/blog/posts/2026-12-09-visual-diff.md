@@ -37,12 +37,14 @@ change, and the shape's `Meta` id or title, or that of the group around it, says
 ```pycon
 >>> from ictdesign.draw import Drawing, Rect, Text
 >>> from ictdesign.draw.diff import compare
+>>> # Two cabinets
 >>> rev_a = Drawing().add(
 ...     Rect(0, 0, 600, 1200, stroke="#000", title="AJ14"),
 ...     Rect(600, 0, 600, 1200, stroke="#000", title="AK14"),
 ...     Text(300, 600, "AJ14", 120),
 ...     Text(900, 600, "AK14", 120),
 ... )
+>>> # The second one moved, and a third one came
 >>> rev_b = Drawing().add(
 ...     Rect(0, 0, 600, 1200, stroke="#000", title="AJ14"),
 ...     Rect(900, 0, 600, 1200, stroke="#000", title="AK14"),
@@ -51,7 +53,9 @@ change, and the shape's `Meta` id or title, or that of the group around it, says
 ...     Rect(1500, 0, 600, 1200, stroke="#000", fill="#eee", title="AL14"),
 ...     Text(1800, 600, "AL14", 120),
 ... )
+>>> # Compare the two
 >>> diff = compare(rev_a, rev_b)
+>>> # One added, one moved
 >>> print(diff.summary())
 2 changes: 1 added, 0 removed, 0 changed, 1 moved; 2 shapes unchanged.
 1. Moved: AK14 (layer 0), 300 mm right
@@ -80,7 +84,9 @@ to SVG, PDF, DXF or PNG like any other, and each change is a layer, with its old
 sides as sublayers:
 
 ```pycon
+>>> # Draw the changes
 >>> d = diff.drawing()
+>>> # Each change is a layer you can turn on and off
 >>> [(n.name, n.label) for top in d.layer_tree() for n in top.walk() if "changes" in n.name]
 [('changes', 'Changes'), ('changes/01', '1 · moved · AK14'), ('changes/01/old', 'Old (blue)'), ('changes/01/new', 'New (red)'), ('changes/01/labels', 'Markup'), ('changes/02', '2 · added · AL14'), ('changes/02/new', 'New (red)'), ('changes/02/labels', 'Markup')]
 ```
@@ -109,8 +115,10 @@ the details):
 ```pycon
 >>> from ictdesign.draw import to_svg
 >>> from ictdesign.draw.pdf import pdf_file
+>>> # The layers have names in Inkscape
 >>> 'inkscape:label="2 · added · AL14"' in to_svg(d)
 True
+>>> # and in a PDF
 >>> b"/OCProperties" in pdf_file(d)
 True
 ```
@@ -125,10 +133,12 @@ the most shapes wins, with the fewest turns on a tie. If it lands them all, the 
 *moved*, *rotated* or *scaled*, and the change carries a `Motion`:
 
 ```pycon
+>>> # How far did it move?
 >>> m = diff.changes[0].motion
 >>> m.dx_mm, m.rotate_deg, m.describe()
 (300.0, 0.0, '300 mm right')
 >>> from ictdesign.draw.diff import Motion
+>>> # Moves and turns are put into words
 >>> Motion(9000, 2270, 180).describe()
 '9 m right, 2.27 m down; rotated 180°'
 ```
@@ -141,6 +151,7 @@ face row D's way and renamed D02:
 
 ```pycon
 >>> from ictdesign.draw import Group, Line, rotate, translate
+>>> # Draw a cabinet, turned if you like
 >>> def cabinet(name, x, y, turn=0):
 ...     """A 600 x 1200 mm cabinet, its front edge heavy, its name on it."""
 ...     shapes = (
@@ -149,12 +160,15 @@ face row D's way and renamed D02:
 ...         Text(300, 600, name, 150),
 ...     )
 ...     return Group(shapes, translate(x, y) @ rotate(turn, 300, 600), title=name)
+>>> # Three cabinets
 >>> rev_a = Drawing(units="mm").add(
 ...     cabinet("C01", 0, 0), cabinet("C02", 600, 0), cabinet("D01", 0, 3000, 180)
 ... )
+>>> # One of them went to the other row
 >>> rev_b = Drawing(units="mm").add(
 ...     cabinet("C01", 0, 0), cabinet("D01", 0, 3000, 180), cabinet("D02", 600, 3000, 180)
 ... )
+>>> # It sees one move, not one gone and one new
 >>> print(compare(rev_a, rev_b).summary())
 1 change: 0 added, 0 removed, 0 changed, 1 moved; 6 shapes unchanged.
 1. Moved and rotated: C02 to D02 (layer 0), 3 m down; rotated 180°
@@ -195,19 +209,24 @@ difference shows:
 
 ```pycon
 >>> from ictdesign.draw import Group, Meta, translate
+>>> # A switch with its name and its ratio
 >>> def switch(name, x, ratio):
 ...     body = (Rect(0, 0, 20, 8, stroke="#000"), Text(10, 4, name, 2), Text(10, 11, ratio, 1.5))
 ...     return Group(body, translate(x, 0), meta=Meta.of(name, "switch", tier="access"))
+>>> # Two switches
 >>> rev_a = Drawing().add(switch("ACC-A1", 0, "2.4:1"), switch("ACC-A2", 30, "2.4:1"))
+>>> # A new one pushes them along, and one ratio changes
 >>> rev_b = Drawing().add(
 ...     switch("ACC-A3", 0, "2.4:1"), switch("ACC-A1", 30, "2.4:1"), switch("ACC-A2", 60, "1.2:1")
 ... )
+>>> # Compare them, and show the moves too
 >>> diff = compare(rev_a, rev_b, moves=True)
 >>> print(diff.summary())
 3 changes: 1 added, 0 removed, 1 changed, 1 moved; 0 shapes unchanged.
 1. Added: switch ACC-A3 (layer 0)
 2. Changed: switch ACC-A2 (layer 0)
 3. Moved: switch ACC-A1 (layer 0), 30 mm right
+>>> # The text that changed, and how far it had moved
 >>> [(p.shape.text, c.offset) for c in diff.changes[1:2] for p in c.old]
 [('2.4:1', (30.0, 0.0))]
 ```

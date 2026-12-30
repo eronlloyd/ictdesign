@@ -14,7 +14,7 @@ from ictdesign.power.batteries import (
     strings_for,
     temperature_factor,
 )
-from ictdesign.power.ups import Ups, UpsError, check, load_w, mode, modes
+from ictdesign.power.ups import Ups, UpsError, calculate, load_w, mode, modes
 
 TABLE = DischargeTable((5, 10, 15, 30, 60), (420, 290, 225, 140, 80), end_v_per_cell=1.75)
 
@@ -111,19 +111,19 @@ def test_usable_modules_by_redundancy(modules, redundancy, usable):
 
 def test_a_ups_against_its_loads():
     u = Ups("U", 10, 10, efficiency=((0.25, 0.9), (1.0, 0.96)))
-    r = check(u, [5000])
+    r = calculate(u, [5000])
     assert r.efficiency == pytest.approx(0.9 + 0.06 * (0.5 - 0.25) / 0.75)
     assert r.heat_w == pytest.approx(r.input_w - 5000)
     assert r.failed_module_pct is None and r.runtime_min is None
-    assert check(Ups("V", 10, 10), [5000]).input_w is None
-    kva = check(Ups("K", 10, 10), [9800], power_factor=0.9)
+    assert calculate(Ups("V", 10, 10), [5000]).input_w is None
+    kva = calculate(Ups("K", 10, 10), [9800], power_factor=0.9)
     assert "kVA" in kva.failures[0]
-    nobatt = check(u, [5000], runtime_target_min=5)
+    nobatt = calculate(u, [5000], runtime_target_min=5)
     assert "no battery" in nobatt.failures[0]
     short = Ups("S", 10, 10, battery=Battery("BAT", cells=40, table=TABLE))
-    assert "at end of life" in check(short, [9000], runtime_target_min=15).failures[0]
+    assert "at end of life" in calculate(short, [9000], runtime_target_min=15).failures[0]
     with pytest.raises(UpsError, match="power factor"):
-        check(u, [1], power_factor=0)
+        calculate(u, [1], power_factor=0)
 
 
 def test_loads_from_the_librarys_results():
@@ -136,9 +136,11 @@ def test_loads_from_the_librarys_results():
     rack = Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01")
     rack.devices.append(Device(device_type("server-1u"), 10, name="s"))
     b = budget(Switch("SW", budget_w=400, base_w=60), [Port("AP", pd_class=4)])
-    c = Circuit(Feed("F", 208, 20), conductor("12 AWG"), 10, [Load("X", 1000)]).check()
+    c = Circuit(Feed("F", 208, 20), conductor("12 AWG"), 10, [Load("X", 1000)]).calculate()
     assert load_w(rack) == 400 and load_w(b) == b.ac_input_w and load_w(c) == 1000
-    assert check(Ups("U", 10, 10), [rack, b, c, 100]).load_w == round(400 + b.ac_input_w + 1100, 2)
+    assert calculate(Ups("U", 10, 10), [rack, b, c, 100]).load_w == round(
+        400 + b.ac_input_w + 1100, 2
+    )
     for bad in (True, -1, "1 kW"):
         with pytest.raises(UpsError):
             load_w(bad)

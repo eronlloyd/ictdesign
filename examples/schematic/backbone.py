@@ -7,7 +7,7 @@ Writes ``backbone-riser.svg``, and a PDF of it when ``ictdesign[pdf]`` is instal
 The main cross-connect is in the entrance room on the ground floor. A telecommunications room
 on each floor above takes two singlemode backbones, A and B, up separate riser sleeves, so
 that either can be cut without isolating the room (``diverse=True``), and a copper backbone
-for voice. ``spaces.backbone.check`` finds three things to fix, which the riser numbers in
+for voice. ``spaces.backbone.backbone_report`` finds three things to fix, which the riser numbers in
 red.
 """
 
@@ -21,7 +21,7 @@ from ictdesign.spaces.backbone import (
     BackboneSpace,
     BuildingBackbone,
     RiserPathway,
-    check,
+    backbone_report,
 )
 
 OS2_24F_MM = 10.5  # a typical 24-fiber indoor/outdoor singlemode cable
@@ -72,7 +72,7 @@ def drawings() -> dict[str, Drawing]:
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     out.mkdir(parents=True, exist_ok=True)
-    for p in check(building()).problems:
+    for p in backbone_report(building()).problems:
         print(f"{p.kind}: {p.message}")
     d = riser()
     for ext in (".svg", ".pdf"):

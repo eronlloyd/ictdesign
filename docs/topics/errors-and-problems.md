@@ -21,6 +21,7 @@ module's own kind of one, and the message says what was wrong:
 ```pycon
 >>> from ictdesign.errors import ICTDesignError
 >>> from ictdesign.optical.media import fiber
+>>> # An unknown name raises an error: there is nothing to work out
 >>> try:
 ...     fiber("OM9")
 ... except ICTDesignError as error:
@@ -38,10 +39,11 @@ whole design and returns each thing it found as a [`Problem`](../reference/probl
 
 ```pycon
 >>> from ictdesign.problems import errors
->>> from ictdesign.spaces.racks import Device, Rack, check, device_type, rack_type
+>>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_report, rack_type
+>>> # Two devices in the same place: the rack exists, but has a problem
 >>> server, switch = device_type("server-2u"), device_type("switch-48-1u")
 >>> rack = Rack(rack_type("generic-cabinet-42u-600x1070"), [Device(server, 10), Device(switch, 11)])
->>> [problem] = errors(check(rack).problems)
+>>> [problem] = errors(rack_report(rack).problems)
 >>> problem.kind, problem.severity, problem.refs
 ('overlap', 'error', (0, 1))
 ```
@@ -101,6 +103,7 @@ usually want to know how far over it is, so the result carries the number, its l
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.conduit import calculate
+>>> # A result carries its own verdict, and the size that would pass
 >>> result = calculate("emt", 27, [CableLine.of("cat6a", 12)])
 >>> result.passes, round(result.fill_pct, 1), result.limit_pct
 (False, 98.2, 40.0)
@@ -116,6 +119,7 @@ no choice is big enough, so it raises:
 
 ```pycon
 >>> from ictdesign.copper.poe import class_for
+>>> # One class catches every error the library raises
 >>> try:
 ...     class_for(120)
 ... except ICTDesignError as error:
@@ -131,13 +135,14 @@ agent, and let them name what to correct:
 ```python
 from ictdesign.errors import ICTDesignError
 from ictdesign.problems import errors
-from ictdesign.spaces.racks import Device, Rack, check, device_type, rack_type
+from ictdesign.spaces.racks import Device, Rack, device_type, rack_report, rack_type
 
 
+# A tool for an agent: return the message, so it can correct itself
 def review(device: str, unit: int) -> str:
     try:
         rack = Rack(rack_type("generic-cabinet-42u-600x1070"), [Device(device_type(device), unit)])
-        found = errors(check(rack).problems)
+        found = errors(rack_report(rack).problems)
     except ICTDesignError as error:
         return f"Correct the input: {error}"
     return "\n".join(p.message for p in found) or "Nothing to fix."

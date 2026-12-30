@@ -13,6 +13,7 @@ from row to row. Here is one over the same five cabinets, tried at five heights:
 >>> from ictdesign.pathways.services import RowService, check_services, over_row
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, PlacedRack, RackGroup, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Five racks of the row, with pipes and busways over them
 >>> cabinet, group = rack_type("generic-cabinet-42u-600x1070"), RackGroup("row-7", "Row 7")
 >>> racks = [
 ...     PlacedRack(Rack(cabinet, name=f"GPU{n}"), 600 * n, 1500, "south", group) for n in range(1, 6)
@@ -29,9 +30,11 @@ from row to row. Here is one over the same five cabinets, tried at five heights:
 ...             RowService("ac-busway", back_mm, elevation_mm, size="track-1000a", name=name)
 ...         )
 >>> row = over_row(part, "Row 7", services)
+>>> # The same row, with a tray across it at any height
 >>> def crossing(elevation_mm):
 ...     tray = Pathway("Cross tray", ((2400, 300), (2400, 3900)), 304.8, elevation_mm, depth_mm=101.6)
 ...     return replace(row, pathways=[*row.pathways, tray])
+>>> # Try the tray at five heights
 >>> for elevation_mm in (2400, 2700, 2950, 3200, 3780):
 ...     problems = check_services(crossing(elevation_mm))
 ...     print(elevation_mm, sorted({p.kind for p in problems}) or "fits")
@@ -50,6 +53,7 @@ from row to row. Here is one over the same five cabinets, tried at five heights:
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # Draw the one that goes between the layers
 >>> model = ifc_model(crossing(2950))
 >>> model.spaces = []
 >>> between = model_view(model, azimuth_deg=60, elevation_deg=12, labels=False)

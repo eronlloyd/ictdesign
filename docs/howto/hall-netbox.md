@@ -22,14 +22,17 @@ To follow along, make those two files from the example hall, with stock lengths 
 >>> from ictdesign.planning.floor.pod_fit import fit_pods
 >>> from ictdesign.planning.floor.rows import Room, Spacing
 >>> from ictdesign.serialize import dumps
+>>> # The example hall, with cables in stock lengths
 >>> text = example_texts()[0]
 >>> for od in ("3.0", "10.7"):
 ...     text = text.replace(f"od_mm = {od}", f"od_mm = {od}\nlengths_m = [5, 10, 20, 40]")
+>>> # Lay it out, and count its cables
 >>> hall, rules = loads(text), example().ruleset()
 >>> ask = hall.request(rules)
 >>> plan = fit_pods(Room.of(ask["room"]), Spacing.of(rules), ask["racks"]).best
 >>> layout = plan.place(ask["room"], ask["rack"])
 >>> bill = cable_bill(cabling(plan, layout, ask["cables"]), hall.stock_lengths())
+>>> # Save the layout and the count
 >>> _ = Path("layout-1.json").write_text(dumps(layout), encoding="utf-8")
 >>> with open("layout-1-bom.csv", "w", newline="", encoding="utf-8") as f:
 ...     csv.writer(f).writerows(bill.rows())
@@ -79,6 +82,7 @@ The same list in Python, as a schedule for a sheet:
 
 ```pycon
 >>> from ictdesign.planning.floor.quantities import quantities
+>>> # Everything to buy, on one drawing
 >>> q = quantities(layout, bill)
 >>> d = q.drawing(title="Hall 1 quantities")
 ```
@@ -101,6 +105,7 @@ The library has no prices. Keep a list of your own, a CSV with one line for each
 quantities name it:
 
 ```pycon
+>>> # Your own prices, in a file (these are made up)
 >>> _ = Path("prices.csv").write_text(
 ...     """part,unit,unit_price,currency,date
 ... generic-cabinet-42u-600x1070,each,1000.00,USD,2026-12-01
@@ -177,6 +182,7 @@ The files find other objects by slug (`location.slug`), so *Pod 1* in two halls 
 
 ```pycon
 >>> from ictdesign.planning.floor.hall_netbox import hall_netbox, import_tables
+>>> # The tables to import, in order
 >>> tables = import_tables(hall_netbox(layout, "hq"))
 >>> for row in tables["7-racks.csv"][:2]:
 ...     print(row[:6])
@@ -194,6 +200,7 @@ their own. When two halls have one name, `ictutils` stops and says so.
 
 ```pycon
 >>> from dataclasses import replace
+>>> # The same layout in a second hall
 >>> room = replace(ask["room"], floor=replace(ask["room"].floor, name="Hall 2"))
 >>> _ = Path("hall-2.json").write_text(dumps(plan.place(room, ask["rack"])), encoding="utf-8")
 ```

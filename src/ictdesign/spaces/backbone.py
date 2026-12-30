@@ -22,7 +22,7 @@ into. ``plan_check`` finds risers of one pathway that don't line up from floor t
 >>> b.pathways.append(RiserPathway("SLV-1", "emt", 103))
 >>> b.cables.append(BackboneCable("BB-2", "ER-1", "TR-2", "smf-os2", 24, length_m=40,
 ...                               pathways=("SLV-1",), od_mm=12.0))
->>> report = check(b)
+>>> report = backbone_report(b)
 >>> report.problems, round(report.fills["SLV-1"].fill_pct, 1)
 ((), 1.2)
 """
@@ -32,6 +32,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from .._compat import renamed_function
 from ..cabling.cables import CableLine
 from ..errors import UnknownNameError
 from ..identifiers import IdentifierError
@@ -46,7 +47,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 
 __all__ = ["BackboneSpace", "RiserPathway", "BackboneCable", "BuildingBackbone", "Problem",
-           "BackboneReport", "media_family", "max_length_m", "check", "Riser", "BACKBONE_SPACES",
+           "BackboneReport", "media_family", "max_length_m", "backbone_report", "check",
+           "Riser", "BACKBONE_SPACES",
            "building", "plan_check", "SCHEDULE_HEADER", "schedule", "schedule_csv",
            "schedule_table"]  # fmt: skip
 
@@ -202,7 +204,7 @@ def max_length_m(family: str) -> float | None:
                  if row["family"] == family), None)  # fmt: skip
 
 
-def check(building: BuildingBackbone) -> BackboneReport:
+def backbone_report(building: BuildingBackbone) -> BackboneReport:
     """Check each cable's length, each pathway's fill, and that every space is connected,
     on diverse paths where the building asks for them.
 
@@ -280,6 +282,9 @@ def check(building: BuildingBackbone) -> BackboneReport:
             problems.append(_problem("diversity", f"{s.name}'s paths share "
                                     f"{', '.join(sorted(shared))}.", s.name))  # fmt: skip
     return BackboneReport(fills, tuple(problems))
+
+
+check = renamed_function("check", backbone_report)  # the old name, until 0.8
 
 
 # --- the backbone on floor plans (#571, step 13) -----------------------------------------------

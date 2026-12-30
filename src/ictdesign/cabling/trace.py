@@ -76,8 +76,8 @@ from ..spaces.racks import (
     PowerOutletTemplate,
     PowerPortTemplate,
     Rack,
-    check,
     device_types,
+    rack_report,
     rack_types,
     roles,
 )
@@ -419,7 +419,8 @@ class Trace:
         if out:
             return out
         for built in self.rack_list():
-            out += [Problem("R-3", f"Rack {built.name}: {p.message}") for p in check(built).problems
+            out += [Problem("R-3", f"Rack {built.name}: {p.message}")
+                    for p in rack_report(built).problems
                     if p.kind in ("range", "overlap", "depth")]  # fmt: skip
         return out
 

@@ -81,8 +81,8 @@ package covers.
   bridge between beams where there is nothing to hang from.
 - [Run patch cords in fiber raceway](fiber-raceway.md): the closed plastic duct that carries patch
   cords over cabinets: the size for a count of cords, adapters between sizes, flares and cut-in
-  tees, an exit over each rack and what it takes, the parts list, an order by a maker's part numbers
-  and the 3D model.
+  tees, an exit over each rack and what it takes, brackets, slack sections and tubes down to the
+  racks, the parts list, an order by a maker's part numbers and the 3D model.
 - [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from the wall it runs
   along, or by one rod through its middle: which arm holds it, how far apart, what the load puts on
   each, the parts list, the 3D model and the hall planner.
@@ -286,6 +286,9 @@ package covers.
 - [Secure a hall's doors](secure-hall-doors.md): give every door of a planned data hall its lock,
   reader and alarm, check that people can always get out, wire the doors to a controller, and let
   the search pick the check-in door.
+- [Get equipment from the dock to the hall](way-in-from-the-dock.md): find how a crated cabinet gets
+  from the loading dock to a data hall: every door, corridor, turn, ramp, lift and floor on the way,
+  what each one allows, and what has to change where the load doesn't fit.
 - [Power and cool a planned hall](power-and-cool-a-planned-hall.md): give a planned hall its loads,
   keep floor places for its cooling units, run busways and coolant pipes over its rows, and check
   every hose, whip and bundle down to the cabinets.
@@ -482,6 +485,8 @@ package covers.
 - [Color and label a layout by rules](style-rules.md): color and label a layout by rules on its
   attributes, as QGIS does: list every rack, tray, conduit, support and cable with its attributes,
   select by an expression, and use the same rules on plans, in 3D and in a style file.
+- [Animate a drawing](animate.md): parts that appear, slide in, draw themselves and change state in
+  one SVG file that plays by itself, and the same animation as a GIF or a video.
 
 ## :ict-terminal: Automation and agents
 

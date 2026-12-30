@@ -27,6 +27,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   (``planning.floor.door_security``); leave it out and nothing says how they are secured;
 * ``[equipment]``: what has to get from which doors to every cabinet
   (``planning.floor.equipment``);
+* ``[way_in]``: the dock's doors, to find the way from there to the hall through the rest of its
+  building (``planning.floor.way_in``); leave it out and equipment starts at the hall's own doors;
 * ``[grid]``: the floor's tiles, and ``[[area]]``: each area of the floor kept free of cabinets, by
   its tiles, by a corner and a size, or by a size and the door it is near
   (``planning.floor.areas``);
@@ -76,9 +78,10 @@ line. The how-to guide
 from __future__ import annotations
 
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
+from functools import lru_cache
 from glob import escape
 from importlib import resources
 from pathlib import Path
@@ -134,10 +137,12 @@ from .rules import load as load_rules
 from .search import OF_LAYOUT, sizes, starts
 from .structure import HallStructure, check_structure
 from .underfloor import HallUnderfloor, UnderfloorHall, _tiers, check_under
+from .way_in import ASSUMED, HallWayIn, HallWays, hall_ways
 
 if TYPE_CHECKING:
     from ..power_cooling import Gear
     from ..structural_loads import FloorRatings, HallLoads
+    from .building_ways import BuildingFloor
     from .pod_cables import PodCabling
 
 __all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallCable",
@@ -387,6 +392,7 @@ class HallFile:
     buildout: HallBuildout | None = None
     power: HallPower | None = None
     service: tuple[HallService, ...] = ()
+    way_in: HallWayIn | None = None
     search: HallSearch = field(default_factory=HallSearch)
     confirmed: tuple[Confirmed, ...] = ()
     folder: str = "."
@@ -406,10 +412,26 @@ class HallFile:
                             "choose among.")  # fmt: skip
         if self.security and not self.doors:
             raise RuleError("security: give [doors] too, to say what each door is for.")
+        if self.way_in:
+            self._check_way_in(self.way_in)
         kept = self.pods.network.get(KEPT)
         if self.power and kept is not None and self.power.positions is not None:
             raise RuleError(f"power.positions: [pods] keeps {kept} {KEPT} positions already: leave "
                             "one of the two out.")  # fmt: skip
+
+    def _check_way_in(self, want: HallWayIn) -> None:
+        """What ``[way_in]`` needs of the rest of the file."""
+        if not self.room.ifc or not self.room.space:
+            raise RuleError("way_in: the way to the hall is found in a building model: give "
+                            "room.ifc, and room.space for the hall in it.")  # fmt: skip
+        if not self.equipment:
+            raise RuleError("way_in: give [equipment] too, to say what has to move.")
+        n = len(self.buildout.phase) if self.buildout else 0
+        for what, when in (("opens", want.opens), ("shuts", want.shuts)):
+            for name, phase in when.items():
+                if not 1 <= phase <= n:
+                    has = f"has phases 1 to {n}" if n else "has no [buildout]"
+                    raise RuleError(f"way_in.{what}: {name} has phase {phase}; the hall {has}.")
 
     def kept_positions(self) -> int:
         """The cabinet positions each pod keeps for its cooling units and power racks: those its
@@ -816,6 +838,51 @@ class HallFile:
             return []
         doors = self._equipment_doors(layout)
         return [equipment_routes(layout, load, doors) for load in e.load]
+
+    def ways_in(self, layout: Layout, later: Mapping[str, int] | None = None) -> HallWays | None:
+        """The ways of each load from the dock to this hall, through the rest of its building.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall.
+        later
+            The phase each door of the hall opens in, by name, for those not open from the start.
+
+        Returns
+        -------
+        HallWays | None
+            The ways, or None when the file has no ``[way_in]``.
+
+        Raises
+        ------
+        RuleError
+            The model can't be read, or ``[way_in]`` names a place it doesn't have.
+        """
+        if not self.way_in or not self.equipment:
+            return None
+        asked = self._equipment_doors(layout)
+        doors = [k for k in layout.floor.keepouts if k.kind == "door"
+                 and any(fnmatchcase(k.name, d) for d in asked)]  # fmt: skip
+        known = later or {}
+        phases = len(self.buildout.phase) if self.buildout else 1
+        ends = [[k.source_id or k.name for k in doors if known.get(k.name, 1) <= n]
+                for n in range(1, phases + 1)]  # fmt: skip
+        path = Path(self.folder) / self.room.ifc
+        at = layout.building
+        hall = f"ifc:{at.room_id}" if at and at.room_id else self.room.space
+        try:
+            floors = _floors_of(str(path), path.stat().st_mtime_ns)
+        except (ICTDesignError, ValueError, RuntimeError, OSError) as e:
+            raise RuleError(f"way_in: {path} can't be used: {e}") from None
+        agreed = [
+            c.what.removeprefix("way_in.")
+            for c in self.confirmed
+            if c.what.startswith("way_in.")
+            and (p := ASSUMED.get(c.what.removeprefix("way_in.")))
+            and p.value == c.value
+        ]
+        return hall_ways(floors, hall, self.equipment.load, self.way_in, ends, confirmed=agreed)
 
     def _equipment_doors(self, layout: Layout) -> tuple[str, ...]:
         """The doors equipment may use, by name."""
@@ -1235,6 +1302,14 @@ class HallFile:
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
                 "standard": s.standard, "keep": s.keep, **gaps, **on,
                 **({"check_in": choice} if choice else {})}  # fmt: skip
+
+
+@lru_cache(maxsize=4)
+def _floors_of(path: str, _changed: int) -> list[BuildingFloor]:
+    """The floors of a building, read once for each version of its file."""
+    from ...ifc.ways import way_floors
+
+    return way_floors(path)
 
 
 def load(path: str | Path) -> HallFile:

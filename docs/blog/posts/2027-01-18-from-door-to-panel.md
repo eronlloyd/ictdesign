@@ -36,6 +36,7 @@ The door is an opening with its hardware set and its readers, the same objects t
 ```pycon
 >>> from ictdesign.security.access import Door, Reader
 >>> from ictdesign.security.doors import Hardware, HardwareSet, Opening
+>>> # What is fitted to the door
 >>> hardware = HardwareSet(
 ...     "10",
 ...     (
@@ -47,6 +48,7 @@ The door is an opening with its hardware set and its readers, the same objects t
 ...         Hardware("power-supply"),
 ...     ),
 ... )
+>>> # A door like that, some way from the panel
 >>> def door(tag, run_m):
 ...     opening = Opening(
 ...         tag,
@@ -57,7 +59,9 @@ The door is an opening with its hardware set and its readers, the same objects t
 ...         to_space=f"Lab {tag}",
 ...     )
 ...     return Door(opening, hardware, readers=(Reader(length_m=run_m),))
+>>> # One door
 >>> lab = door("120", 45)
+>>> # What it needs at the panel
 >>> lab.points
 Points(readers=1, inputs=2, outputs=1)
 ```
@@ -72,12 +76,14 @@ cable each or one composite cable:
 
 ```pycon
 >>> from ictdesign.security.wiring import cable_schedule, cables, wiring_detail
+>>> # The cables to pull
 >>> for c in cables(lab, length_m=45):
 ...     print(c.tag, c.use, "|", c.spec)
 120-1 Lock power | 2C 18 AWG
 120-2 Reader, OSDP | 2 pr 22 AWG shielded
 120-3 Door position switch | 2C 22 AWG
 120-4 Request to exit | 4C 22 AWG
+>>> # Draw how to connect it
 >>> detail = wiring_detail(lab)
 ```
 
@@ -95,10 +101,14 @@ doors up against them. It also looks at each reader's link. OSDP runs over RS-48
 
 ```pycon
 >>> from ictdesign.security.access import Controller, check
+>>> # A panel for four doors
 >>> panel = Controller("ACP-1", doors=4, readers=4, inputs=8, outputs=4)
+>>> # Four doors
 >>> doors = [door(str(n), 45) for n in range(120, 124)]
+>>> # An empty list: they fit
 >>> check(panel, doors)
 []
+>>> # A reader too far away
 >>> far = Door(lab.opening, hardware, readers=(Reader("wiegand", length_m=200),))
 >>> for p in check(panel, [*doors[1:], far]):
 ...     print(p.message)
@@ -113,9 +123,13 @@ moments, the voltage at the farthest lock and the battery. Four doors on one 18 
 
 ```pycon
 >>> from ictdesign.security import lock_power
+>>> # The locks on all four doors
 >>> loads = [x for d in doors for x in lock_power.door_loads(d)]
+>>> # A power supply with a battery
 >>> supply = lock_power.Supply("LPS-1", voltage_v=24, rated_a=6, outputs=4, output_a=2.5, battery_ah=7)
+>>> # All locks on one cable
 >>> one_run = [lock_power.Circuit(1, "18 AWG Cu", 45, loads)]
+>>> # That is too much
 >>> for p in lock_power.check(supply, one_run, standby="III"):
 ...     print(p.kind, "-", p.message)
 output - LPS-1 output 1: its locks moving at once draw 4.42 A, past its 2.5 A fuse.
@@ -126,11 +140,14 @@ voltage - LPS-1 output 1: the far end of 45 m of 18 AWG Cu gets 18.32 V on the b
 An output for each door and 16 AWG wire clear all of them:
 
 ```pycon
+>>> # A cable for each door, and thicker wire
 >>> each = [
 ...     lock_power.Circuit(n, "16 AWG Cu", 45, lock_power.door_loads(d)) for n, d in enumerate(doors, 1)
 ... ]
+>>> # An empty list: that solved it
 >>> lock_power.check(supply, each, standby="III")
 []
+>>> # The battery it needs, in Ah
 >>> lock_power.battery_ah_for(each, "III")
 3.5
 ```
@@ -143,6 +160,7 @@ the same checks as above:
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # Draw the sheet
 >>> page = sheet("a-door-wired").page("wide")
 ```
 
@@ -159,6 +177,7 @@ riser, with the cameras and the head end:
 
 ```pycon
 >>> from ictdesign.security.riser import Floor, Panel, System, riser
+>>> # The building, floor by floor
 >>> building = System(
 ...     "Building A",
 ...     site="campus",
@@ -170,6 +189,7 @@ riser, with the cameras and the head end:
 ...     servers=("ACS-1",),
 ...     recorders=("NVR-1",),
 ... )
+>>> # Draw it as a riser
 >>> drawing = riser(building)
 ```
 

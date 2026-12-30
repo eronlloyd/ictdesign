@@ -38,6 +38,7 @@ runs along the road between MH-1 and HH-2:
 >>> from ictdesign.spaces.entrance import EntranceConduit
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> from ictdesign.spaces.site import Site, SiteBuilding
+>>> # A site with a building, holes, poles and what joins them
 >>> hq = Layout(Floor("Level 1", rect(0, 0, 30000, 20000)))
 >>> hq.entrance.append(EntranceConduit("EC-1", ((30000, 10000), (27000, 10000))))
 >>> site = Site("West campus", boundary=rect(-10000, -40000, 740000, 320000))
@@ -64,12 +65,14 @@ runs along the road between MH-1 and HH-2:
 ...     Span(f"S-{k}", ((300000 + 60000 * k, 0), (360000 + 60000 * k, 0)), a=f"P-{k}", b=f"P-{k + 1}")
 ...     for k in range(1, 6)
 ... ]
+>>> # One cable along the ducts and the poles, and one to the side
 >>> f1 = ("D-1", "D-2", "D-3", "S-1", "S-2", "S-3", "S-4", "S-5")
 >>> site.cables += [
 ...     Placement("F-1", "loose-tube-armored-144", f1, a="HQ"),
 ...     Placement("F-2", "loose-tube-72", ("D-4",), a="HH-2"),
 ... ]
 >>> site.closures.append(Closure("SC-1", "HH-2"))
+>>> # What is already in the ground
 >>> site.utilities += [
 ...     Utility("G-1", "gas", ((90000, -30000), (90000, 30000)), -1100, 150),
 ...     Utility("E-1", "electric", ((230000, 400), (280000, 400)), -900, 100),
@@ -81,6 +84,7 @@ above the site datum. Its kind is one of the APWA uniform locate colors, which i
 plan draws it:
 
 ```pycon
+>>> # The color each one is marked with
 >>> [(u.name, u.color.color, u.color.hex) for u in site.utilities]
 [('G-1', 'yellow', '#ffd100'), ('E-1', 'red', '#e4002b')]
 ```
@@ -94,10 +98,12 @@ separation, and the site's own `check` includes them:
 
 ```pycon
 >>> from ictdesign.pathways import locates
+>>> # Where our ducts come near them, and how near
 >>> for row in locates.schedule(site):
 ...     print(row)
 ('D-1', 'G-1', 'gas', 'crossing', 60.0, 150.7, 300.0, 'no')
 ('D-2', 'E-1', 'electric', 'parallel', 80.0, 197.6, 300.0, 'no')
+>>> # Too near, twice
 >>> for p in site.check():
 ...     print(p.message)
 D-1 crosses gas utility G-1 60.0 m from its start, 151 mm clear; it needs 300 mm.
@@ -117,6 +123,7 @@ the NESC asks 75 mm of concrete from supply where it asks 300 mm of earth:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Go deeper under the gas, and encase the duct by the power
 >>> site.pathways[0] = replace(
 ...     site.pathways[0], profile=((50, -750), (70, -750)), sweep_radius_mm=1219.2
 ... )
@@ -133,6 +140,7 @@ The profile shows the dip, with 1.5 m of cover over D-1 where it passes under th
 
 ```pycon
 >>> from ictdesign.pathways.underground import profile_points
+>>> # How deep the first duct now is along its way
 >>> [(p.station_m, p.cover_mm) for p in profile_points(site, site.pathways[0])]
 [(0.0, 760.0), (50, 1510.0), (70, 1510.0), (120.0, 760.0)]
 ```
@@ -146,6 +154,7 @@ no run of tracer passes the rule's 152.4 m (500 ft). Every trenched route gets w
 305 mm below grade:
 
 ```pycon
+>>> # How each duct will be found again
 >>> for lo in locates.locating(site):
 ...     print(lo.route, lo.dielectric, lo.tracer, lo.access, lo.test_stations_m, lo.tape)
 D-1 False False ('HQ', 'MH-1') () True
@@ -158,6 +167,7 @@ A route that leaves the tracer out says so with `tracer=False`, and `check` warn
 can't be found once it's buried:
 
 ```pycon
+>>> # Leave out the tracer wire, and it can't be
 >>> unlocated = replace(site, pathways=[*site.pathways])
 >>> unlocated.pathways[3] = replace(unlocated.pathways[3], tracer=False)
 >>> [(p.severity, p.message) for p in locates.check(unlocated)]  # doctest: +NORMALIZE_WHITESPACE
@@ -176,6 +186,7 @@ building's bonding point, within 6 m of the entrance. F-2 is all dielectric and 
 >>> from ictdesign.pathways import osp_bonding
 >>> osp_bonding.SCHEDULE_HEADER
 ('Kind', 'At', 'Bonds', 'To', 'Conductor', 'Max length (m)')
+>>> # What to bond, and where
 >>> for row in osp_bonding.schedule(site):
 ...     print(row)
 ('strand', 'P-1', 'S-1, S-2, S-3, S-4, S-5', 'ground rod', '6 AWG', '')

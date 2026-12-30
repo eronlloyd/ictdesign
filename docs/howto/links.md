@@ -21,6 +21,7 @@ an email address, or another page of the same document by its anchor (`#T-101`);
 ```python
 from ictdesign.draw import Drawing, Group, Meta, Rect, Text
 
+# A box that opens the site when you click it
 d = Drawing(view=(0, 0, 120, 40), anchor="T-001", title="Links")
 d.add(
     Group(
@@ -44,11 +45,13 @@ The SVG wraps each linked part in an `<a>` element and takes the anchor as its `
 
 ```pycon
 >>> from ictdesign.draw import Drawing, Meta, Rect, to_svg
+>>> # Any item can have a link
 >>> d = Drawing(view=(0, 0, 10, 10), anchor="T-001")
 >>> d = d.add(Rect(0, 0, 10, 10, fill="#257de0", meta=Meta(href="https://www.ictdesign.dev/")))
 >>> svg = to_svg(d)
 >>> svg[:51]
 '<svg viewBox="0 0 10 10" role="img" id="T-001" font'
+>>> # It is an ordinary link in the SVG
 >>> svg[svg.index("<a") : svg.index("<rect")]
 '<a href="https://www.ictdesign.dev/">'
 ```
@@ -64,6 +67,7 @@ drawing can't carry one into a viewer:
 
 ```pycon
 >>> from ictdesign.draw import Meta
+>>> # A link that could run a script is refused
 >>> Meta(href="javascript:alert(1)")
 Traceback (most recent call last):
 ...
@@ -85,6 +89,7 @@ give the same bytes:
 from ictdesign.draw import Drawing, Group, Meta, Rect, Text
 from ictdesign.draw.pdf import pdf_pages
 
+# Two pages that link to each other
 index = Drawing(view=(0, 0, 120, 40), anchor="T-001", title="T-001 Index")
 index.add(
     Group(
@@ -101,6 +106,7 @@ plan.add(
         meta=Meta(href="#T-001"),
     )
 )
+# One PDF, with working links and a table of contents
 pdf = pdf_pages([index, plan], invariant=True, outline=True)
 assert pdf == pdf_pages([index, plan], invariant=True, outline=True)
 ```
@@ -125,6 +131,7 @@ from ictdesign.draw import Drawing, Rect
 from ictdesign.draw.logos import ictdesign_logo
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 
+# A sheet set links its index for you
 plan = Drawing(view=(0, 0, 12000, 8000)).add(Rect(0, 0, 12000, 8000, stroke="#0b0b0b"))
 sheets = [
     Sheet("T-101", "Plan", [View(plan, (40, 40, 400, 260), "1:50", "Plan", "1")]),
@@ -138,6 +145,7 @@ project = Project(
 )
 ss = SheetSet(project, sheets, paper="A3")
 pages = ss.pages()
+# Each page's name, and where the index leads
 assert [p.anchor for p in pages] == ["T-000", "T-001", "T-101", "T-501"]
 assert ss.index_table().links == ["#T-000", "#T-001", "#T-101", "#T-501"]
 pdf = ss.pdf()

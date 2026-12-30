@@ -32,6 +32,7 @@ a 1:32 splitter halves it five times:
 ```pycon
 >>> from math import log10
 >>> from ictdesign.optical.components import pon_splitter
+>>> # Splitting costs 10 log10(outputs) at best, and a real splitter a little more
 >>> for outputs in (8, 16, 32, 64):
 ...     least_db, most_db = pon_splitter(outputs).il_db(1577)
 ...     print(f"1:{outputs:<2}  perfect {10 * log10(outputs):4.1f} dB, real up to {most_db} dB")

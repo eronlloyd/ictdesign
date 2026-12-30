@@ -25,6 +25,7 @@ site is rarely as good, and costs more once you count the time.
 
 ```pycon
 >>> from ictdesign.cabling import catalog
+>>> # What each cord is for, its build text, and how many
 >>> uses = [
 ...     ("Panel to switch", "RJ45 → RJ45, Cat6A, 0.5 m", 88),
 ...     ("Desk and meeting table", "RJ45 → RJ45, Cat6A, 3 m", 80),
@@ -40,6 +41,7 @@ site is rarely as good, and costs more once you count the time.
 ... """
 >>> rows = [f'[[sku]]\nname = "{name}"\ntext = "{text}"\n' for name, text, _ in uses]
 >>> cat = catalog.read(heading + "\n".join(rows))
+>>> # An empty result: every entry can be built
 >>> cat.problems
 []
 >>> for a in cat.assemblies:
@@ -55,6 +57,7 @@ The part numbers are generic, not a manufacturer's.
 ## The specification sheets
 
 ```pycon
+>>> # One drawing for each assembly
 >>> sheets = catalog.sheets(cat)
 >>> panel_cord = sheets[0]
 ```
@@ -86,6 +89,7 @@ This guide adds 5 % of each part number as spares, and never fewer than two:
 ... ]
 >>> schedule = Table(cat.title, columns, size=2.6)
 >>> for a, (name, _, count) in zip(cat.assemblies, uses, strict=True):
+...     # Spares: 5 %, and at least two
 ...     spare = max(2, ceil(count * 0.05))
 ...     schedule.rows.append((a.part_number, name, str(count), str(spare), str(count + spare)))
 >>> schedule.notes = ["Each desk also needs a short cord from the phone to the computer.", cat.notice]
@@ -99,6 +103,7 @@ This guide adds 5 % of each part number as spares, and never fewer than two:
 
 ```pycon
 >>> from ictdesign.draw.pdf import pdf_pages
+>>> # The order on a letter page, landscape, with the drawings behind it
 >>> order = Drawing(view=(0, 0, 279.4, 215.9), title=schedule.title, units="mm")
 >>> _ = order.add(*schedule.draw(24, 20))
 >>> pages = [order, *sheets]

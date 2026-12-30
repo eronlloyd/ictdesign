@@ -31,11 +31,13 @@ default, and two complete sets of them:
 ```pycon
 >>> from math import ceil
 >>> from ictdesign.planning.reference import default
+>>> # UPS modules for the whole hall, then twice as many for a full spare set
 >>> module_kw = default("ups-module-kw").value
 >>> hall_kw = 21_896
 >>> one_set = ceil(hall_kw / module_kw)
 >>> one_set, 2 * one_set
 (18, 36)
+>>> # With four paths, three carry the hall, so each set is smaller
 >>> ceil(hall_kw / 3 / module_kw) * 4
 24
 ```
@@ -52,8 +54,10 @@ main distribution area with switches, a firewall pair and the management network
 
 ```pycon
 >>> from ictdesign.power.batteries import Battery, DischargeTable
->>> from ictdesign.power.ups import Ups, check
+>>> from ictdesign.power.ups import Ups, calculate
+>>> # Minutes of runtime, and the power a cell gives for each
 >>> table = DischargeTable((5, 10, 15, 30, 60), (420, 290, 225, 140, 80), end_v_per_cell=1.75)
+>>> # Three 10 kW modules, one of them spare
 >>> ups = Ups(
 ...     "MDA UPS",
 ...     module_kw=10,
@@ -62,8 +66,9 @@ main distribution area with switches, a firewall pair and the management network
 ...     redundancy="N+1",
 ...     battery=Battery("MDA battery", cells=192, table=table),
 ... )
+>>> # What the UPS feeds, in watts
 >>> loads = [8000, 5000, 3000]
->>> result = check(ups, loads, runtime_target_min=10)
+>>> result = calculate(ups, loads, runtime_target_min=10)
 >>> result.load_w, result.utilization_pct, result.failed_module_pct, result.passes
 (16000.0, 80.0, 80.0, True)
 >>> round(result.runtime_aged_min)

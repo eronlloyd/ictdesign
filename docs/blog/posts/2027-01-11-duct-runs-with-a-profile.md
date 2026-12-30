@@ -35,11 +35,13 @@ bank needs NEC 300.5's 24 in of cover, so the route takes that depth rule from
 >>> from ictdesign.pathways.structures import Structure
 >>> from ictdesign.pathways.underground import DuctRoute, check, profile_points
 >>> from ictdesign.spaces.site import Site
+>>> # Two manholes under a street
 >>> site = Site("Main Street crossing")
 >>> site.structures += [
 ...     Structure("MH-1", 0, 0, "mh-4x6x7-h20", grade_mm=1200),
 ...     Structure("MH-2", 90000, 0, "mh-4x6x7-h20", setting="roadway"),
 ... ]
+>>> # A straight run of ducts between them
 >>> site.pathways.append(
 ...     DuctRoute(
 ...         "DB-1",
@@ -54,10 +56,13 @@ bank needs NEC 300.5's 24 in of cover, so the route takes that depth rule from
 ...     )
 ... )
 >>> db = site.pathways[0]
+>>> # The size of the bank, in mm
 >>> round(db.width_mm), round(db.depth_mm)
 (457, 457)
+>>> # How deep it is at each end
 >>> [(p.station_m, p.cover_mm) for p in profile_points(site, db)]
 [(0.0, 1900.0), (90.0, 700.0)]
+>>> # It comes in too low at one end
 >>> [p.message for p in check(site)]
 ['DB-1 comes into MH-1 from -0.70 to -1.16 m; its walls run from 1.20 m down to its floor at -0.93 m.']
 ```
@@ -74,8 +79,10 @@ formation and the cover wherever one of them changes:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Start higher, and dip under what is in the way
 >>> db = replace(db, elevation_mm=300, profile=((40, -1300), (50, -1300), (90, -1100)))
 >>> site.pathways[0] = db
+>>> # How deep it is now, point by point
 >>> [(p.station_m, round(p.cover_mm)) for p in profile_points(site, db)]
 [(0.0, 900), (40, 1667), (50, 1533), (90.0, 800)]
 ```
@@ -88,11 +95,15 @@ for 4 in duct; 48 in ones pass:
 
 ```pycon
 >>> from ictdesign.pathways.underground import bends
+>>> # How much it bends at each dip
 >>> [(plane, station, round(deg, 1)) for plane, station, deg in bends(db)]
 [('profile', 40.0, 1.9), ('profile', 50.0, 0.3)]
+>>> # One thing left: the bends are too sharp
 >>> [p.kind for p in check(site)]
 ['sweep']
+>>> # Make them wider
 >>> site.pathways[0] = db = replace(db, sweep_radius_mm=1219.2)
+>>> # An empty list: that solved it
 >>> check(site)
 []
 ```
@@ -105,6 +116,7 @@ marked where it changes. Heights are drawn ten times their length, as profiles a
 
 ```pycon
 >>> from ictdesign.spaces.site_plan import duct_profile
+>>> # Draw it from the side
 >>> d = duct_profile(site, "DB-1")
 ```
 

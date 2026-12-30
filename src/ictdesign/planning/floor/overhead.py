@@ -192,8 +192,12 @@ def _other_supports(parts: Iterable[Component]) -> list[Over]:
         if c.kind != "support" or c.mount not in slugs:
             continue
         (size, a, b), z, held = reach(c), c.points[1][2], (c.pathway,)
-        name = f"{'Wall arm' if slugs[c.mount] == 'wall' else 'Center hanger'} under {c.pathway}"
+        what = {"wall": "Wall arm", "center": "Center hanger"}.get(slugs[c.mount], "Bracket")
+        name = f"{what} under {c.pathway}"
         arm = grow_box(bounding_box((a, b)), deep / 2)
+        if slugs[c.mount] == "runway":  # a plate between the raceway and the ladder rack
+            out.append(Over(name, "support", arm, z, c.points[0][2], held))
+            continue
         out.append(Over(name, "support", arm, z - max(deep, size.brace_mm), z, held))
         out += [Over(name, "support", grow_box((*at, *at), rod("1/2").diameter_mm / 2), z - deep,
                      c.points[0][2], held) for at in rods(c)]  # fmt: skip

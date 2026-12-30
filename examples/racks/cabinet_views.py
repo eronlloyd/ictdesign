@@ -14,7 +14,7 @@ from pathlib import Path
 from ictdesign.draw import Drawing, Group, scale, svg_file
 from ictdesign.spaces.clearances import clearance
 from ictdesign.spaces.rack_views import rack_views
-from ictdesign.spaces.racks import Device, Rack, check, device_type, elevation, rack_type
+from ictdesign.spaces.racks import Device, Rack, device_type, elevation, rack_report, rack_type
 
 
 def cabinet() -> Rack:
@@ -45,7 +45,7 @@ def scaled(d: Drawing, k: float) -> Drawing:
 def main(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     rack = cabinet()
-    report = check(rack)
+    report = rack_report(rack)
     print(f"{rack.label}: {report.u_used:g}U used, {report.weight_kg:g} kg, "
           f"{'passes' if report.passes else 'fails'}")  # fmt: skip
     sheet = views()

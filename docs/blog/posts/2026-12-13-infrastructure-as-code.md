@@ -77,6 +77,7 @@ A channel, for example, is a list of parts, here by their
 
 ```pycon
 >>> from ictdesign.cabling.catalog import channel
+>>> # Write the link down
 >>> link = channel(
 ...     [
 ...         "2LCU-2LCU-OS2-3M-B",
@@ -87,12 +88,15 @@ A channel, for example, is a list of parts, here by their
 ...     ],
 ...     "Building 1 to building 2",
 ... )
+>>> # Its length in meters
 >>> round(link.length_m, 2)
 1206.04
+>>> # Where the loss comes from
 >>> for row in link.loss(1310):
 ...     print(row.what, round(row.db, 3))
 Fiber, 1206 m 1.206
 Mated pairs, 2 × 0.75 dB 1.5
+>>> # An empty list: no problems
 >>> link.problems()
 []
 ```
@@ -103,6 +107,7 @@ from the same object, so it can't disagree with the numbers:
 
 ```pycon
 >>> from ictdesign.cabling.channels import channel_drawing
+>>> # Draw it
 >>> d = channel_drawing(link)
 ```
 
@@ -120,6 +125,7 @@ drawing the link twice gives the same text:
 
 ```pycon
 >>> from ictdesign.draw import to_svg
+>>> # The same design always gives the same drawing
 >>> to_svg(channel_drawing(link)) == to_svg(channel_drawing(link))
 True
 ```
@@ -135,6 +141,7 @@ models rather than from squinting at two PDFs. Lengthen the backbone to 2.4 km a
 
 ```pycon
 >>> from ictdesign.draw.diff import compare
+>>> # Make the link longer
 >>> longer = channel(
 ...     [
 ...         "2LCU-2LCU-OS2-3M-B",
@@ -145,14 +152,17 @@ models rather than from squinting at two PDFs. Lengthen the backbone to 2.4 km a
 ...     ],
 ...     "Building 1 to building 2",
 ... )
+>>> # The loss goes up
 >>> round(longer.total_loss(1310), 2)
 3.91
+>>> # What changed on the drawing?
 >>> diff = compare(channel_drawing(link), channel_drawing(longer))
 >>> print(diff.summary())
 3 changes: 0 added, 0 removed, 3 changed, 0 moved; 172 shapes unchanged.
 1. Changed: Text "LC/UPC–LC/UPC duplex cord, OS2, 1.2 km" to "LC/UPC–LC/UPC duplex cord, OS2, 2.4 km" (cabling/labels)
 2. Changed: Text "1.195 km coiled" to "2.395 km coiled" (cabling/labels)
 3. Changed: 4 dims on cabling (cabling/dimensions)
+>>> # Draw the changes
 >>> review = diff.drawing()
 ```
 
@@ -176,10 +186,14 @@ design:
 
 ```pycon
 >>> from ictdesign.optical import otdr
+>>> # Make up a test with a bad spot in it
 >>> shot = otdr.synthetic(link, 1310, 10, seed=4, extra=[otdr.SyntheticEvent(600.0, 0.4)])
+>>> # Compare it with the design
 >>> result = otdr.compare(shot, link)
+>>> # It fails
 >>> result.passes
 False
+>>> # The report says where
 >>> print("\n".join(result.lines()))
 OTDR acceptance at 1310 nm: FAIL (fiber 1,206 m, design 1,206 m)
   connection at 3 m (LC adapter): 0.38 dB, limit 0.75 dB
@@ -193,6 +207,7 @@ And the trace is drawn with the designed events above it and the failing event i
 ```pycon
 >>> from ictdesign.optical.otdr.draw import Limits, trace_drawing
 >>> from ictdesign.optical.testing import otdr_events
+>>> # Draw the test with its limits
 >>> trace = trace_drawing(
 ...     shot,
 ...     expected=otdr_events(link, 1310),
@@ -217,7 +232,9 @@ cables a contractor would pull:
 
 ```pycon
 >>> from ictdesign.network import netbox
+>>> # Count the parts of larger and larger systems
 >>> for sus in (1, 2, 4):
+...     # Devices, ports and cables
 ...     n = netbox.counts(netbox.to_netbox(netbox.superpod_build("dgx-h100", sus)))
 ...     print(sus, sum(n["devices"].values()), n["interfaces"], sum(n["cables"].values()))
 1 56 1976 572
@@ -268,6 +285,7 @@ to change:
 
 ```pycon
 >>> from ictdesign.cabling.build import BuildError, parse
+>>> # A typing mistake
 >>> try:
 ...     parse("2 x LC/UPC -> 2 x LC/UPC, OM6, 3 m")
 ... except BuildError as e:
@@ -309,14 +327,20 @@ A record goes out and comes back unchanged:
 ```pycon
 >>> from ictdesign import serialize
 >>> from ictdesign.cabling.build import describe, parse
+>>> # A cord as text
 >>> cord = parse("2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, type B")
+>>> # Save it as data
 >>> record = serialize.to_dict(cord)
+>>> # The kind of record, and its version
 >>> record["format"], record["schema"]
 ('ictdesign.assembly', 1)
+>>> # Read back, it is the same cord
 >>> serialize.from_dict(record) == cord
 True
+>>> # The rules for that record, for other programs
 >>> serialize.json_schema("assembly")["$id"]
 'https://ictdesign.dev/schemas/assembly-1.schema.json'
+>>> # The same cord as a part number and as text
 >>> cord.part_number, describe(cord)
 ('2LCU-2LCU-OS2-3M-B', '2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, type B')
 ```

@@ -11,6 +11,7 @@ The answer depends on the room. A rack can hold four, but only if the room can p
 ```pycon
 >>> from ictdesign.spaces.racks import device_type
 >>> dgx = device_type("nvidia-dgx-h100")
+>>> # How the number of nodes in a rack changes the count and the load
 >>> for per_rack in (1, 2, 4):
 ...     kw = per_rack * dgx.maximum_draw / 1000
 ...     print(f"{per_rack} per rack: {32 // per_rack:2} racks for an SU, {kw:4.1f} kW each")
@@ -29,7 +30,7 @@ deep. The lowest node starts at unit 3, where a server lift can reach it, and a 
 pairs leaves room to work:
 
 ```pycon
->>> from ictdesign.spaces.racks import Device, Rack, RackType, check, elevation
+>>> from ictdesign.spaces.racks import Device, Rack, RackType, elevation, rack_report
 >>> cabinet = RackType(
 ...     "Cabinet, 48U, 800 × 1200 mm",
 ...     48,
@@ -40,9 +41,10 @@ pairs leaves room to work:
 ...     weight_kg=158,
 ...     max_weight_kg=1500,
 ... )
+>>> # Four nodes, by their lowest unit
 >>> nodes = [Device(dgx, unit, name=f"DGX-{n:02}") for n, unit in enumerate((3, 11, 22, 30), 1)]
 >>> rack = Rack(cabinet, nodes, name="CR-01")
->>> report = check(rack)
+>>> report = rack_report(rack)
 >>> report.u_used, round(report.weight_kg, 1), report.maximum_w, report.problems
 (32.0, 521.8, 40800, ())
 >>> d = elevation(rack, faces=("front",))
@@ -74,6 +76,7 @@ too small, and the next common size enough:
 
 ```pycon
 >>> from ictdesign.power.circuits import Feed, rack_feeds
+>>> # Can the two feeds that are left carry the whole rack?
 >>> for amps in (32, 40):
 ...     left = [Feed(name, 415, amps, "three-phase") for name in ("A", "B")]  # C has failed
 ...     a = rack_feeds(rack, left)[0]
@@ -97,6 +100,7 @@ A single SU also has two network racks, a management rack and a storage rack. NV
 guide gives peak power for each device:
 
 ```pycon
+>>> # The most each device draws, in watts
 >>> peak_w = {"QM9700": 1720, "SN4600C": 820, "SN2201": 135, "UFM": 750, "server": 880}
 >>> network = 8 * peak_w["QM9700"]  # half the leaves, spines and storage switches
 >>> management = sum(
@@ -105,6 +109,7 @@ guide gives peak power for each device:
 ... )
 >>> network, management
 (13760, 7945)
+>>> # The whole scalable unit, in kilowatts
 >>> it_kw = (31 * dgx.maximum_draw + 2 * network + management) / 1000
 >>> round(it_kw, 1)
 351.7
@@ -119,6 +124,7 @@ All of that power becomes heat in the air. NVIDIA asks for at least 157 cubic fe
 kilowatt, entering the front of the rack at 18 to 27 °C:
 
 ```pycon
+>>> # Airflow for one rack, then for the whole unit
 >>> cfm_per_kw = 157
 >>> rack_cfm = report.maximum_w / 1000 * cfm_per_kw
 >>> f"{rack_cfm:,.0f} CFM for a rack, {rack_cfm / 2118.88:.1f} m³/s"

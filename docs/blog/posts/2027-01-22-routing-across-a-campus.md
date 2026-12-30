@@ -39,21 +39,27 @@ of poles, and one backhoe or one truck takes all of it:
 >>> from ictdesign.spaces.entrance import EntranceConduit
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> from ictdesign.spaces.site import Site, SiteBuilding
+>>> # A building with one conduit coming in
 >>> def building(name, x, wall_x, inside_x):
 ...     floor = Layout(Floor("Level 1", rect(0, 0, 30000, 20000)))
 ...     floor.entrance.append(EntranceConduit("EC-1", ((wall_x, 10000), (inside_x, 10000))))
 ...     return SiteBuilding(name, rect(x, -10000, 30000, 20000), origin_mm=(x, -10000), layouts=[floor])
+>>> # A site with two buildings
 >>> site = Site("East campus", boundary=rect(-10000, -160000, 380000, 240000))
 >>> site.buildings += [building("HQ", 0, 30000, 27000), building("Lab", 330000, 0, 3000)]
+>>> # Two manholes and a handhole
 >>> mh, hh = "mh-4x6x7-h20", "handhole-30x48x36-t22"
 >>> site.structures += [
 ...     Structure("MH-1", 120000, 0, mh, "roadway"),
 ...     Structure("MH-2", 240000, 0, mh, "roadway"),
 ...     Structure("HH-3", 120000, 60000, hh),
 ... ]
+>>> # A line of poles
 >>> site.poles += [Pole(f"P-{i + 1}", x, -150000, 12.2) for i, x in enumerate((60000, 180000, 300000))]
+>>> # Large duct banks, and small ones
 >>> bank = {"ducts": 4, "rows": 2, "elevation_mm": -760}
 >>> side = {"ducts": 2, "elevation_mm": -610, "sweep_radius_mm": 1219.2}
+>>> # Three ways across the site
 >>> site.pathways += [
 ...     DuctRoute("D-1", ((30000, 0), (120000, 0)), a="HQ", b="MH-1", **bank),
 ...     DuctRoute("D-2", ((120000, 0), (240000, 0)), a="MH-1", b="MH-2", **bank),
@@ -66,10 +72,12 @@ of poles, and one backhoe or one truck takes all of it:
 ...     Span("S-2", ((180000, -150000), (300000, -150000)), a="P-2", b="P-3"),
 ...     DuctRoute("D-7", ((300000, -150000), (330000, -5000)), a="P-3", b="Lab", elevation_mm=-610),
 ... ]
+>>> # Name two of them
 >>> site.systems += [
 ...     PathwaySystem("Main Street bank", ("D-1", "D-2", "D-3", "D-8")),
 ...     PathwaySystem("Pole line", ("S-1", "S-2")),
 ... ]
+>>> # An empty list: no problems
 >>> site.check()
 []
 ```
@@ -84,12 +92,16 @@ far:
 
 ```pycon
 >>> from ictdesign.routing.site import campus_route, path
+>>> # The shortest way between the buildings
 >>> r = campus_route(site, "HQ", "Lab")
+>>> # Each part of it, and its length
 >>> [(leg.where, leg.through, leg.length_m) for leg in r.legs]
 [('HQ', ('EC-1',), 3.0), ('site', ('D-1', 'D-2', 'D-3'), 300.0), ('Lab', ('EC-1',), 3.0)]
+>>> # Empty: no problems
 >>> r.problems
 ()
 >>> from ictdesign.spaces.site_plan import site_plan
+>>> # Draw the site
 >>> d = site_plan(site)
 ```
 
@@ -105,7 +117,9 @@ bank, but it shares MH-2, where it joins:
 
 ```pycon
 >>> from ictdesign.routing.site import diverse_routes
+>>> # Two ways that share no duct
 >>> d = diverse_routes(site, "HQ", "Lab", by="edge")
+>>> # They still meet in one manhole
 >>> [path(x) for x in d.routes], d.shared
 ([('D-1', 'D-2', 'D-3'), ('D-4', 'D-5', 'D-8')], ())
 ```
@@ -114,6 +128,7 @@ By structure (`node`), MH-2 is out, and the only route left is the pole line. By
 (`risk`), the south route is out too, because its last duct, D-8, lies in the bank's trench:
 
 ```pycon
+>>> # Two ways that share no manhole either, or no risk
 >>> for by in ("node", "risk"):
 ...     d = diverse_routes(site, "HQ", "Lab", by=by)
 ...     print(by, [path(x) for x in d.routes], [x.length_mm for x in d.routes])

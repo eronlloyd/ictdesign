@@ -10,6 +10,7 @@ lie **between 14 and 29 dB**. Both ends of that range matter.
 >>> from ictdesign.network.pon.ftth import design
 >>> from ictdesign.spaces.towns import town
 >>> net = design(town(500, seed=0), pon_class="xgs-pon-n1")
+>>> # The loss to every home, then the worst of them
 >>> budgets = net.budgets()
 >>> worst = max(budgets.values(), key=lambda b: b.downstream.max_loss_db)
 >>> worst.ont, round(worst.length_m), round(worst.downstream.max_loss_db, 1)
@@ -22,6 +23,7 @@ light goes on that path:
 ```pycon
 >>> from ictdesign.network.pon.ftth_osp import to_site_pon
 >>> from ictdesign.network.pon.osp_views import loss_ladder
+>>> # Draw the loss to that home, step by step
 >>> site, pon = to_site_pon(net)
 >>> d = loss_ladder(site, pon, worst.ont)
 ```
@@ -47,6 +49,7 @@ All 500 homes are within one decibel of each other, near or far, because they al
 of splitter. The two directions differ a little, since fiber loses more at 1270 nm than at 1577 nm:
 
 ```pycon
+>>> # The smallest margins, down to the homes and up from them
 >>> down = min(b.downstream.sensitivity_margin_db for b in budgets.values())
 >>> up = min(b.upstream.sensitivity_margin_db for b in budgets.values())
 >>> round(down, 1), round(up, 1)
@@ -62,6 +65,7 @@ The splitter may lose as little as 13.3 dB, and for the nearest homes the rest i
 That is below 14 dB, and the receiver may be overloaded:
 
 ```pycon
+>>> # Without attenuators, the nearest homes get too much light
 >>> bare = design(town(500, seed=0), pon_class="xgs-pon-n1", attenuators=())
 >>> problems = bare.check()
 >>> len(problems)
@@ -74,8 +78,10 @@ The answer is a piece of dark glass. A fixed **attenuator** of 1 dB at each OLT 
 loss above the limit and takes only 1 dB of the margin at the other end:
 
 ```pycon
+>>> # The attenuators the design chose
 >>> {s.attenuator_db for s in net.splitters}
 {1.0}
+>>> # The least loss is now enough, and the check finds nothing
 >>> round(min(b.min_loss_db for b in budgets.values()), 1), net.check()
 (14.3, [])
 ```
@@ -93,6 +99,7 @@ returned light be at least 32 dB weaker than what was sent. For the longest spli
 
 ```pycon
 >>> from ictdesign.network.pon import odn_return_loss
+>>> # Light reflected back to the central office
 >>> longest = net.splitters[-1]
 >>> back = odn_return_loss(net.odns[longest.name].graph, longest.olt_port, pon_class="xgs-pon-n1")
 >>> round(back.from_olt_db, 1), back.min_orl_db

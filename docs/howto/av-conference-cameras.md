@@ -27,9 +27,11 @@ unframed:
 >>> from ictdesign.av.rooms import Room
 >>> from ictdesign.av.seating import arrange
 >>> from ictdesign.spaces.floor import rect
+>>> # A room with its seats, and a camera on the front wall
 >>> room = Room("Conference 2.104", rect(0, 0, 6000, 8000), type="conference", seats=14)
 >>> seats = arrange(room)
 >>> hd = [PlacedCamera("CAM-1", (3000, 150), camera("fixed-hd"))]
+>>> # How far away the camera still frames a face well
 >>> framing_reach_mm(camera("fixed-hd"))
 4800.0
 >>> for p in check(room, hd, seats):
@@ -46,6 +48,7 @@ A PTZ camera's narrower widest view keeps a readable face farther away, and fram
 seat:
 
 ```pycon
+>>> # The same place, with a camera that zooms
 >>> ptz = [PlacedCamera("CAM-1", (3000, 150), camera("ptz-12x"))]
 >>> check(room, ptz, seats)
 []
@@ -64,6 +67,7 @@ camera at 2100 mm:
 
 ```pycon
 >>> from ictdesign.av.rooms import Opening
+>>> # The same room with a window behind the people
 >>> sunny = Room(
 ...     "Conference 2.104",
 ...     rect(0, 0, 6000, 8000),
@@ -71,6 +75,7 @@ camera at 2100 mm:
 ...     seats=14,
 ...     openings=(Opening(3, 3000, 1500, kind="window", sill_mm=900),),
 ... )
+>>> # Mounted higher, and facing the light
 >>> high = [PlacedCamera("CAM-1", (3000, 150), camera("ptz-12x"), height_mm=2100)]
 >>> for p in check(sunny, high, seats):
 ...     print(p)

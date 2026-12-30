@@ -48,7 +48,9 @@ to a PoE switch in the cabinet ([`cabling.devices`](../../reference/cabling/devi
 >>> from ictdesign.network.wireless.wifi import AccessPoint
 >>> from ictdesign.spaces.floor import Floor, Layout, Space, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # The telecom room
 >>> tr = Space("telecommunications-room", "TR-2", rect(16000, 8000, 4000, 4000))
+>>> # The floor it serves
 >>> lay = Layout(
 ...     Floor("Level 2", rect(0, 0, 20000, 12000)),
 ...     spaces=[
@@ -57,10 +59,13 @@ to a PoE switch in the cabinet ([`cabling.devices`](../../reference/cabling/devi
 ...         Space("work-area", "Office 201", rect(14000, 0, 6000, 8000), served_by=tr),
 ...     ],
 ... )
+>>> # One rack
 >>> _ = lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01"), 18000, 9500)
+>>> # Number the panel's ports as we go
 >>> port = iter(range(1, 50))
 >>> def jacks(n):
 ...     return tuple(Jack(link=f"2TR.A01-40:{next(port):02d}") for _ in range(n))
+>>> # The outlets
 >>> lay.outlets += [
 ...     Outlet("2-101", 3000, 300, served_from="TR-2", jacks=jacks(2)),
 ...     Outlet("2-102", 9000, 300, served_from="TR-2", jacks=jacks(2)),
@@ -75,8 +80,10 @@ to a PoE switch in the cabinet ([`cabling.devices`](../../reference/cabling/devi
 ...     ),
 ...     Outlet("2-201", 14200, 4000, served_from="TR-2", jacks=jacks(2)),
 ... ]
+>>> # A switch and an access point
 >>> lay.switches.append(AccessSwitch("SW1", rack="A01"))
 >>> lay.devices.append(AccessPoint("AP-1", 7000, 6600, outlet="2-AP1"))
+>>> # An empty list: no problems
 >>> check_outlets(lay) + check_devices(lay)
 []
 
@@ -93,6 +100,7 @@ check finds what is still missing:
 >>> from ictdesign.pathways import drops, firestop
 >>> from ictdesign.spaces import bonding
 >>> from ictdesign.spaces.floor import Pathway
+>>> # A conduit through the room's wall
 >>> lay.pathways.append(
 ...     Pathway(
 ...         "C-1",
@@ -102,12 +110,16 @@ check finds what is still missing:
 ...         product="conduit:emt-35",
 ...     )
 ... )
+>>> # That wall is fire rated
 >>> lay.barriers.append(firestop.RatedBarrier("TR-2 wall", ((14000, 8000), (20000, 8000)), 1))
+>>> # A drop to one outlet
 >>> lay.pathway_items.append(drops.Drop("D-201", 14300, 4000, outlets=("2-201",)))
+>>> # The busbar, and the rack bonded to it
 >>> lay.bonding += [
 ...     bonding.Busbar("SBB-2", 17000, 11700),
 ...     bonding.Bond("BC-1", "rbc", "SBB-2", "A01", points=((18300, 11700),)),
 ... ]
+>>> # Two things are missing
 >>> for p in firestop.check(lay) + bonding.plan_check(lay):
 ...     print(p)
 error (sleeve): C-1 crosses the 1 h TR-2 wall at (16500, 8000) with no sleeve or opening there.
@@ -119,10 +131,14 @@ A rated sleeve where the conduit meets the wall, and a bond from the busbar to t
 clear both. The plan then shows every element, ringed in red if a check still flags it:
 
 ```pycon
+>>> # Add the sleeve
 >>> lay.pathway_items.append(drops.Sleeve("S-1", 16500, 8000, diameter_mm=53, rated=True))
+>>> # Bond the conduit
 >>> lay.bonding.append(bonding.Bond("BC-2", "pathway", "SBB-2", "C-1", points=((16500, 11700),)))
+>>> # An empty list: both are solved
 >>> firestop.check(lay) + bonding.plan_check(lay)
 []
+>>> # Draw the plan with its links
 >>> plan = floor_plan(lay, links=True, title="Level 2: the physical channel")
 
 ```
@@ -141,11 +157,15 @@ and each also comes as CSV:
 ```pycon
 >>> from ictdesign.cabling import horizontal, labels
 >>> from ictdesign.draw import Drawing
+>>> # An empty list: every label is right
 >>> labels.check(lay)
 []
+>>> # How many labels to print
 >>> sum(lb.copies for lb in labels.labels(lay))
 41
+>>> # Three lists for one sheet
 >>> tables = [horizontal.schedule_table(lay), firestop.schedule_table(lay), bonding.schedule_table(lay)]
+>>> # Put them under each other
 >>> sheet = Drawing()
 >>> y = 0.0
 >>> for t in tables:

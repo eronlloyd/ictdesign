@@ -20,17 +20,21 @@ out is as large as in tray tier 1. Here the trunks run in 12 in trays over the r
 ```pycon
 >>> from pathlib import Path
 >>> from ictdesign.planning.floor.hall_file import example_texts, load
+>>> # A second tray, 12 in over the rows and 36 in over the corridors
 >>> tier = """[[trays.tier]]
 ... tray_tier = 2
 ... row_in = [12, 4]
 ... backbone_in = [36, 6]
 ...
 ... [search]"""
+>>> # Save the hall and its rules in a folder
 >>> folder = Path("tiers")
 >>> folder.mkdir()
 >>> _ = (folder / "hall.toml").write_text(example_texts()[0].replace("[search]", tier))
 >>> _ = (folder / "rules.toml").write_text(example_texts()[1])
+>>> # Read them
 >>> hall = load("tiers/hall.toml")
+>>> # The sizes it read
 >>> hall.trays.tier
 (TraySizes(tray_tier=2, row_in=(12, 4), backbone_in=(36, 6), cross_in=None),)
 ```
@@ -40,8 +44,10 @@ out is as large as in tray tier 1. Here the trunks run in 12 in trays over the r
 ```pycon
 >>> from ictdesign.planning.floor.hall_results import finish
 >>> from ictdesign.planning.floor.search import search
+>>> # Plan the hall
 >>> made = finish(hall, search(**hall.request()).designs)
 >>> best = made[0].design.cabling
+>>> # The fullest tray on each tier
 >>> for tier in (1, 2):
 ...     fullest = max((f for f in best.fills() if f.tier == tier), key=lambda f: f.fill_pct)
 ...     print(tier, fullest.pathway, f"{fullest.fill_pct} %")
@@ -62,6 +68,7 @@ The section through the row shows both:
 
 ```pycon
 >>> from ictdesign.planning.floor.overhead import overhead_section
+>>> # Draw what hangs over a row
 >>> d = overhead_section(made[0].layout)
 ```
 
@@ -72,6 +79,7 @@ Tray tiers are 300 mm apart. A tray too deep for the room under the next one is 
 
 ```pycon
 >>> from ictdesign.planning.floor.pods import PodTrays, TraySizes
+>>> # This tray is too deep to leave room for the next
 >>> PodTrays(row_in=(24, 11), tier=(TraySizes(2, row_in=(12, 4)),))
 Traceback (most recent call last):
 ictdesign.planning.floor.rules.RuleError: trays: the row trays of tray tier 1 are 11 in (279 mm) deep, and tray tier 2 leaves them 259 mm.
@@ -118,9 +126,12 @@ Written: tiers/layouts/layout-1.json, tiers/layouts/layout-2.json, tiers/layouts
 >>> from ictdesign.planning.floor.study_file import study_files
 >>> from ictdesign.routing.density_report import density_pages
 >>> from ictdesign.routing.tray_records import run
+>>> # Save the study of one pod's cables
 >>> records = study_files(hall, best, "P01-*")["overhead"]
+>>> # It reminds you that other cables are there too
 >>> print(records.notes[0])
 Only the cables of P01-* are here: 7,008 of the 49,056 in these trays. The trays are fuller with the others in.
+>>> # Run it and draw a page
 >>> case = run(records)
 >>> d = density_pages(case)[1]
 ```

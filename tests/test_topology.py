@@ -8,10 +8,10 @@ from ictdesign.network.topology import (
     NetLink,
     Topology,
     Vlan,
-    check,
     from_graph,
     max_ratio,
     tier_rank,
+    topology_report,
 )
 from ictdesign.schematic.models import from_topology
 from ictdesign.schematic.telecom import Link, Switch
@@ -28,7 +28,7 @@ def campus(redundant=False) -> Topology:
 
 
 def kinds(t):
-    return [p.kind for p in check(t).problems]
+    return [p.kind for p in topology_report(t).problems]
 
 
 def test_tiers_and_ratios():
@@ -41,7 +41,7 @@ def test_tiers_and_ratios():
 
 
 def test_capacity_counts_access_ports_and_downlinks_not_peers():
-    r = check(campus())
+    r = topology_report(campus())
     assert r.problems == ()
     assert (r.capacity["A1"].down_gbps, r.capacity["A1"].up_gbps, r.capacity["A1"].ratio) == (
         48, 20, 2.4)  # fmt: skip
@@ -54,7 +54,7 @@ def test_oversubscription_by_tier_and_override():
     t = campus()
     t.links[2].gbps = 1  # 48G on 2G: 24:1
     assert kinds(t) == ["oversubscription"]
-    assert "24:1; an access switch should be at most 20:1" in check(t).problems[0].message
+    assert "24:1; an access switch should be at most 20:1" in topology_report(t).problems[0].message
     t = campus()
     t.max_ratios = {"access": 2}
     assert kinds(t) == ["oversubscription"]
@@ -66,29 +66,29 @@ def test_uplinks_and_redundancy():
     assert kinds(t) == ["connect"]
     t = campus(redundant=True)
     assert kinds(t) == ["redundancy"]  # A1 goes to D1 only
-    assert check(t).about("A1")[0].message == "A1's uplinks all go to D1; it needs two."
+    assert topology_report(t).about("A1")[0].message == "A1's uplinks all go to D1; it needs two."
 
 
 def test_vlans_pruned_and_unnamed():
     t = campus()
     t.links[2].vlans = (10,)
-    r = check(t)
+    r = topology_report(t)
     assert [(p.kind, p.refs) for p in r.problems] == [("vlan", ("A1-D1",))]
     assert r.carried["D1"] == (10,)
     t = campus()
     t.devices[3].vlans = (10, 30)
-    assert [p.message for p in check(t).problems] == ["VLAN 30 is used but not named."]
+    assert [p.message for p in topology_report(t).problems] == ["VLAN 30 is used but not named."]
 
 
 def test_unknown_device_and_bad_link():
     t = campus()
     t.links.append(NetLink("A9", "D1", 10))
     with pytest.raises(KeyError, match="A9"):
-        check(t)
+        topology_report(t)
     t = campus()
     t.links[0].count = 0
     with pytest.raises(ValueError):
-        check(t)
+        topology_report(t)
 
 
 def test_link_speed_and_name():
@@ -102,7 +102,7 @@ def test_from_graph_matches_fabric_report():
     g = leaf_spine(spines=4, leaves=8, uplink_gbps=400, downlinks=48, downlink_gbps=100, servers=2)
     t = from_graph(g)
     assert len(t.devices) == 12  # servers left out
-    r = check(t)
+    r = topology_report(t)
     assert r.capacity["leaf1"].ratio == fabric_report(g).oversubscription == 3.0
     assert r.problems == ()
     t.max_ratios = {"leaf": 1}

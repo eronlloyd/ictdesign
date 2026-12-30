@@ -34,9 +34,11 @@ layer ([`draw.symbols`](../../reference/draw/symbols.md)) does the same from the
 ```pycon
 >>> from ictdesign.draw import Drawing, Polyline, Rect, Style, Text
 >>> from ictdesign.draw.symbols import Generator, SimpleFill, SimpleLine, SimpleMarker
+>>> # A dashed outline at a distance around a shape
 >>> clearance = Generator(
 ...     "offset", (SimpleFill("#fff5f5"), SimpleLine("#e53e3e", 0.25, pattern=(1.2, 0.8))), distance=4
 ... )
+>>> # How each thing looks
 >>> styles = {
 ...     "rack": Style(symbol=(clearance, SimpleFill("#2d3748"), SimpleLine("#1a202c", 0.3))),
 ...     "run": Style(
@@ -53,6 +55,7 @@ layer ([`draw.symbols`](../../reference/draw/symbols.md)) does the same from the
 ...         )
 ...     ),
 ... }
+>>> # Draw them: the extra shapes come along
 >>> d = Drawing(view=(0, 0, 130, 64), styles=styles)
 >>> d = d.add(
 ...     Rect(10, 14, 12, 24, style="rack"),

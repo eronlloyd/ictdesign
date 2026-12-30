@@ -21,11 +21,13 @@ and the length. A breakout fans one module out to several, with legs:
 
 ```pycon
 >>> from ictdesign.cabling.build import parse
+>>> # Describe the cable in words: one end, the other end, type and length
 >>> dac = parse("QSFP28 → 4 × SFP28, dac-passive, 3 m, legs 0.5 m")
 >>> dac.name
 'QSFP28 to 4 × SFP28 passive DAC breakout, 3 m'
 >>> dac.part_number
 'QSFP28-4SFP28-DAC-3M-L0.5'
+>>> # One plug on one side, four on the other
 >>> dac.profile.slug, dac.profile.lanes
 ('breakout-1c4p-4c1p', 4)
 ```
@@ -41,6 +43,7 @@ drop the hyphen and write + as P (`QSFPDD`, `SFPP`):
 
 ```pycon
 >>> from ictdesign.cabling.catalog import from_part_number
+>>> # Or start from a part number
 >>> aoc = from_part_number("QSFPDD-QSFPDD-AOC-10M")
 >>> aoc.name, aoc.type, aoc.profile.slug
 ('QSFP-DD AOC, 10 m', 'aoc', 'single-1c8p')
@@ -66,6 +69,7 @@ page. A module cable lists its lanes in place of a TIA-568 polarity, which is fo
 
 ```pycon
 >>> from ictdesign.cabling.assemblies import spec
+>>> # Which lane goes to which
 >>> dict(spec(aoc))["Lanes"]
 '8, end A lane n to its end B lane in order'
 ```

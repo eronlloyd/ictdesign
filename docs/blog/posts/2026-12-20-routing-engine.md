@@ -34,12 +34,14 @@ Row A near the spine, at the trays' height:
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A hall with two rows and a cabinet to feed them
 >>> lay = Layout(Floor("Hall 1", rect(0, 0, 12000, 8000), ceiling_mm=3600))
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
 >>> for row, y in (("A", 1330), ("B", 5330)):
 ...     for i in range(6):
 ...         _ = lay.place(Rack(cab, name=f"{row}{i + 1}"), 1800 + i * 600, y)
 >>> _ = lay.place(Rack(cab, name="MDA"), 10700, 3330)
+>>> # Its trays make a loop
 >>> ladder = "generic:ladder-12x4"
 >>> lay.pathways += [
 ...     Pathway("Row A", ((1200, 1865), (10500, 1865)), 304.8, product=ladder),
@@ -47,6 +49,7 @@ Row A near the spine, at the trays' height:
 ...     Pathway("Spine", ((10500, 1865), (10500, 5865)), 457.2, product="generic:ladder-18x4"),
 ...     Pathway("West", ((1200, 1865), (1200, 5865)), 304.8, product=ladder),
 ... ]
+>>> # A duct through the first tray
 >>> lay.floor.keepouts.append(Keepout("Duct D1", rect(8200, 1500, 600, 700), "duct", 2300, 3000))
 
 ```
@@ -58,18 +61,25 @@ whole millimeters with stable ids. `explain` routes one Category 6A cable from A
 under the rules in `data/routing_rules.toml` and tells the story of the choice:
 
 ```pycon
+>>> # The trays as a network of ways
 >>> g = routing.build(lay)
+>>> # One cable
 >>> cat6a = CableLine.of("cat6a", 1)
+>>> # Find a way, and say why
 >>> story = routing.explain(g, "rack:A1", "rack:MDA", cable=cat6a, rules=routing.Rules(lay))
+>>> # Why it isn't the shortest one
 >>> for line in story.text().splitlines()[3:5]:
 ...     print(line)
 Ruled out: pathway:Row A:1:s2 runs through the duct Duct D1.
 Without its rules: 11.94 m, ruled out at pathway:Row A:1:s2.
+>>> # The way it chose instead
 >>> print(story.text().splitlines()[0])
 Route from rack:A1 to rack:MDA: 17.35 m, 32 hops, 0 violations.
+>>> # The trays it uses
 >>> r = story.route
 >>> sorted({e.pathway for e in r.edges})
 ['Row A', 'Row B', 'Spine', 'West']
+>>> # Draw it on the plan
 >>> d = routing.plan(lay, g, [r], nodes=False)
 
 ```
@@ -95,6 +105,7 @@ left for it under their fill limit, and a run costs more as it fills, so later c
 across parallel trays. Here each cabinet sends a 48-cable bundle to the MDA:
 
 ```pycon
+>>> # A bundle from every cabinet
 >>> reqs = [
 ...     routing.Request(
 ...         f"{p.rack.name}-MDA",
@@ -106,12 +117,16 @@ across parallel trays. Here each cabinet sends a 48-cable bundle to the MDA:
 ...     for p in lay.racks
 ...     if p.rack.name != "MDA"
 ... ]
+>>> # Find a way for all of them together
 >>> plan = routing.assign(g, lay, reqs, rules=routing.Rules(lay))
+>>> # These found no room
 >>> [p.request.name for p in plan.placed if p.route is None]
 ['B1-MDA', 'B2-MDA', 'B3-MDA', 'B4-MDA', 'B5-MDA', 'B6-MDA']
+>>> # Why not?
 >>> blocked = next(p for p in plan.placed if p.route is None)
 >>> blocked.conflict
 ('fill',)
+>>> # Draw the fill
 >>> d = routing.fills(lay, g, plan)
 
 ```
@@ -131,17 +146,23 @@ ladder, and the hall is routed again:
 
 ```pycon
 >>> from ictdesign.pathways.systems import create
+>>> # Everything joined to the spine is one system
 >>> t1 = create(lay, "T-1", connected_to="Spine")
 >>> t1.pathway_names, round(t1.length_mm)
 (('Spine', 'Row A', 'Row B', 'West'), 26600)
+>>> # All of it except Row A
 >>> wider = t1[:] - t1.on("Row A")
 >>> wider.keys
 ('pathway:Spine:1', 'pathway:Row B:1', 'pathway:West:1')
+>>> # Make those trays wider
 >>> _ = wider.resize(width_mm=609.6, product="generic:ladder-24x4")
+>>> # Try again
 >>> g = routing.build(lay)
 >>> plan = routing.assign(g, lay, reqs, rules=routing.Rules(lay))
+>>> # Now all twelve fit
 >>> sum(p.route is not None for p in plan.placed), len(plan.placed)
 (12, 12)
+>>> # How full each piece is
 >>> for f in plan.fills:
 ...     print(f.key, f"{f.fill_pct:.1f}%", len(f.cables))
 pathway:Row A:1:s1 43.1% 6
@@ -150,8 +171,10 @@ pathway:Row B:1:s2 43.1% 12
 pathway:Row B:1:s3 43.1% 12
 pathway:Spine:1 43.1% 12
 pathway:West:1 21.6% 6
+>>> # An empty list: no rule is broken
 >>> routing.verify_assignment(plan, lay)
 []
+>>> # Draw the fill
 >>> d = routing.fills(lay, g, plan)
 
 ```
@@ -163,6 +186,7 @@ In 3D, each bundle in its own color, from its cabinet's top up into the tray, al
 round the corners and down into the MDA:
 
 ```pycon
+>>> # Draw every way in 3D
 >>> routes = [p.route for p in plan.placed]
 >>> d = routing.iso(g, routes, layout=lay, marks=False, title="Hall 1: twelve bundles, routed")
 

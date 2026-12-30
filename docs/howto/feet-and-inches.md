@@ -18,6 +18,7 @@ sheets in the unit the job is built in. There is no second, imperial set of call
 
 ```pycon
 >>> from ictdesign.units import length_m, length_mm
+>>> # Five ways to write the same length
 >>> [length_mm(t) for t in ("3' 6\"", "3 ft 6 in", "42 in", "3.5 feet", "106.68 cm")]
 [1066.8, 1066.8, 1066.8, 1066.8, 1066.8]
 >>> length_m("150 ft")
@@ -31,6 +32,7 @@ rounded.
 A number with no unit is an error, because nothing says which unit it is in:
 
 ```pycon
+>>> # A number with no unit is refused
 >>> length_mm("36")
 Traceback (most recent call last):
 ...
@@ -44,6 +46,7 @@ Read the length where you pass it. Here the clearance in front of a rack is chec
 
 ```pycon
 >>> from ictdesign.precision import at_least
+>>> # 900 mm is less than 36 in
 >>> front_mm = 900
 >>> at_least(front_mm, length_mm("36 in"))
 False
@@ -58,6 +61,7 @@ optical networks and pole hardware. A cable keeps the unit it was ordered in:
 
 ```pycon
 >>> from ictdesign.cabling.build import parse
+>>> # Cord lengths can be in feet and inches too
 >>> cord = parse("2 x LC/UPC -> 2 x LC/UPC, OS2, 3 ft 6 in")
 >>> cord.length, cord.length_unit, cord.length_m
 (3.5, 'ft', 1.0668)
@@ -66,6 +70,7 @@ optical networks and pole hardware. A cable keeps the unit it was ordered in:
 In these lines a `"` right after a digit is an inch mark, and any other `"` opens a quoted name:
 
 ```pycon
+>>> # The marks for feet and inches work inside quotes
 >>> cord = parse('2 x LC/UPC -> 2 x LC/UPC, OS2, 3\' 6", label "Row 1, left"')
 >>> cord.length, cord.label
 (3.5, 'Row 1, left')
@@ -79,6 +84,7 @@ back unchanged:
 
 ```pycon
 >>> from ictdesign.units import length_text
+>>> # Write a length out, to the nearest 1/16 or 1/8 in
 >>> length_text(1066.8), length_text(900), length_text(900, denominator=8)
 ('3\'-6"', '2\'-11 7/16"', '2\'-11 3/8"')
 >>> length_text(1066.8, words=True), length_text(900, exact=True), length_text(1066.8, "mm")
@@ -97,6 +103,7 @@ from ictdesign.spaces import placing
 from ictdesign.spaces.rack_views import rack_plan
 from ictdesign.spaces.racks import Rack, rack_type
 
+# A room written in feet and inches
 room = placing.from_text("""
 room TR-1, 12 ft x 10 ft
 door D1, south wall, 36 in, 12 in from west
@@ -105,6 +112,7 @@ rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in
   left 60 in from west wall
 """)
 cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"), name="R2")
+# A table in millimeters
 trays = Table(
     "Tray schedule",
     [
@@ -115,6 +123,7 @@ trays = Table(
     ],
     [("CT-1", "304.8", "2743.2", "18.3"), ("CT-2", "457.2", "2438.4", "42.0")],
 )
+# Both on one sheet
 sheet = Sheet(
     "T-401",
     "Telecom room",
@@ -131,6 +140,7 @@ sheet = Sheet(
     ],
     tables=[(trays, 40, 215)],
 )
+# Ask for feet and inches: each length is shown in them
 ss = SheetSet(
     Project("Example office"), [sheet], "ANSI B", cover=False, index_number="", units="ft-in"
 )
@@ -162,6 +172,7 @@ shows feet and inches first with millimeters after, and `units="mm+ft-in"` puts 
 from ictdesign.draw import Circle, Dim, Drawing, Rect
 from ictdesign.draw.sheets import Column, Project, Sheet, SheetSet, Table, View
 
+# A bracket drawn in millimeters
 bracket = Drawing(font=30).add(
     Rect(0, 0, 1200, 200, stroke="#000", width=8),
     *[Circle(x, 100, 12, stroke="#000", width=5) for x in (150, 1050)],
@@ -170,6 +181,7 @@ bracket = Drawing(font=30).add(
     Dim(1050, 0, 1200, 0, "150", 120),
     Dim(0, 200, 1200, 200, "1200", -120),
 )
+# Its bolts, in a table
 bolts = Table(
     "Bracket schedule",
     [Column("Mark", 20), Column("Length", 26, "end", unit="mm")],
@@ -177,6 +189,7 @@ bolts = Table(
 )
 view = View(bracket, (25, 25, 165, 85), '1" = 1\'-0"', "Wall bracket B-1", "1")
 detail = Sheet("T-502", "Details", [view], tables=[(bolts, 40, 130)])
+# Show both units on the sheet
 both = SheetSet(
     Project("Example office"),
     [detail],
@@ -210,6 +223,7 @@ always keeps it in a row.
 ```python
 from ictdesign.draw import Dim, Drawing, Rect
 
+# Write a label in both units yourself
 shelf = Drawing(font=40).add(
     Rect(0, 0, 1500, 120, stroke="#000", width=8),
     Dim(0, 0, 300, 0, '11 13/16" (300 mm)', 120),
@@ -234,6 +248,7 @@ as something else:
 ```pycon
 >>> from ictdesign.draw import Dim, Drawing, Rect
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+>>> # A label with no unit in it
 >>> rail = Drawing(font=60).add(
 ...     Rect(0, 0, 1200, 300, stroke="#000", width=8),
 ...     Dim(0, 0, 1200, 0, "2 × 610", 150),
@@ -247,6 +262,7 @@ as something else:
 ...     index_number="",
 ...     units="ft-in",
 ... )
+>>> # The check can't tell what it means
 >>> [p.message for p in ss.check() if p.kind == "units"]
 ["Rail: no unit says what these dimensions are in, and they can't be shown in ft-in: 2 × 610."]
 ```

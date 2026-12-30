@@ -19,11 +19,14 @@ the efficiency curve are samples:
 
 ```pycon
 >>> from ictdesign.draw.sankey import Flow, SankeyChart, differences
->>> from ictdesign.power.ups import Ups, check
+>>> from ictdesign.power.ups import Ups, calculate
+>>> # How efficient the UPS is at each share of its load
 >>> curve = ((0.25, 0.92), (0.5, 0.945), (0.75, 0.95), (1.0, 0.95))
 >>> ups = Ups("UPS A", module_kw=250, module_kva=250, modules=3, redundancy="N+1", efficiency=curve)
->>> r = check(ups, [375_000])
+>>> # What it draws to give 375 kW
+>>> r = calculate(ups, [375_000])
 >>> drawn_kw = round(r.input_w / 1000)
+>>> # Each flow: from, to and how much
 >>> power = [
 ...     Flow("Utility", "Switchgear", drawn_kw + 90),
 ...     Flow("Switchgear", "UPS A", drawn_kw),
@@ -35,6 +38,7 @@ the efficiency curve are samples:
 ...     Flow("Busway 2", "Row B", 40),
 ...     Flow("Busway 2", "Row C", 115),
 ... ]
+>>> # What goes in and doesn't come out
 >>> differences(power)
 {'UPS A': 22}
 ```
@@ -44,6 +48,7 @@ chart draws them as a gray band; leave the name out and a note under the chart s
 coming out than going in is always stated, since that is an error in the figures:
 
 ```pycon
+>>> # Draw that difference as heat
 >>> chart = SankeyChart(
 ...     power,
 ...     unit="kW",
@@ -68,8 +73,10 @@ A `kind` colors a flow and puts it on a layer of its own. The heat of the
 ```pycon
 >>> from ictdesign.spaces.fitted_racks import fitted_rack
 >>> from ictdesign.spaces.rack_cooling import rack_loop
+>>> # How much heat the coolant takes
 >>> loop = rack_loop(fitted_rack("mgx-1.2-example"))
 >>> switches = sum(b.liquid_kw for b in loop.branches if b.name.startswith("Interconnect"))
+>>> # Where the heat of one rack goes
 >>> heat = [
 ...     Flow("Compute trays", "Coolant loop", round(loop.liquid_kw - switches, 1), kind="Liquid"),
 ...     Flow("Switch trays", "Coolant loop", round(switches, 1), kind="Liquid"),
@@ -87,6 +94,7 @@ Anything that adds up can flow. Strands come in on two trunks, and what no switc
 to the spares, so the panel balances:
 
 ```pycon
+>>> # Strands in, strands lit, strands spare
 >>> strands = [
 ...     Flow("Trunk 1", "Panel", 144, kind="Trunk"),
 ...     Flow("Trunk 2", "Panel", 144, kind="Trunk"),
@@ -95,6 +103,7 @@ to the spares, so the panel balances:
 ...     Flow("Panel", "Management", 24, kind="Lit"),
 ...     Flow("Panel", "Spare", 72, kind="Dark"),
 ... ]
+>>> # An empty result: every strand is counted
 >>> differences(strands)
 {}
 >>> d = SankeyChart(strands, unit="strands", title="Fiber strands", height_mm=80).drawing()
@@ -117,6 +126,7 @@ fittings, into the corners of its way.
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.floor_plan import floor_plan
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A hall with three rows, and trays to each
 >>> hall = Layout(Floor("Hall 1", rect(0, 0, 11000, 9000), ceiling_mm=3600))
 >>> cabinet = rack_type("generic-cabinet-42u-600x1070")
 >>> tops_mm = {"A": 900, "B": 3900, "C": 6900}
@@ -131,6 +141,7 @@ fittings, into the corners of its way.
 ...     Pathway("Row B", ((2600, 4570), (10300, 4570)), 600),
 ...     Pathway("Row C", ((2600, 7570), (10300, 7570)), 600),
 ... ]
+>>> # The way to each cabinet through the trays
 >>> graph = build(hall)
 >>> fibers = {"A": (24, 24, 48, 48), "B": (24, 48, 48, 96), "C": (12, 12, 24, 24)}
 >>> flows = []
@@ -139,10 +150,13 @@ fittings, into the corners of its way.
 ...         route = shortest(graph, "rack:MDA", f"rack:{row}{k}")
 ...         way = corners(route.points(), 500)
 ...         flows.append(Flow("MDA", f"{row}{k}", n, kind=f"Row {row}", points=way))
+>>> # One route, as points on the plan
 >>> flows[0].points
 ((1000, 4970), (1000, 4570), (2600, 4570), (2600, 1570), (4200, 1570), (4200, 1970))
+>>> # Round the corners as the tray does
 >>> bend_mm = sweep_radius(hall.pathways[0])[0] + 600 / 2
 >>> fiber_map = FlowMap(flows, unit="fibers", title="Fibers from the MDA", bend=bend_mm)
+>>> # The most fibers in one place
 >>> fiber_map.most()
 432
 >>> d = fiber_map.onto(floor_plan(hall, clearances=False, problems=False))
@@ -168,6 +182,7 @@ backbone, from the main cross-connect up the riser to each floor:
 
 ```pycon
 >>> from ictdesign.draw import Drawing, Line, Text
+>>> # The floors of a building
 >>> tall = Drawing(view=(0, 0, 14000, 13000), title="Backbone")
 >>> backbone = []
 >>> for level, n in {1: 48, 2: 24, 3: 24, 4: 12}.items():
@@ -180,6 +195,7 @@ backbone, from the main cross-connect up the riser to each floor:
 ...     if level == 1:
 ...         way = ((3000, 11600), (9000, 11600))
 ...     backbone.append(Flow("Main cross-connect", f"TR {level}", n, points=way))
+>>> # Draw the flows up the riser
 >>> d = FlowMap(backbone, unit="strands", title="Backbone fiber").onto(tall)
 ```
 

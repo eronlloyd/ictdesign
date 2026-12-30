@@ -20,14 +20,16 @@ rules down to one, and returns the fabric as a [`Topology`](../../../reference/n
 
 ```pycon
 >>> from ictdesign.network.rail import by_su, fabric_counts, superpod
->>> from ictdesign.network.topology import check, group
+>>> from ictdesign.network.topology import group, topology_report
 >>> from ictdesign.schematic.models import from_topology
+>>> # One scalable unit with its optics, counted
 >>> su = superpod("dgx-gb300", sus=1, optic="xdr-800g-dr4", media="smf-os2")
 >>> c = fabric_counts(su)
 >>> print(f"{c.nodes} trays, {c.leaves} leaves, {c.spines} spines")
 144 trays, 8 leaves, 4 spines
 >>> print(f"{c.node_links} links to the trays, {c.spine_links} between leaves and spines")
 576 links to the trays, 576 between leaves and spines
+>>> # Draw it one box per group, not one per device
 >>> d = from_topology(group(su, by_su))
 ```
 
@@ -39,10 +41,12 @@ rules down to one, and returns the fabric as a [`Topology`](../../../reference/n
 A switch is oversubscribed when more can arrive from below than its uplinks can carry:
 
 ```pycon
->>> report = check(su)
+>>> # A leaf's bandwidth down to the trays and up to the spines
+>>> report = topology_report(su)
 >>> leaf = report.capacity["su1-r1-leaf1"]
 >>> leaf.down_gbps, leaf.up_gbps
 (57600.0, 57600)
+>>> # The worst ratio on any leaf, and any problems
 >>> max(c.ratio for name, c in report.capacity.items() if "leaf" in name), report.problems
 (1.0, ())
 ```
@@ -57,7 +61,9 @@ so each rail needs two leaves. The links say how the racks are shared between th
 
 ```pycon
 >>> from collections import defaultdict
+>>> # The rack each device stands in
 >>> rack_of = {device.name: device.location for device in su.devices}
+>>> # Collect the racks that each leaf serves
 >>> racks = defaultdict(set)
 >>> for link in su.links:
 ...     if link.a.startswith("node"):
@@ -78,10 +84,12 @@ Each rack sends 18 cords, one from each tray, to each of its four leaves:
 
 ```pycon
 >>> from collections import Counter
+>>> # Count the cords from each rack to each leaf
 >>> cords = Counter()
 >>> for link in su.links:
 ...     if link.a.startswith("node"):
 ...         cords[rack_of[link.a], link.b] += link.count
+>>> # One number in the set means every bundle is the same size
 >>> set(cords.values()), len(cords)
 ({18}, 32)
 ```

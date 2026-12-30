@@ -20,9 +20,11 @@ isn't:
 ```pycon
 >>> from ictdesign.power.circuits import Feed
 >>> from ictdesign.power.phases import Outlet, balance
+>>> # A 60 A feed with three phases, and what it can give
 >>> a = Feed("PDU-A", voltage_v=415, amperage_a=60, phase="three-phase")
 >>> a.available_w
 34501
+>>> # Two servers on the same phase are too much
 >>> r = balance(a, [Outlet("GPU-1", 11000, ("A",)), Outlet("GPU-2", 11000, ("A",))])
 >>> r.load_w, r.line_a
 (22000.0, {'A': 91.82, 'B': 0.0, 'C': 0.0})
@@ -40,6 +42,7 @@ PDUs:
 
 ```pycon
 >>> from ictdesign.power.phases import Supply, assign
+>>> # Spread the loads instead
 >>> loads = [
 ...     Supply("GPU-1", 10200),
 ...     Supply("GPU-2", 10200),
@@ -47,6 +50,7 @@ PDUs:
 ...     Supply("Switch-1", 900),
 ...     Supply("Switch-2", 900),
 ... ]
+>>> # The phase the library puts each on
 >>> plugged = assign(loads)
 >>> for s in plugged:
 ...     print(s.name, *s.legs_a)
@@ -65,10 +69,13 @@ With both feeds up, each carries half. With one down, the other carries everythi
 
 ```pycon
 >>> from ictdesign.power.phases import failover
+>>> # A second feed, for when the first one fails
 >>> b = Feed("PDU-B", voltage_v=415, amperage_a=60, phase="three-phase", kind="redundant")
 >>> f = failover(a, b, plugged)
+>>> # Amps on each phase with both feeds up
 >>> f.normal[0].line_a
 {'A': 23.16, 'B': 23.16, 'C': 21.29}
+>>> # Then with one of them down
 >>> f.a_down.line_a, f.passes
 ({'A': 46.33, 'B': 46.33, 'C': 42.57}, True)
 ```
@@ -77,6 +84,7 @@ Every line stays under 48 A, so either feed can hold the rack. Draw it for the r
 
 ```pycon
 >>> from ictdesign.draw.chart import Axis, BarChart, Series
+>>> # Both cases in one chart
 >>> chart = BarChart(
 ...     ("Phase A", "Phase B", "Phase C"),
 ...     (
@@ -99,8 +107,10 @@ Here GPU-3's B cord is on phase A:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # One plug on the wrong phase
 >>> crossed = [replace(s, legs_b=("A",)) if s.name == "GPU-3" else s for s in plugged]
 >>> g = failover(a, b, crossed)
+>>> # Fine with both feeds up, too much with one
 >>> g.normal[1].passes, g.a_down.passes
 (True, False)
 >>> print(g.a_down.problems[0].message)
@@ -114,9 +124,11 @@ and still trip the bank:
 
 ```pycon
 >>> from ictdesign.power.phases import check_banks
+>>> # Two switches on one 20 A breaker
 >>> two = [Outlet("Switch-1", 2500, ("A",), "A1"), Outlet("Switch-2", 2500, ("A",), "A1")]
 >>> balance(a, two).passes
 True
+>>> # The feed is fine, but the breaker isn't
 >>> print(check_banks(a, two, 20)[0].message)
 PDU-A bank A1 carries 20.9 A, over the 16 A it may (80 % of 20 A).
 ```

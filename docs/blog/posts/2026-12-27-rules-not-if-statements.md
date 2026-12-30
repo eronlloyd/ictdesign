@@ -32,6 +32,7 @@ language ([`draw.expressions`](../../reference/draw/expressions.md)): a bare nam
 ```pycon
 >>> from ictdesign.draw import Drawing, Meta, Polyline, Style, Text
 >>> from ictdesign.draw.styles import apply_style, legend, loads_style
+>>> # A style file: rules for services and for loss
 >>> sheet = loads_style("""
 ... [style]
 ... name = "Cable review"
@@ -65,6 +66,7 @@ language ([`draw.expressions`](../../reference/draw/expressions.md)): a bare nam
 ... label = "Over budget"
 ... style = { stroke = "#c53030", width = 1.6, pattern = [3, 1] }
 ... """)
+>>> # Four cables, each with its service
 >>> d = Drawing(view=(0, 0, 150, 76), styles={"line": Style(stroke="#000000", width=1)})
 >>> cables = [("C-1", "data"), ("C-2", "voice"), ("C-3", "security"), ("C-4", "building")]
 >>> for i, (name, service) in enumerate(cables):
@@ -74,6 +76,7 @@ language ([`draw.expressions`](../../reference/draw/expressions.md)): a bare nam
 ...         Polyline(((5, y), (80, y)), style="line", meta=meta),
 ...         Text(5, y - 2.5, f"{name}: service = '{service}'", 2.2, anchor="start"),
 ...     )
+>>> # Two links, each with its loss and its budget
 >>> for i, loss in enumerate((2.1, 3.4)):
 ...     y = 52 + 11 * i
 ...     meta = Meta.of(f"L-{i + 1}", "link", loss_db=loss, budget_db=2.6)
@@ -81,7 +84,9 @@ language ([`draw.expressions`](../../reference/draw/expressions.md)): a bare nam
 ...         Polyline(((5, y), (80, y)), style="line", meta=meta),
 ...         Text(5, y - 2.5, f"L-{i + 1}: loss {loss} dB, budget 2.6 dB", 2.2, anchor="start"),
 ...     )
+>>> # The rules pick the looks
 >>> review = apply_style(d, sheet)
+>>> # Add a legend that writes itself
 >>> review = review.add(*legend(sheet, review, 92, 4))
 ```
 
@@ -100,6 +105,7 @@ value from the part's data. Here each tray's width grows with its cable count:
 ```pycon
 >>> from ictdesign.draw import Drawing, Meta, Polyline, Text
 >>> from ictdesign.draw.styles import apply_style, loads_style
+>>> # A style file: more cables, a thicker line
 >>> sheet = loads_style("""
 ... [style]
 ... name = "Trays by count"
@@ -110,6 +116,7 @@ value from the part's data. Here each tray's width grows with its cable count:
 ... style = { stroke = "#6b5a17" }
 ... data = { width = "0.4 + cables / 14" }
 ... """)
+>>> # Three trays with their number of cables
 >>> d = Drawing(view=(0, 0, 90, 48))
 >>> for i, n in enumerate((12, 36, 72)):
 ...     y = 10 + 14 * i
@@ -117,6 +124,7 @@ value from the part's data. Here each tray's width grows with its cable count:
 ...         Polyline(((5, y), (85, y)), meta=Meta.of(f"T-{i + 1}", "tray", cables=n)),
 ...         Text(5, y - 4.5, f"T-{i + 1}: {n} cables, width {0.4 + n / 14:.1f}", 2.5, anchor="start"),
 ...     )
+>>> # Use the style
 >>> sized = apply_style(d, sheet)
 ```
 

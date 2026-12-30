@@ -20,11 +20,13 @@ Start with a row of four cabinets:
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, PlacedRack, RackGroup, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A row of cabinets
 >>> cabinet = rack_type("generic-cabinet-42u-600x1070")
 >>> row = RackGroup("row-1", "Row 1")
 >>> racks = [
 ...     PlacedRack(Rack(cabinet, name=f"A{n}"), 1400 + 600 * n, 1500, "south", row) for n in range(1, 5)
 ... ]
+>>> # The room, with nothing overhead yet
 >>> room = Layout(Floor("Hall", rect(0, 0, 6400, 4200), ceiling_mm=4000), racks=racks)
 ```
 
@@ -33,6 +35,7 @@ fixed by the library, so power can run at the rear in one design and over the fr
 
 ```pycon
 >>> from ictdesign.pathways.services import RowService, check_services, over_row
+>>> # Hang the services over the row
 >>> room = over_row(
 ...     room,
 ...     "Row 1",
@@ -43,6 +46,7 @@ fixed by the library, so power can run at the rear in one design and over the fr
 ...         RowService("coolant-return", back_mm=900, elevation_mm=2600, size="dn100"),
 ...     ],
 ... )
+>>> # An empty list: nothing is in the way
 >>> check_services(room)
 []
 ```
@@ -52,7 +56,9 @@ pipe over power or telecom with no drip pan:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Put the coolant pipe straight over the busbar
 >>> bar, supply, back = room.service_runs
+>>> # Then check again
 >>> wet = replace(room, service_runs=[bar, replace(supply, points=bar.points, elevation_mm=2860)])
 >>> for p in check_services(wet):
 ...     print(p.message)
@@ -68,6 +74,7 @@ with sizes for one was found.
 A cabinet's openings are part of its rack type. The generic cabinets have one in each corner of the roof:
 
 ```pycon
+>>> # The openings in the cabinet's roof, and what may use them
 >>> for o in cabinet.openings:
 ...     print(f"{o.name}: {o.width_mm:g} x {o.depth_mm:g} mm, for {', '.join(o.takes)}")
 front left: 100 x 225 mm, for telecom, power, coolant
@@ -82,13 +89,16 @@ bends no tighter than it may, goes round trays, pipes and beams, and stays over 
 
 ```pycon
 >>> from ictdesign.pathways.connections import check_connections, connect
+>>> # Connect every service to every cabinet
 >>> room = connect(room)
+>>> # The first few, with their length
 >>> for c in room.connections[:4]:
 ...     print(f"{c.run} into {c.rack}, {c.opening}: {c.length_mm / 1000:.2f} m")
 Row 1 coolant supply into A1, rear left: 0.69 m
 Row 1 coolant return into A1, rear left: 0.66 m
 Row 1 DC busbar into A1, rear right: 0.82 m
 Row 1 telecom tray into A1, over the front: 1.48 m
+>>> # An empty list: every connection fits
 >>> check_connections(room)
 []
 ```
@@ -98,8 +108,11 @@ Coolant, power and telecom get openings of their own while there are enough.
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # Make a 3D model
 >>> model = ifc_model(room)
+>>> # Leave the room's shape out, to see inside
 >>> model.spaces = []
+>>> # Look at it from the back
 >>> d = model_view(model, azimuth_deg=215, elevation_deg=28, labels=False)
 ```
 
@@ -110,6 +123,7 @@ The hose, whip and bundle sizes are stand-ins too. Give yours as `links`. What d
 
 ```pycon
 >>> from ictdesign.pathways.connections import Link
+>>> # Try a pipe that is too thick
 >>> big = connect(room, links={"coolant": Link(od_mm=110, bend_radius_mm=440)})
 >>> for p in check_connections(big)[:2]:
 ...     print(p.message)
@@ -124,11 +138,13 @@ Give a cabinet vertical cable managers and the telecom goes to them, shared even
 `outside` at its sides. The Open Rack V3 has a cable zone at each side of its front already:
 
 ```pycon
+>>> # This open rack has cable managers on its sides
 >>> open_rack = rack_type("ocp-orv3-44ou")
 >>> for m in open_rack.managers:
 ...     print(f"{m.name}: {m.width_mm:g} x {m.depth_mm:g} mm")
 front left manager: 28.3 x 110 mm
 front right manager: 28.3 x 110 mm
+>>> # A row of them
 >>> four = Layout(
 ...     Floor("Hall", rect(0, 0, 6400, 4200), ceiling_mm=4000),
 ...     racks=[
@@ -136,6 +152,7 @@ front right manager: 28.3 x 110 mm
 ...         for n in range(1, 5)
 ...     ],
 ... )
+>>> # The same services, connected
 >>> four = connect(
 ...     over_row(
 ...         four,
@@ -146,13 +163,16 @@ front right manager: 28.3 x 110 mm
 ...         ],
 ...     )
 ... )
+>>> # Now the cables go into the managers
 >>> for c in four.connections[:3]:
 ...     print(f"{c.name}, {c.opening}, {c.od_mm:g} mm")
 Row 1 DC busbar to A1, rear left, 32 mm
 Row 1 telecom tray to A1, front left, 25.5 mm
 Row 1 telecom tray to A1, bundle 2, front right, 25.5 mm
+>>> # An empty list: every connection fits
 >>> check_connections(four)
 []
+>>> # Look at it from the front
 >>> model = ifc_model(four)
 >>> model.spaces = []
 >>> racks_from_the_front = model_view(model, azimuth_deg=30, elevation_deg=25, labels=False)
@@ -173,10 +193,14 @@ own weight, a pipe full of coolant:
 ```pycon
 >>> from ictdesign.pathways.racking import check_racking, put_up
 >>> from ictdesign.supports.racking import Racking
+>>> # A steel frame standing over the row
 >>> steel = Racking("Row 1", (1900, 4500), (1450, 2620), (2600, 3000))
+>>> # Is it strong enough?
 >>> [(_, result)] = check_racking(put_up(room, steel))
+>>> # Empty: no problems
 >>> result.problems
 ()
+>>> # The most weight on one post, in kg
 >>> max(p.down_kg for p in result.posts)
 200.4
 ```

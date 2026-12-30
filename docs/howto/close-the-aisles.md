@@ -20,6 +20,7 @@ Row 1, and Row 2 has one left open for later. Every size is an example:
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, PlacedRack, RackGroup, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
+>>> # A row of cabinets at the numbered places; a gap is a cabinet left out
 >>> def row(n, y_mm, facing, places):
 ...     group = RackGroup(f"row-{n}", f"Row {n}")
 ...     return [PlacedRack(cabinet, 3000 + 600 * i, y_mm, facing, group) for i in places]
@@ -41,10 +42,13 @@ those between rows whose names match. The doors slide, or swing into the corrido
 ```pycon
 >>> from ictdesign.spaces.containment import close_aisles, closures, open_rows
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Close the cold aisles, with doors that swing
 >>> closed = close_aisles(room, "cold", swing=True)
 >>> for c in closures(closed):
+...     # Blank panels fill the gaps in each row
 ...     print(c.label, c.rows, [(b.row, b.width_mm) for b in c.blanks])
 Cold aisle 1 ('Row 1', 'Row 2') [('Row 1', 600.0), ('Row 2', 600.0)]
+>>> # Rows on a cold aisle that couldn't be closed
 >>> open_rows(closed, "cold")
 ['Row 3']
 >>> d = floor_plan(closed, clearances=False)
@@ -66,6 +70,7 @@ column inside an aisle:
 
 ```pycon
 >>> from ictdesign.spaces.containment import check_containment
+>>> # Check it with a wider corridor and more room beside columns
 >>> for problem in check_containment(closed, corridor_mm=2100, beside_column_mm=1200):
 ...     print(problem.message)
 Cold aisle 1 leaves 2085 mm at its west end with its door open; keep 2100 mm.
@@ -80,6 +85,7 @@ roof keeps its water or its light out of the aisle:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # A sprinkler head right over the closed aisle
 >>> head = Keepout("Head 4", rect(6000, 3900, 100, 100), "sprinkler", 3700, 3800)
 >>> wet = replace(room, floor=replace(room.floor, keepouts=[*room.floor.keepouts, head]))
 >>> for problem in close_aisles(wet, "cold", height_mm=4100).check():
@@ -99,9 +105,11 @@ long as it was:
 
 ```pycon
 >>> from ictdesign.planning.floor.walks import walks
+>>> # The way out, and the containment doors on it
 >>> way = walks(closed).walk(6000, 4000)
 >>> way.door, way.containment_doors
 ('Exit 1', 1)
+>>> # Closing the aisle made the walk no longer
 >>> way.length_m == walks(room).walk(6000, 4000).length_m
 True
 ```

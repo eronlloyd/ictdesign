@@ -26,6 +26,7 @@ floor (AFF), a width and a depth:
 
 ```pycon
 >>> from ictdesign.spaces.hall import tiers
+>>> # Two trays, one above the other
 >>> [
 ...     w.name
 ...     for w in tiers(
@@ -58,10 +59,12 @@ stays linked, so when the space moves or changes shape, the zone follows:
 ```pycon
 >>> from ictdesign.spaces.floor import Space, rect
 >>> from ictdesign.spaces.hall import CoordinationZone
+>>> # A zone round a room, 300 mm out from it
 >>> hda = Space("hda", "HDA 1", rect(1200, 1200, 3600, 2400))
 >>> zone = CoordinationZone.over(hda, 2600, 3000, offset_mm=300)
 >>> zone.name, zone.box
 ('HDA ICT pathway zone', (900, 900, 5100, 3900))
+>>> # Move the room, and the zone goes with it
 >>> hda.outline = rect(2400, 1200, 3600, 2400)
 >>> zone.box
 (2100, 900, 6300, 3900)

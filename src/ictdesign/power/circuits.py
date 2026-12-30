@@ -24,12 +24,12 @@ edition, a load over the feed's available power, a conductor whose ampacity
 
 >>> from ictdesign.power.conductors import conductor
 >>> c = Circuit(a, conductor("10 AWG Cu"), length_m=30, loads=[Load("A01", 4200)])
->>> r = c.check()
+>>> r = c.calculate()
 >>> r.current_a, r.utilization_pct, r.drop_v, r.drop_pct, r.passes
 (20.19, 67.3, 3.97, 1.91, True)
 >>> r.ampacity.termination_c, r.ampacity.allowable_a
 (60, 30)
->>> big = Circuit(a, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).check()
+>>> big = Circuit(a, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).calculate()
 >>> for problem in big.failures:
 ...     print(problem)
 PP-1A-12 carries 5200 W, over its 4992 W available (80 % of 30 A at 208 V).
@@ -37,7 +37,7 @@ PP-1A-12 drops 5.6 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
 PP-1A-12: 12 AWG Cu may have at most 20 A protection (NEC 240.4(D)), not 30 A.
 PP-1A-12 needs 31.25 A (125 % of continuous); 12 AWG Cu carries 20 A (NEC 210.19(A)).
 
-**Racks.** ``rack_feeds()`` puts a rack's planned draw (``spaces.racks.check``) on its feeds:
+**Racks.** ``rack_feeds()`` puts a rack's planned draw (``spaces.racks.rack_report``) on its feeds:
 with redundant A and B feeds each must carry the whole rack when the other fails, as rack
 PDUs are fed; without redundancy the feeds share it.
 
@@ -63,6 +63,7 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING
 
+from .._compat import renamed_function
 from ..data import by_slug, rows
 from ..errors import ICTDesignError
 from ..precision import at_least, fmt, within
@@ -326,7 +327,8 @@ class Circuit:
                        f"{a.allowable_a:g} A (NEC 210.19(A)).")  # fmt: skip
         return a, out
 
-    def check(self) -> CircuitResult:
+    def calculate(self) -> CircuitResult:
+        """What the circuit carries, its voltage drop and its breaker, with what is wrong."""
         f = self.feed
         load = round(sum(ld.draw_w for ld in self.loads), 2)
         v = abs(self.source_v) if self.source_v is not None else abs(f.voltage_v)
@@ -366,6 +368,8 @@ class Circuit:
                              round(drop_pct, 2), round(end, 2), tuple(problems),
                              found)  # fmt: skip
 
+    check = renamed_function("check", calculate)  # the old name, until 0.8
+
 
 @dataclass(frozen=True, slots=True)
 class FeedLoad:
@@ -383,7 +387,7 @@ class FeedLoad:
 
 
 def rack_feeds(rack: Rack, feeds: list[Feed], *, redundant: bool | None = None) -> list[FeedLoad]:
-    """A rack's planned draw (``spaces.racks.check``) on its ``feeds``. ``redundant`` (by
+    """A rack's planned draw (``spaces.racks.rack_report``) on its ``feeds``. ``redundant`` (by
     default, when any feed is NetBox's *redundant* type) has each feed carry the whole rack, as
     A and B feeds do when one fails; otherwise the feeds share it evenly.
 
@@ -406,13 +410,13 @@ def rack_feeds(rack: Rack, feeds: list[Feed], *, redundant: bool | None = None) 
     CircuitError
         The rack has no feed.
     """
-    from ..spaces.racks import check
+    from ..spaces.racks import rack_report
 
     if not feeds:
         raise CircuitError("A rack needs at least one feed.")
     if redundant is None:
         redundant = any(f.kind == "redundant" for f in feeds)
-    total = check(rack).allocated_w
+    total = rack_report(rack).allocated_w
     share = total if redundant else total / len(feeds)
     out = []
     for f in feeds:

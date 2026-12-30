@@ -48,6 +48,7 @@ One XGS-PON port feeds a 1:4 cabinet splitter 5.5 km out, then four 1:8 terminal
 
 ```pycon
 >>> from ictdesign.network.pon import cascaded
+>>> # A network with two splitters in a row
 >>> odn = cascaded([4, 8], 5500, distribution_m=[400], drop_m=100)
 >>> odn
 Odn('olt', 37 legs)
@@ -64,9 +65,12 @@ wavelengths. Each problem says what to change:
 ```pycon
 >>> from collections import Counter
 >>> from ictdesign.network.pon import check
+>>> # Check every home
 >>> found = check(odn, pon_class="xgs-pon-n1")
+>>> # How many problems of each kind
 >>> Counter(p.kind for p in found)
 Counter({'overload': 64, 'attenuator': 32})
+>>> # The first one: too much light arrives
 >>> print(found[0].message)
 ont-1: the path can lose as little as 13.6 dB, under the class minimum of 14 dB: add an attenuator.
 
@@ -78,6 +82,7 @@ ONT could overload its receiver both ways. Counting the cable's lowest attenuati
 0.25 dB/km, the 6 km of fiber lifts every path over the floor:
 
 ```pycon
+>>> # An empty list, once the fiber's least loss is counted
 >>> check(odn, pon_class="xgs-pon-n1", min_fiber_db_per_km=0.25)
 []
 
@@ -94,7 +99,9 @@ its own loss, with the worst ONT in red:
 
 ```pycon
 >>> from ictdesign.network.pon import split_plan
+>>> # Draw the splits
 >>> d = split_plan(odn, pon_class="xgs-pon-n1")
+>>> # The title names the home with the most loss
 >>> d.title
 'Split plan, XGS-PON class N1: worst ONT ont-1, 26.4 dB'
 
@@ -113,6 +120,7 @@ counted, every line sits inside its window:
 
 ```pycon
 >>> from ictdesign.network.pon import budget_drawing
+>>> # Chart the budget of every home
 >>> chart = budget_drawing(odn, pon_class="xgs-pon-n1", min_fiber_db_per_km=0.25)
 >>> chart.title
 'Power budget per ONT, XGS-PON class N1'

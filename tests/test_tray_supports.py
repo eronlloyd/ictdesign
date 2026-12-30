@@ -56,7 +56,8 @@ def kinds(problems) -> list[str]:
 
 
 def test_every_support_has_a_source_and_holds_less_as_its_arm_grows():
-    assert {s.mount for s in supports()} == {"wall", "center", "trapeze"}
+    assert {s.mount for s in supports()} == {
+        "wall", "center", "trapeze", "rod", "c", "runway", "post"}  # fmt: skip
     for s in supports():
         assert "needs validation" in s.source
         assert [z.arm_mm for z in s.sizes] == sorted(z.arm_mm for z in s.sizes)

@@ -18,10 +18,13 @@ south of the room's northwest corner:
 ```pycon
 >>> from ictdesign.planning.floor.hall_file import example_texts, loads
 >>> from ictdesign.planning.floor.rules import loads as rules_of
+>>> # Start from the example hall
 >>> text, rules_text = example_texts()
 >>> rules = rules_of(rules_text)
+>>> # Keep everything but its room
 >>> before = text[: text.index("\n[room]\n") + 1]
 >>> after = text[text.index("# What a pod is made of") :]
+>>> # Put in an L-shaped room, corner by corner
 >>> hall = loads(
 ...     before
 ...     + """[room]
@@ -39,9 +42,12 @@ south of the room's northwest corner:
 ... )
 >>> from ictdesign.planning.floor.hall_results import finish, plan
 >>> from ictdesign.planning.floor.search import search
+>>> # Search for the best layout
 >>> found = search(**hall.request(rules))
+>>> # Pods placed, and the most it could hold
 >>> len(found.best.plan.pods), found.at_most
 (12, 16)
+>>> # Draw it
 >>> d = plan(hall, found.best, finish(hall, [found.best], rules)[0])
 ```
 
@@ -63,6 +69,7 @@ Two things to know:
 >>> from ictdesign.planning.floor.outline import check_walls
 >>> from ictdesign.planning.floor.rules import RuleError
 >>> try:
+...     # This wall is slanted
 ...     check_walls([(0, 0), (50000, 0), (42000, 26000), (0, 26000)])
 ... except RuleError as e:
 ...     print(e)
@@ -76,6 +83,7 @@ A room read from a building model works the same way: a space with a corner miss
 Without a column list, give the longest span, from the center of one column to the next or to a wall:
 
 ```pycon
+>>> # Columns we don't know yet: only how far apart they may be
 >>> estimated = """[room]
 ... length_mm = 50000
 ... width_mm = 24000
@@ -87,6 +95,7 @@ Without a column list, give the longest span, from the center of one column to t
 ... ]
 ... """
 >>> even = loads(before + estimated + after)
+>>> # It guesses where they stand
 >>> [k.name for k in even.layout().floor.keepouts if k.kind == "column"]
 ['A1', 'A2', 'A3', 'A4']
 ```
@@ -98,12 +107,15 @@ Even spacing can put a column where it costs a pod. With `move = true` the lines
 span, and they stay where they are unless more pods fit:
 
 ```pycon
+>>> # Let it move the guessed columns
 >>> moved = loads(before + estimated.replace("= 12000}", "= 12000, move = true}") + after)
+>>> # Compare the two
 >>> for each in (even, moved):
 ...     best = search(**each.request(rules)).best
 ...     print(len(best.plan.pods), "pods")
 7 pods
 8 pods
+>>> # Draw the better one
 >>> d = plan(moved, best, finish(moved, [best], rules)[0])
 ```
 

@@ -83,15 +83,15 @@ def test_current_by_phase_and_power_factor():
 def test_a_circuits_drop_and_its_problems():
     f = Feed("PP-1A-12", voltage_v=208, amperage_a=30)
     c = conductor("10 AWG Cu")
-    r = Circuit(f, c, 30, [Load("A01", 2000), Load("A02", 2200)]).check()
+    r = Circuit(f, c, 30, [Load("A01", 2000), Load("A02", 2200)]).calculate()
     assert r.load_w == 4200 and r.passes
     assert r.drop_v == round(4200 / 208 * loop_ohm(c, 30), 2)
-    three = Circuit(Feed("T", 208, 30, phase="three-phase"), c, 30, [Load("X", 9000)]).check()
+    three = Circuit(Feed("T", 208, 30, phase="three-phase"), c, 30, [Load("X", 9000)]).calculate()
     i = 9000 / (math.sqrt(3) * 208)
     assert three.drop_v == round(math.sqrt(3) * i * loop_ohm(c, 30) / 2, 2)
-    odd = Circuit(Feed("O", 120, 27), c, 10, [Load("X", 100)]).check()
+    odd = Circuit(Feed("O", 120, 27), c, 10, [Load("X", 100)]).calculate()
     assert "not a standard rating" in odd.failures[0]
-    tight = Circuit(f, c, 30, [Load("A01", 1000)], max_drop_pct=0.1).check()
+    tight = Circuit(f, c, 30, [Load("A01", 1000)], max_drop_pct=0.1).calculate()
     assert "the design allows at most 0.1 %" in tight.failures[0]
     with pytest.raises(CircuitError, match="negative"):
         Load("X", -1)
@@ -99,21 +99,21 @@ def test_a_circuits_drop_and_its_problems():
 
 def test_a_circuit_checks_its_conductors_ampacity():
     f = Feed("PP-1A-12", voltage_v=208, amperage_a=30)
-    ok = Circuit(f, conductor("10 AWG Cu"), 10, [Load("A01", 4000)]).check()
+    ok = Circuit(f, conductor("10 AWG Cu"), 10, [Load("A01", 4000)]).calculate()
     assert ok.passes and ok.ampacity is not None and ok.ampacity.allowable_a == 30
     hot = Circuit(f, conductor("10 AWG Cu"), 10, [Load("A01", 4000)], ambient_c=50,
-                  current_carrying=9).check()  # fmt: skip
+                  current_carrying=9).calculate()  # fmt: skip
     assert any("NEC 240.4)" in p for p in hot.failures)
-    small = Circuit(Feed("S", 120, 20), conductor("14 AWG Cu"), 10, [Load("X", 100)]).check()
+    small = Circuit(Feed("S", 120, 20), conductor("14 AWG Cu"), 10, [Load("X", 100)]).calculate()
     assert any("240.4(D)" in p for p in small.failures)
     full = Circuit(
         Feed("F", 120, 20, max_utilization_pct=100), conductor("12 AWG Cu"), 5, [Load("X", 2000)]
-    ).check()
+    ).calculate()
     assert any("210.19(A)" in p for p in full.failures)
     assert Circuit(Feed("F", 120, 20, max_utilization_pct=100), conductor("12 AWG Cu"), 5,
                    [Load("X", 2000)],
-                   continuous=False).check().passes  # fmt: skip
-    metric = Circuit(f, conductor("4 mm² Cu"), 10, [Load("A01", 4000)]).check()
+                   continuous=False).calculate().passes  # fmt: skip
+    metric = Circuit(f, conductor("4 mm² Cu"), 10, [Load("A01", 4000)]).calculate()
     assert metric.ampacity is None
 
 
