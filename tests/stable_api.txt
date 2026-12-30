@@ -1514,7 +1514,7 @@ ictdesign.draw.sheets.SHEET_UNITS
 ictdesign.draw.sheets.Scale(ratio, label)
 ictdesign.draw.sheets.Scale.nts
 ictdesign.draw.sheets.Scale.paper(model)
-ictdesign.draw.sheets.Sheet(number, title, views=, notes=, notes_title=, legend=, tables=, items=, revisions=, key_areas=, fields=)
+ictdesign.draw.sheets.Sheet(number, title, views=, notes=, notes_title=, legend=, tables=, items=, revisions=, key_areas=, fields=, paper=, keyplan=)
 ictdesign.draw.sheets.SheetError
 ictdesign.draw.sheets.SheetNumber(text, discipline, modifier, type, sequence)
 ictdesign.draw.sheets.SheetNumber.order
@@ -1529,6 +1529,7 @@ ictdesign.draw.sheets.SheetSet.index_rows()
 ictdesign.draw.sheets.SheetSet.index_table(size=)
 ictdesign.draw.sheets.SheetSet.keynote_usage()
 ictdesign.draw.sheets.SheetSet.notes_box()
+ictdesign.draw.sheets.SheetSet.on(sheet)
 ictdesign.draw.sheets.SheetSet.ordered()
 ictdesign.draw.sheets.SheetSet.pages()
 ictdesign.draw.sheets.SheetSet.part_map(pages=)
@@ -1553,8 +1554,9 @@ ictdesign.draw.sheets.Table.split(height)
 ictdesign.draw.sheets.Table.width
 ictdesign.draw.sheets.TableDiff(table, changes)
 ictdesign.draw.sheets.TableDiff.counts()
-ictdesign.draw.sheets.View(drawing, box, scale=, title=, number=, crop=, graphic_scale=, min_text_mm=, ref=, marks=, north_deg=, keynotes=, model_keynotes=, match_lines=, changes=, as_drawn=)
+ictdesign.draw.sheets.View(drawing, box, scale=, title=, number=, crop=, graphic_scale=, min_text_mm=, ref=, marks=, north_deg=, keynotes=, model_keynotes=, match_lines=, turn_deg=, changes=, as_drawn=)
 ictdesign.draw.sheets.View.TITLE_MM
+ictdesign.draw.sheets.View.across()
 ictdesign.draw.sheets.View.content()
 ictdesign.draw.sheets.View.frame()
 ictdesign.draw.sheets.View.keynote_refs()

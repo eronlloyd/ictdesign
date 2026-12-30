@@ -140,7 +140,11 @@ def test_fold_keeps_how_a_label_sits_on_its_point():
 def test_fold_turns_and_mirrors():
     src = Drawing().add(Group((Rect(0, 0, 10, 5), Text(0, 0, "A", 2)), Transform.rotate(90)))
     out = fold(src, Transform(), {})
-    assert isinstance(out[0], Polygon) and out[1].rotate == pytest.approx(90)
+    # a quarter turn leaves a rectangle a rectangle, on its side
+    assert (out[0].x, out[0].y, out[0].w, out[0].h) == pytest.approx((0, -10, 5, 10))
+    assert out[1].rotate == pytest.approx(90)
+    slanted = Drawing().add(Group((Rect(0, 0, 10, 5),), Transform.rotate(30)))
+    assert isinstance(fold(slanted, Transform(), {})[0], Polygon)
 
 
 def test_clip_cuts_lines_and_outlines():

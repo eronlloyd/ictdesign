@@ -46,7 +46,7 @@ _GONE = "Removed in revision "  # how the note on a schedule's removed rows star
 _SETTINGS = {"title": "title", "number": "number", "box": "place", "crop": "crop",
              "north_deg": "north arrow", "graphic_scale": "graphic scale", "marks": "marks",
              "keynotes": "keynotes", "match_lines": "match lines",
-             "min_text_mm": "text size"}  # fmt: skip
+             "min_text_mm": "text size", "turn_deg": "turn"}  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,6 +141,8 @@ def _sheet(old: SheetSet, was: Sheet, new: SheetSet, now: Sheet, revision: str,
     whats: list[str] = []
     if was.title != now.title:
         whats.append(f"Sheet title: {was.title} to {now.title}")
+    if (before := old.on(was)._paper.name) != (after := new.on(now)._paper.name):
+        whats.append(f"Paper: {before} to {after}")
     views, left = [], list(was.views)
     for n, v in enumerate(now.views):
         name = v.title or f"View {v.number or n + 1}"
@@ -167,7 +169,7 @@ def _sheet(old: SheetSet, was: Sheet, new: SheetSet, now: Sheet, revision: str,
         marked, said = tables[now.number, i]
         placed.append((marked, x, y))
         whats += [f"{table.title.removesuffix(_MORE)}: {s}" for s in said]
-    aside = _aside(new, placed)
+    aside = _aside(new.on(now), placed)
     placed = [(t, x + aside, y) for t, x, y in placed]
     gone = {t.title.removesuffix(_MORE) for t, _, _ in was.tables} - {
         t.title.removesuffix(_MORE) for s in new.sheets for t, _, _ in s.tables}  # fmt: skip
