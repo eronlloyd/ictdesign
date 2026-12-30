@@ -21,11 +21,13 @@ from ictdesign.provisions import (
     document,
     documents,
     dumps,
+    dumps_all,
     editions,
     from_dict,
     load,
     load_all,
     loads,
+    loads_all,
     provision,
     resolves,
     results_from_findings,
@@ -437,9 +439,11 @@ def shelf(tmp_path, monkeypatch):
         (tmp_path / name).write_text(head + row("aisle", check="manual"), encoding="utf-8")
 
     monkeypatch.setattr(provisions, "_folder", lambda: tmp_path)
-    provisions._read.cache_clear()
+    for cached in (provisions._data, provisions._read):
+        cached.cache_clear()
     yield write
-    provisions._read.cache_clear()
+    for cached in (provisions._data, provisions._read):
+        cached.cache_clear()
 
 
 def test_a_document_has_several_editions(shelf):
@@ -463,15 +467,6 @@ def test_the_current_edition_is_the_default(shelf):
     assert [p.edition for p in covering("manual")] == ["2026"]
 
 
-def test_library_files_are_named_for_their_document():
-    from ictdesign.provisions import _files
-
-    for slug, names in _files().items():
-        for name, edition in zip(names, editions(slug), strict=True):
-            assert document(slug, edition).slug == slug
-            assert name in (f"{slug}.toml", f"{slug}.{edition.lower()}.toml")
-
-
 def test_load_all_reads_a_folder(shelf, tmp_path):
     shelf("b.toml", "inv-100", "2024", 2)
     shelf("a.toml", "inv-100", "2024", 1)
@@ -483,6 +478,49 @@ def test_load_all_reads_a_folder(shelf, tmp_path):
         load_all(tmp_path)
     with pytest.raises(DataError, match="no folder"):
         load_all(tmp_path / "nowhere")
+
+
+def test_one_file_holds_many_documents(tmp_path):
+    """Every library document survives a trip through one file, and nothing about it changes."""
+    docs = [document(slug, edition) for slug in documents() for edition in editions(slug)]
+    text = dumps_all(docs)
+    assert loads_all(text) == docs
+    assert [d.fingerprint for d in loads_all(text)] == [d.fingerprint for d in docs]
+    (tmp_path / "all.toml").write_text(text, encoding="utf-8")
+    by_id = sorted(docs, key=lambda d: (d.slug, d.edition.lower(), d.release))
+    assert load_all(tmp_path) == load_all(tmp_path / "all.toml") == by_id
+    with pytest.raises(DataError, match="loads_all"):
+        loads(text)
+    assert loads_all(dumps(docs[0])) == [docs[0]]  # a file of one document reads the same way
+
+
+def test_the_library_finds_documents_that_share_a_file(shelf, tmp_path):
+    shelf("one.toml", "inv-100", "2019")
+    shelf("two.toml", "inv-200", "2024")
+    shelf("three.toml", "inv-100", "2024")
+    text = dumps_all(load_all(tmp_path))
+    for old in tmp_path.glob("*.toml"):
+        old.unlink()
+    (tmp_path / "standards.toml").write_text(text, encoding="utf-8")
+    assert documents() == ["inv-100", "inv-200"]
+    assert editions("inv-100") == ["2019", "2024"]
+    assert provision("inv-200:2024/aisle").edition == "2024"
+
+
+def test_a_file_of_many_documents_says_which_one_is_wrong():
+    one = document("osha-1910-303")
+    with pytest.raises(DataError, match="holds osha-1910-303:2007 release 0 twice"):
+        loads_all(dumps_all([one, one]))
+    with pytest.raises(DataError, match="document osha-1910-303 can't be read"):
+        loads_all(dumps_all([one]).replace('kind = "requirement"', 'kind = "rule"'))
+    with pytest.raises(DataError, match="unknown table “provision”"):
+        loads_all('[[document]]\nslug = "a"\n\n[[provision]]\npoint = "b"\n')
+    with pytest.raises(DataError, match="not a \\[\\[document"):
+        loads_all("document = [1]")
+    with pytest.raises(DataError, match="has no documents"):
+        loads_all("document = []")
+    with pytest.raises(DataError, match="no documents to write"):
+        dumps_all([])
 
 
 def test_the_fingerprint_follows_the_rows_not_the_layout():

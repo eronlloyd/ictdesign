@@ -247,7 +247,8 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
 
     ``metadata`` is written as the file's ``<metadata>``: text, or Dublin Core terms in RDF
     from a dict of ``title``, ``creator``, ``publisher``, ``date``, ``rights`` and ``source``,
-    with ``license`` (a URL) as the Creative Commons ``cc:license`` that Inkscape reads.
+    with ``license`` (a URL) as the Creative Commons ``cc:license`` that Inkscape reads. Without
+    it the file says what the drawing's ``about`` does.
 
     ``design`` embeds the design the drawing was made from, so ``draw.embed.read_design`` opens
     the SVG as a design again. It says more than the drawing shows, so nothing is embedded
@@ -306,7 +307,7 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
         body = to_svg(drawing, standalone=True, theme=theme, classes=True, fonts=fonts)
         if css:
             body = _with_style(body, css)
-    return _file(body, metadata, design, packed)
+    return _file(body, metadata or drawing.about, design, packed)
 
 
 def _file(body: str, metadata: str | dict[str, str] = "", design: Any = None,

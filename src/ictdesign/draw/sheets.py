@@ -64,7 +64,7 @@ from ..precision import COINCIDENT_MM, at_least, fmt, within
 from ..problems import Problem as BaseProblem
 from ..problems import Severity
 from ..units import MM_PER_IN, ft_to_m
-from .diff import cloud
+from .diff import ChangeCloud, cloud, draw_clouds
 from .drawing import (
     INK,
     MUTED,
@@ -1129,6 +1129,9 @@ class View:
     whose ``Meta`` data names a keynote is tagged too. ``match_lines`` mark where a plan cut
     into views continues (``draw.marks.MatchLine``).
 
+    ``changes`` are the places that changed since the last issue (``DrawingDiff.clouds``), each
+    drawn in a revision cloud with its revision in a triangle, over the plan in its own colors.
+
     A view with a ``title`` leaves out what its drawing has for a page of its own
     (``Drawing.page_parts``). The sheet draws the title, the graphic scale and a north arrow at the
     right end of the view's title. It has a legend of its own, or lists the drawing's in its notes
@@ -1150,6 +1153,7 @@ class View:
     match_lines: tuple[
         MatchLine, ...
     ] = ()  # where the plan continues in other views  # tag parts whose Meta data names a keynote
+    changes: tuple[ChangeCloud, ...] = ()  # what changed since the last issue, clouded
     as_drawn: tuple[str, ...] = ()  # the drawing's own page parts to keep: draw.drawing.PAGE_PARTS
 
     TITLE_MM = 12.0  # the room the view title takes under the view
@@ -1628,7 +1632,11 @@ def _anchor(number: str) -> str:
 
 @dataclass
 class Project:
-    """What every title block says of the project and who drew it."""
+    """What every title block says of the project and who drew it.
+
+    ``notice`` is the copyright notice over the sheet's title and in the files' metadata. Without
+    one it is ``refsheets.layout.notice()``, "© <year> ictdesign.dev · CC BY 4.0" with the year of
+    the library's release: a firm that issues a set gives its own, or ``""`` for none."""
 
     name: str
     number: str = ""
@@ -1643,11 +1651,49 @@ class Project:
     approved: str = ""
     stamps: tuple[str, ...] = ("RCDD", "PE")
     division: str = "Division 27 · Communications"
-    notice: str = ""
+    notice: str | None = None  # None is the library's
     url: str = ""  # the designer's web page: the firm's name in the title block links to it
     # Over the firm's name in the title block: yours, from ``draw.logos.read_logo``. None shows
     # the ictdesign.dev logo as an example until there is a firm; False shows none.
     logo: Drawing | Literal[False] | None = None
+
+    def notice_text(self) -> str:
+        """The notice the sheets carry: the project's own, else the library's.
+
+        Returns
+        -------
+        str
+            The notice; empty when the project wants none.
+
+        >>> Project("Hall 1", firm="Example Co.", notice="© 2026 Example Co.").notice_text()
+        '© 2026 Example Co.'
+        """
+        from ..refsheets.layout import notice
+
+        return notice() if self.notice is None else self.notice
+
+    def about(self, title: str) -> dict[str, str]:
+        """What the files say of a page or a set (``Drawing.about``): who drew it, the notice and
+        the license that names.
+
+        Parameters
+        ----------
+        title
+            The page's or the set's title.
+
+        Returns
+        -------
+        dict[str, str]
+            The terms.
+        """
+        from ..refsheets.layout import CREDIT, LICENSE, LICENSE_URL
+
+        out = {"title": title, "creator": self.firm or CREDIT, "publisher": CREDIT}
+        if rights := self.notice_text():
+            out["rights"] = rights
+        if rights.endswith(LICENSE):
+            out["license"] = LICENSE_URL
+        return out
 
     def title_logo(self) -> Drawing | None:
         """The logo the title block shows: the project's own; the ictdesign.dev logo, as an
@@ -2049,6 +2095,7 @@ class SheetSet:
         d = Drawing(view=(0, 0, p.width_mm, p.height_mm), units="mm", stroke=0.25, font=2.5,
                     title=f"{sheet.number} {sheet.title}", styles=styles,
                     layers=standard_layers(), anchor=_anchor(sheet.number),
+                    about=self.project.about(f"{sheet.number} {sheet.title}"),
                     desc=f"{self.project.name}: sheet {n} of {total}.")  # fmt: skip
         d.layers["frame"] = Layer(7, label="Frame and title block", locked=True)
         d.add(*self._border())
@@ -2073,6 +2120,13 @@ class SheetSet:
             if self.pens is not None:
                 items = repen(items, d, self.pens)
             d.add(Group(tuple(items), title=v.title, clip=box if v.crop else None))
+            if v.changes:
+                vt, _, _ = v.transform(self.system)
+                words = [b for i, t, _ in Drawing(items=items).walk() if isinstance(i, Text)
+                         if (b := shape_bounds(i, t, i.size))]  # fmt: skip
+                x, y, w, h = box
+                d.add(*draw_clouds(v.changes, vt.apply, words,
+                                   (x, y, x + w, y + h) if v.crop else None))  # fmt: skip
             refs = v.keynote_refs()
             if refs:
                 vt, _, _ = v.transform(self.system)
@@ -2271,9 +2325,9 @@ class SheetSet:
         # the sheet number at the bottom, its title above it
         num_h = 26.0
         ttl_top = y1 - num_h - 22.0
-        if pr.notice:
+        if notice := pr.notice_text():
             ny = ttl_top - 2.0
-            for ln in reversed(wrap(pr.notice, 1.8, tw)):
+            for ln in reversed(wrap(notice, 1.8, tw)):
                 out.append(Text(x + pad, ny, ln, 1.8, color=MUTED, anchor="start", layer=tb))
                 ny -= 2.35
         if self.stamp is not None and y + STAMP_MM + 2 <= self._stamp_floor(ttl_top, y):
@@ -2310,7 +2364,7 @@ class SheetSet:
     def _stamp_floor(self, title_top: float, top: float) -> float:
         """How far down a title block the design stamp may reach: to the notice, and to the key
         plan, which keeps the room it needs to be drawn at all."""
-        notice = self.project.notice
+        notice = self.project.notice_text()
         floor = title_top - 2.0
         if notice:
             floor -= 2.35 * len(wrap(notice, 1.8, self._tb - 5.0)) + 1.0
@@ -2655,9 +2709,11 @@ class SheetSet:
         part map (``part_map``), so markups made on it can be tied to parts and views
         (``markups.locate``). ``design`` embeds the design the set was drawn from, so
         ``draw.embed.read_design`` opens the PDF as a design again; ``compress=False`` writes
-        both as plain text inside the file. The project's ``notice``, if it has one, is
-        written in the PDF's keywords. Needs ``ictdesign[pdf]``. Raises ``SheetError`` when
-        the set's ``stamp`` names another design than the one embedded."""
+        both as plain text inside the file. The PDF's author is the project's firm, or
+        ictdesign.dev; its subject is the project's number, client, address, issue and date; its
+        keywords are the project's notice and license (``Project.about``). It carries no time of
+        its own, so the same set gives the same bytes. Needs ``ictdesign[pdf]``. Raises
+        ``SheetError`` when the set's ``stamp`` names another design than the one embedded."""
         from .pdf import pdf_pages
 
         if design is not None and self.stamp is not None:
@@ -2668,9 +2724,13 @@ class SheetSet:
                                  "make it with DesignStamp.of(design, url).")  # fmt: skip
 
         drawn = pages if pages is not None else self.pages()
-        notice = self.project.notice
-        return pdf_pages(drawn, title=f"{self.project.name} · {self.project.division}",
-                         outline=True, keywords=(notice,) if notice else (),
+        pr = self.project
+        about = pr.about(f"{pr.name} · {pr.division}")
+        number = f"Project no. {pr.number}" if pr.number else ""
+        subject = " · ".join(t for t in (number, pr.client, pr.address, pr.issue, pr.date) if t)
+        return pdf_pages(drawn, title=about["title"], outline=True, invariant=True,
+                         author=about["creator"], subject=subject,
+                         keywords=tuple(about[k] for k in ("rights", "license") if k in about),
                          part_map=self.part_map(drawn) if parts else False,
                          design=design, compress=compress)  # fmt: skip
 

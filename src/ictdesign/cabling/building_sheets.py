@@ -135,13 +135,13 @@ def sheet_set(layouts: Iterable[Layout], backbone: BuildingBackbone | None = Non
     SheetSet
         The set; ``pages()`` draws it and ``pdf()`` writes it.
     """
-    from ..refsheets.layout import YEAR, notice
+    from ..refsheets.layout import notice
 
     floors = list(layouts)
     if project is None:
         project = Project(backbone.name if backbone else "Building", issue="Issued for review")
-    if not project.notice:
-        project = replace(project, notice=notice(year or YEAR))
+    if year and project.notice is None:
+        project = replace(project, notice=notice(year))
     found = {lay.floor.name: list(connect(lay)) for lay in floors} if connections is None else {}
     for c in connections or ():
         found.setdefault(c.floor, []).append(c)

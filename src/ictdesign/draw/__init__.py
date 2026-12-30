@@ -50,7 +50,8 @@ layer of its own to switch on and off. ``draw.store`` saves a drawing's model as
 
 ``draw.sheets`` puts drawings on sheets as a construction set: ISO, ANSI and ARCH paper,
 standard scales, views at scale, a title block with revisions, UDS sheet numbers, a cover sheet
-and sheet index, and checks for what would print wrong.
+and sheet index, and checks for what would print wrong. ``draw.revise`` issues a set again, with
+what changed in revision clouds.
 
 ``draw.states`` gives parts states (a link light up, a transceiver seated or empty): a look
 for each in every output, ``data-state`` in SVG, and a stylesheet for a page to show another

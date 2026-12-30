@@ -712,6 +712,7 @@ nav = [
       { "draw.pens" = "reference/draw/pens.md" },
       { "draw.png" = "reference/draw/png.md" },
       { "draw.recover" = "reference/draw/recover.md" },
+      { "draw.revise" = "reference/draw/revise.md" },
       { "draw.route" = "reference/draw/route.md" },
       { "draw.sankey" = "reference/draw/sankey.md" },
       { "draw.screens" = "reference/draw/screens.md" },

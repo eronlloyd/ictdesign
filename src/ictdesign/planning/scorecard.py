@@ -852,11 +852,10 @@ def score_sheets(one: Score, two: Score | None = None, *, paper: str = "ANSI C")
         The set; ``pages()`` draws it and ``pdf()`` writes it.
     """
     from ..draw.sheets import Project, Sheet, SheetSet, View, flow
-    from ..refsheets.layout import notice
 
     scores = [one] if two is None else [one, two]
     title = "Hall yield" if two is None else "Hall layout scorecard"
-    ss = SheetSet(Project(title, issue="For review", notice=notice(), stamps=()), [], paper,
+    ss = SheetSet(Project(title, issue="For review", stamps=()), [], paper,
                   cover=False, index_number="")  # fmt: skip
     x, y, w, h = ss.area
 

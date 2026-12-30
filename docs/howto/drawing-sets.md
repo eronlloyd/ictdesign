@@ -175,6 +175,25 @@ The logo is drawn as shapes, so it stays sharp in SVG and PDF and is filled in i
 DXF. Export it with its text turned to outlines: `read_logo` raises an error for text, pictures and
 gradients instead of leaving them out. Pass `logo=False` for a title block with no logo.
 
+## Your copyright notice
+
+Every sheet carries a notice over its title, "© 2026 ictdesign.dev · CC BY 4.0" with the year of
+the library's release. A firm that issues a set gives its own with `notice`, and `notice=""` leaves
+it out. The page's SVG file and the set's PDF say the same: the firm is their author, or
+ictdesign.dev when the project names none, and the notice is in the PDF's keywords.
+
+```pycon
+>>> from ictdesign.draw.sheets import Project
+>>> ours = Project("Hall 1", firm="Example Co.", notice="© 2026 Example Co. All rights reserved.")
+>>> ours.notice_text()
+'© 2026 Example Co. All rights reserved.'
+>>> # What each file says of the set
+>>> ours.about("Hall 1")["creator"], Project("Hall 1").about("Hall 1")["creator"]
+('Example Co.', 'ictdesign.dev')
+```
+
+A set's PDF doesn't say when it was written, so the same set always gives the same file.
+
 ## Text on the sheets
 
 Every output sets text in IBM Plex Sans and [equations](equations.md) in IBM Plex Math, open
@@ -352,6 +371,71 @@ removed 3.110
 
 <!-- output: clouded as room-schedule-revision.svg -->
 ![The room schedule's revision B: the changed and added rows clouded with a B delta, and the removed room named under the table](images/room-schedule-revision.svg)
+
+## Issue a set again
+
+[`draw.revise.revise`](../reference/draw/revise.md) does this for a whole set. Give it the set as
+last issued, the set as it is now and the new revision. It pairs the sheets by number and compares
+everything on them. Each plan stays as it is, in its own colors, with a cloud round each place that
+changed and a triangle with the revision's letter:
+
+```python
+from ictdesign.draw import Dim, Drawing, Group, Rect, Text
+from ictdesign.draw.revise import revise
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+from ictdesign.draw.store import Revision
+
+
+def cabinet(name, x_mm):
+    shapes = (
+        Rect(x_mm, 2400, 600, 1200, fill="#cfe3ff", stroke="#000", width=15.0),
+        Text(x_mm + 300, 3000, name, 160),
+    )
+    return Group(shapes, title=name)
+
+
+def room_set(**cabinets):
+    # The walls and a dimension, then the cabinets
+    walls = Rect(0, 0, 9144, 6000, stroke="#000", width=50.0)
+    room = Drawing(units="mm").add(walls, Dim(0, 6000, 9144, 6000, "9144 mm", -700, size=160))
+    plan = Drawing(units="mm").add(*room.items, *(cabinet(n, x) for n, x in cabinets.items()))
+    return SheetSet(
+        Project("Example telecom room"),
+        [
+            Sheet("T-101", "Cabinets", [View(plan, (30, 30, 260, 210), "1:50", "Cabinets", "1")]),
+            Sheet("T-102", "Room", [View(room, (30, 30, 260, 210), "1:50", "Room", "1")]),
+        ],
+        "A3",
+        units="ft-in",
+        cover=False,
+    )
+
+
+# The first issue, and the room as it is now
+issued = room_set(AA01=1200, AA02=1800, AA03=3000)
+issued.revisions = [Revision("A", "2026-12-01", note="Issued for review")]
+now = room_set(AA01=1200, AA02=1800, AA03=5400, AA04=6000)
+# Issue it at revision B
+again = revise(issued, now, Revision("B", "2026-12-30", note="AA03 moved, AA04 added"))
+print(again.summary())
+for sheet in again.set.sheets:
+    print(sheet.number, sheet.revisions)
+page = again.set.pages()[1]  # after the sheet index
+```
+
+<!-- output: page as set-revised.svg -->
+![Sheet T-101 at revision B: the plan in its own colors with its dimension in feet and inches, a red cloud where cabinet AA03 was and one round AA03 and AA04 where they are now, each with a triangle that says B, and revisions A and B in the title block](images/set-revised.svg)
+
+T-102 didn't change, so it stays at revision A. You don't type a sheet's `revisions`: a sheet
+lists a revision only when something on it changed. Dimensions and lengths are still in the set's
+units. Changed rows of a schedule and changed notes get clouds too, and a new sheet starts at the
+new revision. `again.summary()` says what changed, for a transmittal. The clouds are for this issue
+only: at the next one, they make way for the new ones.
+
+To review a change in detail, `compare(old, new).drawing()` still draws it with everything else in
+gray, the old in blue and the new in red
+([compare two revisions](../blog/posts/2026-12-09-visual-diff.md)). To cloud one plan on a sheet you
+lay out yourself, give its view `changes=compare(old, new).clouds("B")`.
 
 ## Sections, details and the north arrow
 

@@ -272,4 +272,6 @@ is the design, and a cabinet that moved 300 mm is exactly what a reviewer wants 
   content hash and compare them from their files.
 - [Lay out a data hall](../../howto/floor-plan.md) and
   [draw a logical network diagram](../../howto/network.md): the drawings compared here.
+- [Issue a set again](../../howto/drawing-sets.md#issue-a-set-again): the clouds on the plan itself,
+  in its own colors, with the revision's letter.
 - `examples/blog/visual_diff.py` draws every image and PDF in this post.

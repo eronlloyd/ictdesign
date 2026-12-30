@@ -177,11 +177,15 @@ def test_a_note_on_an_animation_names_its_step_and_moment():
     from ictdesign import serialize
     from ictdesign.markups.design import DesignMarkup, DesignMarkupError, DesignMarkups
 
-    note = DesignMarkup(1, "text", ((1, 2),), "Slower", step="trays", at_s=8.2)
+    note = DesignMarkup(1, "text", ((1, 2),), "Slower", step="trays", at_s=8.2,
+                        view_mm=(0, 5, 40, 20.5))  # fmt: skip
     kept = DesignMarkups((note,))
     assert serialize.loads(serialize.dumps(kept)) == kept
     with pytest.raises(DesignMarkupError, match="at_s"):
         DesignMarkup(1, "text", ((1, 2),), "Slower", at_s=8.2)
+    for wrong in ({"view_mm": (0, 0, 9, 9)}, {"step": "trays", "view_mm": (0, 0, 9, 0)}):
+        with pytest.raises(DesignMarkupError, match="view_mm"):
+            DesignMarkup(1, "text", ((1, 2),), "Slower", **wrong)
 
 
 def test_a_box_moves_the_camera_to_an_area_or_to_a_part():

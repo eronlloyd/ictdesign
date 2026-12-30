@@ -125,7 +125,8 @@ class DesignMarkup:
     again themselves, whatever its status.
 
     A note on an animation of the design names the ``step`` of its sequence (``draw.sequence``) and
-    ``at_s``, the moment it was left at, in seconds from the start."""
+    ``at_s``, the moment it was left at, in seconds from the start. ``view_mm`` is what its author
+    was looking at: the left, top, width and height of that part of the drawing."""
 
     number: int
     kind: Literal[
@@ -160,6 +161,7 @@ class DesignMarkup:
     checked: bool = False
     step: str = ""
     at_s: float | None = None
+    view_mm: tuple[float, float, float, float] | None = None
 
     @property
     def labels(self) -> tuple[str, ...]:
@@ -190,6 +192,9 @@ class DesignMarkup:
             raise DesignMarkupError("A markup is on a rack or on a floor, not both.")
         if self.at_s is not None and not (self.step and self.at_s >= 0):
             raise DesignMarkupError("A markup's at_s is 0 or more, in the step it names.")
+        if self.view_mm is not None and not (self.step and min(self.view_mm[2:]) > 0):
+            raise DesignMarkupError("A markup's view_mm has a width and a height above 0, on the "
+                                    "step it names.")  # fmt: skip
         least, most = _POINTS[self.kind]
         if len(self.points_mm) < least or (most and len(self.points_mm) > most):
             words = {1: "one point", 2: "two points", 3: "three points"}[least]

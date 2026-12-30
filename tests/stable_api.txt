@@ -987,7 +987,7 @@ ictdesign.draw.Component(name, items=, title=)
 ictdesign.draw.Curve(points, stroke=, width=, dash=, layer=, title=, style=, meta=)
 ictdesign.draw.DISCIPLINE_LAYERS
 ictdesign.draw.Dim(x1, y1, x2, y2, text, offset, vertical=, layer=, style=, title=, meta=, size=, stack=)
-ictdesign.draw.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=, page_parts=)
+ictdesign.draw.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=, page_parts=, about=)
 ictdesign.draw.Drawing.add(*items)
 ictdesign.draw.Drawing.add_page_part(part, *items)
 ictdesign.draw.Drawing.bounds()
@@ -1120,14 +1120,17 @@ ictdesign.draw.cords.Problem(kind, message, refs=, severity=, source=)
 ictdesign.draw.cords.ProblemKind
 ictdesign.draw.cords.cord(a, b, via=, *, length_mm=, bend_radius_mm=, lead_mm=, style=, stroke=, width=, layer=, title=, meta=)
 ictdesign.draw.diff.CHANGED
+ictdesign.draw.diff.CLOUD
 ictdesign.draw.diff.Change(number, status, label, layer, old=, new=, areas=, moved_from=, moved_to=, offset=, motion=, layout=)
 ictdesign.draw.diff.Change.bounds
 ictdesign.draw.diff.Change.describe(units=)
 ictdesign.draw.diff.Change.layer_name
 ictdesign.draw.diff.Change.title
+ictdesign.draw.diff.ChangeCloud(area, revision, title=)
 ictdesign.draw.diff.DIFF_TOLERANCE
 ictdesign.draw.diff.DiffError
 ictdesign.draw.diff.DrawingDiff(old, new, same, changes, layout=)
+ictdesign.draw.diff.DrawingDiff.clouds(revision)
 ictdesign.draw.diff.DrawingDiff.count(status)
 ictdesign.draw.diff.DrawingDiff.drawing(*, clouds=, key=, unchanged=, show_moves=, title=)
 ictdesign.draw.diff.DrawingDiff.log()
@@ -1149,6 +1152,7 @@ ictdesign.draw.diff.TYPE_CHECKING
 ictdesign.draw.diff.cloud(box, arc)
 ictdesign.draw.diff.compare(old, new, *, tolerance=, gap=, ignore_layers=, moves=)
 ictdesign.draw.diff.delta(x, y, size, number, color)
+ictdesign.draw.diff.draw_clouds(clouds, place, busy=, within=)
 ictdesign.draw.diff.overlay(old, new, **kw)
 ictdesign.draw.diff.parts(drawing)
 ictdesign.draw.diff.raster_overlay(old, new, *, threshold=, same=, old_color=, new_color=)
@@ -1158,7 +1162,7 @@ ictdesign.draw.drawing.ACI
 ictdesign.draw.drawing.ANNOTATIONS
 ictdesign.draw.drawing.COINCIDENT_MM
 ictdesign.draw.drawing.DISCIPLINE_LAYERS
-ictdesign.draw.drawing.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=, page_parts=)
+ictdesign.draw.drawing.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=, page_parts=, about=)
 ictdesign.draw.drawing.Drawing.add(*items)
 ictdesign.draw.drawing.Drawing.add_page_part(part, *items)
 ictdesign.draw.drawing.Drawing.bounds()
@@ -1502,6 +1506,8 @@ ictdesign.draw.sheets.Paper(name, width_mm, height_mm, margins_mm, system=)
 ictdesign.draw.sheets.Paper.border
 ictdesign.draw.sheets.Problem(kind, message, refs=, severity=, source=)
 ictdesign.draw.sheets.Project(name, number=, client=, address=, firm=, firm_address=, issue=, date=, drawn=, checked=, approved=, stamps=, division=, notice=, url=, logo=)
+ictdesign.draw.sheets.Project.about(title)
+ictdesign.draw.sheets.Project.notice_text()
 ictdesign.draw.sheets.Project.title_logo()
 ictdesign.draw.sheets.RowChange(kind, key, columns=)
 ictdesign.draw.sheets.SHEET_UNITS
@@ -1548,7 +1554,7 @@ ictdesign.draw.sheets.Table.split(height)
 ictdesign.draw.sheets.Table.width
 ictdesign.draw.sheets.TableDiff(table, changes)
 ictdesign.draw.sheets.TableDiff.counts()
-ictdesign.draw.sheets.View(drawing, box, scale=, title=, number=, crop=, graphic_scale=, min_text_mm=, ref=, marks=, north_deg=, keynotes=, model_keynotes=, match_lines=, as_drawn=)
+ictdesign.draw.sheets.View(drawing, box, scale=, title=, number=, crop=, graphic_scale=, min_text_mm=, ref=, marks=, north_deg=, keynotes=, model_keynotes=, match_lines=, changes=, as_drawn=)
 ictdesign.draw.sheets.View.TITLE_MM
 ictdesign.draw.sheets.View.content()
 ictdesign.draw.sheets.View.frame()

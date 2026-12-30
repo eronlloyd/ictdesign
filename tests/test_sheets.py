@@ -729,3 +729,58 @@ def test_a_plans_labels_are_still_its_own_after_they_are_given_a_halo_or_another
                   for i in plan.items]  # fmt: skip
     words = _words(out)
     assert words.count("N") == 1 and not {"Hall 9", "5 m"} & set(words)
+
+
+def _issued(**said):
+    out = SheetSet(Project("Hall 1", **said), [], "ARCH D")
+    out.sheets.append(Sheet("T-101", "Plan"))
+    return out
+
+
+def test_every_sheet_and_file_carries_the_notice_by_default():
+    import io
+
+    from pypdf import PdfReader
+
+    from ictdesign.draw.svg import svg_file
+    from ictdesign.refsheets.layout import YEAR
+
+    said = f"© {YEAR} ictdesign.dev · CC BY 4.0"
+    out = _issued(number="7", client="Client", date="2026-12-30")
+    for page in out.pages()[1:]:
+        assert said in [i.text for i, _, _ in page.walk() if isinstance(i, Text)]
+    for page in out.pages():
+        svg = svg_file(page).decode()
+        assert f"<dc:rights>{said}</dc:rights>" in svg and "licenses/by/4.0" in svg
+    info = PdfReader(io.BytesIO(out.pdf())).metadata
+    assert info.author == "ictdesign.dev" and said in info["/Keywords"]
+    assert info.subject == "Project no. 7 · Client · Issued for construction · 2026-12-30"
+
+
+@pytest.mark.parametrize("notice", ["© 2026 Example Co.", ""])
+def test_a_firm_replaces_the_notice_with_its_own(notice):
+    from ictdesign.draw.pdf import pdf_file
+    from ictdesign.draw.svg import svg_file
+
+    page = _issued(firm="Example Co.", notice=notice).pages()[-1]
+    assert not any("CC BY" in i.text for i, _, _ in page.walk() if isinstance(i, Text))
+    svg = svg_file(page).decode()
+    assert "<dc:creator>Example Co.</dc:creator>" in svg and "licenses/by" not in svg
+    assert (f"<dc:rights>{notice}</dc:rights>" in svg) == bool(notice)
+    assert b"/Author (Example Co.)" in pdf_file(page)
+
+
+def test_the_same_set_gives_the_same_file(monkeypatch):
+    import time
+
+    first = _plan_set().pdf()
+    later = time.time() + 90_000
+    monkeypatch.setattr(time, "time", lambda: later)
+    assert _plan_set().pdf() == first
+
+
+def test_what_a_page_says_of_itself_is_stored_with_it():
+    from ictdesign.draw.store import from_dict, to_dict
+
+    page = _issued().pages()[-1]
+    assert page.about["title"] == "T-101 Plan" and from_dict(to_dict(page)).about == page.about

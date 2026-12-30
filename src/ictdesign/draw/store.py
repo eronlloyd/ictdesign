@@ -202,6 +202,8 @@ def to_dict(drawing: Drawing) -> dict:
         out["layers"] = [{"name": k, **_node(v)} for k, v in drawing.layers.items()]
     if drawing.styles:
         out["styles"] = {k: _node(v) for k, v in drawing.styles.items()}
+    if drawing.about:
+        out["about"] = dict(drawing.about)
     if drawing.page_parts:
         out["page_parts"] = {k: _value(v) for k, v in drawing.page_parts.items()}
     components = drawing.components()
@@ -372,6 +374,7 @@ def from_dict(data: dict) -> Drawing:
     d.items = [_build(x, components) for x in data.get("items", ())]
     d.page_parts = {k: tuple(_build(x, components) for x in v)
                     for k, v in data.get("page_parts", {}).items()}  # fmt: skip
+    d.about = dict(data.get("about", {}))
     return d
 
 
