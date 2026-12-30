@@ -101,7 +101,7 @@ print([p.title for p in pages])
 ![Sheet T-101 drawn from the code: the placeholder floor plan of data hall 1 in its view box, with the title block down the right edge](images/sheet-t101.svg)
 
 Each page is a drawing in millimeters the size of the paper, so `svg_file`, `png_file` and
-`pdf_file` write it as any other drawing, and `ss.pdf()` writes the whole set as one PDF, a
+`pdf_file` write it as any other drawing, and `ss.save("set.pdf")` writes the whole set as one PDF, a
 page a sheet at its paper size, with the layers of every page switchable in the viewer.
 
 A view folds its drawing onto the sheet: every shape is moved and scaled into sheet

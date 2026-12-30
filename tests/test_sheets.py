@@ -272,6 +272,14 @@ def test_pdf_has_a_page_per_sheet():
     assert data.startswith(b"%PDF") and b"/Count 5" in data
 
 
+def test_a_set_saves_itself(tmp_path):
+    pytest.importorskip("reportlab")
+    _set().save(tmp_path / "drawings.pdf")
+    assert b"/Count 5" in (tmp_path / "drawings.pdf").read_bytes()
+    with pytest.raises(SheetError, match="a sheet set is saved as"):
+        _set().save(tmp_path / "drawings.svg")
+
+
 def test_scale_names_do_not_clash():
     assert scale is not sheet_scale  # draw.scale is a transform, sheets.scale a drawing scale
 

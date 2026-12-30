@@ -55,6 +55,7 @@ import math
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 from ..errors import ICTDesignError
@@ -2489,3 +2490,23 @@ class SheetSet:
                          outline=True, keywords=(notice,) if notice else (),
                          part_map=self.part_map(drawn) if parts else False,
                          design=design, compress=compress)  # fmt: skip
+
+    def save(self, path: str | Path) -> None:
+        """Write the whole set to one PDF file, as ``pdf`` makes it by default; call that for its
+        options. A file already there is replaced.
+
+        Parameters
+        ----------
+        path
+            Where to write it, such as ``"drawings.pdf"``.
+
+        Raises
+        ------
+        SheetError
+            When the name doesn't end in ``.pdf``. A page of ``pages`` is a drawing, which saves
+            as ``.svg``, ``.png`` or ``.dxf`` too.
+        """
+        path = Path(path)
+        if path.suffix.lower() != ".pdf":
+            raise SheetError(f"Can't save “{path.name}”: a sheet set is saved as .pdf.")
+        path.write_bytes(self.pdf())
