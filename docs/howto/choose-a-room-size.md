@@ -65,6 +65,7 @@ cabinets doesn't fit in rows of 26, and does best with half.
 ```
 
 <!-- output: d as room-sizes.svg -->
+![Three charts of the floor under cabinets. By length it has sharp peaks near 34, 47, 61, 78 and 91 m, by width many small ones, and by length over width it is nearly flat.](images/room-sizes.svg)
 
 - **Length** matters most here. Each peak is a length at which more pods fit. Just before a peak is the worst
   place to be: the floor is paid for, and the pods don't fit yet.
