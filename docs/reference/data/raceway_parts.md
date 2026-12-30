@@ -68,7 +68,7 @@ pending). FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.
 
 ## `[[part]]`
 
-258 rows.
+293 rows.
 
 | `slug` | `maker` | `part` | `number` | `height_mm` | `width_mm` | `length_mm` | `apart_mm` | Source |
 |---|---|---|---|---|---|---|---|---|
@@ -330,6 +330,41 @@ pending). FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.
 | fiberrunner-24x4-side-downspout-12 | fiberrunner | 24x4-side-downspout-12 | FRSDS24X4W12LYL |  |  |  |  | [41] |
 | fiberrunner-24x4-side-downspout-24 | fiberrunner | 24x4-side-downspout-24 | FRSDS24X4LYL |  |  |  |  | [41] |
 | fiberrunner-24x4-trumpet-flare | fiberrunner | 24x4-trumpet-flare | FRTR24X4LYL |  |  |  |  | [41] |
+| fiberguide-6x2-rod-bracket | fiberguide | 6x2-rod-bracket | FGS-HNTR-1/2 |  |  |  |  | [42] |
+| fiberguide-6x2-c-bracket | fiberguide | 6x2-c-bracket | FGS-HNTS-1/2 |  |  |  |  | [43] |
+| fiberguide-6x2-c-bracket-low | fiberguide | 6x2-c-bracket-low | FGS-HNTS-1/2-LP |  |  |  |  | [44] |
+| fiberguide-6x2-ladder-rack-bracket | fiberguide | 6x2-ladder-rack-bracket | FGS-HNLR-AB |  |  |  |  | [45] |
+| fiberguide-4x4-rod-bracket | fiberguide | 4x4-rod-bracket | FGS-HNTR-1/2 |  |  |  |  | [42] |
+| fiberguide-4x4-c-bracket | fiberguide | 4x4-c-bracket | FGS-HNTS-1/2 |  |  |  |  | [43] |
+| fiberguide-4x4-c-bracket-low | fiberguide | 4x4-c-bracket-low | FGS-HNTS-1/2-LP |  |  |  |  | [44] |
+| fiberguide-4x4-ladder-rack-bracket | fiberguide | 4x4-ladder-rack-bracket | FGS-HNLR-AB |  |  |  |  | [45] |
+| fiberguide-6x4-rod-bracket | fiberguide | 6x4-rod-bracket | FGS-HNTR-1/2 |  |  |  |  | [42] |
+| fiberguide-6x4-c-bracket | fiberguide | 6x4-c-bracket | FGS-HNTS-1/2 |  |  |  |  | [43] |
+| fiberguide-6x4-c-bracket-low | fiberguide | 6x4-c-bracket-low | FGS-HNTS-1/2-LP |  |  |  |  | [44] |
+| fiberguide-6x4-ladder-rack-bracket | fiberguide | 6x4-ladder-rack-bracket | FGS-HNLR-AB |  |  |  |  | [45] |
+| fiberguide-12x4-rod-bracket | fiberguide | 12x4-rod-bracket | FGS-HNTR-F-5/8 |  |  |  |  | [46] |
+| fiberguide-12x4-c-bracket | fiberguide | 12x4-c-bracket | FGS-HNTS-F-1/2 |  |  |  |  | [47] |
+| fiberguide-12x4-c-bracket-low | fiberguide | 12x4-c-bracket-low | FGS-HNTS-F-1/2-LP |  |  |  |  | [48] |
+| fiberguide-12x4-ladder-rack-bracket | fiberguide | 12x4-ladder-rack-bracket | FGS-HNLR-F |  |  |  |  | [49] |
+| fiberguide-2x2-tube-adapter-1 | fiberguide | 2x2-tube-adapter-1 | FGS-MEX1-C-0F |  |  |  |  | [50] |
+| fiberguide-4x4-tube-adapter-2 | fiberguide | 4x4-tube-adapter-2 | FGS-KT03-ANH |  |  |  |  | [51] |
+| fiberguide-6x4-tube-adapter-2 | fiberguide | 6x4-tube-adapter-2 | FGS-KT03-B-0F |  |  |  |  | [52] |
+| fiberguide-tube-2in-5ft | fiberguide | tube-2in-5ft | FGS-MIDY-5F |  |  |  |  | [53] |
+| fiberguide-tube-2in-10ft | fiberguide | tube-2in-10ft | FGS-MIDY-10F |  |  |  |  | [53] |
+| fiberguide-tube-2in-15ft | fiberguide | tube-2in-15ft | FGS-MIDY-15F |  |  |  |  | [53] |
+| fiberguide-tube-2in-20ft | fiberguide | tube-2in-20ft | FGS-MIDY-20F |  |  |  |  | [53] |
+| fiberguide-tube-2in-25ft | fiberguide | tube-2in-25ft | FGS-MIDY-25F |  |  |  |  | [53] |
+| fiberguide-tube-2in-50ft | fiberguide | tube-2in-50ft | FGS-MIDY-50F |  |  |  |  | [53] |
+| fiberguide-tube-2in-75ft | fiberguide | tube-2in-75ft | FGS-MIDY-75F |  |  |  |  | [53] |
+| fiberguide-tube-2in-100ft | fiberguide | tube-2in-100ft | FGS-MIDY-100F |  |  |  |  | [53] |
+| fiberguide-tube-2in-125ft | fiberguide | tube-2in-125ft | FGS-MIDY-125F |  |  |  |  | [53] |
+| fiberguide-tube-2in-150ft | fiberguide | tube-2in-150ft | FGS-MIDY-150F |  |  |  |  | [53] |
+| fiberguide-tube-2in-200ft | fiberguide | tube-2in-200ft | FGS-MIDY-200F |  |  |  |  | [53] |
+| fiberguide-tube-2in-250ft | fiberguide | tube-2in-250ft | FGS-MIDY-250F |  |  |  |  | [53] |
+| fiberguide-2x2-post-bracket | fiberguide | 2x2-post-bracket | FGS-HUFB-C |  |  |  |  | [54] |
+| fiberguide-6x2-post-bracket | fiberguide | 6x2-post-bracket | FGS-HUFB-A |  |  |  |  | [55] |
+| fiberguide-4x4-post-bracket | fiberguide | 4x4-post-bracket | FGS-HUFB-A |  |  |  |  | [55] |
+| fiberguide-6x4-post-bracket | fiberguide | 6x4-post-bracket | FGS-HUFB-A |  |  |  |  | [55] |
 
 **Sources**
 
@@ -374,3 +409,17 @@ pending). FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.
 39. Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)
 40. Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)
 41. Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)
+42. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 70, new threaded rod bracket kit (needs validation, pending)
+43. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 70, top support C-bracket kit (needs validation, pending)
+44. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 70, top support low-profile C-bracket kit (needs validation, pending)
+45. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 70, ladder rack center support bracket kit (needs validation, pending)
+46. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 73, new threaded rod bracket kit (needs validation, pending)
+47. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 73, top support threaded rod C-bracket kit (needs validation, pending)
+48. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 73, top support low-profile threaded rod C-bracket kit (needs validation, pending)
+49. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 73, new ladder rack center support bracket kit (needs validation, pending)
+50. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 60, 2 x 2 in to 2 in tube, junction included (needs validation, pending)
+51. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 30 and 38, dual 2 in flex tube attachment (needs validation, pending)
+52. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 45, 4 x 6 in dual 2 in flex tube attachment (needs validation, pending)
+53. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 19, 30, 38, 45 and 60, 2 in slotted flex tube (needs validation, pending)
+54. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 67, under floor support bracket kit (needs validation, pending)
+55. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 70, under floor support bracket kit (needs validation, pending)

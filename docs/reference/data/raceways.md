@@ -11,6 +11,12 @@ span, where the maker publishes one. The fittings makers sell in each size are i
 data/raceway_parts.toml. A design that needs another one has to go round it, for example with two
 45 degree elbows.
 
+[slack] is a section with spools in it, which holds the slack of cords in loops: the `sizes` it is
+made in, its length, and the spools down its middle.
+
+[tube] is the flexible tube that leads cords from an exit down to its rack, in the lengths it is sold
+in. [[tube_fit]] is how many an exit takes, by its opening.
+
 [fill] is how full to run it: `design_pct` when it is new, and `most_pct` at the end of its life.
 
 Facts from makers' public documents, and no text from them (needs validation, pending).
@@ -23,6 +29,40 @@ Facts from makers' public documents, and no text from them (needs validation, pe
 | `design_pct` | 25 |
 | `most_pct` | 50 |
 | `source` | Panduit, Pathways and Cable Bundling slides (2019): 25 % by design and 50 % a… |
+
+## `[slack]`
+
+| Key | Value |
+|---|---|
+| `sizes` | [6x4, 12x4] |
+| `section_ft` | 6 |
+| `spool_mm` | 89 |
+| `pitch_mm` | 305 |
+| `source` | CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, … |
+
+## `[tube]`
+
+| Key | Value |
+|---|---|
+| `od_in` | 2 |
+| `lengths_ft` | [5, 10, 15, 20, 25, 50, 75, 100, 125, 150, 200, 250] |
+| `source` | CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, … |
+
+## `[[tube_fit]]`
+
+3 rows.
+
+| `slug` | `opening_in` | `tubes` | Source |
+|---|---|---|---|
+| 2x2 | [2, 2] | 1 | [1] |
+| 4x4 | [4, 4] | 2 | [2] |
+| 6x4 | [6, 4] | 2 | [3] |
+
+**Sources**
+
+1. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 60, 2 x 2 in opening to a 2 in tube (needs validation, pending)
+2. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 30 and 38: adapters for one, two and four 2 in tubes; two is our default, since two 2 in exits take as many cords as one of 4 in (needs validation, pending)
+3. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 45: adapters for two and four 2 in tubes; two is our default (needs validation, pending)
 
 ## `[[size]]`
 

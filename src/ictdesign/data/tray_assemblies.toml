@@ -193,15 +193,6 @@ unit = "each"
 carriers = ["raceway"]
 source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 28 to 30: a bracket kit holds the raceway on a rod, a strut or a ladder rack (needs validation, pending)"
 
-[[part]]
-slug = "raceway-exit-tube"
-name = "Flexible tube from an exit to the rack, 5 ft"
-kind = "tube"
-level = "accessory"
-unit = "each"
-carriers = ["raceway"]
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 7 and 27: tubes of 5, 10 and 15 ft fit the exits; a trumpet flare is the other way to finish one (needs validation, pending)"
-
 [[line]]
 slug = "section-joint-splice-plate-kit"
 on = "section-joint"
@@ -422,10 +413,3 @@ on = "trapeze"
 part = "raceway-bracket"
 quantity = 1
 source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a support (needs validation, pending)"
-
-[[line]]
-slug = "waterfall-raceway-exit-tube"
-on = "waterfall"
-part = "raceway-exit-tube"
-quantity = 1
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one an exit, as our default (needs validation, pending)"
