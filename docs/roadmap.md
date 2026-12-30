@@ -85,29 +85,42 @@ demand from the network fabric, and is measured against an exact solver, an opti
 cabling, firestop and penetration schedules, and moves, adds and changes that touch the fewest
 installed cables.
 
-The milestone also has these. Much of it is merged to the 0.7 branch, and none of it is
-released yet:
+The milestone has been closed to new ideas since December 26. It keeps the work underway,
+defects, and what the data hall planner needs. Much of it is merged to the 0.7 branch, and none
+of it is released yet:
 
-- **Outside plant** (#670): poles, strand, duct systems, hand holes and their cables on one
-  site model, with fiber to the home designed along a neighborhood's streets (#758, #768).
-- **Modules** (#548): rows, pods and prefab blocks defined once and stamped many times.
-- **Codes and standards as checks** (#639): requirements and recommendations a design is
-  assessed against, one point at a time.
-- **AI halls:** cable tray capacity per MW and tray density branch by branch (#705, #969), hall
-  templates and a floor layout engine (#761), and racks placed by rules (#967).
-- **Rooms and buildings:** telecom room elements (#624), devices modeled as NetBox does (#625),
-  high-density optical distribution frames (#904), and a small telecom building's cooling,
-  generator, lighting and costs (#946).
-- **PDFs:** marked-up sets read in bulk (#725), redactions and pasted copies detected (#739),
-  fiber routes laid over civil plans (#743), and drawings that carry their design (#964).
-- **Security and A/V** refined and brought into the 2D and 3D models and documents, served by
-  relative placement (#529), dynamic components (#493), clash detection (#492) and project
-  phasing (#553).
-- **Agents:** wide experiments with the MCP server and agent functions, and design corrections
-  kept as rules the library checks (#763).
+- **A data hall planner** (#980): from a layout file or a short brief to a numbered sheet set.
+  Merged so far are the brief, which infers and recommends the rest (#1185), and the sheet set
+  (#1288). Rows, corridors and pods fitted around a room's columns (#994), halls that mix
+  several kinds of block (#1188) and racks placed by rules (#967) are open.
+- **AI halls:** cable tray capacity per MW and tray density branch by branch (#705, #969), Open
+  Rack frames (#935), DC power (#936) and liquid cooling (#937).
+- **Pathways and supports:** strut frames, trapezes and pod racking with load checks
+  (#1099, #1110), J-hooks and other open supports (#1092, #1095), and fiber raceway (#1081)
+  are merged.
+  Raised floors (#1140) and more tray fittings and supports (#1082 to #1084) are open.
+- **Outside plant** (#670), merged: poles, strand, duct systems, hand holes and their cables on
+  one site model, with PON designs on it (#768) and fiber routes laid over civil plans (#743).
+- **Drawings:** both unit systems on a sheet set (#1015) and any length unit read and shown
+  (#1011) are merged. Style and label rules on every object (#1222, #1223), a firm's own title
+  block (#1294), revision clouds (#1293) and drawings that carry their design (#964) are open.
+- **Designs explained step by step:** a record of a design's steps, drawn one at a time
+  (#1280), played, stepped and paused (#1281).
+- **Models:** a design added to an architect's IFC model without losing any of the building
+  (#945), modules stamped many times (#548), and one catalog of racks, devices, modules and
+  cables (#1041).
+- **Security and A/V** refined and brought into the 2D and 3D models and documents.
+- **Agents:** experiments with the MCP server and agent functions, and design corrections kept
+  as rules the library checks (#763).
 - **A simpler API:** the packages split into clearer modules, names settled and calls simplified,
   on the way to a stable 1.0.
-- **Contributors:** the repositories made ready for outside contributors (#675).
+
+**0.7.1** ([milestone](https://github.com/eronlloyd/ictdesign/milestone/15)) is the first of
+several dot releases that refine what 0.7 brings, before 0.8. It has fiber to the home tested on
+whole neighborhoods (#758, #772), guide lines that pathways follow (#1152), a tray's type and
+finish chosen from its environment and load (#1085), pulling heads on cable assemblies (#971),
+one command that validates a design (#1289), and BCF and IDS, the companion formats to IFC
+(#1316).
 
 **0.8: focus, flow and fun** ([milestone](https://github.com/eronlloyd/ictdesign/milestone/9)).
 The release is about the people using the library: staying
@@ -119,11 +132,23 @@ deterministic function, after the fragments of IFC5; two layers that disagree ar
 unless one explicitly overrides the other. Agents coordinate the design across telecom, A/V
 and security, each working from the same checked model, and product, design, install and
 operations teams each read that model in their own terms (#943). Routing goes on to geographic
-graphs, PON trees and trays sized from their cables (#606).
+graphs, PON trees and trays sized from their cables (#606). Codes and standards become checks a
+design is assessed against (#639), devices are modeled as NetBox does it (#625), and elements
+are placed relative to each other (#529) from one definition for every view (#493). The API,
+element ids, the [file format](https://github.com/eronlloyd/ictdesign/issues/991) and the
+command line (#105) settle on the way to 1.0, and the repositories are made ready for outside
+contributors (#675).
 TopologicPy comes as an optional extra (#115), studied first against what the library's own
 graphs, geometry and routing already do, to decide what it is needed for.
 
-**Later.** A project planner (#5).
+**Later** ([milestone](https://github.com/eronlloyd/ictdesign/milestone/12)). New ideas and work
+for after 1.0, which hold up no release: telecom room elements (#624), high-density optical
+distribution frames (#904), a small telecom building's generator, cooling, lighting and costs
+(#946), clash detection between two models (#492), project phasing (#553), and redactions and
+pasted copies detected in PDFs (#739). A project planner (#5) has no milestone yet.
+
+**Content** ([milestone](https://github.com/eronlloyd/ictdesign/milestone/13)). Posts, how-tos,
+guides and reference sheets are written when there is time, and hold up no release.
 
 ## By area
 
