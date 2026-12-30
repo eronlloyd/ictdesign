@@ -26,7 +26,6 @@ from dataclasses import replace
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import IFC_CONTEXT_PRECISION
 from . import require_ifcopenshell
@@ -673,7 +672,6 @@ def to_ifc(
                         notice=notice, style=style)  # fmt: skip
 
 
-@keywords("plant")
 def write_ifc(layout: Layout, path: str | Path, *, plant: Plant | None = None, **kw: Any) -> None:
     """Write the IFC model of a layout and its plant to ``path`` (an ``.ifc`` file); the
     keywords are ``to_ifc``'s. The header names the file.

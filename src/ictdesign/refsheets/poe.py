@@ -73,7 +73,7 @@ def type_table() -> DataTable:
                      tuple(rows))  # fmt: skip
 
 
-def poe_drawing() -> Drawing:
+def _poe_drawing() -> Drawing:
     """A chart of the power each class gets, allocated at the PSE and available at the device,
     beside a table of the four PSE types."""
     classes = [power_class(n) for n in CLASSES]
@@ -140,7 +140,7 @@ def poe_at_a_glance() -> ReferenceSheet:
             f"lost in the cable, up to {_w(round(loss.pse_w - loss.pd_w, 2))} at Class "
             f"{loss.number} over the worst-case channel the PSE is designed for."
         ),
-        body=poe_drawing(),
+        body=_poe_drawing(),
         alt=alt,
         notes=(
             f"Classes {', '.join(map(str, four[:-1]))} and {four[-1]} need all four pairs, "

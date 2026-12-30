@@ -45,7 +45,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
-from .._compat import keywords, renamed
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from .assemblies import Assembly, End, Polish
@@ -63,7 +62,7 @@ KEYINGS = {"KU-KD": "Type-A", "KU-KU": "Type-B"}
 TRANSITIONS = ("A", "U1", "U2")
 CORDS = ("A-to-B", "A-to-A")
 PINNED = End("mpo", "upc", "pinned")
-UNPINNED = End("mpo", "upc", "unpinned")
+_UNPINNED = End("mpo", "upc", "unpinned")
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,7 +134,7 @@ class Transition:
     channel, array side first."""
 
     type: str = "A"
-    plug: End = UNPINNED
+    plug: End = _UNPINNED
     far: bool = False
 
     def __post_init__(self):
@@ -180,7 +179,6 @@ class Cord:
 Part = Trunk | Adapter | Transition | Cord
 
 
-@renamed(parts="refs")
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """What is wrong with a channel's polarity: its ``kind``, a ``message`` and the indexes
@@ -276,7 +274,6 @@ class Channel:
         return " / ".join(out)
 
 
-@keywords("polish")
 def method(name: str, n: int = 12, *, polish: Polish = "upc") -> Channel:
     """A duplex channel built by a TIA-568.3-E method, with a pinned trunk and unpinned
     transitions (as recommended for array cabling) of one ``polish``.
@@ -364,7 +361,6 @@ def stages(ch: Channel) -> list[list[int]]:
     return out
 
 
-@keywords("font_mm", "part_mm")
 def polarity_drawing(
     ch: Channel, title: str = "", *, font_mm: float = 3.4, part_mm: float = PART_MM
 ) -> Drawing:

@@ -48,7 +48,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
-from .._compat import keywords
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM, fmt, snap, within
@@ -79,7 +78,7 @@ __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "Problem", "RoutedCable", "
            "fill_plan", "fit_bends",
            "route_cables"]  # fmt: skip
 
-DAM_PCT = 50.0  # a bundle deeper than this share of the tray's depth dams cables dropping out
+_DAM_PCT = 50.0  # a bundle deeper than this share of the tray's depth dams cables dropping out
 STATUSES = ("ok", "dense", "over", "unsized")
 
 
@@ -465,7 +464,6 @@ def _passes(legs, segs, fits):
     return seg_keys, fit_keys, spans
 
 
-@keywords("standard", "dense_pct", "lanes", "radius_kits", "dam_pct")
 def route_cables(
     layout: Layout,
     cables: Sequence[Cable],
@@ -474,7 +472,7 @@ def route_cables(
     dense_pct: float | None = None,
     lanes: Mapping[str, Sequence[Lane]] | None = None,
     radius_kits: Mapping[str, float] | None = None,
-    dam_pct: float = DAM_PCT,
+    dam_pct: float = _DAM_PCT,
 ) -> CablePlan:
     """Route every cable through the layout's pathways by the shortest route
     (``spaces.routes``) and work out the fill of every tray segment it passes through.
@@ -1107,7 +1105,6 @@ def _swept_routes(layout, plan: CablePlan) -> list:
     return [replace(c.route, points=swept(c.route.points, min(radii))) for c in plan.cables]
 
 
-@keywords("routes", "title")
 def fill_plan(
     layout: Layout,
     plan: CablePlan,

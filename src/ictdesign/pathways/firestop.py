@@ -48,12 +48,12 @@ if TYPE_CHECKING:
 
 __all__ = ["KINDS", "FirestopError", "Construction", "Penetrant", "constructions",
            "construction", "penetrants", "penetrant", "RatedBarrier", "Penetration",
-           "penetrations", "Problem", "check", "SCHEDULE_HEADER", "schedule", "schedule_csv",
-           "schedule_table"]  # fmt: skip
+           "penetrations", "unsleeved", "Problem", "check", "SCHEDULE_HEADER", "schedule",
+           "schedule_csv", "schedule_table"]  # fmt: skip
 
 KINDS = ("wall", "floor")
-TOUCH_MM = 0.5  # nearer to a wall's line than this is on it
-SLEEVE_TOL_MM = 300.0  # how near a sleeve must be to a crossing to be its opening
+_TOUCH_MM = 0.5  # nearer to a wall's line than this is on it
+_SLEEVE_TOL_MM = 300.0  # how near a sleeve must be to a crossing to be its opening
 
 
 class FirestopError(ICTDesignError):
@@ -262,7 +262,7 @@ def _through(path, wall) -> list[tuple[float, float]]:
         on = None  # the last point since then that is on it
         for x, y in path:
             off = (ux * (y - cy) - uy * (x - cx)) / length
-            if abs(off) < TOUCH_MM:
+            if abs(off) < _TOUCH_MM:
                 on = (x, y)
                 continue
             if before is not None and before[2] * off < 0:
@@ -270,8 +270,8 @@ def _through(path, wall) -> list[tuple[float, float]]:
                 px, py = on or (before[0] + t * (x - before[0]), before[1] + t * (y - before[1]))
                 along = (ux * (px - cx) + uy * (py - cy)) / length
                 # A bend of the wall is part of it; only its two ends are free.
-                first = TOUCH_MM if (cx, cy) == wall[0] else -TOUCH_MM
-                last = TOUCH_MM if (dx, dy) == wall[-1] else -TOUCH_MM
+                first = _TOUCH_MM if (cx, cy) == wall[0] else -_TOUCH_MM
+                last = _TOUCH_MM if (dx, dy) == wall[-1] else -_TOUCH_MM
                 at = (round(px, 3), round(py, 3))
                 if first < along < length - last and at not in found:
                     found.append(at)
@@ -279,7 +279,7 @@ def _through(path, wall) -> list[tuple[float, float]]:
     return found
 
 
-def _unsleeved(layout: Layout, path: Sequence[tuple[float, float]]) -> list[
+def unsleeved(layout: Layout, path: Sequence[tuple[float, float]]) -> list[
         tuple[RatedBarrier, tuple[float, float]]]:  # fmt: skip
     """Where cables on ``path`` would go through a rated wall with no opening for them: no sleeve
     or slot of the layout is within 300 mm.
@@ -303,9 +303,9 @@ def _unsleeved(layout: Layout, path: Sequence[tuple[float, float]]) -> list[
     >>> from ictdesign.spaces.floor import Floor, Layout, rect
     >>> wall = RatedBarrier("TR wall", ((3000, 0), (3000, 4000)))
     >>> lay = Layout(Floor("Level 1", rect(0, 0, 9000, 6000)), barriers=[wall])
-    >>> [(b.name, at) for b, at in _unsleeved(lay, [(1000, 2000), (8000, 2000)])]
+    >>> [(b.name, at) for b, at in unsleeved(lay, [(1000, 2000), (8000, 2000)])]
     [('TR wall', (3000.0, 2000.0))]
-    >>> _unsleeved(lay, [(1000, 5000), (8000, 5000)])  # past the end of the wall
+    >>> unsleeved(lay, [(1000, 5000), (8000, 5000)])  # past the end of the wall
     []
     """
     from .drops import Sleeve
@@ -316,7 +316,7 @@ def _unsleeved(layout: Layout, path: Sequence[tuple[float, float]]) -> list[
         for b in layout.barriers
         if b.kind == "wall"
         for x, y in _through(path, b.points)
-        if not any(abs(s.x_mm - x) + abs(s.y_mm - y) <= SLEEVE_TOL_MM for s in sleeves)
+        if not any(abs(s.x_mm - x) + abs(s.y_mm - y) <= _SLEEVE_TOL_MM for s in sleeves)
     ]
 
 
@@ -382,7 +382,7 @@ def penetrations(layout: Layout) -> list[Penetration]:
                     if p is None:
                         continue
                     s = next((s for s in sleeves if s.barrier == "wall" and s.tag not in used
-                              and abs(s.x_mm - p[0]) + abs(s.y_mm - p[1]) <= SLEEVE_TOL_MM),
+                              and abs(s.x_mm - p[0]) + abs(s.y_mm - p[1]) <= _SLEEVE_TOL_MM),
                              None)  # fmt: skip
                     if s is not None:
                         used.add(s.tag)
@@ -396,7 +396,7 @@ def penetrations(layout: Layout) -> list[Penetration]:
         if s.tag in used:
             continue
         for b in layout.barriers:
-            on = (_near_line((s.x_mm, s.y_mm), b.points, SLEEVE_TOL_MM) if b.kind == "wall"
+            on = (_near_line((s.x_mm, s.y_mm), b.points, _SLEEVE_TOL_MM) if b.kind == "wall"
                   else inside((s.x_mm, s.y_mm), b.points))  # fmt: skip
             if b.kind != s.barrier or not on:
                 continue

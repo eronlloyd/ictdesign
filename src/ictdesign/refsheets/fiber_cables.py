@@ -11,9 +11,9 @@ from .layout import ReferenceSheet
 
 SHOWN = ("corning-altos-288", "corning-sst-ultraribbon-864", "corning-rocketribbon-xd-1728",
          "afl-wtc-swr-6912")  # fmt: skip
-TONE = dict(zip(CONSTRUCTIONS, PALETTE, strict=False))
+_TONE = dict(zip(CONSTRUCTIONS, PALETTE, strict=False))
 CHART_W_MM, CHART_H_MM = 205.0, 178.0
-SECTION_SCALE = 2.5  # every cross-section at this scale, so their sizes compare
+_SECTION_SCALE = 2.5  # every cross-section at this scale, so their sizes compare
 FONT_MM = 3.6
 
 
@@ -21,7 +21,7 @@ def _short(c: CableConstruction) -> str:
     return f"{c.maker} {c.family.split(',')[0]}, {c.fibers}F"
 
 
-CABLE_FIELDS = (
+_CABLE_FIELDS = (
     Field("name", "Cable"),
     Field("maker", "Maker"),
     Field("family", "Family"),
@@ -55,21 +55,21 @@ def cable_table() -> DataTable:
             "fibers_per_mm2": round(c.fibers_per_mm2, 2),
             "source": c.source,
         }
-        for f in CABLE_FIELDS:
+        for f in _CABLE_FIELDS:
             if f.name not in row:
                 row[f.name] = getattr(c, f.name) or None
         rows.append(row)
-    return DataTable("cables", "Optical cables", "name", CABLE_FIELDS, tuple(rows))
+    return DataTable("cables", "Optical cables", "name", _CABLE_FIELDS, tuple(rows))
 
 
-def size_chart() -> BarChart:
+def _size_chart() -> BarChart:
     """Every cable's outside diameter, one bar each, colored by its construction and labeled
     with its fibers per square millimeter."""
     found = cables()
     return BarChart(
         tuple(_short(c) for c in found),
         (Series("Outside diameter", tuple(c.od_mm for c in found),
-                colors=tuple(TONE[c.construction] for c in found),
+                colors=tuple(_TONE[c.construction] for c in found),
                 labels=tuple(f"{c.od_mm:g} mm · {c.fibers_per_mm2:.1f} fibers/mm²"
                              for c in found)),),
         value_axis=Axis("Outside diameter (mm)", lo=0),
@@ -82,7 +82,7 @@ def size_chart() -> BarChart:
     )  # fmt: skip
 
 
-def sections_drawing(slugs: tuple[str, ...] = SHOWN, gap_mm: float = 10.0) -> Drawing:
+def _sections_drawing(slugs: tuple[str, ...] = SHOWN, gap_mm: float = 10.0) -> Drawing:
     """The cables named, end on, side by side at one scale, each over its name, diameter,
     fiber count and density.
 
@@ -100,12 +100,12 @@ def sections_drawing(slugs: tuple[str, ...] = SHOWN, gap_mm: float = 10.0) -> Dr
     """
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, title="Cross-sections")
     x = 0.0
-    tallest = max(cable(s).od_mm for s in slugs) * SECTION_SCALE
+    tallest = max(cable(s).od_mm for s in slugs) * _SECTION_SCALE
     for s in slugs:
         c = cable(s)
-        w = c.od_mm * SECTION_SCALE
+        w = c.od_mm * _SECTION_SCALE
         cx, cy = x + w / 2, tallest / 2
-        d.add(Group(tuple(cross_section(c)), translate(cx, cy) @ scale(SECTION_SCALE)))
+        d.add(Group(tuple(cross_section(c)), translate(cx, cy) @ scale(_SECTION_SCALE)))
         lines = [(CONSTRUCTIONS[c.construction], INK),
                  (f"{c.maker} {c.family.split(',')[0]}", MUTED),
                  (f"{c.fibers} fibers, {c.od_mm:g} mm", INK),
@@ -116,22 +116,22 @@ def sections_drawing(slugs: tuple[str, ...] = SHOWN, gap_mm: float = 10.0) -> Dr
     return d.fit(1)
 
 
-def fiber_cables_drawing() -> Drawing:
+def _fiber_cables_drawing() -> Drawing:
     """The size chart beside the cross-sections at one scale, with a key to the constructions."""
-    chart = size_chart()
-    sections = sections_drawing()
+    chart = _size_chart()
+    sections = _sections_drawing()
     vx, vy, _vw, vh = sections.view
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, layers=chart.layers(),
                 title="Optical cable sizes and constructions")  # fmt: skip
     d.add(chart.group(0, 0))
     left = CHART_W_MM + 14
-    d.add(Text(left, 2, f"End on, to scale (×{SECTION_SCALE:g})", FONT_MM * 1.3, anchor="start",
+    d.add(Text(left, 2, f"End on, to scale (×{_SECTION_SCALE:g})", FONT_MM * 1.3, anchor="start",
                valign="top", color=INK))  # fmt: skip
     d.add(Group(tuple(sections.items), translate(left - vx, 14 - vy)))
     y = 14 + vh + 10
     for k, (slug, name) in enumerate(CONSTRUCTIONS.items()):
         x = left + k * 70
-        d.add(Rect(x, y, 6, 4, fill=TONE[slug], stroke=TONE[slug]))
+        d.add(Rect(x, y, 6, 4, fill=_TONE[slug], stroke=_TONE[slug]))
         d.add(Text(x + 8, y + 2, name, FONT_MM, anchor="start", color=INK))
     return d.fit(1)
 
@@ -165,7 +165,7 @@ def fiber_cables() -> ReferenceSheet:
             "times the fibers of loose tube into the same cross-section: fibers bonded only "
             "at intervals roll into a bundle, yet splice as a flat ribbon."
         ),
-        body=fiber_cables_drawing(),
+        body=_fiber_cables_drawing(),
         alt=alt,
         notes=(
             "Diameters are nominal, from each maker's data sheet; check the current one. "

@@ -49,13 +49,13 @@ __all__ = ["DistributionBox", "Mdu", "bom", "check", "distribution_box"]
 SIZE = "8.5-6"  # the only microduct with indoor jackets on file
 OPEN_MM = 420.0  # the oversheath taken off in a box
 APART_MM = 14.0  # from one drop to the next, side by side
-MOST_HOMES = 12  # what a box takes with every microduct turned round its own radius
+_MOST_HOMES = 12  # what a box takes with every microduct turned round its own radius
 CLOSET_MM = 2400.0  # the closet's depth, at the corridor's end
 SIDE_MM = 70.0  # from the side of a box to the riser opened in it
 FRONT_MM = 36.0  # how far in front of its riser a microduct crosses the box
-SHELF_MM = 90.0  # from the corridor ceiling to the drops over it
-PARTITION_MM = 3000.0  # the framed partition with the outlet in it
-BOX_LOW_MM = 1000.0  # the bottom of a floor's box over the floor
+_SHELF_MM = 90.0  # from the corridor ceiling to the drops over it
+_PARTITION_MM = 3000.0  # the framed partition with the outlet in it
+_BOX_LOW_MM = 1000.0  # the bottom of a floor's box over the floor
 HUB_TOP_MM = 700.0  # where the risers leave the hub
 
 
@@ -139,12 +139,12 @@ class Mdu:
     def __post_init__(self) -> None:
         if self.floors < 1 or self.homes < 2 or self.homes % 2 or self.floors_per_riser < 1:
             raise BlownFiberError("Give at least one floor, and an even number of homes on it.")
-        if self.homes > MOST_HOMES:
-            raise BlownFiberError(f"A floor's box here joins {MOST_HOMES} microducts at most: give "
-                                  "fewer homes on a floor.")  # fmt: skip
-        if self.story_mm - self.slab_mm < self.ceiling_mm + 2 * SHELF_MM:
+        if self.homes > _MOST_HOMES:
+            raise BlownFiberError(f"A floor's box here joins {_MOST_HOMES} microducts at most: "
+                                  "give fewer homes on a floor.")  # fmt: skip
+        if self.story_mm - self.slab_mm < self.ceiling_mm + 2 * _SHELF_MM:
             raise BlownFiberError("There is no room over the corridor ceiling: raise the floors.")
-        if self.home_wide_mm < PARTITION_MM or self.home_deep_mm < PARTITION_MM + 500:
+        if self.home_wide_mm < _PARTITION_MM or self.home_deep_mm < _PARTITION_MM + 500:
             raise BlownFiberError("The homes are too small for the partition with the outlet.")
         self._product(min(self.floors_per_riser, self.floors))  # refuses more than it can hold
 
@@ -199,7 +199,7 @@ class Mdu:
         """The box on each floor's closet wall, in front of the riser that is opened there."""
         size = distribution_box()
         return tuple(DistributionBox(f"Box {f}", size,
-                                     (-CLOSET_MM, 0.0, self.level_mm(f) + BOX_LOW_MM),
+                                     (-CLOSET_MM, 0.0, self.level_mm(f) + _BOX_LOW_MM),
                                      str(_box("large")["name"]))
                      for f in range(1, self.floors + 1))  # fmt: skip
 
@@ -215,8 +215,8 @@ class Mdu:
             served = range(first, min(first + self.floors_per_riser, self.floors + 1))
             product = self._product(len(served))
             y = -wide / 2 + SIDE_MM
-            low = self.level_mm(first) + BOX_LOW_MM
-            top = self.level_mm(served[-1]) + BOX_LOW_MM + 40.0 + OPEN_MM
+            low = self.level_mm(first) + _BOX_LOW_MM
+            top = self.level_mm(served[-1]) + _BOX_LOW_MM + 40.0 + OPEN_MM
             aside = -wide / 2 - 90.0 * n
             radius = product.spec.bend_supported_mm if product.spec else 0.0
             start = (x, y, HUB_TOP_MM)
@@ -235,7 +235,7 @@ class Mdu:
             for k, floor in enumerate(served):
                 names = self.home_names(floor)
                 tubes = range(k * self.homes + 1, (k + 1) * self.homes + 1)
-                base = self.level_mm(floor) + BOX_LOW_MM
+                base = self.level_mm(floor) + _BOX_LOW_MM
                 ways = {t: self._out(i, (x, y, base)) for i, t in enumerate(tubes)}
                 run, out = peel(run, along + base + 40.0, tuple(tubes), ways, open_mm=OPEN_MM)
                 for i, (home, tube) in enumerate(zip(names, out, strict=True)):
@@ -264,7 +264,7 @@ class Mdu:
         x, y, z = tube.points[-1]
         wall = self._wall(floor, i)
         level = self.level_mm(floor)
-        over = level + self.ceiling_mm + SHELF_MM
+        over = level + self.ceiling_mm + _SHELF_MM
         px, py = wall.at(500.0)
         box = wall.boxes[0]
         bx, by = wall.at(box.along_mm)
@@ -281,10 +281,10 @@ class Mdu:
         x = (i // 2 + 0.5) * self.home_wide_mm
         y = side * (self.corridor_mm / 2 + 150.0)
         name = self.home_names(floor)[i]
-        studs = FramedWall(name, (x, y), (x, y + side * PARTITION_MM), self.ceiling_mm).studs
+        studs = FramedWall(name, (x, y), (x, y + side * _PARTITION_MM), self.ceiling_mm).studs
         outlet = Box(f"Outlet {name}", (studs[3] + studs[4]) / 2, 400.0,
                      "left" if side > 0 else "right")  # fmt: skip
-        return FramedWall(f"Partition {name}", (x, y), (x, y + side * PARTITION_MM),
+        return FramedWall(f"Partition {name}", (x, y), (x, y + side * _PARTITION_MM),
                           self.ceiling_mm, base_mm=self.level_mm(floor),
                           boxes=(outlet,))  # fmt: skip
 

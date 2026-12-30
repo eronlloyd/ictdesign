@@ -21,13 +21,13 @@ from .layout import ReferenceSheet
 
 BANDS = ("wifi-2g4", "wifi-5g", "wifi-6g")
 # The frequency each band's wall loss is taken at: a channel near its middle.
-CHANNEL_MHZ = {"wifi-2g4": 2442.0, "wifi-5g": 5500.0, "wifi-6g": 6525.0}
-LOSS_COLORS = {"wifi-2g4": "#257de0", "wifi-5g": "#6cbf3c", "wifi-6g": "#9b4fc4"}
+_CHANNEL_MHZ = {"wifi-2g4": 2442.0, "wifi-5g": 5500.0, "wifi-6g": 6525.0}
+_LOSS_COLORS = {"wifi-2g4": "#257de0", "wifi-5g": "#6cbf3c", "wifi-6g": "#9b4fc4"}
 PLAIN, DFS, GAP = "#d6e6f8", "#f4c9a8", "#e9e9e9"
 AFC = "#7a4fb0"
 FONT_MM = 3.6
-STRIP_W_MM, STRIP_H_MM = 250.0, 11.0
-HEAD_W_MM = 70.0
+STRIP_W_MM, _STRIP_H_MM = 250.0, 11.0
+_HEAD_W_MM = 70.0
 GAP_MM = 12.0
 CHART_W_MM = 175.0
 
@@ -88,7 +88,7 @@ def strip(slug: str) -> list:
                 x,
                 0,
                 w,
-                STRIP_H_MM,
+                _STRIP_H_MM,
                 fill=fill,
                 stroke=INK,
                 width=0.2,
@@ -97,7 +97,7 @@ def strip(slug: str) -> list:
             )
         )
         label = name if text_width(name, sz) < w - 1 else name.replace("U-NII-", "")
-        out.append(Text(x + w / 2, STRIP_H_MM / 2, label, sz, color=INK))
+        out.append(Text(x + w / 2, _STRIP_H_MM / 2, label, sz, color=INK))
         if seg is not None and seg.standard_power:
             out.append(Rect(x, -2.2, w, 1.4, fill=AFC, stroke=AFC))
     # each edge under the strip, dropped a line where it would touch the one before it
@@ -111,7 +111,7 @@ def strip(slug: str) -> list:
         out.append(
             Text(
                 x,
-                STRIP_H_MM + sz * (2.6 if low else 1.4),
+                _STRIP_H_MM + sz * (2.6 if low else 1.4),
                 _mhz(e),
                 sz * 0.9,
                 color=MUTED,
@@ -140,21 +140,21 @@ def legend() -> list:
     return out
 
 
-def wall_rows() -> list[Element]:
+def _wall_rows() -> list[Element]:
     """The elements charted: those whose material P.2040 covers in all three bands."""
     return [e for e in elements() if all(material(e.material).covers(m)
-                                         for m in CHANNEL_MHZ.values())]  # fmt: skip
+                                         for m in _CHANNEL_MHZ.values())]  # fmt: skip
 
 
-def wall_chart() -> BarChart:
+def _wall_chart() -> BarChart:
     """The loss through each element at a channel in each band."""
-    walls = wall_rows()
+    walls = _wall_rows()
     return BarChart(
         tuple(e.name for e in walls),
         tuple(Series(f"{band(s).name.split(' (')[0]}, {_mhz(m)} MHz",
-                     tuple(e.loss_db(m) for e in walls), color=LOSS_COLORS[s],
+                     tuple(e.loss_db(m) for e in walls), color=_LOSS_COLORS[s],
                      labels=tuple(f"{e.loss_db(m):.1f}" for e in walls))
-              for s, m in CHANNEL_MHZ.items()),
+              for s, m in _CHANNEL_MHZ.items()),
         value_axis=Axis("Loss through the element at normal incidence (dB)"),
         title="Loss through common building elements (ITU-R P.2040)",
         across=True, value_labels=True, bar_mm=2.6, legend=True,
@@ -162,7 +162,7 @@ def wall_chart() -> BarChart:
     )  # fmt: skip
 
 
-def wifi_drawing() -> Drawing:
+def _wifi_drawing() -> Drawing:
     """The three band strips with their headings, the legend under them, and the wall chart to
     the right, each placed from its measured extents."""
     sz = FONT_MM
@@ -175,11 +175,11 @@ def wifi_drawing() -> Drawing:
         left.append(Text(0, y + sz * 1.4, b.source.split(" (")[0].split(";")[0], sz * 0.8,
                          color=MUTED, anchor="start", valign="baseline"))  # fmt: skip
         left.append(Group(tuple(strip(slug)), transform=translate(0, y + sz * 3.6)))
-        y += sz * 3.6 + STRIP_H_MM + sz * 4.2 + GAP_MM * 0.6
+        y += sz * 3.6 + _STRIP_H_MM + sz * 4.2 + GAP_MM * 0.6
     left.append(Group(tuple(legend()), transform=translate(0, y)))
     left_h = y + 5
     left_w = STRIP_W_MM + 4
-    chart = wall_chart()
+    chart = _wall_chart()
     cx, cy, cw, ch = chart.drawing().view
     x_r = left_w + GAP_MM
     d = Drawing(view=(0, 0, x_r + cw, max(left_h, ch)), units="mm", stroke=0.25, font=sz,
@@ -217,19 +217,19 @@ def wall_table() -> DataTable:
     1.3
     """
     rows: list[DataRow] = []
-    for e in wall_rows():
+    for e in _wall_rows():
         row: dict[str, Value] = {
             "id": e.slug, "element": e.name, "material": e.material,
             "thickness_mm": e.thickness_mm,
             "source": f"{material(e.material).source}; {e.source}"}  # fmt: skip
-        for m in CHANNEL_MHZ.values():
+        for m in _CHANNEL_MHZ.values():
             row[f"loss_{m:g}_db"] = e.loss_db(m)
         rows.append(row)
     return DataTable("walls", "Loss through building elements", "element",
                      (Field("element", "Element"), Field("material", "P.2040 material"),
                       Field("thickness_mm", "Thickness", "mm"),
                       *(Field(f"loss_{m:g}_db", f"Loss at {m:g} MHz", "dB")
-                        for m in CHANNEL_MHZ.values())), tuple(rows))  # fmt: skip
+                        for m in _CHANNEL_MHZ.values())), tuple(rows))  # fmt: skip
 
 
 def wifi_bands_and_walls() -> ReferenceSheet:
@@ -242,7 +242,7 @@ def wifi_bands_and_walls() -> ReferenceSheet:
     >>> s.item("concrete-8")[1]["loss_5500_db"]
     26.85
     """
-    walls = wall_rows()
+    walls = _wall_rows()
     worst = max(walls, key=lambda e: e.loss_db(5500))
     widths = {s: band(s).high_mhz - band(s).low_mhz for s in BANDS}
     alt = (
@@ -251,8 +251,8 @@ def wifi_bands_and_walls() -> ReferenceSheet:
             f"{n} {lo}–{hi} MHz" + (f" ({r})" if r else "")
             for b, n, lo, hi, r in band_rows() if b == s) + "." for s in BANDS)
         + " A bar chart of the loss through common building elements at "
-        + ", ".join(f"{m:g} MHz" for m in CHANNEL_MHZ.values()) + ": "
-        + "; ".join(f"{e.name} " + ", ".join(f"{e.loss_db(m):g} dB" for m in CHANNEL_MHZ.values())
+        + ", ".join(f"{m:g} MHz" for m in _CHANNEL_MHZ.values()) + ": "
+        + "; ".join(f"{e.name} " + ", ".join(f"{e.loss_db(m):g} dB" for m in _CHANNEL_MHZ.values())
                     for e in walls) + "."
     )  # fmt: skip
     return ReferenceSheet(
@@ -265,7 +265,7 @@ def wifi_bands_and_walls() -> ReferenceSheet:
             f"the {worst.name} loses {worst.loss_db(2442):.1f} dB at 2.4 GHz and "
             f"{worst.loss_db(6525):.1f} dB at 6 GHz."
         ),
-        body=wifi_drawing(),
+        body=_wifi_drawing(),
         alt=alt,
         notes=(
             "Edges are the US (FCC) rules; other countries differ. Losses are one layer at "

@@ -41,7 +41,6 @@ import re
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from ._compat import keywords
 from .errors import ICTDesignError
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -219,7 +218,6 @@ class Cable:
         return cls(Port.parse(near), Port.parse(far), cord)
 
 
-@keywords("starting_unit", "desc_units", "digits")
 def panel_unit(
     position: float,
     u_height: float,
@@ -268,7 +266,6 @@ def panel_unit(
     return f"{n:0{digits}d}"
 
 
-@keywords("digits")
 def panel_of(rack: Rack, device: Device, rack_type: RackType, *, digits: int = 2) -> Panel:
     """The identifier of a panel mounted in a rack: ``device`` is a ``spaces.racks.Device``
     with a position and ``rack_type`` the ``RackType`` it is in.
@@ -313,7 +310,6 @@ def panel_of(rack: Rack, device: Device, rack_type: RackType, *, digits: int = 2
     return Panel(rack, unit)
 
 
-@keywords("space", "digits")
 def grid_rack(x: str, y: int, *, space: Space | None = None, digits: int = 2) -> Rack:
     """A rack on a floor grid from a column of letters and a row number, the row padded to
     ``digits`` so the names sort (``grid_rack("AD", 2)`` is ``AD02``).

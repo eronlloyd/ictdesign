@@ -382,7 +382,7 @@ _UNIT_MARKERS: dict[str, tuple[tuple[tuple[float, float], ...], bool]] = {
     "cross": (((-0.5, -0.5), (0.5, 0.5), (0.0, 0.0), (-0.5, 0.5), (0.5, -0.5)), False),
     "bar": (((0.0, -0.5), (0.0, 0.5)), False),
 }
-MARKER_FILLED = {name: closed for name, (_, closed) in _UNIT_MARKERS.items()}
+_MARKER_FILLED = {name: closed for name, (_, closed) in _UNIT_MARKERS.items()}
 PLACEMENTS = ("interval", "vertices", "first", "last", "center")
 
 
@@ -1020,7 +1020,7 @@ def layer_style(layer: SymbolLayer) -> Style:
     ('#c53030', 0.5, (4, 1))
     """
     if isinstance(layer, MarkerLine):
-        return Style(fill=layer.fill, stroke=layer.stroke if MARKER_FILLED[layer.marker]
+        return Style(fill=layer.fill, stroke=layer.stroke if _MARKER_FILLED[layer.marker]
                      else layer.stroke or layer.fill, width=layer.width)  # fmt: skip
     if isinstance(layer, HashLine):
         return Style(stroke=layer.stroke, width=layer.width)
@@ -1029,10 +1029,10 @@ def layer_style(layer: SymbolLayer) -> Style:
     if isinstance(layer, LinePatternFill):
         return Style(stroke=layer.stroke, width=layer.width)
     if isinstance(layer, SimpleMarker):
-        return Style(fill=layer.fill, stroke=layer.stroke if MARKER_FILLED[layer.marker]
+        return Style(fill=layer.fill, stroke=layer.stroke if _MARKER_FILLED[layer.marker]
                      else layer.stroke or layer.fill, width=layer.width)  # fmt: skip
     if isinstance(layer, PointPatternFill):
-        return Style(fill=layer.fill, stroke=layer.stroke if MARKER_FILLED[layer.marker]
+        return Style(fill=layer.fill, stroke=layer.stroke if _MARKER_FILLED[layer.marker]
                      else layer.stroke or layer.fill, width=layer.width)  # fmt: skip
     if isinstance(layer, ArrowLine):
         return Style(fill=layer.fill, stroke=layer.stroke, width=layer.stroke_width)

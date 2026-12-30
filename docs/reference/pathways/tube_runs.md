@@ -2,4 +2,6 @@
 
 # `ictdesign.pathways.tube_runs`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.pathways.tube_runs

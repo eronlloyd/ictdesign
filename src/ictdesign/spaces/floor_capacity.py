@@ -6,7 +6,6 @@ The names are re-exported from ``spaces.floor``.
 
 from dataclasses import dataclass, replace
 
-from .._compat import keywords, renamed, renamed_args
 from ..geometry.plan import Box, Point, boxes_overlap
 from ..precision import COINCIDENT_MM
 from .clearances import Clearance
@@ -81,7 +80,6 @@ def _perforations(layout: Layout, per_rack: int) -> list[Point]:
     return found
 
 
-@renamed(y="y_mm", x0="x0_mm", x1="x1_mm", width="width_mm", depth="depth_mm")
 @dataclass(frozen=True, slots=True)
 class Candidate:
     """A row a rack type fits in: its front edge at ``y_mm`` (facing ``facing``), from
@@ -208,8 +206,6 @@ def _check_facing(facing: str):
         raise LayoutError(f"Facing must be one of {', '.join(FACINGS)}.")
 
 
-@renamed_args(step="step_mm")
-@keywords("clearance", "facing", "step_mm", "space")
 def capacity(
     layout: Layout,
     rack: Rack,
@@ -270,8 +266,6 @@ def capacity(
     return out
 
 
-@renamed_args(step="step_mm")
-@keywords("clearance", "step_mm", "space", "axis")
 def pack(
     layout: Layout,
     rack: Rack,

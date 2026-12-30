@@ -21,7 +21,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 FONT_MM = 3.6
 FIBER = "G.652.D"
 CATEGORIES = ("G.652.D", "G.653.B", "G.654.E", "G.655.D", "G.656", "G.657.A2")
-PMD_KM = (10, 100, 1000, 3000)
+_PMD_KM = (10, 100, 1000, 3000)
 
 
 def _short(name: str) -> str:
@@ -112,10 +112,10 @@ def pmd_rows() -> list[tuple[str, str]]:
     >>> pmd_rows()[2]
     ('1000 km', '6.3 ps')
     """
-    return [(f"{km} km", f"{pmd_ps([Span(FIBER, km)]):.1f} ps") for km in PMD_KM]
+    return [(f"{km} km", f"{pmd_ps([Span(FIBER, km)]):.1f} ps") for km in _PMD_KM]
 
 
-def dispersion_drawing() -> "Drawing":
+def _dispersion_drawing() -> "Drawing":
     """The reach chart and the three tables."""
     reach = Table("CD tolerance and reach",
                   [Column("Interface", 28), Column("Wavelength", 32), Column("CD tolerance", 30,
@@ -165,7 +165,7 @@ def dispersion_limits() -> ReferenceSheet:
             "direct-detect 10G laser at 1550 nm runs out of dispersion tolerance in tens of km, "
             "long before it runs out of power."
         ),
-        body=dispersion_drawing(),
+        body=_dispersion_drawing(),
         alt=alt,
         notes=(
             "Worst case: the fiber's largest allowed coefficient at the wavelength, and the "

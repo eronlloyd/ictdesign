@@ -48,7 +48,7 @@ Point = tuple[float, float]
 Span = tuple[float, float]
 Edge = tuple[Point, Point]
 
-LOSS_COLOR = "#8a8a86"
+_LOSS_COLOR = "#8a8a86"
 _STEP, _STEP_LINE = "#eceae5", "#b9b7b0"
 _HAIR = 0.08  # the least width of a band, as a share of the text size
 
@@ -276,7 +276,7 @@ class SankeyChart(_Amounts, _Chart):
                for k, c in _kinds(self.flows).items()]  # fmt: skip
         lost = [v for v in differences(self.flows).values() if v > 0]
         if self.losses and lost:
-            out.append(Series(self.losses, (_tidy(sum(lost)),), LOSS_COLOR))
+            out.append(Series(self.losses, (_tidy(sum(lost)),), _LOSS_COLOR))
         return tuple(out)
 
     def _show_legend(self) -> bool:
@@ -286,7 +286,7 @@ class SankeyChart(_Amounts, _Chart):
 
     def colors(self) -> tuple[str, ...]:
         """Each kind's color as its bands are filled."""
-        return tuple(_mix(s.color or LOSS_COLOR, 0.45) for s in self.series)
+        return tuple(_mix(s.color or _LOSS_COLOR, 0.45) for s in self.series)
 
     def amounts(self) -> dict[str, float]:
         """Each step's amount: what goes in, or what comes out where that is more.
@@ -401,7 +401,7 @@ class SankeyChart(_Amounts, _Chart):
         _settle(cols, top, bottom, f)
         _attach(cols, scale)
 
-        colors = {s.name: s.color or LOSS_COLOR for s in self.series}
+        colors = {s.name: s.color or _LOSS_COLOR for s in self.series}
         layers = dict(zip(colors, self.slugs(), strict=True))
         hair = f * _HAIR
         for nth, k in enumerate(sorted(links, key=lambda k: -k.flow.amount)):

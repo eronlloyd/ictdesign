@@ -28,7 +28,6 @@ import math
 from collections.abc import Iterable, Sequence
 from math import atan2, ceil, cos, degrees, inf, radians, sin
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import EPS
 
@@ -65,7 +64,6 @@ def bounding_box(points: Iterable[Point]) -> Box:
     return min(xs), min(ys), max(xs), max(ys)
 
 
-@keywords("tol")
 def boxes_overlap(a: Box, b: Box, *, tol: float = 1e-6) -> bool:
     """Whether two boxes share some area: boxes that only touch, or overlap by no more than
     ``tol`` (mm), don't.
@@ -405,7 +403,6 @@ def signed_area(poly: Sequence[Point]) -> float:
     return a / 2
 
 
-@keywords("closed", "miter_limit")
 def offset_curve(points: Sequence[Point], distance: float, *, closed: bool = False,
                  miter_limit: float = 4.0) -> list[Point]:  # fmt: skip
     """A line or outline moved sideways by ``distance``, as PostGIS's ``ST_OffsetCurve`` and a

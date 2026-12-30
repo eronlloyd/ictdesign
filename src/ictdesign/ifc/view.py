@@ -213,7 +213,7 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
     d.add(*lines)
     ends = [p for f in faces for p in f.outline]
     seam = max(1.0, *(max(p[i] for p in ends) - min(p[i] for p in ends) for i in (0, 1))
-               ) / SEAMS if ends else 1.0  # fmt: skip
+               ) / _SEAMS if ends else 1.0  # fmt: skip
     painted = paint_order(faces)
     for piece in painted:
         _paint(d, piece, faces[piece.index], *looks[piece.index], seam=max(1.0, seam))
@@ -301,7 +301,7 @@ def _joined(pts: list[tuple[float, float, float]], width: float):
                tuple(q + t * (q - p) for p, q in zip(a, b, strict=True)))  # fmt: skip
 
 
-SEAMS = 1500  # a line that closes a gap between two parts of a face: a view's size over this
+_SEAMS = 1500  # a line that closes a gap between two parts of a face: a view's size over this
 
 
 def _paint(d: Drawing, piece: Piece, face: Surface, fill: str, edge: str, look: str, *,

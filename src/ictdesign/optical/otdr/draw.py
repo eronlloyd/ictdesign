@@ -61,9 +61,9 @@ __all__ = [
     "PairCheck", "check_pairs", "bidirectional_table", "bidirectional_sheet",
 ]  # fmt: skip
 
-PRIMARY, SECONDARY, FAIL, PASS = "#1f6feb", "#c2410c", "#b91c1c", "#15803d"
+PRIMARY, _SECONDARY, FAIL, PASS = "#1f6feb", "#c2410c", "#b91c1c", "#15803d"
 GRID = "#d8d6cf"
-PRIMARY_NOISE, SECONDARY_NOISE = "#d2e2fb", "#f3d9ce"  # each color at about 20% on white
+_PRIMARY_NOISE, _SECONDARY_NOISE = "#d2e2fb", "#f3d9ce"  # each color at about 20% on white
 _CHART_H = 90.0  # mm
 _LEFT = 14.0  # room for the dB labels, mm
 _BAND_COLUMN_MM = 0.4  # the width of a column of the noise band: two of a curve's columns
@@ -561,11 +561,11 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         "grid": Style(stroke=GRID, width=0.15),
         "frame": Style(stroke=MUTED, width=0.25),
         "trace": Style(stroke=PRIMARY, width=0.3),
-        "overlay": Style(stroke=SECONDARY, width=0.3),
-        "noise": Style(fill=PRIMARY_NOISE, stroke=PRIMARY_NOISE, width=0.05),
-        "overlay-noise": Style(fill=SECONDARY_NOISE, stroke=SECONDARY_NOISE, width=0.05),
+        "overlay": Style(stroke=_SECONDARY, width=0.3),
+        "noise": Style(fill=_PRIMARY_NOISE, stroke=_PRIMARY_NOISE, width=0.05),
+        "overlay-noise": Style(fill=_SECONDARY_NOISE, stroke=_SECONDARY_NOISE, width=0.05),
         "marker": Style(stroke=PRIMARY, width=0.15, dash=True),
-        "overlay-marker": Style(stroke=SECONDARY, width=0.15, dash=True),
+        "overlay-marker": Style(stroke=_SECONDARY, width=0.15, dash=True),
         "fail-marker": Style(stroke=FAIL, width=0.25, dash=True),
         "expected": Style(fill="#ffffff", stroke=MUTED, width=0.25),
         "span": Style(stroke=INK, width=0.3),
@@ -674,7 +674,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
                            result=_result(ck))  # fmt: skip
             d.add(Line(x, top, x, bottom, style=marker, meta=meta))
             mark_y = top + 2.0 if k == 0 else bottom - 2.0
-            color = FAIL if failed else (SECONDARY if k else PRIMARY)
+            color = FAIL if failed else (_SECONDARY if k else PRIMARY)
             tip = f"{s.label(labels)} event {e.index}: {e.kind}, {fmt(pos / 1000, 'length_km')}"
             if e.is_reflective:
                 d.add(Polygon(((x - 1.1, mark_y - 1.0), (x + 1.1, mark_y - 1.0), (x, mark_y + 1.0)),
@@ -774,7 +774,7 @@ def plot(
         series.append(_series(overlay, descending, reverse_overlay, second=True))
     lo_m, hi_m = window_m if window_m is not None else (0.0, math.inf)
     limits_db: list[float] = []
-    for k, (s, color) in enumerate(zip(series, (PRIMARY, SECONDARY), strict=False)):
+    for k, (s, color) in enumerate(zip(series, (PRIMARY, _SECONDARY), strict=False)):
         curve = _thin(_clip(s.signal, lo_m, hi_m), columns=4000)
         if curve:
             ax.plot([m / 1000 for m, _ in curve], [v for _, v in curve], color=color,

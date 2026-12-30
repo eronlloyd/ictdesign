@@ -29,7 +29,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["FireRatings", "fire_ratings", "rating_h"]
 
-WALL_CLASSES = ("IfcWall", "IfcWallStandardCase", "IfcWallElementedCase", "IfcCurtainWall")
+_WALL_CLASSES = ("IfcWall", "IfcWallStandardCase", "IfcWallElementedCase", "IfcCurtainWall")
 _NOT_RATED = {"nr", "n r", "non rated", "not rated", "nonrated", "unrated", "none", "no", "0",
               "0 h", "0 hr", "0 hour"}  # fmt: skip
 _NUMBER = r"(\d+(?:\.\d+)?|\d+ \d/\d|\d/\d)"
@@ -99,7 +99,7 @@ def fire_ratings(model: IfcModel) -> FireRatings:
     from ..pathways.firestop import RatedBarrier
 
     types = {t.key: t for t in model.types}
-    walls = [e for e in model.elements if e.ifc_class in WALL_CLASSES]
+    walls = [e for e in model.elements if e.ifc_class in _WALL_CLASSES]
     barriers: list[RatedBarrier] = []
     not_rated: list[str] = []
     unknown: list[str] = []

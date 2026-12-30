@@ -34,7 +34,6 @@ the cable's lowest attenuation coefficient and the same path passes:
 from collections.abc import Hashable
 from dataclasses import dataclass
 
-from ..._compat import keywords
 from ...draw.graph import Graph
 from ...optical.budget import (
     DEFAULT_MARGIN_DB,
@@ -148,15 +147,6 @@ class OntBudget:
         return not self.problems
 
 
-@keywords(
-    "pon_class",
-    "connectors_per_splitter",
-    "end_connectors",
-    "splices_per_run",
-    "margin_db",
-    "min_fiber_db_per_km",
-    "write",
-)
 def ont_budgets(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plus",
                 connectors_per_splitter: int = 2, end_connectors: int = 2,
                 splices_per_run: int = 2, margin_db: float = DEFAULT_MARGIN_DB,

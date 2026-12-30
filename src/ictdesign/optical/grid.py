@@ -35,7 +35,6 @@ from dataclasses import dataclass
 from itertools import combinations
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import fmt, round_down, round_up
 
@@ -46,9 +45,9 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 LIGHT = 299_792_458.0  # m/s
 ANCHOR_THZ = 193.1
 FIXED_SPACINGS_GHZ = (12.5, 25.0, 50.0, 100.0)
-FLEX_CENTER_STEP_GHZ = 6.25
-FLEX_WIDTH_STEP_GHZ = 12.5
-CWDM_FIRST_NM = 1271
+_FLEX_CENTER_STEP_GHZ = 6.25
+_FLEX_WIDTH_STEP_GHZ = 12.5
+_CWDM_FIRST_NM = 1271
 CWDM_SPACING_NM = 20
 CWDM_COUNT = 18
 
@@ -204,7 +203,6 @@ def band(wavelength_nm_: float) -> str:
     raise GridError(f"{wavelength_nm_:g} nm is outside the O to U bands (1260 to 1675 nm).")
 
 
-@keywords("lower_thz", "upper_thz")
 def fixed_grid(spacing_ghz: float = 100.0, band_name: str = "C",
                *, lower_thz: float | None = None,
                upper_thz: float | None = None) -> tuple[float, ...]:  # fmt: skip
@@ -251,11 +249,11 @@ class Slot:
 
     @property
     def center_thz(self) -> float:
-        return ANCHOR_THZ + self.n * FLEX_CENTER_STEP_GHZ / 1000
+        return ANCHOR_THZ + self.n * _FLEX_CENTER_STEP_GHZ / 1000
 
     @property
     def width_ghz(self) -> float:
-        return self.m * FLEX_WIDTH_STEP_GHZ
+        return self.m * _FLEX_WIDTH_STEP_GHZ
 
     @property
     def lower_thz(self) -> float:
@@ -295,11 +293,11 @@ def slot_at(center_thz: float, width_ghz: float) -> Slot:
     GridError
         The center or width is not a whole number of grid steps.
     """
-    n = round((center_thz - ANCHOR_THZ) * 1000 / FLEX_CENTER_STEP_GHZ)
-    m = round(width_ghz / FLEX_WIDTH_STEP_GHZ)
-    if abs(n * FLEX_CENTER_STEP_GHZ / 1000 + ANCHOR_THZ - center_thz) > _TOL:
+    n = round((center_thz - ANCHOR_THZ) * 1000 / _FLEX_CENTER_STEP_GHZ)
+    m = round(width_ghz / _FLEX_WIDTH_STEP_GHZ)
+    if abs(n * _FLEX_CENTER_STEP_GHZ / 1000 + ANCHOR_THZ - center_thz) > _TOL:
         raise GridError(f"A center of {center_thz:g} THz is not on the 6.25 GHz flexible grid.")
-    if m < 1 or abs(m * FLEX_WIDTH_STEP_GHZ - width_ghz) > 1e-6:
+    if m < 1 or abs(m * _FLEX_WIDTH_STEP_GHZ - width_ghz) > 1e-6:
         raise GridError(f"A width of {width_ghz:g} GHz is not a multiple of 12.5 GHz.")
     return Slot(n, m)
 
@@ -324,7 +322,7 @@ def fixed_slot(n: int, spacing_ghz: float = 100.0) -> Slot:
 
 def cwdm_channels() -> tuple[int, ...]:
     """The 18 G.694.2 CWDM nominal center wavelengths, in nm."""
-    return tuple(CWDM_FIRST_NM + i * CWDM_SPACING_NM for i in range(CWDM_COUNT))
+    return tuple(_CWDM_FIRST_NM + i * CWDM_SPACING_NM for i in range(CWDM_COUNT))
 
 
 def cwdm_channel(wavelength_nm_: float) -> int:
@@ -352,7 +350,6 @@ def cwdm_channel(wavelength_nm_: float) -> int:
     raise GridError(f"{wavelength_nm_:g} nm is outside the CWDM grid (1261 to 1621 nm).")
 
 
-@keywords("lower_thz", "upper_thz")
 def check_plan(
     slots: Sequence[Slot],
     band_name: str | None = "C",
@@ -457,7 +454,7 @@ def plan_drawing(
     pad = 0.025
     lo = lower_thz if lower_thz is not None else min(s.lower_thz for s in slots) - pad
     hi = upper_thz if upper_thz is not None else max(s.upper_thz for s in slots) + pad
-    step = FLEX_WIDTH_STEP_GHZ / 1000
+    step = _FLEX_WIDTH_STEP_GHZ / 1000
     lo, hi = math.floor(lo / step + _TOL) * step, math.ceil(hi / step - _TOL) * step
     if hi <= lo:
         raise GridError("The span to draw is empty: give an upper frequency above the lower.")
@@ -488,17 +485,17 @@ def plan_drawing(
     d.add(Text(left, 2.0, head, 3.0, anchor="start", style="label"))
     # The grid: a fine line at every 6.25 GHz center step, a heavier one every 12.5 GHz, and
     # a labeled tick wherever the span leaves room for one.
-    n_lo = math.ceil((lo - ANCHOR_THZ) * 1000 / FLEX_CENTER_STEP_GHZ - _TOL)
-    n_hi = math.floor((hi - ANCHOR_THZ) * 1000 / FLEX_CENTER_STEP_GHZ + _TOL)
+    n_lo = math.ceil((lo - ANCHOR_THZ) * 1000 / _FLEX_CENTER_STEP_GHZ - _TOL)
+    n_hi = math.floor((hi - ANCHOR_THZ) * 1000 / _FLEX_CENTER_STEP_GHZ + _TOL)
     span_ghz = (hi - lo) * 1000
     label_every = next(g for g in (12.5, 25.0, 50.0, 100.0, 200.0, 500.0, 1000.0)
                        if span_ghz / g <= width_mm / 22)  # fmt: skip
     for n in range(n_lo, n_hi + 1):
-        f = ANCHOR_THZ + n * FLEX_CENTER_STEP_GHZ / 1000
+        f = ANCHOR_THZ + n * _FLEX_CENTER_STEP_GHZ / 1000
         x = x_at(f)
         coarse = n % 2 == 0
         d.add(Line(x, top, x, bottom, style="coarse" if coarse else "fine"))
-        ghz = round(n * FLEX_CENTER_STEP_GHZ, 6)
+        ghz = round(n * _FLEX_CENTER_STEP_GHZ, 6)
         if abs(ghz / label_every - round(ghz / label_every)) < 1e-9:
             d.add(Line(x, top - 1.2, x, top, style="axis"))
             d.add(Line(x, bottom, x, bottom + 1.2, style="axis"))

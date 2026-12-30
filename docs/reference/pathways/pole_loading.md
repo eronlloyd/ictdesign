@@ -2,4 +2,6 @@
 
 # `ictdesign.pathways.pole_loading`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.pathways.pole_loading

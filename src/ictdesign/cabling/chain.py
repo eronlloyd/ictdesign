@@ -21,7 +21,7 @@ An item is one of:
 * ``bulk NAME, TYPE, LENGTH``: cable with bare ends for splicing or punching down, with
   options ``a`` and ``b`` (a factory plug, for a pigtail) and ``outside plant``;
 * a hybrid cable is an assembly too, by its line or part number: fiber with power pairs
-  (``OS2 + 2 × 12 AWG Cu stranded``). ``unit fiber, HYBRID`` still reads, deprecated.
+  (``OS2 + 2 × 12 AWG Cu stranded``).
 
 An optional first line ``channel NAME`` names the channel. Blank lines and lines starting
 with ``#`` are skipped. ``describe`` writes the canonical text, which ``parse`` reads back to
@@ -98,7 +98,7 @@ from .build import (
 from .catalog import CODES, _is_mt
 from .channels import Bulk, Channel, Equipment, Item, Part
 
-KEYWORDS = ("channel", "equipment", "part", "bulk", "unit")
+KEYWORDS = ("channel", "equipment", "part", "bulk")
 _ASSEMBLY_WORDS = ("cord", "trunk", "breakout", "assembly")
 _ALIASES = {"port": "equipment", "join": "part", "run": "bulk"}
 PART_OPTIONS = ("count", "label", "panel", "flip", "polish")
@@ -274,26 +274,6 @@ def _assembly(text: str, rest: _Word) -> Assembly:
     return resolve(ref)
 
 
-def _unit_ref(ref: str) -> str:
-    """The hybrid cable in a deprecated ``unit fiber, HYBRID``: the line or part number."""
-    import warnings
-
-    warnings.warn("'unit fiber, HYBRID' is deprecated: a hybrid cable is an assembly, so name "
-                  "it by its line or part number; 'unit' goes in the next minor version.",
-                  DeprecationWarning, stacklevel=3)  # fmt: skip
-    kind, comma, rest = ref.strip()[len("unit") :].partition(",")
-    if not comma or kind.strip().lower() != "fiber":
-        raise BuildError("A hybrid cable is one fiber assembly with power pairs: name it by its "
-                         "line or part number.", ref, (0, len(ref)))  # fmt: skip
-    return rest.strip()
-
-
-def _unit(text: str, rest: _Word) -> Assembly:
-    _unit_ref(f"unit {rest.text}")
-    start = text.index(",", rest.start) + 1
-    return _assembly(text, _strip(text, start, rest.end))
-
-
 def _read(n: int, text: str) -> _Item:
     key, rest = _keyword(text)
     try:
@@ -304,7 +284,8 @@ def _read(n: int, text: str) -> _Item:
         elif key == "bulk":
             item = _bulk(text, rest)
         elif key == "unit":
-            item = _unit(text, rest)
+            raise BuildError("A hybrid cable is an assembly: name it by its line or part number, "
+                             "without “unit fiber,”.", text, (0, len(text)))  # fmt: skip
         elif key in _ASSEMBLY_WORDS:
             item = _assembly(text, rest)
         elif text.lower() in joins():

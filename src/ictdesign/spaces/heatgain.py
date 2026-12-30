@@ -46,7 +46,7 @@ from ..problems import Problem
 __all__ = ["HeatGainError", "Surface", "HeatGain", "CoolingUnit", "sun_air_c", "heat_gain",
            "check"]  # fmt: skip
 
-AIR_WH_PER_M3_K = 0.335  # what a cubic meter of air holds per kelvin: 1.206 kJ at 20 °C, sea level
+_AIR_WH_PER_M3_K = 0.335  # what a cubic meter of air holds per kelvin: 1.206 kJ at 20 °C, sea level
 
 
 class HeatGainError(ICTDesignError):
@@ -161,7 +161,7 @@ def heat_gain(surfaces: list[Surface], *, inside_c: float, outside_c: float,
                        * ((outside_c if s.outside_c is None else s.outside_c) - inside_c), 1))
         for s in surfaces
     ]  # fmt: skip
-    parts += [("Outdoor air", round(air_m3_h * AIR_WH_PER_M3_K * (outside_c - inside_c), 1)),
+    parts += [("Outdoor air", round(air_m3_h * _AIR_WH_PER_M3_K * (outside_c - inside_c), 1)),
               ("Equipment", equipment_w), ("Lighting", lighting_w),
               ("People", people_w)]  # fmt: skip
     return HeatGain(tuple(p for p in parts if p[1]))

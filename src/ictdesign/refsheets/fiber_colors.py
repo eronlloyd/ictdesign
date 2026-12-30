@@ -57,7 +57,7 @@ def _fiber(x: float, y: float, w: float, h: float, color: str, stripe: str) -> l
     return out
 
 
-def chart_drawing() -> Drawing:
+def _chart_drawing() -> Drawing:
     """Twelve rows, one per color: its swatch, number, name and abbreviation, then the same
     color striped as positions 12, 24 and 36 further on."""
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, title="Fiber color code")
@@ -154,7 +154,7 @@ def _jacket_groups() -> list[tuple[str, str, list[str]]]:
     return [(name, hx, kinds) for name, (hx, kinds) in found.items()]
 
 
-def jackets_drawing() -> Drawing:
+def _jackets_drawing() -> Drawing:
     """A swatch for each premises jacket color, with the fiber types it marks."""
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, title="Jacket colors")
     d.add(Text(0, 0, "Premises jacket colors", FONT_MM * 1.3, color=INK, anchor="start",
@@ -168,11 +168,11 @@ def jackets_drawing() -> Drawing:
     return d.fit(1)
 
 
-def fiber_colors_drawing() -> Drawing:
+def _fiber_colors_drawing() -> Drawing:
     """The color chart on the left; the worked example and the jacket colors on the right."""
     from ..draw import Group, translate
 
-    chart, example, jackets = chart_drawing(), example_drawing(), jackets_drawing()
+    chart, example, jackets = _chart_drawing(), example_drawing(), _jackets_drawing()
     cw, ch = chart.view[2], chart.view[3]
     ew, eh = example.view[2], example.view[3]
     jw, jh = jackets.view[2], jackets.view[3]
@@ -265,7 +265,7 @@ def fiber_color_code() -> ReferenceSheet:
             "The same twelve colors number the fibers in a tube and the tubes in a cable, so "
             "any fiber is named by two colors: its tube's and its own."
         ),
-        body=fiber_colors_drawing(),
+        body=_fiber_colors_drawing(),
         alt=alt,
         notes=(
             "Colors on screen and paper are a display choice; match fibers against a color "

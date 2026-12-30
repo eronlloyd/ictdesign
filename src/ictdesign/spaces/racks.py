@@ -32,7 +32,6 @@ from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Any, Literal, get_args
 
-from .._compat import keywords, renamed
 from .._frozen import read_only
 from ..data import LENGTH_MM, by_slug, rows, value
 from ..draw import (
@@ -873,7 +872,6 @@ class Rack:
 # --- checks ------------------------------------------------------------------------------------
 
 
-@renamed(devices="refs")
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong in a rack: its ``kind``, a ``message`` and the indexes into
@@ -1242,8 +1240,8 @@ def device_type(slug: str) -> DeviceType:
 RAIL_MM = 15.875  # 5/8 in rail flange each side of the 450 mm opening, EIA/ECA-310
 GAP_MM = 120.0  # between the front and rear views
 LABEL_MM = 12.0  # largest device label
-UNIT_LABEL_MM = 9.0
-PORT_LABEL_MM = 44.0  # kept for the label, left of a device's ports
+_UNIT_LABEL_MM = 9.0
+_PORT_LABEL_MM = 44.0  # kept for the label, left of a device's ports
 
 
 def _on(color: str) -> str:
@@ -1337,7 +1335,7 @@ def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: st
     out: list = []
     # Each template's share of the row, by the width its adapters take: 48 jacks and a
     # management port share it 48 to 1.
-    room = RACK_WIDTH_MM - 2 * RAIL_MM - PORT_LABEL_MM
+    room = RACK_WIDTH_MM - 2 * RAIL_MM - _PORT_LABEL_MM
     need = [math.ceil(r.template.count / r.footprint.per_adapter) * r.footprint.width_mm
             for r in rows_of]  # fmt: skip
     least = [r.footprint.width_mm + 6.0 for r in rows_of]  # an adapter and panel_layout's margin
@@ -1346,13 +1344,13 @@ def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: st
     for k, row in enumerate(rows_of):
         t, c, kind, names = row.template, row.footprint, row.kind, row.names
         share = shares[k]
-        label_mm = PORT_LABEL_MM + sum(shares[:k])
+        label_mm = _PORT_LABEL_MM + sum(shares[:k])
         right = RACK_WIDTH_MM - 2 * RAIL_MM - label_mm - share
         footprint: Any = c if c.slug.startswith("cage-") else c.slug
         known = _known_places(dev.device_type, side, names, dt.u_height * RACK_UNIT_MM, c)
         if known:
             if kind != "interface":
-                out += [replace(u, layer=PORTS) for u in adapters(known, c.slug, dx=x0, dy=y)]
+                out += [replace(u, layer=_PORTS) for u in adapters(known, c.slug, dx=x0, dy=y)]
             out += _port_uses(key, dev, y, x0, row, known, taken)
             continue
         places = None
@@ -1366,7 +1364,7 @@ def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: st
         if kind == "interface":
             places = _column_major(places)
         else:
-            out += [replace(u, layer=PORTS) for u in adapters(places, c.slug, dx=x0, dy=y)]
+            out += [replace(u, layer=_PORTS) for u in adapters(places, c.slug, dx=x0, dy=y)]
         out += _port_uses(key, dev, y, x0, row, places, taken)
     return out
 
@@ -1412,14 +1410,13 @@ def _port_uses(key: str, dev: Device, y: float, x0: float, row: _PortRow, places
         what = "interface" if kind == "interface" else f"{kind} port"
         out.append(Use(row.component(row.footprint.slug), translate(x0 + place.x, y + place.y),
                        title=f"{dev.label} · {what} {name} · {t.type}",
-                       meta=meta, layer=PORTS))  # fmt: skip
+                       meta=meta, layer=_PORTS))  # fmt: skip
     return out
 
 
-PORTS = "equipment/ports"  # the layer of ports placed on devices
+_PORTS = "equipment/ports"  # the layer of ports placed on devices
 
 
-@keywords("report", "ports", "see_through", "ids")
 def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport | None = None,
               ports: bool = False, see_through: bool = False,
               ids: Sequence[str] = ()) -> Drawing:  # fmt: skip
@@ -1498,7 +1495,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
     width = left + pitch * len(faces) - GAP_MM + 4
     d = Drawing(
         view=(-left, -title_h, width, height + title_h + 6), units="mm", stroke=0.35,
-        font=UNIT_LABEL_MM, title=f"Elevation of {rack.label}",
+        font=_UNIT_LABEL_MM, title=f"Elevation of {rack.label}",
         desc=f"{rt.u_height}U {rt.model}, {len(rack.devices)} devices, "
         f"{report.u_used:g}U used.", styles=styles, layers=standard_layers(),
     )  # fmt: skip
@@ -1519,7 +1516,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
             if k:
                 edge = y + rt.unit_mm if not rt.desc_units else y
                 d.add(Line(x0 + RAIL_MM, edge, x0 + RACK_WIDTH_MM - RAIL_MM, edge, style="unit"))
-            d.add(Text(x0 - 3, y + rt.unit_mm / 2, str(u), UNIT_LABEL_MM * 0.8, anchor="end",
+            d.add(Text(x0 - 3, y + rt.unit_mm / 2, str(u), _UNIT_LABEL_MM * 0.8, anchor="end",
                        style="unit-label"))  # fmt: skip
 
         for i, dev in enumerate(rack.devices):
@@ -1548,7 +1545,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
             shown = []
             if ports and (not seen_from_behind or dt.is_full_depth or through):
                 shown = _port_shapes(ids[i], dev, face, x0, y, side)
-            room = (PORT_LABEL_MM - 4) if shown else RACK_WIDTH_MM - 2 * RAIL_MM - 16
+            room = (_PORT_LABEL_MM - 4) if shown else RACK_WIDTH_MM - 2 * RAIL_MM - 16
             size = fit_size(label, min(LABEL_MM, h * 0.5), room, smallest=4.0)
             if size is None:
                 size = 4.0

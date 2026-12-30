@@ -44,7 +44,6 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from .._compat import keywords
 from ..cabling.cables import CableLine, FillError
 from ..precision import within
 from ..units import STANDARD_GRAVITY, ft_to_m
@@ -53,19 +52,19 @@ DEFAULT_FRICTION = 0.35  # with pulling lubricant
 MIN_FRICTION, MAX_FRICTION = 0.05, 1.0
 MAX_SECTIONS = 20
 MAX_LENGTH_M = ft_to_m(5000.0)  # one section
-MAX_BEND_DEG = 180.0  # one bend
-MIN_RADIUS_M, MAX_RADIUS_M = 0.01, 50.0  # a bend's radius
+_MAX_BEND_DEG = 180.0  # one bend
+_MIN_RADIUS_M, _MAX_RADIUS_M = 0.01, 50.0  # a bend's radius
 ROLLER_FRICTION = 0.15  # a starting value for straights on tray rollers (Polywater)
-MAX_SHEAVE_ADD_N = 10_000.0  # one sheave bend
+_MAX_SHEAVE_ADD_N = 10_000.0  # one sheave bend
 NEC_MAX_BENDS_DEG = 360.0  # between pull points (NEC 358.26 and the like)
 BICSI_MAX_BENDS_DEG = 180.0  # between pull points (BICSI, for communications conduit)
 BICSI_MAX_LENGTH_M = ft_to_m(100.0)  # between pull points (BICSI publishes 100 ft)
 GROUP_DERATING = 0.8  # more than three cables do not share the tension evenly
 
-STRAIGHT, BEND, UP, DOWN, SHEAVE = "straight", "bend", "up", "down", "sheave"
+STRAIGHT, BEND, UP, DOWN, _SHEAVE = "straight", "bend", "up", "down", "sheave"
 KINDS = {STRAIGHT: "Straight", BEND: "Bend", UP: "Vertical up", DOWN: "Vertical down",
-         SHEAVE: "Sheave bend"}  # fmt: skip
-TURNS = (BEND, SHEAVE)  # sections with an angle rather than a length
+         _SHEAVE: "Sheave bend"}  # fmt: skip
+TURNS = (BEND, _SHEAVE)  # sections with an angle rather than a length
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,9 +86,9 @@ class Section:
             r = self.radius_m
             if self.kind not in TURNS:
                 raise FillError("Only a bend has a radius.")
-            if not (math.isfinite(r) and MIN_RADIUS_M <= r <= MAX_RADIUS_M):
+            if not (math.isfinite(r) and _MIN_RADIUS_M <= r <= _MAX_RADIUS_M):
                 raise FillError(
-                    f"A bend radius must be between {MIN_RADIUS_M:g} and {MAX_RADIUS_M:g} m."
+                    f"A bend radius must be between {_MIN_RADIUS_M:g} and {_MAX_RADIUS_M:g} m."
                 )
         if self.friction is not None:
             if self.kind != STRAIGHT:
@@ -100,15 +99,17 @@ class Section:
                     f"{MAX_FRICTION:g}."
                 )
         if self.add_n:
-            if self.kind != SHEAVE:
+            if self.kind != _SHEAVE:
                 raise FillError("Only a sheave bend adds a fixed tension.")
-            if not (math.isfinite(self.add_n) and 0 <= self.add_n <= MAX_SHEAVE_ADD_N):
+            if not (math.isfinite(self.add_n) and 0 <= self.add_n <= _MAX_SHEAVE_ADD_N):
                 raise FillError(
-                    f"A sheave bend adds between 0 and {MAX_SHEAVE_ADD_N:g} N of tension."
+                    f"A sheave bend adds between 0 and {_MAX_SHEAVE_ADD_N:g} N of tension."
                 )
         if self.kind in TURNS:
-            if not (math.isfinite(self.angle_deg) and 0 < self.angle_deg <= MAX_BEND_DEG):
-                raise FillError(f"A bend must be more than 0 and at most {MAX_BEND_DEG:g} degrees.")
+            if not (math.isfinite(self.angle_deg) and 0 < self.angle_deg <= _MAX_BEND_DEG):
+                raise FillError(
+                    f"A bend must be more than 0 and at most {_MAX_BEND_DEG:g} degrees."
+                )
         elif not (
             math.isfinite(self.length_m)
             and 0 < self.length_m
@@ -132,11 +133,10 @@ class Section:
         return cls(STRAIGHT, length_m=length_m, friction=friction)
 
     @classmethod
-    @keywords("add_n")
     def sheave(cls, angle_deg: float, radius_m: float | None = None,
                *, add_n: float = 0.0) -> Section:  # fmt: skip
         """A bend through free-turning sheaves or rollers (cable tray): adds ``add_n``."""
-        return cls(SHEAVE, angle_deg=angle_deg, radius_m=radius_m, add_n=add_n)
+        return cls(_SHEAVE, angle_deg=angle_deg, radius_m=radius_m, add_n=add_n)
 
     @classmethod
     def up(cls, length_m: float) -> Section:
@@ -239,7 +239,6 @@ def swbp_factor(lines: Sequence[CableLine], w: float) -> float:
     return 1.0
 
 
-@keywords("factor")
 def sidewall_pressure(tension_n: float, radius_m: float, *, factor: float = 1.0) -> float:
     """Sidewall bearing pressure, N per meter of bend radius.
 
@@ -260,9 +259,9 @@ def sidewall_pressure(tension_n: float, radius_m: float, *, factor: float = 1.0)
     return factor * tension_n / radius_m
 
 
-PULLING_TENSION = "pulling tension"
-SIDEWALL_PRESSURE = "sidewall pressure"
-BEND_RADIUS = "bend radius"
+_PULLING_TENSION = "pulling tension"
+_SIDEWALL_PRESSURE = "sidewall pressure"
+_BEND_RADIUS = "bend radius"
 
 
 @dataclass(frozen=True, slots=True)
@@ -346,14 +345,14 @@ class PullResult:
         """Each checked limit, as a percentage of what it allows, in the better direction."""
         out = {}
         if self.pct is not None:
-            out[PULLING_TENSION] = self.pct
+            out[_PULLING_TENSION] = self.pct
         bends = self.bend_checks()
         swbp = [b.swbp_pct for b in bends if b.swbp_pct is not None]
         if swbp:
-            out[SIDEWALL_PRESSURE] = max(swbp)
+            out[_SIDEWALL_PRESSURE] = max(swbp)
         radius = [b.radius_pct for b in bends if b.radius_pct is not None]
         if radius:
-            out[BEND_RADIUS] = max(radius)
+            out[_BEND_RADIUS] = max(radius)
         return out
 
     @property
@@ -418,7 +417,7 @@ def tensions(sections: Sequence[Section], weight_kg_per_m: float, friction: floa
     for s in sections:
         if s.kind == STRAIGHT:
             t += (friction if s.friction is None else s.friction) * w * weight * s.length_m
-        elif s.kind == SHEAVE:
+        elif s.kind == _SHEAVE:
             t += s.add_n
         elif s.kind == UP:
             t += weight * s.length_m

@@ -21,10 +21,10 @@ from .tubes import tube_elements
 
 __all__ = ["mdu_elements"]
 
-HUB_MM = (900.0, 600.0, 250.0)  # the hub's width, height and depth, for drawing
-COUPLER_MM = (13.0, 40.0)  # a coupler's diameter and length, for drawing
-CORE_MM = 100.0  # the hole in a floor for a riser tube cable, for drawing
-STEEL, COUPLER = "#ced4da", "#212529"
+_HUB_MM = (900.0, 600.0, 250.0)  # the hub's width, height and depth, for drawing
+_COUPLER_MM = (13.0, 40.0)  # a coupler's diameter and length, for drawing
+_CORE_MM = 100.0  # the hole in a floor for a riser tube cable, for drawing
+STEEL, _COUPLER = "#ced4da", "#212529"
 
 
 def mdu_elements(mdu: Mdu, *, homes: Collection[str] | None = None, slabs: bool = True,
@@ -64,12 +64,12 @@ def mdu_elements(mdu: Mdu, *, homes: Collection[str] | None = None, slabs: bool 
         half = mdu.corridor_mm / 2 + mdu.home_deep_mm
         for floor in range(1, mdu.floors + 1):
             top = mdu.level_mm(floor)
-            cores = [_round(p[0], -p[1], CORE_MM) for r in mdu.risers
+            cores = [_round(p[0], -p[1], _CORE_MM) for r in mdu.risers
                      if (p := _through(r, top - mdu.slab_mm / 2)) is not None]  # fmt: skip
             spans = ((-CLOSET_MM, mdu.length_mm), (-half, half), (top - mdu.slab_mm, top))
             add(f"slab:{floor}", "IfcSlab", "FLOOR", f"Floor {floor}",
                 (_block(spans, 2, cores),), "space")  # fmt: skip
-    wide, tall, deep = HUB_MM
+    wide, tall, deep = _HUB_MM
     add("hub", "IfcJunctionBox", "DATA", "Hub",
         (_block(((-CLOSET_MM, -CLOSET_MM + deep), (-wide / 2 + 60, wide / 2 + 60),
                  (HUB_TOP_MM - tall, HUB_TOP_MM)), 2, ()),), STEEL)  # fmt: skip
@@ -79,10 +79,10 @@ def mdu_elements(mdu: Mdu, *, homes: Collection[str] | None = None, slabs: bool 
     for run in mdu.runs:
         if run.name.startswith("D-"):
             x, y, z = run.points[0]
-            dia, long = COUPLER_MM
+            dia, long = _COUPLER_MM
             shape = Geometry("prism", outline=tuple(_round(x, -y, dia)), z0=z - long / 2, dz=long)
             add(f"coupler:{run.name}", "IfcCableCarrierFitting", "CONNECTOR",
-                f"{run.name}, coupler", (shape,), COUPLER)  # fmt: skip
+                f"{run.name}, coupler", (shape,), _COUPLER)  # fmt: skip
     for home, (wall, holes) in mdu.walls.items():
         if homes is None or home in homes:
             out += framing_elements(wall, holes, boards=boards, schema=schema)

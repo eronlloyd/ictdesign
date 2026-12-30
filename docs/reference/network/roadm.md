@@ -2,4 +2,6 @@
 
 # `ictdesign.network.roadm`
 
+**Stable**: its names keep working from release to release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.network.roadm

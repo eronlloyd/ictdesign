@@ -50,13 +50,8 @@ def test_loss_allowances_have_distinct_names_and_one_source():
     assert (components.TIA_568_3_MAX_CONNECTION_DB, components.TIA_568_3_MAX_SPLICE_DB) == (
         0.75, 0.3)  # fmt: skip
     assert (components.PLANNING_CONNECTION_DB, components.PLANNING_SPLICE_DB) == (0.5, 0.1)
-    # the old names stay, for one release, as aliases of the new ones
-    assert (channels.CONNECTION_LOSS_DB, channels.SPLICE_LOSS_DB) == (0.75, 0.3)
-    assert (interfaces.CONNECTION_LOSS_DB, interfaces.SPLICE_LOSS_DB) == (0.5, 0.1)
-    with pytest.warns(DeprecationWarning, match="PLANNING_CONNECTION_DB"):
-        assert (budget.CONNECTOR_LOSS, budget.SPLICE_LOSS) == (0.5, 0.1)
-    with pytest.warns(DeprecationWarning, match="DEFAULT_MARGIN_DB"):
-        assert budget.DEFAULT_MARGIN == budget.DEFAULT_MARGIN_DB == 3.0
+    for module in (channels, interfaces, budget):  # one name for each, in optical.components
+        assert not {"CONNECTION_LOSS_DB", "SPLICE_LOSS_DB", "CONNECTOR_LOSS"} & set(vars(module))
     with pytest.raises(ComponentError, match="not a loss allowance"):
         components.loss_allowance("typical")
 

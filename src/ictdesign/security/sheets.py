@@ -96,7 +96,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["camera_elevation", "camera_schedule", "door_plan", "door_schedule", "hardware_schedule"]
 
-DOOR_COLUMNS = (
+_DOOR_COLUMNS = (
     Column("Door", 14, key="tag"),
     Column("From", 20, key="from"),
     Column("To", 20, key="to"),
@@ -112,7 +112,7 @@ DOOR_COLUMNS = (
     Column("Set", 10, key="set"),
 )
 
-CAMERA_COLUMNS = (
+_CAMERA_COLUMNS = (
     Column("Camera", 16, key="camera"),
     Column("Resolution", 28, unit="px", key="resolution"),
     Column("HFOV", 14, "end", unit="deg", key="hfov", format="g"),
@@ -124,7 +124,7 @@ CAMERA_COLUMNS = (
     Column("Storage", 16, "end", unit="TB", key="storage", format=".2f"),
 )
 
-HARDWARE_COLUMNS = (
+_HARDWARE_COLUMNS = (
     Column("Qty", 9, "end", key="qty"),
     Column("Item", 40, key="item"),
     Column("Function", 30, key="function"),
@@ -182,7 +182,7 @@ def door_schedule(
         }
         for o in schedule.openings
     ]
-    columns = [c for c in DOOR_COLUMNS if inches or c.key != "size_in"]
+    columns = [c for c in _DOOR_COLUMNS if inches or c.key != "size_in"]
     return Table.from_records(title, columns, records, size=size)
 
 
@@ -219,7 +219,7 @@ def hardware_schedule(
             notes.append(f"Set {hs.name}: {hs.note}")
         if hs.fire_alarm_release:
             notes.append(f"Set {hs.name}: the fire alarm releases its electrified locks.")
-    return Table.from_records(title, list(HARDWARE_COLUMNS), records, size=size, notes=notes)
+    return Table.from_records(title, list(_HARDWARE_COLUMNS), records, size=size, notes=notes)
 
 
 def door_plan(
@@ -306,7 +306,7 @@ def camera_schedule(
                 "storage": s.storage_tb if s else None,
             }
         )
-    return Table.from_records(title, list(CAMERA_COLUMNS), records, size=size)
+    return Table.from_records(title, list(_CAMERA_COLUMNS), records, size=size)
 
 
 def camera_elevation(

@@ -2,4 +2,6 @@
 
 # `ictdesign.planning.floor.door_security`
 
+**Provisional**: its names may still change in any release ([API stability](../../../topics/stability.md)).
+
 ::: ictdesign.planning.floor.door_security

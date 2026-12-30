@@ -91,7 +91,7 @@ def bond_rows() -> list[tuple[str, str]]:
     return [(name, minimum_size(slug)) for slug, name in BONDS]
 
 
-def riser_drawing() -> "Drawing":
+def _riser_drawing() -> "Drawing":
     """The riser on the left; the parts, the sizes and the bonds on the right."""
     d = from_bonding(building(), report()).drawing()
     parts = Table("The parts",
@@ -151,7 +151,7 @@ def bonding_and_grounding_riser() -> ReferenceSheet:
             "electrical service's ground; backbones rise from it through each room's busbar, "
             "sized by their length, and each room's busbar bonds what is around it."
         ),
-        body=riser_drawing(),
+        body=_riser_drawing(),
         alt=alt,
         notes=(
             "A worked design, checked by spaces.bonding; sizes come from the TIA-607 TBB "

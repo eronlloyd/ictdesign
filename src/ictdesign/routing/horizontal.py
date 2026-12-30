@@ -76,7 +76,7 @@ __all__ = ["Assumption", "CeilingZone", "Hook", "HookRun", "Horizontal", "Horizo
 
 ACCESS = ("lay-in", "open", "hard-lid")
 # The hooks a generated branch takes, smallest first: the first that holds its cables.
-BRANCH_HOOKS = ("generic:jhook-2", "generic:jhook-4")
+_BRANCH_HOOKS = ("generic:jhook-2", "generic:jhook-4")
 _VALUE_KEYS = ("value_mm", "value_pct", "value_factor", "choice")
 
 Node = tuple[int, int]
@@ -698,7 +698,7 @@ def route(layout: Layout, zones: Sequence[CeilingZone], runs: Sequence[HookRun] 
         lines = cables_of(layout, tags)
         n = sum(ln.count for ln in lines)
         if pr.generated:  # the smallest hook that holds its cables, else the largest
-            for size in BRANCH_HOOKS:
+            for size in _BRANCH_HOOKS:
                 sized = PlacedRun(pr.name, size, pr.points, pr.z_mm,
                                   _hooks(pr.name, pr.points, pr.z_mm, _spacing_mm(size)),
                                   pr.length_mm, 0, True)  # fmt: skip
@@ -743,16 +743,17 @@ def route(layout: Layout, zones: Sequence[CeilingZone], runs: Sequence[HookRun] 
 
 def _rated_walls(layout: Layout, links: Sequence[HorizontalLink]) -> list[Problem]:
     """A problem for each place where cables go through a rated wall with no opening there."""
-    from ..cabling.horizontal import _outlets
-    from ..pathways.firestop import _unsleeved
+    from ..pathways.firestop import unsleeved
+    from .density_report import _listed
 
     found: dict[tuple[str, float, tuple[float, float]], list[str]] = {}
     for lk in links:
-        for wall, at in _unsleeved(layout, [(x, y) for x, y, _ in lk.points]):
+        for wall, at in unsleeved(layout, [(x, y) for x, y, _ in lk.points]):
             found.setdefault((wall.name, wall.rating_h, at), []).append(lk.outlet)
     return [Problem("rated-wall",
-                    f"The cables of {_outlets(tags)} go through the {rating:g} h {name} at "
-                    f"({x:g}, {y:g}) with no sleeve or opening there.",
+                    f"The cables of outlet{'s' if len(tags) > 1 else ''} {_listed(tags)} go "
+                    f"through the {rating:g} h {name} at ({x:g}, {y:g}) with no sleeve or opening "
+                    "there.",
                     (name, *tags))
             for (name, rating, (x, y)), tags in found.items()]  # fmt: skip
 

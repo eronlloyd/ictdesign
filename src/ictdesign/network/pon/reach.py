@@ -33,7 +33,6 @@ A 1:8 has budget to spare, so the class's 20 km of fiber binds first:
 from collections.abc import Hashable
 from dataclasses import dataclass
 
-from ..._compat import keywords
 from ...draw.graph import Graph
 from ...optical.budget import DEFAULT_MARGIN_DB, WAVELENGTHS
 from ...precision import at_least, fmt, within
@@ -46,7 +45,7 @@ from .classes import (
     path_class,
 )
 
-BASE_DIFFERENTIAL_KM = 20.0  # the distance past which a larger category's penalty applies
+_BASE_DIFFERENTIAL_KM = 20.0  # the distance past which a larger category's penalty applies
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,15 +103,6 @@ class PortReach:
         return not self.problems
 
 
-@keywords(
-    "pon_class",
-    "differential",
-    "connectors_per_splitter",
-    "end_connectors",
-    "splices_per_run",
-    "margin_db",
-    "write",
-)
 def port_reach(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plus",
                differential: str = "", connectors_per_splitter: int = 2,
                end_connectors: int = 2, splices_per_run: int = 2,
@@ -150,7 +140,7 @@ def port_reach(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
         spare = []
         for link in (b.downstream, b.upstream):
             left = min(link.sensitivity_margin_db, cls.max_loss_db - link.max_loss_db)
-            if link.direction == "downstream" and km[n] > BASE_DIFFERENTIAL_KM:
+            if link.direction == "downstream" and km[n] > _BASE_DIFFERENTIAL_KM:
                 left -= extra_penalty_db
             spare.append(left / WAVELENGTHS[link.wavelength_nm][1])
         room["power budget"] = min(spare)

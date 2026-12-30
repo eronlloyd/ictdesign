@@ -23,7 +23,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from .rules import Rules
 
 
-RISK_COLORS = {"ok": "#2b8a3e", "near": "#e67700", "tight": "#c92a2a", "square": "#c92a2a",
+_RISK_COLORS = {"ok": "#2b8a3e", "near": "#e67700", "tight": "#c92a2a", "square": "#c92a2a",
                "free": "#868e96"}  # fmt: skip
 
 _Point = tuple[float, float]
@@ -54,7 +54,7 @@ def _bend_marks(d: Drawing, found: list[tuple[BendPoint, tuple[float, float]]],
     above and right of its mark when that is clear of every mark, every tag set before it and
     every route (``lines``, drawn ``width`` wide); otherwise it moves out into the first clear
     place round its mark, stepping outward, with a callout line back to the mark."""
-    for risk, color in RISK_COLORS.items():
+    for risk, color in _RISK_COLORS.items():
         d.styles[f"bend-{risk}"] = Style(fill="#ffffff", stroke=color, width=size / 6,
                                          layer="routing/bends")  # fmt: skip
         d.styles[f"bend-{risk}-label"] = Style(color=color, layer="routing/bends")
@@ -652,7 +652,7 @@ def slack_plan(layout: Layout, graph: Graph, assignment: "Assignment", slack: An
 
     routes = [p.route for p in assignment.placed if p.route]
     d = plan(layout, graph, routes, nodes=False, title=title, marks=False)
-    d.styles.update(ANNOTATION_STYLES)
+    d.styles.update(_ANNOTATION_STYLES)
     d.styles["store"] = Style(stroke="#7048e8", width=40.0, layer="routing/slack")
     d.styles["store-label"] = Style(color="#7048e8", layer="routing/slack")
     boxes = {rack_key(layout, pr): pr.box_mm for pr in layout.racks}
@@ -922,7 +922,7 @@ def _wrap(text: str, width: float, size: float) -> list[str]:
     return [*out, line] if line else out
 
 
-ANNOTATION_STYLES = {
+_ANNOTATION_STYLES = {
     "note": Style(color="#343a40", layer="routing/annotations"),
     "note-leader": Style(stroke="#495057", width=10.0, layer="routing/annotations"),
     "note-dim": Style(stroke="#495057", color="#495057", width=8.0, layer="routing/annotations"),
@@ -953,7 +953,7 @@ def _annotate(d: Drawing, layout: Layout, result) -> None:
     from ..geometry.plan import bounding_box
     from .rules import _length, rule_rows
 
-    d.styles.update(ANNOTATION_STYLES)
+    d.styles.update(_ANNOTATION_STYLES)
     fx0, _, fx1, _ = bounding_box(layout.floor.outline)
     clear = {k: _length(row, "clearance") for k, row in rule_rows().items()
              if row.get("keepout_kinds") and "clearance_in" in row}  # fmt: skip

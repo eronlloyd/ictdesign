@@ -31,7 +31,6 @@ from the same plan:
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from .._compat import keywords
 from ..draw import Drawing
 from ..draw.chart import Axis, BarChart, Series
 from ..schematic import (
@@ -379,12 +378,11 @@ def review_set(plan: CapacityPlan, fit: Fit | None = None) -> dict[str, Drawing]
     return out
 
 
-TABLOID_PT = (1224.0, 792.0)  # 17 × 11 in, landscape
+_TABLOID_PT = (1224.0, 792.0)  # 17 × 11 in, landscape
 
 
-@keywords("page", "margin")
 def review_pdf(plan: CapacityPlan, fit: Fit | None = None, *,
-               page: tuple[float, float] = TABLOID_PT, margin: float = 36.0) -> bytes:  # fmt: skip
+               page: tuple[float, float] = _TABLOID_PT, margin: float = 36.0) -> bytes:  # fmt: skip
     """The review set as one PDF, each drawing fitted to a ``page`` (in points; tabloid by
     default, turned to portrait for a drawing taller than it is wide) inside ``margin``, as
     vector graphics with its layers (needs ``ictdesign[pdf]``). A floor plan is drawn in

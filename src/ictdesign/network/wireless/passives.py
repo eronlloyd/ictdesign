@@ -93,12 +93,12 @@ __all__ = [
 
 FAMILIES = ("lmr", "ps", "das", "wide")
 USABLE_CUTOFF_FRACTION = 0.9  # coax is used up to this share of its TE11 cutoff
-PIM_TONE_DBM = 43.0  # IEC 62037-1 test tones, two at this power
-PIM_SLOPE_DB_PER_DB = 3.0  # third-order products rise 3 dB per dB of tone power, ideally
-COPPER_S_PER_M = 5.8e7  # annealed copper, IACS 100 %: the conductors' surface at RF
-MU0_H_PER_M = 4e-7 * math.pi
-ETA0_OHM = MU0_H_PER_M * SPEED_OF_LIGHT_M_PER_S
-NP_TO_DB = 20 / math.log(10)  # 8.686 dB per neper
+_PIM_TONE_DBM = 43.0  # IEC 62037-1 test tones, two at this power
+_PIM_SLOPE_DB_PER_DB = 3.0  # third-order products rise 3 dB per dB of tone power, ideally
+_COPPER_S_PER_M = 5.8e7  # annealed copper, IACS 100 %: the conductors' surface at RF
+_MU0_H_PER_M = 4e-7 * math.pi
+_ETA0_OHM = _MU0_H_PER_M * SPEED_OF_LIGHT_M_PER_S
+_NP_TO_DB = 20 / math.log(10)  # 8.686 dB per neper
 
 
 class PassiveError(ICTDesignError):
@@ -152,7 +152,7 @@ class RFCable:
         """The dielectric's diameter (the outer conductor's inside) that gives the impedance:
         Z = (η0 / 2π√εr)·ln(D/d)."""
         ratio = math.exp(
-            self.impedance_ohm * 2 * math.pi * math.sqrt(self.dielectric_constant) / ETA0_OHM
+            self.impedance_ohm * 2 * math.pi * math.sqrt(self.dielectric_constant) / _ETA0_OHM
         )
         return _round(self.inner_mm * ratio)
 
@@ -183,16 +183,16 @@ class RFCable:
         er = self.dielectric_constant
         a = self.inner_mm / 2000
         b = self.dielectric_mm / 2000
-        rs = math.sqrt(math.pi * f * MU0_H_PER_M / COPPER_S_PER_M)
+        rs = math.sqrt(math.pi * f * _MU0_H_PER_M / _COPPER_S_PER_M)
         conductor = (
             self.conductor_factor
             * rs
-            / (2 * ETA0_OHM / math.sqrt(er))
+            / (2 * _ETA0_OHM / math.sqrt(er))
             * (1 / a + 1 / b)
             / math.log(b / a)
         )
         dielectric = math.pi * f * math.sqrt(er) * self.tan_delta / SPEED_OF_LIGHT_M_PER_S
-        return _round((conductor + dielectric) * NP_TO_DB * 100)
+        return _round((conductor + dielectric) * _NP_TO_DB * 100)
 
     def insertion_loss_db(self, mhz: float, length_m: float = 100.0) -> float:
         """The cable's loss over ``length_m`` at ``mhz``."""
@@ -544,8 +544,8 @@ def hybrid(family: str = "das") -> Hybrid:
 # --- checks -----------------------------------------------------------------------------------
 
 
-def pim_dbm(pim_dbc: float, tone_dbm: float, *, rated_tone_dbm: float = PIM_TONE_DBM,
-            slope_db_per_db: float = PIM_SLOPE_DB_PER_DB) -> float:  # fmt: skip
+def pim_dbm(pim_dbc: float, tone_dbm: float, *, rated_tone_dbm: float = _PIM_TONE_DBM,
+            slope_db_per_db: float = _PIM_SLOPE_DB_PER_DB) -> float:  # fmt: skip
     """The third-order PIM product, in dBm, of a part rated ``pim_dbc`` (with two tones of
     ``rated_tone_dbm``) when its tones are ``tone_dbm`` each. At the rated tones it is the
     tone plus the rating (−153 dBc at 43 dBm is −110 dBm); it falls ``slope_db_per_db`` for

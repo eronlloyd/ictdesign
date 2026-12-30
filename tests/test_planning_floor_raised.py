@@ -81,8 +81,9 @@ def test_a_cabinet_with_no_weight_counts_empty_and_is_named():
 
 
 def test_tiles_that_need_more_get_the_lightest_panel_that_will_do():
-    # Two feet of 2,200 kg put 10.79 kN on a tile: over 2,000 lb (8.90 kN), under 2,500 (11.12).
-    found = check(hall("A"), HallRaisedFloor(weight_kg={"*": 2200}))
+    # Two feet of 2,000 kg, one with a third of it and one with a third of the rest, may put
+    # 10.90 kN on a tile: over 2,000 lb (8.90 kN), under 2,500 (11.12).
+    found = check(hall("A"), HallRaisedFloor(weight_kg={"*": 2000}))
     assert dict(found.stronger) == {"C3": "concrete-2500", "D3": "concrete-2500"}
     assert found.ok and not found.problems
     assert all(t.panel.slug == found.stronger[t.name]
@@ -154,7 +155,7 @@ def test_racking_is_as_tall_as_from_the_slab():
     assert more == pytest.approx(0.6 * tube(low.racking[0].post).weight_kg_per_m, abs=0.2)
 
 
-def test_posts_that_stand_on_the_panels_are_loads_on_them():
+def test_posts_that_stand_on_the_panels_are_loads_on_them(monkeypatch):
     want = HallRaisedFloor(weight_kg={"*": 900})
     layout = hall("A", up=600)
     layout.racking.append(frame(3300, 1500))  # the middle of a tile
@@ -170,6 +171,12 @@ def test_posts_that_stand_on_the_panels_are_loads_on_them():
     assert first.weight_kg == result.posts[0].down_kg > 0
     tile = next(t for t in on.result.tiles if first.name in t.names)
     assert tile.load_kn == pytest.approx(first.weight_kn, abs=0.01)
+    assert first.sideways_kg == result.posts[0].sideways_kg > 0
+    monkeypatch.setattr(raised, "check_racking", lambda _: [
+        (layout.racking[0], replace(result, posts=tuple(
+            replace(p, sideways_kg=30.0) for p in result.posts)))])  # fmt: skip
+    pushed = check(layout, want)
+    assert pushed.ok and [p.kind for p in pushed.problems] == ["overturning"] * 4
     carried, _ = loads_on(layout, layout.racking[0])
     same, _ = from_slab(layout, layout.racking[0], carried)  # no longer than over the panels
     assert same.levels_mm == (2700,)
@@ -198,7 +205,7 @@ def test_a_footing_is_the_slab_or_the_panels():
 def test_the_marks_go_over_the_floor_and_under_the_cabinets():
     layout = hall("A")
     d = floor_plan(layout)
-    found = check(layout, HallRaisedFloor(weight_kg={"*": 2600}))
+    found = check(layout, HallRaisedFloor(weight_kg={"*": 2300}))
     before = len(d.items)
     add_raised(d, found)
     fills = [n for n, i in enumerate(d.items) if getattr(i, "fill", "") == raised.STRONGER]

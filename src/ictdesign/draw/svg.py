@@ -26,7 +26,6 @@ import re
 from typing import Any
 from xml.sax.saxutils import escape, quoteattr
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import SEP, Drawing
 from .lower import (
@@ -54,9 +53,6 @@ from .transform import _f
 from .truetype import font
 
 
-@keywords(
-    "standalone", "theme", "id_prefix", "classes", "class_prefix", "interactive", "layers", "fonts"
-)
 def to_svg(drawing: Drawing, css_class: str = "", *, standalone: bool = False,
            theme: dict[str, Style] | None = None, id_prefix: str = "", classes: bool = False,
            class_prefix: str = "d-", interactive: bool = False,
@@ -222,10 +218,10 @@ def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix:
         f" class={quoteattr(css_class)}" if css_class else "",
         " data-draw-interactive" if interactive else "",
         ' xmlns="http://www.w3.org/2000/svg"' if standalone else "",
-        f' xmlns:inkscape="{INKSCAPE}"' if tree else "",
-        f' xmlns:sodipodi="{SODIPODI}"' if locked else "",
+        f' xmlns:inkscape="{_INKSCAPE}"' if tree else "",
+        f' xmlns:sodipodi="{_SODIPODI}"' if locked else "",
         f' width="{_f(w)}{drawing.units}" height="{_f(h)}{drawing.units}"' if standalone else "",
-        f' font-family="{FONT_FAMILY}">',
+        f' font-family="{_FONT_FAMILY}">',
         f"<title>{escape(drawing.title)}</title>" if drawing.title else "",
         f"<desc>{escape(drawing.desc)}</desc>" if drawing.desc else "",
     ]
@@ -423,17 +419,17 @@ def svg_frames(frames: list[Drawing], *, frame_s: float | list[float] = 1.5,
     return ('<?xml version="1.0" encoding="UTF-8"?>\n' + "".join(out) + "\n").encode("utf-8")
 
 
-DC_TERMS = ("title", "creator", "publisher", "date", "rights", "source")
+_DC_TERMS = ("title", "creator", "publisher", "date", "rights", "source")
 
 
 def _metadata(metadata: str | dict[str, str]) -> str:
     if isinstance(metadata, str):
         return escape(metadata)
-    unknown = set(metadata) - {*DC_TERMS, "license"}
+    unknown = set(metadata) - {*_DC_TERMS, "license"}
     if unknown:
         raise ICTDesignError(f"No metadata term {sorted(unknown)[0]!r}; use "
-                         f"{', '.join((*DC_TERMS, 'license'))}.")  # fmt: skip
-    terms = "".join(f"<dc:{k}>{escape(metadata[k])}</dc:{k}>" for k in DC_TERMS if k in metadata)
+                         f"{', '.join((*_DC_TERMS, 'license'))}.")  # fmt: skip
+    terms = "".join(f"<dc:{k}>{escape(metadata[k])}</dc:{k}>" for k in _DC_TERMS if k in metadata)
     if "license" in metadata:
         terms += f"<cc:license rdf:resource={quoteattr(metadata['license'])}/>"
     return ('<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" '
@@ -460,14 +456,14 @@ _NOTICES = {FONT_FILE: _PLEX.format(FONT_NAME), MATH_FILE: _PLEX.format(MATH_NAM
                          "https://dejavu-fonts.github.io/License.html"}  # fmt: skip
 # The embedded fonts first, then the installed ones, then what most machines have.
 _BEHIND = f"'ictdesign Symbols', '{FONT_NAME}'"
-FONT_FAMILY = f"'ictdesign Sans', 'ictdesign Math', {_BEHIND}, Helvetica, Arial, sans-serif"
-MATH_FAMILY = f"'ictdesign Math', 'ictdesign Sans', '{MATH_NAME}', serif"
+_FONT_FAMILY = f"'ictdesign Sans', 'ictdesign Math', {_BEHIND}, Helvetica, Arial, sans-serif"
+_MATH_FAMILY = f"'ictdesign Math', 'ictdesign Sans', '{MATH_NAME}', serif"
 _HIDDEN = ("", ' display="none"')  # a shape whose style isn't visible, for a state to show
-INKSCAPE = "http://www.inkscape.org/namespaces/inkscape"
-SODIPODI = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+_INKSCAPE = "http://www.inkscape.org/namespaces/inkscape"
+_SODIPODI = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
 
 
-def meta_attrs(meta: Meta) -> str:
+def _meta_attrs(meta: Meta) -> str:
     """``data-`` attributes for a part's meta.
 
     Parameters
@@ -609,7 +605,7 @@ class _Renderer:
                 for ch in set(op.text) - {"\n"}:
                     self.used.setdefault(font_of(ch, op.face), set()).add(ch)
                 meta = getattr(op.source, "meta", NO_META)
-                attrs = self.cls(op.source) + meta_attrs(meta) + _HIDDEN[op.hidden]
+                attrs = self.cls(op.source) + _meta_attrs(meta) + _HIDDEN[op.hidden]
                 out.append(_text(op, attrs, titled(getattr(op.source, "title", ""), meta)))
             elif isinstance(op, GroupOp):
                 self.group(op, out)
@@ -639,18 +635,18 @@ class _Renderer:
         elif isinstance(op.source, (Anchor, Slot)):
             out.append(mark(op.source))
         elif op.kind == "use" and op.state:  # drawn in its state, not as the component in <defs>
-            out.append(f"<g{tr}{meta_attrs(op.meta)}>")
+            out.append(f"<g{tr}{_meta_attrs(op.meta)}>")
             if op.title or op.meta.state:
                 out.append(f"<title>{escape(titled(op.title, op.meta))}</title>")
             self.ops(op.items, out)
             out.append("</g>")
         elif op.kind == "use":
             href = self.prefix + "c-" + _KEY.sub("-", op.component.lower()).strip("-")
-            out.append(f'<use href="#{href}"{tr}{meta_attrs(op.meta)}'
+            out.append(f'<use href="#{href}"{tr}{_meta_attrs(op.meta)}'
                        + _close("use", titled(op.title, op.meta)))  # fmt: skip
         else:  # a group, or a shape drawn in parts
             cls = self.cls(op.source) if op.kind == "shape" else ""
-            out.append(f"<g{tr}{cls}{meta_attrs(op.meta)}>")
+            out.append(f"<g{tr}{cls}{_meta_attrs(op.meta)}>")
             title = titled(op.title, op.meta)
             if title:
                 out.append(f"<title>{escape(title)}</title>")
@@ -701,7 +697,7 @@ class _Renderer:
             return f"{geometry}{attrs}/>"
         it = op.source
         meta = getattr(it, "meta", NO_META)
-        attrs += self.cls(it) + meta_attrs(meta)
+        attrs += self.cls(it) + _meta_attrs(meta)
         return geometry + attrs + _close(tag, titled(getattr(it, "title", ""), meta))
 
     @staticmethod
@@ -768,7 +764,7 @@ def _text(op: TextOp, attrs: str, title: str = "") -> str:
     transform = f' transform="rotate({_f(-op.rotate)} {_f(x)} {_f(y)})"' if op.rotate else ""
     head = f'<text x="{_f(x)}" y="{_f(y + rows[0][1])}" font-size="{_f(op.size)}"'
     if op.face == "math":
-        head += f' font-family="{MATH_FAMILY}"'
+        head += f' font-family="{_MATH_FAMILY}"'
     head += f' fill="{op.color}" text-anchor="{op.anchor}"{transform}{attrs}'
     if op.halo:  # stroked under the fill: half the stroke shows past the letters
         head += (f' stroke="{op.halo}" stroke-width="{_f(2 * op.halo_width)}"'
@@ -783,7 +779,6 @@ def _text(op: TextOp, attrs: str, title: str = "") -> str:
     return head + spans + "</text>"
 
 
-@keywords("attrs", "valign", "line_spacing")
 def svg_text(
     x: float,
     y: float,

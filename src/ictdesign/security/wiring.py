@@ -165,7 +165,7 @@ def cables(
             for n, s in enumerate(sets, 1)]  # fmt: skip
 
 
-CABLE_COLUMNS = (
+_CABLE_COLUMNS = (
     Column("Cable", 16, key="tag"),
     Column("Door", 14, key="door"),
     Column("Use", 30, key="use"),
@@ -182,7 +182,7 @@ def cable_schedule(all_cables: list[Cable], *, title: str = "Cable schedule",
     records = [{"tag": c.tag, "door": c.door, "use": c.use, "spec": c.spec,
                 "count": c.conductors, "length": c.length_m, "from": c.source_end}
                for c in all_cables]  # fmt: skip
-    return Table.from_records(title, list(CABLE_COLUMNS), records, size=size)
+    return Table.from_records(title, list(_CABLE_COLUMNS), records, size=size)
 
 
 _LABELS = {

@@ -15,7 +15,6 @@ writes (checked against IfcOpenShell's copies of the schemas in the tests).
 ('USERDEFINED', 'WATERFALL')
 """
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 
 __all__ = [
@@ -214,7 +213,6 @@ class MappingError(ICTDesignError):
     """A class or predefined type the mapping does not know."""
 
 
-@keywords("object_type")
 def resolve(
     schema: str, ifc_class: str, predefined: str, *, object_type: str = ""
 ) -> tuple[str, str]:

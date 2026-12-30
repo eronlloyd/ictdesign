@@ -257,7 +257,7 @@ def test_cables_through_a_rated_wall_with_no_sleeve_are_a_problem():
     h = _walled(((10000, 0), (10000, 12000)), at=((20000, 11900), (19000, 11900)))
     [p] = rated(h)
     assert p.message == (
-        "The cables of outlets O1, O2 go through the 1 h Wall 1 at (10000, 6000) with no "
+        "The cables of outlets O1 and O2 go through the 1 h Wall 1 at (10000, 6000) with no "
         "sleeve or opening there."
     )
     assert p.refs == ("Wall 1", "O1", "O2") and p.severity == "error"

@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.pon_splits`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.pon_splits

@@ -31,8 +31,8 @@ PRESET = "10gbase-lr"
 FONT_MM = 4.0
 EQ_MM = 4.6
 GAP_MM = 12.0
-BAR_W_MM = 190.0
-BAR_H_MM = 12.0
+_BAR_W_MM = 190.0
+_BAR_H_MM = 12.0
 COLORS = {"fiber": "#e6b800", "connectors": "#1f5fa8", "splices": "#6cbf3c",
           "splitter": "#9b4fc4", "other": "#7f7f7f", "margin": "#d2691e"}  # fmt: skip
 
@@ -122,13 +122,13 @@ def equations() -> list[tuple[str, Aligned]]:
             ("3. Power at the receiver", received), ("4. What is left", left)]  # fmt: skip
 
 
-def bar_drawing() -> Drawing:
+def _bar_drawing() -> Drawing:
     """The link attenuation as one stacked bar, each component its share, against the
     attenuation the transceivers allow, with the spare between them."""
     loss, power = results()
     budget = power.max_attenuation_db
     span = max(budget, loss.total_db)
-    k = BAR_W_MM / span
+    k = _BAR_W_MM / span
     sz = FONT_MM
     parts = [(item.key, item.label.split(" (")[0], item.loss_db) for item in loss.items
              if item.loss_db] + [("margin", "Cable margin", loss.margin_db)]  # fmt: skip
@@ -136,11 +136,11 @@ def bar_drawing() -> Drawing:
     out: list = [Text(0, sz, title, sz * 1.25, color=INK, anchor="start", valign="baseline")]
     top = sz * 3.4 + sz * 1.6  # room for the budget's label above the bar
     x = 0.0
-    labels_y = top + BAR_H_MM + sz * 1.6
+    labels_y = top + _BAR_H_MM + sz * 1.6
     bottom = labels_y
     for n, (key, label, db) in enumerate(parts):
         w = db * k
-        out.append(Rect(x, top, w, BAR_H_MM, fill=COLORS[key], stroke=INK, width=0.2))
+        out.append(Rect(x, top, w, _BAR_H_MM, fill=COLORS[key], stroke=INK, width=0.2))
         # the label under its segment, on two lines, staggered when segments are narrow
         y = labels_y + (sz * 2.8 if n % 2 and w < 30 else 0)
         bottom = max(bottom, y + sz * 1.15)
@@ -150,12 +150,12 @@ def bar_drawing() -> Drawing:
         x += w
     bx = budget * k
     if bx > x:
-        out.append(Rect(x, top, bx - x, BAR_H_MM, fill="#ffffff", stroke=MUTED, width=0.2,
+        out.append(Rect(x, top, bx - x, _BAR_H_MM, fill="#ffffff", stroke=MUTED, width=0.2,
                         dash=True))  # fmt: skip
-        out.append(Text((x + bx) / 2, top + BAR_H_MM / 2 + sz * 0.35,
+        out.append(Text((x + bx) / 2, top + _BAR_H_MM / 2 + sz * 0.35,
                         f"spare {_n((bx - x) / k)} dB", sz * 0.8, color=MUTED,
                         valign="baseline"))  # fmt: skip
-    out.append(Line(bx, top - sz * 1.2, bx, top + BAR_H_MM + sz * 0.4, stroke=INK, width=0.4))
+    out.append(Line(bx, top - sz * 1.2, bx, top + _BAR_H_MM + sz * 0.4, stroke=INK, width=0.4))
     label = f"Allowed: {_n(budget)} dB"
     out.append(Text(bx, top - sz * 1.6, label, sz * 0.85, color=INK, anchor="end",
                     valign="baseline"))  # fmt: skip
@@ -200,7 +200,7 @@ def budget_drawing() -> Drawing:
         width_l = max(width_l, eq.width, text_width(title, sz * 1.1))
         y += eq.height + GAP_MM * 0.8
     height_l = y - GAP_MM * 0.8
-    bar = bar_drawing()
+    bar = _bar_drawing()
     table = Table("Components (planning values)",
                   [Column("Item", 62), Column("Quantity", 30, "end"), Column("Each", 34, "end"),
                    Column("Loss", 28, "end")], item_rows(), size=sz)  # fmt: skip

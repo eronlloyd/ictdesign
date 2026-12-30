@@ -58,7 +58,7 @@ __all__ = ["Pull", "PullTension", "pull_data", "pull_run", "pull_style", "pull_t
 
 Status = Literal["ok", "too-many-bends", "too-long"]
 FLAG = "#c92a2a"
-FLAG_LONG = "#e8590c"
+_FLAG_LONG = "#e8590c"
 
 
 @dataclass(frozen=True, slots=True)
@@ -334,7 +334,7 @@ def pull_style(over_deg: float | None = None) -> StyleSheet:
     rules: tuple[Rule, ...]
     if over_deg is None:
         rules = (Rule("Too many bends", flag(FLAG), "pull_status = 'too-many-bends'"),
-                 Rule("Too long", flag(FLAG_LONG), "pull_status = 'too-long'"))  # fmt: skip
+                 Rule("Too long", flag(_FLAG_LONG), "pull_status = 'too-long'"))  # fmt: skip
     else:
         rules = (
             Rule(f"Over {over_deg:g}° of bends", flag(FLAG), f"pull_bends_deg > {over_deg:g}"),

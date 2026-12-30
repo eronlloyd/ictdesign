@@ -7,7 +7,6 @@ from itertools import combinations, pairwise
 from math import cos, dist, hypot, radians, sin
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..draw import (
     INK,
     MUTED,
@@ -50,7 +49,7 @@ if TYPE_CHECKING:
     from .containment import Closure
     from .floor import Pathway
 
-PLAN_STYLES = {
+_PLAN_STYLES = {
     "floor": Style(layer="spaces", fill="#ffffff", stroke=INK, width=60.0),
     "keepout": Style(layer="spaces/keepouts", fill="#c3c2b7", stroke="#52514e", width=8.0),
     "keepout-label": Style(layer="spaces/keepouts/labels", color="#52514e"),
@@ -546,7 +545,7 @@ def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
 
 
 DEVICE_MM = 420.0  # a served device's symbol width on the plan
-DEVICE_LETTERS = {"phone": "T", "camera": "C", "access-control": "R", "display": "D",
+_DEVICE_LETTERS = {"phone": "T", "camera": "C", "access-control": "R", "display": "D",
                   "computer": "W", "printer": "P", "building": "B", "other": "X"}  # fmt: skip
 
 
@@ -573,7 +572,7 @@ def _devices(d: Drawing, layout: Layout, problems: bool) -> None:
             d.add(Text(x, y, "AP", 150, style="device-label"))
         else:
             d.add(Rect(x - w / 2, y - w / 2, w, w, style="device", title=title))
-            d.add(Text(x, y, DEVICE_LETTERS.get(dv.kind, "X"), 170, style="device-label"))
+            d.add(Text(x, y, _DEVICE_LETTERS.get(dv.kind, "X"), 170, style="device-label"))
         if dv.tag in flagged:
             d.add(Circle(x, y, w * 0.95, style="outlet-problem"))
         d.add(Text(x, y + w * 0.95, dv.tag, 140, style="device-label"))
@@ -591,7 +590,7 @@ def _size_label(w: "Pathway") -> str:
     return f"{TRADE_SIZES[prod.size].trade} in {CONDUIT_TYPES[prod.conduit].label}"
 
 
-ITEM_MM = 300.0  # a horizontal pathway element's symbol size on the plan
+_ITEM_MM = 300.0  # a horizontal pathway element's symbol size on the plan
 
 
 def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
@@ -604,7 +603,7 @@ def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
     flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
     sleeves = [(it.x_mm, it.y_mm) for it in layout.pathway_items if isinstance(it, Sleeve)]
     for it in layout.pathway_items:
-        w = ITEM_MM
+        w = _ITEM_MM
         if isinstance(it, Sleeve):  # side by side, each as small as it takes to stand apart
             w = min([w, *(0.95 * dist(p, (it.x_mm, it.y_mm)) for p in sleeves
                           if p != (it.x_mm, it.y_mm))])  # fmt: skip
@@ -656,7 +655,7 @@ def _barriers(d: Drawing, layout: Layout, problems: bool) -> None:
         else:
             d.add(Polygon(tuple(b.points), style="barrier-floor",
                           title=f"{b.name} · {b.rating_h:g} h floor"))  # fmt: skip
-    w = ITEM_MM
+    w = _ITEM_MM
     for p in penetrations(layout):
         x, y = p.x_mm, p.y_mm
         diamond = ((x, y - w * 0.7), (x + w * 0.7, y), (x, y + w * 0.7), (x - w * 0.7, y))
@@ -1000,30 +999,6 @@ def _door_keys(doors: Sequence[Keepout]) -> list[tuple[str, str]]:
             (f"door-mark-{k.uses[0]}", said.get(k.uses[0], k.uses[0])) for k in doors]  # fmt: skip
 
 
-@keywords(
-    "clearances",
-    "candidates",
-    "show",
-    "problems",
-    "routes",
-    "drops",
-    "dimensions",
-    "hierarchy",
-    "labels",
-    "title",
-    "sections",
-    "elevations",
-    "outlets",
-    "links",
-    "devices",
-    "pathway_items",
-    "barriers",
-    "bonding",
-    "entrance",
-    "enclosures",
-    "sizing",
-    "risers",
-)
 def _space_looks(layout: Layout, spaces_by: str) -> list[tuple[str, str, str]]:
     """Each space's style name, color and what is said of it: its use's name, or its tenant."""
     from .uses import groups, use_of
@@ -1292,7 +1267,7 @@ def floor_plan(
     fl = layout.floor
     x0, y0, x1, y1 = fl.bounds
     font = 180.0
-    d = Drawing(units="mm", font=font, stroke=6.0, styles=dict(PLAN_STYLES),
+    d = Drawing(units="mm", font=font, stroke=6.0, styles=dict(_PLAN_STYLES),
                 layers=standard_layers(), title=title or layout.name or fl.name,
                 desc=f"Floor plan of {fl.name}: {len(layout.racks)} racks.")  # fmt: skip
     d.add(Polygon(fl.outline, style="floor"))

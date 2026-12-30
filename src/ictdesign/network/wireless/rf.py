@@ -96,7 +96,7 @@ SPEED_OF_LIGHT_M_PER_S = 299_792_458.0
 BOLTZMANN_J_PER_K = 1.380649e-23  # exact, SI 2019
 REFERENCE_TEMPERATURE_K = 290.0  # the noise figure's reference temperature, T0
 DIPOLE_GAIN_DBI = 2.15  # a half-wave dipole's gain over isotropic
-FREE_SPACE_IMPEDANCE_OHM = 4e-7 * math.pi * SPEED_OF_LIGHT_M_PER_S  # 376.73 Ω, μ0·c
+_FREE_SPACE_IMPEDANCE_OHM = 4e-7 * math.pi * SPEED_OF_LIGHT_M_PER_S  # 376.73 Ω, μ0·c
 
 PLACES = 2  # results are rounded to 0.01 dB, finer than any part's tolerance
 
@@ -397,7 +397,7 @@ def _field_constant_db(mhz: float, gain_dbi: float) -> float:
     lam = wavelength_m(mhz)
     aperture_db = gain_dbi + 10 * math.log10(lam**2 / (4 * math.pi))
     # P(dBW) = 20·log E(V/m) + aperture − 10·log Z0; dBm = dBW + 30, dBµV/m = 20·log E + 120.
-    return 120 - 30 + 10 * math.log10(FREE_SPACE_IMPEDANCE_OHM) - aperture_db
+    return 120 - 30 + 10 * math.log10(_FREE_SPACE_IMPEDANCE_OHM) - aperture_db
 
 
 def field_strength_dbuv_per_m(received_dbm: float, *, mhz: float, gain_dbi: float = 0.0) -> float:

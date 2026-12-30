@@ -12,9 +12,9 @@ from ..optical.ethernet import Pmd, pmds
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
-MULTI = ("om3", "om4", "om5")
+_MULTI = ("om3", "om4", "om5")
 COLORS = {"om3": "#14b1b8", "om4": "#9b4fc4", "om5": "#6cbf3c"}  # aqua, violet (erika), lime
-SMF_COLOR = "#e6b800"  # the yellow of a single-mode jacket
+_SMF_COLOR = "#e6b800"  # the yellow of a single-mode jacket
 CHART_W_MM = 205.0
 FONT_MM = 3.6
 GAP_MM = 14.0
@@ -28,7 +28,7 @@ def _km(m: int) -> str:
     return f"{m / 1000:g} km" if m >= 1000 else f"{m} m"
 
 
-def reach_drawing() -> Drawing:
+def _reach_drawing() -> Drawing:
     """A chart of multimode reach by category beside a chart of single-mode reach, each across
     the page so the application names read in full. Placed from their measured extents."""
     multi, single = pmds("multi"), pmds("single")
@@ -36,7 +36,7 @@ def reach_drawing() -> Drawing:
         tuple(_label(p) for p in multi),
         tuple(Series(c.upper(), tuple(p.reach_m(c) for p in multi), color=COLORS[c],
                      labels=tuple(f"{p.reach_m(c)} m" if p.reach_m(c) else "" for p in multi))
-              for c in MULTI),
+              for c in _MULTI),
         value_axis=Axis("Reach on multimode (m)"),
         title="Multimode, 850 nm",
         across=True, value_labels=True, bar_mm=3.6,
@@ -45,7 +45,7 @@ def reach_drawing() -> Drawing:
     sm = BarChart(
         tuple(_label(p) for p in single),
         (Series("Single-mode (OS2)", tuple((p.reach_m("smf") or 0) / 1000 for p in single),
-                color=SMF_COLOR,
+                color=_SMF_COLOR,
                 labels=tuple(_km(p.reach_m("smf") or 0) for p in single)),),
         value_axis=Axis("Reach on single-mode (km)"),
         title="Single-mode, 1310 and 1550 nm",
@@ -126,7 +126,7 @@ def fiber_reach() -> ReferenceSheet:
     sm_reach = [p.reach_m("smf") or 0 for p in single]
     alt = (
         "Two bar charts across the page. Multimode reach at 850 nm on OM3, OM4 and OM5: "
-        + "; ".join(f"{p.name} " + ", ".join(f"{c.upper()} {p.reach_m(c)} m" for c in MULTI
+        + "; ".join(f"{p.name} " + ", ".join(f"{c.upper()} {p.reach_m(c)} m" for c in _MULTI
                                              if p.reach_m(c)) for p in multi)
         + ". Single-mode reach: "
         + "; ".join(f"{p.name} {_km(p.reach_m('smf') or 0)}" for p in single)
@@ -144,7 +144,7 @@ def fiber_reach() -> ReferenceSheet:
             f"{_km(max(sm_reach))} at any speed, so pick the fiber for the fastest application "
             "the cabling must outlive."
         ),
-        body=reach_drawing(),
+        body=_reach_drawing(),
         alt=alt,
         notes=(
             "Reaches are the longest channel IEEE 802.3 or the MSA specifies, with its loss "

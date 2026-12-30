@@ -15,12 +15,12 @@ from .data import Row as DataRow
 from .layout import ReferenceSheet
 
 FONT_MM = 3.6
-COL_W_MM = 38.0
+_COL_W_MM = 38.0
 ROW_H_MM = 20.0
-CHIP_H_MM = 7.0
-SPACE_NAMES = {"plenum": "Plenum", "riser": "Riser", "general": "General purpose",
+_CHIP_H_MM = 7.0
+_SPACE_NAMES = {"plenum": "Plenum", "riser": "Riser", "general": "General purpose",
                "limited": "Limited use"}  # fmt: skip
-SPACE_NOTES = {"plenum": "air-handling spaces", "riser": "vertical runs between floors",
+_SPACE_NOTES = {"plenum": "air-handling spaces", "riser": "vertical runs between floors",
                "general": "within a floor", "limited": "dwellings, raceways"}  # fmt: skip
 SHADES = {"plenum": "#e3eefb", "riser": "#eaf5e1", "general": "#fdf1e3", "limited": "#f1f1f1"}
 
@@ -29,12 +29,12 @@ def grid() -> Drawing:
     """The listings in a grid: a column per family, a row per space, most demanding at the
     top, with an arrow down the side: a cable may replace any below it in its column."""
     sz = FONT_MM
-    label_w = max(text_width(SPACE_NAMES[s], sz) for s in SPACES) + 10
-    head_lines = {f: wrap(n, sz * 0.9, COL_W_MM - 2) for f, n in FAMILIES.items()}
+    label_w = max(text_width(_SPACE_NAMES[s], sz) for s in SPACES) + 10
+    head_lines = {f: wrap(n, sz * 0.9, _COL_W_MM - 2) for f, n in FAMILIES.items()}
     head_h = max(len(v) for v in head_lines.values()) * sz * 1.25 + 3
     out: list = []
     for j, lines in enumerate(head_lines.values()):
-        hx = label_w + j * COL_W_MM + COL_W_MM / 2
+        hx = label_w + j * _COL_W_MM + _COL_W_MM / 2
         for k, line in enumerate(lines):
             out.append(Text(hx, sz + k * sz * 1.25, line, sz * 0.9, color=INK,
                             valign="baseline"))  # fmt: skip
@@ -43,25 +43,25 @@ def grid() -> Drawing:
         by.setdefault((item.family, item.space), []).append(item.code)
     for i, space in enumerate(SPACES):
         y = head_h + i * ROW_H_MM
-        out.append(Rect(0, y, label_w + len(FAMILIES) * COL_W_MM, ROW_H_MM - 1.5,
+        out.append(Rect(0, y, label_w + len(FAMILIES) * _COL_W_MM, ROW_H_MM - 1.5,
                         fill=SHADES[space], stroke=SHADES[space]))  # fmt: skip
-        out.append(Text(8, y + ROW_H_MM / 2 - sz * 0.6, SPACE_NAMES[space], sz, color=INK,
+        out.append(Text(8, y + ROW_H_MM / 2 - sz * 0.6, _SPACE_NAMES[space], sz, color=INK,
                         anchor="start"))  # fmt: skip
-        out.append(Text(8, y + ROW_H_MM / 2 + sz * 0.7, SPACE_NOTES[space], sz * 0.75,
+        out.append(Text(8, y + ROW_H_MM / 2 + sz * 0.7, _SPACE_NOTES[space], sz * 0.75,
                         color=MUTED, anchor="start"))  # fmt: skip
         for j, fam in enumerate(FAMILIES):
             codes = by.get((fam, space), [])
             if not codes:
-                out.append(Text(label_w + j * COL_W_MM + COL_W_MM / 2, y + ROW_H_MM / 2 - 0.7,
+                out.append(Text(label_w + j * _COL_W_MM + _COL_W_MM / 2, y + ROW_H_MM / 2 - 0.7,
                                 "—", sz, color=MUTED))  # fmt: skip
                 continue
             widths = [text_width(c, sz) + 4 for c in codes]
             total = sum(widths) + 2 * (len(codes) - 1)
-            cx = label_w + j * COL_W_MM + (COL_W_MM - total) / 2
+            cx = label_w + j * _COL_W_MM + (_COL_W_MM - total) / 2
             for c, w in zip(codes, widths, strict=True):
-                cy = y + (ROW_H_MM - 1.5 - CHIP_H_MM) / 2
-                out.append(Rect(cx, cy, w, CHIP_H_MM, fill="#ffffff", stroke=INK, width=0.3))
-                out.append(Text(cx + w / 2, cy + CHIP_H_MM / 2, c, sz, color=INK))
+                cy = y + (ROW_H_MM - 1.5 - _CHIP_H_MM) / 2
+                out.append(Rect(cx, cy, w, _CHIP_H_MM, fill="#ffffff", stroke=INK, width=0.3))
+                out.append(Text(cx + w / 2, cy + _CHIP_H_MM / 2, c, sz, color=INK))
                 cx += w + 2
     # the arrow: down the left edge, from plenum to limited use
     top, bottom = head_h + 2, head_h + len(SPACES) * ROW_H_MM - 4
@@ -74,7 +74,7 @@ def grid() -> Drawing:
         "communications cable may replace coaxial and power-limited cable at the same "
         "level, Class 3 may replace Class 2, nonconductive fiber may replace conductive."
     )
-    width = label_w + len(FAMILIES) * COL_W_MM
+    width = label_w + len(FAMILIES) * _COL_W_MM
     lines = wrap(note, sz * 0.85, width)
     for k, line in enumerate(lines):
         out.append(Text(0, note_y + k * sz * 1.2, line, sz * 0.85, color=MUTED, anchor="start",
@@ -97,7 +97,7 @@ def substitute_rows() -> list[tuple[str, str]]:
             for x in listings()]  # fmt: skip
 
 
-def listings_drawing() -> Drawing:
+def _listings_drawing() -> Drawing:
     """The grid, and beside it what may replace each listing."""
     rows = substitute_rows()
     half = (len(rows) + 1) // 2
@@ -114,7 +114,7 @@ def listings_drawing() -> Drawing:
                    "Cable listings and substitution")  # fmt: skip
 
 
-def listing_table() -> DataTable:
+def _listing_table() -> DataTable:
     """The listings as data."""
     rows: tuple[DataRow, ...] = tuple(
         {"id": x.code.lower(), "code": x.code, "family": x.family_name, "space": x.space,
@@ -144,7 +144,7 @@ def cable_listings() -> ReferenceSheet:
             "which spaces it may run in, and which other listings it may stand in for: a "
             "plenum cable may go anywhere its family's riser or general cable is called for."
         ),
-        body=listings_drawing(),
+        body=_listings_drawing(),
         alt=alt,
         notes=(
             "US listings under the NEC; other countries rate cables differently (in the EU, "
@@ -157,7 +157,7 @@ def cable_listings() -> ReferenceSheet:
             "the AHJ's adopted edition",
         ),
         formats=("wide", "letter", "a4"),
-        data=(listing_table(),),
+        data=(_listing_table(),),
         category="Standards and units",
         revision=3,  # r3: IBM Plex and the new logo
     )

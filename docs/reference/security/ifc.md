@@ -2,4 +2,6 @@
 
 # `ictdesign.security.ifc`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.security.ifc

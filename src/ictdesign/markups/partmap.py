@@ -30,9 +30,9 @@ from .read import Markup, MarkupError, _pypdf
 
 __all__ = ["Located", "locate", "read_part_map"]
 
-COVERED_MIN = 0.05  # less of a part covered than this, and the markup isn't about it by its box
-POINTED = 0.9
-NAMED = 0.8
+_COVERED_MIN = 0.05  # less of a part covered than this, and the markup isn't about it by its box
+_POINTED = 0.9
+_NAMED = 0.8
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,11 +250,11 @@ def locate(markup: Markup, part_map: PartMap | None) -> Located:
     scored = []
     for part in page.parts:
         covered = _overlap(markup.box_mm, part.box_mm)
-        score = covered if covered >= COVERED_MIN else 0.0
+        score = covered if covered >= _COVERED_MIN else 0.0
         if any(_inside(p, part.box_mm) for p in ends):
-            score = max(score, POINTED)
+            score = max(score, _POINTED)
         if _names(markup.text, part.id):
-            score = max(score, NAMED)
+            score = max(score, _NAMED)
         if score > 0:
             scored.append((part.id, round(score, 3)))
     scored.sort(key=lambda s: (-s[1], s[0]))

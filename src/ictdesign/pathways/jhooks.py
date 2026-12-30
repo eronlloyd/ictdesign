@@ -63,12 +63,12 @@ __all__ = [
 
 SPACING_M = 1.2192  # 4 ft: the library's default distance between hooks
 MAX_SPACING_M = 1.524  # 5 ft
-SPACING_SOURCE = (
+_SPACING_SOURCE = (
     "ANSI/TIA-569-E: non-continuous supports of open cable at most 1.5 m (5 ft) "
     "apart, as nVent, Panduit and Belden cite it (needs validation, pending)"
 )
 OTHER_FILL_PCT = 40.0  # data/ceiling_assumptions.toml hook-fill
-STACK_ALONG_MM, STACK_ACROSS_MM = 50.0, 150.0  # hooks this close in plan share a bracket
+_STACK_ALONG_MM, _STACK_ACROSS_MM = 50.0, 150.0  # hooks this close in plan share a bracket
 
 
 class HookError(ICTDesignError):
@@ -448,7 +448,7 @@ def check_open(slug: str, lines: Sequence[CableLine], spacing_m: float = SPACING
     if spacing_m > MAX_SPACING_M + EPS:
         problems.append(Problem("hook-spacing", f"{name}: supports {fmt(spacing_m, 'm')} apart, "
                                 f"more than {MAX_SPACING_M:g} m.", (name,),
-                                source=SPACING_SOURCE))  # fmt: skip
+                                source=_SPACING_SOURCE))  # fmt: skip
     return HookCheck(name, one.width_in, n, most, spacing_m, kg, one.load_kg, one.load_kg,
                      tuple(problems))  # fmt: skip
 
@@ -481,7 +481,7 @@ def _check_one(size_in: float, lines: Sequence[CableLine], spacing_m: float, hel
     if spacing_m > MAX_SPACING_M + EPS:
         problems.append(Problem("hook-spacing", f"{name}: hooks {fmt(spacing_m, 'm')} apart, more "
                                 f"than {fmt(MAX_SPACING_M, 'm')}.", (name,),
-                                source=SPACING_SOURCE))  # fmt: skip
+                                source=_SPACING_SOURCE))  # fmt: skip
     if held.largest_hook_in and size_in > held.largest_hook_in + EPS:
         problems.append(Problem("hook-fastener", f"{name}: the {_lower(held.name)} is made for "
                                 f"hooks up to {size_text(held.largest_hook_in)}, not "
@@ -700,5 +700,5 @@ def _stacked(a: Component, b: Component) -> bool:
     (ax, ay, _), (bx, by, _) = a.points[0], b.points[0]
     (ux, uy), (vx, vy) = a.arms[0], b.arms[0]
     along, across = (bx - ax) * ux + (by - ay) * uy, (bx - ax) * uy - (by - ay) * ux
-    return (abs(ux * vy - uy * vx) <= EPS and abs(along) <= STACK_ALONG_MM
-            and abs(across) <= STACK_ACROSS_MM)  # fmt: skip
+    return (abs(ux * vy - uy * vx) <= EPS and abs(along) <= _STACK_ALONG_MM
+            and abs(across) <= _STACK_ACROSS_MM)  # fmt: skip

@@ -42,7 +42,6 @@ from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from .. import data
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import EPS, PARALLEL
 from ..units import ft_to_m
@@ -358,7 +357,6 @@ def cut_in(size: str, branch: str, maker: str = "") -> RacewayPart | None:
     return part(f"{branch}-cut-in-tee", maker) if across <= wide and down <= deep else None
 
 
-@keywords("cut_in")
 def junction(
     kind: str, arms: Sequence[tuple[float, float]], sizes: Sequence[str], *, cut_in: bool = False
 ) -> Junction | None:
@@ -481,7 +479,6 @@ def _joints(c: Component, slug: str, count: int) -> list[str]:
     return [mouths[i] if i < len(mouths) else slug for i in range(count)]
 
 
-@keywords("expandable")
 def order_list(layout: Layout, maker: str, *, expandable: bool = False) -> tuple[OrderLine, ...]:
     """A layout's fiber raceway as an order from one maker. Its straight runs are cut at that
     maker's length, except on a pathway that sets its own (``Pathway.section_mm``). The brackets

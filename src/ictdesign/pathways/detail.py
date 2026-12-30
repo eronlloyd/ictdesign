@@ -42,7 +42,6 @@ from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..geometry.plan import inside
 from ..precision import EPS, PARALLEL, fmt
 from .components import (
@@ -157,10 +156,10 @@ def _segment(c: Component, mat: str) -> list:
     return out
 
 
-LOOKS = ("material", "revit")
+_LOOKS = ("material", "revit")
 REVIT_LINE = "#000000"  # Revit's Cable Tray object style: black, thin, at fine detail
 REVIT_WIDTH = 8.0  # mm on the floor: a thin pen at a 1:50 room plan
-CARRIER_LABELS = {"ladder": "Ladder", "ventilated": "Ventilated trough", "solid": "Solid bottom",
+_CARRIER_LABELS = {"ladder": "Ladder", "ventilated": "Ventilated trough", "solid": "Solid bottom",
                   "channel": "Channel", "basket": "Wire basket", "runway": "Cable runway",
                   "wireway": "Wireway", "raceway": "Fiber raceway",
                   "conduit": "Conduit"}  # fmt: skip
@@ -328,7 +327,7 @@ def _centerlines(c: Component) -> list:
             for u, reach in ends]  # fmt: skip
 
 
-RADIUS_TEXT_MM = 90.0  # a radius tag's text height on the floor
+_RADIUS_TEXT_MM = 90.0  # a radius tag's text height on the floor
 
 
 def _radius_note(c: Component, radius: float) -> list:
@@ -342,7 +341,7 @@ def _radius_note(c: Component, radius: float) -> list:
     if c.vertical:
         u = c.arms[0]
         n = (u[1], -u[0])
-        off = c.width_mm / 2 + RADIUS_TEXT_MM * 1.2
+        off = c.width_mm / 2 + _RADIUS_TEXT_MM * 1.2
         at = (p[0] + n[0] * off + u[0] * c.reach_mm / 2, p[1] + n[1] * off + u[1] * c.reach_mm / 2)
         label += " UP" if c.vertical == "up" else " DN"
         if c.sloped:
@@ -356,11 +355,11 @@ def _radius_note(c: Component, radius: float) -> list:
         inner = max(swept, key=lambda e: math.dist(p, e[len(e) // 2]))
         mid = inner[len(inner) // 2]
         u = _unit(p, mid)
-        at = (mid[0] + u[0] * RADIUS_TEXT_MM * 1.5, mid[1] + u[1] * RADIUS_TEXT_MM * 1.5)
-    w = text_width(label, RADIUS_TEXT_MM) + RADIUS_TEXT_MM / 2
-    h = RADIUS_TEXT_MM * 1.4
+        at = (mid[0] + u[0] * _RADIUS_TEXT_MM * 1.5, mid[1] + u[1] * _RADIUS_TEXT_MM * 1.5)
+    w = text_width(label, _RADIUS_TEXT_MM) + _RADIUS_TEXT_MM / 2
+    h = _RADIUS_TEXT_MM * 1.4
     return [Rect(at[0] - w / 2, at[1] - h / 2, w, h, style="radius-tag"),
-            Text(at[0], at[1], label, RADIUS_TEXT_MM, anchor="middle",
+            Text(at[0], at[1], label, _RADIUS_TEXT_MM, anchor="middle",
                  style="radius-note", meta=Meta(kind="radius-note"))]  # fmt: skip
 
 
@@ -479,12 +478,12 @@ def _riser(c: Component, mat: str) -> list:
     n = (u[1], -u[0])
     if c.sloped:
         u = _unit(p, q)
-        off = c.width_mm / 2 + RADIUS_TEXT_MM
+        off = c.width_mm / 2 + _RADIUS_TEXT_MM
         mid = ((p[0] + q[0]) / 2 + n[0] * off, (p[1] + q[1]) / 2 + n[1] * off)
         head = [tuple(q[i] - u[i] * 80 + n[i] * side * 40 for i in (0, 1)) for side in (-1, 1)]
         return [*_slope(c, mat, n), Line(p[0], p[1], q[0], q[1], style="riser-x"),
                 *(Line(t[0], t[1], q[0], q[1], style="riser-x") for t in head),
-                Text(*mid, f"UP {c.angle_deg:g}°", RADIUS_TEXT_MM, anchor="middle",
+                Text(*mid, f"UP {c.angle_deg:g}°", _RADIUS_TEXT_MM, anchor="middle",
                      style="radius-note")]  # fmt: skip
     h, d = c.width_mm / 2, c.depth_mm / 2
     a, b = (p[0] - u[0] * d, p[1] - u[1] * d), (p[0] + u[0] * d, p[1] + u[1] * d)
@@ -686,18 +685,6 @@ _KINDS = (
 )
 
 
-@keywords(
-    "parts",
-    "supports",
-    "waterfalls",
-    "legend",
-    "radius_kits",
-    "problems",
-    "look",
-    "radii",
-    "centerlines",
-    "share",
-)
 def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = None,
                  supports: bool = True, waterfalls: bool = True, legend: bool = True,
                  radius_kits: Mapping[str, float] | None = None,
@@ -717,7 +704,7 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     each fitting's centerline runs from its center along every arm, so a tee or cross shows
     which runs meet. ``look`` is
     ``material`` (each finish in its color) or ``revit``: thin black lines on white, as
-    Revit's default cable tray types draw at fine detail (``LOOKS``): a ladder's rails as
+    Revit's default cable tray types draw at fine detail (``_LOOKS``): a ladder's rails as
     double lines with its rungs, a solid bottom's sides with no rungs, a wire basket's mesh.
     With ``share``, pathways that line up hang from one trapeze (``pathways.trapezes``).
     Returns ``d``."""
@@ -777,8 +764,8 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     d.styles["radius-tag"] = Style(fill="#ffffff", stroke="#3d3d3a", width=3.0, opacity=0.9,
                                    layer="notes")  # fmt: skip
     d.styles["kit-swatch"] = Style(fill="#2f6db5", stroke=INK, width=4.0, layer="notes")
-    if look not in LOOKS:
-        raise ComponentError(f"look must be one of {', '.join(LOOKS)}, not {look!r}.")
+    if look not in _LOOKS:
+        raise ComponentError(f"look must be one of {', '.join(_LOOKS)}, not {look!r}.")
     if look == "revit":
         _revit_styles(d)
     told = pull_data(layout, parts)
@@ -857,7 +844,7 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     if legend and used:
         if look == "revit":  # one line style for all: name the tray types instead
             kinds = sorted({c.carrier for c in parts if c.kind == "segment"})
-            rows = [("Cable tray types", "")] + [(CARRIER_LABELS.get(k, k.title()), "type")
+            rows = [("Cable tray types", "")] + [(_CARRIER_LABELS.get(k, k.title()), "type")
                                                  for k in kinds]  # fmt: skip
         else:
             rows = [("Pathway materials", "")] + [(label, k) for k, label in used.items()]
@@ -893,17 +880,6 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     return d.fit(300)
 
 
-@keywords(
-    "supports",
-    "waterfalls",
-    "title",
-    "radius_kits",
-    "problems",
-    "look",
-    "radii",
-    "centerlines",
-    "share",
-)
 def pathway_plan(layout: Layout, *, supports: bool = True, waterfalls: bool = True,
                  title: str | None = None, radius_kits: Mapping[str, float] | None = None,
                  problems: bool = True, look: str = "material",

@@ -57,9 +57,9 @@ from .symbols import Pieces, layer_style, shape_points, symbol_parts
 from .text import CAP_HEIGHT, FONT_FILE, MATH_FILE, baselines, plain, text_width
 from .transform import Transform
 
-SYMBOLIZED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)  # shapes a symbol can draw
+_SYMBOLIZED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)  # shapes a symbol can draw
 
-FLIP = Transform.scale(1, -1)
+_FLIP = Transform.scale(1, -1)
 _ALIGN = {"start": "LEFT", "middle": "CENTER", "end": "RIGHT"}  # on the baseline
 APPID = "ICTDESIGN"  # the application name of the extended data on entities
 _LONGEST = 255  # bytes in one string of extended data
@@ -337,7 +337,7 @@ def to_dxf(
         the flip to DXF's y up is applied last. ``state`` is the state of the part the items
         are in (``Meta.state``): they take its looks, and a component placed in a state is
         drawn in place rather than as its block, which has the looks of no state."""
-        world = FLIP @ t
+        world = _FLIP @ t
         k = t.scale_factor
         turn = -1.0 if world.mirrored else 1.0  # arcs run the other way once mirrored
 
@@ -457,7 +457,7 @@ def to_dxf(
                 s = drawing.style(it, theme, state=state)
                 if s.visible is False:
                     continue
-                if s.symbol and isinstance(it, SYMBOLIZED):
+                if s.symbol and isinstance(it, _SYMBOLIZED):
                     symbolized(it, s)
                     continue
             if isinstance(it, MARKS):  # data for a page: nothing to draw
@@ -477,7 +477,7 @@ def to_dxf(
                 name = block_name(it.component)
                 on = layer(drawing.layer_of(it, inherited or "0"))
                 ref = space.add_blockref(name, (0, 0), dxfattribs={"layer": on})
-                place = FLIP @ t @ it.transform @ FLIP  # the block is already flipped inside
+                place = _FLIP @ t @ it.transform @ _FLIP  # the block is already flipped inside
                 if not place.is_identity:
                     ref.transform(_m44(place))
             elif isinstance(it, Earth):

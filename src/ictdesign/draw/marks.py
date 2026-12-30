@@ -46,9 +46,9 @@ ReferenceKind = Literal["section", "detail", "elevation"]
 KINDS = ("section", "detail", "elevation")
 
 BUBBLE_MM = 4.5  # bubble radius on paper, as the view title's
-CUT_MM = 0.7  # section cut line width on paper
+_CUT_MM = 0.7  # section cut line width on paper
 LAYER = "notes"
-MATCH_MM = 0.7  # match line width on paper
+_MATCH_MM = 0.7  # match line width on paper
 MATCH_STYLE = "match-line"  # the named style a page draws match lines in: phantom, heavy
 
 
@@ -154,11 +154,11 @@ def draw_reference(
     tail = BUBBLE_MM * 1.6
     ax, ay = x0 - ux * tail, y0 - uy * tail
     bx, by = x1 + ux * tail, y1 + uy * tail
-    out: list = [Line(x0, y0, x1, y1, stroke=INK, width=CUT_MM, dash=True, layer=LAYER),
+    out: list = [Line(x0, y0, x1, y1, stroke=INK, width=_CUT_MM, dash=True, layer=LAYER),
                  Line(ax + ux * BUBBLE_MM, ay + uy * BUBBLE_MM, x0, y0, stroke=INK,
-                      width=CUT_MM, layer=LAYER),
+                      width=_CUT_MM, layer=LAYER),
                  Line(x1, y1, bx - ux * BUBBLE_MM, by - uy * BUBBLE_MM, stroke=INK,
-                      width=CUT_MM, layer=LAYER)]  # fmt: skip
+                      width=_CUT_MM, layer=LAYER)]  # fmt: skip
     out += bubble(ax, ay, number, sheet, href, title, (lx, ly))
     out += bubble(bx, by, number, sheet, href, title, (lx, ly))
     return out
@@ -209,10 +209,10 @@ class MatchLine:
 
 def match_style() -> Style:
     """The look of a match line: heavy, phantom, on the notes layer."""
-    return Style(stroke=INK, width=MATCH_MM, linetype="PHANTOM", layer=LAYER)
+    return Style(stroke=INK, width=_MATCH_MM, linetype="PHANTOM", layer=LAYER)
 
 
-def match_label(number: str, sheet: str) -> str:
+def _match_label(number: str, sheet: str) -> str:
     """What a match line reads: ``MATCH LINE · SEE 2/T-102``."""
     return f"MATCH LINE · SEE {number or '?'}/{sheet or '?'}"
 
@@ -237,9 +237,9 @@ def draw_match_line(
     angle = -math.degrees(math.atan2(uy, ux))
     if angle <= -90 or angle > 90:  # keep the label reading left to right or upward
         angle += 180 if angle <= -90 else -180
-    off = MATCH_MM + size
+    off = _MATCH_MM + size
     mx, my = (x0 + x1) / 2 + nx * off, (y0 + y1) / 2 + ny * off
-    label = Text(mx, my, match_label(number, sheet), size, color=INK, rotate=angle,
+    label = Text(mx, my, _match_label(number, sheet), size, color=INK, rotate=angle,
                  layer=LAYER)  # fmt: skip
     line = Line(x0, y0, x1, y1, style=MATCH_STYLE, layer=LAYER)
     title = m.title or f"Match line, continued on {number or '?'}/{sheet or '?'}"

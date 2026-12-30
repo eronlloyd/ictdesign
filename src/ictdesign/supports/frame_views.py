@@ -21,7 +21,7 @@ from .frames import Frame
 
 __all__ = ["plan"]
 
-UPPER, LOWER, SOLID, LOAD = "#8d99a6", "#dfe5ec", "#c9c8c1", "#ffe8cc"
+_UPPER, _LOWER, SOLID, LOAD = "#8d99a6", "#dfe5ec", "#c9c8c1", "#ffe8cc"
 Box = tuple[float, float, float, float]
 
 
@@ -66,7 +66,7 @@ def plan(frame: Frame, result: FrameResult | None = None, *, columns: Iterable[B
         at[axis].add((ay, ax)[axis])
         wide, deep = (half, 0.0) if axis else (0.0, half)
         d.add(Rect(ax - wide, ay - deep, bx - ax + 2 * wide, by - ay + 2 * deep,
-                   fill=UPPER if m.z_mm == top else LOWER, stroke=INK, title=m.name))  # fmt: skip
+                   fill=_UPPER if m.z_mm == top else _LOWER, stroke=INK, title=m.name))  # fmt: skip
     for name, (x0, y0, x1, y1) in (carried or {}).items():
         d.add(Text((x0 + x1) / 2, (y0 + y1) / 2, name, t))
     held = {a.name: a for a in result.anchors} if result else {}

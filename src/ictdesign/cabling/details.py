@@ -35,7 +35,6 @@ on the T-5xx sheets ahead of the path traces.
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..draw import INK, MUTED, Circle, Drawing, Line, Meta, Rect, Text, standard_layers
 from ..draw.text import truncate
 from ..errors import ICTDesignError, UnknownNameError
@@ -49,11 +48,11 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 PITCH = 6.0  # mm, one row
 TEXT = 2.5  # mm, the smallest text that prints (rule S-2)
-COL_W = 40.0  # each face's column
+_COL_W = 40.0  # each face's column
 SPAN = 36.0  # between the columns
-FAR_W = 58.0  # what lies beyond each face
+_FAR_W = 58.0  # what lies beyond each face
 SPARE = "#9aa0a6"
-HEAD_FILL = "#f2f4f7"
+_HEAD_FILL = "#f2f4f7"
 ROWS = 48  # rows to a port-patch view; a denser device takes several
 
 
@@ -121,17 +120,17 @@ def _draw(title: str, heads: tuple[str, str], rows: list[_Row], desc: str,
           notes: list[str], id_prefix: str) -> Drawing:  # fmt: skip
     """Two columns of rows, splice-diagram style, with a title block, column heads, a line
     across for each row and notes below."""
-    xl, xr = FAR_W, FAR_W + COL_W + SPAN
-    width = 2 * FAR_W + 2 * COL_W + SPAN
+    xl, xr = _FAR_W, _FAR_W + _COL_W + SPAN
+    width = 2 * _FAR_W + 2 * _COL_W + SPAN
     top = 2 * PITCH
     items: list = [
-        Rect(0, 0, width, PITCH, fill=HEAD_FILL, stroke=INK, width=0.3, layer="frame"),
+        Rect(0, 0, width, PITCH, fill=_HEAD_FILL, stroke=INK, width=0.3, layer="frame"),
         Text(width / 2, PITCH / 2, truncate(title, 3.0, width - 4), 3.0, INK, layer="frame"),
     ]
     for x, head in ((xl, heads[0]), (xr, heads[1])):
-        items.append(Rect(x, top - PITCH, COL_W, PITCH, fill=HEAD_FILL, stroke=INK, width=0.3,
+        items.append(Rect(x, top - PITCH, _COL_W, PITCH, fill=_HEAD_FILL, stroke=INK, width=0.3,
                           layer="equipment"))  # fmt: skip
-        items.append(Text(x + COL_W / 2, top - PITCH / 2, truncate(head, TEXT, COL_W - 2), TEXT,
+        items.append(Text(x + _COL_W / 2, top - PITCH / 2, truncate(head, TEXT, _COL_W - 2), TEXT,
                           INK, layer="equipment/labels"))  # fmt: skip
     for k, row in enumerate(rows):
         y = top + k * PITCH
@@ -140,17 +139,17 @@ def _draw(title: str, heads: tuple[str, str], rows: list[_Row], desc: str,
         meta = Meta.of(id=f"{id_prefix}row-{k + 1}", kind="detail", left=row.left,
                        right=row.right, lit="yes" if row.lit else "no")  # fmt: skip
         for x, text in ((xl, row.left), (xr, row.right)):
-            items.append(Rect(x, y, COL_W, PITCH, fill="#ffffff", stroke=INK, width=0.25,
+            items.append(Rect(x, y, _COL_W, PITCH, fill="#ffffff", stroke=INK, width=0.25,
                               layer="equipment"))  # fmt: skip
-            items.append(Text(x + 1.5, mid, truncate(text, TEXT, COL_W - 3), TEXT, ink,
+            items.append(Text(x + 1.5, mid, truncate(text, TEXT, _COL_W - 3), TEXT, ink,
                               anchor="start", layer="equipment/labels"))  # fmt: skip
         if row.left_far:
-            items.append(Text(xl - 1.5, mid, truncate(row.left_far, TEXT, FAR_W - 3), TEXT, ink,
+            items.append(Text(xl - 1.5, mid, truncate(row.left_far, TEXT, _FAR_W - 3), TEXT, ink,
                               anchor="end", layer="cabling/labels"))  # fmt: skip
         if row.right_far:
-            items.append(Text(xr + COL_W + 1.5, mid, truncate(row.right_far, TEXT, FAR_W - 3),
+            items.append(Text(xr + _COL_W + 1.5, mid, truncate(row.right_far, TEXT, _FAR_W - 3),
                               TEXT, ink, anchor="start", layer="cabling/labels"))  # fmt: skip
-        x0, x1 = xl + COL_W, xr
+        x0, x1 = xl + _COL_W, xr
         if "adapter" in row.marks:  # the mated pair: two plugs meeting in an adapter
             items.append(Rect(x0, mid - 1.6, 2.4, 3.2, fill="#ffffff", stroke=ink, width=0.3,
                               layer="cabling"))  # fmt: skip
@@ -422,7 +421,6 @@ def cassette_detail(doc: Trace, device: str) -> Drawing:
 # --- what a rack sheet needs ----------------------------------------------------------------
 
 
-@keywords("devices")
 def needed(
     doc: Trace, sheet: "RackSheet", *, devices: set[str] | None = None
 ) -> list[tuple[str, Drawing]]:

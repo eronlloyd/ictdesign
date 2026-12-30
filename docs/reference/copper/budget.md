@@ -2,4 +2,6 @@
 
 # `ictdesign.copper.budget`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.copper.budget

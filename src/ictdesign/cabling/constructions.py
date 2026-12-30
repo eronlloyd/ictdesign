@@ -19,7 +19,6 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
-from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 
@@ -236,7 +235,6 @@ def rings(count: int, unit_mm: float) -> list[tuple[float, int]]:
 # --- drawing ----------------------------------------------------------------------------------
 
 
-@keywords("y")
 def cross_section(c: CableConstruction, x: float = 0.0, *, y: float = 0.0) -> list:
     """The cable's end centered on (x, y), to scale in millimeters: the jacket at its outside
     diameter, and its tubes and fibers (loose tube), its stack of ribbons in one tube (flat

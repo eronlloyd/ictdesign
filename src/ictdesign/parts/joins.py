@@ -20,7 +20,6 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
-from .._compat import keywords
 from .._frozen import read_only
 from ..data import rows
 from ..draw import Circle, Component, Polyline, Rect, Style, Text, Use, translate
@@ -56,10 +55,10 @@ JOIN_STYLES = {
     "port-number-light": Style(color="#f1f0ea"),
 }  # fmt: skip
 
-OPENING_CLEARANCE_MM = 0.3  # an adapter's opening is this much larger than its plug
-DUPLEX_PITCH_MM = 6.25  # between the two ferrules of a duplex LC adapter (IEC 61754-20)
+_OPENING_CLEARANCE_MM = 0.3  # an adapter's opening is this much larger than its plug
+_DUPLEX_PITCH_MM = 6.25  # between the two ferrules of a duplex LC adapter (IEC 61754-20)
 WALL_MM = 1.2  # an adapter's wall round its opening, schematic
-FACE_COLUMNS = 8  # adapters side by side on a module's face before a new row, schematic
+_FACE_COLUMNS = 8  # adapters side by side on a module's face before a new row, schematic
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,7 +185,6 @@ def _slot_size(p: Plug) -> tuple[float, float]:
 
 
 @cache
-@keywords("duplex", "positions", "room_mm")
 def module_opening(slug: str, *, positions: int = 0, duplex: bool = False,
                    room_mm: tuple[float, float] = (math.inf, math.inf)) -> Component:  # fmt: skip
     """The empty optical port of a pluggable module, looking in, with its key up and its fibers
@@ -214,9 +212,9 @@ def module_opening(slug: str, *, positions: int = 0, duplex: bool = False,
     if p.ferrule not in ("round", "mt"):
         raise ICTDesignError(f"No module opening for “{slug}”: it is drawn for fiber connectors.")
     slot_h = _slot_size(p)[1]
-    h = min(p.housing_h_mm + OPENING_CLEARANCE_MM, room_mm[1] - 2 * slot_h)
-    pitch = max(DUPLEX_PITCH_MM, p.housing_w_mm + 1.0) if duplex else 0.0
-    w = min(p.housing_w_mm + OPENING_CLEARANCE_MM, room_mm[0] - pitch)
+    h = min(p.housing_h_mm + _OPENING_CLEARANCE_MM, room_mm[1] - 2 * slot_h)
+    pitch = max(_DUPLEX_PITCH_MM, p.housing_w_mm + 1.0) if duplex else 0.0
+    w = min(p.housing_w_mm + _OPENING_CLEARANCE_MM, room_mm[0] - pitch)
     items = [i for x in ((-pitch / 2, pitch / 2) if duplex else (0.0,))
              for i in _opening(p, x, 0.0, w, h, positions, True)]  # fmt: skip
     size = f"{w:.4g}x{h:.4g}".replace(".", "-")
@@ -225,7 +223,6 @@ def module_opening(slug: str, *, positions: int = 0, duplex: bool = False,
 
 
 @cache
-@keywords("positions", "tone")
 def adapter_face(slug: str, *, positions: int = 0, tone: str = "") -> Component:
     """An empty adapter as a person sees it looking into it, centered, with its key up: its
     body in the TIA-568 color of ``tone`` and the opening a plug enters. An LC adapter is
@@ -250,8 +247,8 @@ def adapter_face(slug: str, *, positions: int = 0, tone: str = "") -> Component:
     p = plug(slug)
     if p.ferrule not in ("round", "mt"):
         raise ICTDesignError(f"No adapter face for “{slug}”: it is drawn for fiber connectors.")
-    w, h = p.housing_w_mm + OPENING_CLEARANCE_MM, p.housing_h_mm + OPENING_CLEARANCE_MM
-    centers = (-DUPLEX_PITCH_MM / 2, DUPLEX_PITCH_MM / 2) if slug == "lc" else (0.0,)
+    w, h = p.housing_w_mm + _OPENING_CLEARANCE_MM, p.housing_h_mm + _OPENING_CLEARANCE_MM
+    centers = (-_DUPLEX_PITCH_MM / 2, _DUPLEX_PITCH_MM / 2) if slug == "lc" else (0.0,)
     slot_h = _slot_size(p)[1]
     body_w = (centers[-1] - centers[0]) + w + 2 * WALL_MM
     body_h = h + 2 * WALL_MM + slot_h
@@ -277,7 +274,6 @@ def _adapters_on(j: Join, side: str) -> int:
 
 
 @cache
-@keywords("tone")
 def join_face(slug: str, side: str = "b", *, tone: str = "") -> Component:
     """One end of a cassette or splitter as a person facing it sees it, centered: the plate
     with an open adapter for each port (``adapter_face``), numbered. Both ends of a part have
@@ -315,7 +311,7 @@ def join_face(slug: str, side: str = "b", *, tone: str = "") -> Component:
     pitch_x = max(_bounds(f)[0] for f in faces.values()) + 1.6
     pitch_y = max(_bounds(f)[1] for f in faces.values()) + 4.0  # room for a number under each
     most = max(_adapters_on(j, "a"), _adapters_on(j, "b"))
-    cols = min(most, FACE_COLUMNS)
+    cols = min(most, _FACE_COLUMNS)
     w, h = cols * pitch_x + 5.0, -(-most // cols) * pitch_y + 2.0
     cassette = j.kind == "cassette"
     items: list = [Rect(-w / 2, -h / 2, w, h, rx=1.2,
@@ -331,7 +327,7 @@ def join_face(slug: str, side: str = "b", *, tone: str = "") -> Component:
         y = (row - (lines - 1) / 2) * pitch_y - 1.2
         items.append(Use(face, translate(x, y)))
         under = y + _bounds(face)[1] / 2 + 1.5
-        numbers = ((2 * k + 1, -DUPLEX_PITCH_MM / 2), (2 * k + 2, DUPLEX_PITCH_MM / 2))
+        numbers = ((2 * k + 1, -_DUPLEX_PITCH_MM / 2), (2 * k + 2, _DUPLEX_PITCH_MM / 2))
         for number, dx in numbers if each else ((k + 1, 0.0),):
             items.append(Text(x + dx, under, str(number), 2.0, style=ink))
     return Component(f"join-face-{slug}-{side}-{tone or 'plain'}", tuple(items),
@@ -351,7 +347,7 @@ def _side_ports(j: Join, side: str, ys: tuple[float, ...], tone: str) -> list:
         return Rect(x0, top, x1 - x0, height, rx=rx, style=style)
 
     step = 2 if conn == "lc" and len(ys) % 2 == 0 else 1
-    hole = p.housing_h_mm + OPENING_CLEARANCE_MM
+    hole = p.housing_h_mm + _OPENING_CLEARANCE_MM
     out: list = []
     for k in range(0, len(ys), step):
         group = ys[k : k + step]
@@ -371,7 +367,6 @@ def _side_ports(j: Join, side: str, ys: tuple[float, ...], tone: str) -> list:
 
 
 @cache
-@keywords("fibers", "tone")
 def join_open(slug: str, a_rows: tuple[float, ...], b_rows: tuple[float, ...], *,
               fibers: tuple[int, ...] = (), tone: str = "") -> Component:  # fmt: skip
     """A cassette or splitter from the side with its cover off, in the frame of ``join_side``:
@@ -434,7 +429,6 @@ def join_open(slug: str, a_rows: tuple[float, ...], b_rows: tuple[float, ...], *
 
 
 @cache
-@keywords("tone")
 def join_side(slug: str, a_rows: tuple[float, ...], b_rows: tuple[float, ...],
               *, tone: str = "") -> Component:  # fmt: skip
     """A join from the side, A face at x = 0 and B face at ``length_mm``, with a port at each

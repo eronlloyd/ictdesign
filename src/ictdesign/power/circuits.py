@@ -63,7 +63,6 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..data import by_slug, rows
 from ..errors import ICTDesignError
 from ..precision import at_least, fmt, within
@@ -83,7 +82,7 @@ SUPPLIES = ("ac", "dc")
 KINDS = ("primary", "redundant")
 STATUSES = ("offline", "active", "planned", "failed")
 EDITIONS = ("2026", "2023", "2020")
-SQRT3_NETBOX = 1.732  # NetBox's factor for three-phase available power (dcim/models/power.py)
+_SQRT3_NETBOX = 1.732  # NetBox's factor for three-phase available power (dcim/models/power.py)
 
 
 class CircuitError(ICTDesignError):
@@ -129,7 +128,6 @@ def standard_ratings(edition: str = "2023", fuse: bool = False) -> tuple[int, ..
     return tuple(sorted(out))
 
 
-@keywords("edition", "fuse")
 def protection_for(load_a: float, continuous: bool = True, *, edition: str = "2023",
                    fuse: bool = False) -> int:  # fmt: skip
     """The smallest standard rating for ``load_a``, at 125 % of it for a continuous load.
@@ -207,13 +205,13 @@ class Feed:
     def rated_w(self) -> int:
         """Voltage times rating (times 1.732 for three-phase), as NetBox works it out."""
         va = abs(self.voltage_v) * self.amperage_a
-        return round(va * SQRT3_NETBOX) if self.three_phase else round(va)
+        return round(va * _SQRT3_NETBOX) if self.three_phase else round(va)
 
     @property
     def available_w(self) -> int:
         """What the feed may carry: NetBox's ``available_power``."""
         va = abs(self.voltage_v) * self.amperage_a * self.max_utilization_pct / 100
-        return round(va * SQRT3_NETBOX) if self.three_phase else round(va)
+        return round(va * _SQRT3_NETBOX) if self.three_phase else round(va)
 
     def current_a(self, load_w: float, voltage_v: float | None = None) -> float:
         """The line current for ``load_w``, at ``voltage_v`` (the feed's, by default)."""
@@ -384,7 +382,6 @@ class FeedLoad:
         return not self.problems
 
 
-@keywords("redundant")
 def rack_feeds(rack: Rack, feeds: list[Feed], *, redundant: bool | None = None) -> list[FeedLoad]:
     """A rack's planned draw (``spaces.racks.check``) on its ``feeds``. ``redundant`` (by
     default, when any feed is NetBox's *redundant* type) has each feed carry the whole rack, as

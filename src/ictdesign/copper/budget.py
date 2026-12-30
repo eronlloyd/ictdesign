@@ -34,7 +34,6 @@ through the same chain backwards:
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from .components import ComponentError, splitter
 from .interfaces import Interface, InterfaceError, interface
@@ -141,7 +140,6 @@ class Level:
         return round(self.source_dbmv - self.loss_db, 2)
 
 
-@keywords("source_dbmv")
 def chain_loss(
     chain: Iterable[Run | Split | Loss | Gain], mhz: float, *, source_dbmv: float = 0.0
 ) -> Level:
@@ -208,7 +206,6 @@ class Downstream:
         return not self.failures
 
 
-@keywords("mhz", "device", "source_tilt_db")
 def downstream(
     source_dbmv: float,
     chain: Sequence[Run | Split | Loss | Gain],
@@ -288,7 +285,6 @@ class Upstream:
         return not self.failures
 
 
-@keywords("mhz", "device")
 def upstream(
     target_dbmv: float,
     chain: Iterable[Run | Split | Loss | Gain],

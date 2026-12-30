@@ -12,7 +12,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from .._compat import keywords
 from ..cabling.cables import CableLine, Compartment, FillError, merge_lines
 from ..precision import at_least, within
 from ..units import in2_to_mm2, in_to_mm
@@ -89,10 +88,10 @@ CONDUIT_TYPES = {
 
 DEFAULT_SUBDUCT_LIMIT = 40.0  # percent; configurable per subduct
 MAX_SUBDUCTS = 12
-MIN_SUBDUCT_ID_MM, MAX_SUBDUCT_OD_MM = in_to_mm(0.25), in_to_mm(6.0)
+_MIN_SUBDUCT_ID_MM, _MAX_SUBDUCT_OD_MM = in_to_mm(0.25), in_to_mm(6.0)
 SubductKind = Literal["solid", "mesh"]
 SOLID: SubductKind = "solid"
-MESH: SubductKind = "mesh"
+_MESH: SubductKind = "mesh"
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,7 +115,7 @@ HDPE_SUBDUCTS = {
     "hdpe-1.5": _hdpe('HDPE 1-1/2" SDR 13.5', 1.598, 1.900),
     "hdpe-2": _hdpe('HDPE 2" SDR 13.5', 2.002, 2.375),
 }
-CUSTOM_SUBDUCTS = {SOLID: "Solid (polymer), custom size", MESH: "Mesh fabric, custom size"}
+CUSTOM_SUBDUCTS = {SOLID: "Solid (polymer), custom size", _MESH: "Mesh fabric, custom size"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,13 +142,14 @@ class SubductSpec:
         if self.is_preset:
             return
         if not (
-            at_least(self.inner_mm, MIN_SUBDUCT_ID_MM) and within(self.inner_mm, MAX_SUBDUCT_OD_MM)
+            at_least(self.inner_mm, _MIN_SUBDUCT_ID_MM)
+            and within(self.inner_mm, _MAX_SUBDUCT_OD_MM)
         ):
             raise FillError(
-                f"Subduct inside diameter must be between {MIN_SUBDUCT_ID_MM:g} and "
-                f"{MAX_SUBDUCT_OD_MM:g} mm."
+                f"Subduct inside diameter must be between {_MIN_SUBDUCT_ID_MM:g} and "
+                f"{_MAX_SUBDUCT_OD_MM:g} mm."
             )
-        max_outer = MAX_SUBDUCT_OD_MM + in_to_mm(1)
+        max_outer = _MAX_SUBDUCT_OD_MM + in_to_mm(1)
         if (self.outer_mm < self.inner_mm or (self.kind == SOLID and self.outer_mm <= self.inner_mm)
                 or not within(self.outer_mm, max_outer)):  # fmt: skip
             raise FillError(
@@ -158,7 +158,6 @@ class SubductSpec:
             )
 
     @classmethod
-    @keywords("name")
     def preset(cls, slug: str, limit_pct: float = DEFAULT_SUBDUCT_LIMIT,
                *, name: str = "") -> SubductSpec:  # fmt: skip
         sub = HDPE_SUBDUCTS.get(slug)
@@ -170,7 +169,6 @@ class SubductSpec:
         return cls(slug, SOLID, sub.label, sub.inner_mm, sub.outer_mm, limit_pct, name)
 
     @classmethod
-    @keywords("outer_mm", "limit_pct", "name")
     def custom(cls, kind: SubductKind, inner_mm: float, *, outer_mm: float | None = None,
                limit_pct: float = DEFAULT_SUBDUCT_LIMIT,
                name: str = "") -> SubductSpec:  # fmt: skip
@@ -302,7 +300,6 @@ def fill_limit(cable_count: int) -> float:
     return 0.40
 
 
-@keywords("subducts", "run")
 def calculate(
     conduit_slug: str,
     size: int,

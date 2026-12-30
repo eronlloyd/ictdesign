@@ -2,4 +2,6 @@
 
 # `ictdesign.pathways.bridge_kits`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.pathways.bridge_kits

@@ -96,7 +96,7 @@ __all__ = [
     "room_types",
 ]
 
-M2_PER_FT2 = M_PER_FT**2
+_M2_PER_FT2 = M_PER_FT**2
 
 
 class RoomError(ICTDesignError):
@@ -124,7 +124,7 @@ class Occupancy:
         """The allowance in square feet, as the code gives it."""
         if self.area_m2_per_person is None:
             return None
-        return round(self.area_m2_per_person / M2_PER_FT2, 6)
+        return round(self.area_m2_per_person / _M2_PER_FT2, 6)
 
     def load(self, area_m2: float, seats: int | None = None) -> int | None:
         """The occupant load of ``area_m2`` of floor: the area over the allowance, rounded up;
@@ -153,7 +153,7 @@ def _occupancy(row: dict) -> Occupancy:
     return Occupancy(
         slug=row["slug"],
         name=row["name"],
-        area_m2_per_person=None if ft2 is None else ft2 * M2_PER_FT2,
+        area_m2_per_person=None if ft2 is None else ft2 * _M2_PER_FT2,
         basis=row.get("basis", ""),
         fixed_seats=bool(row.get("fixed_seats", False)),
         source=row["source"],

@@ -2,4 +2,6 @@
 
 # `ictdesign.cabling.constructions`
 
+**Stable**: its names keep working from release to release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.cabling.constructions

@@ -46,7 +46,7 @@ __all__ = ["LAYER", "CABLE_COLORS", "overlay_drawing", "overlay_pdf"]
 
 LAYER = "ICT-OVERLAY"
 CABLE_COLORS = ("#e8590c", "#1971c2", "#2f9e44", "#9c36b5", "#c2255c", "#0c8599")
-DUCT_COLOR = "#6a3d9a"  # runs drawn without cables: a layout still to be cabled
+_DUCT_COLOR = "#6a3d9a"  # runs drawn without cables: a layout still to be cabled
 GAP_MM = 1.4  # between cables sharing a run, on paper
 WIDTH_MM = 0.7  # a cable's line on paper
 
@@ -146,7 +146,7 @@ def overlay_drawing(
         if route.name in sharing or not hasattr(route, "ducts"):
             continue
         pts = [_paper(calibration, h_pt, p) for p in route.points]
-        d.add(Polyline(tuple(pts), stroke=DUCT_COLOR, width=WIDTH_MM, dash=True,
+        d.add(Polyline(tuple(pts), stroke=_DUCT_COLOR, width=WIDTH_MM, dash=True,
                        layer=f"{LAYER}/ducts",
                        title=f"{route.name}: ({route.ducts}) ducts, "
                              f"{route.a} to {route.b}"))  # fmt: skip
@@ -157,7 +157,7 @@ def overlay_drawing(
         o = 3.0
         d.add(Text(x + math.sin(math.radians(rot)) * o, y - math.cos(math.radians(rot)) * o,
                    f"{route.name} · ({route.ducts}) ducts · {route.length_m:.0f} m", 2.2,
-                   color=DUCT_COLOR, rotate=rot, layer=f"{LAYER}/ducts"))  # fmt: skip
+                   color=_DUCT_COLOR, rotate=rot, layer=f"{LAYER}/ducts"))  # fmt: skip
         tagged |= {route.a, route.b}
     moved = {t for c in changes for t in c.refs}
     for s in site.structures:
@@ -193,7 +193,7 @@ def overlay_drawing(
                         s.tag,
                         2.2,
                         anchor="start",
-                        color=DUCT_COLOR,
+                        color=_DUCT_COLOR,
                         layer=f"{LAYER}/structures",
                     )
                 ]

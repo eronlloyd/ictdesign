@@ -30,7 +30,7 @@ Box = tuple[float, float, float, float]
 
 SAME_SIZE_SHARE = 0.02  # how near the outline has to be to the plan's width or depth
 HEIGHT_MM = (400.0, 4000.0)
-LEVEL_MM = 0.3  # how far apart on paper the ends of the two sides may be
+_LEVEL_MM = 0.3  # how far apart on paper the ends of the two sides may be
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,7 +56,7 @@ def _outlines(word: Label, sides: list[tuple[float, float, float]], work: Linewo
     out = []
     for x0, top, foot in (s for s in near if s[0] < x):
         for x1, top1, foot1 in (s for s in near if s[0] > x):
-            if abs(top - top1) > LEVEL_MM or abs(foot - foot1) > LEVEL_MM:
+            if abs(top - top1) > _LEVEL_MM or abs(foot - foot1) > _LEVEL_MM:
                 continue
             if all(work.covered(Segment((x0, at), (x1, at), 0.1, ""), look=False) >= 0.95
                    for at in (top, foot)):  # fmt: skip

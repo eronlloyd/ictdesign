@@ -19,10 +19,10 @@ from .layout import ReferenceSheet
 
 FONT_MM = 3.6
 GAP_MM = 12.0
-BOX_W_MM, BOX_H_MM = 30.0, 14.0
+_BOX_W_MM, BOX_H_MM = 30.0, 14.0
 ROW_H_MM = 40.0
-CABLE, CORD, CP_FILL, ROOM = "#5b8c3a", "#1f5fa8", "#f4c9a8", "#e9eef6"
-HORIZONTALS_M = (90, 85, 80, 75, 70)
+CABLE, CORD, _CP_FILL, ROOM = "#5b8c3a", "#1f5fa8", "#f4c9a8", "#e9eef6"
+_HORIZONTALS_M = (90, 85, 80, 75, 70)
 
 
 def _m(v: float) -> str:
@@ -31,12 +31,12 @@ def _m(v: float) -> str:
 
 def _box(x: float, y: float, label: str, sub: str = "", fill: str = "#ffffff") -> list:
     sz = FONT_MM * 0.85
-    out: list = [Rect(x, y, BOX_W_MM, BOX_H_MM, fill=fill, stroke=INK, width=0.3)]
+    out: list = [Rect(x, y, _BOX_W_MM, BOX_H_MM, fill=fill, stroke=INK, width=0.3)]
     if sub:
-        out.append(Text(x + BOX_W_MM / 2, y + BOX_H_MM * 0.38, label, sz, color=INK))
-        out.append(Text(x + BOX_W_MM / 2, y + BOX_H_MM * 0.72, sub, sz * 0.8, color=MUTED))
+        out.append(Text(x + _BOX_W_MM / 2, y + BOX_H_MM * 0.38, label, sz, color=INK))
+        out.append(Text(x + _BOX_W_MM / 2, y + BOX_H_MM * 0.72, sub, sz * 0.8, color=MUTED))
     else:
-        out.append(Text(x + BOX_W_MM / 2, y + BOX_H_MM / 2, label, sz, color=INK))
+        out.append(Text(x + _BOX_W_MM / 2, y + BOX_H_MM / 2, label, sz, color=INK))
     return out
 
 
@@ -51,7 +51,7 @@ def topology(r: LinkRules) -> list:
     each run labeled with the rule that holds on it."""
     sz = FONT_MM
     gap = 56.0
-    xs = [0.0, BOX_W_MM + gap, 2 * (BOX_W_MM + gap), 3 * (BOX_W_MM + gap)]
+    xs = [0.0, _BOX_W_MM + gap, 2 * (_BOX_W_MM + gap), 3 * (_BOX_W_MM + gap)]
     out: list = []
     rows = [
         ("1. Straight to the outlet",
@@ -75,17 +75,17 @@ def topology(r: LinkRules) -> list:
         by = y + sz * 1.6
         for (a, b), x in zip([(lbl, sub) for lbl, sub in boxes], xs, strict=True):
             if a:
-                fill = ROOM if x == 0 else CP_FILL if a in ("CP", "MUTOA") else "#ffffff"
+                fill = ROOM if x == 0 else _CP_FILL if a in ("CP", "MUTOA") else "#ffffff"
                 out += _box(x, by, a, b, fill)
         for label, color, (s, e) in runs:
-            out += _run(xs[s] + BOX_W_MM, xs[e], by + BOX_H_MM / 2, color, label,
+            out += _run(xs[s] + _BOX_W_MM, xs[e], by + BOX_H_MM / 2, color, label,
                         dash=color == CORD)  # fmt: skip
         # the permanent link's extent under the fixed cabling
         link_end = 2
         ly = by + BOX_H_MM + sz * 1.3
-        out.append(Line(xs[0], ly, xs[link_end] + BOX_W_MM, ly, stroke=MUTED, width=0.25,
+        out.append(Line(xs[0], ly, xs[link_end] + _BOX_W_MM, ly, stroke=MUTED, width=0.25,
                         arrow="both"))  # fmt: skip
-        out.append(Text((xs[0] + xs[link_end] + BOX_W_MM) / 2, ly + sz * 1.2,
+        out.append(Text((xs[0] + xs[link_end] + _BOX_W_MM) / 2, ly + sz * 1.2,
                         f"permanent link ≤ {_m(r.max_permanent_link_m)}", sz * 0.8,
                         color=MUTED, valign="baseline"))  # fmt: skip
     return out
@@ -100,7 +100,7 @@ def cord_rows() -> list[tuple[str, ...]]:
     ('90 m', '10 m', '3 m', '8 m', '1 m')
     """
     out: list[tuple[str, ...]] = []
-    for h in HORIZONTALS_M:
+    for h in _HORIZONTALS_M:
         c24, c26 = combined_cord_length_m(h, 24), combined_cord_length_m(h, 26)
         out.append((_m(h), _m(c24), _m(round(c24 - TIA_CORDS_M, 2)), _m(c26),
                     _m(round(c26 - TIA_CORDS_M, 2))))  # fmt: skip
@@ -131,7 +131,7 @@ def mounting_rows() -> list[tuple[str, ...]]:
     return out
 
 
-def horizontal_drawing() -> Drawing:
+def _horizontal_drawing() -> Drawing:
     """The topology on the left, the cord and mounting tables on the right, placed from their
     measured extents."""
     sz = FONT_MM
@@ -193,10 +193,10 @@ def rules_table() -> DataTable:
                      rows)  # fmt: skip
 
 
-def cords_table() -> DataTable:
+def _cords_table() -> DataTable:
     """The MUTOA cord lengths, as data."""
     rows: list[DataRow] = []
-    for h in HORIZONTALS_M:
+    for h in _HORIZONTALS_M:
         c24, c26 = combined_cord_length_m(h, 24), combined_cord_length_m(h, 26)
         rows.append({"id": f"h-{h}", "horizontal_m": h, "c_24awg_m": c24,
                      "w_24awg_m": round(c24 - TIA_CORDS_M, 2), "c_26awg_m": c26,
@@ -247,7 +247,7 @@ def horizontal_cabling() -> ReferenceSheet:
             "connection in the ceiling, and a MUTOA trades horizontal cable for longer cords. "
             f"Every work area gets at least {w.min_ports} outlet ports."
         ),
-        body=horizontal_drawing(),
+        body=_horizontal_drawing(),
         alt=alt,
         notes=(
             f"The channel adds at most {_m(MAX_CORDS_M)} of cords to the permanent link. With a "
@@ -265,7 +265,7 @@ def horizontal_cabling() -> ReferenceSheet:
         ),  # fmt: skip
         verify=("ANSI/TIA-568.0 and 568.1, the edition the project names (#571)",),
         formats=("wide", "letter", "a4"),
-        data=(rules_table(), cords_table()),
+        data=(rules_table(), _cords_table()),
         category="Pathways and spaces",
         revision=4,  # r4: lines end inside their arrowheads
     )

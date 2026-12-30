@@ -70,7 +70,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
 
-from .._compat import alias, keywords
 from .._reading import toml
 from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, Use, scale, translate
 from ..draw.svg import svg_file
@@ -483,12 +482,7 @@ def check(asm: Assembly) -> list[BaseProblem]:
 class Problem(BaseProblem):
     """A row that could not become a catalog entry, and why: its ``kind`` is the table the row
     is in (``"sku"`` or ``"kit"``), and its ``refs`` are the row's number (from 1, in its
-    table) and its part number or what identifies it. ``table``, ``row`` and ``sku`` are the
-    deprecated names of those."""
-
-    table = alias("Problem", "table", "kind")
-    row = alias("Problem", "row", "refs", lambda p: p.refs[0])
-    sku = alias("Problem", "sku", "refs", lambda p: p.refs[1])
+    table) and its part number or what identifies it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -649,19 +643,6 @@ class Catalog:
     vendors: dict[str, Vendor] = field(default_factory=dict)
     notice: str = ""
 
-    @property
-    def hybrids(self) -> list:
-        """Deprecated: the hybrid cables are in ``assemblies``, those with ``power``. This
-        gives them as ``cabling.hybrids.Hybrid``, for one minor version."""
-        import warnings
-
-        from ._hybrid import from_assembly
-
-        warnings.warn("Catalog.hybrids is deprecated: hybrid cables are in Catalog.assemblies, "
-                      "with power; 'hybrids' goes in the next minor version.",
-                      DeprecationWarning, stacklevel=2)  # fmt: skip
-        return [from_assembly(a) for a in self.assemblies if a.power]
-
     def sku(self, pn: str) -> Assembly | Kit | Transceiver | Passive:
         """The assembly, kit, transceiver or passive part sold under a part number. Raises
         ``UnknownNameError``."""
@@ -729,7 +710,6 @@ def _rows(text: str, fmt: str) -> tuple[dict, dict[str, list[dict]]]:
     raise CatalogError("format is toml or csv.")
 
 
-@keywords("catalog")
 def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> Catalog:
     """A catalog from TOML (``[catalog]`` with title, company, revision, date and notice;
     ``[[sku]]`` rows; ``[[kit]]`` rows) or CSV (SKU rows, one per line, the fields as columns).
@@ -826,12 +806,10 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
     return cat
 
 
-@keywords("catalog")
 def channel(items: Iterable[str], name: str = "", *, catalog: Catalog | None = None) -> Channel:
     """A channel from its items in order, each a part number (from ``catalog`` first, else
     parsed and checked), a generic assembly slug or a join slug (``lc-adapter``). A hybrid
-    cable goes in by its own part number; ``unit fiber, PART NUMBER`` is deprecated and
-    reads as the part number.
+    cable goes in by its own part number.
 
     Parameters
     ----------
@@ -850,10 +828,6 @@ def channel(items: Iterable[str], name: str = "", *, catalog: Catalog | None = N
     known = {a.part_number: a for a in catalog.assemblies} if catalog else {}
     out: list = []
     for ref in items:
-        if ref.lower().startswith("unit "):
-            from .chain import _unit_ref  # warns that unit is deprecated
-
-            ref = _unit_ref(ref)
         if ref in known:
             out.append(known[ref])
         elif ref in assemblies():
@@ -888,7 +862,6 @@ def _family(cable_type: str) -> str:
     return "smf" if cable_type.startswith("smf") else "mmf"
 
 
-@keywords("rl_grade")
 def performance(asm: Assembly, grade: str = "", *, rl_grade: str = "") -> list[tuple[str, str]]:
     """Performance and identification rows for a spec sheet: insertion and return loss by
     connector grade (IEC 61753-1; by default C for single-mode, Cm for multimode, and return
@@ -957,7 +930,7 @@ TABLE_W = 92.0
 BLOCK_H = 44.0
 ROW = 5.6
 
-SHEET_STYLES = {
+_SHEET_STYLES = {
     "sheet-frame": Style(stroke=INK, width=0.5),
     "sheet-rule": Style(stroke=MUTED, width=0.2),
     "sheet-head": Style(fill="#eceae4", stroke=MUTED, width=0.2),
@@ -970,7 +943,7 @@ SHEET_STYLES = {
 def _page(title: str, page: str) -> tuple[Drawing, float, float]:
     w, h = PAGES[page]
     d = Drawing(view=(0, 0, w, h), units="mm", stroke=0.35, font=3.0, title=title,
-                styles=dict(SHEET_STYLES))  # fmt: skip
+                styles=dict(_SHEET_STYLES))  # fmt: skip
     d.add(Rect(MARGIN, MARGIN, w - 2 * MARGIN, h - 2 * MARGIN, style="sheet-frame"))
     return d, w, h
 
@@ -1040,7 +1013,6 @@ def _title_block(page: Drawing, w: float, h: float, cat: Catalog, title: str, pn
     page.add(Text(MARGIN + 2, h - MARGIN - 2, foot, 2.2, anchor="start", style="sheet-quiet"))
 
 
-@keywords("sheet", "page", "grade", "rl_grade")
 def spec_sheet(asm: Assembly, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
                page: str = "Letter", grade: str = "", rl_grade: str = "") -> Drawing:  # fmt: skip
     """One landscape page for an assembly: its drawing on the left, its specification and
@@ -1069,10 +1041,6 @@ def spec_sheet(asm: Assembly, catalog: Catalog | None = None, *, sheet: str = "1
         The sheet.
     """
     cat = catalog or Catalog()
-    if not isinstance(asm, Assembly):  # a cabling.hybrids.Hybrid, deprecated
-        from ._hybrid import as_assembly
-
-        asm = as_assembly(asm)
     if asm.power:
         return _hybrid_sheet(asm, cat, sheet, page, grade, rl_grade)
     d, w, h = _page(asm.part_number or asm.name, page)
@@ -1093,7 +1061,6 @@ def _purchasing(page: Drawing, x: float, y: float, cat: Catalog, pn: str) -> flo
     return _table(page, x, y, TABLE_W, "Purchasing", v.rows()) if v and v.rows() else y
 
 
-@keywords("sheet", "page")
 def transceiver_sheet(t: Transceiver, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
                       page: str = "Letter") -> Drawing:  # fmt: skip
     """One landscape page for a transceiver: its top, side and optical face views to scale
@@ -1211,7 +1178,6 @@ def passive_drawing(j: Join) -> Drawing:
     return d
 
 
-@keywords("sheet", "page")
 def passive_sheet(p: Passive, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
                   page: str = "Letter") -> Drawing:  # fmt: skip
     """One landscape page for a passive part: its side view, its specification and source,
@@ -1277,10 +1243,6 @@ def hybrid_rows(h: Assembly) -> list[tuple[str, str]]:
     """
     from ..power.conductors import ConductorError, loop_ohm
 
-    if not isinstance(h, Assembly):  # a cabling.hybrids.Hybrid, deprecated
-        from ._hybrid import as_assembly
-
-        h = as_assembly(h)
     out = [("Cable types", h.type), ("Length", f"{_num(h.length)} {h.length_unit}"),
            ("Fiber", f"{h.end_label('A')} → {h.end_label('B')}"),
            ("Profile, polarity", f"{h.profile.slug}, type {h.polarity}")]  # fmt: skip
@@ -1335,7 +1297,6 @@ def kit_bom(kit: Kit) -> list[tuple[str, str]]:
     return [(k, f"× {n}") for k, n in counts.items()]
 
 
-@keywords("sheet", "page")
 def kit_sheet(kit: Kit, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
               page: str = "Letter") -> Drawing:  # fmt: skip
     """One landscape page for a channel kit: the channel drawing, its parts, its length and
@@ -1522,7 +1483,6 @@ text-align:left}}th{{background:#eceae4}}</style></head>
 """
 
 
-@keywords("page", "pdf")
 def write(cat: Catalog, folder: str | Path, *, page: str = "Letter",
           pdf: bool | None = None) -> list[Path]:  # fmt: skip
     """Write the catalog to ``folder``: ``index.csv``, ``index.html``, ``sheets/<part
@@ -1581,7 +1541,6 @@ STANDARD_CABLES = (
 )  # the DAC and AOC lines standards_catalog adds
 
 
-@keywords("title")
 def standards_catalog(*, title: str = "Sample parts catalog") -> Catalog:
     """A sample catalog built only from the library's standards data, with no vendor fields:
     every transceiver in ``data/transceivers.toml``, the DAC and AOC cables of
