@@ -23,6 +23,7 @@ whose title carries the unit. It chooses round ticks for the range unless you gi
 
 ```pycon
 >>> from ictdesign.draw.chart import Axis, BarChart, Series
+>>> # One series, one bar for each area
 >>> racks = BarChart(
 ...     ["MDA", "HDA", "EDA"],
 ...     [Series("Racks", [4, 12, 96])],
@@ -53,6 +54,7 @@ legend above the plot. `stacked=True` piles them into one bar, and `value_labels
 each stack's total:
 
 ```pycon
+>>> # Several series, stacked in one bar
 >>> tiers = BarChart(
 ...     ["B200", "GB200 NVL72"],
 ...     [Series("Leaves", [32, 128]), Series("Spines", [16, 96]), Series("Cores", [0, 36])],
@@ -79,6 +81,7 @@ from one to sixteen scalable units:
 
 ```pycon
 >>> from ictdesign.draw.chart import LineChart
+>>> # A line for each series, named at its end
 >>> sweep = LineChart(
 ...     [1, 2, 4, 8, 16],
 ...     [Series("GB200 NVL72", [13.8, 27.6, 55.3, 110.6, 221.2])],
@@ -102,6 +105,7 @@ Each part of a chart is on a layer, so a PDF viewer or Inkscape can hide it: gri
 after it, the title and legend on `labels` and notes on `notes`:
 
 ```pycon
+>>> # Charts keep their parts on layers
 >>> list(tiers.layers())
 ['grid', 'data', 'data/leaves', 'data/spines', 'data/cores', 'labels', 'notes']
 ```
@@ -111,6 +115,7 @@ To put a chart on a sheet of your own, next to a plan or a schematic, place it w
 
 ```pycon
 >>> from ictdesign.draw import Drawing
+>>> # Two charts side by side on one drawing
 >>> sheet = Drawing(title="Option B", layers=racks.layers())
 >>> sheet = sheet.add(racks.group(0, 0), tiers.group(170, 0))
 >>> round(sheet.bounds()[2])

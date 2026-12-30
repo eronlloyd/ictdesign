@@ -66,12 +66,17 @@ A `Component` is drawn in its own coordinates and placed with `Use`. SVG writes 
 
 ```pycon
 >>> from ictdesign.draw import Component, Drawing, Rect, Use, to_svg, translate
+>>> # Draw one jack
 >>> jack = Component("jack", (Rect(0, 0, 11.7, 9.5, rx=0.8, fill="#1f2933"),))
+>>> # Use it six times in a row
 >>> row = Drawing(title="Six jacks")
 >>> row = row.add(*(Use(jack, translate(15.5 * i, 0)) for i in range(6)))
+>>> # Make an SVG
 >>> svg = to_svg(row.fit(2))
+>>> # Six uses, but the shape is stored once
 >>> svg.count("<use"), svg.count('id="c-jack"')
 (6, 1)
+>>> # The size of the whole row
 >>> [round(v, 1) for v in row.bounds()]
 [0.0, 0.0, 89.2, 9.5]
 ```
@@ -84,7 +89,9 @@ times:
 
 ```pycon
 >>> from ictdesign.draw.dxf import to_dxf
+>>> # The same drawing for CAD
 >>> dxf = to_dxf(row)
+>>> # There it is a block, placed six times
 >>> dxf.count(b"\nINSERT\n"), b"\njack\n" in dxf
 (6, True)
 ```
@@ -96,8 +103,10 @@ its box without a browser to measure it:
 
 ```pycon
 >>> from ictdesign.draw import fit_size, truncate
+>>> # The largest text that fits in 30 mm
 >>> round(fit_size("Main distribution area", 4.0, 30.0), 2)
 3.07
+>>> # Or shorten the text instead
 >>> truncate("Main distribution area", 4.0, 30.0)
 'Main distributi…'
 ```
@@ -109,8 +118,11 @@ attributes that the shipped script turns into hover, focus and a `draw:select` e
 
 ```pycon
 >>> from ictdesign.draw import Meta
+>>> # A rack that carries its own data
 >>> rack = Rect(0, 0, 600, 1000, meta=Meta(id="A01", kind="rack", data=(("u_height", "42"),)))
+>>> # Keep the data in the SVG
 >>> live = to_svg(Drawing(title="Rack A01").add(rack).fit(5), interactive=True)
+>>> # It is all there for a web page to use
 >>> 'data-id="A01"' in live, 'data-kind="rack"' in live, 'data-u-height="42"' in live
 (True, True, True)
 ```
@@ -133,6 +145,7 @@ from ictdesign.draw import (Component, Dim, Drawing, Rect, Style, Text, Use, svg
 
 --8<-- "examples/blog/milestones.py:panel"
 
+# Save it as a file
 Path("patch-panel.svg").write_bytes(svg_file(patch_panel()))
 ```
 <!-- fmt:on -->

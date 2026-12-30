@@ -36,9 +36,12 @@ maker's equipment. The library starts with VoltServer's Digital Electricity:
 
 ```pycon
 >>> from ictdesign.power.fmp import receiver, receivers, transmitter
+>>> # The transmitter in the equipment room
 >>> tx = transmitter("voltserver-pcx500e-ac")
+>>> # Volts, amps, channels, power, and power with one module out
 >>> tx.nominal_v, tx.channel_max_a, tx.channels, tx.total_kw, tx.redundant_kw
 (336, 3.0, 24, 12, 9)
+>>> # The receivers at the far end
 >>> [(r.model, r.channels, r.output_v, r.output_w) for r in receivers()]
 [('RX54-300', 1, 55, 300), ('RX54-2K', 8, 54, 2000), ('RXDC-336-2K4-01', 4, 336, 2400)]
 
@@ -58,24 +61,31 @@ for one run; here it is for 18, 16 and 14 AWG, from 100 m to 2 km:
 >>> from ictdesign.draw.chart import Axis, LineChart, Series
 >>> from ictdesign.power.conductors import conductor
 >>> from ictdesign.power.fmp import link, transmitter_check
+>>> # One kind of receiver
 >>> rx = receiver("voltserver-rx54-300")
+>>> # Seven distances, in meters
 >>> lengths = (100, 250, 500, 750, 1000, 1500, 2000)
+>>> # The most power that reaches the far end
 >>> def most_w(gauge, length_m):
 ...     run = link(
 ...         "run", tx, rx, "CL4R", conductor(gauge), length_m, load_w=10, space="riser", rated_a=3.0
 ...     )
 ...     return run.max_w
+>>> # Work it out for three wire sizes
 >>> series = [
 ...     Series(g, tuple(most_w(f"{g} Cu", m) for m in lengths)) for g in ("18 AWG", "16 AWG", "14 AWG")
 ... ]
+>>> # At 500 m
 >>> [s.values[2] for s in series]
 [384.73, 612.0, 933.39]
+>>> # Chart it
 >>> chart = LineChart(
 ...     lengths,
 ...     series,
 ...     x_axis=Axis("One-way length (m)"),
 ...     y_axis=Axis("Most one channel delivers (W)", lo=0),
 ... )
+>>> # Draw the chart
 >>> d = chart.drawing()
 ```
 
@@ -102,7 +112,9 @@ power circuits in the same raceway, and the voltage left at the receiver.
 power with its spare power module out:
 
 ```pycon
+>>> # A larger receiver
 >>> rx2k = receiver("voltserver-rx54-2k")
+>>> # Four links
 >>> links = [
 ...     link(
 ...         "AP-ROOF",
@@ -140,9 +152,12 @@ power with its spare power module out:
 ...         rated_a=3.0,
 ...     ),
 ... ]
+>>> # Volts and watts at the far end, and all pass
 >>> [(r.receiver_v, r.max_w, r.passes) for r in links]
 [(325.35, 612.0, True), (323.94, 607.84, True), (330.12, 874.19, True), (316.28, 1873.8, True)]
+>>> # The load on the transmitter
 >>> t = transmitter_check(tx, links)
+>>> # Channels, watts used, watts it has, and it passes
 >>> t.channels, t.load_w, t.capacity_w, t.passes
 (5, 2469.15, 9000, True)
 
@@ -158,6 +173,7 @@ and the most the link can deliver:
 
 ```pycon
 >>> from ictdesign.schematic.models import from_fmp
+>>> # Draw it
 >>> d = from_fmp(tx, links, name="TX-1")
 ```
 
@@ -172,6 +188,7 @@ panel, and if that panel is 300 m away, the circuit's voltage drop decides its s
 
 ```pycon
 >>> from ictdesign.power.conductors import size_for_drop
+>>> # The wire you would need at 120 V
 >>> size_for_drop(1500 / 120, 300, 120 * 0.03).text
 '1 AWG Cu'
 

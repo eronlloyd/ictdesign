@@ -34,10 +34,12 @@ has a place on the site:
 >>> from ictdesign.spaces.entrance import EntranceConduit
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> from ictdesign.spaces.site import Site, SiteBuilding
+>>> # Two buildings, each with a conduit where cables come in
 >>> hq = Layout(Floor("Level 1", rect(0, 0, 30000, 20000)))
 >>> hq.entrance.append(EntranceConduit("EC-1", ((30000, 10000), (27000, 10000))))
 >>> shop = Layout(Floor("Level 1", rect(0, 0, 15000, 10000)))
 >>> shop.entrance.append(EntranceConduit("EC-1", ((0, 5000), (3000, 5000))))
+>>> # The site they stand on, with its place on the map
 >>> site = Site(
 ...     "North campus",
 ...     boundary=rect(-10000, -20000, 420000, 70000),
@@ -50,6 +52,7 @@ has a place on the site:
 ...         "Shop", rect(390000, -5000, 15000, 10000), origin_mm=(390000, -5000), layouts=[shop]
 ...     ),
 ... ]
+>>> # Where each building can be reached
 >>> [b.entrances() for b in site.buildings]
 [[('Level 1', 'EC-1', (30000.0, 0.0))], [('Level 1', 'EC-1', (390000.0, 0.0))]]
 ```
@@ -67,6 +70,7 @@ of its length plus 2 ft unless given) and its guys, each with its lead and beari
 
 ```pycon
 >>> from ictdesign.pathways.structures import Guy, Pole, Structure
+>>> # Two holes in the ground and three poles
 >>> site.structures += [
 ...     Structure("MH-1", 80000, 0, "mh-4x6x7-h20", "roadway"),
 ...     Structure("HH-1", 200000, 0, "handhole-30x48x36-t22"),
@@ -76,6 +80,7 @@ of its length plus 2 ft unless given) and its guys, each with its lead and beari
 ...     Pole("P-2", 310000, 0, 12.2),
 ...     Pole("P-3", 370000, 0, 12.2, guys=(Guy(7.0, 4.0, 0),)),
 ... ]
+>>> # How deep a pole goes
 >>> round(site.poles[0].setting_depth_m, 2)
 1.83
 ```
@@ -92,6 +97,7 @@ section with the spans strung with it:
 ```pycon
 >>> from ictdesign.pathways.aerial import Span
 >>> from ictdesign.pathways.underground import DuctRoute
+>>> # Ducts and spans between them
 >>> site.pathways += [
 ...     DuctRoute(
 ...         "D-1", ((30000, 0), (80000, 0)), a="HQ", b="MH-1", ducts=4, rows=2, elevation_mm=-760
@@ -119,9 +125,11 @@ main bends D-2 four times on the default 36 in sweeps, which are too tight for 4
 
 ```pycon
 >>> from ictdesign.pathways import underground
+>>> # A bend that is too tight
 >>> [p.message for p in underground.check(site)]
 ["D-2's sweeps are 914 mm in radius; ANSI/TIA-758 duct section asks 1023 mm (10 times the duct's inside diameter)."]
 >>> from dataclasses import replace
+>>> # Make it wider, and the list is empty
 >>> site.pathways[1] = replace(site.pathways[1], sweep_radius_mm=1219.2)
 >>> underground.check(site)
 []
@@ -147,9 +155,11 @@ says which end to feed from:
 
 ```pycon
 >>> from ictdesign.cabling.osp import osp_cable
+>>> # A cable that suits ducts and poles
 >>> fiber = osp_cable("loose-tube-144")
 >>> fiber.label, fiber.placements, fiber.max_tension_n
 ('Loose tube, single jacket, all-dielectric, 144F', ('duct', 'lashed'), 2700.0)
+>>> # Can it be pulled through the longest duct?
 >>> s = underground.pull_cables(site.pathways[1], [("F-1", [fiber.line()])])
 >>> p = s.pulls[0]
 >>> p.direction, round(p.tension_n), s.passes
@@ -167,6 +177,7 @@ loaded tension, against the strand's breaking strength, and its sag:
 
 ```pycon
 >>> from ictdesign.pathways import aerial
+>>> # What hangs between the poles
 >>> for row in aerial.schedule(site):
 ...     print(dict(zip(aerial.SCHEDULE_HEADER, row)))
 {'Span': 'S-1', 'From': 'P-1', 'To': 'P-2', 'Length (m)': '60.0', 'Strand': '6M, 1/4 in', 'Cables': '', 'Section': 'L-1', 'Ruling span (m)': '60.0', 'Loaded tension (kN)': '5.90', 'Of breaking (%)': '22', 'Loaded sag (m)': '1.13'}
@@ -179,8 +190,10 @@ others in [`aerial_clearances.toml`](../reference/data/aerial_clearances.md)). T
 the table a crew strings by:
 
 ```pycon
+>>> # How high it is, and how high it must be
 >>> [(c.span, c.clearance_m, round(c.required_m, 2), c.state) for c in aerial.clearances(site)]
 [('S-1', 5.525, 4.72, 'ice'), ('S-2', 5.525, 4.72, 'ice')]
+>>> # The tension and the sag at three temperatures
 >>> [row[4:] for row in aerial.sag_chart(site, temperatures_c=(-20, 20, 40)) if row[2] == "S-1"]
 [('-20', '2.31', '0.34'), ('20', '1.25', '0.64'), ('40', '1.00', '0.80')]
 ```
@@ -193,6 +206,7 @@ say so:
 
 ```pycon
 >>> from ictdesign.pathways import pole_loading
+>>> # How much of its strength each pole uses
 >>> for row in pole_loading.schedule(site):
 ...     print(row[0], row[2], row[7], row[8])
 P-1 9.74 12 yes
@@ -230,9 +244,11 @@ the other's, through each building's entrance conduit, and `placement` gives the
 
 ```pycon
 >>> from ictdesign.routing.site import campus_route, placement
+>>> # The way from one building to the other
 >>> r = campus_route(site, "HQ", "Shop")
 >>> [(leg.where, leg.through, leg.length_m) for leg in r.legs]
 [('HQ', ('EC-1',), 3.0), ('site', ('D-1', 'D-2', 'D-3', 'S-1', 'S-2', 'D-4'), 360.0), ('Shop', ('EC-1',), 3.0)]
+>>> # A cable that takes it
 >>> f1 = placement(site, "F-1", "loose-tube-144", "HQ", "Shop")
 >>> f1.path
 ('D-1', 'D-2', 'D-3', 'S-1', 'S-2', 'D-4')
@@ -245,6 +261,7 @@ spliced. [`cabling.osp`](../reference/cabling/osp.md) gives its length with slac
 ```pycon
 >>> from ictdesign.cabling import osp
 >>> from ictdesign.cabling.osp import Closure, Slack
+>>> # Leave 15 m spare in the hand hole, and splice there
 >>> f1 = replace(f1, slack=(Slack("HH-1", 15),))
 >>> site.cables.append(f1)
 >>> site.closures.append(Closure("SC-1", "HH-1"))
@@ -257,6 +274,7 @@ the pathway and length between them, and its slack and closures:
 
 ```pycon
 >>> from ictdesign.spaces.site_plan import straight_line
+>>> # The whole cable drawn as one line
 >>> d = straight_line(site, "F-1")
 ```
 
@@ -275,10 +293,12 @@ first):
 
 ```pycon
 >>> from ictdesign.routing.site import assign_ducts
+>>> # Which duct each cable is in
 >>> a = assign_ducts(site)
 >>> [a.occupants(r) for r in ("D-1", "D-2", "D-3")]
 [{'A1': ['F-1']}, {'A1': ['F-1']}, {'A1': ['F-1']}]
 >>> from ictdesign.spaces.site_plan import butterfly
+>>> # One hole, opened out flat
 >>> d = butterfly(site, "MH-1")
 ```
 
@@ -297,11 +317,14 @@ plant to its separations from them. Here a water main crosses D-2 where it dips:
 ```pycon
 >>> from ictdesign.pathways import locates
 >>> from ictdesign.pathways.locates import Utility
+>>> # A water pipe crosses the second duct
 >>> site.utilities.append(
 ...     Utility("W-1", "water", ((140000, -15000), (140000, 15000)), elevation_mm=-1500, size_mm=200)
 ... )
+>>> # How the ducts will be found again
 >>> [(n.route, n.tracer, n.tracer_m, n.tape) for n in locates.locating(site)][:2]
 [('D-1', True, 50.0, True), ('D-2', True, 120.0, True)]
+>>> # Too near the pipe
 >>> [p.message for p in locates.check(site)]
 ['D-2 crosses water utility W-1 60.0 m from its start, 126 mm clear; it needs 300 mm.']
 ```
@@ -310,6 +333,7 @@ The dip is too shallow for the main. Take D-2 down 1.2 m instead of 400 mm, well
 main, and the crossing clears:
 
 ```pycon
+>>> # Go under it
 >>> site.pathways[1] = replace(site.pathways[1], profile=((60, -1200),))
 >>> locates.check(site), underground.check(site)
 ([], [])
@@ -322,6 +346,7 @@ so only the strand is grounded:
 
 ```pycon
 >>> from ictdesign.pathways import osp_bonding
+>>> # What to bond to the ground
 >>> [(b.kind, b.at) for b in osp_bonding.bonds(site)]
 [('strand', 'P-1'), ('strand', 'P-3')]
 ```
@@ -346,6 +371,7 @@ closures, tracer and tape, and the bonding hardware:
 
 ```pycon
 >>> from ictdesign.spaces.site_bom import bom_drawing
+>>> # What to order
 >>> d = bom_drawing(site)
 ```
 
@@ -364,6 +390,7 @@ ducts and spans it is in. It needs the `ifc` extra, as in [Model a telecom room 
 
 ```pycon
 >>> from ictdesign.ifc.osp import osp_model
+>>> # The site as a building model
 >>> m = osp_model(site, project="North campus")
 >>> sorted({e.ifc_class for e in m.elements})
 ['IfcCableCarrierSegment', 'IfcCableSegment', 'IfcDistributionChamberElement', 'IfcJunctionBox', 'IfcMember']
@@ -384,6 +411,7 @@ so the cable has a diverse route:
 
 ```pycon
 >>> from ictdesign.spaces.site import SiteSpace
+>>> # A cabinet and a branch to it
 >>> site.spaces.append(SiteSpace("outdoor-cabinet", "FDH-1", rect(79400, 30000, 1200, 600)))
 >>> site.structures.append(Structure("HH-2", 200000, 40000, "handhole-30x48x36-t22"))
 >>> site.pathways += [
@@ -397,6 +425,7 @@ so the cable has a diverse route:
 ... ]
 >>> site.cables.append(placement(site, "F-2", "direct-buried-96", "HQ", "FDH-1"))
 >>> from ictdesign.spaces.site_schematic import layout, pathway_schematic
+>>> # Which row each place is drawn in
 >>> [(n.name, n.row) for n in layout(site).nodes]
 [('HQ', 0), ('MH-1', 0), ('HH-1', 0), ('P-1', 0), ('P-2', 0), ('P-3', 0), ('Shop', 0), ('FDH-1', 1), ('HH-2', 2)]
 >>> d = pathway_schematic(site)
@@ -421,6 +450,7 @@ with the bill of materials. Each sheet has its title block, with the notice
 ```pycon
 >>> from ictdesign.draw.sheets import Project
 >>> from ictdesign.spaces.site_schematic import sheet_set
+>>> # The whole set of sheets
 >>> ss = sheet_set(site, Project("North campus outside plant", "P-014"), year="2026")
 >>> pages = ss.pages()
 >>> [p.title for p in pages]  # doctest: +NORMALIZE_WHITESPACE
@@ -428,6 +458,7 @@ with the bill of materials. Each sheet has its title block, with the notice
  'T-501 Outside plant details', 'T-502 Outside plant details', 'T-503 Outside plant details',
  'T-504 Outside plant details', 'T-601 Outside plant pathway schematic',
  'T-602 Cable straight-line diagrams', 'T-603 Outside plant schedules']
+>>> # The notice on each sheet, and no problems
 >>> ss.project.notice, ss.check(pages)
 ('© 2026 ictdesign.dev · CC BY 4.0', [])
 ```
@@ -448,6 +479,7 @@ break it passes:
 
 ```pycon
 >>> from ictdesign.network.pon.osp import Olt, Ont, SitePon, Splitter, budgets, check, runs
+>>> # A passive network on those cables
 >>> pon = SitePon(
 ...     [Olt("OLT-1", "HQ", ports=16, pon_class="xgs-pon-n1")],
 ...     [
@@ -459,8 +491,10 @@ break it passes:
 ...         Ont("ONT-2", "P-2", "SP-1/2", ("F-1",), drop_m=40),
 ...     ],
 ... )
+>>> # An empty list: the network is complete
 >>> check(site, pon)
 []
+>>> # Each run, its length and its splices
 >>> [(r.name, r.a, r.b, r.length_m, r.splices) for r in runs(site, pon)]
 [('SP-1', 'HQ', 'HH-1', 170.0, 2), ('SP-2', 'HQ', 'FDH-1', 80.0, 2), ('ONT-1', 'HH-1', 'Shop', 210.0, 2), ('ONT-2', 'HH-1', 'P-2', 150.0, 2)]
 ```
@@ -470,6 +504,7 @@ analysis of [`network.pon`](../reference/network/pon.md) runs on it. `budgets` g
 each ONT's power budget against its OLT's class:
 
 ```pycon
+>>> # The most and least loss to each home
 >>> {
 ...     name: (b.length_m, round(b.max_loss_db, 2), round(b.min_loss_db, 2))
 ...     for name, b in budgets(site, pon).items()
@@ -486,6 +521,7 @@ written under its place with what feeds it, and each lit OLT port's fibers are t
 color of their own along the pathways they ride:
 
 ```pycon
+>>> # The network over the pathways, then by itself
 >>> d = pathway_schematic(site, pon=pon)
 ```
 
@@ -528,6 +564,7 @@ wavelength (downstream here; `budgets` above gives the larger of the two directi
 
 ```pycon
 >>> from ictdesign.network.pon.osp import assignments, ladder
+>>> # Each loss on the way to one home
 >>> steps = ladder(site, pon, "ONT-1")
 >>> [(e.kind, e.place, round(e.loss_db, 2)) for e in steps if e.kind in ("splitter", "margin")]
 [('splitter', 'HH-1', 10.6), ('margin', 'Shop', 3.0)]
@@ -550,6 +587,7 @@ feed and the outputs it serves sit side by side in the same tube. `check` report
 runs out of fibers:
 
 ```pycon
+>>> # Which fiber does what
 >>> [(a.cable, a.fiber, a.tube_color, a.color, a.part) for a in assignments(site, pon)]
 [('F-1', 1, 'Blue', 'Blue', 'SP-1'), ('F-1', 2, 'Blue', 'Orange', 'ONT-1'), ('F-1', 3, 'Blue', 'Green', 'ONT-2'), ('F-2', 1, 'Blue', 'Blue', 'SP-2')]
 >>> d = assignment_diagram(site, pon)
@@ -573,6 +611,7 @@ and 3 toward the Shop:
 ```pycon
 >>> from ictdesign.cabling.splices import schedule, splice_diagram
 >>> from ictdesign.network.pon.osp import splice_plans
+>>> # The splices in one closure
 >>> plan = splice_plans(site, pon)["SC-1"]
 >>> [(row[2], row[4], row[6], row[8]) for row in schedule(plan)]
 [('F-1 toward HQ', 1, 'SP-1', 'IN'), ('SP-1', 'OUT 1', 'F-1 toward Shop', 2), ('SP-1', 'OUT 2', 'F-1 toward Shop', 3)]
@@ -605,6 +644,7 @@ loss ladders three to a sheet, and then the splice diagram of every closure with
 in it, four to a sheet. The fiber assignments join the schedules:
 
 ```pycon
+>>> # The sheets now show the network too
 >>> ss = sheet_set(site, pon=pon)
 >>> [(s.number, s.title) for s in ss.sheets if s.number.startswith("T-7")]
 [('T-701', 'PON tree'), ('T-702', 'PON fiber cables and assignments'), ('T-703', 'PON loss ladders'), ('T-704', 'PON splice diagrams')]
@@ -625,10 +665,12 @@ above draws the design:
 >>> from ictdesign.network.pon.ftth import design
 >>> from ictdesign.network.pon.ftth_osp import to_site_pon
 >>> from ictdesign.spaces.streets import neighborhood
+>>> # A made-up neighborhood, designed for you
 >>> d = design(neighborhood(parcels=40, seed=3))
 >>> town, town_pon = to_site_pon(d)
 >>> check(town, town_pon), len(town.structures), len(town.pathways), len(town.cables)
 ([], 11, 12, 6)
+>>> # Its splitters, and the port that feeds each
 >>> [(s.name, s.at, s.feed) for s in town_pon.splitters]
 [('FDH-1-S1', 'FDH-1', 'OLT-1/1'), ('FDH-1-S2', 'FDH-1', 'OLT-1/2')]
 ```
@@ -637,6 +679,7 @@ The site model counts its own splices and lengths, so each ONT's budget comes wi
 hundredths of a decibel of the design's:
 
 ```pycon
+>>> # Both ways of counting the loss agree
 >>> mine, theirs = budgets(town, town_pon), d.budgets()
 >>> round(max(abs(mine[n].max_loss_db - theirs[n].max_loss_db) for n in mine), 2)
 0.01
@@ -654,12 +697,14 @@ hangs mid-span moves to the nearer pole of its span:
 ```pycon
 >>> from ictdesign.pathways import aerial, pole_loading
 >>> from ictdesign.pathways.pole_lines import pole_lines
+>>> # The same neighborhood on poles
 >>> d = design(pole_lines(neighborhood(parcels=40, seed=3)), guide="aerial")
 >>> town, town_pon = to_site_pon(d)
 >>> check(town, town_pon), town.check(), aerial.check(town), pole_loading.check(town)
 ([], [], [], [])
 >>> sorted({w.kind for w in town.pathways}), len(town.cables)
 (['aerial', 'underground'], 7)
+>>> # They agree here too
 >>> mine, theirs = budgets(town, town_pon), d.budgets()
 >>> round(max(abs(mine[n].max_loss_db - theirs[n].max_loss_db) for n in mine), 2)
 0.01
@@ -680,6 +725,7 @@ Shop. Every run, budget, splice plan and drawing of the PON then follows the mea
 
 ```pycon
 >>> from ictdesign.cabling.osp import Mark, Placement
+>>> # Give the cable's length by its marks instead
 >>> site.cables[0] = Placement(
 ...     "F-1",
 ...     "loose-tube-144",
@@ -692,6 +738,7 @@ Shop. Every run, budget, splice plan and drawing of the PON then follows the mea
 ...         Mark("Shop", 1404, 1404),
 ...     ),
 ... )
+>>> # The lengths now come from the marks
 >>> check(site, pon), [(r.name, r.length_m) for r in runs(site, pon)]
 ([], [('SP-1', 173.0), ('SP-2', 80.0), ('ONT-1', 213.0), ('ONT-2', 151.0)])
 >>> {n: (b.length_m, round(b.max_loss_db, 2)) for n, b in budgets(site, pon).items()}

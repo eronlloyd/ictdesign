@@ -25,11 +25,13 @@ Three rows of cabinets, a 12 in ladder over each row and an 18 in spine:
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A hall with three rows
 >>> lay = Layout(Floor("Hall 2", rect(0, 0, 16000, 10000), ceiling_mm=3600))
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
 ...     for i in range(8):
 ...         _ = lay.place(Rack(cab, name=f"{row}{i + 1}"), 2400 + i * 600, y)
+>>> # The spine
 >>> lay.pathways.append(
 ...     Pathway(
 ...         "Spine",
@@ -39,6 +41,7 @@ Three rows of cabinets, a 12 in ladder over each row and an 18 in spine:
 ...         elevation_mm=2700,
 ...     )
 ... )
+>>> # A tray over each row
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
 ...     lay.pathways.append(
 ...         Pathway(
@@ -50,6 +53,7 @@ Three rows of cabinets, a 12 in ladder over each row and an 18 in spine:
 ...         )
 ...     )
 >>> from ictdesign.pathways.detail import pathway_plan
+>>> # Draw it
 >>> d = pathway_plan(lay)
 ```
 
@@ -63,6 +67,7 @@ The pieces on the plan:
 ```pycon
 >>> from collections import Counter
 >>> from ictdesign.pathways.components import components
+>>> # Count the parts
 >>> sorted(Counter(c.kind for c in components(lay)).items())
 [('bend', 1), ('segment', 20), ('support', 24), ('tee', 3), ('waterfall', 24)]
 ```
@@ -71,6 +76,7 @@ And what holds them up and joins them:
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
+>>> # The small parts to order
 >>> for q, unit, slug, name, level in bom(lay, levels=("accessory", "hardware")):
 ...     print(f"{q:>5.4g} {unit:<4} {name}")
    23 each Splice plate kit (two plates)

@@ -33,6 +33,7 @@ where its cable comes in:
 >>> from ictdesign.spaces.entrance import EntranceConduit
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> from ictdesign.spaces.site import Site, SiteBuilding
+>>> # A building with one floor, and a conduit where the cable comes in
 >>> def building(name, x, y, width, depth, conduit):
 ...     floor = Layout(Floor("Level 1", rect(0, 0, width, depth)))
 ...     floor.entrance.append(EntranceConduit("EC-1", conduit))
@@ -51,6 +52,7 @@ runs from one structure or building to the next:
 ```pycon
 >>> from ictdesign.pathways.structures import Structure
 >>> from ictdesign.pathways.underground import DuctRoute
+>>> # A hand hole in the middle, with a duct to each building
 >>> site.structures.append(Structure("HH-1", 180000, 0, "handhole-30x48x36-t22"))
 >>> site.pathways += [
 ...     DuctRoute("D-1", ((30000, 0), (180000, 0)), a="HQ", b="HH-1", ducts=2, elevation_mm=-760),
@@ -72,6 +74,7 @@ runs from one structure or building to the next:
 
 ```pycon
 >>> from ictdesign.routing.site import placement
+>>> # Take the cable through the ducts from HQ to the shop
 >>> f1 = placement(site, "F-1", "loose-tube-72", "HQ", "Shop")
 >>> f1.path
 ('D-1', 'D-2')
@@ -85,14 +88,17 @@ breaks at the last closure before its reel runs out:
 >>> from dataclasses import replace
 >>> from ictdesign.cabling import osp
 >>> from ictdesign.cabling.osp import Closure, Slack
+>>> # Store 15 m at the hand hole for the closure, and buy the cable on 200 m reels
 >>> f1 = replace(f1, slack=(Slack("HH-1", 15, "closure"),), reel_m=200)
 >>> site.cables.append(f1)
 >>> sc1 = Closure("SC-1", "HH-1", "inline-closure-96")
 >>> site.closures.append(sc1)
+>>> # Two reels, so the cable has to be joined where they meet
 >>> for reel in osp.reels(site, f1):
 ...     print(reel.index, reel.a, reel.b, reel.length_m)
 1 HQ HH-1 165.0
 2 HH-1 Shop 150.0
+>>> # 72 splices to make there, and no problems
 >>> osp.splices(site, sc1), osp.check(site)
 (72, [])
 ```
@@ -108,6 +114,7 @@ on the A side, the one that leaves is on the B side, and they are spliced straig
 fiber for fiber, filling the closure's 24-fiber trays in order:
 
 ```pycon
+>>> # Plan the splices in the closure: cables on side A and side B
 >>> plan = osp.splice_plan(site, sc1)
 >>> [c.name for c in plan.a], [c.name for c in plan.b]
 (['F-1 reel 1'], ['F-1 reel 2'])
@@ -120,6 +127,7 @@ tube, blue in a white tube. [`strand`](../../reference/cabling/splices.md) gives
 
 ```pycon
 >>> from ictdesign.cabling.splices import strand
+>>> # Fiber 61, by its buffer tube and color
 >>> s = strand(plan.cable("F-1 reel 1"), 61)
 >>> s.tube, s.tube_color, s.color
 (6, 'White', 'Blue')
@@ -131,6 +139,7 @@ The Annex gets a 12-fiber drop, F-2, placed from HH-1. A cable that starts at th
 into the plan on the B side, with no splices yet:
 
 ```pycon
+>>> # A second cable, to the annex, enters the same closure
 >>> f2 = placement(site, "F-2", "drop-flat-12", "HH-1", "Annex")
 >>> site.cables.append(f2)
 >>> plan = osp.splice_plan(site, sc1)
@@ -142,6 +151,7 @@ The Shop needs only the first five tubes, fibers 1 to 60. Keep those splices, an
 sixth tube of each reel unspliced in the closure:
 
 ```pycon
+>>> # Keep fibers 1 to 60 straight through, and free the rest
 >>> plan.splices = [s for s in plan.splices if s.a_fiber <= 60]
 >>> len(plan.splices)
 60
@@ -155,6 +165,7 @@ sits in the plan like a cable, and `input()` and `output()` number its ports:
 
 ```pycon
 >>> from ictdesign.cabling.splices import Splitter, check
+>>> # A 1:8 splitter: fiber 61 in, eight fibers of F-2 out
 >>> sp1 = Splitter("SP-1", 8)
 >>> plan.b.append(sp1)
 >>> plan.join("F-1 reel 1", 61, sp1, sp1.input())
@@ -171,6 +182,7 @@ the two directions along the route. Move the drop to the A side and splice it to
 from there:
 
 ```pycon
+>>> # A splitter's outputs belong on the other side, so move F-2 across
 >>> f2_fibers = plan.cable("F-2")
 >>> plan.b.remove(f2_fibers)
 >>> plan.a.append(f2_fibers)
@@ -185,6 +197,7 @@ of it. The other four fibers of the drop are spare at the Annex. The splitter's 
 ITU-T G.671 allows a 1×8 at most, for the PON's budget:
 
 ```pycon
+>>> # The loss the splitter adds
 >>> sp1.loss_db
 10.6
 ```
@@ -197,6 +210,7 @@ splicer:
 
 ```pycon
 >>> from ictdesign.cabling.splices import SCHEDULE_HEADER, schedule
+>>> # The rows round the splitter
 >>> SCHEDULE_HEADER
 ('Tray', 'Slot', 'A cable', 'A tube', 'A fiber', 'A color', 'B cable', 'B tube', 'B fiber', 'B color', 'Type')
 >>> for row in schedule(plan)[59:63]:
@@ -213,6 +227,7 @@ and every splice is a line across with its tray and slot:
 
 ```pycon
 >>> from ictdesign.cabling.splices import splice_diagram
+>>> # Draw the closure, then the whole cable from end to end
 >>> d = splice_diagram(plan)
 ```
 

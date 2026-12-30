@@ -24,12 +24,15 @@ if it runs short:
 ```pycon
 >>> from ictdesign.copper.poe import Port, Switch
 >>> from ictdesign.power.poe import budget
+>>> # The first switch, and what it powers
 >>> sw1 = Switch("IDF-2 SW1", budget_w=740, pse="Type 4", base_w=90)
 >>> aps = [Port(f"AP-{i}", pd_class=6, length_m=70, priority=1) for i in range(1, 13)]
 >>> cams = [Port(f"CAM-{i}", pd_class=4, length_m=60) for i in range(1, 9)]
+>>> # Does it have enough power to give?
 >>> b1 = budget(sw1, aps + cams)
 >>> b1.demand_w, b1.headroom_w
 (960.0, -220.0)
+>>> # What it would leave off
 >>> print(b1.failures[0])
 PoE demand is 960 W against a 740 W budget; the switch would deny CAM-8, CAM-7, CAM-6, CAM-5, CAM-4, CAM-3, CAM-2, CAM-1.
 
@@ -40,6 +43,7 @@ and the cameras 240 W, and the 740 W budget of one power supply leaves every cam
 Counting what each device draws over its own cable (`method="draw"`) does not save it either:
 
 ```pycon
+>>> # Count what the devices draw, not what their class allows: still too much
 >>> budget(sw1, aps + cams, method="draw").demand_w
 873.56
 
@@ -48,10 +52,12 @@ Counting what each device draws over its own cable (`method="draw"`) does not sa
 So SW1 gets its second power supply, for a 1,440 W budget. SW2's phones fit in one:
 
 ```pycon
+>>> # A larger power supply
 >>> sw1 = Switch("IDF-2 SW1", budget_w=1440, pse="Type 4", base_w=90)
 >>> b1 = budget(sw1, aps + cams)
 >>> b1.passes, b1.headroom_w
 (True, 480.0)
+>>> # The second switch, with forty phones
 >>> sw2 = Switch("IDF-2 SW2", budget_w=370, pse="Type 2", base_w=70)
 >>> b2 = budget(sw2, [Port(f"PH-{i}", pd_class=2, length_m=50) for i in range(1, 41)])
 >>> b2.passes, b2.demand_w
@@ -67,6 +73,7 @@ and `heat_btu_per_h` what stays in the closet, the AC input less the power sent 
 cables:
 
 ```pycon
+>>> # What each takes from the wall, and the heat it gives
 >>> b1.ac_input_w, b1.ups_va, b1.heat_btu_per_h
 (1166.67, 1228.07, 705.2)
 >>> b2.ac_input_w, b2.ups_va, b2.heat_btu_per_h
@@ -87,6 +94,7 @@ maker's own:
 ```pycon
 >>> from ictdesign.power.batteries import Battery, DischargeTable
 >>> from ictdesign.power.ups import Ups, calculate
+>>> # How long the battery gives each load, from its data sheet
 >>> table = DischargeTable((5, 10, 15, 30, 60, 120), (420, 290, 225, 140, 80, 45), end_v_per_cell=1.75)
 >>> ups = Ups(
 ...     "IDF-2 UPS",
@@ -96,10 +104,13 @@ maker's own:
 ...     efficiency=((0.5, 0.95), (1.0, 0.96)),
 ...     battery=Battery("IDF-2 battery", cells=24, table=table),
 ... )
+>>> # Both switches, and 150 W for a router
 >>> loads = [b1, b2, 150]
 >>> r = calculate(ups, loads, runtime_target_min=15)
+>>> # The load, and how much of the UPS it uses
 >>> r.load_w, round(r.load_va), r.utilization_pct
 (1692.23, 1781, 62.7)
+>>> # Minutes on battery: when new, then when old
 >>> round(r.runtime_min), round(r.runtime_aged_min), r.passes
 (66, 50, True)
 >>> r.heat_btu_per_h
@@ -117,6 +128,7 @@ switches' 1,072 BTU/h and the UPS's 288 BTU/h, besides the router.
 
 ```pycon
 >>> from ictdesign.schematic.models import from_ups
+>>> # Draw it as one line
 >>> d = from_ups(ups, loads, result=r, names=("SW1", "SW2", "Router"))
 ```
 

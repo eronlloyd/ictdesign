@@ -12,6 +12,7 @@ ratings:
 
 ```pycon
 >>> from ictdesign.spaces.rack_equipment import equipment
+>>> # A cooling unit has two limits: heat and flow
 >>> cdu = equipment("cdu-2mw")
 >>> cdu.cooling_w / 1000, cdu.flow_lpm
 (2000.0, 1892.7)
@@ -32,6 +33,7 @@ The pod gives 3,264 kW to the coolant, from [the page on the load](load.md). By 
 
 ```pycon
 >>> from math import ceil
+>>> # Counted by heat alone
 >>> liquid_kw = 3264
 >>> ceil(liquid_kw / 2000)
 2
@@ -41,6 +43,7 @@ The flow depends on the rise. At 10 °C:
 
 ```pycon
 >>> from ictdesign.spaces.cooling import flow_lpm, fluid
+>>> # Counted by flow, for a rise of 10 °C
 >>> coolant = fluid("pg25")
 >>> need_lpm = flow_lpm(liquid_kw, 10, coolant)
 >>> need_lpm, ceil(need_lpm / cdu.flow_lpm)
@@ -53,6 +56,7 @@ exchanger does.
 ## What the rise is worth
 
 ```pycon
+>>> # A higher rise needs less flow, and so fewer units
 >>> rises_c = (6, 8, 10, 12, 14, 16, 18, 20)
 >>> by_flow = [ceil(flow_lpm(liquid_kw, rise, coolant) / cdu.flow_lpm) for rise in rises_c]
 >>> by_flow
@@ -81,6 +85,7 @@ From 10 to 12 °C nothing is gained, because half a cooling unit can't be bought
 away at this rise:
 
 ```pycon
+>>> # The rise at which two units are enough
 >>> rise_for_two = 10 * need_lpm / (2 * cdu.flow_lpm)
 >>> f"{rise_for_two:.1f} °C"
 '12.8 °C'
@@ -89,6 +94,7 @@ away at this rise:
 And one unit gives its full 2,000 kW only from this rise up:
 
 ```pycon
+>>> # The rise at which one unit reaches both limits at once
 >>> full_at = 10 * flow_lpm(2000, 10, coolant) / cdu.flow_lpm
 >>> f"{full_at:.1f} °C, and at 10 °C it carries {2000 * 10 / full_at:,.0f} kW"
 '15.7 °C, and at 10 °C it carries 1,277 kW'
@@ -102,6 +108,7 @@ cover of the brochure.
 A larger rise means less flow through every rack and hotter coolant at its end:
 
 ```pycon
+>>> # What the higher rise means at the rack
 >>> for rise in (10, 14):
 ...     print(f"{rise} °C: {flow_lpm(102, rise, coolant)} L/min in a rack, back at {40 + rise} °C")
 10 °C: 151.2 L/min in a rack, back at 50 °C
@@ -115,6 +122,7 @@ the limit: the Open Compute Project's work at up to 65 °C.
 Plain water carries a little more than glycol, and here it doesn't save a unit:
 
 ```pycon
+>>> # Water carries more heat than PG25, so it needs less flow
 >>> water_lpm = flow_lpm(liquid_kw, 10, fluid("water"))
 >>> water_lpm, ceil(water_lpm / cdu.flow_lpm)
 (4699.3, 3)
@@ -126,6 +134,7 @@ A rack with no flow overheats long before anyone reaches it, so one unit more st
 wide and takes three cabinet positions:
 
 ```pycon
+>>> # Floor positions, with one spare unit
 >>> per_unit = ceil(cdu.width_mm / 600)
 >>> for rise, need in ((10, 3), (14, 2)):
 ...     print(f"{rise} °C: {need} + 1 units, {(need + 1) * per_unit} positions")
@@ -148,6 +157,7 @@ Those positions have to come from somewhere, and [the price of cooling, in pods]
 they move three quarters of the coolant the pod needs:
 
 ```pycon
+>>> # The share of the flow left when only two units run
 >>> f"{2 * cdu.flow_lpm / need_lpm:.0%}"
 '78%'
 ```

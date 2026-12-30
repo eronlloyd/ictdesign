@@ -24,12 +24,15 @@ switch, a storage server, a patch panel in each rack and an MPO trunk between th
 ```pycon
 >>> from ictdesign.cabling import trace
 >>> from ictdesign.cabling.racksheet import rack_sheet, turns
+>>> # Two racks of a saved row, with the cables between them
 >>> doc = trace.load("row-a.trace.json")
 >>> sheet = rack_sheet(doc, ["AD02", "AD03"], scale="1:10")
 >>> sheet.drawing.desc
 '3 routed connections and 0 net flags on 2 racks, front and rear, at 1:10.'
+>>> # An empty list: every cable found a way
 >>> sheet.problems
 []
+>>> # How often each cable turns
 >>> {i: turns(route) for i, route in sheet.routes.items()}
 {0: 4, 1: 2, 2: 2}
 ```
@@ -56,6 +59,7 @@ gives it room. `sheet.details` names the devices whose ports are closer together
 track pitch, which need a port-patch detail sheet (V-2):
 
 ```pycon
+>>> # What needs a drawing of its own
 >>> sheet.details
 ['PP-A', 'PP-B']
 ```
@@ -67,6 +71,7 @@ naming the far port and the connection (rules F-1 and F-2), both from the record
 identifiers:
 
 ```pycon
+>>> # One rack alone: the cables that leave it get a flag
 >>> one = rack_sheet(doc, "AD02")
 >>> one.flags[0].to, one.flags[0].label
 ('1DC.AD03-42:MPO1', 'AD02-42:MPO1 / AD03-42:MPO1')
@@ -100,10 +105,13 @@ from ictdesign.cabling import trace
 from ictdesign.cabling.racksheet import rack_set, rack_sheet
 from ictdesign.draw.sheets import Project
 
+# The whole set of sheets for the row
 doc = trace.load("row-a.trace.json")
 drawing_set = rack_set(doc, project=Project("Row A storage", number="EX-0412"))
+# Nothing is wrong with it, and these are its sheets
 assert drawing_set.check() == []
 assert [s.number for s in drawing_set.ordered()] == ["T-000", "T-001", "T-201", "T-501", "T-601"]
+# Save the set, and the cable schedule
 Path("row-a-set.pdf").write_bytes(drawing_set.pdf())
 Path("row-a-schedule.csv").write_text(rack_sheet(doc).schedule_csv())
 ```

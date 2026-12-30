@@ -9,10 +9,12 @@ from ictdesign.ifc.model import ifc_model
 from ictdesign.ifc.view import model_view
 from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 
+# One short length of 12 in basket, 2.6 m up
 room = Layout(Floor("Basket", rect(0, 0, 2800, 1200), ceiling_mm=3200))
 room.pathways.append(
     Pathway("T-2", ((200, 600), (2600, 600)), product="generic:basket-12x4", elevation_mm=2600)
 )
+# A 3D view, without the room itself or labels
 model = ifc_model(room, detail="fine")
 model.spaces = []
 d = model_view(model, azimuth_deg=30, elevation_deg=35, labels=False)

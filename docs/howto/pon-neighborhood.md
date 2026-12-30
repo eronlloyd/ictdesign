@@ -39,17 +39,21 @@ its own on `Main St`. The same seed always gives the same town:
 ```pycon
 >>> from collections import Counter
 >>> from ictdesign.spaces.towns import town
+>>> # A made-up town of 1,000 lots
 >>> site = town(1000, seed=0)
 >>> len(site.parcels), len(site.streets), site.buildings[0].name
 (1001, 55, 'CO')
+>>> # Its streets, by kind
 >>> Counter(s.kind for s in site.streets)
 Counter({'local': 39, 'collector': 10, 'alley': 3, 'arterial': 1, 'rail': 1, 'creek': 1})
+>>> # What its lots are used for
 >>> Counter(p.use for p in site.parcels)
 Counter({'residential': 913, 'commercial': 79, 'industrial': 8, 'central office': 1})
 >>> for p in site.parcels[0], site.parcels[500]:
 ...     print(p.id, p.address, p.use, round(p.area_m2))
 P-0001 101 North St residential 192
 P-0501 904 Meadowbrook Rd residential 938
+>>> # The central office, where the network starts
 >>> co = site.parcels[-1]
 >>> co.id, co.address, co.use
 ('P-CO', '206 Main St', 'central office')
@@ -63,6 +67,7 @@ and loops:
 
 ```pycon
 >>> from ictdesign.spaces.towns import check
+>>> # An empty list: the map is sound
 >>> check(site)
 []
 ```
@@ -85,10 +90,12 @@ one where a cable may turn any way, as at a hand hole, so the engine's own searc
 
 ```pycon
 >>> from ictdesign.routing.streets import Stop, build
+>>> # A route along the streets, from the office to one house
 >>> xs, ys = zip(*site.buildings[0].footprint)
 >>> stops = [Stop("CO", (sum(xs) / 4, sum(ys) / 4), co.street)] + [
 ...     Stop(p.id, p.centroid, p.street) for p in site.parcels[:3]
 ... ]
+>>> # Which streets it takes, and how far it is
 >>> g = build(site, stops)
 >>> r = g.route("CO", "P-0003")
 >>> round(r.length_mm / 1000, 1), list(dict.fromkeys(e.key for e in r.edges))
@@ -108,6 +115,7 @@ working fibers leave at least 15 % of its count dark:
 
 ```pycon
 >>> from ictdesign.network.pon.ftth import design
+>>> # Design the whole network, with some spare
 >>> d = design(site, pon_class="xgs-pon-n1", spare_pct=15)
 >>> len(d.onts), len(d.fats), len(d.fdhs), len(d.splice_cases), len(d.splitters), d.olts
 (1000, 214, 8, 3, 41, 4)
@@ -121,6 +129,7 @@ distribution cable every port of the FATs on it:
 >>> from ictdesign.network.pon.ftth import CABLE_HEADER, cable_schedule
 >>> print(CABLE_HEADER)
 ('Cable', 'Level', 'From', 'To', 'Fibers', 'Working', 'Length (m)')
+>>> # The first few cables
 >>> for row in cable_schedule(d)[:6]:
 ...     print(row)
 ('F1-1', 'F1', 'CO', 'SC-1', 24, 16, '125')
@@ -141,6 +150,7 @@ cases, hubs and FATs, and each lot tinted by its use. Each cabling level is a la
 
 ```pycon
 >>> from ictdesign.network.pon.ftth_views import route_plan
+>>> # The plan of the town, then one hub closer up
 >>> plan = route_plan(d, scale=7500)
 ```
 
@@ -166,10 +176,12 @@ FAT, and the FAT port's connector. `budgets` works out every ONT's budget in bot
 with [`ont_budgets`](../reference/network/pon/budget.md):
 
 ```pycon
+>>> # The loss to every home, and the worst one
 >>> b = d.budgets()
 >>> worst = max(b.values(), key=lambda x: x.downstream.max_loss_db)
 >>> worst.ont, round(worst.length_m), round(worst.downstream.max_loss_db, 2)
 ('ONT-P-0617', 3089, 26.03)
+>>> # How much signal is to spare, down and up
 >>> round(worst.downstream.sensitivity_margin_db, 2), round(worst.upstream.sensitivity_margin_db, 2)
 (2.97, 2.45)
 ```
@@ -181,6 +193,7 @@ The OLT ports are given out splice case by splice case, so each splice case's PO
 
 ```pycon
 >>> from ictdesign.network.pon.ftth_views import loss_chart, pon_tree
+>>> # The network as a tree
 >>> tree = pon_tree(d, b)
 ```
 
@@ -203,10 +216,13 @@ ONT still closes, here 1 dB on every port, and lists it in the splitter schedule
 
 ```pycon
 >>> from ictdesign.network.pon.ftth import SPLITTER_HEADER, splitter_schedule
+>>> # One splitter, line by line
 >>> dict(zip(SPLITTER_HEADER, splitter_schedule(d)[0]))
 {'Splitter': 'FDH-6/S1', 'Hub': 'FDH-6', 'OLT port': 'OLT-1/1', 'ONTs': 22, 'Spare outputs': 10, 'Feeder (m)': '580', 'Farthest ONT (m)': '791', 'Attenuator (dB)': '1'}
+>>> # The least loss anywhere, and no problems
 >>> round(min(x.min_loss_db for x in b.values()), 1), d.check()
 (14.3, [])
+>>> # Without attenuators, every home gets too much light
 >>> Counter(p.kind for p in design(site, attenuators=()).check())
 Counter({'attenuator': 1000})
 ```
@@ -220,6 +236,7 @@ The parts are generic, named by what they must do; `bom_table` sets it as a sche
 
 ```pycon
 >>> from ictdesign.network.pon.ftth import bom, bom_table
+>>> # What to order, first as text, then on a sheet
 >>> for row in bom(d)[:4]:
 ...     print(row)
 ('OLT', 'XGS-PON OLT, 16 PON ports', 4, 'each')
@@ -244,6 +261,7 @@ spares included; a routed uplink for each OLT; and in IPv6 a pool of prefixes to
 for every output:
 
 ```pycon
+>>> # Some of the addresses, IPv4 and then IPv6
 >>> for s in d.ip.subnets[:3] + d.ip.subnets[-5:]:
 ...     print(s.name, s.network, s.vlan, s.hosts)
 OLT-1 ONT management 10.64.0.0/23 100 416
@@ -269,6 +287,7 @@ never moves one. [`address_schedule`](../reference/network/pon/ftth.md) lists th
 
 ```pycon
 >>> from ictdesign.network.pon.ftth import ADDRESS_HEADER, address_schedule
+>>> # One home's addresses
 >>> for k, v in zip(ADDRESS_HEADER, address_schedule(d)[0]):
 ...     print(f"{k}: {v}")
 ONT: ONT-P-0001
@@ -284,6 +303,7 @@ Delegated prefix: 2001:db8:6401:2300::/56
 
 ```pycon
 >>> from ictdesign.network.ipam.drawing import address_plan
+>>> # Both plans, drawn
 >>> ip = address_plan(d.ip, title="IPv4: every host of the network")
 ```
 
@@ -309,6 +329,7 @@ levels on layers, and an outline lists the pages:
 
 ```pycon
 >>> from ictdesign.network.pon.ftth_views import report, report_pdf, splitter_sheet
+>>> # The report's pages, then the report as a PDF
 >>> [p.anchor for p in report(d)][:8]
 ['route-plan', 'pon-tree', 'losses', 'ip-v4', 'ip-v6', 'bom', 'plan-FDH-1', 'plan-FDH-2']
 >>> pdf = report_pdf(d)
@@ -329,12 +350,15 @@ hangs higher on taller poles, and every dead end and sharp angle gets a down guy
 
 ```pycon
 >>> from ictdesign.pathways.pole_lines import pole_lines
+>>> # The same town with pole lines
 >>> poled = pole_lines(site)
 >>> spans = [w for w in poled.pathways if w.kind == "aerial"]
 >>> len(poled.poles), len(spans), len(poled.systems)
 (522, 552, 50)
+>>> # What the spans cross
 >>> Counter(c.surface for w in spans for c in w.crossings)
 Counter({'road': 95, 'water': 2, 'railroad': 2})
+>>> # How many poles have guys
 >>> sum(1 for p in poled.poles if p.guys)
 160
 ```
@@ -345,9 +369,11 @@ the alley, two lines meet only at a pole they share, and every cable runs pole t
 spans:
 
 ```pycon
+>>> # Design again, on the poles
 >>> air = design(poled, guide="aerial")
 >>> len(air.onts), len(air.fats), len(air.fdhs), len(air.splitters), air.check()
 (1000, 221, 8, 41, [])
+>>> # The first home, and the first terminal on a pole
 >>> air.onts[0].address, air.fats[0].street
 ('101 North St', '2nd St pole line')
 >>> aerial_plan = route_plan(air, scale=7500)
@@ -375,11 +401,14 @@ away from the pull:
 ```pycon
 >>> from ictdesign.network.pon.ftth import lashed
 >>> from ictdesign.pathways import aerial, pole_loading
+>>> # Hang the cables, and check the clearances
 >>> strung = lashed(air)
 >>> aerial.check(strung)
 []
+>>> # One pole is pulled too hard
 >>> [p.refs for p in pole_loading.check(strung)]
 [('P-012', 'S-0011', 'S-0012', 'S-0136', 'S-0137')]
+>>> # Let the library add the guys it needs
 >>> guyed = pole_loading.guy(strung)
 >>> pole_loading.check(guyed), sum(1 for p in guyed.poles if p.guys)
 ([], 166)

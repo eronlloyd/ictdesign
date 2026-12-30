@@ -50,10 +50,12 @@ an entrance conduit has a place on the site:
 >>> from ictdesign.spaces.entrance import EntranceConduit
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> from ictdesign.spaces.site import Site, SiteBuilding
+>>> # Two buildings, each with one conduit coming in
 >>> hq = Layout(Floor("Level 1", rect(0, 0, 30000, 20000)))
 >>> hq.entrance.append(EntranceConduit("EC-1", ((30000, 10000), (27000, 10000))))
 >>> shop = Layout(Floor("Level 1", rect(0, 0, 15000, 10000)))
 >>> shop.entrance.append(EntranceConduit("EC-1", ((0, 5000), (3000, 5000))))
+>>> # A site around them
 >>> site = Site("North campus", boundary=rect(-10000, -20000, 420000, 70000))
 >>> site.buildings += [
 ...     SiteBuilding("HQ", rect(0, -10000, 30000, 20000), origin_mm=(0, -10000), layouts=[hq]),
@@ -61,15 +63,18 @@ an entrance conduit has a place on the site:
 ...         "Shop", rect(390000, -5000, 15000, 10000), origin_mm=(390000, -5000), layouts=[shop]
 ...     ),
 ... ]
+>>> # A manhole and a handhole
 >>> site.structures += [
 ...     Structure("MH-1", 80000, 0, "mh-4x6x7-h20", "roadway"),
 ...     Structure("HH-1", 200000, 0, "handhole-30x48x36-t22"),
 ... ]
+>>> # Three poles
 >>> site.poles += [
 ...     Pole("P-1", 250000, 0, 12.2, guys=(Guy(7.0, 4.0, 180),)),
 ...     Pole("P-2", 310000, 0, 12.2),
 ...     Pole("P-3", 370000, 0, 12.2, guys=(Guy(7.0, 4.0, 0),)),
 ... ]
+>>> # What joins them: ducts, then cable on the poles
 >>> site.pathways += [
 ...     DuctRoute(
 ...         "D-1", ((30000, 0), (80000, 0)), a="HQ", b="MH-1", ducts=4, rows=2, elevation_mm=-760
@@ -80,6 +85,7 @@ an entrance conduit has a place on the site:
 ...     Span("S-2", ((310000, 0), (370000, 0)), a="P-2", b="P-3", section="L-1", heights_m=(6.5, 6.5)),
 ...     DuctRoute("D-4", ((370000, 0), (390000, 0)), a="P-3", b="Shop", elevation_mm=-610),
 ... ]
+>>> # An empty list: no problems
 >>> site.check()
 []
 ```
@@ -97,10 +103,13 @@ the closures it is spliced in:
 >>> from ictdesign.cabling import osp
 >>> from ictdesign.cabling.osp import Closure, Slack
 >>> from ictdesign.routing.site import placement
+>>> # Find a way for the cable
 >>> f1 = placement(site, "F-1", "loose-tube-144", "HQ", "Shop")
+>>> # Leave 15 m of slack in the handhole
 >>> f1 = replace(f1, slack=(Slack("HH-1", 15),))
 >>> site.cables.append(f1)
 >>> site.closures.append(Closure("SC-1", "HH-1"))
+>>> # The way it takes, and its length in meters
 >>> f1.path, osp.length_m(site, f1)
 (('D-1', 'D-2', 'D-3', 'S-1', 'S-2', 'D-4'), 375.0)
 ```
@@ -119,6 +128,7 @@ wide as their formation:
 
 ```pycon
 >>> from ictdesign.spaces.site_plan import butterfly, site_plan, straight_line
+>>> # Draw the site
 >>> d = site_plan(site)
 ```
 
@@ -129,6 +139,7 @@ The straight-line diagram straightens one cable out, structure by structure, wit
 sequential length marks, slack and splice closure:
 
 ```pycon
+>>> # Draw the cable's way as one straight line
 >>> d = straight_line(site, "F-1")
 ```
 
@@ -140,6 +151,7 @@ where they come in and the cable in each, as the duct assignment keeps it from o
 the next:
 
 ```pycon
+>>> # Draw the manhole's walls, folded flat
 >>> d = butterfly(site, "MH-1")
 ```
 

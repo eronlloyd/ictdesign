@@ -28,6 +28,7 @@ safety band. A DAS is checked at the top of its downlink, where coax loses the m
 
 ```pycon
 >>> from ictdesign.network.wireless.bands import band
+>>> # The radio band, and its frequencies down and up
 >>> ps800 = band("ps-800")
 >>> ps800.name, ps800.downlink_mhz, ps800.uplink_mhz
 ('800 MHz public safety and SMR', (851.0, 869.0), (806.0, 824.0))
@@ -44,16 +45,20 @@ values that even out what each antenna radiates, and `check()` reviews the resul
 
 ```pycon
 >>> from ictdesign.network.wireless.das import balance, check, parse
+>>> # The amplifier, the cables and three antennas, as text
 >>> tree = parse(
 ...     "BDA 6dBm/4 > coax:1/2:20 > tap:6(coax:1/2:15 > ant:ceiling-omni:A1 | "
 ...     "coax:1/2:25 > split:2(coax:1/2:20 > ant:ceiling-omni:A2 | "
 ...     "coax:1/2:30 > ant:ceiling-omni:A3))"
 ... )
+>>> # Choose the taps so each antenna gets much the same
 >>> b = balance(tree, mhz=down_mhz)
+>>> # The tap it changed, and how far apart the antennas are
 >>> b.changed, b.spread_db
 ({'2': 7}, 0.84)
 >>> b.worst_spread_db, b.rss_spread_db
 (1.46, 1.46)
+>>> # An empty list: no problems
 >>> check(b.tree, downlink_mhz=down_mhz, uplink_mhz=up_mhz)
 []
 
@@ -71,6 +76,7 @@ the EIRP it radiates per channel. Problems that `check()` finds are numbered in 
 
 ```pycon
 >>> from ictdesign.schematic.rf import block_diagram
+>>> # Draw it as a block diagram
 >>> diagram = block_diagram(b.tree, mhz=down_mhz, uplink_mhz=up_mhz)
 >>> diagram.title
 'BDA: DAS block diagram at 869 MHz'
@@ -94,6 +100,7 @@ area:
 ```pycon
 >>> from ictdesign.network.wireless.materials import Wall
 >>> from ictdesign.network.wireless.placement import PlacedAntenna, Placement
+>>> # The floor, the stair and the walls
 >>> floor = ((0, 0), (48_000, 0), (48_000, 30_000), (0, 30_000))
 >>> stair = ((40_000, 22_000), (48_000, 22_000), (48_000, 30_000), (40_000, 30_000))
 >>> walls = [  # made-up measured losses at 869 MHz, for this example
@@ -103,6 +110,7 @@ area:
 ...     Wall((34_000, 18_000), (34_000, 30_000), loss_db=10, name="Core wall"),
 ...     Wall((0, 15_000), (32_000, 15_000), loss_db=6, name="Corridor wall"),
 ... ]
+>>> # Where each antenna hangs
 >>> placed = Placement(
 ...     (
 ...         PlacedAntenna("A1", 10_000, 8_000),
@@ -127,16 +135,20 @@ the 20-area acceptance grid read from the prediction:
 ```pycon
 >>> from ictdesign.network.wireless.coverage import coverage
 >>> from ictdesign.network.wireless.erces import acceptance_grid, grade, profile, shares
+>>> # The signal over the whole floor
 >>> cov = coverage(
 ...     b.tree, placed, mhz=down_mhz, outline=floor, walls=walls, critical=[stair], cell_mm=1000
 ... )
 >>> cov.model
 'multi-wall (ITU-R P.525 plus ITU-R P.2040 walls)'
 >>> ifc = profile("ifc-2021")
+>>> # Enough on the floor, but not in the stair
 >>> shares(cov, ifc)
 Shares(general=0.96, critical=0.17, general_ok=True, critical_ok=False)
+>>> # Grade it by the grid the code asks for
 >>> grid = acceptance_grid(floor, ifc)
 >>> r = grade(grid, cov, ifc)
+>>> # It passes, but square 20 fails
 >>> r.passed, r.failures, r.basis
 (True, (20,), 'predicted')
 
@@ -157,6 +169,7 @@ open corner (here, beside the plan, since the floor fills its corners):
 
 ```pycon
 >>> from ictdesign.network.wireless.heatmap import heat_map
+>>> # Show the signal as colors
 >>> before = heat_map(
 ...     cov,
 ...     floor,
@@ -184,11 +197,13 @@ keeps it from leaking onto the floor. So it takes an offset of −6 dB: balance 
 check aim it 6 dB under the others instead of level with them.
 
 ```pycon
+>>> # Add an antenna by the stair
 >>> fixed = parse(
 ...     "BDA 6dBm/4 > coax:1/2:20 > tap:6(coax:1/2:15 > ant:ceiling-omni:A1 | "
 ...     "coax:1/2:25 > split:2(coax:1/2:20 > ant:ceiling-omni:A2 | "
 ...     "coax:1/2:30 > tap:10(coax:1/2:15 > ant:ceiling-omni:S1:-6 | ant:ceiling-omni:A3)))"
 ... )
+>>> # Balance the taps again
 >>> b2 = balance(fixed, mhz=down_mhz)
 >>> b2.changed, b2.spread_db
 ({'2': 7, '2.2.2.2.2': 6}, 2.02)
@@ -198,8 +213,10 @@ check aim it 6 dB under the others instead of level with them.
 >>> cov2 = coverage(
 ...     b2.tree, placed2, mhz=down_mhz, outline=floor, walls=walls, critical=[stair], cell_mm=1000
 ... )
+>>> # Now the stair is covered too
 >>> shares(cov2, ifc)
 Shares(general=1.0, critical=1.0, general_ok=True, critical_ok=True)
+>>> # The same map, after
 >>> after = heat_map(
 ...     cov2,
 ...     floor,
@@ -225,6 +242,7 @@ that gives DAQ 3.0, set it on the profile, and grade the uplink with a portable'
 the channel bandwidth:
 
 ```pycon
+>>> # The way back: from a radio to the amplifier
 >>> cov_up = coverage(
 ...     b2.tree,
 ...     placed2,
@@ -236,6 +254,7 @@ the channel bandwidth:
 ...     portable_dbm=ifc.portable_eirp_dbm,
 ...     uplink_mhz=up_mhz,
 ... )
+>>> # Ask for a cleaner signal than the code does
 >>> owner = ifc.override(uplink_cn_db=17)  # a made-up value for this example, not a P25 figure
 >>> grade(grid, cov_up, owner, uplink_bandwidth_hz=12_500).passed
 True
@@ -258,6 +277,7 @@ with connectors rated −150 dBc:
 
 ```pycon
 >>> from ictdesign.network.wireless.das import intermod
+>>> # Two carriers that could mix into the uplink
 >>> head_end = parse("HE 40dBm/2 > coax:1/2:5 > split:2(ant:ceiling-omni:A1 | ant:ceiling-omni:A2)")
 >>> found = intermod(
 ...     head_end,
@@ -267,6 +287,7 @@ with connectors rated −150 dBc:
 ...     bda_noise_figure_db=5,
 ...     connector_pim_dbc=-150,
 ... )
+>>> # They do, at 791 MHz
 >>> [(p.kind, p.refs[-1]) for p in found]
 [('im3', '791 MHz')]
 

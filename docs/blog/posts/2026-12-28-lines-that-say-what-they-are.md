@@ -27,13 +27,17 @@ Here is a ladder drawn the old way, as two rails and a rung every 3 mm along a s
 
 ```pycon
 >>> from ictdesign.draw import Drawing, Line, Text
+>>> # A tray drawn the hard way
 >>> hand = Drawing(view=(0, 0, 90, 20)).add(
 ...     Text(5, 4, "Ladder tray, drawn by a loop", 2.5, anchor="start")
 ... )
 >>> look = {"stroke": "#4a5568", "width": 0.3}
+>>> # Two rails
 >>> hand = hand.add(Line(5, 8.5, 85, 8.5, **look), Line(5, 11.5, 85, 11.5, **look))
+>>> # and every rung
 >>> for x in range(6, 85, 3):
 ...     hand = hand.add(Line(x, 8.5, x, 11.5, **look))
+>>> # All those shapes for one tray
 >>> len(hand.items)
 30
 ```
@@ -54,6 +58,7 @@ conduit a custom dash `pattern`:
 ```pycon
 >>> from ictdesign.draw import Drawing, Polyline, Style, Text
 >>> from ictdesign.draw.symbols import HashLine, MarkerLine, SimpleLine
+>>> # The look of each line, once
 >>> styles = {
 ...     "ladder": Style(
 ...         symbol=(
@@ -67,6 +72,7 @@ conduit a custom dash `pattern`:
 ...     ),
 ...     "future": Style(symbol=(SimpleLine("#718096", 0.5, pattern=(4, 1.5, 1, 1.5)),)),
 ... }
+>>> # Now a tray is a single line
 >>> d = Drawing(view=(0, 0, 120, 64), styles=styles)
 >>> d = d.add(
 ...     Polyline(((5, 10), (60, 10), (60, 40), (100, 40)), style="ladder"),

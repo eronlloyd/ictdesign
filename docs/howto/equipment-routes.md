@@ -20,6 +20,7 @@ by the dock door. Every size is an example:
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, PlacedRack, RackGroup, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A small room with three rows of ten cabinets
 >>> kind = rack_type("generic-cabinet-42u-600x1070")
 >>> def row(n, y_mm, facing):
 ...     group = RackGroup(f"row-{n}", f"Row {n}")
@@ -27,6 +28,7 @@ by the dock door. Every size is an example:
 ...         PlacedRack(Rack(kind, name=f"R{n}-{i + 1}"), 3000 + 600 * i, y_mm, facing, group)
 ...         for i in range(10)
 ...     ]
+>>> # The way in, and a column in the aisle
 >>> dock = Keepout("Dock", rect(0, 700, 100, 1500), "door", 0, 2400)
 >>> column = Keepout("C1", rect(6200, 4070, 300, 600), "column")
 >>> room = Layout(
@@ -42,7 +44,9 @@ room to keep on each side of it. Take them from the maker's data and from the pe
 
 ```pycon
 >>> from ictdesign.planning.floor.equipment import Load, add_route, equipment_routes
+>>> # The crate's width, length and height in mm, its weight in kg, and room beside it
 >>> crate = Load("Crated cabinet", 1300, 1000, 2200, 1200, side_mm=100)
+>>> # Find a way from the dock to every cabinet
 >>> found = equipment_routes(room, crate, "Dock")
 >>> way = found.longest
 >>> way.rack, round(way.length_m, 1), way.turns
@@ -58,6 +62,7 @@ the way, with its width:
 
 ```pycon
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Draw the longest way on the plan
 >>> d = add_route(floor_plan(room, clearances=False), way)
 ```
 
@@ -73,6 +78,7 @@ its diagonal, or goes round a corner if it is short enough for the two ways that
 has no rolling load yet:
 
 ```pycon
+>>> # What to look into along the way
 >>> for problem in found.problems:
 ...     print(problem.message)
 The floor has no rolling load: Crated cabinet puts up to 5.9 kN on one wheel.
@@ -82,10 +88,12 @@ A wider load has no room beside the column. It gets to the rest of the aisle fro
 the racks the column stands between:
 
 ```pycon
+>>> # A wider crate can't get everywhere
 >>> wide = Load("Wide crate", 1300, 1200, 2200, 1200, side_mm=100)
 >>> stopped = equipment_routes(room, wide, "Dock")
 >>> [stop.rack for stop in stopped.cut_off]
 ['R1-6', 'R2-6']
+>>> # Where it is stopped, and by how much
 >>> print(stopped.problems[-1].message)
 Wide crate can't get to Row 1 (1 rack), Row 2 (1 rack): the way is 1230 mm wide by C1; the load needs 1400 mm.
 ```
@@ -93,6 +101,7 @@ Wide crate can't get to Row 1 (1 rack), Row 2 (1 rack): the way is 1230 mm wide 
 A taller one doesn't get past the door:
 
 ```pycon
+>>> # A taller one doesn't fit through the door
 >>> tall = Load("Tall crate", 1300, 1000, 2450, 1200, side_mm=100)
 >>> for problem in equipment_routes(room, tall, "Dock").problems:
 ...     print(problem.message)
@@ -114,6 +123,7 @@ on the heaviest wheel, half of it unless you say otherwise:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Give the floor a rating, and the wheels are checked too
 >>> structure = replace(room.floor.structure, rolling_kn=5)
 >>> rated = replace(room, floor=replace(room.floor, structure=structure))
 >>> for problem in equipment_routes(rated, crate, "Dock").problems:

@@ -22,9 +22,11 @@ DWDM channels sit on the ITU-T G.694.1 grid, anchored at 193.1 THz. A 400ZR sign
 
 ```pycon
 >>> from ictdesign.optical import grid
+>>> # The slot for a 75 GHz signal at 193.1 THz
 >>> slot = grid.slot_at(193.1, 75)
 >>> slot
 Slot(n=0, m=6)
+>>> # The same slot as a wavelength, and its band
 >>> round(slot.center_nm, 2), grid.band(slot.center_nm)
 (1552.52, 'C')
 ```
@@ -34,9 +36,12 @@ add a neighbor, check the plan for overlaps. `plan_drawing()` charts a plan acro
 spectrum, over the flexible grid's steps, so you can see where each slot sits:
 
 ```pycon
+>>> # Three signals side by side
 >>> plan = [slot, grid.slot_at(193.175, 75), grid.slot_at(193.25, 75)]
+>>> # An empty list: none overlap
 >>> grid.check_plan(plan)
 []
+>>> # Draw the slots
 >>> chart = grid.plan_drawing(plan, names=["A–D", "A–C", "B–D"])
 ```
 
@@ -47,9 +52,11 @@ Move the second slot 25 GHz closer and the two overlap. The chart hatches the sp
 share:
 
 ```pycon
+>>> # These two are too close
 >>> crowded = [slot, grid.slot_at(193.15, 75)]
 >>> grid.check_plan(crowded)
 ['Slots at 193.1 and 193.15 THz overlap.']
+>>> # Draw the overlap
 >>> chart = grid.plan_drawing(crowded)
 ```
 
@@ -65,14 +72,18 @@ with 1.5 dB allowed for connections and splices:
 ```pycon
 >>> from ictdesign.optical.osnr import Amplifier
 >>> from ictdesign.network.roadm import Network, Link, route_and_select
+>>> # The same amplifier everywhere
 >>> amp = Amplifier(nf_db=5.5)
 >>> net = Network()
+>>> # Add four sites
 >>> for name in ["A", "B", "C", "D"]:
 ...     net.add(route_and_select(name, passband_ghz=75, preamp=amp, booster=amp))
+>>> # Join them in a ring
 >>> net.link("A", "B", Link("G.652.D", 40, extra_loss_db=1.5))
 >>> net.link("B", "C", Link("G.652.D", 35, extra_loss_db=1.5))
 >>> net.link("C", "D", Link("G.652.D", 30, extra_loss_db=1.5))
 >>> net.link("A", "D", Link("G.652.D", 150, extra_loss_db=1.5))
+>>> # The way from A to D, and how many links meet at A
 >>> net.route("A", "D"), net.degree("A")
 (('A', 'B', 'C', 'D'), 2)
 ```
@@ -85,9 +96,12 @@ The shortest route by length runs through B and C (105 km) rather than over the 
 `path()` follows the channel from A's add port to D's drop port:
 
 ```pycon
+>>> # Follow one signal along that way
 >>> path = net.path("A", "D", wavelength_nm=slot.center_nm)
+>>> # Distance, loss in the fiber, loss in the filters
 >>> path.length_km, round(path.fiber_loss_db, 1), path.filter_loss_db
 (105.0, 36.0, 44.0)
+>>> # Delay in µs, signal over noise, and power at the end
 >>> round(path.latency_us), round(path.osnr.osnr_db, 1), path.received_dbm
 (514, 32.9, -10.0)
 ```
@@ -102,7 +116,9 @@ OIF 400ZR needs 26 dB of OSNR, so there's plenty of margin:
 
 ```pycon
 >>> from ictdesign.optical.interfaces import interface
+>>> # The optics at the end
 >>> zr = interface("400zr")
+>>> # What they need, and how much is to spare
 >>> zr.osnr_db, round(path.osnr.osnr_db - zr.osnr_db, 1)
 (26, 6.9)
 ```
@@ -112,7 +128,9 @@ signal is about 60 GHz wide:
 
 ```pycon
 >>> from ictdesign.optical.filters import check_passband
+>>> # Is the path still wide enough for the signal?
 >>> fit = check_passband(path.filters, signal_ghz=60)
+>>> # No: six filters in a row leave it 4.4 GHz short
 >>> fit.passes, round(fit.passband_ghz, 1), round(fit.margin_ghz, 1)
 (False, 55.6, -4.4)
 ```
@@ -123,6 +141,7 @@ signal shaded behind it:
 
 ```pycon
 >>> from ictdesign.optical.filters import passband_drawing
+>>> # Draw it
 >>> chart = passband_drawing(path.filters, signal_ghz=60)
 >>> chart.desc
 '6 passes: 55.6 GHz wide at 3 dB, 4.4 GHz narrower than the 60 GHz signal.'
@@ -138,12 +157,16 @@ signal shaded behind it:
 A wider slot fixes it. Rebuild the nodes with 87.5 GHz passbands and check again:
 
 ```pycon
+>>> # Make every filter wider
 >>> for name in ["A", "B", "C", "D"]:
 ...     net.add(route_and_select(name, passband_ghz=87.5, preamp=amp, booster=amp))
+>>> # Follow the signal again, in a wider slot
 >>> wide = net.path("A", "D", wavelength_nm=grid.slot_at(193.1, 87.5).center_nm)
 >>> fit = check_passband(wide.filters, signal_ghz=60)
+>>> # Now it fits
 >>> fit.passes, round(fit.passband_ghz, 1)
 (True, 64.9)
+>>> # Draw it again
 >>> chart = passband_drawing(wide.filters, signal_ghz=60)
 ```
 
@@ -159,7 +182,9 @@ ready to write as SVG, PDF or DXF:
 ```pycon
 >>> from ictdesign.network.roadm import path_drawing
 >>> from ictdesign.draw import svg_file
+>>> # Draw the whole path
 >>> drawing = path_drawing(wide, osnr_required_db=zr.osnr_db)
+>>> # Turn it into a file you can save
 >>> svg = svg_file(drawing)
 >>> svg.startswith(b"<?xml") or svg.startswith(b"<svg")
 True

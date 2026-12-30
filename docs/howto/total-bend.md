@@ -22,13 +22,19 @@ pathways of it, one for each level:
 >>> from ictdesign.pathways import systems
 >>> from ictdesign.pathways.moves import go_over
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+>>> # A duct in the way
 >>> duct = Keepout("Duct", rect(3000, 0, 700, 3000), "duct", 2550, 2900)
+>>> # A hall with that duct in it
 >>> hall = Layout(Floor("Hall", rect(0, 0, 9000, 6000), ceiling_mm=3900, keepouts=[duct]))
+>>> # A conduit that turns a corner
 >>> line = Pathway(
 ...     "C-3", ((500, 1500), (8000, 1500), (8000, 5500)), 55.8, 2700, product="conduit:emt-53"
 ... )
+>>> # Take it over the duct
 >>> hall.pathways += go_over(line, duct)
+>>> # Everything joined to it is one system
 >>> run = systems.create(hall, "Backbone 3", connected_to="C-3")
+>>> # Its three parts
 >>> run.pathway_names
 ('C-3', 'C-3 over Duct', 'C-3 after Duct')
 ```
@@ -36,8 +42,10 @@ pathways of it, one for each level:
 ## The total, and each bend
 
 ```pycon
+>>> # All the bends added up
 >>> run.total_bend_deg()
 270.0
+>>> # Each bend, and the total so far
 >>> for bend in run.bends():
 ...     print(f"{bend.number}: {bend.turn_deg:g} {bend.way}, {bend.total_deg:g} so far")
 1: 45 up, 45 so far
@@ -58,11 +66,15 @@ corner, and ask for each side of it. A point is a pull box's tag, or a place on 
 
 ```pycon
 >>> from ictdesign.pathways.drops import PullBox, check
+>>> # Add a pull box
 >>> hall.pathway_items.append(PullBox("PB-1", 6500, 1500, "C-3 after Duct"))
+>>> # The bends up to the box, and from the box on
 >>> run.total_bend_deg(end="PB-1"), run.total_bend_deg(start="PB-1")
 (180.0, 90.0)
+>>> # Or between any two points
 >>> run.total_bend_deg((1000, 1500), (3300, 1500))
 90.0
+>>> # An empty list: no problems
 >>> check(hall)
 []
 ```
@@ -71,8 +83,10 @@ A run is read from the end of its first pathway. `reverse` turns the whole syste
 Nothing moves in the room, and the total stays the same:
 
 ```pycon
+>>> # Turn the run around: the total stays the same
 >>> run.reverse().bends()[0].way, run.total_bend_deg()
 ('left', 270.0)
+>>> # Turn it back
 >>> run.reverse().bends()[0].way
 'up'
 ```
@@ -89,6 +103,7 @@ copy that goes the other way.
 ```pycon
 >>> from ictdesign.pathways.bends import mark
 >>> from ictdesign.pathways.detail import pathway_plan
+>>> # Number the bends on the plan
 >>> plan = mark(pathway_plan(hall, radii=False), run.bends())
 ```
 
@@ -100,9 +115,12 @@ In 3D the climbs show too. Give `mark` the projection of the view:
 ```pycon
 >>> from ictdesign.ifc import ifc_model
 >>> from ictdesign.ifc.view import model_view, projection
+>>> # Make a 3D model
 >>> model = ifc_model(hall, detail="fine")
+>>> # Leave the room's shape out, to see inside
 >>> model.spaces = []
 >>> view = model_view(model, azimuth_deg=30, elevation_deg=30, labels=False)
+>>> # Number the bends in 3D too
 >>> view = mark(view, run.bends(), project=projection(30, 30, plan=True))
 ```
 
@@ -113,6 +131,7 @@ In 3D the climbs show too. Give `mark` the projection of the view:
 `{service}`, `{length_m}`, `{total_bend_deg}` and `{bends}`, how many there are:
 
 ```pycon
+>>> # Write the total beside the run
 >>> labeled = model_view(model, azimuth_deg=30, elevation_deg=30, labels=False)
 >>> labeled = run.label(
 ...     labeled,
@@ -132,7 +151,9 @@ And as a table for the sheet:
 ```pycon
 >>> from ictdesign.draw import Drawing
 >>> from ictdesign.pathways.bends import bend_table
+>>> # The bends as a table
 >>> table = bend_table(run.bends())
+>>> # Put the table on a sheet
 >>> sheet = Drawing(view=(0, 0, table.width, table.height()), units="mm", stroke=0.25, font=2.0)
 >>> sheet = sheet.add(*table.draw(0, 0))
 ```
@@ -145,6 +166,7 @@ And as a table for the sheet:
 `pulls` gives each section between pull points a `status`: `ok`, `too-many-bends` or `too-long`:
 
 ```pycon
+>>> # Each pull between boxes, and whether it is within the limit
 >>> for pull in run.pulls():
 ...     print(
 ...         f"{pull.start} to {pull.end}: {pull.bends_deg:g} degrees, {pull.length_m:g} m, {pull.status}"
@@ -160,6 +182,7 @@ number of degrees to flag what is over that. Here it is 90:
 
 ```pycon
 >>> from ictdesign.pathways.pull_status import pull_style
+>>> # Show pulls over 90° in another color
 >>> flagged = model_view(
 ...     model, azimuth_deg=30, elevation_deg=30, labels=False, style=pull_style(over_deg=90)
 ... )
@@ -173,8 +196,10 @@ The same style works on a plan. Without the pull box, the whole run is one secti
 
 ```pycon
 >>> from ictdesign.draw.styles import apply_style
+>>> # Take the box out to see what happens
 >>> box = hall.pathway_items.pop()
 >>> without = apply_style(pathway_plan(hall, radii=False), pull_style())
+>>> # Put it back
 >>> hall.pathway_items.append(box)
 ```
 
@@ -184,6 +209,7 @@ The same style works on a plan. Without the pull box, the whole run is one secti
 The rule is one line of text, so you can write your own, with your own color:
 
 ```pycon
+>>> # The rule behind that color
 >>> [rule.when for rule in pull_style(over_deg=90).renderers[0].rules]
 ['pull_bends_deg > 90']
 ```
@@ -196,11 +222,15 @@ from its real lengths, climbs and bends, pulled from either end, with
 
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
+>>> # Without the box, it is all one pull
 >>> hall.pathway_items.remove(box)
 >>> cables = [CableLine.of("cat6a", 6)]
+>>> # How hard do six cables pull?
 >>> (one_pull,) = run.pull_tensions(cables)
+>>> # From one end, then from the other, in newtons
 >>> round(one_pull.result.forward_tension_n), round(one_pull.result.backward_tension_n)
 (34, 47)
+>>> # The better end to feed from, and does it pass
 >>> one_pull.feed_from, one_pull.result.passes_all
 ('C-3 start', True)
 ```
@@ -210,6 +240,7 @@ multiplies the tension the cable already has, so it is easier to feed the cable 
 pull from the other. With the box back, each section is its own pull:
 
 ```pycon
+>>> # With the box it is two easier pulls
 >>> hall.pathway_items.append(box)
 >>> for tension in run.pull_tensions(cables):
 ...     print(f"{tension.section.start} to {tension.section.end}: {tension.result.tension_n:.0f} N")
@@ -222,12 +253,15 @@ PB-1 to C-3 after Duct end: 8 N
 A system with a branch has more than one way through it, so no one total. The error says where the branch is:
 
 ```pycon
+>>> # Now a tray with a branch
 >>> ladder = "generic:ladder-12x4"
 >>> hall.pathways += [
 ...     Pathway("Main", ((500, 4000), (6500, 4000)), 304.8, 2400, product=ladder),
 ...     Pathway("Row A", ((3000, 4000), (3000, 5500)), 304.8, 2400, product=ladder),
 ... ]
+>>> # Group them as one system
 >>> trays = systems.create(hall, "T-1", connected_to="Main")
+>>> # A system with branches has no single total
 >>> try:
 ...     trays.total_bend_deg()
 ... except ValueError as problem:
@@ -240,6 +274,7 @@ Name the pathways of one way through it instead. `bends` and `total_bend_deg` in
 
 ```pycon
 >>> from ictdesign.pathways.bends import total_bend_deg
+>>> # Ask for one part of it instead
 >>> total_bend_deg(hall, "Main")
 0.0
 ```
@@ -253,6 +288,7 @@ bends from rack to rack, and `bend_points` lists them, with the inside radius of
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.routing import Cable, route_cables
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A room with two cabinets and a tray
 >>> room = Layout(Floor("Room", rect(0, 0, 9000, 6000), ceiling_mm=3600))
 >>> cabinet = rack_type("generic-cabinet-42u-600x1070")
 >>> a1 = room.place(Rack(cabinet, name="A1"), 1800, 1330)
@@ -260,10 +296,13 @@ bends from rack to rack, and `bend_points` lists them, with the inside radius of
 >>> room.pathways.append(
 ...     Pathway("Tray", ((1200, 1865), (7000, 1865), (7000, 5600)), 304.8, product=ladder)
 ... )
+>>> # Route a cable through it
 >>> plan = route_cables(room, [Cable("A1-B1", "A1", "B1", CableLine.of("cat6a", 1))])
 >>> cable = plan.cable("A1-B1")
+>>> # Cables have bends too
 >>> cable.total_bend_deg()
 450
+>>> # Each one, and whether it is too tight
 >>> for bend in cable.bend_points():
 ...     print(f"{bend.name}: {bend.turn_deg} {bend.plane}, radius {bend.radius_mm} mm, {bend.risk}")
 B1: 90 vertical, radius 101 mm, ok
@@ -271,6 +310,7 @@ B2: 90 plan, radius 152 mm, ok
 B3: 90 plan, radius 304 mm, ok
 B4: 90 plan, radius 152 mm, ok
 B5: 90 vertical, radius 101 mm, ok
+>>> # Or only between two points
 >>> cable.total_bend_deg((3000, 1865), (7000, 4000))
 90
 ```
@@ -279,11 +319,14 @@ A bend is `tight` when its inside radius is under the cable's least. That least 
 diameter for its type, 4 for this one, or the radius given with the cable. Set your own with `od_multiple`:
 
 ```pycon
+>>> # A thicker cable, with no bend limit given
 >>> osp = CableLine.custom(14.0, 1)
 >>> routed = route_cables(room, [Cable("OSP", "A1", "B1", osp)])
 >>> thick = routed.cable("OSP")
+>>> # So the library can't judge its bends
 >>> [bend.risk for bend in thick.bend_points()]
 ['unknown', 'unknown', 'unknown', 'unknown', 'unknown']
+>>> # Give it a rule: 10 times the cable's diameter
 >>> [bend.risk for bend in thick.bend_points(od_multiple=10)]
 ['tight', 'near', 'ok', 'near', 'tight']
 ```
@@ -292,6 +335,7 @@ diameter for its type, 4 for this one, or the radius given with the cable. Set y
 
 ```pycon
 >>> from ictdesign.pathways.routing import fill_plan
+>>> # Mark the tight ones on the plan
 >>> tight = mark(fill_plan(room, routed), thick.bend_points(od_multiple=10), text_mm=170)
 ```
 

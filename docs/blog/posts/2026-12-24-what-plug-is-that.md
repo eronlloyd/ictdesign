@@ -36,9 +36,12 @@ what it carries. It is meant to be printed and kept in a tool bag. It is drawn b
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # Pick the card
 >>> s = sheet("plug-id-card")
+>>> # It is made for upright paper
 >>> s.formats
 ('letter-portrait', 'a4-portrait')
+>>> # Draw it
 >>> d = s.page("letter-portrait")
 
 ```
@@ -55,11 +58,15 @@ QMA, 4.3-10, BNC and F at one scale, face on and from the side. Each comes from 
 
 ```pycon
 >>> from ictdesign.parts.plugs import rf_plugs
+>>> # The radio plugs in the library
 >>> sorted(rf_plugs())
 ['4-3-10', 'bnc', 'n', 'qma', 'rp-sma', 'sma', 'tnc']
+>>> # One of them
 >>> n = rf_plugs()["n"]
+>>> # Its name, how it locks, its thread and its standard
 >>> n.name, n.latch, n.thread_mm, n.standard
 ('N', 'thread', 15.9, 'IEC 61169-16')
+>>> # Draw the sheet
 >>> d = sheet("rf-connectors").page("letter")
 
 ```
@@ -78,9 +85,11 @@ reads a name the way the sheet explains it:
 
 ```pycon
 >>> from ictdesign.optical.ethernet import decode
+>>> # What a transceiver's name tells you
 >>> n = decode("400GBASE-DR4")
 >>> n.gbps, n.code, n.lanes, n.medium, n.nominal_reach_m
 (400.0, 'DR', 4, 'single-mode fiber', 500)
+>>> # Draw the sheet
 >>> d = sheet("transceiver-names").page("wide")
 
 ```
@@ -96,8 +105,10 @@ end, and `breakouts()` gives the same splits for any parallel module:
 
 ```pycon
 >>> from ictdesign.optical.ethernet import breakouts
+>>> # What an 800G port can split into
 >>> [(k, p.name) for k, p in breakouts("800GBASE-DR8")]
 [(8, '100GBASE-DR'), (2, '400GBASE-DR4')]
+>>> # Draw the sheet
 >>> d = sheet("breakouts").page("wide")
 
 ```

@@ -31,25 +31,30 @@ which lane meets which:
 >>> from ictdesign.cabling.connections import Plant, Termination
 >>> from ictdesign.spaces.racks import Device, DeviceType, PortTemplate, Rack
 >>> from ictdesign.spaces.racks import device_type, rack_type
+>>> # What is in each room: an enclosure and a switch
 >>> rt, enclosure = rack_type("generic-4-post-42u"), device_type("fiber-enclosure-1u")
 >>> switch = DeviceType("Switch", front_ports=(PortTemplate("lc", 8),))
 >>> rooms = {
 ...     "MDA": [Rack(rt, [Device(enclosure, 40, name="FE-1"), Device(switch, 38, name="SW-1")])],
 ...     "TR-2": [Rack(rt, [Device(enclosure, 40, name="FE-2"), Device(switch, 38, name="SW-2")])],
 ... }
+>>> # Every device's ports, ready to be connected
 >>> plant = Plant.from_racks([r for racks in rooms.values() for r in racks])
 >>> cord, trunk = assembly("lc-lc-duplex-om4-2m"), assembly("mpo12-trunk-om4-15m")
+>>> # A cord from the switch to the front of the panel
 >>> _ = plant.connect(
 ...     [("SW-1", "front", "1"), ("SW-1", "front", "2")],
 ...     [("FE-1", "front", "1"), ("FE-1", "front", "2")],
 ...     assembly=cord,
 ... )
+>>> # One trunk joins the backs of the two panels
 >>> _ = plant.connect([("FE-1", "rear", "MPO 1")], [("FE-2", "rear", "MPO 1")], assembly=trunk)
 >>> _ = plant.connect(
 ...     [("FE-2", "front", "11"), ("FE-2", "front", "12")],
 ...     [("SW-2", "front", "1"), ("SW-2", "front", "2")],
 ...     assembly=cord,
 ... )
+>>> # An empty list: every connection fits
 >>> plant.problems()
 []
 ```
@@ -62,6 +67,7 @@ meets receive. Behind front ports 1 and 2 is MPO position 1 and 2; the trunk fli
 and 11 at the far end, where the cord takes them to the switch:
 
 ```pycon
+>>> # Follow the first port to the far end
 >>> far_tx, far_rx, crossed = plant.duplex(
 ...     Termination("SW-1", "front", "1"), Termination("SW-1", "front", "2")
 ... )
@@ -81,6 +87,7 @@ the wrong number of connectors) and every circuit that does not cross are number
 
 ```pycon
 >>> from ictdesign.schematic.models import from_plant
+>>> # Draw the map with that circuit marked
 >>> d = from_plant(
 ...     plant, rooms, circuits=[(Termination("SW-1", "front", "1"), Termination("SW-1", "front", "2"))]
 ... )

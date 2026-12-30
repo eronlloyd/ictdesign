@@ -33,13 +33,17 @@ The planner's example hall holds eight pods. Its GPU cabinets are taken here as 
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.power_cooling import RackLoad, open_places, power_and_cooling
+>>> # Find a layout, then say what stands in it
 >>> hall = example()
 >>> found = search(**hall.request()).best
 >>> loads = [RackLoad.of_system("*-GPU*", "dgx-gb200"), RackLoad.network("*")]
+>>> # Where can the cooling units go?
 >>> plan = power_and_cooling(found.layout, loads, open_places(found.cabling.plan))
+>>> # The heat of one pod, and the units it needs
 >>> pod = plan.pods[2]
 >>> pod.name, pod.heat_kw, pod.liquid_kw, pod.air_kw, pod.places_needed
 ('Pod 1', 4032.0, 3264.0, 768.0, 12)
+>>> # The pods with too few places for them
 >>> [(p.name, p.cdus, p.cdus_needed) for p in plan.pods if p.cdus < p.cdus_needed]
 [('Pod 5', 2, 3), ('Pod 6', 0, 3), ('Pod 7', 0, 3), ('Pod 8', 0, 3)]
 ```
@@ -53,6 +57,7 @@ needs fewer:
 
 ```pycon
 >>> from ictdesign.planning.power_cooling import Services
+>>> # Let the coolant warm up more, and one pod needs fewer
 >>> warmer = power_and_cooling(
 ...     found.layout, loads, open_places(found.cabling.plan), Services(rise_c=16)
 ... )
@@ -69,12 +74,15 @@ planner deals it like the others, and `open_places(..., kept="SERVICE")` gives t
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Or keep places for them from the start
 >>> pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": 16})
 >>> found = search(**replace(hall, pods=pods).request()).best
 >>> places = open_places(found.cabling.plan, kept="SERVICE")
 >>> plan = power_and_cooling(found.layout, loads, places)
+>>> # Fewer pods, but each has its units
 >>> len(found.cabling.plan.pods), [p.cdus for p in plan.pods if p.cdus_needed]
 (5, [4, 4, 4, 4, 4])
+>>> # What is left to look at
 >>> for problem in plan.check():
 ...     print(problem)
 warning (air): 236 racks leave more than 15 kW each to the room's air, up to 18 kW: give them rear doors or in-row coolers.
@@ -91,9 +99,11 @@ handlers and rear doors are not placed: the plan only says how much they have to
 ## Check each row's power
 
 ```pycon
+>>> # The busiest row, and how full its busways are
 >>> row = max(plan.rows, key=lambda r: r.load_kw)
 >>> row.name, row.load_kw, row.paths, row.busways_per_path, row.used_pct
 ('Row 7', 2480.0, 4, 2, 71.9)
+>>> # One busway for each path is too little
 >>> short = power_and_cooling(
 ...     found.layout, loads, places, Services(busway="track-400a", busways_per_path=1)
 ... )
@@ -114,6 +124,7 @@ the trays at their full rated load:
 
 ```pycon
 >>> from collections import Counter
+>>> # Hang the busways, then count them by rod size
 >>> held = plan.supports()
 >>> def count(trapeze):
 ...     return sum("busway" in h.pathway for h in trapeze.holds)
@@ -125,6 +136,7 @@ the trays at their full rated load:
 8 busways on 3/4 in rods: 2 trapezes
 8 busways on 3/8 in rods: 10 trapezes
 8 busways on 5/8 in rods: 5 trapezes
+>>> # The most one anchor carries
 >>> max(a.load_kg for _, result in held for a in result.anchors)
 205.6
 ```
@@ -135,6 +147,7 @@ into it:
 
 ```pycon
 >>> from ictdesign.pathways.trapezes import TrapezeParts
+>>> # Anchors cast in the slab hold with thinner rods
 >>> slab = plan.supports(made_of=TrapezeParts(anchor="channel-insert"))
 >>> sorted({t.frame.hangers[0].size for t, _ in slab})
 ['3/8']
@@ -144,6 +157,7 @@ The hall's [list of parts](hall-netbox.md) counts what `supports()` picks:
 
 ```pycon
 >>> from ictdesign.planning.floor.quantities import quantities
+>>> # The clamps or inserts to order
 >>> def clamps(held):
 ...     parts = quantities(plan.layout, hung=[t for t, _ in held]).lines
 ...     return sorted((x.part, x.quantity) for x in parts if "clamp" in x.part or "insert" in x.part)
@@ -165,6 +179,7 @@ Without `hung=` it draws a separate 3/8 in trapeze for each tray and busway:
 
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
+>>> # The rods in the building model
 >>> model = ifc_model(plan.layout, hung=[t for t, _ in held])
 >>> for rod, n in sorted(Counter(e.name for e in model.elements if "rod" in e.name).items()):
 ...     print(n, rod)
@@ -182,10 +197,12 @@ the busway, clamps and inserts you buy, and have the structural engineer confirm
 `supply="dc"` feeds a rack from power racks instead. They take floor, and their cables should be short:
 
 ```pycon
+>>> # The same racks fed with DC from power racks
 >>> dc = [RackLoad.of_system("*-GPU*", "dgx-gb200", supply="dc"), RackLoad.network("*")]
 >>> plan = power_and_cooling(found.layout, dc, places)
 >>> [(p.power_racks, p.power_racks_needed) for p in plan.pods if p.power_racks_needed]
 [(5, 4), (5, 4), (5, 4), (5, 4), (5, 4)]
+>>> # One rack is too far from them
 >>> print(plan.check()[0])
 warning (dc-run): Pod 1 has a rack 10.7 m from its nearest power rack: the drop of its cable is budgeted for 5 m.
 ```
@@ -198,6 +215,7 @@ floor.
 ```pycon
 >>> from ictdesign.planning.power_cooling import add_heat
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Show the heat on the plan
 >>> d = add_heat(floor_plan(plan.layout, clearances=False, problems=False), plan)
 ```
 
@@ -208,6 +226,7 @@ The line under the plan lists what is assumed. `plan.assumptions` has the same w
 and who settles it:
 
 ```pycon
+>>> # A value the library assumed, and who should confirm it
 >>> rise = plan.assumptions["rise_c"]
 >>> rise.value, rise.owner, rise.status
 (10, 'mechanical', 'assumed')

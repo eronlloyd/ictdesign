@@ -36,6 +36,7 @@ The same in Python. This hall gives its cabinets a load, so its power and coolin
 >>> from ictdesign.planning.floor.hall_file import example_texts, load
 >>> from ictdesign.planning.floor.hall_results import finish
 >>> from ictdesign.planning.floor.search import search
+>>> # Give the hall its power, and save it in a folder
 >>> power = """[power]
 ... it_kw = {"GPU*" = 60, "*" = 10}
 ... liquid_pct = {"GPU*" = 80, "*" = 0}
@@ -46,9 +47,11 @@ The same in Python. This hall gives its cabinets a load, so its power and coolin
 >>> text = example_texts()[0].replace("[search]", power + "[search]")
 >>> _ = (folder / "hall.toml").write_text(text)
 >>> _ = (folder / "rules.toml").write_text(example_texts()[1])
+>>> # Lay it out, then list what was assumed
 >>> hall = load("handoff/hall.toml")
 >>> best = finish(hall, search(**hall.request()).designs)[0]
 >>> listed = assumptions(hall, best)
+>>> # Who has to confirm how many values
 >>> for who, values in listed.by_person().items():
 ...     print(who, len(values))
 electrical engineer 8
@@ -56,6 +59,7 @@ mechanical engineer 5
 owner 7
 structural engineer 4
 telecom designer 12
+>>> # What to ask the structural engineer
 >>> for v in listed.by_person()["structural engineer"]:
 ...     print(f"{v.what}: {v.said} ({v.used})")
 structure.floor: suspended-slab (Which ratings decide)
@@ -73,6 +77,7 @@ file: `trays.elevation_mm` is `elevation_mm` under `[trays]`.
 
 ```pycon
 >>> from ictdesign.planning.floor.handoff import handoff_pages
+>>> # One page for each reader
 >>> pages = handoff_pages(hall, best)
 >>> print("\n".join(p.title for p in pages))
 Hall 1: what the words mean
@@ -89,6 +94,7 @@ The first says what the words mean, since a corridor, a row or a pod is not the 
 word has a number at its place on this hall's plan, and a word that the hall has no use for is left out:
 
 ```pycon
+>>> # The first page explains the words
 >>> d = pages[0]
 ```
 
@@ -101,6 +107,7 @@ engineers. Each has the numbers its reader needs, a blank for what nobody has gi
 confirm:
 
 ```pycon
+>>> # The page for the structural engineer
 >>> d = next(p for p in pages if "structural" in p.title)
 ```
 
@@ -112,6 +119,7 @@ A load over an assumed rating is a question for the engineer, not yet a fault of
 [Check a hall's structural loads](structural-loads.md) explains the checks.
 
 ```pycon
+>>> # The page for the mechanical engineer
 >>> d = next(p for p in pages if "mechanical" in p.title)
 ```
 
@@ -126,6 +134,7 @@ values.
 A sheet comes back with one of two answers. When the value is right, say who confirmed it and when:
 
 ```pycon
+>>> # An answer comes back: who said it, and when
 >>> answers = """
 ... [[confirmed]]
 ... what = "trays.elevation_mm"
@@ -133,6 +142,7 @@ A sheet comes back with one of two answers. When the value is right, say who con
 ... by = "A. Mason"
 ... on = "2027-01-15"
 ... """
+>>> # Add it to the file, and one less is assumed
 >>> _ = (folder / "hall.toml").write_text(text + answers)
 >>> hall = load("handoff/hall.toml")
 >>> listed = assumptions(hall, best)
@@ -144,10 +154,12 @@ When it is another value, put that in its own place in the file. The structural 
 structure above, so it goes under `[structure]`, and the checks use it:
 
 ```pycon
+>>> # Now the structural engineer's rating
 >>> rated = text.replace("[search]", "[structure]\nhanging_kn_m2 = 2.4\n\n[search]")
 >>> _ = (folder / "hall.toml").write_text(rated + answers)
 >>> hall = load("handoff/hall.toml")
 >>> from ictdesign.planning.floor.assumptions import structural
+>>> # The check uses it, and it is off the list
 >>> hung = structural(hall, best).checks[-1]
 >>> print(f"{hung.load_value} of {hung.rating_value} {hung.unit}")
 1.41 of 2.4 kN/m²
@@ -163,9 +175,11 @@ A confirmation is for one value. If the trays are raised later, what A. Mason ag
 height counts as assumed again, and the list and the command's notes name both:
 
 ```pycon
+>>> # Change a value somebody confirmed
 >>> raised = rated.replace("[search]", "[trays]\nelevation_mm = 2850\n\n[search]")
 >>> _ = (folder / "hall.toml").write_text(raised + answers)
 >>> hall = load("handoff/hall.toml")
+>>> # It is open again, with the old answer beside it
 >>> best = finish(hall, search(**hall.request()).designs)[0]
 >>> v = assumptions(hall, best)["trays.elevation_mm"]
 >>> v.open, v.said, v.was_said, v.by

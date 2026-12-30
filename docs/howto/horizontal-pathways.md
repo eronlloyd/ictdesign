@@ -31,6 +31,7 @@ diameter, and `calculate` checks them in a conduit type and metric designator (2
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.conduit import calculate
+>>> # Two cables in a 3/4 in conduit
 >>> ap = calculate("emt", 21, [CableLine.of("cat6a", 2)])
 >>> ap.trade_size, round(ap.fill_pct, 1), ap.limit_pct, ap.passes
 ('3/4', 26.5, 31.0, True)
@@ -47,10 +48,12 @@ and a printer. In the same 3/4 in EMT it is over the limit, and `min_size` names
 size of the same conduit that passes:
 
 ```pycon
+>>> # Add two more of another size, and it is too full
 >>> lines = [CableLine.of("cat6a", 2), CableLine.of("cat6", 2)]
 >>> mixed = calculate("emt", 21, lines)
 >>> round(mixed.fill_pct, 1), mixed.limit_pct, mixed.passes, mixed.min_size
 (42.1, 40.0, False, 27)
+>>> # The next size that holds them
 >>> calculate("emt", mixed.min_size, lines).trade_size
 '1'
 
@@ -63,11 +66,13 @@ drawn in the status color where it is over the limit:
 
 ```pycon
 >>> from ictdesign.draw.chart import Axis, BarChart, Series
+>>> # How full each size would be
 >>> sizes = (16, 21, 27, 35, 41)
 >>> results = [calculate("emt", s, lines) for s in sizes]
 >>> fills = tuple(round(r.fill_pct, 1) for r in results)
 >>> fills
 (73.8, 42.1, 26.0, 15.0, 11.0)
+>>> # The same as a chart
 >>> chart = BarChart(
 ...     tuple(f"{r.trade_size} in" for r in results),
 ...     (
@@ -103,6 +108,7 @@ a hook at each end and one every spacing between:
 ```pycon
 >>> import math
 >>> from ictdesign.pathways.components import products
+>>> # How many hooks for a 24 m run?
 >>> hook = products()["generic:jhook-2"]
 >>> hook.spacing_m, math.ceil(24 / hook.spacing_m) + 1
 (1.2192, 21)

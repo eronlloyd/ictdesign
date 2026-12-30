@@ -19,14 +19,17 @@ Here is the made-up example hall, laid out for the most [pods](pods-and-trays.md
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.pod_fit import fit_pods
 >>> from ictdesign.planning.floor.rows import Room, Spacing
+>>> # The example hall, and what it asks the planner for
 >>> hall = example()
 >>> ask = hall.request()
 >>> sizes = Spacing.of(ask["rules"])
+>>> # The best plan for these racks, and the rows an area stands in
 >>> def best(racks):
 ...     return fit_pods(Room.of(ask["room"]), sizes, racks, ask["trays"]).best
 >>> def rows(plan, area):
 ...     mine = [c for c in plan.cabinets() if plan.racks.area(c.kind) == area]
 ...     return sorted({plan.rows.row_number(c.line, c.row) for c in mine})
+>>> # Without rules, the MDA's cabinets land in several rows
 >>> plain = best(ask["racks"])
 >>> len(plain.pods), rows(plain, "MDA")
 (8, [13, 14, 15, 16])
@@ -39,6 +42,7 @@ Each MDA stands beside a main corridor of its own, near the middle of the hall.
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.planning.floor.distribution import AreaRule, AreaRules
+>>> # Keep the MDA to rows 1 to 4 of the first pod
 >>> first = AreaRule("MDA", "1-4", pod=1)
 >>> rules = AreaRules(rule=(first,), racks=(("SPINE", "HDA"),))
 >>> ruled = best(replace(ask["racks"], areas=rules))
@@ -54,6 +58,7 @@ Each area has a color of its own on the plan:
 
 ```pycon
 >>> from ictdesign.spaces.floor_plan import floor_plan
+>>> # Draw the plan that follows the rule
 >>> d = floor_plan(ruled.place(ask["room"], ask["rack"]), clearances=False, problems=False)
 ```
 
@@ -70,6 +75,7 @@ against the trunks that then share one backbone tray, and against
 Leave `pod` out and the numbers are the hall's, as the plan shows them. This is the same rule:
 
 ```pycon
+>>> # Rows can be listed, with ranges and commas
 >>> same = AreaRules(rule=(AreaRule("MDA", "1-2, 5-6"),), racks=rules.racks)
 >>> rows(best(replace(ask["racks"], areas=same)), "MDA") == rows(ruled, "MDA")
 True
@@ -83,6 +89,7 @@ Every pod has racks of the other areas, so their rules count from the first row 
 (`pod="*"`) or give the hall's rows. Here every pod's spines stand in its first two rows:
 
 ```pycon
+>>> # pod="*" applies a rule to every pod
 >>> spines = AreaRule("HDA", "1-2", pod="*")
 >>> plan = best(replace(ask["racks"], areas=AreaRules((first, spines))))
 >>> pod = plan.pods[0]
@@ -100,6 +107,7 @@ message says how far apart they get:
 
 ```pycon
 >>> from ictdesign.planning.floor.pods import pod_plans
+>>> # A rule that can't be met raises an error that says why
 >>> far = AreaRules((replace(first, apart_mm=5000),))
 >>> try:
 ...     pod_plans(ruled.rows, replace(ask["racks"], areas=far))

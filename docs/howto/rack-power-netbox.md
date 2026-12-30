@@ -22,6 +22,7 @@ Rack A03 holds an A and a B PDU and six 1U servers, each with two power supplies
 ```pycon
 >>> from ictdesign.schematic.models import from_rack_power
 >>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
+>>> # A cabinet with two PDUs and six servers
 >>> rack = Rack(rack_type("generic-cabinet-42u-600x1070"), name="A03", power_budget_w=5000)
 >>> rack.devices += [
 ...     Device(device_type("pdu-1u"), 1, name="PDU-A03-A"),
@@ -29,6 +30,7 @@ Rack A03 holds an A and a B PDU and six 1U servers, each with two power supplies
 ... ]
 >>> servers = [f"SRV-{i}" for i in range(1, 7)]
 >>> rack.devices += [Device(device_type("server-1u"), 10 + i, name=n) for i, n in enumerate(servers)]
+>>> # Draw it, with a panel for each side
 >>> d = from_rack_power(rack, panels=("PP-2A", "PP-2B"))
 ```
 
@@ -45,6 +47,7 @@ Every server takes PSU1 from PDU A and PSU2 from PDU B, on the same outlet numbe
 ```pycon
 >>> from ictdesign.power.circuits import Feed
 >>> from ictdesign.power.netbox import PowerConnection, PowerPanel, PowerPlan
+>>> # The two feeds, and what they plug into
 >>> feeds = [
 ...     Feed("PP-2A-07", 208, 30, power_panel="PP-2A"),
 ...     Feed("PP-2B-07", 208, 30, power_panel="PP-2B", kind="redundant"),
@@ -53,16 +56,20 @@ Every server takes PSU1 from PDU A and PSU2 from PDU B, on the same outlet numbe
 ...     PowerConnection("feed PP-2A-07", "PDU-A03-A power Input"),
 ...     PowerConnection("feed PP-2B-07", "PDU-A03-B power Input"),
 ... ]
+>>> # Each server takes one cord from each PDU
 >>> for i, n in enumerate(servers, 1):
 ...     conns += [
 ...         PowerConnection(f"PDU-A03-A outlet {i}", f"{n} power PSU1"),
 ...         PowerConnection(f"PDU-A03-B outlet {i}", f"{n} power PSU2"),
 ...     ]
+>>> # Put it together as a plan
 >>> panels = [PowerPanel("PP-2A", site="hq"), PowerPanel("PP-2B", site="hq")]
 >>> devices = {dev.name: dev.device_type for dev in rack.devices}
 >>> plan = PowerPlan(panels=panels, feeds=feeds, devices=devices, connections=conns)
+>>> # An empty list: nothing is wrong
 >>> plan.problems()
 []
+>>> # Which feed each supply of one server is on
 >>> plan.feeds_of()["SRV-3"]
 {'PSU1': 'PP-2A-07', 'PSU2': 'PP-2B-07'}
 
@@ -72,6 +79,7 @@ Every server takes PSU1 from PDU A and PSU2 from PDU B, on the same outlet numbe
 catches the classic mistake, a server with both cords in the same PDU:
 
 ```pycon
+>>> # Both supplies on one feed is caught
 >>> wrong = conns[:-1] + [PowerConnection("PDU-A03-A outlet 7", "SRV-6 power PSU2")]
 >>> PowerPlan(panels=panels, feeds=feeds, devices=devices, connections=wrong).problems()
 ["SRV-6's 2 power supplies all take power from feed PP-2A-07: put them on two feeds."]
@@ -85,6 +93,7 @@ feeds. Each server's supplies are allocated 200 W apiece, so each feed carries 1
 4,992 W it makes available (208 V × 30 A, at NetBox's default 80 % utilization):
 
 ```pycon
+>>> # How much of one feed is used
 >>> u = plan.utilization()["PP-2A-07"]
 >>> u.allocated_w, u.available_w, u.pct
 (1200.0, 4992, 24.0)
@@ -96,6 +105,7 @@ That is the load with both feeds up. When one fails, the other carries the whole
 
 ```pycon
 >>> from ictdesign.power.circuits import rack_feeds
+>>> # If one feed fails, can the other carry it all?
 >>> [(f.feed.name, f.load_w, f.current_a, f.passes) for f in rack_feeds(rack, feeds)]
 [('PP-2A-07', 2400.0, 11.54, True), ('PP-2B-07', 2400.0, 11.54, True)]
 
@@ -110,11 +120,13 @@ they are created. Each end names its object type, so the cables land on the righ
 outlet and power port:
 
 ```pycon
+>>> # The plan as NetBox records
 >>> data = plan.to_netbox()
 >>> [len(data[k]) for k in ("power_panels", "power_feeds", "power_cables")]
 [2, 2, 14]
 >>> data["power_feeds"][1]["type"], data["power_feeds"][1]["available_power"]
 ('redundant', 4992)
+>>> # One cord, from an outlet to a server
 >>> cable = data["power_cables"][2]
 >>> cable["a_terminations"], cable["b_terminations"]
 ([{'object_type': 'dcim.poweroutlet', 'device': 'PDU-A03-A', 'name': '1'}], [{'object_type': 'dcim.powerport', 'device': 'SRV-1', 'name': 'PSU1'}])

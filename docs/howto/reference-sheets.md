@@ -29,13 +29,17 @@ sheet in the library is on the [Reference sheets](../resources/reference-sheets.
 
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
+>>> # Every sheet in the library
 >>> sorted(SHEETS)
 ['25-pair-color-code', 'a-door-wired', 'aerial-clearances', 'ai-interconnects', 'av-transports', 'bend-radius', 'bonding-riser', 'breakouts', 'busbar-and-liquid-loop', 'cable-categories', 'cable-listings', 'cable-tray-sizes', 'common-equations', 'conduit-pulling', 'connector-field-guide', 'connector-splice-loss', 'connector-types', 'connector-variants', 'copper-certification', 'copper-channel', 'das-link-budget', 'das-passives', 'dc-plants', 'dispersion-limits', 'display-size', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'duct-banks', 'dwdm-grids', 'end-face-zones', 'erces-at-a-glance', 'fault-managed-power', 'fiber-cables', 'fiber-color-code', 'fiber-per-gpu', 'fiber-reach', 'hand-holes-and-vaults', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'ipv6-addressing', 'leaf-spine-fabrics', 'link-fault-guide', 'messenger-strand', 'mpo-polarity', 'optical-loss-budget', 'osp-cables', 'otdr-event-signatures', 'outside-plant-symbols', 'plug-id-card', 'pluggable-form-factors', 'poe-at-a-glance', 'poe-bundle-limits', 'pon-at-a-glance', 'power-side-by-side', 'rack-anatomy', 'radio-bands', 'rail-optimized-fabrics', 'reading-a-splice-diagram', 'reading-an-otdr-trace', 'rf-basics', 'rf-connectors', 'rj45-pinouts', 'room-acoustics', 'seating-and-access', 'spe-and-podl', 'speaker-lines', 'split-plans', 'telco-console', 'tia-606-identifiers', 'tier1-testing', 'transceiver-names', 'tray-fill-and-spans', 'units-for-ict', 'ups-topologies', 'vehicle-barrier-ratings', 'wavelength-bands', 'which-standard', 'wifi-bands-and-walls', 'working-clearances']
+>>> # Pick one by its name
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
+>>> # The page sizes it comes in
 >>> s.formats
 ('wide', 'letter', 'a4')
+>>> # Draw it at one of them
 >>> d = s.page("wide")
 >>> d.view
 (0.0, 0.0, 480.0, 270.0)
@@ -69,10 +73,13 @@ that [`parts.joins`](../reference/parts/joins.md) gives for an adapter:
 
 ```pycon
 >>> types = sheet("connector-types")
+>>> # The title counts its rows, so it stays right
 >>> types.title
 'Connector types: 13 plugs and 3 end-face polishes'
+>>> # Look up one item's data
 >>> types.item("apc")[1]["return_loss_db"]
 60
+>>> # Draw the sheet
 >>> d = types.page("wide")
 ```
 
@@ -90,8 +97,10 @@ with its lanes, speeds, management interface and power:
 >>> ff = sheet("pluggable-form-factors")
 >>> ff.title
 'Pluggable form factors: SFP, QSFP and OSFP families'
+>>> # The speeds an OSFP can run
 >>> ff.item("osfp")[1]["speeds"]
 '8 × 50G = 400G, 8 × 100G = 800G, 8 × 200G = 1.6T'
+>>> # Draw the sheet
 >>> d = ff.page("wide")
 ```
 
@@ -152,8 +161,10 @@ the end of the fiber. Every loss and reflectance on it is read from the traces:
 
 ```pycon
 >>> otdr = sheet("reading-an-otdr-trace")
+>>> # One event on the trace, and its loss
 >>> otdr.item("1550-3")[1]["what"], otdr.item("1550-3")[1]["loss_db"]
 ('Bend', 0.6)
+>>> # Draw the sheet
 >>> d = otdr.page("wide")
 ```
 
@@ -167,8 +178,10 @@ and single-mode in kilometers on the right:
 
 ```pycon
 >>> from ictdesign.optical.ethernet import pmd
+>>> # The sheet and the library use the same numbers
 >>> pmd("400GBASE-SR4.2").reach_m("OM4")
 100
+>>> # Draw the sheet
 >>> d = sheet("fiber-reach").page("wide")
 ```
 
@@ -182,9 +195,11 @@ and the special-purpose blocks from
 
 ```pycon
 >>> from ictdesign.network.subnet import special_range
+>>> # What a special address is for
 >>> special_range("100.70.1.2").use
 'Shared address space (carrier-grade NAT)'
 >>> subnetting = sheet("ipv4-subnetting")
+>>> # This one is made for upright paper
 >>> subnetting.formats
 ('letter-portrait', 'a4-portrait')
 >>> d = subnetting.page("letter-portrait")
@@ -200,6 +215,7 @@ Optical loss budget, worked sets each step as an equation with
 numbers are the library's, not the drawn expression's:
 
 ```pycon
+>>> # The loss of the worked link, and the most allowed
 >>> budget = sheet("optical-loss-budget")
 >>> budget.item("total")[1]["loss_db"], budget.item("allowed")[1]["loss_db"]
 (5.4, 6.2)
@@ -215,6 +231,7 @@ holds each to:
 
 ```pycon
 >>> from ictdesign.copper.transmission import combined_cord_length_m
+>>> # The longest cords this 90 m link allows
 >>> combined_cord_length_m(90, cord_awg=26)
 8.0
 >>> d = sheet("copper-channel").page("wide")
@@ -229,6 +246,7 @@ split worked to the loss at one ONT with `ont_losses`:
 
 ```pycon
 >>> from ictdesign.refsheets.pon import worked
+>>> # The worked example: loss, allowed range, and does it pass
 >>> ont = worked()
 >>> round(ont.loss.total_db, 2), ont.range_db, ont.passes
 (25.34, (13, 28), True)
@@ -245,6 +263,7 @@ comes out at exactly its size in pixels:
 
 ```pycon
 >>> from ictdesign.refsheets import FORMATS
+>>> # Sizes made for social media
 >>> for f in FORMATS.values():
 ...     print(f"{f.name:9} {f.width_px} × {f.height_px}  {f.use}")
 square    1080 × 1080  1080 × 1080 px: Instagram, LinkedIn, X
@@ -265,8 +284,10 @@ lists the formats it's made for, best first; `check()` says when text would be t
 read on one, which is why the RJ45 sheet, with its wide pin table, isn't offered as a square:
 
 ```pycon
+>>> # No problems on the wide page
 >>> s.check("wide")
 []
+>>> # The square page is too small for this sheet
 >>> s.check("square")[0].message
 "93 text item(s) under 11 px, the smallest 5.8 px ('1')."
 ```
@@ -280,12 +301,16 @@ The PDF is written without a timestamp or random file id, so it is as repeatable
 from ictdesign.refsheets import sheet
 
 s = sheet("rj45-pinouts")
+# A drawing for the web
 with open("rj45-pinouts.svg", "wb") as f:
     f.write(s.svg("wide"))
+# A picture for a slide or a post
 with open("rj45-pinouts.png", "wb") as f:
     f.write(s.png("wide"))  # 1920 × 1080, needs Pillow
+# A page to print
 with open("rj45-pinouts.pdf", "wb") as f:
     f.write(s.pdf("letter"))  # needs reportlab
+# The same sheet always gives the same drawing
 assert s.digest("wide") == sheet("rj45-pinouts").digest("wide")
 ```
 
@@ -296,8 +321,10 @@ the PDF's document information:
 
 ```pycon
 >>> from ictdesign.refsheets import notice
+>>> # The credit line in the footer
 >>> notice("2026")
 '© 2026 ictdesign.dev · CC BY 4.0'
+>>> # The license is recorded in the file too
 >>> s.metadata(version="0.5.0", year="2026")["license"]
 'https://creativecommons.org/licenses/by/4.0/'
 ```
@@ -314,6 +341,7 @@ under the same title, notes and sources, the footer numbers the pages, and the P
 all. Its Producer and Author are ictdesign.dev.
 
 ```pycon
+>>> # How many times it changed, and its pages
 >>> s.revision, s.pages
 (3, 1)
 ```
@@ -321,6 +349,7 @@ all. Its Producer and Author are ictdesign.dev.
 The sheet's alt text is the SVG's description, ready for the `alt` of an image or a post:
 
 ```pycon
+>>> # A description for people who can't see it
 >>> print(s.alt[:96])
 RJ45 plug faces and a pin table. T568A wires pins 1 to 8 white/green, green, white/orange, blue,
 ```
@@ -334,12 +363,15 @@ the sheet. An item's path, `<sheet>/<item>`, is the stable name to link to:
 
 ```pycon
 >>> s = sheet("poe-at-a-glance")
+>>> # The tables behind the sheet
 >>> [t.name for t in s.data]
 ['classes', 'types']
+>>> # Every row has a name of its own
 >>> s.items()[:4]
 ['class-1', 'class-2', 'class-3', 'class-4']
 >>> s.item_path("class-4")
 'poe-at-a-glance/class-4'
+>>> # One row, as a list of labels and values
 >>> table, row = s.item("class-4")
 >>> [(f.label, table.text(row, f)) for f in table.fields]
 [('Class', 'Class 4'), ('Allocated at the PSE', '30 W'), ('Available at the device', '25.5 W'), ('Needs four pairs', 'No')]
@@ -351,9 +383,11 @@ with the sheet's credit, notice, license, sources and the standards still to be 
 repeatably as the sheet itself:
 
 ```pycon
+>>> # A table for a spreadsheet: its first line names the columns
 >>> print(s.data_csv("classes").decode().splitlines()[0])
 id,name,pse_w,pd_w,four_pair,source
 >>> import json
+>>> # All tables as JSON, with the credit and what to verify
 >>> doc = json.loads(s.data_json(version="0.5.0", year="2026"))
 >>> doc["rights"], doc["verify"]
 ('© 2026 ictdesign.dev · CC BY 4.0', ['IEEE 802.3 Clauses 33 and 145 (#82)'])
@@ -365,6 +399,7 @@ id,name,pse_w,pd_w,four_pair,source
 has with its unit, its source and what is still to be verified, with its path in the footer:
 
 ```pycon
+>>> # One row as a page of its own
 >>> d = s.item_sheet("type-3").page("letter")
 ```
 
@@ -398,13 +433,16 @@ with the library and take every value on it from a model, so the sheet stays rig
 >>> from ictdesign.copper.poe import power_class
 >>> from ictdesign.draw.chart import Axis, BarChart, Series
 >>> from ictdesign.refsheets import ReferenceSheet
+>>> # Get the data from the library
 >>> classes = [power_class(n) for n in range(9)]
+>>> # Chart it
 >>> chart = BarChart(
 ...     [f"Class {c.number}" for c in classes],
 ...     [Series("Power at the device", [c.pd_w for c in classes])],
 ...     value_axis=Axis("W"),
 ...     value_labels=True,
 ... )
+>>> # Put the chart on a sheet of your own
 >>> mine = ReferenceSheet(
 ...     "poe-classes",
 ...     "PoE classes: power at the device",
@@ -414,6 +452,7 @@ with the library and take every value on it from a model, so the sheet stays rig
 ...     verify=("IEEE 802.3bt (#82)",),
 ...     formats=("square",),
 ... )
+>>> # An empty list: the text is large enough
 >>> mine.check("square")
 []
 >>> d = mine.page("square")

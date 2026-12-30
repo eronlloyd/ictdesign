@@ -29,6 +29,7 @@ The library has the published figure of each system, with its source:
 
 ```pycon
 >>> from ictdesign.planning.power_cooling import RackLoad
+>>> # Loads by rack name: * stands for any name
 >>> gpu = RackLoad.of_system("*-GPU*", "dgx-gb200")
 >>> network = RackLoad.network("*")
 >>> gpu.it_kw, gpu.liquid_fraction
@@ -46,6 +47,7 @@ switches are chosen.
 A pod is 32 GPU racks and 12 network racks:
 
 ```pycon
+>>> # One pod: 32 GPU racks and 12 network racks
 >>> liquid_kw = 32 * gpu.it_kw * gpu.liquid_fraction
 >>> gpu_air_kw = 32 * gpu.it_kw - liquid_kw
 >>> network_kw = 12 * network.it_kw
@@ -100,6 +102,7 @@ of each cooling unit draw:
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.power_cooling import open_places, power_and_cooling
+>>> # Lay out the example hall, and work out its power and cooling
 >>> hall = example()
 >>> pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": 16})
 >>> found = search(**replace(hall, pods=pods).request()).best
@@ -117,6 +120,7 @@ chillers and the UPS losses come on top of it, and belong to the building's own 
 What if the racks draw 135 kW, as one maker says they may?
 
 ```pycon
+>>> # What if each GPU rack draws 135 kW?
 >>> hotter = power_and_cooling(found.layout, [replace(gpu, it_kw=135), network], places)
 >>> first, last = plan.pods[-1], hotter.pods[-1]
 >>> first.heat_kw, last.heat_kw
@@ -135,6 +139,7 @@ An answer that doesn't change with the figure can be built on, and one that does
 **A kind of rack gets no load.** Leave the network racks out, and the check says so:
 
 ```pycon
+>>> # Leave the network racks out, and the check asks for them
 >>> partial = power_and_cooling(found.layout, [gpu], places)
 >>> print(next(p for p in partial.check() if p.kind == "load"))
 warning (load): 76 racks have no load given and count as 0 kW, such as MDA-A-01.

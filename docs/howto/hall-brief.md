@@ -90,8 +90,10 @@ cabinets, and a hall planned without them holds pods that
 ```pycon
 >>> from ictdesign.planning.floor.hall_brief import BriefDoor, HallBrief
 >>> from ictdesign.planning.floor.hall_results import plan
+>>> # Describe the hall: its size, columns and doors
 >>> doors = (BriefDoor.read("west 0.8 m"), BriefDoor.read("east 23.4 m"))
 >>> brief = HallBrief(length_mm=50_000, width_mm=26_000, column_rows=1, doors=doors)
+>>> # Try layouts, and keep the best
 >>> found = brief.search()
 >>> pods = found.best.goals["pods"]
 >>> pods, f"{pods * brief.pod_gpus:,} GPUs"
@@ -106,6 +108,7 @@ cabinets, and a hall planned without them holds pods that
 found a place for its cooling units:
 
 ```pycon
+>>> # Add cooling units, with one to spare in each pod
 >>> cooled = brief.cool(found.best)
 >>> [(p.name, p.cdus, p.cdus_needed) for p in cooled.pods if p.cdus_needed][:2]
 [('Pod 1', 4, 3), ('Pod 2', 4, 3)]
@@ -121,10 +124,13 @@ A long hall with one door often has no layout, because the far cabinets are too 
 `another_door` tries one more in the middle of each wall:
 
 ```pycon
+>>> # A narrow hall with one door
 >>> narrow = HallBrief(50_000, 18_000, doors=(BriefDoor("west", 800),), pod_sus=2)
 >>> tried = narrow.search()
+>>> # Every layout is too long a walk
 >>> tried.designs, dict(tried.broken)
 ((), {'walk': 27})
+>>> # A second door that fixes it, and how many layouts it allows
 >>> narrow.another_door()
 (BriefDoor(wall='north', at_mm=24100.0, width_mm=1800), 8)
 ```

@@ -47,6 +47,7 @@ rack's location reads as TIA-606 gives it:
 
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Grid, Keepout, Structure, rect
+>>> # A hall with one column
 >>> floor = Floor(
 ...     "Data hall 1",
 ...     rect(0, 0, 19200, 13200),
@@ -54,6 +55,7 @@ rack's location reads as TIA-606 gives it:
 ...     structure=Structure(12.0, raised_floor_mm=600, tile_mm=600),
 ...     grids=(Grid(), Grid("Columns", pitch_mm=7200, pitch_y_mm=6600, kind="columns")),
 ... )
+>>> # Its area
 >>> floor.area_m2
 253.44
 ```
@@ -67,12 +69,17 @@ each row's front on a tile edge and clear of the keepouts:
 >>> from ictdesign.spaces.clearances import clearance
 >>> from ictdesign.spaces.floor import Layout, Space, floor_plan, pack
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # The part of it for equipment cabinets
 >>> eda = Space("eda", "Equipment distribution area", rect(4800, 0, 13500, 13200))
+>>> # A cabinet, and the aisle it needs in front
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
 >>> cold = clearance("generic-cold-aisle")
+>>> # Fit as many as possible
 >>> rows = pack(Layout(floor, [eda]), cabinet, clearance=cold, space=eda)
+>>> # Six rows, 108 cabinets
 >>> len(rows), sum(r.count for r in rows)
 (6, 108)
+>>> # Draw them
 >>> study = floor_plan(Layout(floor, [eda]), candidates=rows)
 ```
 
@@ -93,7 +100,9 @@ TIA-942 hierarchy, and more. An empty list means the layout passes:
 
 ```pycon
 >>> from ictdesign.spaces.floor import RackGroup, RackRole
+>>> # Now place a real row
 >>> layout = Layout(floor, [eda])
+>>> # Twenty cabinets, side by side
 >>> row_a = layout.row(
 ...     [Rack(rack_type("generic-cabinet-42u-600x1070")) for _ in range(20)],
 ...     (5400, 2530),
@@ -102,6 +111,7 @@ TIA-942 hierarchy, and more. An empty list means the layout passes:
 ...     role=RackRole("server", "Server", "#6250d6"),
 ...     clearance=cold,
 ... )
+>>> # The first one's place on the grid, and no problems
 >>> layout.location(row_a[0]), layout.check()
 ('AJ06', [])
 ```
@@ -122,11 +132,14 @@ estimate of cable lengths:
 ```pycon
 >>> from ictdesign.spaces.floor import Pathway
 >>> from ictdesign.spaces.routes import route
+>>> # A small room with two cabinets and a tray
 >>> room = Layout(Floor("Room", rect(0, 0, 12000, 9600), grids=(Grid(),)))
 >>> a = room.place(cabinet, 1200, 1330)
 >>> b = room.place(cabinet, 6000, 1330)
 >>> room.pathways.append(Pathway("Tray", ((600, 1865), (9000, 1865)), 300, 2700))
+>>> # Measure the cable between them
 >>> r = route(room, a, b, slack_m=3)
+>>> # Along the tray, up and down, and in all
 >>> r.horizontal_m, r.vertical_m, r.length_m
 (5.088, 1.4, 12.488)
 ```
@@ -143,7 +156,9 @@ into them:
 
 ```pycon
 >>> from ictdesign.spaces.rack_views import rack_views
+>>> # The room around a cabinet, seen from every side
 >>> sheet = rack_views(cabinet, clearance("tia-569-rack-access"))
+>>> # The views on the sheet
 >>> [g.title for g in sheet.items if hasattr(g, "transform")]
 ['PLAN', 'LEFT SIDE', 'FRONT', 'RIGHT SIDE', 'REAR']
 ```
@@ -179,9 +194,12 @@ keeps its place on the plan in custom fields, so `from_netbox` can build the lay
 
 ```pycon
 >>> from ictdesign.spaces.netbox import to_netbox
+>>> # Turn the layout into NetBox records
 >>> nb = to_netbox(layout, "dc1")
+>>> # The kinds of records it makes
 >>> sorted(nb)
 ['devices', 'locations', 'rack_groups', 'rack_roles', 'rack_types', 'racks']
+>>> # The first rack, and how many there are
 >>> nb["racks"][0]["custom_fields"]["grid_location"], len(nb["racks"])
 ('AJ06', 20)
 ```

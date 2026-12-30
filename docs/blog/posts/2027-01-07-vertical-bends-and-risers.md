@@ -24,6 +24,7 @@ An upper ladder at 3.4 m ends where a lower one at 2.4 m starts, and the lower o
 
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # Two trays at different heights
 >>> lay = Layout(Floor("TR 4", rect(0, 0, 8000, 5000), ceiling_mm=3600))
 >>> lay.pathways += [
 ...     Pathway(
@@ -42,6 +43,7 @@ An upper ladder at 3.4 m ends where a lower one at 2.4 m starts, and the lower o
 ...     ),
 ... ]
 >>> from ictdesign.pathways.components import check_fittings, components
+>>> # The parts that join them
 >>> for c in components(lay):
 ...     if c.kind not in ("segment", "support"):
 ...         print(f"{c.kind:<21} {c.key}")
@@ -49,6 +51,7 @@ bend                  fitting:Lower:v1
 riser                 riser:Lower:v0+Upper:v1
 vertical-outside-bend fitting:Lower:v0+Upper:v1:top
 vertical-inside-bend  fitting:Lower:v0+Upper:v1:bottom
+>>> # An empty list: every fitting has room
 >>> check_fittings(lay)
 []
 ```
@@ -62,6 +65,7 @@ The [IFC model](../../howto/ifc.md) has each piece with its own shape, and [`ifc
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # Draw them in 3D
 >>> d = model_view(ifc_model(lay), azimuth_deg=10, elevation_deg=15, labels=False)
 ```
 
@@ -75,9 +79,11 @@ Each vertical bend is a fitting with a splice kit where it meets its level tray,
 ```pycon
 >>> from ictdesign.parts.assembly import explode
 >>> from ictdesign.pathways.assemblies import occurrences
+>>> # The bend at the top
 >>> top = next(o for o in occurrences(lay) if o.key.endswith(":top"))
 >>> top.type.name
 'Vertical outside bend 90°, generic:ladder-12x4'
+>>> # What comes with it
 >>> [o.key.split("/")[1] for o in explode(top)[1:]]
 ['vertical-outside-bend:1', 'splice-kit:1', 'bolt:1']
 ```
@@ -86,6 +92,7 @@ In the bill of materials the riser is a straight section, and each bend is its o
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
+>>> # What to order
 >>> for q, unit, slug, name, level in bom(lay, levels=("element",)):
 ...     print(f"{q:>2g} {slug}")
  5 generic:ladder-12x4-straight

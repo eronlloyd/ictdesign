@@ -27,6 +27,7 @@ open office, two private offices and a conference room:
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Space, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # The floor: the telecom room, an open office and more
 >>> tr = Space("telecommunications-room", "TR-2", rect(30000, 14000, 6000, 6000))
 >>> lay = Layout(
 ...     Floor("Level 2", rect(0, 0, 36000, 20000)),
@@ -38,6 +39,7 @@ open office, two private offices and a conference room:
 ...         Space("work-area", "Conference", rect(0, 14000, 14000, 6000)),
 ...     ],
 ... )
+>>> # The rack the cables end in
 >>> rack = lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01"), 33000, 15500)
 
 ```
@@ -51,10 +53,13 @@ furniture outlet each take their mounting height from the faceplate's row:
 
 ```pycon
 >>> from ictdesign.cabling.horizontal import ConsolidationPoint, Jack, Outlet, check
+>>> # Number the panel's ports as they are used
 >>> ports = iter(range(1, 100))
 >>> def jack(media="cat6a", cp=""):
 ...     return Jack(media, f"2TR.A01-40:{next(ports):02d}", cp=cp)
+>>> # A box in the ceiling for the open office
 >>> lay.consolidation_points.append(ConsolidationPoint("CP-1", 12000, 7000, served_from="TR-2"))
+>>> # Four outlets, 5 m or more apart
 >>> for i, x in enumerate((3000, 8000, 16000, 21000)):
 ...     lay.outlets.append(
 ...         Outlet(
@@ -66,6 +71,7 @@ furniture outlet each take their mounting height from the faceplate's row:
 ...             jacks=(jack(cp="CP-1"), jack(cp="CP-1")),
 ...         )
 ...     )
+>>> # An access point, and outlets in the other rooms
 >>> lay.outlets += [
 ...     Outlet(
 ...         "2-AP1",
@@ -87,6 +93,7 @@ furniture outlet each take their mounting height from the faceplate's row:
 ...         jacks=(jack(), jack(), jack("os2")),
 ...     ),
 ... ]
+>>> # How each outlet is mounted, and how high its middle is
 >>> lay.outlets[4].mounting, lay.outlets[4].center_height_mm
 ('ceiling', None)
 >>> lay.outlets[7].mounting, lay.outlets[7].center_height_mm
@@ -104,6 +111,7 @@ twice, outlets served from a space that isn't a telecommunications space, links 
 permanent link limit, consolidation point and MUTOA limits, and work areas with too few ports:
 
 ```pycon
+>>> # One office has too few ports
 >>> for p in check(lay):
 ...     print(p)
 error (work-area): Work area Office 202 has 1 outlet ports; it needs at least 2.
@@ -120,6 +128,7 @@ tag. A floor box gets a square around it, a ceiling outlet a ring, and a consoli
 a diamond marked CP. With `links=True` it also draws each link's estimated path:
 
 ```pycon
+>>> # The plan, with a line for each cable
 >>> plan = floor_plan(lay, links=True, title="Level 2 outlets and links")
 
 ```
@@ -136,6 +145,7 @@ through the pathways replaces it:
 
 ```pycon
 >>> from ictdesign.cabling.horizontal import cable_schedule_csv, links
+>>> # One cable's length: along the floor plan, then in all
 >>> lk = links(lay)[0]
 >>> lk.outlet, lk.cp, lk.horizontal_m, lk.length_m
 ('2-100', 'CP-1', 41.835, 48.835)
@@ -153,6 +163,7 @@ Cable,Outlet,Jack,Media,CP,Horizontal (m),Vertical (m),Slack (m),Length (m),Basi
 ```pycon
 >>> from ictdesign.cabling.horizontal import cable_schedule_table, schedule_table
 >>> from ictdesign.draw import Drawing
+>>> # Both schedules on one sheet
 >>> outlets, cables = schedule_table(lay), cable_schedule_table(lay)
 >>> sheet = Drawing(
 ...     view=(-5, -5, max(outlets.width, cables.width) + 10, outlets.height() + cables.height() + 18)
@@ -177,9 +188,11 @@ lists its radios ([`access_points.toml`](../reference/data/access_points.md)). A
 ```pycon
 >>> from ictdesign.cabling.devices import AccessSwitch, Device
 >>> from ictdesign.network.wireless.wifi import AccessPoint, access_point_type
+>>> # What this kind of access point does, and the power class it asks for
 >>> t = access_point_type("wifi6e-tri-band")
 >>> t.standard, [(r.ghz, r.streams, r.eirp_dbm) for r in t.radios], t.pd_class
 ('IEEE 802.11ax', [('2.4', 2, 24.0), ('5', 4, 25.0), ('6', 2, 23.0)], 5)
+>>> # A switch with 120 W to give, and what plugs in
 >>> lay.switches.append(AccessSwitch("SW1", rack="A01", budget_w=120, pse="Type 3"))
 >>> lay.devices += [
 ...     AccessPoint("AP-1", 6000, 7600, type="wifi6e-tri-band", outlet="2-AP1"),
@@ -203,8 +216,10 @@ as its estimated link:
 
 ```pycon
 >>> from ictdesign.cabling.devices import check as check_devices, poe_budget, services
+>>> # Which panel port and switch port each device gets
 >>> [(s.device, s.panel_port, s.switch_port) for s in services(lay)][:2]
 [('AP-1', '2TR.A01-40:09', 1), ('PH-1', '2TR.A01-40:02', 2)]
+>>> # How much power they ask for, and who goes without
 >>> b = poe_budget(lay)["SW1"]
 >>> b.demand_w, b.denied
 (171.7, ('DSP-1 (SW1:5)',))
@@ -219,6 +234,7 @@ The display asks for Class 8, which only a Type 4 port gives, and it would push 
 its budget. A Type 4 switch with a larger budget clears both:
 
 ```pycon
+>>> # A larger switch that gives more power to each port
 >>> lay.switches[0] = AccessSwitch("SW1", rack="A01", budget_w=370, pse="Type 4")
 >>> check_devices(lay)
 []
@@ -234,6 +250,7 @@ device schedule and the PoE budget are tables to place on a sheet, and each has 
 ```pycon
 >>> from ictdesign.cabling.devices import poe_table, schedule_table as device_table
 >>> from ictdesign.network.wireless.wifi import schedule_table as ap_table
+>>> # The plan, then the three tables on one sheet
 >>> plan = floor_plan(lay, title="Level 2 devices")
 >>> tables = [ap_table(lay), device_table(lay), poe_table(lay)]
 >>> sheet = Drawing(
@@ -267,6 +284,7 @@ margins and calibration work the same way. Walls from
 >>> from ictdesign.network.wireless.heatmap import heat_layer
 >>> from ictdesign.network.wireless.materials import Wall
 >>> from ictdesign.network.wireless.wifi import coverage
+>>> # A second access point
 >>> lay.outlets.append(
 ...     Outlet(
 ...         "2-AP2",
@@ -279,15 +297,18 @@ margins and calibration work the same way. Walls from
 ...     )
 ... )
 >>> lay.devices.append(AccessPoint("AP-2", 18000, 7600, type="wifi6e-tri-band", outlet="2-AP2"))
+>>> # The walls the signal goes through
 >>> walls = [
 ...     Wall((24000, 0), (24000, 14000), "plasterboard", thickness_m=0.1),
 ...     Wall((30000, 0), (30000, 7000), "plasterboard", thickness_m=0.1),
 ...     Wall((0, 14000), (30000, 14000), "concrete", thickness_m=0.15),
 ... ]
+>>> # Signal over the floor, at two frequencies
 >>> wifi5 = coverage(lay, "5 GHz", walls=walls)
 >>> wifi6 = coverage(lay, "6 GHz", walls=walls)
 >>> wifi5.model
 'multi-wall (ITU-R P.525 plus ITU-R P.2040 walls)'
+>>> # The share of the floor that is strong enough
 >>> wifi5.share(-67.0), wifi6.share(-67.0), wifi6.servers()
 (0.91, 0.71, {'AP-1': 264, 'AP-2': 456})
 >>> heat = floor_plan(
@@ -320,10 +341,12 @@ the limits in [`drops.toml`](../reference/data/drops.md):
 >>> from ictdesign.pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway
 >>> from ictdesign.pathways.drops import check as check_pathway, schedule_table as pathway_table
 >>> from ictdesign.spaces.floor import Pathway
+>>> # A conduit with three bends
 >>> conduit = ((24500, 15500), (24500, 8000), (30500, 8000), (30500, 2000), (33000, 2000))
 >>> lay.pathways.append(
 ...     Pathway("C-1", conduit, width_mm=27, carrier="conduit", product="conduit:emt-27")
 ... )
+>>> # Drops down the walls, and sleeves through them
 >>> lay.pathway_items += [
 ...     Drop("D-201", 24200, 3500, outlets=("2-201",)),
 ...     Drop("D-202", 35800, 3500, outlets=("2-202",), kind="conduit", size=21),
@@ -339,6 +362,7 @@ the limits in [`drops.toml`](../reference/data/drops.md):
 ...     ),
 ...     SurfaceRaceway("R-1", ((30200, 3500), (35800, 3500)), outlets=("2-202",)),
 ... ]
+>>> # One sleeve is too full, and the conduit bends too much
 >>> for p in check_pathway(lay):
 ...     print(p)
 error (fill): Sleeve S-1 is 68 % full; the most is 40 %.
@@ -352,12 +376,14 @@ The box goes on a straight stretch, not at a turn, so the cables still pull roun
 it is sized from its conduit when it is given no size of its own:
 
 ```pycon
+>>> # A larger sleeve and a pull box, and the list is empty
 >>> lay.pathway_items[2] = Sleeve(
 ...     "S-1", 24000, 5000, diameter_mm=27, outlets=("2-201", "2-202"), rated=True
 ... )
 >>> lay.pathway_items.append(PullBox("PB-1", 30500, 5000, "C-1"))
 >>> check_pathway(lay)
 []
+>>> # The plan, and the pathways in a table
 >>> plan = floor_plan(lay, title="Level 2 horizontal pathway")
 >>> table = pathway_table(lay)
 >>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
@@ -386,14 +412,17 @@ that category with an F rating of at least the barrier's rating:
 >>> from ictdesign.pathways.firestop import RatedBarrier, penetrations
 >>> from ictdesign.pathways.firestop import check as check_firestop
 >>> from ictdesign.pathways.firestop import schedule_table as firestop_table
+>>> # The walls that must stop a fire
 >>> lay.barriers += [
 ...     RatedBarrier("Office 201 wall", ((24000, 0), (24000, 7000)), 1),
 ...     RatedBarrier("TR-2 wall", ((24000, 14000), (30000, 14000), (30000, 20000)), 2, "masonry"),
 ... ]
+>>> # Every place a pathway goes through one
 >>> for p in penetrations(lay):
 ...     print(p.tag, p.via, p.category, p.sleeve or "no opening")
 FS-1 C-1 W-J-1xxx no opening
 FS-2 S-1 W-L-3xxx S-1
+>>> # The conduit has no sleeve there
 >>> for p in check_firestop(lay):
 ...     print(p)
 error (sleeve): C-1 crosses the 2 h TR-2 wall at (24500, 14000) with no sleeve or opening there.
@@ -404,9 +433,11 @@ The conduit leaves the telecom room through its masonry wall with no opening dra
 there, marked rated, gives the penetration its opening:
 
 ```pycon
+>>> # Add one
 >>> lay.pathway_items.append(Sleeve("S-2", 24500, 14000, diameter_mm=53, rated=True))
 >>> check_firestop(lay)
 []
+>>> # The plan, and the penetrations in a table
 >>> plan = floor_plan(lay, title="Level 2 fire-rated barriers")
 >>> table = firestop_table(lay)
 >>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
@@ -432,12 +463,14 @@ conduit, the panelboard, building steel or up the riser as the bonding backbone 
 ```pycon
 >>> from ictdesign.spaces.bonding import Bond, Busbar, plan_check, rooms
 >>> from ictdesign.spaces.bonding import schedule_table as bonding_table
+>>> # The runway, the busbar and the first two bonds
 >>> lay.pathways.append(Pathway("RW-1", ((30000, 17200), (36000, 17200)), width_mm=300))
 >>> lay.bonding += [
 ...     Busbar("SBB-2", 30800, 19600, panel=True),
 ...     Bond("BC-1", "tbb", "SBB-2", "TBB-1", "3/0", points=((30300, 19600),), rise_m=4),
 ...     Bond("BC-2", "rbc", "SBB-2", "A01", points=((33300, 19600),)),
 ... ]
+>>> # What is still not bonded
 >>> for p in plan_check(lay):
 ...     print(p)
 error (bond): TR-2: bond RW-1 to SBB-2 (6 AWG min).
@@ -450,14 +483,17 @@ With them, the room is clean, and `rooms` gives the rows that
 [`spaces.bonding.bonding_report`](bonding.md) sizes for the whole building:
 
 ```pycon
+>>> # Bond both, and the list is empty
 >>> lay.bonding += [
 ...     Bond("BC-3", "pathway", "SBB-2", "RW-1", points=((31500, 19600),)),
 ...     Bond("BC-4", "panel", "SBB-2", "Panel L2A", points=((30800, 18800), (30200, 18800))),
 ... ]
 >>> plan_check(lay)
 []
+>>> # The room as other checks see it
 >>> [(r.name, r.busbar, r.racks, r.racks_bonded) for r in rooms(lay)]
 [('TR-2', 'SBB', 1, 1)]
+>>> # The plan, and the bonds in a table
 >>> plan = floor_plan(lay, title="Level 2 bonding")
 >>> table = bonding_table(lay)
 >>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
@@ -485,6 +521,7 @@ bonding of the room:
 >>> from ictdesign.spaces.entrance import Demarc, EntranceCable, EntranceConduit, Protector
 >>> from ictdesign.spaces.entrance import check as check_entrance
 >>> from ictdesign.spaces.entrance import schedule_table as entrance_table
+>>> # The room where the outside cables come in
 >>> er = Space("entrance-room", "ER-1", rect(0, 14000, 6000, 6000))
 >>> level1 = Layout(Floor("Level 1", rect(0, 0, 36000, 20000)), spaces=[er])
 >>> level1.entrance += [
@@ -497,6 +534,7 @@ bonding of the room:
 ...     Demarc("DM-2", 3800, 18000, "Fiber co"),
 ... ]
 >>> level1.bonding.append(Busbar("PBB", 5200, 19500, role="PBB"))
+>>> # No spare conduit, and a protector with no bond
 >>> for p in check_entrance(level1):
 ...     print(p)
 warning (spare): 0 spare entrance conduits; keep at least 1 empty.
@@ -508,10 +546,12 @@ A third conduit, kept empty for growth, and a short bond from the protector to t
 primary busbar clear both:
 
 ```pycon
+>>> # Add both
 >>> level1.entrance.append(EntranceConduit("EC-3", ((0, 18500), (3000, 18500)), spare=True))
 >>> level1.bonding.append(Bond("BC-1", "equipment", "PBB", "PR-1", points=((5200, 15200),)))
 >>> check_entrance(level1)
 []
+>>> # The plan, and the entrance in a table
 >>> plan = floor_plan(level1, title="Level 1 entrance room")
 >>> table = entrance_table(level1)
 >>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
@@ -540,11 +580,13 @@ fiber splice closure counts its splices against its trays:
 >>> from ictdesign.cabling.enclosures import check as check_enclosures
 >>> from ictdesign.cabling.enclosures import schedule_table as enclosure_table
 >>> from ictdesign.cabling.splices import FiberCable, SplicePlan
+>>> # A small floor served from a cabinet, not a room
 >>> te = Space("telecommunications-enclosure", "TE-3", rect(17000, 0, 1000, 600))
 >>> level3 = Layout(
 ...     Floor("Level 3", rect(0, 0, 18000, 8000)),
 ...     spaces=[te, Space("work-area", "Studio", rect(0, 0, 17000, 8000))],
 ... )
+>>> # Thirty outlets in three rows
 >>> level3.outlets += [
 ...     Outlet(
 ...         f"3-{i:03d}",
@@ -556,6 +598,7 @@ fiber splice closure counts its splices against its trays:
 ...     )
 ...     for i in range(20)
 ... ]
+>>> # Splice 12 fibers of the riser to the cabinet's own cable
 >>> riser, local = FiberCable("BB-3", 24), FiberCable("TE-3 FO", 12)
 >>> fiber = SplicePlan([riser], [local])
 >>> fiber.join(riser, 1, local, 1, count=12)
@@ -563,6 +606,7 @@ fiber splice closure counts its splices against its trays:
 ...     Enclosure("TE-3", 17500, 300, "te-wall-6u", served_from="TR-2"),
 ...     Enclosure("SC-3", 17500, 1200, "wall-splice-48", plan=fiber),
 ... ]
+>>> # The cabinet has too few ports
 >>> for p in check_enclosures(level3):
 ...     print(p)
 error (ports): TE-3 serves 60 jacks; the Wall-mount TE cabinet, 6U has 48 ports.
@@ -573,9 +617,11 @@ Sixty jacks don't fit one 48-port panel. The 12U cabinet, with two, takes them w
 grow:
 
 ```pycon
+>>> # Take the next size
 >>> level3.enclosures[0] = Enclosure("TE-3", 17500, 300, "te-wall-12u", served_from="TR-2")
 >>> check_enclosures(level3)
 []
+>>> # The plan, and the enclosures in a table
 >>> plan = floor_plan(level3, title="Level 3 served from a TE")
 >>> table = enclosure_table(level3)
 >>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
@@ -602,6 +648,7 @@ its least area, and a TE to the most floor it may serve. TR-2 is large enough fo
 ```pycon
 >>> from ictdesign.spaces.sizing import check as check_sizing
 >>> from ictdesign.spaces.sizing import schedule_table as sizing_table
+>>> # An empty list: every room is large enough
 >>> check_sizing(lay)
 []
 
@@ -612,6 +659,7 @@ A floor of the same size with nothing naming its one closet is served whole, and
 needs:
 
 ```pycon
+>>> # A floor whose room is too small for it
 >>> level4 = Layout(
 ...     Floor("Level 4", rect(0, 0, 36000, 20000)),
 ...     spaces=[Space("telecommunications-room", "TR-4", rect(33000, 17500, 3000, 2500))],
@@ -619,6 +667,7 @@ needs:
 >>> for p in check_sizing(level4):
 ...     print(p)
 error (size): TR-4 is 3 m x 2.5 m; a TR serving 720 m² is at least 3 m x 2.8 m.
+>>> # The plan, and the sizes in a table
 >>> plan = floor_plan(level4, sizing=True, title="Level 4 room sizing")
 >>> table = sizing_table(level4)
 >>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
@@ -645,8 +694,10 @@ label, a jack with no cable to label, and text a printer may not take. `label_cs
 ```pycon
 >>> from ictdesign.cabling.labels import check as check_labels
 >>> from ictdesign.cabling.labels import label_csv, label_table
+>>> # An empty list: every label is unique and in order
 >>> check_labels(lay)
 []
+>>> # The labels to print
 >>> for line in label_csv(lay).splitlines()[:5]:
 ...     print(line)
 Label,Kind,Element,Copies,X (mm),Y (mm)
@@ -654,6 +705,7 @@ Label,Kind,Element,Copies,X (mm),Y (mm)
 2TR.A01-40:01,jack,2-100 jack 1,1,3000,4500
 2TR.A01-40:01,cable,2-100 jack 1,2,3000,4500
 2TR.A01-40:02,jack,2-100 jack 2,1,3000,4500
+>>> # The same as a table
 >>> table = label_table(lay)
 >>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
 >>> _ = sheet.add(*table.draw(0, 0))
@@ -677,6 +729,7 @@ each riser pathway running from the lowest floor with a riser to the highest, fo
 >>> from ictdesign.spaces.backbone import BackboneCable, Riser, building, plan_check
 >>> from ictdesign.spaces.backbone import backbone_report
 >>> from ictdesign.spaces.backbone import schedule_table as backbone_table
+>>> # The same sleeve on two floors, but not in line
 >>> level1.risers.append(Riser("R-1", 5500, 19500, "SLV-A"))
 >>> lay.risers.append(Riser("R-2", 30500, 19500, "SLV-A"))
 >>> for p in plan_check([level1, lay]):
@@ -690,10 +743,12 @@ telecom room under TR-2. A horizontal backbone from the entrance room feeds it, 
 under the Level 1 ceiling:
 
 ```pycon
+>>> # Move the lower one under the upper one
 >>> level1.spaces.append(Space("telecommunications-room", "TR-1", rect(30000, 14000, 6000, 6000)))
 >>> level1.risers[0] = Riser("R-1", 30500, 19500, "SLV-A")
 >>> plan_check([level1, lay])
 []
+>>> # The building: its floors, and the cables between them
 >>> hq = building(
 ...     "HQ",
 ...     [level1, lay],
@@ -723,10 +778,12 @@ under the Level 1 ceiling:
 ...         ),
 ...     ],
 ... )
+>>> # The floors the sleeve joins
 >>> [(p.name, p.floors) for p in hq.pathways]
 [('SLV-A', (1, 2))]
 >>> backbone_report(hq).problems
 ()
+>>> # The plan, and the backbone in a table
 >>> plan = floor_plan(level1, title="Level 1 entrance room and riser")
 >>> table = backbone_table(hq)
 >>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))

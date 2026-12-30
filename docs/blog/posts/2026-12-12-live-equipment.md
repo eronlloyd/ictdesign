@@ -47,6 +47,7 @@ traffic and one empty:
 
 ```pycon
 >>> from ictdesign.draw import Circle, Component, Drawing, Meta, Rect, Style, Use, translate
+>>> # How each part looks in each state
 >>> styles = {
 ...     "cage": Style(fill="#3a3936"),
 ...     "cage:empty": Style(fill="#f4f3ef"),
@@ -56,6 +57,7 @@ traffic and one empty:
 ...     "led:up": Style(fill="#2e9e44"),
 ...     "led:activity": Style(fill="#2e9e44", animation="blink"),
 ... }
+>>> # Draw the port once
 >>> port = Component(
 ...     "sfp-port",
 ...     (
@@ -64,6 +66,7 @@ traffic and one empty:
 ...         Circle(7, 1.5, 1.1, style="led"),
 ...     ),
 ... )
+>>> # Three ports, each with its own state
 >>> def module(states):
 ...     d = Drawing(view=(-2, -1, 60, 18), styles=styles)
 ...     for n, state in enumerate(states, 1):
@@ -80,7 +83,9 @@ the file:
 
 ```pycon
 >>> from ictdesign.draw import svg_file
+>>> # Make an SVG that moves
 >>> svg = svg_file(module(["up", "activity", "empty"]), animate=True).decode()
+>>> # It blinks, with one style sheet for all the ports
 >>> "@keyframes ictdraw-blink" in svg, svg.count("<style>")
 (True, 1)
 
@@ -98,10 +103,13 @@ frame a time in seconds, `frame_s`, or one for all:
 
 ```pycon
 >>> from ictdesign.draw import svg_frames
+>>> # Three pictures, one after the other
 >>> frames = [module(s) for s in (["up", "up", "empty"], ["up", "up", "up"], ["up", "activity", "up"])]
+>>> # How long each one shows, in seconds
 >>> anim = svg_frames(frames, frame_s=[1.5, 1.5, 3]).decode()
 >>> anim.count('class="ictdraw-frame ')
 3
+>>> # The rule that shows the first one
 >>> print(anim.split("<style>")[1].splitlines()[1])
 @keyframes ictdraw-frame-1 { 0% { visibility: hidden; } 25% { visibility: visible; } 50% { visibility: hidden; } }
 
@@ -123,8 +131,10 @@ drawn: here an angled (APC) cord end meets a flat (UPC) port.
 ```pycon
 >>> from ictdesign.draw import Anchor
 >>> from ictdesign.draw.anchors import check_connection
+>>> # A port, and an angled plug that doesn't belong in it
 >>> port_lc = Anchor("lc", 7, 12.5, 270, connector="lc-upc", gender="female")
 >>> cord_end = Anchor("a", 0, 0, 90, connector="lc-apc", gender="male")
+>>> # It says what doesn't match
 >>> [p.kind for p in check_connection(port_lc, cord_end)]
 ['polish']
 
@@ -136,10 +146,13 @@ length. A cord too short for its route says so instead:
 
 ```pycon
 >>> from ictdesign.draw.cords import cord
+>>> # Two ports, and the cable manager below them
 >>> a, b = (46.5, 27.0, 270.0), (331.5, 71.45, 270.0)
 >>> manager = ((a[0], 111.1), (b[0], 111.1))
+>>> # A 500 mm cord is long enough
 >>> cord(a, b, manager, length_mm=500, bend_radius_mm=10).passes
 True
+>>> # A 300 mm cord isn't
 >>> [p.message for p in cord(a, b, manager, length_mm=300, bend_radius_mm=10).problems]
 ['The route takes 391.7 mm and the cord is 300 mm: use a longer cord, or dress it a shorter way.']
 
@@ -168,7 +181,9 @@ in the whole drawing, for HTMX to swap in place.
 
 ```pycon
 >>> from ictdesign.draw import to_svg_fragment
+>>> # Draw the ports again
 >>> d = module(["up", "up", "empty"])
+>>> # Send only the one that changed
 >>> to_svg_fragment(d, "port-3", classes=True)[:63]
 '<g transform="translate(40 0)" data-id="port-3" data-kind="port'
 

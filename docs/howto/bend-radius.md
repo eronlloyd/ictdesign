@@ -23,8 +23,10 @@ rule for the cable's family and its outside diameter (a typical one when you lea
 
 ```pycon
 >>> from ictdesign.cabling.bends import bend_radii, bend_rules
+>>> # Every kind of cable with a rule
 >>> [r.slug for r in bend_rules()]
 ['utp-4pair', 'multipair', 'fiber-indoor-2-4', 'fiber-indoor', 'fiber-osp', 'coax-drop', 'twinax-dac', 'power-mc', 'power-tc', 'power-mv']
+>>> # A fiber cable for outdoors, 10.5 mm across
 >>> osp = bend_radii("fiber-osp", 10.5)
 >>> print(osp.installed.describe())
 Installed, no load: R 105 mm (4.13 in), 10 × OD
@@ -37,6 +39,7 @@ across on the inside, and two cable diameters more on the outside, which is what
 when you look at a coil:
 
 ```pycon
+>>> # The smallest reel or sheave that is wide enough
 >>> osp.pulling.inside_diameter_mm, osp.pulling.outside_diameter_mm
 (420.0, 441.0)
 ```
@@ -45,8 +48,10 @@ Some rules are a fixed radius, and some change with the cable's size. Where noth
 published for pulling (coax and power), `pulling` is `None` until you give the maker's value:
 
 ```pycon
+>>> # Each radius says where it comes from
 >>> bend_radii("fiber-indoor-2-4").installed.basis
 '25 mm'
+>>> # The rule changes with the cable's size
 >>> bend_radii("power-tc", 20).installed.basis, bend_radii("power-tc", 30).installed.basis
 ('4 × OD', '5 × OD')
 >>> bend_radii("coax-drop").pulling is None
@@ -57,9 +62,11 @@ A maker's data sheet wins over every rule: give its multiples, or describe a cab
 don't cover:
 
 ```pycon
+>>> # Use the maker's own figure where the data sheet gives one
 >>> cat6a = bend_radii("utp-4pair", 7.6, pulling_multiple=10)
 >>> cat6a.installed.radius_mm, cat6a.pulling.radius_mm
 (30.4, 76.0)
+>>> # No rule for this cable: give both multiples yourself
 >>> bend_radii(None, 12.0, installed_multiple=8, pulling_multiple=16, label="Hybrid").pulling.radius_mm
 192.0
 ```
@@ -85,6 +92,7 @@ The same drawing for outside plant fiber shows how large twenty times the diamet
 pulling loop is 441 mm across, five credit cards wide.
 
 ```pycon
+>>> # The same drawing for the outdoor cable
 >>> d = bend_drawing(osp)
 ```
 
@@ -103,12 +111,14 @@ the diameter) and the drawing notes both radii and dimensions the least one on t
 ```pycon
 >>> from ictdesign.cabling.assemblies import assembly_bend, assembly_drawing, bend_problems
 >>> from ictdesign.cabling.build import parse
+>>> # The limit for the trunk part of a fanout, then for its legs
 >>> fan = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, legs 0.5 m")
 >>> print(assembly_bend(fan, 3.0).installed.describe())
 Installed, no load: R 30 mm (1.18 in), 10 × OD
 >>> print(assembly_bend(fan, 2.0, cord=True).installed.describe())
 Installed, no load: R 25 mm (0.98 in)
 >>> d = assembly_drawing(fan)
+>>> # An empty list: the drawing bends nothing too tightly
 >>> bend_problems(d)
 []
 ```
@@ -129,6 +139,7 @@ part of its circle that fits, which checks a bend just as well:
 
 ```pycon
 >>> from ictdesign.cabling.bends import bend_gauge
+>>> # A template to print at full size and cut out
 >>> d = bend_gauge(cat6a.installed, label="Cat 6A")
 >>> d.view
 (0.0, 0.0, 215.9, 279.4)
@@ -147,9 +158,11 @@ radius, and `sagitta_mm` gives the gap for any length:
 
 ```pycon
 >>> from ictdesign.cabling.bends import sagitta_mm, straightedge_mm
+>>> # Measure a bend with a ruler: the length to lay across it, and the gap in the middle
 >>> edge = straightedge_mm(osp.installed.radius_mm)
 >>> round(edge, 1), round(osp.installed.sagitta_mm(edge), 1)
 (101.6, 13.1)
+>>> # A 12 in ruler (304.8 mm) across a bend of 210 mm radius
 >>> round(sagitta_mm(210, 304.8), 1)
 65.5
 ```

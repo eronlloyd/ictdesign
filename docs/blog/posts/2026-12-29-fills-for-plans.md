@@ -41,6 +41,7 @@ and any closed shape takes them.
 ...     SimpleFill,
 ...     SimpleLine,
 ... )
+>>> # How each kind of area looks
 >>> styles = {
 ...     "room": Style(
 ...         symbol=(
@@ -73,7 +74,9 @@ and any closed shape takes them.
 ...         )
 ...     ),
 ... }
+>>> # A room with an odd shape
 >>> room = ((0, 0), (150, 0), (150, 90), (95, 90), (95, 70), (0, 70))
+>>> # Draw the room and the areas in it
 >>> d = Drawing(view=(-6, -10, 162, 108), styles=styles)
 >>> d = d.add(
 ...     Polygon(room, style="room"),

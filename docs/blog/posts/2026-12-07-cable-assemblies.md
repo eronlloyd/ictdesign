@@ -44,6 +44,7 @@ The library comes with generic assemblies for the common cases, each with its so
 
 ```pycon
 >>> from ictdesign.cabling.assemblies import assemblies, assembly
+>>> # The assemblies that come with the library
 >>> for slug, a in assemblies().items():
 ...     print(f"{slug:26} {a.profile.slug:20} {a.type}")
 lc-lc-duplex-om4-2m        trunk-2c1p           mmf-om4
@@ -61,9 +62,12 @@ way NetBox traces a path through a cable. An MPO-12 trunk of polarity type B rev
 fibers, so position 1 meets position 12:
 
 ```pycon
+>>> # A 12-fiber trunk
 >>> trunk = assembly("mpo12-trunk-om4-15m")
+>>> # Its plug, its polarity and its fibers
 >>> trunk.end_label("A"), trunk.polarity, trunk.profile.lanes
 ('1 × MPO-12/PC/unpinned', 'B', 12)
+>>> # Where the first three fibers come out: 1 goes to 12
 >>> [(lane.a, lane.b) for lane in trunk.lanes()][:3]
 [((1, 1), (1, 12)), ((1, 2), (1, 11)), ((1, 3), (1, 10))]
 ```
@@ -71,9 +75,12 @@ fibers, so position 1 meets position 12:
 A breakout sends each position of the MPO to its own connector:
 
 ```pycon
+>>> # One plug that breaks out into eight
 >>> breakout = assembly("mpo8-lc-breakout-os2-5m")
+>>> # Both ends, and how long the legs are
 >>> breakout.end_label("A"), breakout.end_label("B"), breakout.legs.leg_length_m
 ('1 × MPO-8/APC/pinned', '8 × LC/UPC', 0.5)
+>>> # Each fiber goes to a plug of its own
 >>> [(lane.a, lane.b) for lane in breakout.lanes()][:3]
 [((1, 1), (1, 1)), ((1, 2), (2, 1)), ((1, 3), (3, 1))]
 ```
@@ -89,6 +96,7 @@ of materials:
 
 ```pycon
 >>> from ictdesign.cabling.assemblies import bom, spec
+>>> # A sheet of facts about it
 >>> for field, value in spec(breakout):
 ...     print(f"{field}: {value}")
 Name: MPO-8 to 8 × LC breakout OS2, 5 m
@@ -99,6 +107,7 @@ End B: 8 × LC/UPC
 Length: 5 m
 Polarity: Type A (TIA-568)
 Legs: 0.5 m
+>>> # What to order
 >>> for line in bom([breakout, breakout, assembly("lc-lc-duplex-os2-3m")]):
 ...     print(line[:3])
 (2, 'MPO-8 to 8 × LC breakout OS2, 5 m', 'smf-os2')
@@ -113,8 +122,10 @@ eight LCs with a UPC polish (`8LCU`); OS2 fiber, 5 m, polarity type A, and half-
 
 ```pycon
 >>> from ictdesign.cabling import catalog
+>>> # Its part number
 >>> catalog.part_number(breakout)
 'MPO8AM-8LCU-OS2-5M-A-L0.5'
+>>> # The part number is enough to make it again
 >>> made = catalog.from_part_number("MPO8AM-8LCU-OS2-5M-A-L0.5")
 >>> made.name, made.profile.slug
 ('MPO-8/APC/pinned to 8 × LC/UPC breakout, OS2, 5 m', 'breakout-1c8p-8c1p')
@@ -134,6 +145,7 @@ cable takes its jacket color from TIA-598: yellow for single-mode, aqua for OM4.
 
 ```pycon
 >>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> # Draw it
 >>> drawing = assembly_drawing(breakout)
 >>> drawing.title, drawing.units
 ('MPO-8 to 8 × LC breakout OS2, 5 m', 'mm')

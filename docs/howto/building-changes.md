@@ -26,6 +26,7 @@ a door at each end:
 ```pycon
 >>> from ictdesign.ifc.guid import global_id
 >>> from ictdesign.spaces.floor import BuildingRoom, Floor, Keepout, Layout, Space, floor_plan, rect
+>>> # Every element in the building's model keeps one id for life
 >>> def model_id(name):
 ...     return f"ifc:{global_id(name)}"
 >>> def hall(file, *columns, door_y=800):
@@ -40,6 +41,7 @@ a door at each end:
 ...     room = Space("computer-room", "Data hall 1", outline, source_id=model_id("hall 1"))
 ...     floor = Floor("Data hall 1", outline, things, ceiling_mm=4000)
 ...     return Layout(floor, [room], building=BuildingRoom(file, story="Level 1", room=room.name))
+>>> # The first issue: two columns and two doors
 >>> first = hall("building.ifc", ("B1", 7800, 6300), ("B2", 15800, 6300))
 ```
 
@@ -50,12 +52,14 @@ name:
 >>> from dataclasses import replace
 >>> from ictdesign.planning.floor.rows import Room, Spacing, row_plans
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Lay out rows of cabinets in it, and number them
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(8, 26))
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
 >>> layout = row_plans(Room.of(first), sizes)[0].place(first, cabinet)
 >>> for n, p in enumerate(layout.racks, 1):
 ...     layout.racks[n - 1] = replace(p, rack=replace(p.rack, name=f"C{n:02d}"))
 >>> layout.name = "Option A"
+>>> # The layout remembers the file it was made in
 >>> layout.building.file, layout.building.room, len(layout.racks)
 ('building.ifc', 'Data hall 1', 93)
 ```
@@ -71,6 +75,7 @@ A layout [mirrored into a second hall](mirror-a-hall.md) names that hall. Pass t
 >>> from pathlib import Path
 >>> from ictdesign.planning.floor.recheck import saved_layouts
 >>> from ictdesign.serialize import dumps
+>>> # Save it with the other options
 >>> Path("options").mkdir(exist_ok=True)
 >>> _ = Path("options/a.json").write_text(dumps(layout), encoding="utf-8")
 >>> [(s.building.room, s.layout.name, s.path.name) for s in saved_layouts("options")]
@@ -92,9 +97,11 @@ The architect sends the building again. A column was added, another moved, and d
 
 ```pycon
 >>> from ictdesign.planning.floor.recheck import recheck_in
+>>> # The second issue: a column moved, one added, and a door moved
 >>> second = hall(
 ...     "building-2.ifc", ("B1", 7800, 6300), ("B2", 16400, 6300), ("B3", 13700, 2400), door_y=3400
 ... )
+>>> # What that does to the layout
 >>> again = recheck_in(layout, second)
 >>> print(again)
 The building's file is newer.
@@ -117,6 +124,7 @@ was in blue and as it is in red:
 
 ```pycon
 >>> from ictdesign.spaces.reissue import overlay
+>>> # Mark the changes on the plan
 >>> d = overlay(floor_plan(again.layout, clearances=False, problems=False), again.changes)
 ```
 
