@@ -84,10 +84,10 @@ PREFIX = "ductbank:"
 MEASURES = ("spacing_m", "bends_deg", "ducts", "size_in", "cover_mm", "crossing_skew_deg",
             "spare_ducts")  # fmt: skip
 TESTS = ("out_of_roadway", "separation", "underground", "routed")
-ARG_TESTS = ("placement",)  # tests that take a slug
+_ARG_TESTS = ("placement",)  # tests that take a slug
 OPS = {"<=": operator.le, ">=": operator.ge, "<": operator.lt, ">": operator.gt,
        "==": operator.eq}  # fmt: skip
-OUT_OF_ROADWAY_MM = 2000.0  # how far behind the pavement's edge a moved structure goes
+_OUT_OF_ROADWAY_MM = 2000.0  # how far behind the pavement's edge a moved structure goes
 _TEST = re.compile(r"^ductbank:\s*(?P<what>[a-z_]+)\s*(?:(?P<op><=|>=|==|<|>)\s*"
                    r"(?P<n>-?\d+(?:\.\d+)?)|(?P<arg>[a-z][a-z0-9-]*))?\s*$")  # fmt: skip
 
@@ -150,7 +150,7 @@ def parse_test(check: str) -> DuctbankTest:
         return DuctbankTest(what, op, float(n))
     if what in TESTS and not op and not arg:
         return DuctbankTest(what)
-    if what in ARG_TESTS and arg:
+    if what in _ARG_TESTS and arg:
         from .placement import PlacementError, placement
 
         try:
@@ -499,7 +499,7 @@ def _out_of_roadway(site, civil, tag: str, changes: list[Change],
     if best is None or best_d < EPS:
         return
     ux, uy = (best[0] - s.x_mm) / best_d, (best[1] - s.y_mm) / best_d
-    new = (round(best[0] + ux * OUT_OF_ROADWAY_MM, 1), round(best[1] + uy * OUT_OF_ROADWAY_MM, 1))
+    new = (round(best[0] + ux * _OUT_OF_ROADWAY_MM, 1), round(best[1] + uy * _OUT_OF_ROADWAY_MM, 1))
     i = site.structures.index(s)
     site.structures[i] = replace(s, x_mm=new[0], y_mm=new[1])
     for j, w in enumerate(site.pathways):
@@ -515,7 +515,7 @@ def _out_of_roadway(site, civil, tag: str, changes: list[Change],
             point,
             (tag,),
             f"Moved {tag} {math.dist(s.point, new) / 1000:.1f} m, "
-            f"{OUT_OF_ROADWAY_MM / 1000:g} m behind the edge of pavement.",
+            f"{_OUT_OF_ROADWAY_MM / 1000:g} m behind the edge of pavement.",
             (new,),
         )
     )

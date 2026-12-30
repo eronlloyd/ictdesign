@@ -46,7 +46,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 __all__ = ["RouteLeg", "route_elevation", "route_legs"]
 
 BEYOND_MM = 600.0  # how much of a tray is drawn past the point where the cable leaves it
-DROP_RADIUS_MM = 100.0  # the curve a cable is drawn with as it leaves a tray
+_DROP_RADIUS_MM = 100.0  # the curve a cable is drawn with as it leaves a tray
 STRUT_MM = 42.0  # a trapeze's strut, in side view
 
 
@@ -229,7 +229,7 @@ def route_elevation(layout: Layout, plan: CablePlan, cable: str, *, title: str |
     # the tray it takes to turn down to it
     feet = [h if way[0].elevation_mm > 0 else 0.0 for way, h in zip(ways, tops, strict=True)]
     rounds = [
-        min(DROP_RADIUS_MM, abs(leg.elevation_mm + leg.depth_mm / 2 - foot), leg.length_mm / 2)
+        min(_DROP_RADIUS_MM, abs(leg.elevation_mm + leg.depth_mm / 2 - foot), leg.length_mm / 2)
         for (leg, *_), foot in zip(ways, feet, strict=True)
     ]
     cable_pts: list[tuple[float, float]] = []

@@ -2,4 +2,6 @@
 
 # `ictdesign.network.wireless.propagation`
 
+**Stable**: its names keep working from release to release ([API stability](../../../topics/stability.md)).
+
 ::: ictdesign.network.wireless.propagation

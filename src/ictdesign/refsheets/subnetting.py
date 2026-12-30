@@ -15,8 +15,8 @@ from .layout import ReferenceSheet
 
 EXAMPLE = "192.168.10.77/26"
 PREFIXES = tuple(range(8, 33))
-NET_COLOR = "#1f5fa8"  # network bits
-HOST_COLOR = "#d2691e"  # host bits
+_NET_COLOR = "#1f5fa8"  # network bits
+_HOST_COLOR = "#d2691e"  # host bits
 FONT_MM = 3.6
 GAP_MM = 10.0
 
@@ -128,9 +128,9 @@ def example_drawing(query: str = EXAMPLE) -> Drawing:
     cut = _bits_at(r.prefixlen)
     net_w = text_width(rows[0][2][:cut], sz)
     host_x = x_bin + text_width(rows[0][2][:cut] + "." * rows[0][2][cut:].startswith("."), sz)
-    for x0, x1, label, color in ((x_bin, x_bin + net_w, f"{r.prefixlen} network bits", NET_COLOR),
+    for x0, x1, label, color in ((x_bin, x_bin + net_w, f"{r.prefixlen} network bits", _NET_COLOR),
                                  (host_x, x_bin + bin_w, f"{32 - r.prefixlen} host bits",
-                                  HOST_COLOR)):  # fmt: skip
+                                  _HOST_COLOR)):  # fmt: skip
         out.append(Text((x0 + x1) / 2, y, label, sz * 0.85, color=color, valign="baseline"))
         out.append(Line(x0, y + sz * 0.6, x1, y + sz * 0.6, stroke=color, width=0.35))
         for x in (x0, x1):
@@ -140,8 +140,8 @@ def example_drawing(query: str = EXAMPLE) -> Drawing:
         out += [
             Text(0, y, label, sz, color=INK, anchor="start", valign="baseline"),
             Text(x_dec, y, dec, sz, color=INK, anchor="start", valign="baseline"),
-            Text(x_bin, y, binary[:cut], sz, color=NET_COLOR, anchor="start", valign="baseline"),
-            Text(x_bin + text_width(binary[:cut], sz), y, binary[cut:], sz, color=HOST_COLOR,
+            Text(x_bin, y, binary[:cut], sz, color=_NET_COLOR, anchor="start", valign="baseline"),
+            Text(x_bin + text_width(binary[:cut], sz), y, binary[cut:], sz, color=_HOST_COLOR,
                  anchor="start", valign="baseline"),
         ]  # fmt: skip
         y += sz * 1.6
@@ -169,7 +169,7 @@ def _prefix_table(rows: list, title: str) -> Table:
                          Column("Usable", 29, "end")], rows, size=FONT_MM)  # fmt: skip
 
 
-def special_table() -> Table:
+def _special_table() -> Table:
     """The special-purpose blocks as a table: block, use and the RFC that sets it aside."""
     return Table("Special-purpose blocks",
                  [Column("Block", 44), Column("Use", 92), Column("Set aside by", 64)],
@@ -177,7 +177,7 @@ def special_table() -> Table:
                  size=FONT_MM)  # fmt: skip
 
 
-def subnetting_drawing() -> Drawing:
+def _subnetting_drawing() -> Drawing:
     """The worked example on top, the prefix lengths in two tables side by side under it, and
     the special-purpose blocks at the bottom, each placed from its measured height."""
     ex = example_drawing()
@@ -185,7 +185,7 @@ def subnetting_drawing() -> Drawing:
     half = (len(rows) + 1) // 2
     left = _prefix_table(list(rows[:half]), "Prefix lengths")
     right = _prefix_table(list(rows[half:]), "Prefix lengths (continued)")
-    special = special_table()
+    special = _special_table()
     width = max(ex.view[2], left.width + GAP_MM + right.width, special.width)
     y_tables = ex.view[3] + GAP_MM
     y_special = y_tables + max(left.height(), right.height()) + GAP_MM
@@ -213,7 +213,7 @@ def prefix_table() -> DataTable:
                       Field("usable_hosts", "Usable hosts")), tuple(rows))  # fmt: skip
 
 
-def special_data() -> DataTable:
+def _special_data() -> DataTable:
     """The special-purpose blocks as data."""
     rows: list[Row] = [
         {"id": "block-" + s.prefix.replace(".", "-").replace("/", "-"), "prefix": s.prefix,
@@ -255,7 +255,7 @@ def ipv4_subnetting() -> ReferenceSheet:
             f"and broadcast: a /30 has {p30.usable_hosts} hosts, but a /31 point-to-point link "
             f"uses all {p31.usable_hosts} of its addresses."
         ),
-        body=subnetting_drawing(),
+        body=_subnetting_drawing(),
         alt=alt,
         notes=(
             "Usable counts leave out the network and broadcast addresses, except on a /31 "
@@ -267,7 +267,7 @@ def ipv4_subnetting() -> ReferenceSheet:
             *dict.fromkeys(s.source for s in special_ranges()),
         ),
         formats=("letter-portrait", "a4-portrait"),
-        data=(prefix_table(), special_data()),
+        data=(prefix_table(), _special_data()),
         category="Networking",
         revision=3,  # r3: IBM Plex and the new logo
     )

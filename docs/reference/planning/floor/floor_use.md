@@ -2,4 +2,6 @@
 
 # `ictdesign.planning.floor.floor_use`
 
+**Provisional**: its names may still change in any release ([API stability](../../../topics/stability.md)).
+
 ::: ictdesign.planning.floor.floor_use

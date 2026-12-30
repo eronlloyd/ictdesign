@@ -33,11 +33,11 @@ LATCHES = {
     "bayonet": "Bayonet coupling",
     "shutter": "Push-pull, shutter over the ferrule",
 }  # what the ``latch`` field of data/plugs.toml names
-FIBER_TONE = "smf-upc"
+_FIBER_TONE = "smf-upc"
 
 
 def _tone(p: Plug) -> str:
-    return "copper" if p.ferrule in ("contacts", "pin") else FIBER_TONE
+    return "copper" if p.ferrule in ("contacts", "pin") else _FIBER_TONE
 
 
 def facts(p: Plug) -> list[str]:
@@ -78,7 +78,7 @@ FERRULES = {
     "contacts": "Contacts",
     "pin": "Center pin",
 }  # what the ``ferrule`` field of data/plugs.toml names
-PLUG_FIELDS = (
+_PLUG_FIELDS = (
     Field("name", "Plug"),
     Field("ferrule", "Ferrule or contacts"),
     Field("ferrules", "Ferrules"),
@@ -115,7 +115,7 @@ def plug_table() -> DataTable:
             "latch": LATCHES.get(p.latch, p.latch.capitalize()),
             "source": p.source,
         }
-        for f in PLUG_FIELDS:
+        for f in _PLUG_FIELDS:
             if f.name not in row:
                 row[f.name] = getattr(p, f.name, 0) or None
         if p.ferrule == "pin":  # data/plugs.toml gives a center conductor as its ferrule_mm
@@ -123,7 +123,7 @@ def plug_table() -> DataTable:
         if p.ferrule != "round":
             row["ferrules"] = None
         rows.append(row)
-    return DataTable("plugs", "Plugs", "name", PLUG_FIELDS, tuple(rows))
+    return DataTable("plugs", "Plugs", "name", _PLUG_FIELDS, tuple(rows))
 
 
 GAP = 4.0  # the least clear space between any two things in a cell, and to its edge
@@ -229,7 +229,7 @@ def _legend(x: float, y: float) -> list:
     return out
 
 
-def field_guide_drawing() -> Drawing:
+def _field_guide_drawing() -> Drawing:
     """Every plug of ``data/plugs.toml`` in a cell (face at ×3.5 and side at ×1, the same
     for all, so sizes compare), with its cited facts, and a legend of the housing colors."""
     rows = list(plugs().values())
@@ -271,7 +271,7 @@ def connector_field_guide() -> ReferenceSheet:
             f"Faces ×{FACE_SCALE:g} and sides ×{SIDE_SCALE:g}, the same for every plug, so "
             "their sizes compare. Fiber plugs are shown singlemode UPC."
         ),
-        body=field_guide_drawing(),
+        body=_field_guide_drawing(),
         alt=alt,
         notes=(
             "Ferrules, fiber pitches and contacts follow the sources; plug bodies are drawn "

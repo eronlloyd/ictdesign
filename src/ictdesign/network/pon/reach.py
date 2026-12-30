@@ -46,7 +46,7 @@ from .classes import (
     path_class,
 )
 
-BASE_DIFFERENTIAL_KM = 20.0  # the distance past which a larger category's penalty applies
+_BASE_DIFFERENTIAL_KM = 20.0  # the distance past which a larger category's penalty applies
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,7 +150,7 @@ def port_reach(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
         spare = []
         for link in (b.downstream, b.upstream):
             left = min(link.sensitivity_margin_db, cls.max_loss_db - link.max_loss_db)
-            if link.direction == "downstream" and km[n] > BASE_DIFFERENTIAL_KM:
+            if link.direction == "downstream" and km[n] > _BASE_DIFFERENTIAL_KM:
                 left -= extra_penalty_db
             spare.append(left / WAVELENGTHS[link.wavelength_nm][1])
         room["power budget"] = min(spare)

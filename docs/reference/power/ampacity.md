@@ -2,4 +2,6 @@
 
 # `ictdesign.power.ampacity`
 
+**Stable**: its names keep working from release to release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.power.ampacity

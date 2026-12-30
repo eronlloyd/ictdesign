@@ -50,7 +50,7 @@ __all__ = ["KINDS", "FirestopError", "Construction", "Penetrant", "constructions
            "schedule_table"]  # fmt: skip
 
 KINDS = ("wall", "floor")
-SLEEVE_TOL_MM = 300.0  # how near a sleeve must be to a crossing to be its opening
+_SLEEVE_TOL_MM = 300.0  # how near a sleeve must be to a crossing to be its opening
 
 
 class FirestopError(ICTDesignError):
@@ -308,7 +308,7 @@ def penetrations(layout: Layout) -> list[Penetration]:
                     if p is None:
                         continue
                     s = next((s for s in sleeves if s.barrier == "wall" and s.tag not in used
-                              and abs(s.x_mm - p[0]) + abs(s.y_mm - p[1]) <= SLEEVE_TOL_MM),
+                              and abs(s.x_mm - p[0]) + abs(s.y_mm - p[1]) <= _SLEEVE_TOL_MM),
                              None)  # fmt: skip
                     if s is not None:
                         used.add(s.tag)
@@ -322,7 +322,7 @@ def penetrations(layout: Layout) -> list[Penetration]:
         if s.tag in used:
             continue
         for b in layout.barriers:
-            on = (_near_line((s.x_mm, s.y_mm), b.points, SLEEVE_TOL_MM) if b.kind == "wall"
+            on = (_near_line((s.x_mm, s.y_mm), b.points, _SLEEVE_TOL_MM) if b.kind == "wall"
                   else inside((s.x_mm, s.y_mm), b.points))  # fmt: skip
             if b.kind != s.barrier or not on:
                 continue

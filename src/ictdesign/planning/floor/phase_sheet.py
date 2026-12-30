@@ -56,7 +56,7 @@ __all__ = ["numbered", "phase_sheet", "said"]
 # in landscape, the smallest first
 PAPERS = {"A3": (420, 297), "A2": (594, 420), "A1": (841, 594), "A0": (1189, 841)}
 # plans smaller than 1:250 go on larger paper, up to A1, and those smaller than 1:500 on any
-ENOUGH = ((250, ("A3", "A2", "A1")), (500, tuple(PAPERS)), (math.inf, tuple(PAPERS)))
+_ENOUGH = ((250, ("A3", "A2", "A1")), (500, tuple(PAPERS)), (math.inf, tuple(PAPERS)))
 _EDGE, _TOP, _UNDER, _GAP = 14.0, 33.0, 21.0, 10.0
 _HEAD, _LINE, _TEXT = 9.0, 4.1, 2.8  # over a plan; from one line under it to the next; their size
 _INK, _MUTED, _BAD, _WAY = "#1b1f24", "#5b6470", "#b42318", "#7c3aed"
@@ -173,7 +173,7 @@ def phase_sheet(found: Buildout) -> Drawing:
     words = [[(s, _INK) for s in said(e)] + [(f"Problem: {_bare(p.message)}", _BAD)
                                              for p in e.problems] for e in ends]  # fmt: skip
     fits = {k: got for k, size in PAPERS.items() if (got := _arranged(words, wide, high, size))}
-    paper = next((k for least, papers in ENOUGH for k in papers
+    paper = next((k for least, papers in _ENOUGH for k in papers
                   if k in fits and fits[k][0] <= least), None)  # fmt: skip
     if paper is None:
         raise RuleError(f"buildout: {len(ends)} phases don't fit on one sheet.")

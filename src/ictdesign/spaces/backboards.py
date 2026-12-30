@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 __all__ = ["Backboard", "BackboardError", "Piece", "check"]
 
 Point = tuple[float, float]
-BEHIND_MM = 25.0  # how far a board may stand from the line of its wall and still be on it
+_BEHIND_MM = 25.0  # how far a board may stand from the line of its wall and still be on it
 
 
 class BackboardError(ICTDesignError, ValueError):
@@ -230,7 +230,7 @@ def _on_wall(layout: Layout, b: Backboard) -> bool:
     for outline in (layout.floor.outline, *(s.outline for s in layout.spaces), *walls):
         for c, d in pairwise((*outline, outline[0])):
             (s, off_c), (t, off_d) = b.along(c), b.along(d)
-            if max(abs(off_c), abs(off_d)) <= BEHIND_MM and min(s, t) <= EPS \
+            if max(abs(off_c), abs(off_d)) <= _BEHIND_MM and min(s, t) <= EPS \
                     and max(s, t) >= b.length_mm - EPS:  # fmt: skip
                 return True
     return False
@@ -239,8 +239,8 @@ def _on_wall(layout: Layout, b: Backboard) -> bool:
 def _in_front(b: Backboard, door: tuple[Point, ...]) -> bool:
     """Whether a board covers part of the wall that a door, or its swing, is in."""
     at = [b.along(p) for p in door]
-    touches = min(off for _, off in at) <= b.thick_mm + BEHIND_MM
-    inside = max(off for _, off in at) >= -BEHIND_MM - in_to_mm(12)
+    touches = min(off for _, off in at) <= b.thick_mm + _BEHIND_MM
+    inside = max(off for _, off in at) >= -_BEHIND_MM - in_to_mm(12)
     return touches and inside and min(s for s, _ in at) < b.length_mm - EPS \
         and max(s for s, _ in at) > EPS  # fmt: skip
 
@@ -258,7 +258,7 @@ def _risers(layout: Layout) -> list[Problem]:
         _, (wx, wy, z) = c.points
         half = c.width_mm / 2
         near = [(b, *b.along((wx, wy))) for b in layout.backboards]
-        same = [(b, s) for b, s, off in near if abs(off) <= BEHIND_MM + b.thick_mm
+        same = [(b, s) for b, s, off in near if abs(off) <= _BEHIND_MM + b.thick_mm
                 and -half - in_to_mm(24) < s < b.length_mm + half + in_to_mm(24)]  # fmt: skip
         held = any(half - EPS <= s <= b.length_mm - half + EPS
                    and b.low_mm <= z <= b.low_mm + b.high_mm for b, s in same)  # fmt: skip

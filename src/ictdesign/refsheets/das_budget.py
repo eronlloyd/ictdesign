@@ -33,11 +33,11 @@ TREE = ("BDA 27dBm/4 > coax:7/8:40 > tap:7(coax:1/2:15 > ant:ceiling-omni:A1 | "
         "coax:7/8:30 > split:2(coax:1/2:20 > ant:ceiling-omni:A2 | "
         "coax:1/2:30 > ant:ceiling-omni:A3))")  # fmt: skip
 BAND = "ps-800"
-DISTANCE_M = 40.0
+_DISTANCE_M = 40.0
 #: Path loss exponent indoors: ITU-R P.1238 lists N = 33 (n = 3.3) for offices at 900 MHz.
-EXPONENT = 3.3
+_EXPONENT = 3.3
 BDA_NF_DB = 5.0
-CHANNEL_HZ = 12_500.0
+_CHANNEL_HZ = 12_500.0
 
 
 def tree() -> Tree:
@@ -158,9 +158,9 @@ def downlink_rows() -> list[tuple[str, str, str]]:
     level += gain
     out.append((f"Antenna gain ({a.antenna.name.split(' (')[0]})", _db(gain),
                 _dbm(level) + " EIRP"))  # fmt: skip
-    pl = log_distance_db(DISTANCE_M, down, exponent=EXPONENT)
+    pl = log_distance_db(_DISTANCE_M, down, exponent=_EXPONENT)
     level -= pl
-    out.append((f"Office path, {DISTANCE_M:g} m (n = {EXPONENT:g})", _db(-pl), _dbm(level)))
+    out.append((f"Office path, {_DISTANCE_M:g} m (n = {_EXPONENT:g})", _db(-pl), _dbm(level)))
     level -= ifc.body_loss_db
     out.append(("Body loss at the radio", _db(-ifc.body_loss_db), _dbm(level)))
     assert ifc.downlink_dbm is not None
@@ -177,7 +177,7 @@ def downlink_at_radio_dbm() -> float:
     """
     down, _ = mhz()
     a = das_downlink(tree(), mhz=down).antenna(weakest())
-    left = (a.eirp_per_channel_dbm - log_distance_db(DISTANCE_M, down, exponent=EXPONENT)
+    left = (a.eirp_per_channel_dbm - log_distance_db(_DISTANCE_M, down, exponent=_EXPONENT)
             - profile("ifc-2021").body_loss_db)  # fmt: skip
     return round(left, 1)
 
@@ -199,15 +199,15 @@ def uplink_rows() -> list[tuple[str, str, str]]:
     out = [("Portable radio output", "", _dbm(level))]
     level -= ifc.body_loss_db
     out.append(("Body loss", _db(-ifc.body_loss_db), _dbm(level)))
-    pl = log_distance_db(DISTANCE_M, up, exponent=EXPONENT)
+    pl = log_distance_db(_DISTANCE_M, up, exponent=_EXPONENT)
     level -= pl
-    out.append((f"Office path, {DISTANCE_M:g} m (n = {EXPONENT:g})", _db(-pl), _dbm(level)))
+    out.append((f"Office path, {_DISTANCE_M:g} m (n = {_EXPONENT:g})", _db(-pl), _dbm(level)))
     gain = a.antenna.peak_gain_dbi(up)
     level += gain
     out.append(("Antenna gain, at its port", _db(gain), _dbm(level)))
     out.append(("Path to the BDA input", _db(u.path_gain_db), _dbm(level + u.path_gain_db)))
-    noise = u.noise_floor_dbm(CHANNEL_HZ)
-    out.append((f"Noise, {CHANNEL_HZ / 1000:g} kHz, NF {u.noise_figure_db:.1f} dB", "",
+    noise = u.noise_floor_dbm(_CHANNEL_HZ)
+    out.append((f"Noise, {_CHANNEL_HZ / 1000:g} kHz, NF {u.noise_figure_db:.1f} dB", "",
                 _dbm(noise)))  # fmt: skip
     out.append(("C/N at the antenna port", "", _db(level - noise)))
     return out
@@ -241,7 +241,7 @@ def budget_drawing() -> "Drawing":
                    "DAS link budget, worked")  # fmt: skip
 
 
-def step_table() -> DataTable:
+def _step_table() -> DataTable:
     """The downlink steps as data."""
     rows: tuple[DataRow, ...] = tuple(
         {"id": f"down-{i}", "step": s, "gain": g, "level": lv,
@@ -278,8 +278,8 @@ def das_link_budget() -> ReferenceSheet:
         body=budget_drawing(),
         alt=alt,
         notes=(
-            f"The path is log-distance: free space to 1 m, then n = {EXPONENT:g} to the radio "
-            f"{DISTANCE_M:g} m from the antenna, a median; calibrate it with readings taken on "
+            f"The path is log-distance: free space to 1 m, then n = {_EXPONENT:g} to the radio "
+            f"{_DISTANCE_M:g} m from the antenna, a median; calibrate it with readings taken on "
             f"site. BDA noise figure {BDA_NF_DB:g} dB.",
         ),
         sources=(
@@ -293,6 +293,6 @@ def das_link_budget() -> ReferenceSheet:
             "the AHJ's amendments",
         ),
         formats=("wide", "letter", "a4"),
-        data=(step_table(),),
+        data=(_step_table(),),
         category="Wireless and DAS",
     )

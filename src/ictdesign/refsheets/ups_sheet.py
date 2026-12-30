@@ -17,17 +17,17 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 
 FONT_MM = 3.6
-MODULE_KW = 50
+_MODULE_KW = 50
 MODULES = 4
-LOAD_KW = 90
-REDUNDANCIES = ("N", "N+1", "N+2", "2N")
+_LOAD_KW = 90
+_REDUNDANCIES = ("N", "N+1", "N+2", "2N")
 #: An illustrative maker's table (watts per cell to 1.75 V per cell, by minutes): the power.ups
 #: docs' example, carried on to four hours. Take your battery maker's.
 TABLE = DischargeTable((5, 10, 15, 30, 60, 120, 240), (420, 290, 225, 140, 80, 45, 25),
                        end_v_per_cell=1.75)  # fmt: skip
 BATTERY = Battery("BAT-A01", cells=40, table=TABLE, strings=2)
-CURVE = ((0.25, 0.92), (0.5, 0.945), (0.75, 0.95), (1.0, 0.95))
-RUNTIME_LOADS_KW = (2.5, 5.0, 7.5, 10.0)
+_CURVE = ((0.25, 0.92), (0.5, 0.945), (0.75, 0.95), (1.0, 0.95))
+_RUNTIME_LOADS_KW = (2.5, 5.0, 7.5, 10.0)
 
 
 def mode_rows() -> list[tuple[str, str, str]]:
@@ -61,9 +61,9 @@ def redundancy_rows() -> list[tuple[str, ...]]:
     ('N+1', '3 of 4', '150 kW', '60.0 %', '60.0 %')
     """
     out: list[tuple[str, ...]] = []
-    for red in REDUNDANCIES:
-        u = ups.Ups(f"UPS-{red}", MODULE_KW, MODULE_KW, modules=MODULES, redundancy=red)
-        r = ups.check(u, [LOAD_KW * 1000])
+    for red in _REDUNDANCIES:
+        u = ups.Ups(f"UPS-{red}", _MODULE_KW, _MODULE_KW, modules=MODULES, redundancy=red)
+        r = ups.check(u, [_LOAD_KW * 1000])
         failed = "—" if r.failed_module_pct is None else f"{r.failed_module_pct:.1f} %"
         out.append((red, f"{u.usable_modules} of {MODULES}", f"{u.capacity_kw:g} kW",
                     f"{r.utilization_pct:.1f} %", failed))  # fmt: skip
@@ -77,14 +77,14 @@ def runtime_rows() -> list[tuple[float, float, float]]:
     [167, 76, 46, 32]
     """
     out = []
-    for kw in RUNTIME_LOADS_KW:
-        u = ups.Ups("UPS-A01", 10, 10, battery=BATTERY, efficiency=CURVE)
+    for kw in _RUNTIME_LOADS_KW:
+        u = ups.Ups("UPS-A01", 10, 10, battery=BATTERY, efficiency=_CURVE)
         r = ups.check(u, [kw * 1000])
         out.append((kw, round(r.runtime_min or 0, 1), round(r.runtime_aged_min or 0, 1)))
     return out
 
 
-def runtime_chart() -> BarChart:
+def _runtime_chart() -> BarChart:
     """Runtime against load, new and aged, as grouped bars."""
     rt = runtime_rows()
     return BarChart(tuple(f"{kw:g} kW" for kw, _, _ in rt),
@@ -94,12 +94,12 @@ def runtime_chart() -> BarChart:
                     width_mm=150.0, height_mm=100.0, font_mm=FONT_MM)  # fmt: skip
 
 
-def ups_drawing() -> "Drawing":
+def _ups_drawing() -> "Drawing":
     """The modes and redundancy tables beside the runtime chart."""
     modes = Table("Modes and IEC 62040-3 classes",
                   [Column("Mode", 80), Column("Class", 16), Column("Bypass", 18)],
                   mode_rows(), size=FONT_MM)  # fmt: skip
-    red = Table(f"{MODULES} × {MODULE_KW} kW modules carrying {LOAD_KW} kW",
+    red = Table(f"{MODULES} × {_MODULE_KW} kW modules carrying {_LOAD_KW} kW",
                 [Column("Redundancy", 28), Column("Usable", 20), Column("Capacity", 22, "end"),
                  Column("Of usable", 24, "end"), Column("One failed", 24, "end")],
                 redundancy_rows(), size=FONT_MM)  # fmt: skip
@@ -111,7 +111,7 @@ def ups_drawing() -> "Drawing":
         "at end of life, when it holds about 80 %.", red.width, FONT_MM,
         heading="How to read it")  # fmt: skip
     return compose([[column([table(modes), table(red), how], GAP_MM),
-                     chart(runtime_chart())]], "UPS topologies and runtime")  # fmt: skip
+                     chart(_runtime_chart())]], "UPS topologies and runtime")  # fmt: skip
 
 
 def ups_topologies() -> ReferenceSheet:
@@ -123,7 +123,7 @@ def ups_topologies() -> ReferenceSheet:
     """
     alt = ("Table of UPS modes: "
            + "; ".join(f"{m} {c}, bypass {b}" for m, c, b in mode_rows())
-           + f". Table of {MODULES} modules of {MODULE_KW} kW carrying {LOAD_KW} kW: "
+           + f". Table of {MODULES} modules of {_MODULE_KW} kW carrying {_LOAD_KW} kW: "
            + "; ".join(f"{r[0]} uses {r[1]}, {r[2]}, load {r[3]} of it, one failed {r[4]}"
                        for r in redundancy_rows())
            + ". Bar chart of runtime against load for an illustrative 10 kW UPS: "
@@ -137,7 +137,7 @@ def ups_topologies() -> ReferenceSheet:
             "can use, and its battery how long it holds. Halving the load more than doubles "
             "the runtime."
         ),
-        body=ups_drawing(),
+        body=_ups_drawing(),
         alt=alt,
         notes=(
             "The runtime chart is an illustrative 10 kW UPS with two strings of 40 cells and "

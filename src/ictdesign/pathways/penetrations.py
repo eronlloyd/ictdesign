@@ -87,8 +87,8 @@ __all__ = [
     "wall_drawing",
 ]
 
-ROUND_MM = 25.0  # a proposed window's sides are rounded up to this
-BEND_FACTOR = 15.0  # installed bend radius, in cable diameters, when a type gives none
+_ROUND_MM = 25.0  # a proposed window's sides are rounded up to this
+_BEND_FACTOR = 15.0  # installed bend radius, in cable diameters, when a type gives none
 
 
 class PenetrationError(ICTDesignError):
@@ -250,8 +250,8 @@ def knockouts(site: Site, structure: str, *, kind: str = "knockout", rule_slug: 
     prefix = "KO" if kind == "knockout" else "W"
     out = []
     for i, p in enumerate(penetrations(site, structure)):
-        w = math.ceil((p.width_mm + 2 * margin) / ROUND_MM - EPS) * ROUND_MM
-        h = math.ceil((p.height_mm + 2 * margin) / ROUND_MM - EPS) * ROUND_MM
+        w = math.ceil((p.width_mm + 2 * margin) / _ROUND_MM - EPS) * _ROUND_MM
+        h = math.ceil((p.height_mm + 2 * margin) / _ROUND_MM - EPS) * _ROUND_MM
         out.append(Window(f"{prefix}-{start + i}", p.wall, p.u_mm, p.z_mm, w, h, kind, p.route))
     return tuple(out)
 
@@ -265,7 +265,7 @@ def _bend_mm(site, names) -> float:
         if n not in types:
             continue
         t = osp_cable(types[n])
-        out = max(out, t.long_term_bend_radius_mm or BEND_FACTOR * t.od_mm)
+        out = max(out, t.long_term_bend_radius_mm or _BEND_FACTOR * t.od_mm)
     return out
 
 

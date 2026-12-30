@@ -2,4 +2,6 @@
 
 # `ictdesign.schematic.models`
 
+**Stable**: its names keep working from release to release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.schematic.models

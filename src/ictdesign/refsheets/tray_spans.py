@@ -21,7 +21,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 
 FONT_MM = 3.6
-DEPTH_IN = 4
+_DEPTH_IN = 4
 WIDTHS_IN = (6, 12, 18, 24)
 CABLES = ("cat6", "cat6a", "cat6a-s")
 CLASSES = ("12A", "12B", "12C")
@@ -30,7 +30,7 @@ NAMES = {"cat6": "Cat 6", "cat6a": "Cat 6A", "cat6a-s": "Cat 6A shielded"}
 
 
 def _per_cable_pct(cable: str, width_in: float) -> float:
-    r = tray.calculate("nec", "ladder", in_to_mm(width_in), in_to_mm(DEPTH_IN),
+    r = tray.calculate("nec", "ladder", in_to_mm(width_in), in_to_mm(_DEPTH_IN),
                        [CableLine.of(cable, 1)])  # fmt: skip
     return r.fill_pct
 
@@ -81,7 +81,7 @@ def rating(cls: str, span_m: float) -> float:
     return tray.rating_at_span(c.load_kg_per_m, c.span_m, span_m)
 
 
-def span_chart() -> LineChart:
+def _span_chart() -> LineChart:
     """Each 12-ft class's working load against the support span."""
     return LineChart(SPANS_M, tuple(Series(f"Class {k}", tuple(round(rating(k, s), 1)
                                                                for s in SPANS_M))
@@ -108,9 +108,9 @@ def span_table() -> DataTable:
                               "kg/m") for s in SPANS_M)), rows)  # fmt: skip
 
 
-def tray_drawing() -> "Drawing":
+def _tray_drawing() -> "Drawing":
     """The fill and weight tables beside the span chart."""
-    fill = Table(f"Cables per {DEPTH_IN} in deep ladder tray",
+    fill = Table(f"Cables per {_DEPTH_IN} in deep ladder tray",
                  [Column("50 % / 25 %", 34), *(Column(f"{w} in", 26, "end") for w in WIDTHS_IN)],
                  fill_rows(), size=FONT_MM)  # fmt: skip
     weight = Table("A full 12 in tray against each class",
@@ -124,7 +124,7 @@ def tray_drawing() -> "Drawing":
         "(75 lb/ft, 111.6 kg/m) at its span (12 ft, 3.66 m). Spread the supports farther and "
         "the rating falls with the square of the span: confirm a longer span with the maker.",
         fill.width, FONT_MM, heading="How to read it")  # fmt: skip
-    return compose([[column([table(fill), table(weight), how], GAP_MM), chart(span_chart())]],
+    return compose([[column([table(fill), table(weight), how], GAP_MM), chart(_span_chart())]],
                    "Cable tray fill and spans")  # fmt: skip
 
 
@@ -135,7 +135,7 @@ def tray_fill_and_spans() -> ReferenceSheet:
     >>> s.slug, s.category
     ('tray-fill-and-spans', 'Pathways and spaces')
     """
-    alt = (f"Table of the most cables a {DEPTH_IN} in deep ladder tray holds at the NEC 50 % "
+    alt = (f"Table of the most cables a {_DEPTH_IN} in deep ladder tray holds at the NEC 50 % "
            "limit and the TIA 25 % target, at "
            + ", ".join(f"{w} in" for w in WIDTHS_IN) + " wide: "
            + "; ".join(f"{r[0]} {', '.join(r[1:])}" for r in fill_rows())
@@ -152,7 +152,7 @@ def tray_fill_and_spans() -> ReferenceSheet:
             "supports still set the limit: stretch a 12 ft load class to 15 ft and it carries "
             "only about two thirds of its rating."
         ),
-        body=tray_drawing(),
+        body=_tray_drawing(),
         alt=alt,
         notes=(
             "Counts are by cross-section only, with the cable diameters in data/cables.toml; "

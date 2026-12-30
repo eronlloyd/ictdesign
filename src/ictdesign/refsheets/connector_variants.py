@@ -12,18 +12,18 @@ from .layout import ReferenceSheet
 
 FACE_SCALE = 3.5  # every face at this scale, so their sizes compare
 WIDTH = 600.0  # the drawing's width, mm
-BAND_H = 96.0  # each band's height
+_BAND_H = 96.0  # each band's height
 SMALL = 5.0
-COLOR_PLUG = "sc"  # whose face shows the housing colors: one large ferrule, one color
+_COLOR_PLUG = "sc"  # whose face shows the housing colors: one large ferrule, one color
 COLORS = ("smf-upc", "smf-apc", "mmf", "mmf-om3", "mmf-om5")  # TONE_LABELS, fiber only
-PIN_TONE = "smf-apc"
-MT_COUNTS = (("mpo", 8), ("mpo", 12), ("mpo", 24), ("mmc", 12), ("mmc", 16), ("mmc", 24))
-MT_TONE = "mmf-om3"
+_PIN_TONE = "smf-apc"
+_MT_COUNTS = (("mpo", 8), ("mpo", 12), ("mpo", 24), ("mmc", 12), ("mmc", 16), ("mmc", 24))
+_MT_TONE = "mmf-om3"
 
 
 def _band(x: float, y: float, title: str, lede: str) -> list:
     return [
-        Rect(x, y, WIDTH, BAND_H - 6, rx=2.5, fill="#f3f2ee", stroke="#e2e0d9", width=0.3),
+        Rect(x, y, WIDTH, _BAND_H - 6, rx=2.5, fill="#f3f2ee", stroke="#e2e0d9", width=0.3),
         Text(x + PAD, y + 10, title, 7.5, anchor="start", style="part-label"),
         Text(x + PAD, y + 17, lede, SMALL, anchor="start", style="part-label"),
     ]
@@ -51,31 +51,31 @@ def _face(slug: str, positions: int, pins: str, tone: str) -> Use:
     return Use(plug_face(slug, positions, pins=pins, tone=tone, numbers=False), scale(FACE_SCALE))
 
 
-def connector_variants_drawing() -> Drawing:
+def _connector_variants_drawing() -> Drawing:
     """Four bands, one under another: housing colors, end-face polishes, guide pins and MT
     fiber counts."""
-    d = Drawing(view=(0, 0, WIDTH, 4 * BAND_H - 6), units="mm", stroke=0.2, font=3,
+    d = Drawing(view=(0, 0, WIDTH, 4 * _BAND_H - 6), units="mm", stroke=0.2, font=3,
                 styles=dict(PART_STYLES), title="Connector variants")  # fmt: skip
     y = 0.0
-    sc = plug(COLOR_PLUG).name
+    sc = plug(_COLOR_PLUG).name
     d.add(*_band(0, y, "Housing colors", f"{sc} faces ×{FACE_SCALE:g}: the color says the "
                  "fiber and, on singlemode, the polish"))  # fmt: skip
-    d.add(*_row(0, y, [(_face(COLOR_PLUG, 0, "", t), [TONE_LABELS[t]]) for t in COLORS]))
-    y += BAND_H
-    d.add(Rect(0, y, WIDTH, BAND_H - 6, rx=2.5, fill="#f3f2ee", stroke="#e2e0d9", width=0.3))
+    d.add(*_row(0, y, [(_face(_COLOR_PLUG, 0, "", t), [TONE_LABELS[t]]) for t in COLORS]))
+    y += _BAND_H
+    d.add(Rect(0, y, WIDTH, _BAND_H - 6, rx=2.5, fill="#f3f2ee", stroke="#e2e0d9", width=0.3))
     d.add(*(it for part in polish_parts(0, y, WIDTH) for it in part))
-    y += BAND_H
+    y += _BAND_H
     mpo = plug("mpo")
     d.add(*_band(0, y, "Guide pins", f"MPO-12 faces ×{FACE_SCALE:g}, key up: "
                  f"{mpo.pin_mm:g} mm steel pins, or the holes that take them"))  # fmt: skip
-    pins = [(_face("mpo", 12, "pinned", PIN_TONE), ["Pinned", "male"]),
-            (_face("mpo", 12, "unpinned", PIN_TONE), ["Unpinned", "female"])]  # fmt: skip
+    pins = [(_face("mpo", 12, "pinned", _PIN_TONE), ["Pinned", "male"]),
+            (_face("mpo", 12, "unpinned", _PIN_TONE), ["Unpinned", "female"])]  # fmt: skip
     d.add(*_row(0, y, pins))
-    y += BAND_H
+    y += _BAND_H
     d.add(*_band(0, y, "MT fiber counts", f"Faces ×{FACE_SCALE:g}, unpinned: lit fibers as "
                  "light points, unused places as faint rings"))  # fmt: skip
-    d.add(*_row(0, y, [(_face(s, n, "unpinned", MT_TONE), [f"{plug(s).name}-{n}", _rows(n)])
-                       for s, n in MT_COUNTS]))  # fmt: skip
+    d.add(*_row(0, y, [(_face(s, n, "unpinned", _MT_TONE), [f"{plug(s).name}-{n}", _rows(n)])
+                       for s, n in _MT_COUNTS]))  # fmt: skip
     return d
 
 
@@ -85,7 +85,7 @@ def _rows(n: int) -> str:
     return f"{n} fibers, {'two rows' if n > 16 else 'one row'}"
 
 
-VARIANT_FIELDS = (
+_VARIANT_FIELDS = (
     Field("name", "Variant"),
     Field("kind", "Kind"),
     Field("connector", "Connector"),
@@ -102,7 +102,7 @@ def variant_table() -> DataTable:
     ['MPO-8', 'MPO-12', 'MPO-24', 'MMC-12', 'MMC-16', 'MMC-24']
     """
     rows: list[dict] = []
-    sc = plug(COLOR_PLUG)
+    sc = plug(_COLOR_PLUG)
     for t in COLORS:
         rows.append({"id": f"color-{t}", "name": TONE_LABELS[t], "kind": "Housing color",
                      "connector": sc.name, "detail": TONE_LABELS[t],
@@ -118,11 +118,11 @@ def variant_table() -> DataTable:
                      "connector": "MPO", "detail": f"{word.capitalize()}, {mpo.pin_mm:g} mm pins"
                      if pins == "pinned" else f"{word.capitalize()}, guide holes",
                      "source": mpo.source})  # fmt: skip
-    for s, n in MT_COUNTS:
+    for s, n in _MT_COUNTS:
         p = plug(s)
         rows.append({"id": f"{s}-{n}", "name": f"{p.name}-{n}", "kind": "Fiber count",
                      "connector": p.name, "detail": _rows(n), "source": p.source})  # fmt: skip
-    return DataTable("variants", "Connector variants", "name", VARIANT_FIELDS, tuple(rows))
+    return DataTable("variants", "Connector variants", "name", _VARIANT_FIELDS, tuple(rows))
 
 
 def connector_variants() -> ReferenceSheet:
@@ -139,9 +139,9 @@ def connector_variants() -> ReferenceSheet:
         f"{po.name}, {po.angle_deg:g}° angled" if po.angle_deg else f"{po.name}, square"
         for po in polishes().values()
     )
-    counts = ", ".join(f"{plug(s).name}-{n}" for s, n in MT_COUNTS)
+    counts = ", ".join(f"{plug(s).name}-{n}" for s, n in _MT_COUNTS)
     alt = (
-        f"Four bands of connector faces. Housing colors on {plug(COLOR_PLUG).name} faces: "
+        f"Four bands of connector faces. Housing colors on {plug(_COLOR_PLUG).name} faces: "
         f"{colors}. End-face polishes in profile: {pols}. MPO-12 faces pinned (male, "
         f"{plug('mpo').pin_mm:g} mm steel pins) and unpinned (female, guide holes). MT fiber "
         f"counts: {counts}, lit fibers as light points and unused places as faint rings."
@@ -157,7 +157,7 @@ def connector_variants() -> ReferenceSheet:
             "What to check before two plugs meet: the housing color, the end-face polish, the "
             "guide pins and, on a multi-fiber plug, how many fibers it carries."
         ),
-        body=connector_variants_drawing(),
+        body=_connector_variants_drawing(),
         alt=alt,
         notes=(
             "Faces are drawn looking into the plug, key up; position 1 is on the left. Domes "

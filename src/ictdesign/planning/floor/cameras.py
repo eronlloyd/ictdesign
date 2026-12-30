@@ -56,10 +56,10 @@ from .walks import _doorstep, _merged, _whole
 __all__ = ["CameraNeeds", "CameraPlan", "HungCamera", "add_cameras", "place_cameras"]
 
 GRID_MM = 500.0  # how far apart the places on the floor are that must be seen
-LOOKS_DEG = tuple(range(0, 360, 45))  # the ways a camera over the floor may face
-STEP_AWAY_MM = 300.0  # two cameras back to back each hang this far off the middle
+_LOOKS_DEG = tuple(range(0, 360, 45))  # the ways a camera over the floor may face
+_STEP_AWAY_MM = 300.0  # two cameras back to back each hang this far off the middle
 IN_THE_DOORWAY_MM = 300.0  # where a person is identified, inside the wall
-ASKEW_DEG = 30  # the most a door's camera looks from the side: a face turned farther is not known
+_ASKEW_DEG = 30  # the most a door's camera looks from the side: a face turned farther is not known
 LAYER = "security/video"
 
 
@@ -286,7 +286,7 @@ def _at_door(over: Overhead, needs: CameraNeeds, body: Body, see: Callable[[floa
     camera, z = needs.camera(), needs.height_mm
     most = camera.distance_m(needs.doors) * 1000
     tries = [(abs(askew), abs(far - most * 0.6), askew, far)
-             for askew in range(-ASKEW_DEG, ASKEW_DEG + 1, 10)
+             for askew in range(-_ASKEW_DEG, _ASKEW_DEG + 1, 10)
              for far in range(1000, math.ceil(most), 250)]  # fmt: skip
     for _, _, askew, far in sorted(tries):
         a = math.radians(square + askew)
@@ -313,9 +313,9 @@ def _views(over: Overhead, needs: CameraNeeds, body: Body, see: Callable[[float]
         z = over.under_roof(body, (x, y), needs.height_mm)
         if z <= target().face_m * 1000:
             continue
-        for look in LOOKS_DEG:
+        for look in _LOOKS_DEG:
             a = math.radians(look)
-            ahead = x + STEP_AWAY_MM * math.cos(a), y - STEP_AWAY_MM * math.sin(a)
+            ahead = x + _STEP_AWAY_MM * math.cos(a), y - _STEP_AWAY_MM * math.sin(a)
             spot = over.near(body, ahead, z)
             if spot is None or (spot.at, look) in done:
                 continue

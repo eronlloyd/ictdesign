@@ -63,7 +63,7 @@ KEYINGS = {"KU-KD": "Type-A", "KU-KU": "Type-B"}
 TRANSITIONS = ("A", "U1", "U2")
 CORDS = ("A-to-B", "A-to-A")
 PINNED = End("mpo", "upc", "pinned")
-UNPINNED = End("mpo", "upc", "unpinned")
+_UNPINNED = End("mpo", "upc", "unpinned")
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,7 +135,7 @@ class Transition:
     channel, array side first."""
 
     type: str = "A"
-    plug: End = UNPINNED
+    plug: End = _UNPINNED
     far: bool = False
 
     def __post_init__(self):

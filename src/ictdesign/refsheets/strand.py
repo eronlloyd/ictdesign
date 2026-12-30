@@ -20,7 +20,7 @@ def _kn(n: float) -> str:
     return f"{n / 1000:.1f} kN"
 
 
-def loaded_pct(s: Strand, span_m: float) -> float:
+def _loaded_pct(s: Strand, span_m: float) -> float:
     """The loaded tension of a span of ``span_m`` of strand ``s`` carrying the sheet's cable,
     under the sheet's loading case, as a percentage of the strand's breaking strength."""
     st = sag_tension(s.slug, span_m, cables=[osp_cable(CABLE).line()], case=CASE)
@@ -48,7 +48,7 @@ def strand_table() -> DataTable:
             "breaking_kn": round(s.breaking_n / 1000, 1), "source": s.source,
         }  # fmt: skip
         for span in SPANS_M:
-            row[f"loaded_{span:g}_m_pct"] = loaded_pct(s, span)
+            row[f"loaded_{span:g}_m_pct"] = _loaded_pct(s, span)
         rows.append(row)
     return DataTable(
         "strand",
@@ -63,13 +63,13 @@ def strand_table() -> DataTable:
     )  # fmt: skip
 
 
-def strand_drawing() -> Drawing:
+def _strand_drawing() -> Drawing:
     """A chart of the loaded tension of each strand size, as a share of its breaking strength,
     on three span lengths, beside a table of the sizes."""
     found = strands()
     chart = BarChart(
         tuple(s.label.split(",")[0] for s in found),
-        tuple(Series(f"{span:g} m span", tuple(loaded_pct(s, span) for s in found))
+        tuple(Series(f"{span:g} m span", tuple(_loaded_pct(s, span) for s in found))
               for span in SPANS_M),
         value_axis=Axis("Loaded tension (% of breaking strength)", lo=0),
         value_labels=True,
@@ -116,7 +116,7 @@ def messenger_strand() -> ReferenceSheet:
         + ", ".join(f"{span:g}" for span in SPANS_M)
         + " m spans: "
         + "; ".join(f"{s.label} "
-                    + ", ".join(f"{loaded_pct(s, span):g} %" for span in SPANS_M)
+                    + ", ".join(f"{_loaded_pct(s, span):g} %" for span in SPANS_M)
                     for s in found)
         + ". Table of sizes: "
         + "; ".join(f"{r[0]}, {r[1]} mm, {r[2]} kg/m, breaking at {r[3]}" for r in strand_rows())
@@ -130,10 +130,10 @@ def messenger_strand() -> ReferenceSheet:
             f"Strand is named for its breaking strength in thousands of pounds: {big} breaks "
             f"at {heavy.breaking_n / light.breaking_n:.1f} times the load of {small}. Ice and "
             f"wind load it most: in the {case.label} a 60 m span of {small} carrying {one} "
-            f"pulls {loaded_pct(light, 60.0):g} % of its breaking strength, against a "
+            f"pulls {_loaded_pct(light, 60.0):g} % of its breaking strength, against a "
             f"{cap.max_fraction * 100:g} % limit."
         ),
-        body=strand_drawing(),
+        body=_strand_drawing(),
         alt=alt,
         notes=(
             f"Loaded tensions are worked out by pathways.aerial: the bare strand strung at 1 % "

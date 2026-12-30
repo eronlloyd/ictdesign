@@ -22,18 +22,18 @@ from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
 FONT_MM = 4.0
-FLAT_RT60_S = (0.3, 0.5, 0.8, 1.2, 2.0)  # reverberation times for the STI table, every band
-SNRS_DB = (3, 15, 30)  # speech over background noise, for the STI table
+_FLAT_RT60_S = (0.3, 0.5, 0.8, 1.2, 2.0)  # reverberation times for the STI table, every band
+_SNRS_DB = (3, 15, 30)  # speech over background noise, for the STI table
 EXAMPLE = (6000, 4500, 2700)  # the worked conference room, mm
-EXAMPLE_PEOPLE = 12
+_EXAMPLE_PEOPLE = 12
 # The worked room's finishes, from bare to treated: (label, ceiling, walls, people).
-EXAMPLE_CASES = (
+_EXAMPLE_CASES = (
     ("Gypsum ceiling, empty", "gypsum-ceiling", "gypsum-board", 0),
     ("Acoustic tile ceiling, empty", "acoustic-tile", "gypsum-board", 0),
-    (f"Acoustic tile, {EXAMPLE_PEOPLE} people", "acoustic-tile", "gypsum-board", EXAMPLE_PEOPLE),
+    (f"Acoustic tile, {_EXAMPLE_PEOPLE} people", "acoustic-tile", "gypsum-board", _EXAMPLE_PEOPLE),
     ("Tile, panels on every wall", "acoustic-tile", "acoustic-panel", 0),
 )
-BAR_MM_PER_S = 60.0  # the bar chart, on paper
+_BAR_MM_PER_S = 60.0  # the bar chart, on paper
 SOURCE = (
     "ictdesign.dev generic planning values and design targets (data/av_acoustics.toml); "
     "ANSI/ASA S12.60 and S12.2, IEC 60268-16, by reference"
@@ -80,8 +80,8 @@ def sti_rows() -> list[tuple[str, ...]]:
     """
     return [
         (f"{t:g}", *(f"{v:.2f} {sti_band(v)}"
-                     for v in (sti([t] * len(BANDS_HZ), snr_db=s) for s in SNRS_DB)))
-        for t in FLAT_RT60_S
+                     for v in (sti([t] * len(BANDS_HZ), snr_db=s) for s in _SNRS_DB)))
+        for t in _FLAT_RT60_S
     ]  # fmt: skip
 
 
@@ -110,7 +110,7 @@ def example_rows() -> list[tuple[str, float]]:
     >>> example_rows()[0]
     ('Gypsum ceiling, empty', 1.18)
     """
-    return [(label, mid_rt60_s(example_room(c, w), people=n)) for label, c, w, n in EXAMPLE_CASES]
+    return [(label, mid_rt60_s(example_room(c, w), people=n)) for label, c, w, n in _EXAMPLE_CASES]
 
 
 def material_table() -> DataTable:
@@ -156,7 +156,7 @@ def target_table() -> DataTable:
     )  # fmt: skip
 
 
-def example_bars(x: float, y: float) -> tuple[list, float, float]:
+def _example_bars(x: float, y: float) -> tuple[list, float, float]:
     """The worked room's mid-frequency reverberation time for each case, as bars over the
     conference room's target band. Returns the shapes, their width and height."""
     goal = target("conference")
@@ -171,10 +171,10 @@ def example_bars(x: float, y: float) -> tuple[list, float, float]:
                       "mid-frequency RT60 (s), Sabine", FONT_MM, color=INK, anchor="start",
                       layer="notes")]  # fmt: skip
     # The target band, then each case's bar, then the seconds along the bottom.
-    out.append(Rect(left + goal.min_rt60_s * BAR_MM_PER_S, top - 2,
-                    (goal.max_rt60_s - goal.min_rt60_s) * BAR_MM_PER_S, bottom - top + 2,
+    out.append(Rect(left + goal.min_rt60_s * _BAR_MM_PER_S, top - 2,
+                    (goal.max_rt60_s - goal.min_rt60_s) * _BAR_MM_PER_S, bottom - top + 2,
                     fill="#d9f0d3", stroke="none", width=0, layer="notes"))  # fmt: skip
-    out.append(Text(left + goal.max_rt60_s * BAR_MM_PER_S + 1, top - 3,
+    out.append(Text(left + goal.max_rt60_s * _BAR_MM_PER_S + 1, top - 3,
                     f"Target {goal.min_rt60_s:g} to {goal.max_rt60_s:g} s", FONT_MM * 0.7,
                     color=INK, anchor="start", layer="notes"))  # fmt: skip
     for k, (label, t) in enumerate(cases):
@@ -182,20 +182,20 @@ def example_bars(x: float, y: float) -> tuple[list, float, float]:
         fill = "#b2182b" if t > goal.max_rt60_s else "#ef8a62" if t < goal.min_rt60_s else "#2166ac"
         out.append(Text(left - 2, by + bar_h - 1.5, label, FONT_MM * 0.75, color=INK,
                         anchor="end", layer="notes"))  # fmt: skip
-        out.append(Rect(left, by, t * BAR_MM_PER_S, bar_h, fill=fill,
+        out.append(Rect(left, by, t * _BAR_MM_PER_S, bar_h, fill=fill,
                         stroke=INK, width=0.2, layer="notes"))  # fmt: skip
-        out.append(Text(left + t * BAR_MM_PER_S + 1.5, by + bar_h - 1.5, f"{t:.2f} s",
+        out.append(Text(left + t * _BAR_MM_PER_S + 1.5, by + bar_h - 1.5, f"{t:.2f} s",
                         FONT_MM * 0.75, color=INK, anchor="start", layer="notes"))  # fmt: skip
-    end = left + span_s * BAR_MM_PER_S
+    end = left + span_s * _BAR_MM_PER_S
     out.append(Line(left, bottom, end, bottom, stroke=INK, width=0.3, layer="notes"))
     for s in range(span_s + 1):
-        sx = left + s * BAR_MM_PER_S
+        sx = left + s * _BAR_MM_PER_S
         out.append(Line(sx, bottom, sx, bottom + 2, stroke=INK, width=0.2, layer="notes"))
         out.append(Text(sx, bottom + 6, f"{s} s", FONT_MM * 0.7, color=INK, layer="notes"))
     return out, end + 22 - x, bottom + 8 - y
 
 
-def acoustics_drawing() -> Drawing:
+def _acoustics_drawing() -> Drawing:
     """The target, material, STI and band tables and the worked room's bars."""
     targets = Table(
         "Targets by room type",
@@ -213,7 +213,7 @@ def acoustics_drawing() -> Drawing:
     stis = Table(
         "Speech transmission index (STI)",
         [Column("RT60", 22, "end", unit="s"),
-         *(Column(f"S/N {s} dB", 30, "end") for s in SNRS_DB)],
+         *(Column(f"S/N {s} dB", 30, "end") for s in _SNRS_DB)],
         sti_rows(),
         size=3.6,
     )  # fmt: skip
@@ -221,7 +221,7 @@ def acoustics_drawing() -> Drawing:
                   size=3.6)  # fmt: skip
     gap = 12.0
     top = max(targets.height(), mats.height()) + gap
-    bars, bars_w, bars_h = example_bars(stis.width + gap + bands.width + gap, top)
+    bars, bars_w, bars_h = _example_bars(stis.width + gap + bands.width + gap, top)
     width = max(targets.width + gap + mats.width, stis.width + gap + bands.width + gap + bars_w)
     height = top + max(stis.height(), bands.height(), bars_h)
     d = Drawing(view=(0, 0, width, height), units="mm", stroke=0.25, font=FONT_MM,
@@ -256,7 +256,7 @@ def room_acoustics() -> ReferenceSheet:
         + "; ".join(f"{r[0]}: {', '.join(r[1:])}" for r in material_rows())
         + ". Table of the estimated speech transmission index for a reverberation time the "
         "same in every band, at a speech-to-noise ratio of "
-        + ", ".join(f"{s} dB" for s in SNRS_DB)
+        + ", ".join(f"{s} dB" for s in _SNRS_DB)
         + ": "
         + "; ".join(f"{r[0]} s: {', '.join(r[1:])}" for r in sti_rows())
         + ". STI bands: "
@@ -275,7 +275,7 @@ def room_acoustics() -> ReferenceSheet:
             "finish's coefficient: RT60 = 0.161 V / A, in seconds, cubic meters and square "
             "meters. Too much reverberation, or too much noise, and speech blurs."
         ),
-        body=acoustics_drawing(),
+        body=_acoustics_drawing(),
         alt=alt,
         notes=(
             "Mid-frequency RT60 is the mean of 500 and 1000 Hz. Eyring's formula, "

@@ -71,8 +71,8 @@ from .symbols import Pieces, layer_style, shape_points, symbol_parts
 from .text import CAP_HEIGHT, DESCENT, LINE_SPACING, baselines, text_width
 from .transform import IDENTITY, Transform
 
-HALO_FRACTION = 0.125  # a text halo's default width, as a fraction of the text size
-PADDING_FRACTION = 0.25  # a text background's default padding, as a fraction of the size
+_HALO_FRACTION = 0.125  # a text halo's default width, as a fraction of the text size
+_PADDING_FRACTION = 0.25  # a text background's default padding, as a fraction of the size
 SHADOW_FRACTION = 0.1  # how far a text shadow falls by default, as a fraction of the size
 
 # A segment of a path: ("M", x, y) moves the pen, ("L", x, y) draws a line to a point,
@@ -515,7 +515,7 @@ def label_box(op: TextOp, background: TextBackground) -> list[tuple[float, float
     x0 = {"start": 0.0, "middle": -w / 2, "end": -w}[op.anchor]
     top = op.rows[0][1] - op.size * CAP_HEIGHT
     bottom = op.rows[-1][1] + op.size * DESCENT
-    pad = op.size * PADDING_FRACTION if background.padding is None else background.padding
+    pad = op.size * _PADDING_FRACTION if background.padding is None else background.padding
     left, right, top, bottom = x0 - pad, x0 + w + pad, top - pad, bottom + pad
     if background.shape == "ellipse":  # through the padded box's corners
         cx, cy = (left + right) / 2, (top + bottom) / 2
@@ -771,7 +771,7 @@ class _Lowering:
         halo = it.halo or s.halo  # the label's own halo first, then its style's
         if halo:
             width = it.halo_width if it.halo else s.halo_width
-            op = replace(op, halo=halo, halo_width=width or it.size * HALO_FRACTION)
+            op = replace(op, halo=halo, halo_width=width or it.size * _HALO_FRACTION)
         bg, shadow = s.background, s.shadow
         box = label_box(op, bg) if bg is not None else None
         if shadow is not None:  # under the background, or under the letters with none

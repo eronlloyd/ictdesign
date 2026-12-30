@@ -12,12 +12,12 @@ from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
 FONT_MM = 4.0
-TAPS_W = (0.5, 1, 2, 4, 8, 16, 32)  # common transformer taps
+_TAPS_W = (0.5, 1, 2, 4, 8, 16, 32)  # common transformer taps
 LINES = ("25v", "70v", "100v")
 CABLES = ("18 AWG Cu", "16 AWG Cu", "14 AWG Cu", "12 AWG Cu")
-ZONE_LOADS_W = (30, 60, 120, 240)  # zone loads, for the longest runs
-AMPLIFIERS_W = (60, 120, 250, 500)  # channel ratings, for the loading table
-SPEAKER_TAPS_W = (2, 4, 8)  # taps counted in the loading table
+_ZONE_LOADS_W = (30, 60, 120, 240)  # zone loads, for the longest runs
+_AMPLIFIERS_W = (60, 120, 250, 500)  # channel ratings, for the loading table
+_SPEAKER_TAPS_W = (2, 4, 8)  # taps counted in the loading table
 SOURCE = (
     "ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from "
     "data/conductors.toml"
@@ -36,7 +36,7 @@ def tap_rows() -> list[tuple[str, ...]]:
     ('4', '156', '1,250', '2,500')
     """
     rows = []
-    for tap in TAPS_W:
+    for tap in _TAPS_W:
         ohms = [zone_impedance_ohm(Zone("tap", (Load("S", tap_w=tap),), line=s)) for s in LINES]
         rows.append((f"{tap:g}", *(f"{z:,.0f}" for z in ohms)))
     return rows
@@ -61,7 +61,7 @@ def run_rows(line_slug: str) -> list[tuple[str, ...]]:
     >>> run_rows("70v")[1]
     ('16 AWG Cu', '375', '187', '94', '47')
     """
-    return [(c, *(f"{longest_run_m(w, c, line_slug):,.0f}" for w in ZONE_LOADS_W))
+    return [(c, *(f"{longest_run_m(w, c, line_slug):,.0f}" for w in _ZONE_LOADS_W))
             for c in CABLES]  # fmt: skip
 
 
@@ -73,8 +73,8 @@ def loading_rows() -> list[tuple[str, ...]]:
     ('60', '48', '24', '12', '6')
     """
     share = _rule()["max_load_fraction"]
-    return [(f"{p:g}", f"{p * share:g}", *(f"{int(p * share // t)}" for t in SPEAKER_TAPS_W))
-            for p in AMPLIFIERS_W]  # fmt: skip
+    return [(f"{p:g}", f"{p * share:g}", *(f"{int(p * share // t)}" for t in _SPEAKER_TAPS_W))
+            for p in _AMPLIFIERS_W]  # fmt: skip
 
 
 def run_table() -> DataTable:
@@ -85,7 +85,7 @@ def run_table() -> DataTable:
     """
     rows: tuple[Row, ...] = tuple(
         {"id": f"{s}-{c.split()[0]}-awg", "line": line(s).name, "cable": c,
-         **{f"load_{w}w_m": round(longest_run_m(w, c, s)) * 1.0 for w in ZONE_LOADS_W},
+         **{f"load_{w}w_m": round(longest_run_m(w, c, s)) * 1.0 for w in _ZONE_LOADS_W},
          "source": SOURCE}
         for s in ("70v", "100v") for c in CABLES
     )  # fmt: skip
@@ -94,12 +94,12 @@ def run_table() -> DataTable:
         "Longest run for the line loss limit",
         "cable",
         (Field("line", "Line"), Field("cable", "Cable"),
-         *(Field(f"load_{w}w_m", f"{w} W zone", "m") for w in ZONE_LOADS_W)),
+         *(Field(f"load_{w}w_m", f"{w} W zone", "m") for w in _ZONE_LOADS_W)),
         rows,
     )  # fmt: skip
 
 
-def line_sketch(x: float, y: float) -> tuple[list, float, float]:
+def _line_sketch(x: float, y: float) -> tuple[list, float, float]:
     """A constant-voltage zone: the amplifier, the line and four loudspeakers, each on its
     transformer tap. Returns the shapes, their width and height."""
     out: list = [Text(x, y + 4, "A 70.7 V zone: every loudspeaker on its own tap", FONT_MM,
@@ -125,7 +125,7 @@ def line_sketch(x: float, y: float) -> tuple[list, float, float]:
     return out, end - x, low + 16 - y
 
 
-def speaker_drawing() -> Drawing:
+def _speaker_drawing() -> Drawing:
     """The tap, run and loading tables and the zone sketch."""
     taps = Table(
         "Tap impedance (Ω)",
@@ -134,7 +134,7 @@ def speaker_drawing() -> Drawing:
         tap_rows(),
         size=3.6,
     )  # fmt: skip
-    load_cols = [Column(f"{w} W", 16, "end") for w in ZONE_LOADS_W]
+    load_cols = [Column(f"{w} W", 16, "end") for w in _ZONE_LOADS_W]
     loss = _rule()["max_line_loss_db"]
     runs70 = Table(f"Longest run, 70.7 V, {loss:g} dB (m)",
                    [Column("Cable", 26), *load_cols], run_rows("70v"), size=3.6)  # fmt: skip
@@ -144,12 +144,12 @@ def speaker_drawing() -> Drawing:
     loading = Table(
         f"Channel loading at {share:.0%}",
         [Column("Channel", 20, "end", unit="W"), Column("Taps", 18, "end", unit="W"),
-         *(Column(f"{t} W taps", 20, "end") for t in SPEAKER_TAPS_W)],
+         *(Column(f"{t} W taps", 20, "end") for t in _SPEAKER_TAPS_W)],
         loading_rows(),
         size=3.6,
     )  # fmt: skip
     gap = 12.0
-    sketch, sketch_w, sketch_h = line_sketch(taps.width + gap, 0)
+    sketch, sketch_w, sketch_h = _line_sketch(taps.width + gap, 0)
     top = max(taps.height(), sketch_h) + gap
     width = max(taps.width + gap + sketch_w,
                 runs70.width + gap + runs100.width + gap + loading.width)  # fmt: skip
@@ -180,7 +180,7 @@ def speaker_lines() -> ReferenceSheet:
         "100 V line: "
         + "; ".join(f"{r[0]} W: {', '.join(r[1:])}" for r in tap_rows())
         + f". Tables of the longest run in meters at {loss:g} dB loss for zone loads of "
-        + ", ".join(f"{w} W" for w in ZONE_LOADS_W)
+        + ", ".join(f"{w} W" for w in _ZONE_LOADS_W)
         + ", on a 70.7 V line: "
         + "; ".join(f"{r[0]}: {', '.join(r[1:])}" for r in run_rows("70v"))
         + "; on a 100 V line: "
@@ -199,7 +199,7 @@ def speaker_lines() -> ReferenceSheet:
             "and the amplifier sees the line voltage squared over that load, so long runs of "
             "many loudspeakers stay on thin cable."
         ),
-        body=speaker_drawing(),
+        body=_speaker_drawing(),
         alt=alt,
         notes=(
             f"Runs are to the farthest loudspeaker, worked as if the whole load sat there, so "

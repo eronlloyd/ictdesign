@@ -172,7 +172,7 @@ def rule_rows() -> list[tuple[str, ...]]:
     ]  # fmt: skip
 
 
-def copper_drawing() -> Drawing:
+def _copper_drawing() -> Drawing:
     """The anatomy across the top; the loss chart and the rules table under it."""
     top = anatomy_drawing()
     chart = loss_chart()
@@ -251,7 +251,7 @@ def copper_channel() -> ReferenceSheet:
             f"sees. Keep the horizontal cable to {MAX_HORIZONTAL_M:g} m and the cords to "
             f"{MAX_CORDS_M:g} m together, and the channel stays within {ch.max_length_m:g} m."
         ),
-        body=copper_drawing(),
+        body=_copper_drawing(),
         alt=alt,
         notes=(
             "Thinner (26 AWG) cords lose more per meter, so a channel with them takes less "

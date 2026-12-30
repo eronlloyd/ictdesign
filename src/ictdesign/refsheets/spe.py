@@ -88,7 +88,7 @@ def worked() -> str:
             f"draws {r.current_a:.2f} A and sees {r.pd_v:.1f} V.")  # fmt: skip
 
 
-def spe_drawing() -> "Drawing":
+def _spe_drawing() -> "Drawing":
     """The class table beside the reach chart and the worked example."""
     tbl = Table("PoDL power classes",
                 [Column("Class", 16, "end"), Column("Std", 18), Column("PSE", 25, "end"),
@@ -125,7 +125,7 @@ def spe_and_podl() -> ReferenceSheet:
             "Each class fixes the PSE's voltage and current, so each reaches only as far as "
             "its loop resistance allows."
         ),
-        body=spe_drawing(),
+        body=_spe_drawing(),
         alt=alt,
         notes=(
             "Reach uses each conductor's maximum DC resistance at 20 °C; warm cable reaches "

@@ -53,7 +53,7 @@ from .media import CableError, TwistedPair, cable
 from .transmission import LINKS, LinkLimits, TransmissionError, limits
 
 PAIRS = ((1, 2), (3, 6), (4, 5), (7, 8))  # T568A and T568B use the same pin pairs
-RETURN_LOSS_IL_DB = 3.0  # below this insertion loss, return loss is for information only
+_RETURN_LOSS_IL_DB = 3.0  # below this insertion loss, return loss is for information only
 
 # Each parameter a tester reports: its label, the LinkLimits method that gives its limit,
 # and whether the limit is a maximum (insertion loss, delay) or a minimum (the rest).
@@ -208,7 +208,7 @@ class Grade:
         at = "" if r.parameter == "skew" else f" at {r.mhz:g} MHz"
         head = f"{self.label}: {r.value:g} {self.unit}{at}; limit {self.limit:g} {self.unit}"
         if self.result == "INFO":
-            return f"{head}; information only, insertion loss under {RETURN_LOSS_IL_DB:g} dB"
+            return f"{head}; information only, insertion loss under {_RETURN_LOSS_IL_DB:g} dB"
         return f"{head}; margin {self.margin:g} {self.unit} ({self.result})"
 
 
@@ -248,7 +248,7 @@ def grade(reading: Reading, lim: LinkLimits, *, accuracy: float = 0.0) -> Grade:
     margin = limit - reading.value if kind == "max" else reading.value - limit
     margin = round(margin, 2)
     il = reading.insertion_loss_db
-    if reading.parameter == "return_loss" and il is not None and il < RETURN_LOSS_IL_DB:
+    if reading.parameter == "return_loss" and il is not None and il < _RETURN_LOSS_IL_DB:
         result = "INFO"
     else:
         result = _verdict(margin, accuracy)

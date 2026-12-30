@@ -25,11 +25,11 @@ FONT_MM = 3.6
 SMALL = FONT_MM * 0.85
 UNITS = 3  # units of rail drawn
 DETAIL = 0.95  # the rail detail's scale
-ACROSS = 0.22  # the across-the-rails view's scale
+_ACROSS = 0.22  # the across-the-rails view's scale
 PLAN = 0.115  # the cabinet plan's scale
 CABINET = "generic-cabinet-42u-600x1070"
-RAIL_FILL, HOLE_FILL = "#d9d7d0", "#fcfcfb"
-FRONT_FILL, MOUNT_FILL, REAR_FILL = "#e3eefb", "#f4f3ef", "#fbe9dc"
+_RAIL_FILL, _HOLE_FILL = "#d9d7d0", "#fcfcfb"
+_FRONT_FILL, _MOUNT_FILL, _REAR_FILL = "#e3eefb", "#f4f3ef", "#fbe9dc"
 FORMS = {"2-post-frame": "2-post frame", "4-post-frame": "4-post frame",
          "4-post-cabinet": "Cabinet", "wall-cabinet": "Wall cabinet",
          "wall-frame": "Wall frame"}  # fmt: skip
@@ -90,7 +90,7 @@ def rail_detail() -> Block:
                 color=INK,
                 anchor="start",
             ),  # fmt: skip
-            Rect(x0, top, flange, UNITS * u, fill=RAIL_FILL, stroke=INK, width=0.3),
+            Rect(x0, top, flange, UNITS * u, fill=_RAIL_FILL, stroke=INK, width=0.3),
         ]
         for n in range(UNITS + 1):
             yy = bottom - n * u
@@ -101,7 +101,7 @@ def rail_detail() -> Block:
                             color=INK, anchor="end"))  # fmt: skip
         for c in hole_centers_mm(UNITS):
             out.append(Rect(x0 + (flange - hole) / 2, y(c) - hole / 2, hole, hole,
-                            fill=HOLE_FILL, stroke=INK, width=0.25,
+                            fill=_HOLE_FILL, stroke=INK, width=0.25,
                             title=f"Hole center {c:g} mm up"))  # fmt: skip
         xd = x0 + flange + 6
         c2 = hole_centers_mm(2)
@@ -130,7 +130,7 @@ def across_rails() -> Block:
     >>> round(across_rails().width, 1)
     106.2
     """
-    s = ACROSS
+    s = _ACROSS
     panel = rail("panel-width").length_mm * s
     holes = rail("hole-spacing").length_mm * s
     opening = rail("opening").length_mm * s
@@ -151,9 +151,9 @@ def across_rails() -> Block:
         for side in (-1, 1):
             edge = cx + side * opening / 2
             x = edge if side > 0 else edge - flange
-            out.append(Rect(x, top, flange, body, fill=RAIL_FILL, stroke=INK, width=0.3))
+            out.append(Rect(x, top, flange, body, fill=_RAIL_FILL, stroke=INK, width=0.3))
             out.append(Rect(cx + side * holes / 2 - 0.9, top + body / 2 - 0.9, 1.8, 1.8,
-                            fill=HOLE_FILL, stroke=INK, width=0.2))  # fmt: skip
+                            fill=_HOLE_FILL, stroke=INK, width=0.2))  # fmt: skip
         step = FONT_MM * 2.0
         out += _dim_h(top - 3 * step + 2, cx - panel / 2, cx + panel / 2, _mm("panel-width"))
         out += _dim_h(top - 2 * step + 2, cx - holes / 2, cx + holes / 2,
@@ -165,7 +165,7 @@ def across_rails() -> Block:
     return Block(width, height, parts)
 
 
-def depth_zones() -> Block:
+def _depth_zones() -> Block:
     """A cabinet in plan, front to rear: the door space, the mounting depth between the rails
     and the rear zone, with each depth dimensioned.
 
@@ -185,8 +185,8 @@ def depth_zones() -> Block:
         fr, rr = x0 + f.front_rail_mm * s, x0 + f.rear_rail_mm * s
         out: list = [Text(ox, oy + FONT_MM * 0.6, "DEPTH ZONES, CABINET IN PLAN", FONT_MM,
                           color=INK, anchor="start")]  # fmt: skip
-        for a, b, fill, name in ((x0, fr, FRONT_FILL, "Front"), (fr, rr, MOUNT_FILL,
-                                  "Equipment"), (rr, x0 + depth, REAR_FILL, "Rear")):  # fmt: skip
+        for a, b, fill, name in ((x0, fr, _FRONT_FILL, "Front"), (fr, rr, _MOUNT_FILL,
+                                  "Equipment"), (rr, x0 + depth, _REAR_FILL, "Rear")):  # fmt: skip
             out.append(Rect(a, top, b - a, w, fill=fill, stroke=None, title=name))
         out.append(Rect(x0, top, depth, w, stroke=INK, width=0.4))
         for x in (fr, rr):
@@ -254,12 +254,12 @@ def anatomy_drawing() -> "Drawing":
         "clear. Mounting depth is front rail to rear rail; the space in front of the front "
         "rail and behind the rear one holds doors, cable managers and PDUs.",
         max(dims.width, racks.width), FONT_MM, heading="How to read it")  # fmt: skip
-    views = column([across_rails(), depth_zones()], GAP_MM)
+    views = column([across_rails(), _depth_zones()], GAP_MM)
     return compose([[rail_detail(), views, column([table(dims), table(racks), how], GAP_MM)]],
                    "Rack anatomy")  # fmt: skip
 
 
-def dimension_table() -> DataTable:
+def _dimension_table() -> DataTable:
     """The rail dimensions, as data."""
     rows: tuple[DataRow, ...] = tuple(
         {
@@ -305,7 +305,7 @@ def rack_anatomy() -> ReferenceSheet:
         + (rack_type(CABINET).source,),
         verify=("EIA/ECA-310-E dimensions in data/rack_rails.toml",),
         formats=("wide", "letter", "a4"),
-        data=(dimension_table(),),
+        data=(_dimension_table(),),
         category="Pathways and spaces",
         revision=4,  # r4: lines end inside their arrowheads
     )

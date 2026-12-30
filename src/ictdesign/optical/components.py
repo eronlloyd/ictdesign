@@ -38,15 +38,15 @@ from typing import Literal
 from ..data import by_slug, rows
 from ..errors import ICTDesignError
 
-SPLITTER_REFLECTANCE_DB = -40.0  # G.671 clause 6.5: maximum, for every split
-SPLITTER_DIRECTIVITY_DB = 50.0  # minimum
-SPLITTER_UNIFORMITY_DB_PER_LOG2 = 1.0  # maximum uniformity is this × log2(outputs)
+_SPLITTER_REFLECTANCE_DB = -40.0  # G.671 clause 6.5: maximum, for every split
+_SPLITTER_DIRECTIVITY_DB = 50.0  # minimum
+_SPLITTER_UNIFORMITY_DB_PER_LOG2 = 1.0  # maximum uniformity is this × log2(outputs)
 PON_SPLITTER_REFLECTANCE_DB = -55.0  # G.671 clause 6.6: maximum, for every split
-PON_SPLITTER_DIRECTIVITY_DB = 55.0  # minimum
+_PON_SPLITTER_DIRECTIVITY_DB = 55.0  # minimum
 # G.671 clause 6.6 wavelength ranges, nm: WR1 and WR2 share the 1310 nm window; WR2 takes the
 # 1550 nm window up to 1660 nm, for a maintenance wavelength.
-PON_WR1_NM = ((1260, 1360), (1480, 1625))
-PON_WR2_NM = ((1260, 1360), (1480, 1660))
+_PON_WR1_NM = ((1260, 1360), (1480, 1625))
+_PON_WR2_NM = ((1260, 1360), (1480, 1660))
 Reach = Literal["normal", "extended"]
 
 
@@ -101,15 +101,15 @@ class Splitter:
     @property
     def uniformity_db(self) -> float:
         """The most the loss may differ between output paths."""
-        return SPLITTER_UNIFORMITY_DB_PER_LOG2 * math.log2(self.outputs)
+        return _SPLITTER_UNIFORMITY_DB_PER_LOG2 * math.log2(self.outputs)
 
     @property
     def reflectance_db(self) -> float:
-        return SPLITTER_REFLECTANCE_DB
+        return _SPLITTER_REFLECTANCE_DB
 
     @property
     def directivity_db(self) -> float:
-        return SPLITTER_DIRECTIVITY_DB
+        return _SPLITTER_DIRECTIVITY_DB
 
     @property
     def ideal_loss_db(self) -> float:
@@ -140,7 +140,7 @@ class PonSplitter:
 
     @property
     def directivity_db(self) -> float:
-        return PON_SPLITTER_DIRECTIVITY_DB
+        return _PON_SPLITTER_DIRECTIVITY_DB
 
     @property
     def ideal_loss_db(self) -> float:
@@ -164,9 +164,9 @@ def _reach(reach: str) -> str:
 
 
 def _range(nm: float) -> str:
-    if any(lo <= nm <= hi for lo, hi in PON_WR1_NM):
+    if any(lo <= nm <= hi for lo, hi in _PON_WR1_NM):
         return "wr1"
-    if any(lo <= nm <= hi for lo, hi in PON_WR2_NM):
+    if any(lo <= nm <= hi for lo, hi in _PON_WR2_NM):
         return "wr2"
     raise ComponentError(f"G.671 sets no PON splitter limits at {nm:g} nm (it covers 1260 to "
                          "1360 nm and 1480 to 1660 nm).")  # fmt: skip

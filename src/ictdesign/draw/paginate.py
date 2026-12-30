@@ -45,16 +45,16 @@ Span = tuple[float, float]
 CREDIT = "ictdesign.dev"
 NOTICE = f"© {__release_date__[:4]} ictdesign.dev · CC BY 4.0"
 ALIASES = {"letter": "ANSI A", "tabloid": "ANSI B", "ledger": "ANSI B"}
-ORIENTATIONS = ("landscape", "portrait")
-HEADER_MM = 9.0  # the title line at the top of a page
-KEY_MM = 18.0  # the key of the whole drawing, under the title
-FOOTER_MM = 5.0  # the credit line at the foot of a page
-BODY_TOP_MM = 9.0  # under the key, room for the first strip's bubbles
+_ORIENTATIONS = ("landscape", "portrait")
+_HEADER_MM = 9.0  # the title line at the top of a page
+_KEY_MM = 18.0  # the key of the whole drawing, under the title
+_FOOTER_MM = 5.0  # the credit line at the foot of a page
+_BODY_TOP_MM = 9.0  # under the key, room for the first strip's bubbles
 GAP_MM = 14.0  # between strips on a page: a mark's words under one, the bubble over the next
-WORDS_MM = 3.2  # a line of the words under a strip
+_WORDS_MM = 3.2  # a line of the words under a strip
 BUBBLE_MM = 2.4  # a continuation mark's bubble radius
 CLEAR_MM = 3.0  # a cut stays this far from what it must not cut
-MIN_TEXT_MM = 1.8  # the smallest text to print, as ``sheets.SheetSet`` has it
+_MIN_TEXT_MM = 1.8  # the smallest text to print, as ``sheets.SheetSet`` has it
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"  # I and O left out, as grid lines leave them out
 
 
@@ -102,7 +102,7 @@ def page_size(name: str | Paper, orientation: str = "landscape") -> tuple[float,
     >>> page_size("letter", "portrait")[:2]
     (215.9, 279.4)
     """
-    if orientation not in ORIENTATIONS:
+    if orientation not in _ORIENTATIONS:
         raise PaginateError(f"orientation is landscape or portrait, not {orientation!r}.")
     if isinstance(name, str):
         name = ALIASES.get(name.lower(), name)
@@ -316,7 +316,7 @@ def plan(d: Drawing, paper_name: str | Paper = "letter", *, orientation: str = "
     bx, by, bw, bh = left, top, pw - left - right, ph - top - bottom
     vx, _, vw, vh = d.view
     strip_h = vh * scale
-    body_h = bh - HEADER_MM - KEY_MM - FOOTER_MM - BODY_TOP_MM - 6.0
+    body_h = bh - _HEADER_MM - _KEY_MM - _FOOTER_MM - _BODY_TOP_MM - 6.0
     if strip_h > body_h:
         raise PaginateError(f"At this scale the drawing is {fmt(strip_h, 'mm')} tall, and a "
                             f"{orientation} {p.name} page has {fmt(body_h, 'mm')} for it: use "
@@ -331,7 +331,7 @@ def plan(d: Drawing, paper_name: str | Paper = "letter", *, orientation: str = "
 
 def fit_problems(d: Drawing, paper_name: str | Paper = "letter", *,
                  orientation: str = "landscape",
-                 min_text_mm: float = MIN_TEXT_MM) -> list[Problem]:  # fmt: skip
+                 min_text_mm: float = _MIN_TEXT_MM) -> list[Problem]:  # fmt: skip
     """What becomes too small to read when ``d``, in mm, is scaled down to fit one page: a
     warning when its smallest text would print under ``min_text_mm``, saying at what scale and
     which larger paper would do. A drawing that already fits isn't scaled up.
@@ -463,8 +463,8 @@ def paginate(d: Drawing, paper_name: str | Paper = "letter", *, orientation: str
     _, vy, _, vh = d.view
     strips, rows, pages, strip_h = list(pl.strips), pl.rows, pl.pages, pl.strip_h
     inner_w = bw - 8.0
-    body_y = by + HEADER_MM + KEY_MM + BODY_TOP_MM
-    body_h = bh - HEADER_MM - KEY_MM - FOOTER_MM - BODY_TOP_MM - 6.0
+    body_y = by + _HEADER_MM + _KEY_MM + _BODY_TOP_MM
+    body_h = bh - _HEADER_MM - _KEY_MM - _FOOTER_MM - _BODY_TOP_MM - 6.0
     title = title or d.title or "Drawing"
     styles = {
         **d.styles,
@@ -485,7 +485,7 @@ def paginate(d: Drawing, paper_name: str | Paper = "letter", *, orientation: str
                        title=f"{title}, {n} of {pages}", desc=d.desc, layers=dict(d.layers),
                        styles=styles, anchor=anchors[n - 1])  # fmt: skip
         _frame(page, (bx, by, bw, bh), title, n, pages, scale_label, notice)
-        _key(page, d, strips, n, names, (bx + 4, by + HEADER_MM + 1, inner_w, KEY_MM - 5))
+        _key(page, d, strips, n, names, (bx + 4, by + _HEADER_MM + 1, inner_w, _KEY_MM - 5))
         here = [s for s in strips if s.page == n]
         used = len(here) * strip_h + (len(here) - 1) * GAP_MM
         y = body_y + (body_h - used) / 2 if len(here) < rows else body_y
@@ -513,7 +513,7 @@ def _frame(page: Drawing, box, title: str, n: int, pages: int, scale_label: str,
            notice: str) -> None:  # fmt: skip
     bx, by, bw, bh = box
     page.add(Rect(bx, by, bw, bh, style="page-frame", layer="frame"))
-    page.add(Line(bx, by + HEADER_MM, bx + bw, by + HEADER_MM, style="page-rule", layer="frame"))
+    page.add(Line(bx, by + _HEADER_MM, bx + bw, by + _HEADER_MM, style="page-rule", layer="frame"))
     right = f"{n} of {pages}"
     words = (f"{scale_label}  ·  " if scale_label else "") + right
     room = bw - 8 - text_width(words, 2.8) - 6
@@ -572,11 +572,11 @@ def _mark(page: Drawing, x: float, y: float, h: float, letter: str, way: str, ot
     r = BUBBLE_MM
     cy = y - r - 0.6
     size = 2.4
-    tx, ty, side, wide = x + 1.5, y + h + WORDS_MM, "start", text_width(words, size)
+    tx, ty, side, wide = x + 1.5, y + h + _WORDS_MM, "start", text_width(words, size)
     if way == "on":
         tx, side = x - 1.5, "end"
         if tx - wide < left + size:
-            ty += WORDS_MM
+            ty += _WORDS_MM
         if tx - wide < edge:
             tx, side = edge, "start"
     shapes = (

@@ -4,10 +4,10 @@ from ..copper.pinouts import pinout, pinout_drawing, sources
 from .data import DataTable, Field
 from .layout import ReferenceSheet
 
-WIRING = ("T568A", "T568B")
+_WIRING = ("T568A", "T568B")
 SIGNALS = ("100base-tx", "1000base-t")
 POE = ("alternative-a", "alternative-b", "4-pair")
-POE_NAMES = {"alternative-a": "PoE Alternative A", "alternative-b": "PoE Alternative B",
+_POE_NAMES = {"alternative-a": "PoE Alternative A", "alternative-b": "PoE Alternative B",
              "4-pair": "4-pair PoE"}  # fmt: skip
 
 
@@ -23,15 +23,15 @@ def pin_table() -> DataTable:
     >>> [t.text(t.rows[0], f) for f in t.fields[:5]]
     ['Pin 1', 'White/green', '3', 'White/orange', '2']
     """
-    wiring = {w: pinout(w) for w in WIRING}
+    wiring = {w: pinout(w) for w in _WIRING}
     signals = {s: pinout("T568B", signal=s) for s in SIGNALS}
     powered = {a: pinout("T568B", poe=a) for a in POE}
-    source = "; ".join(sources(WIRING, SIGNALS, poe=POE))
+    source = "; ".join(sources(_WIRING, SIGNALS, poe=POE))
     fields = [Field("name", "Pin")]
-    for w in WIRING:
+    for w in _WIRING:
         fields += [Field(f"{w.lower()}_wire", f"{w} wire"), Field(f"{w.lower()}_pair", f"{w} pair")]
     fields += [Field(f"signal_{s.replace('-', '_')}", f"{s.upper()} signal") for s in SIGNALS]
-    fields += [Field(f"poe_{a.replace('-', '_')}", f"{POE_NAMES[a]}, DC polarity") for a in POE]
+    fields += [Field(f"poe_{a.replace('-', '_')}", f"{_POE_NAMES[a]}, DC polarity") for a in POE]
     rows = []
     for k in range(8):
         row: dict = {"id": f"pin-{k + 1}", "name": f"Pin {k + 1}"}
@@ -56,7 +56,7 @@ def rj45_pinouts() -> ReferenceSheet:
     >>> s.alt.split(". ")[2]
     '10BASE-T and 100BASE-TX use pins 1, 2, 3, 6; 1000BASE-T and faster use all eight'
     """
-    a, b = (pinout(s) for s in WIRING)
+    a, b = (pinout(s) for s in _WIRING)
     fast = [p for p in pinout("T568B", signal="100base-tx") if p.signal]
     swapped = [p.pin for p, q in zip(a, b, strict=True) if p.wire != q.wire]
     powered = {alt: pinout("T568B", poe=alt) for alt in POE}
@@ -82,13 +82,13 @@ def rj45_pinouts() -> ReferenceSheet:
             f"The two schemes differ only on pins {_pins([p for p in a if p.pin in swapped])}: "
             "the orange and green pairs trade places. Use one scheme at both ends of a link."
         ),
-        body=pinout_drawing(WIRING, signal=SIGNALS, poe=POE),
+        body=pinout_drawing(_WIRING, signal=SIGNALS, poe=POE),
         alt=alt,
         notes=(
             "Plugs are drawn contacts up, tab down, with the cable towards you: pin 1 is on "
             "the left. Signals and PoE polarity are named at the switch (MDI-X).",
         ),
-        sources=sources(WIRING, SIGNALS, poe=POE),
+        sources=sources(_WIRING, SIGNALS, poe=POE),
         verify=("ANSI/TIA-568.2-D (#136)", "IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)"),
         formats=("wide", "letter", "a4"),
         data=(pin_table(),),

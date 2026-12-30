@@ -64,9 +64,9 @@ from .conductors import Conductor
 __all__ = ["DcWindow", "window", "Plant", "feed", "PlantResult", "plant_check", "Load"]
 
 REDUNDANCY = {"N": 0, "N+1": 1, "N+2": 2}
-DEFAULT_CELLS = {"-48v": 24, "380v": 168}  # strings of 2 V cells
-DEFAULT_FLOAT_V_PER_CELL = 2.25  # a planning value for VRLA float: take the maker's
-DEFAULT_EOD_V_PER_CELL = 1.75  # a planning value for end of discharge: take the maker's
+_DEFAULT_CELLS = {"-48v": 24, "380v": 168}  # strings of 2 V cells
+_DEFAULT_FLOAT_V_PER_CELL = 2.25  # a planning value for VRLA float: take the maker's
+_DEFAULT_EOD_V_PER_CELL = 1.75  # a planning value for end of discharge: take the maker's
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,13 +122,13 @@ class Plant:
     rectifier_a: float
     redundancy: str = "N+1"
     cells: int = 0  # 0 for the system's usual string: 24 cells at -48 V, 168 at 380 V
-    float_v_per_cell: float = DEFAULT_FLOAT_V_PER_CELL
-    eod_v_per_cell: float = DEFAULT_EOD_V_PER_CELL
+    float_v_per_cell: float = _DEFAULT_FLOAT_V_PER_CELL
+    eod_v_per_cell: float = _DEFAULT_EOD_V_PER_CELL
     system: str = "-48v"
 
     def __post_init__(self):
         if self.cells == 0:
-            object.__setattr__(self, "cells", DEFAULT_CELLS.get(window(self.system).slug, 24))
+            object.__setattr__(self, "cells", _DEFAULT_CELLS.get(window(self.system).slug, 24))
         if self.redundancy not in REDUNDANCY:
             raise CircuitError(f"{self.name}: “{self.redundancy}” is not a redundancy "
                                f"(use {', '.join(REDUNDANCY)}).")  # fmt: skip

@@ -101,7 +101,7 @@ STYLES = {
 
 # The A/V layer each kind of device goes on (``draw.discipline_layers("av")``); the rest go on
 # av/infrastructure.
-DEVICE_LAYERS = {"scheduler": "av/control", "control": "av/control"}
+_DEVICE_LAYERS = {"scheduler": "av/control", "control": "av/control"}
 
 
 def _drawing(title: str) -> Drawing:
@@ -215,7 +215,7 @@ def plan(
         tags.append(Tag(f.plan((left + right) / 2, 600.0), disp.name, shape="hexagon"))
     for dev in devices:
         shape, at = _device_plan(room, dev)
-        d.add(replace(shape, layer=DEVICE_LAYERS.get(dev.kind, "av/infrastructure")))
+        d.add(replace(shape, layer=_DEVICE_LAYERS.get(dev.kind, "av/infrastructure")))
         tags.append(Tag(at, dev.name, shape="box"))
     tags += [Tag(o.tag_point(room.wall(o.wall)), o.tag) for o in room.openings if o.tag]
     placed = place(tags, size=220, obstacles=tuple(obstacles))
@@ -297,12 +297,12 @@ def elevation(
         k = dev.kind_info
         x, y = page(dev.offset_mm - k.width_mm / 2, dev.top)
         d.add(Rect(x, y, k.width_mm, k.height_mm, style="device",
-                   layer=DEVICE_LAYERS.get(dev.kind, "av/infrastructure")))  # fmt: skip
+                   layer=_DEVICE_LAYERS.get(dev.kind, "av/infrastructure")))  # fmt: skip
         d.add(Text(dev.offset_mm, y - 120, dev.name, 140, valign="bottom"))
         bx, by = page(dev.offset_mm + k.width_mm / 2, 0)
         d.add(Dim(bx, by, bx, y, f"{dev.top:g} mm", 250, vertical=True))
     if any(dev.wall == number and not dev.outside and dev.position is None
-           and dev.kind in DEVICE_LAYERS for dev in devices):  # fmt: skip
+           and dev.kind in _DEVICE_LAYERS for dev in devices):  # fmt: skip
         d.styles["band"] = BAND
         d.add(*band(Section(), 0, length, REACH_LOW_MM, REACH_HIGH_MM, "Forward reach",
                     text_mm=140))  # fmt: skip

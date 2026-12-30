@@ -294,10 +294,10 @@ def label_csv(r: RackDressing) -> str:
 
 # -- the drawing ------------------------------------------------------------------------------
 
-OUT, IN_RACK = "#2a78d6", "#1f9d6b"  # bundles that leave the rack, and those that stay
-SPACE_MM = 110.0  # each side's cable space, as drawn
+OUT, _IN_RACK = "#2a78d6", "#1f9d6b"  # bundles that leave the rack, and those that stay
+_SPACE_MM = 110.0  # each side's cable space, as drawn
 TEXT_MM = 13.0
-TURN_MM = 45.0  # how far a bundle runs along the side space as it turns into it
+_TURN_MM = 45.0  # how far a bundle runs along the side space as it turns into it
 NOTE_MM = 330.0  # the notes beside each side
 
 
@@ -360,8 +360,8 @@ def dressing_drawing(r: RackDressing, *, feed: str = "top") -> Drawing:
     height = y(lo)
     up = feed == "top"
     items: list = []
-    for x in (-SPACE_MM, RACK_WIDTH_MM):
-        items.append(Rect(x, 0, SPACE_MM, height, fill="#f4f3ef", stroke=MUTED, width=0.6,
+    for x in (-_SPACE_MM, RACK_WIDTH_MM):
+        items.append(Rect(x, 0, _SPACE_MM, height, fill="#f4f3ef", stroke=MUTED, width=0.6,
                           layer="equipment", title="Cable space"))  # fmt: skip
     items.append(Rect(0, 0, RACK_WIDTH_MM, height, fill="#ffffff", stroke=INK, width=1.2,
                       layer="equipment"))  # fmt: skip
@@ -383,13 +383,13 @@ def dressing_drawing(r: RackDressing, *, feed: str = "top") -> Drawing:
     half = RACK_WIDTH_MM / 2 - 95  # clear of the name
     for side in SIDES:
         mine_ = r.side(side)
-        pitch = (SPACE_MM - 14) / max(len(mine_), 1)
+        pitch = (_SPACE_MM - 14) / max(len(mine_), 1)
         for n, b in enumerate(mine_):
             u, h = r.devices[b.switch]
             local = [x for x in mine_ if x.switch == b.switch]
             k = local.index(b)
             # The first bundle in takes the lane by the rack's side, so later ones lie over it.
-            lane = -SPACE_MM + 7 + pitch * (n + 0.5)
+            lane = -_SPACE_MM + 7 + pitch * (n + 0.5)
             port = 14 + half * (k + 0.5) / len(local)
             at = y(u + h) + h * RACK_UNIT_MM * (0.18 + 0.64 * (k + 0.5) / len(local))
             if side == "right":
@@ -399,14 +399,14 @@ def dressing_drawing(r: RackDressing, *, feed: str = "top") -> Drawing:
                 other = r.devices[b.far_ends[0].rsplit(":", 1)[0]]
                 end = min(max(y(other[0] + other[1] / 2), 0.0), height)
                 down = end > at
-            edge = at + TURN_MM if down else at - TURN_MM
+            edge = at + _TURN_MM if down else at - _TURN_MM
             if (down and edge > end) or (not down and edge < end):
                 edge = end
             bend = lane + (30 if side == "left" else -30)
             items.append(Curve(((port, at), (bend, at), (lane, at), (lane, edge),
                                 (lane, edge + (end - edge) / 3),
                                 (lane, edge + (end - edge) * 2 / 3), (lane, end)),
-                               stroke=IN_RACK if b.inside else OUT,
+                               stroke=_IN_RACK if b.inside else OUT,
                                width=max(min(pitch * 0.7, b.diameter_mm), 0.6),
                                layer="cabling", title=f"Bundle {b.number}: {b.switch} to {b.far}, "
                                f"{b.count} cables"))  # fmt: skip
@@ -414,19 +414,19 @@ def dressing_drawing(r: RackDressing, *, feed: str = "top") -> Drawing:
             u, h = r.devices[name]
             local = [x for x in mine_ if x.switch == name]
             mid = y(u + h / 2)
-            edge_x = -SPACE_MM - 12 if side == "left" else RACK_WIDTH_MM + SPACE_MM + 12
+            edge_x = -_SPACE_MM - 12 if side == "left" else RACK_WIDTH_MM + _SPACE_MM + 12
             for j, line in enumerate(_runs(local)):
                 items.append(Text(edge_x, mid + (j - 0.5) * TEXT_MM * 1.25, line, TEXT_MM,
                                   color=INK if j == 0 else MUTED,
                                   anchor="end" if side == "left" else "start",
                                   layer="cabling/labels"))  # fmt: skip
 
-    x0, x1 = -SPACE_MM - NOTE_MM, RACK_WIDTH_MM + SPACE_MM + NOTE_MM
+    x0, x1 = -_SPACE_MM - NOTE_MM, RACK_WIDTH_MM + _SPACE_MM + NOTE_MM
     top = -74.0
     items.append(Text(x0, top, f"{r.rack}: cables leave by the {feed}, half of each switch to "
                       "each side", 20, color=INK, anchor="start", layer="notes"))  # fmt: skip
     where = -24.0 if up else height + 24.0
-    for side, x in (("left", -SPACE_MM / 2), ("right", RACK_WIDTH_MM + SPACE_MM / 2)):
+    for side, x in (("left", -_SPACE_MM / 2), ("right", RACK_WIDTH_MM + _SPACE_MM / 2)):
         count = sum(b.count for b in r.side(side))
         items.append(Text(x, where, f"{side.capitalize()}: {count} cables", TEXT_MM, color=INK,
                           layer="cabling/labels"))  # fmt: skip
@@ -448,7 +448,7 @@ def dressing_drawing(r: RackDressing, *, feed: str = "top") -> Drawing:
                           layer="notes"))  # fmt: skip
     key = [(OUT, "Bundle to another rack")]
     if any(b.inside for b in r.bundles):
-        key.append((IN_RACK, "Bundle that stays in the rack"))
+        key.append((_IN_RACK, "Bundle that stays in the rack"))
     kx = x1 - 260
     for j, (color, text) in enumerate(key):
         ky = base + j * TEXT_MM * 1.6

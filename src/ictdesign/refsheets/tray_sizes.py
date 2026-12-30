@@ -32,9 +32,9 @@ AREA = "#dbe8f6"  # the loading area, width times depth
 FILL = "#8fb8e8"  # the 50 % fill, drawn as an equal area along the bottom
 MUTED = "#55606b"
 EXAMPLE = ("tray", 12, 4)  # the dimensioned profile: a 12 × 4 in ladder tray
-BIG_MM_PER_IN = 11.0  # the dimensioned profile's scale on paper
-SMALL_MM_PER_IN = 3.6  # the four tray types' scale
-CM2 = 100.0  # mm² in a cm²
+_BIG_MM_PER_IN = 11.0  # the dimensioned profile's scale on paper
+_SMALL_MM_PER_IN = 3.6  # the four tray types' scale
+_CM2 = 100.0  # mm² in a cm²
 IN2 = in_to_mm(1.0) ** 2  # mm² in an in²
 KINDS = (("ladder", "Ladder"), ("ventilated", "Ventilated trough"), ("solid", "Solid bottom"),
          ("basket", "Wire mesh (basket)"))  # fmt: skip
@@ -109,7 +109,7 @@ def size_rows(slug: str, metric: bool) -> list[tuple[str, ...]]:
     out = []
     for w_in, w_mm in zip(f.widths_in, f.widths_mm, strict=True):
         if metric:
-            cells = [f"{_num(w_mm * d / CM2)} · {_num(w_mm * d / CM2 / 10)}" for d in f.depths_mm]
+            cells = [f"{_num(w_mm * d / _CM2)} · {_num(w_mm * d / _CM2 / 10)}" for d in f.depths_mm]
             out.append((f"{w_mm:g} mm", *cells))
         else:
             cells = [f"{_num(w_in * d)} · {_num(w_in * d * 12)}" for d in f.depths_in]
@@ -130,7 +130,7 @@ def fill_rows(slug: str, metric: bool) -> list[tuple[str, ...]]:
     ('50 mm', '12.5', '25', '37.5')
     """
     f = families()[slug]
-    unit = CM2 if metric else IN2
+    unit = _CM2 if metric else IN2
     out = []
     for w_in, w_mm in zip(f.widths_in, f.widths_mm, strict=True):
         cells = []
@@ -151,7 +151,7 @@ def _depth_heads(f: Family, metric: bool) -> list[str]:
     ]
 
 
-def size_table(slug: str, metric: bool) -> Table:
+def _size_table(slug: str, metric: bool) -> Table:
     """A family's cross-sections and volumes, as the sheet draws it."""
     f = families()[slug]
     units = "cm² · L/m" if metric else "in² · in³/ft"
@@ -196,17 +196,17 @@ def sizes_table(slug: str) -> DataTable:
                 "width_in": w_in, "depth_in": d_in,
                 "width_mm": w_mm, "depth_mm": d_mm,
                 "area_in2": w_in * d_in, "volume_in3_per_ft": w_in * d_in * 12,
-                "area_cm2": round(w_mm * d_mm / CM2, 2),
-                "volume_l_per_m": round(w_mm * d_mm / CM2 / 10, 3),
+                "area_cm2": round(w_mm * d_mm / _CM2, 2),
+                "volume_l_per_m": round(w_mm * d_mm / _CM2 / 10, 3),
             }  # fmt: skip
             if slug == "basket":
                 row["fill_50_in2"] = round(allowed_mm2("basket", w, d) / IN2, 2)
-                row["fill_50_cm2"] = round(allowed_mm2("basket", w_mm, d_mm) / CM2, 2)
+                row["fill_50_cm2"] = round(allowed_mm2("basket", w_mm, d_mm) / _CM2, 2)
             else:
                 row["fill_50_in2"] = round(allowed_mm2("ladder", w, d) / IN2, 2)
                 row["fill_40_in2"] = round(allowed_mm2("solid", w, d) / IN2, 2)
-                row["fill_50_cm2"] = round(allowed_mm2("ladder", w_mm, d_mm) / CM2, 2)
-                row["fill_40_cm2"] = round(allowed_mm2("solid", w_mm, d_mm) / CM2, 2)
+                row["fill_50_cm2"] = round(allowed_mm2("ladder", w_mm, d_mm) / _CM2, 2)
+                row["fill_40_cm2"] = round(allowed_mm2("solid", w_mm, d_mm) / _CM2, 2)
             row["source"] = f"{f.source}; fill: {STANDARDS['nec'].label} (pathways.tray)"
             rows.append(row)
     fields = [
@@ -283,18 +283,18 @@ def _callout(x0: float, y0: float, x1: float, y1: float, text: str) -> list:
             _label(x1 + 1.2, y1, text, FONT_MM * 0.85)]  # fmt: skip
 
 
-def example_profile(x: float, y: float) -> tuple[list, float, float]:
+def _example_profile(x: float, y: float) -> tuple[list, float, float]:
     """The dimensioned section of the example tray, with its area, volume and fill worked out
     in both systems; its shapes, width and height."""
     _, w_in, d_in = EXAMPLE
     f = families()["tray"]
     w_nom = f.widths_mm[f.widths_in.index(w_in)]
     d_nom = f.depths_mm[f.depths_in.index(d_in)]
-    w, d = w_in * BIG_MM_PER_IN, d_in * BIG_MM_PER_IN
+    w, d = w_in * _BIG_MM_PER_IN, d_in * _BIG_MM_PER_IN
     w_mm, d_mm = in_to_mm(w_in), in_to_mm(d_in)
-    area_in2, area_cm2 = w_in * d_in, w_mm * d_mm / CM2
+    area_in2, area_cm2 = w_in * d_in, w_mm * d_mm / _CM2
     fill_in2 = allowed_mm2("ladder", w_mm, d_mm) / IN2
-    fill_cm2 = allowed_mm2("ladder", w_mm, d_mm) / CM2
+    fill_cm2 = allowed_mm2("ladder", w_mm, d_mm) / _CM2
     ox, oy = x + 18, y + 12
     lip = 3 * max(w / 90, 0.5)
     head = (
@@ -335,7 +335,7 @@ def example_profile(x: float, y: float) -> tuple[list, float, float]:
 
 def tray_types(x: float, y: float) -> tuple[list, float, float]:
     """The four tray types in section, to one scale, each named with its fill limit."""
-    w, d = 12 * SMALL_MM_PER_IN, 4 * SMALL_MM_PER_IN
+    w, d = 12 * _SMALL_MM_PER_IN, 4 * _SMALL_MM_PER_IN
     step = w + 16
     out: list = [_label(x, y + 2, "Tray types in section (12 × 4 in) and their fill limits",
                         FONT_MM * 1.1)]  # fmt: skip
@@ -371,37 +371,37 @@ def legend(x: float, y: float) -> list:
     return out
 
 
-LEGEND_W, LEGEND_H = 82.0, 24.0
+_LEGEND_W, _LEGEND_H = 82.0, 24.0
 
 
-def page_one() -> Drawing:
+def _page_one() -> Drawing:
     """The dimensioned profile and the tray types on the left, the inch and metric size tables
     on the right, the legend in the open corner."""
-    ex, ex_w, ex_h = example_profile(0, 0)
+    ex, ex_w, ex_h = _example_profile(0, 0)
     types, ty_w, ty_h = tray_types(0, ex_h + GAP_MM)
     left = max(ex_w, ty_w)
-    inch, metric = size_table("tray", False), size_table("tray", True)
+    inch, metric = _size_table("tray", False), _size_table("tray", True)
     x_r = left + GAP_MM
     right_h = inch.height() + GAP_MM * 0.7 + metric.height()
-    height = max(ex_h + GAP_MM + ty_h + GAP_MM + LEGEND_H, right_h)
+    height = max(ex_h + GAP_MM + ty_h + GAP_MM + _LEGEND_H, right_h)
     d = Drawing(view=(-2, -2, x_r + inch.width + 4, height + 4), units="mm", stroke=0.25,
                 font=FONT_MM, title="Cable tray sizes")  # fmt: skip
     d.add(*ex, *types)
     d.add(*inch.draw(x_r, 0))
     d.add(*metric.draw(x_r, inch.height() + GAP_MM * 0.7))
-    spot = open_corner(d, LEGEND_W, LEGEND_H)
-    d.add(*legend(*(spot or (0, height - LEGEND_H))))
+    spot = open_corner(d, _LEGEND_W, _LEGEND_H)
+    d.add(*legend(*(spot or (0, height - _LEGEND_H))))
     return d
 
 
-def page_two() -> Drawing:
+def _page_two() -> Drawing:
     """Basket sizes, inch and metric, beside their allowed cable area."""
-    tables = [size_table("basket", False), fill_table("basket", False),
-              size_table("basket", True), fill_table("basket", True)]  # fmt: skip
+    tables = [_size_table("basket", False), fill_table("basket", False),
+              _size_table("basket", True), fill_table("basket", True)]  # fmt: skip
     return _grid(tables, "Wire mesh (basket) tray sizes")
 
 
-def page_three() -> Drawing:
+def _page_three() -> Drawing:
     """The cable area each tray size allows, inch and metric."""
     return _grid([fill_table("tray", False), fill_table("tray", True)], "Cable tray fill")
 
@@ -461,8 +461,8 @@ def cable_tray_sizes() -> ReferenceSheet:
             "is the cross-section; times a length it is the volume; fill is a share of the "
             "cross-section."
         ),
-        body=page_one(),
-        more=(page_two(), page_three()),
+        body=_page_one(),
+        more=(_page_two(), _page_three()),
         alt=alt,
         notes=(
             "Each metric size is the metric tray's own nominal size, not a conversion: a "
