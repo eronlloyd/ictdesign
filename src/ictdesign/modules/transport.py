@@ -42,6 +42,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from .. import data
+from .._frozen import read_only
 from ..units import ft_to_m, in_to_mm, lb_to_kg
 from .checks import Problem
 from .rollup import rollup
@@ -126,6 +127,7 @@ def _kg(row: dict, quantity: str) -> float:
 
 
 @cache
+@read_only
 def routes() -> dict[str, Route]:
     """The routes in ``data/transport.toml``, by slug."""
     return {r["slug"]: Route(r["slug"], r["name"], _mm(r, "width"), _mm(r, "height"),
@@ -134,6 +136,7 @@ def routes() -> dict[str, Route]:
 
 
 @cache
+@read_only
 def trailers() -> dict[str, Trailer]:
     """The trailers in ``data/transport.toml``, by slug, lightest-duty first."""
     return {r["slug"]: Trailer(r["slug"], r["name"], _mm(r, "deck_length"),

@@ -100,6 +100,14 @@ def test_a_feed_just_large_enough_passes():
     assert kinds(power_and_cooling(lay, [GPU], places, good)) == ["air"]
 
 
+def test_a_busway_may_run_at_its_full_voltage():
+    lay, places = hall()
+    full = by_slug("busway", "busway")[Services().busway]["max_v"]
+    assert power_and_cooling(lay, [GPU], places, Services(voltage_v=full)).rows
+    with pytest.raises(PlanningError, match=f"up to {full} V"):
+        power_and_cooling(lay, [GPU], places, Services(voltage_v=full + 1))
+
+
 @pytest.mark.parametrize("turned", [False, True])
 def test_gear_stands_in_open_positions_with_its_front_in_line(turned):
     lay, places = hall(turned=turned)

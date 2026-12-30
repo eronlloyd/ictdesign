@@ -33,6 +33,7 @@ warnings that name the exception to check.
 from dataclasses import dataclass
 from functools import cache
 
+from .._frozen import read_only
 from ..data import rows
 from ..problems import Problem as BaseProblem
 from .doors import DoorError, HardwareSet, Opening, lock_function
@@ -60,6 +61,7 @@ class Rule:
 
 
 @cache
+@read_only
 def rules() -> dict[str, Rule]:
     """Every egress rule, by slug."""
     keys = Rule.__slots__

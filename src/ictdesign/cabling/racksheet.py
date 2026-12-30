@@ -87,7 +87,7 @@ from ..draw.sheets import METRIC, Column, Project, Scale, Sheet, SheetSet, Table
 from ..draw.sheets import scale as standard_scale
 from ..draw.text import text_width
 from ..draw.transform import Transform
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, UnknownNameError
 from ..spaces.racks import DeviceType, PortTemplate, rack_types
 from . import details
 from .assemblies import assemblies
@@ -363,7 +363,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     ------
     RackSheetError
         An option is not one it takes, or the scale is NTS.
-    KeyError
+    UnknownNameError
         A rack is not in the record, or its name matches several.
     """
     if bus not in ("top", "bottom"):
@@ -763,9 +763,9 @@ def _racks(doc: Trace, racks) -> list:
     for w in wanted:
         found = [r for r in doc.racks if r.id == w or r.id.rpartition(".")[2] == w]
         if not found:
-            raise KeyError(f"No rack “{w}” in the record.")
+            raise UnknownNameError(f"No rack “{w}” in the record.")
         if len(found) > 1:
-            raise KeyError(f"“{w}” matches {', '.join(r.id for r in found)}; give the full "
+            raise UnknownNameError(f"“{w}” matches {', '.join(r.id for r in found)}; give the full "
                            "identifier.")  # fmt: skip
         out.append(found[0])
     return out

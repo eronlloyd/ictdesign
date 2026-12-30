@@ -86,6 +86,9 @@ class TestTension:
                  Run((Section.straight(3),)))  # fmt: skip
         assert p.jam_risk
 
+    def test_cables_that_only_just_fit_the_bore_have_no_factor(self):
+        assert correction_factor([CableLine.custom(12.7, 3)], 12.7) == (1.0, 1.0)
+
 
 class TestConduit:
     RUN = Run((Section.straight(ft_to_m(100)), Section.bend(90), Section.straight(ft_to_m(50)),

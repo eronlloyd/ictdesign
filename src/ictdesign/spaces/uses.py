@@ -41,6 +41,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Literal
 
+from .._frozen import read_only
 from ..data import by_slug
 from ..errors import ICTDesignError
 
@@ -89,6 +90,7 @@ class Use:
 
 
 @cache
+@read_only
 def groups() -> dict[str, Group]:
     """The groups of ``data/room_uses.toml``, by slug.
 
@@ -101,6 +103,7 @@ def groups() -> dict[str, Group]:
 
 
 @cache
+@read_only
 def uses() -> dict[str, Use]:
     """The uses of ``data/room_uses.toml``, by slug.
 

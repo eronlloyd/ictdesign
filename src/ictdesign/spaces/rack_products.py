@@ -50,6 +50,7 @@ from dataclasses import dataclass, field
 from functools import cache
 from math import ceil
 
+from .._frozen import read_only
 from ..data import rows
 from ..draw import INK, MUTED, RACK_UNIT_MM, Dim, Drawing, Rect, Style, Text, standard_layers
 from ..draw import Line as Stroke
@@ -262,6 +263,7 @@ def rack_parts(frame: str) -> dict[str, RackPart]:
 
 
 @cache
+@read_only
 def rack_frames() -> dict[str, RackFrame]:
     """The frames in ``data/assemblies_racks.toml``, by slug.
 

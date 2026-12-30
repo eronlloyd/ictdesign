@@ -125,6 +125,19 @@ def test_jhook_spacing_and_conduit_pull_points_are_checked():
         pull_sections(lay, "nope")
 
 
+@pytest.mark.parametrize(("bends", "found"), [(4, []), (5, ["pull"])])
+def test_a_power_conduit_may_turn_360_degrees_between_pull_points(bends, found):
+    points = [(1000, 1000)]
+    for n in range(bends + 1):  # a staircase: a quarter turn at each step
+        x, y = points[-1]
+        points.append((x + 3000, y) if n % 2 == 0 else (x, y + 1500))
+    lay = _layout()
+    lay.pathways.append(Pathway("P-1", tuple(points), width_mm=27, carrier="conduit",
+                                product="conduit:emt-27", service="power"))  # fmt: skip
+    assert pull_sections(lay, "P-1")[0][3] == 90.0 * bends
+    assert [p.kind for p in check(lay)] == found
+
+
 def test_unknown_outlets_and_duplicate_tags_are_found():
     lay = _layout()
     lay.pathway_items += [Drop("D-1", 0, 0, outlets=("2-009",)), Drop("D-1", 0, 0)]

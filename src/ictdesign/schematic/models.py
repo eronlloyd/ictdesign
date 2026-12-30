@@ -47,6 +47,7 @@ from typing import TYPE_CHECKING
 from ..cabling.channels import Bulk, Channel, Equipment, Part
 from ..cabling.connections import Plant
 from ..draw.text import text_width, wrap
+from ..errors import UnknownNameError
 from ..network.topology import (
     FiberRun,
     NetLink,
@@ -948,7 +949,7 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         A cable ends in a space that is not in the building.
 
     Examples
@@ -974,7 +975,7 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
     for c in building.cables:
         for end in (c.a, c.b):
             if end not in ties:
-                raise KeyError(f"{c.name} ends at {end}, which is not in the building.")
+                raise UnknownNameError(f"{c.name} ends at {end}, which is not in the building.")
             ties[end].append(c.name)
     height = {s.name: max(26.0, 12.0 + BB_TIE_MM * len(ties[s.name])) for s in building.spaces}
     pitch = max(height.values(), default=26.0) + 24.0

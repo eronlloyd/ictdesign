@@ -51,6 +51,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING
 
+from .._frozen import read_only
 from ..data import rows
 from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, rect
@@ -567,6 +568,7 @@ class Member:
 
 
 @cache
+@read_only
 def members() -> dict[str, Member]:
     """The members of ``data/structural.toml``, by slug.
 
