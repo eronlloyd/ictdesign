@@ -3902,6 +3902,7 @@ ictdesign.precision.COINCIDENT_MM
 ictdesign.precision.DIFF_TOLERANCE
 ictdesign.precision.EPS
 ictdesign.precision.GEOMETRY_DIGITS
+ictdesign.precision.IDS_TOLERANCE
 ictdesign.precision.IFC_CONTEXT_PRECISION
 ictdesign.precision.IFC_DIGITS
 ictdesign.precision.PARALLEL
