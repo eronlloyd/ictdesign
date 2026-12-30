@@ -65,6 +65,8 @@ from .underfloor import add_underfloor
 from .underfloor import notes as under_notes
 from .underfloor import said as under_said
 from .walks import Walk, add_walk, walks
+from .way_sheet import notes as way_notes
+from .way_sheet import said as way_said
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -91,6 +93,7 @@ if TYPE_CHECKING:
     from .rules import RuleSet
     from .search import Design, Found
     from .underfloor import UnderfloorHall
+    from .way_in import HallWays
 
 __all__ = [
     "Finished",
@@ -117,7 +120,8 @@ class Finished:
     ``raised``, the raised floor to lay, ``under``, what runs under it, and ``buildout``, the phases
     it opens in. ``served`` has the power, cooling and services over the rows, None when it asks for
     none; only on the best are they ``joined`` to its cabinets. ``secured`` says of the best how its
-    doors are secured, None when the file doesn't."""
+    doors are secured, None when the file doesn't, and ``ways`` how equipment gets to the hall from
+    the dock, None when the file has no ``[way_in]``."""
 
     design: Design
     layout: Layout
@@ -133,6 +137,7 @@ class Finished:
     served: Served | None = None
     joined: bool = False
     secured: SecuredHall | None = None
+    ways: HallWays | None = None
 
 
 def finish(hall: HallFile, designs: Iterable[Design], rules: RuleSet | None = None, *,
@@ -188,6 +193,9 @@ def finish(hall: HallFile, designs: Iterable[Design], rules: RuleSet | None = No
         best = [replace(m, secured=hall.secure(m.layout, m.cameras)) for m in best]
     if hall.buildout:
         best = [replace(m, buildout=buildout(hall, m, rules)) for m in best]
+    if hall.way_in:
+        best = [replace(m, ways=hall.ways_in(m.layout, m.buildout.of_door if m.buildout else None))
+                for m in best]  # fmt: skip
     return best + out[1:]
 
 
@@ -277,6 +285,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         over its cabinets, ``clear_mm``, and what is ``lowest`` there (``planning.floor.overhead``).
         When the file has a ``[power]`` or a ``[[service]]``, ``power`` says what the best layout
         draws, how it is cooled and what runs over its rows (``power_sheet.said``).
+        When the file has a ``[way_in]``, ``way_in`` says how each load gets to the best layout's
+        hall from the dock (``way_sheet.said``), with how far it then goes to the last cabinet
+        (``to_the_last_cabinet_m``) when the hall's own route starts at that door.
         When the file says who confirmed a value, ``assumptions`` counts the values the best layout
         uses that are still ``assumed`` and those ``confirmed``, and lists what ``changed`` since:
         each ``what`` with its ``value``, what it ``was``, and ``by`` whom and ``on`` which day.
@@ -329,6 +340,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         built = made[0].buildout
         routes = built.routes if built else hall.equipment_routes(closed)
         notes += _moved(hall, routes)
+        if ways := made[0].ways:
+            notes += way_notes(ways) + _onto_the_floor(hall)
+            floor["way_in"] = _with_hall(way_said(ways), routes)
         floored = _with_floor(hall, made[0], routes)
         if up := floored.raised:
             notes += _raised(up)
@@ -374,6 +388,30 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
             **doors, **columns,
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
+
+
+def _onto_the_floor(hall: HallFile) -> list[str]:
+    """What the way in leaves open when the hall has a raised floor."""
+    up, want = hall.raised_floor, hall.way_in
+    if up is None or want is None or want.step or want.ramp:
+        return []
+    high = fmt(up.height_mm, "height_mm", commas=False)
+    return [
+        f"the raised floor is {high} over the slab, and the building model doesn't say how "
+        "equipment gets onto it: give a ramp or a step at the hall's door in [way_in], or a step "
+        "of 0 if the slab is lower there."
+    ]
+
+
+def _with_hall(said: list[dict[str, Any]], routes: Sequence[EquipmentRoutes]
+               ) -> list[dict[str, Any]]:  # fmt: skip
+    """Each way in with the hall's own longest route after it, when that starts at its door."""
+    longest = {r.load.name: r.longest for r in routes}
+    for x in said:
+        far, way = longest.get(x["load"]), x["way"]
+        if far and x["ok"] and far.door == way["doors"][-1]:
+            x["to_the_last_cabinet_m"] = round(way["length_m"] + far.length_m, 2)
+    return said
 
 
 def _agreed(listed: Register) -> dict[str, Any]:
