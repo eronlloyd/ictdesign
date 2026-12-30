@@ -85,9 +85,9 @@ Put a frame under this part of the row and check it:
 ...     print(f"{check.kind:<8}{check.value:>6.1f} of {check.limit:g} {check.unit}")
 bending  597.8 of 6131 N·m
 sag        0.7 of 6.33 mm
-post       3.9 of 100 %
-sway       1.6 of 17.5 mm
-joint    505.6 of 6131 N·m
+post       4.0 of 100 %
+sway       1.8 of 17.5 mm
+joint    505.6 of 4329 N·m
 >>> # The load the heaviest post puts on the floor
 >>> heaviest = max(post.down_kg for post in result.posts)
 >>> heaviest
@@ -95,7 +95,7 @@ joint    505.6 of 6131 N·m
 ```
 
 The steel has much in reserve. Each foot of the frame puts up to 482 kg on the floor, beside racks that weigh well over a ton each. The tray in this
-check is empty but for what the library assumes for it, so add your cables before you pass the figure on.
+check counts as full, at a load typical of its kind, so use your maker's rating before you pass the figure on.
 
 That check covers weight and a sideways push. Seismic bracing, anchors and the slab are for the structural engineer.
 

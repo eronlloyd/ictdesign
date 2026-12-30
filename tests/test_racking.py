@@ -26,11 +26,13 @@ from ictdesign.spaces.floor import (
     Pathway,
     PlacedRack,
     RackGroup,
+    Structure,
     rect,
 )
 from ictdesign.spaces.racks import Rack, rack_type
 from ictdesign.supports import racking as module
 from ictdesign.supports import racking_views
+from ictdesign.supports.checks import most_mm
 from ictdesign.supports.racking import (
     Carried,
     Joist,
@@ -39,7 +41,9 @@ from ictdesign.supports.racking import (
     _frame,
     _modulus_mpa,
     allowable_compression_kg,
+    allowable_joint_n_m,
     analyze_racking,
+    joint_notes,
     lightest,
     tube,
     tubes,
@@ -155,6 +159,87 @@ def test_a_racking_that_would_fall_sideways_is_told():
     assert any("fall sideways" in p.message for p in q.problems)
 
 
+# --- the three checks beside the posts' (#1267) ---------------------------------------------------
+
+
+def test_a_narrow_beam_bends_the_posts_wall():
+    """The yield lines of a plate held at its two long edges, worked out here from the start: a
+    rigid patch as wide and as deep as the beam turns in the middle of the post's face."""
+    post, beam = tube("hss-4x4x3/16"), tube("hss-3x3x3/16")
+    b, h, gap = beam.side_mm, beam.side_mm, (post.side_mm - beam.side_mm) / 2
+    line = 46000 * 0.00689476 * post.wall_mm**2 / 4  # the moment a millimeter of a yield line takes
+    # For a turn of 1: along each half side the wall bends at the edge, and at the diagonal from
+    # there to the patch's corner; across each end the patch parts from the wall; past each end, a
+    # fan of the least work, which moves h / 2 out.
+    sides = 4 * line * (h**2 / (4 * gap) + (h**2 / 4 + gap**2) / gap)
+    ends = 2 * line * b
+    past = min(2 * (h / 2) * line * ((2 * b + 2 * gap) / x + 2 * x / gap + 2 * (x / gap + gap / x))
+               for x in range(5, 200))  # fmt: skip
+    assert allowable_joint_n_m(post, beam) == pytest.approx((sides + ends + past) / 1.5e3, rel=0.01)
+    assert allowable_joint_n_m(post, beam) < 0.4 * beam.moment_n_m
+
+
+def test_a_joint_by_what_gives_way():
+    # As wide as the post: its side walls, 0.5 x 0.8 Fy t (h + 5t)^2 / 1.5, or the beam's flange,
+    # of which 10 / (B / t) works.
+    fy, t, h = 46000 * 0.00689476, BEAM.wall_mm, BEAM.side_mm
+    walls = 0.4 * fy * t * (h + 5 * t) ** 2 / 1.5
+    flange = fy * (BEAM.plastic_mm3 - (1 - 10 * t / h) * h * h * t) / 1.58
+    assert allowable_joint_n_m(BEAM, BEAM) == pytest.approx(min(walls, flange) / 1000, rel=0.001)
+    assert allowable_joint_n_m("hss-4x4x3/8", BEAM) == round(BEAM.moment_n_m, 1)  # a thick wall
+    assert allowable_joint_n_m(POST, BEAM, 0.5) == allowable_joint_n_m(POST, BEAM)
+    assert allowable_joint_n_m(POST, BEAM, 0.75) == pytest.approx(
+        0.9 * allowable_joint_n_m(POST, BEAM), rel=0.001)  # fmt: skip
+    with pytest.raises(SupportError, match="wider"):
+        allowable_joint_n_m(BEAM, POST)
+
+
+def test_a_joint_past_the_posts_wall_is_told():
+    r = grid(ys_mm=(0, 2400), post="hss-4x4x3/16")
+    q = analyze_racking(r, [Carried("T", (0, 1200), (4800, 1200), 2700, 600, 610)])
+    [joint] = [c for c in q.checks if c.kind == "joint"]
+    assert joint.limit < joint.value < BEAM.moment_n_m  # the beam's own strength would pass it
+    assert "racking-joint" in {p.kind for p in q.problems}
+
+
+def lines(n=6, kg=1500):
+    r = Racking("R", (0, 2400, 4800), tuple(1200 * i for i in range(n)), (2700,),
+                beam="hss-4x4x1/4")  # fmt: skip
+    return analyze_racking(r, [Resting("T", (x, 0), 0, 2700, 2000, kg) for x in (1200, 3600)])
+
+
+def test_each_line_of_posts_is_pushed_by_its_own_load():
+    """One loaded line of six holds 2 % of its own load, not a sixth of 2 % of everything."""
+    q = lines()
+    near = [p for p in q.posts if p.y_mm == 0]
+    far = [p for p in q.posts if p.y_mm == 6000]
+    # the feet of the loaded line push back 2 % of what is on it, over what the load itself spreads
+    push = abs(_frame([0, 2400, 4800], [2700], [[]], [0.02 * 3000 * G_N_PER_KG], POST,
+                      tube("hss-4x4x1/4")).sway_mm)  # fmt: skip
+    sway = next(c.value for c in q.checks if c.kind == "sway")
+    assert push < sway < 1.4 * push
+    assert min(p.sideways_kg for p in near) > 5 * min(p.sideways_kg for p in far)
+
+
+def test_sway_has_the_frames_own_lean_in_it():
+    r = Racking("R", (0, 3000), (0, 3000), (3000,), post="hss-3x3x3/16")
+    load = [Resting("T", (0 if x else 3000, y), 1, 3000, 100, 700)
+            for x in (0, 1) for y in (100, 2900)]  # fmt: skip
+    q = analyze_racking(r, load)
+    kg = sum(p.down_kg for p in q.posts) / 4
+    n, push = kg * G_N_PER_KG, 0.02 * (2800 + 4 * 3 * BEAM.weight_kg_per_m) / 2 * G_N_PER_KG
+    upright = _frame([0, 3000], [3000], [[]], [push], BEAM, BEAM).sway_mm
+    leaning = upright / (1 - 2 * n * upright / (push * 3000))  # the usual amplifier for sway
+    sway = next(c.value for c in q.checks if c.kind == "sway")
+    assert leaning > 1.1 * upright and sway == pytest.approx(leaning, rel=0.03)
+
+
+def test_it_says_what_was_not_checked():
+    q = analyze_racking(grid(), [])
+    assert not q.problems and any("earthquake" in u for u in q.unchecked)
+    assert any("rigid" in u for u in q.unchecked) and any("anchors" in u for u in q.unchecked)
+
+
 # --- a racking under load ------------------------------------------------------------------------
 
 
@@ -168,13 +253,15 @@ def test_the_floor_carries_all_of_it():
     q = analyze_racking(r, [Carried("T", (0, 600), (4800, 600), 2700, 100, 610)])
     long_m = sum(math.dist(a, b) for a, b, _ in r.beams) / 1000
     steel = 6 * 3.1 * POST.weight_kg_per_m + long_m * BEAM.weight_kg_per_m
-    assert sum(p.down_kg for p in q.posts) == pytest.approx(480 + steel, abs=0.5)
+    # Over three beams the middle one takes 1.25 times its halfway share, 300 kg and not 240, and
+    # each end is still checked for its 120.
+    assert sum(p.down_kg for p in q.posts) == pytest.approx(540 + steel, abs=0.5)
     level = [p.down_kg for p in q.posts if p.x_mm == 2400]
     assert level[0] == pytest.approx(level[1])
     assert level[0] > max(p.down_kg for p in q.posts if p.x_mm != 2400)
     # the push is 2 % of the load on the beams, and the feet hold it
     beams = steel - 6 * 3.1 * POST.weight_kg_per_m
-    assert sum(p.sideways_kg for p in q.posts) >= 0.02 * (480 + beams)
+    assert sum(p.sideways_kg for p in q.posts) >= 0.02 * (540 + beams)
 
 
 def test_a_beam_by_hand():
@@ -276,7 +363,7 @@ def test_a_beam_left_out():
     assert not q.problems
     steel = 6 * 3.1 * POST.weight_kg_per_m
     steel += sum(math.dist(a, b) for a, b, _ in r.beams) / 1000 * BEAM.weight_kg_per_m
-    assert sum(p.down_kg for p in q.posts) == pytest.approx(480 + steel, abs=0.5)
+    assert sum(p.down_kg for p in q.posts) == pytest.approx(540 + steel, abs=0.5)
 
 
 # --- in a layout ---------------------------------------------------------------------------------
@@ -299,7 +386,13 @@ def pod(*, contain=True, gap=120):
     return room
 
 
-STEEL = Racking("Pod 1", (1940, 4460, 6980), (2050.8, 3019.2, 4320.8, 5289.2), (2600, 3000))
+STEEL = Racking(
+    "Pod 1",
+    (1940, 4460, 6980),
+    (2050.8, 3019.2, 4320.8, 5289.2),
+    (2600, 3000),
+    plate_mm=(101.6, 250),
+)
 
 
 def test_a_pod_on_its_racking():
@@ -319,10 +412,12 @@ def test_every_tray_counts_at_its_full_rating():
     from ictdesign.pathways.trapezes import rated_kg_per_m
 
     c = next(c for c in components(room) if c.kind == "support")
-    want = (rated_kg_per_m(c) + 25 * c.width_mm / 1000) * 5.25  # each tray is 5.25 m long
+    # each tray is 5.25 m long, on three beams that hold a little more than that between them
+    long = sum(most_mm([140, 2660, 5180], 0, 5250)) / 1000
+    want = (rated_kg_per_m(c) + 25 * c.width_mm / 1000) * long
     assert sum(load.kg for load in loads) == pytest.approx(2 * want, rel=0.001)
     light, _ = loads_on(room, STEEL, kg_per_m={"Row 1 tray": 0, "Row 2 tray": 0})
-    assert sum(load.kg for load in light) == pytest.approx(2 * rated_kg_per_m(c) * 5.25, rel=0.001)
+    assert sum(load.kg for load in light) == pytest.approx(2 * rated_kg_per_m(c) * long, rel=0.001)
     with pytest.raises(ComponentError):
         loads_on(room, STEEL, kg_per_m={"Row 9 tray": 1})
 
@@ -345,6 +440,80 @@ def test_a_conduit_has_no_rated_load():
     room = put_up(room, STEEL)
     assert "load-unknown" in {p.kind for p in loads_on(room, STEEL)[1]}
     assert not loads_on(room, STEEL, kg_per_m={"EMT": 30})[1]
+
+
+def test_what_a_tray_may_hold_can_be_given():
+    room = put_up(pod(contain=False), STEEL)
+    [(_, typical)] = check_racking(room)
+    assert {(r.kg_per_m, r.given) for r in typical.ratings} == {(74.4, False)}
+    [(_, given)] = check_racking(room, rated_kg_per_m={"Row 1 tray": 148.8})
+    assert [(r.pathway, r.kg_per_m, r.given) for r in given.ratings] == [
+        ("Row 1 tray", 148.8, True), ("Row 2 tray", 74.4, False)]  # fmt: skip
+    more = sum(p.down_kg for p in given.posts) - sum(p.down_kg for p in typical.posts)
+    assert more == pytest.approx(
+        (148.8 - 74.4) * sum(most_mm([140, 2660, 5180], 0, 5250)) / 1000, rel=0.001
+    )
+    with pytest.raises(ComponentError):
+        check_racking(room, rated_kg_per_m={"Row 9 tray": 100})
+
+
+def test_a_tray_over_the_top_is_said_to_hang_from_the_building():
+    room = pod()
+    for name, z in (("High tray", 3400), ("Odd tray", 2800)):
+        room.pathways.append(Pathway(name, ((1800, 2535), (7050, 2535)), product=LADDER,
+                                     elevation_mm=z))  # fmt: skip
+    [(_, q)] = check_racking(put_up(room, STEEL))
+    said = [p.message for p in q.problems if p.kind == "racking-missed"]
+    assert said == ["High tray is over Pod 1's top level, at 3400 mm: it hangs from the building "
+                    "at 3 places.",
+                    "Odd tray is at none of Pod 1's levels, at 2800 mm: it hangs from the building "
+                    "at 3 places."]  # fmt: skip
+
+
+def test_base_plates_have_to_fit_beside_the_cabinets():
+    room = pod()
+    [p] = in_the_way(room, replace(STEEL, plate_mm=None))
+    assert p.severity == "warning" and "at 12 of its 12 posts" in p.message
+    wide = in_the_way(room, replace(STEEL, plate_mm=(150, 250)))
+    assert {(p.kind, p.severity) for p in wide} >= {("racking-plate", "error")}
+    snug = in_the_way(room, replace(STEEL, plate_mm=(115, 250)))
+    assert [(p.kind, p.severity) for p in snug] == [("racking-plate", "warning")]
+    assert "drill" in snug[0].message
+    # through a raised floor the plates are down on the slab, under the cabinets
+    room.floor = replace(room.floor, structure=Structure(raised_floor_mm=600))
+    assert not in_the_way(room, replace(STEEL, plate_mm=(150, 250)))
+    with pytest.raises(SupportError, match="smaller than its post"):
+        replace(STEEL, plate_mm=(80, 250))
+
+
+def test_what_is_left_to_whoever_draws_its_joints():
+    found = joint_notes([STEEL])
+    assert len(found) == 2 and "face to face" in found[0]
+    assert "2 of 12 posts" in found[1]  # four beams meet at the two in the middle
+    odd = replace(STEEL, beam="hss-4x4x1/4", joists=(Joist((3200, 3019.2), (3200, 4320.8)),))
+    said = " ".join(joint_notes([odd]))
+    assert "as wide as the posts" in said and "hung seat" in said
+
+
+@pytest.mark.parametrize("raised_mm", [None, 600])
+def test_the_parts_the_cuts_the_weight_and_the_model_agree(raised_mm):
+    """Over a raised floor every post is longer by the floor's height, in all of them (#1268)."""
+    from ictdesign.ifc import ifc_model
+
+    room = pod()
+    if raised_mm:
+        room.floor = replace(room.floor, structure=Structure(raised_floor_mm=raised_mm))
+    room = put_up(room, STEEL)
+    length = 3000 + (raised_mm or 0)
+    cuts = in_layout.cut_list(room)
+    assert cuts[0] == (12, "Square steel tube, 4 x 4 x 1/4 in, post", length)
+    counted = {part: n for n, _, part, *_ in bom(room)}
+    assert counted["generic:hss-4x4x1-4-post"] == pytest.approx(12 * length / 1000)
+    kg = sum(n * mm / 1000 * (POST if "post" in what else BEAM).weight_kg_per_m
+             for n, what, mm in cuts)  # fmt: skip
+    assert in_layout.from_slab(room, STEEL)[0].weight_kg == pytest.approx(kg, rel=0.001)
+    solids = [e.geometry[0].box[5] for e in ifc_model(room).elements if e.ifc_class == "IfcColumn"]
+    assert solids == [pytest.approx(length)] * 12
 
 
 def test_what_it_is_in_the_way_of():
@@ -401,3 +570,11 @@ def test_ifc_there_and_back(tmp_path):
     back = back[0] if isinstance(back, tuple) else back
     assert back.racking == room.racking
     assert back.floor.keepouts == room.floor.keepouts
+
+
+def test_the_lightest_posts_fit_the_plates_given():
+    loads = [Carried("Tray", (1000, 0), (1000, 2000), 2600, 100, 300)]
+    frame = Racking("Pod", (0, 2000), (0, 2000), (2600,), post="hss-3x3x3/16",
+                    plate_mm=(76.2, 250))  # fmt: skip
+    found = lightest(frame, loads)
+    assert found is not None and tube(found[0].post).side_mm <= 76.3

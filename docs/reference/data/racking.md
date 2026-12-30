@@ -47,30 +47,38 @@ structural engineer decides what applies to racking that carries cable trays.
 
 ## `[[rule]]`
 
-10 rows.
+14 rows.
 
 | `slug` | `value` | `basis` | Source |
 |---|---|---|---|
 | safety-factor | 1.67 | standard | [1] |
-| load-factor | 1.6 | standard | [2] |
-| stiffness-left | 0.8 | standard | [3] |
-| slenderness-limit | 200 | standard | [4] |
-| sideways-share | 0.02 | ours | [5] |
-| sway-ratio | 200 | ours | [6] |
-| sag-ratio | 240 | ours | [7] |
-| tray-weight-kg-m2 | 25 | ours | [8] |
-| roof-weight-kg-m2 | 15 | ours | [9] |
-| door-weight-kg-m2 | 30 | ours | [10] |
+| joint-safety-factor | 1.5 | standard | [2] |
+| beam-end-safety-factor | 1.58 | standard | [3] |
+| load-factor | 1.6 | standard | [4] |
+| stiffness-left | 0.8 | standard | [5] |
+| slenderness-limit | 200 | standard | [6] |
+| sideways-share | 0.02 | ours | [7] |
+| sway-ratio | 200 | ours | [8] |
+| sag-ratio | 240 | ours | [9] |
+| tray-weight-kg-m2 | 25 | ours | [10] |
+| anchor-edge-mm | 30 | ours | [11] |
+| drill-room-mm | 35 | ours | [12] |
+| roof-weight-kg-m2 | 15 | ours | [13] |
+| door-weight-kg-m2 | 30 | ours | [14] |
 
 **Sources**
 
 1. ANSI/AISC 360 Chapters E and F: safety factor for compression and for bending, allowable strength design (needs validation, pending)
-2. ANSI/AISC 360 Section C2.1: for allowable strength design, second-order analysis is under 1.6 times the load, and its results are divided by 1.6 (needs validation, pending)
-3. ANSI/AISC 360 Section C2.3: the direct analysis method takes 0.8 of every stiffness, and less for members past half their yield load (needs validation, pending)
-4. ANSI/AISC 360 Section E2, user note: slenderness of a compression member (needs validation, pending)
-5. Our own choice: a sideways push of 2 % of the load on each level, for racking out of plumb and for knocks. It is not a seismic load (needs validation, pending)
-6. Our own choice: sideways movement under that push of no more than the height over 200 (needs validation, pending)
-7. Our own choice: a beam sags no more than its span over 240, as supports.strut does (needs validation, pending)
-8. Our own assumption: a tray and its fittings weigh 25 kg per square meter of plan area, about 10 lb/ft for a 24 in tray. Give the maker's weight where it is known (needs validation, pending)
-9. Our own assumption: aisle containment roof panels and their frame, per square meter of roof (needs validation, pending)
-10. Our own assumption: aisle containment doors hung from the racking, per square meter of door (needs validation, pending)
+2. ANSI/AISC 360 Chapter K, moment connections of square tube to square tube: safety factor for the post's wall and side walls, allowable strength design, as the Steel Tube Institute's articles on tube to tube moment connections give it (needs validation, pending)
+3. ANSI/AISC 360 Chapter K: safety factor for uneven load across the end of a beam as wide as its post, as the Steel Tube Institute's limit state derivations give it (needs validation, pending)
+4. ANSI/AISC 360 Section C2.1: for allowable strength design, second-order analysis is under 1.6 times the load, and its results are divided by 1.6 (needs validation, pending)
+5. ANSI/AISC 360 Section C2.3: the direct analysis method takes 0.8 of every stiffness, and less for members past half their yield load (needs validation, pending)
+6. ANSI/AISC 360 Section E2, user note: slenderness of a compression member (needs validation, pending)
+7. Our own choice: a sideways push of 2 % of the load on each level, for racking out of plumb and for knocks. It is not a seismic load (needs validation, pending)
+8. Our own choice: sideways movement under that push of no more than the height over 200 (needs validation, pending)
+9. Our own choice: a beam sags no more than its span over 240, as supports.strut does (needs validation, pending)
+10. Our own assumption: a tray and its fittings weigh 25 kg per square meter of plan area, about 10 lb/ft for a 24 in tray. Give the maker's weight where it is known (needs validation, pending)
+11. Our own assumption: a floor anchor's center is 30 mm in from the edge of its base plate (needs validation, pending)
+12. Our own assumption: a hammer drill's chuck needs 35 mm from the anchor's center to a cabinet beside it (needs validation, pending)
+13. Our own assumption: aisle containment roof panels and their frame, per square meter of roof (needs validation, pending)
+14. Our own assumption: aisle containment doors hung from the racking, per square meter of door (needs validation, pending)

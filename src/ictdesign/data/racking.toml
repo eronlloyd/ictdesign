@@ -113,6 +113,18 @@ basis = "standard"
 source = "ANSI/AISC 360 Chapters E and F: safety factor for compression and for bending, allowable strength design (needs validation, pending)"
 
 [[rule]]
+slug = "joint-safety-factor"
+value = 1.5
+basis = "standard"
+source = "ANSI/AISC 360 Chapter K, moment connections of square tube to square tube: safety factor for the post's wall and side walls, allowable strength design, as the Steel Tube Institute's articles on tube to tube moment connections give it (needs validation, pending)"
+
+[[rule]]
+slug = "beam-end-safety-factor"
+value = 1.58
+basis = "standard"
+source = "ANSI/AISC 360 Chapter K: safety factor for uneven load across the end of a beam as wide as its post, as the Steel Tube Institute's limit state derivations give it (needs validation, pending)"
+
+[[rule]]
 slug = "load-factor"
 value = 1.6
 basis = "standard"
@@ -153,6 +165,18 @@ slug = "tray-weight-kg-m2"
 value = 25.0
 basis = "ours"
 source = "Our own assumption: a tray and its fittings weigh 25 kg per square meter of plan area, about 10 lb/ft for a 24 in tray. Give the maker's weight where it is known (needs validation, pending)"
+
+[[rule]]
+slug = "anchor-edge-mm"
+value = 30
+basis = "ours"
+source = "Our own assumption: a floor anchor's center is 30 mm in from the edge of its base plate (needs validation, pending)"
+
+[[rule]]
+slug = "drill-room-mm"
+value = 35
+basis = "ours"
+source = "Our own assumption: a hammer drill's chuck needs 35 mm from the anchor's center to a cabinet beside it (needs validation, pending)"
 
 [[rule]]
 slug = "roof-weight-kg-m2"

@@ -103,7 +103,8 @@ The plan has the load on every anchor, and `anchor_schedule` has the same as a t
 ```
 
 The ratings are in [`data/strut.toml`](../reference/data/strut.md) with their sources and need validation.
-The slab, the anchors chosen and any seismic bracing stay with the structural engineer.
+Without `anchor` the rods get an insert cast in the slab, or a clamp under steel beams, and a clamp under a slab
+is refused. The slab, the anchors chosen and any seismic bracing stay with the structural engineer.
 
 ## Hang it from the beams
 
@@ -197,7 +198,7 @@ as a point for each rod:
 ...     )
 >>> hung = hung_from(hall)
 >>> print(len(hung), "rods,", round(max(h.kg for h in hung)), "kg on the most loaded")
-24 rods, 118 kg on the most loaded
+24 rods, 155 kg on the most loaded
 ```
 
 `choose` tries every system and spacing, and lists those that hold it all, the fewest hangers first:
@@ -208,10 +209,10 @@ as a point for each rod:
 >>> room = (0, 0, 12000, 9000)
 >>> for c in choose(hung, room)[:4]:
 ...     print(f"{c.rating.name:<34}{c.hangers:>4} hangers{c.used_pct:>6} %")
-Tate Strut at 8 x 8 ft              30 hangers  41.8 %
-Tate Strut at 8 x 6 ft              36 hangers  41.8 %
-Tate Strut at 6 x 6 ft              48 hangers  31.3 %
-Tate Strut at 8 x 4 ft              54 hangers  41.8 %
+Tate Strut at 8 x 8 ft              30 hangers  54.8 %
+Tate Strut at 8 x 6 ft              36 hangers  54.8 %
+Tate Strut at 6 x 6 ft              48 hangers  41.1 %
+Tate Strut at 8 x 4 ft              54 hangers  54.8 %
 ```
 
 `check_grid` says what is wrong with one of them:
@@ -222,7 +223,7 @@ Tate Strut at 8 x 4 ft              54 hangers  41.8 %
 >>> wide = next(r for r in ratings("armstrong-dynamax-plus") if r.along_ft == 8)
 >>> for problem in check_grid(wide, hung, room).problems:
 ...     print(problem.message)
-237 kg hangs at trapeze:pathway:T1:1:support:2 rod-1 and within a bay of it: with what is spread there, 193 % of what Armstrong DynaMax Plus at 8 x 4 ft takes. Hang it from more places, or use a stronger grid.
+311 kg hangs at trapeze:pathway:T1:1:support:2 rod-1 and within a bay of it: with what is spread there, 254 % of what Armstrong DynaMax Plus at 8 x 4 ft takes. Hang it from more places, or use a stronger grid.
 ```
 
 Points closer together than the hangers count as one, and a point and what is spread around it add up.

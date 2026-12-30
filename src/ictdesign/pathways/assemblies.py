@@ -86,6 +86,8 @@ from .._frozen import read_only
 from ..parts.assembly import AssemblyType, Line, Occurrence, PartType, Placement
 from ..parts.assembly import bom as _bom
 from ..precision import EPS
+from ..supports.frames import anchor_part
+from ..supports.strut import anchor_for
 from ..units import in_to_mm
 from .components import (
     ALONG,
@@ -100,6 +102,7 @@ from .components import (
     stock_length,
 )
 from .jhooks import open_supports
+from .racking import from_slab
 from .trapezes import trapeze_of, trapezes
 from .tray_supports import lines as support_lines
 from .tray_supports import support, supports
@@ -586,9 +589,13 @@ def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
                       _placement(c)) for c in parts if not _is_body(layout, c)]  # fmt: skip
     out = _in_boxes(layout, parts, out)
     out += [Occurrence(t.frame.name, cast("AssemblyType", t.frame), t.at) for t in hung or ()]
-    out += [Occurrence(f"racking:{r.name}", cast("AssemblyType", r)) for r in layout.racking]
+    out += [
+        Occurrence(f"racking:{r.name}", cast("AssemblyType", from_slab(layout, r)[0]))
+        for r in layout.racking
+    ]  # its posts reach through a raised floor
     if bonding:
         out = _bonding(layout, out)
+    out = _anchored(layout, out)
     return out + _conduit_ends(layout, parts) + _sleeves(layout)
 
 
@@ -617,6 +624,26 @@ def _sleeves(layout: Layout) -> list[Occurrence]:
                        Placement(_q(s.x_mm), _q(s.y_mm), _q(s.elevation_mm or 0.0),
                                  _q(s.facing_deg) % 360))
             for s in layout.pathway_items if isinstance(s, Sleeve) and s.product]  # fmt: skip
+
+
+def _anchored(layout: Layout, out: list[Occurrence]) -> list[Occurrence]:
+    """``out`` with the beam clamps of a support that no trapeze was given for made inserts, where
+    the layout says that concrete or a deck is over it."""
+    above = layout.floor.structure.above
+    if above in ("", "steel"):
+        return out
+    insert, clamp = anchor_for(above), "generic:beam-clamp-"
+
+    def swap(line: Line) -> Line:
+        if not line.part.slug.startswith(clamp):
+            return line
+        return replace(line, part=anchor_part(insert, line.part.slug.removeprefix(clamp)))
+
+    return [replace(o, type=replace(o.type, slug=f"{o.type.slug}-{insert}",
+                                    lines=tuple(map(swap, o.type.lines))))
+            if isinstance(o.type, AssemblyType) and ":support:" in o.key
+            and any(line.part.slug.startswith(clamp) for line in o.type.lines)
+            else o for o in out]  # fmt: skip
 
 
 def _in_boxes(layout: Layout, parts: Sequence[Component],

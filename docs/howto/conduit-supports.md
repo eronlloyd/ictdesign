@@ -85,8 +85,8 @@ It uses the supports where they are laid out:
 >>> # Check both runs at once
 >>> for held in check_conduits(office, load, support="hanger"):
 ...     print(held.name, held.spacing_m, "m,", held.load_kg, "of", held.rated_kg, "kg")
-Riser feed 2.909 m, 32.59 of 104.33 kg
-Yard feed 2.078 m, 18.15 of 104.33 kg
+Riser feed 2.909 m, 36.31 of 104.33 kg
+Yard feed 2.078 m, 19.87 of 104.33 kg
 ```
 
 The strut, rods and beam clamps that hold the clamps up are checked by

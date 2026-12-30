@@ -128,7 +128,13 @@ def test_a_raised_floors_pedestals_hold_a_raceway():
     assert [c.points[1] for c in on] == [(600.0 * n, 600.0, -250) for n in range(7)]
     loads, _ = bracket_loads(floor, lay)
     # by hand: 7.1 lb/ft of cords is 10.566 kg/m, and 25 kg/m2 over 152.4 mm is 3.81 kg/m
-    assert sum(b.load_kn for b in loads) == pytest.approx(3.6 * 14.376 * 9.80665 / 1000, abs=2e-3)
+    kn_per_m = 14.376 * 9.80665 / 1000
+    # a beam over six equal spans: 1.134 spans on the second post, 1.019 on the middle one, and
+    # never less than halfway to the next post
+    spans = (0.5, 1.134, 1, 1.019, 1, 1.134, 0.5)
+    assert [b.load_kn for b in loads] == pytest.approx(
+        [0.6 * n * kn_per_m for n in spans], abs=2e-3
+    )
     assert [p.kind for p in check_brackets(loads)] == ["bracket-unrated"]
     assert check_underfloor(floor, [way]) == []
     [line] = [x for x in order_list(lay, "fiberguide", raised_floor=floor) if "post" in x.slug]

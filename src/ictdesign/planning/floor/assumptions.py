@@ -451,6 +451,33 @@ def _of_columns(hall: HallFile, made: Finished) -> Iterator[HallValue]:
                     "Estimated from the longest span the hall's file gives")  # fmt: skip
 
 
+def _of_above(hall: HallFile) -> Iterator[HallValue]:
+    """What the rods hold to, when the file doesn't say."""
+    if hall.structure is None or not hall.structure.above:
+        yield HallValue("structure.above", "What things hang from overhead", "steel", "",
+                        "The anchors of every rod, and their count", PEOPLE["structural"],
+                        "Steel beams, the usual case (supports.strut.anchor_for)")  # fmt: skip
+
+
+def _of_racking(hall: HallFile, made: Finished) -> Iterator[HallValue]:
+    """What the trays on the racking may hold, and its base plates, when the file doesn't say."""
+    if hall.racking is None or not (fit := made.racking):
+        return
+    typical = sorted({r.kg_per_m for x in fit.results for r in x.ratings if not r.given})
+    if typical:
+        yield HallValue("racking.tray_rating_kg_per_m", "Most a meter of each tray may hold",
+                        " or ".join(f"{v:g}" for v in typical), "kg/m",
+                        "The racking's steel, and the load under every post", PEOPLE["telecom"],
+                        "Typical of a tray of its kind and width at its usual support span; the "
+                        "maker's rating at the span built can be higher")  # fmt: skip
+    if hall.racking.plate_mm is None:
+        along, across = hall.racking.plate(fit.layout.racking[0].post)
+        yield HallValue("racking.plate_mm", "Base plate of a post, along the row and across it",
+                        f"{along:g} x {across:g}", "mm", "The room between cabinets, and the "
+                        "load on the floor under it", PEOPLE["structural"],
+                        "As wide as the gap in the row leaves room for")  # fmt: skip
+
+
 def _of_doors(hall: HallFile, made: Finished) -> Iterator[HallValue]:
     """Where a new check-in door goes, how each door swings, and the hardware we gave it."""
     want = hall.doors.check_in if hall.doors else None
@@ -555,6 +582,8 @@ def assumptions(hall: HallFile, made: Finished, rules: RuleSet | None = None,
     power = made.served.power if made.served else None
     more = [
         _of_columns(hall, made),
+        _of_above(hall),
+        _of_racking(hall, made),
         _of_doors(hall, made),
         _of_cables(hall, made),
         _of_air(hall, made),

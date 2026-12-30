@@ -39,7 +39,8 @@ from ..precision import within
 from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m, lb_to_kg, lbf_to_n, psi_to_mpa
 
 __all__ = ["G_N_PER_KG", "SupportError", "Profile", "Rod", "Nut", "AnchorType", "profiles",
-           "profile", "rods", "rod", "nut", "anchors", "anchor", "holes", "hole_factor",
+           "profile", "rods", "rod", "nut", "anchors", "anchor", "anchor_for",
+           "holes", "hole_factor",
            "lateral_factor", "sag_ratio_default", "modulus_mpa", "uniform_load_kg"]  # fmt: skip
 
 G_N_PER_KG = 9.80665  # standard gravity
@@ -116,13 +117,15 @@ class Nut:
 @dataclass(frozen=True, slots=True)
 class AnchorType:
     """What holds a hanger or a member to the ``structure`` (``steel``, ``concrete`` or
-    ``deck``), with its load for each rod size it takes."""
+    ``deck``), with its load for each rod size it takes. ``safety_factor`` is what its maker put
+    in that load; None where the source doesn't say."""
 
     slug: str
     name: str
     structure: str
     loads_kg: tuple[tuple[str, float], ...]
     source: str
+    safety_factor: float | None = None
 
     def load_kg(self, size: str) -> float:
         """Its rated tension with a rod of ``size``."""
@@ -206,7 +209,7 @@ def anchors() -> dict[str, AnchorType]:
         s: AnchorType(s, r["name"], r["structure"],
                       tuple((d, round(lb_to_kg(lb), 1))
                             for d, lb in zip(r["rods"], r["loads_lb"], strict=True)),
-                      r["source"])
+                      r["source"], r.get("safety_factor"))
         for s, r in by_slug("strut", "anchor").items()
     }  # fmt: skip
 
@@ -214,6 +217,23 @@ def anchors() -> dict[str, AnchorType]:
 def anchor(slug: str) -> AnchorType:
     """The anchor type with this slug, such as ``beam-clamp``."""
     return _find("anchor", anchors(), slug)
+
+
+_USUAL = {"steel": "beam-clamp", "concrete": "spot-insert", "deck": "deck-insert"}
+
+
+def anchor_for(structure: str = "") -> str:
+    """The usual anchor for a rod that hangs from a structure: a clamp on the flange of a ``steel``
+    beam, or an insert cast in ``concrete`` or in a metal ``deck``. Steel is assumed when nothing is
+    said. An insert has to be there before the concrete is: for a slab that stands already, the
+    structural engineer chooses the anchor.
+
+    >>> anchor_for("concrete"), anchor_for()
+    ('spot-insert', 'beam-clamp')
+    """
+    if structure and structure not in _USUAL:
+        raise SupportError(f"No structure {structure!r}: use one of {', '.join(_USUAL)}.")
+    return _USUAL[structure or "steel"]
 
 
 def holes() -> dict[str, float]:

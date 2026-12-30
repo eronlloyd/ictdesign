@@ -20,6 +20,7 @@ from ictdesign.pathways.components import (
 )
 from ictdesign.pathways.trapezes import (
     TrapezeParts,
+    carried_mm,
     check_trapezes,
     fit_trapezes,
     is_over,
@@ -189,12 +190,51 @@ def test_the_load_is_the_trays_full_rating_and_reaches_the_anchors():
         m.length_mm / 1000 * m.section.weight_kg_per_m for t, _ in found for m in t.frame.members
     )
     steel += sum(h.length_mm / 1000 * 0.432 for t, _ in found for h in t.frame.hangers)
-    assert total == pytest.approx(rated_kg_per_m(seg) * 16 + steel, rel=0.002)
+    # Each tray weighs 25 kg/m2 by itself, and the supports hold a little more than its 8 m.
+    meter = rated_kg_per_m(seg) + 25 * seg.width_mm / 1000
+    long = sum(carried_mm(parts).values()) / 1000
+    assert 16 < long < 19
+    assert total == pytest.approx(meter * long + steel, rel=0.002)
     assert any(p.kind == "anchor-load" for _, r in found for p in r.problems)
     # Bigger rods in cast-in channel inserts hold it.
     strong = check_trapezes(lay, parts, share=True,
                             made_of=TrapezeParts(size="1/2", anchor="channel-insert"))  # fmt: skip
     assert not [p for _, r in strong for p in r.problems]
+
+
+@pytest.mark.parametrize(("long_mm", "each_kg"), [(3700, 168.7), (4500, 214)])
+def test_what_an_anchor_passed_without_the_trays_weight(long_mm, each_kg):
+    """Two 24 in ladder trays on shared trapezes passed at 141 and 148 kg an anchor (#1266): with
+    the trays' own weight, and the middle support's share, every clamp there is over its 149.7."""
+    lay = Layout(Floor("R", rect(0, 0, 8000, 5000), ceiling_mm=4000))
+    for name, z in (("A", 3400), ("B", 3000)):
+        lay.pathways.append(Pathway(name, ((500, 2000), (500 + long_mm, 2000)),
+                                    product="generic:ladder-24x4", elevation_mm=z))  # fmt: skip
+    found = check_trapezes(lay, share=True)
+    worst = max(a.load_kg for _, r in found for a in r.anchors)
+    assert worst == pytest.approx(each_kg, rel=0.03)
+    assert any(p.kind == "anchor-load" for _, r in found for p in r.problems)
+    assert not any(is_over(r) for _, r in fit_trapezes(lay, share=True))
+
+
+def test_the_result_says_which_rating_it_took():
+    lay = hall(("A", 2000, 3000, LADDER))
+    typical = check_trapezes(lay)
+    [r] = typical[0][1].ratings
+    assert (r.pathway, r.kg_per_m, r.given, r.own_kg_per_m) == ("A", 74.4, False, 7.6)
+    strong = check_trapezes(lay, rated_kg_per_m={"A": 148.8})
+    [r] = strong[0][1].ratings
+    assert (r.kg_per_m, r.given) == (148.8, True)
+    assert strong[0][1].anchors[0].load_kg > 1.8 * typical[0][1].anchors[0].load_kg
+    with pytest.raises(ComponentError):
+        check_trapezes(lay, rated_kg_per_m={"Z": 100})
+
+
+def test_what_a_run_puts_on_its_supports_adds_up():
+    parts = components(hall(("A", 2000, 3000, LADDER)))
+    halves, most = tributaries_mm(parts), carried_mm(parts)
+    assert sum(halves.values()) == pytest.approx(8000, abs=1)
+    assert all(most[k] >= halves[k] for k in halves) and sum(most.values()) < 1.2 * 8000
 
 
 def test_a_busway_knows_its_own_weight():
@@ -205,15 +245,19 @@ def test_a_busway_knows_its_own_weight():
     parts = components(lay)
     found = check_trapezes(lay, parts)
     assert not [p for _, r in found for p in r.problems]
-    # 8 m of busway, the struts and the rods, by hand.
+    long = sum(carried_mm(parts).values()) / 1000
+    assert 8 < long < 9
+    # The busway, the struts and the rods, by hand.
     steel = sum(m.length_mm / 1000 * m.section.weight_kg_per_m for t, _ in found
                 for m in t.frame.members)  # fmt: skip
     steel += sum(h.length_mm / 1000 * 0.432 for t, _ in found for h in t.frame.hangers)
     total = sum(a.load_kg for _, r in found for a in r.anchors)
-    assert total == pytest.approx(8 * track.kg_per_m + steel, rel=0.002)
-    # Tap boxes can be put on it, over the same 8 m.
+    assert total == pytest.approx(long * track.kg_per_m + steel, rel=0.002)
+    # Tap boxes can be put on it, over the same length.
     more = check_trapezes(lay, parts, kg_per_m={"B": 5})
-    assert sum(a.load_kg for _, r in more for a in r.anchors) == pytest.approx(total + 40, abs=1.5)
+    assert sum(a.load_kg for _, r in more for a in r.anchors) == pytest.approx(
+        total + 5 * long, abs=1.5
+    )
     at = sorted(c.points[0][0] for c in parts if c.kind == "support")
     assert max(b - a for a, b in pairwise(at)) <= 1524
     with pytest.raises(ComponentError, match="track-250a"):
@@ -303,3 +347,35 @@ def test_floor_stands_are_not_trapezes():
     lay.pathways.append(Pathway("U", ((500, 500), (7500, 500)), product=LADDER, kind="underfloor",
                                 elevation_mm=300))  # fmt: skip
     assert trapezes(lay) == []
+
+
+def over(lay, above):
+    lay.floor.structure = replace(lay.floor.structure, above=above)
+    return lay
+
+
+@pytest.mark.parametrize(("above", "slug"), [
+    ("steel", "beam-clamp"), ("concrete", "spot-insert"), ("deck", "deck-insert")])  # fmt: skip
+def test_the_anchors_suit_what_is_overhead(above, slug):
+    lay = over(hall(("A", 2000, 3000, LADDER)), above)
+    found = check_trapezes(lay)
+    assert {a.anchor for _, r in found for a in r.anchors} == {slug}
+    assert not [p for _, r in found for p in r.problems if p.kind == "anchor-structure"]
+    for more in ({}, {"share": True}, {"hung": [t for t, _ in fit_trapezes(lay)]}):
+        counted = [s for _, _, s, *_ in bom(lay, **more) if "insert" in s or "clamp" in s]
+        assert counted and all(s.startswith(f"generic:{slug}-") for s in counted)
+
+
+def test_a_clamp_under_concrete_is_an_error_that_no_larger_rod_puts_right():
+    lay = over(hall(("A", 2000, 3000, LADDER)), "concrete")
+    clamps = TrapezeParts(anchor="beam-clamp")
+    for _, r in check_trapezes(lay, made_of=clamps):
+        assert "anchor-structure" in {p.kind for p in r.problems} and not is_over(r)
+    assert {t.frame.hangers[0].size for t, _ in fit_trapezes(lay, made_of=clamps)} == {"3/8"}
+
+
+def test_steel_nobody_confirmed_is_said():
+    lay = hall(("A", 2000, 3000, LADDER))
+    assert any("steel overhead" in s for s in check_trapezes(lay)[0][1].unchecked)
+    over(lay, "steel")
+    assert not any("steel overhead" in s for s in check_trapezes(lay)[0][1].unchecked)

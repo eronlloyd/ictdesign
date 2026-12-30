@@ -45,7 +45,8 @@ Halfway along each row a gap of 120 mm between cabinets leaves room for a post:
 
 A `Racking` is a grid: posts where the lines `xs_mm` and `ys_mm` cross, and the height of the top of the
 beams at each level. Here a line of posts stands at the front and the back of each row, at its ends and in
-its gap. The trays rest on the first level. The second is for trays to come:
+its gap. The trays rest on the first level. The second is for trays to come. `plate_mm` is the size of the
+plate under each post, along the row and then across it, narrow enough here to fit between the cabinets:
 
 ```pycon
 >>> from ictdesign.pathways.racking import check_racking, put_up
@@ -58,6 +59,7 @@ its gap. The trays rest on the first level. The second is for trays to come:
 ...     levels_mm=(2600, 3000),
 ...     post="hss-4x4x1/4",
 ...     beam="hss-3x3x3/16",
+...     plate_mm=(101.6, 250),
 ... )
 >>> # Stand it in the room
 >>> pod = put_up(room, frame)
@@ -75,7 +77,8 @@ Each post is now a keepout on the floor, so [walks](pods-and-trays.md) and
 ## Check it at the trays' full rated load
 
 `check_racking` loads every tray to its full rating at its support span, whatever cables are planned, and
-adds the trays, the steel, and the containment's roof and doors:
+adds the trays, the steel, and the containment's roof and doors. A beam between two others takes more than
+half the tray on either side of it, because the tray runs on over it, and it is checked for that:
 
 ```pycon
 >>> # Is it strong enough?
@@ -85,17 +88,33 @@ adds the trays, the steel, and the containment's roof and doors:
 >>> # Each check against its limit
 >>> for c in result.checks:
 ...     print(f"{c.kind:<8}{c.value:>7g} of {c.limit:g} {c.unit}")
-bending   379.3 of 6131 N·m
-sag        0.18 of 4.03 mm
-post        1.6 of 100 %
-sway        0.5 of 15 mm
-joint     272.4 of 6131 N·m
+bending   470.1 of 6131 N·m
+sag        0.22 of 4.03 mm
+post        1.9 of 100 %
+sway        0.6 of 15 mm
+joint     347.5 of 4329 N·m
 ```
 
+The joint's limit is lower than the beam's own. A beam welded to the side of a hollow post bends the post's
+thin wall before it bends itself, and by how much depends on both tubes (ANSI/AISC 360, chapter K).
+
 There are no diagonal braces, because they would shut the aisles. The frame stands by its rigid joints, so
-it is also checked against swaying under a sideways push of 2 % of its load. That 2 % and the
+it is also checked against swaying. Each line of posts is pushed sideways with 2 % of the load it carries,
+and the sway includes what the load itself adds once the frame leans. That 2 % and the
 sway and sag limits are our own choices, in [`data/racking.toml`](../reference/data/racking.md) with the
 other factors and their sources. They all need validation.
+
+A tray counts at the rating typical of its kind, and `result.ratings` says which. The maker of the trays
+you buy may rate them higher, above all with supports this close together. Give that figure instead:
+
+```pycon
+>>> [(r.pathway, r.kg_per_m, r.given) for r in result.ratings]
+[('Row 1 tray', 74.4, False), ('Row 2 tray', 74.4, False)]
+>>> # The maker's own rating, twice as high here
+>>> [(_, stronger)] = check_racking(pod, rated_kg_per_m={"Row 1 tray": 148.8, "Row 2 tray": 148.8})
+>>> stronger.problems, [c.value for c in stronger.checks if c.kind == "joint"]
+((), [605.9])
+```
 
 The result has the load under each post, for the slab or the raised floor:
 
@@ -103,7 +122,7 @@ The result has the load under each post, for the slab or the raised floor:
 >>> # The post that carries the most
 >>> heaviest = max(result.posts, key=lambda p: p.down_kg)
 >>> heaviest.x_mm, heaviest.y_mm, heaviest.down_kg
-(4460, 3019.2, 268.5)
+(4460, 3019.2, 302.6)
 ```
 
 ```pycon
@@ -120,7 +139,8 @@ The result has the load under each post, for the slab or the raised floor:
 ## See what it is in the way of
 
 The same check says what the steel runs into. Without the gaps in the rows, the posts in the middle would
-stand in cabinets. Beams set too low would stop a cabinet from rolling in:
+stand in cabinets. Beams set too low would stop a cabinet from rolling in. It also warns of a base plate
+that would lie under a cabinet, and of one with no room for its anchors:
 
 ```pycon
 >>> from dataclasses import replace
@@ -160,7 +180,7 @@ lengths to cut:
 ...         print(f"{quantity:g} {unit} {name}")
 36 m Square steel tube, 4 x 4 x 1/4 in, post
 56.296 m Square steel tube, 3 x 3 x 3/16 in, beam
-12 each Base plate for a racking post
+12 each Base plate for a racking post, 101.6 x 250 mm
 >>> # What to cut
 >>> for quantity, part, length_mm in frame.cut_list():
 ...     print(quantity, part, length_mm)
@@ -173,6 +193,19 @@ lengths to cut:
 [The IFC file](ifc.md) has it as an assembly of columns and beams.
 
 ## What is left to the engineer
+
+The result lists what no check here covers:
+
+```pycon
+>>> # What the numbers above leave out
+>>> for left in result.unchecked:
+...     print("-", left)
+- earthquakes
+- the design of the joints between beams and posts, which are taken as fully rigid
+- base plates and floor anchors
+- the slab or raised floor under the posts
+- a person standing on a beam, or a knock on a post
+```
 
 This is a design aid. The structural engineer decides which code applies to racking that carries cable
 trays, such as ANSI MH16.1 for storage racks, and designs it for earthquakes, with its joints, base

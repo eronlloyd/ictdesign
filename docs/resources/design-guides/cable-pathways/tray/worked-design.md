@@ -82,20 +82,33 @@ This design keeps 24 in and leaves the height for that tier.
 
 ## Check how they hang
 
-`check_trapezes` loads every hanger with its tray's full rated load and checks strut, rods and anchors:
+`check_trapezes` loads every hanger with its tray's own weight and full rated load, and checks strut, rods and anchors:
 
 ```pycon
 >>> from ictdesign.pathways.trapezes import check_trapezes
 >>> # The trapezes for every route, each checked for load
 >>> found = check_trapezes(floor)
 >>> sum(len(result.problems) for _, result in found)
-0
+2
 >>> for name in ("Backbone", "Offices", "Machine line"):
 ...     loads = [max(a.load_kg for a in r.anchors) for t, r in found if name in str(t.holds)]
 ...     print(f"{name}: {len(loads)} hangers, up to {max(loads):.0f} kg on an anchor")
-Backbone: 3 hangers, up to 113 kg on an anchor
-Offices: 6 hangers, up to 28 kg on an anchor
-Machine line: 5 hangers, up to 89 kg on an anchor
+Backbone: 3 hangers, up to 167 kg on an anchor
+Offices: 6 hangers, up to 34 kg on an anchor
+Machine line: 5 hangers, up to 126 kg on an anchor
+```
+
+The middle hanger of the Backbone is over: each of its two beam clamps is rated for 150 kg. A tray that runs on over a hanger
+rests more of its weight there than halfway to each side, up to a quarter more. `fit_trapezes` finds the rods and clamps that hold:
+
+```pycon
+>>> from ictdesign.pathways.trapezes import fit_trapezes
+>>> # The lightest rods that hold, for each hanger of the Backbone
+>>> held = fit_trapezes(floor)
+>>> sum(len(result.problems) for _, result in held)
+0
+>>> [t.frame.hangers[0].size for t, _ in held if "Backbone" in str(t.holds)]
+['3/8', '1/2', '3/8']
 ```
 
 ## Count it

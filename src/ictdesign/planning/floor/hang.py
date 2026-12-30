@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 
 from ...geometry.plan import Box, Point, bounding_box, boxes_overlap, grow_box, inside
@@ -48,10 +48,11 @@ from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout, PlacedRack
 from ...spaces.hall import Heights, top_mm
 from ...spaces.keys import rack_name
-from ...supports.checks import Load, analyze
+from ...supports.checks import Load, analyze, check_anchors
 from ...supports.frames import OVERHANG_MM, Frame, Tier, trapeze
 from ...supports.poles import why_none
 from ...supports.racking import tube
+from ...supports.strut import anchor_for
 from .open_floor import _corridors
 from .rules import RuleError
 from .walks import _merged, _whole
@@ -501,7 +502,7 @@ def _keepout(k: Keepout, ceiling_mm: float, sprinkler_mm: float) -> Solid:
     return Solid(k.name, box, k.z_min_mm, high)
 
 
-def drop(name: str, body: Body, spot: Spot, *, anchor: str = "beam-clamp",
+def drop(name: str, body: Body, spot: Spot, *, anchor: str = "",
          size: str = "3/8") -> Frame | None:  # fmt: skip
     """The strut and two rods that hold a device from the building.
 
@@ -514,7 +515,8 @@ def drop(name: str, body: Body, spot: Spot, *, anchor: str = "beam-clamp",
     spot
         Its place.
     anchor
-        What holds the rods to the structure (``supports.strut.anchors``).
+        What holds the rods to the structure (``supports.strut.anchors``); a beam clamp when left
+        out.
     size
         The rods' size, in inches.
 
@@ -528,11 +530,11 @@ def drop(name: str, body: Body, spot: Spot, *, anchor: str = "beam-clamp",
         return None
     top = spot.z_mm + body.height_mm
     return trapeze(name, [Tier(top + STRUT_MM, body.long_mm)], top + spot.rod_mm, size=size,
-                   anchor=anchor)  # fmt: skip
+                   anchor=anchor or anchor_for())  # fmt: skip
 
 
 def check_drops(hung: Iterable[tuple[str, Body, Spot]], *,
-                anchor: str = "beam-clamp") -> list[Problem]:  # fmt: skip
+                anchor: str = "", above: str = "") -> list[Problem]:  # fmt: skip
     """What is wrong with the supports of the devices hung.
 
     Parameters
@@ -540,24 +542,33 @@ def check_drops(hung: Iterable[tuple[str, Body, Spot]], *,
     hung
         Each device's name, the device and its place.
     anchor
-        What holds the rods to the structure.
+        What holds the rods to the structure; the usual one for ``above`` when left out.
+    above
+        What the rods hang from, ``Structure.above``.
 
     Returns
     -------
     list[Problem]
         Each strut, rod, nut or anchor over its rating (``supports.checks``), and each pole that
-        is not made so long (``pole-length``) or does not hold its device (``pole-load``).
+        is not made so long (``pole-length``) or does not hold its device (``pole-load``). An anchor
+        that doesn't hold to what is above is one ``anchor-structure`` for them all.
     """
     out: list[Problem] = []
     seen: dict[tuple[Body, float], Sequence[Problem]] = {}
+    held = anchor or anchor_for(above)
+    wrong = ""  # the first rods whose anchor can't hold there
     for name, body, spot in hung:
         if body.hold == "pole" and spot.on == "structure":
             if why := why_none(spot.rod_mm, body.weight_kg):
                 out.append(Problem(why[0], f"{name}: {why[1]}.", (name,)))
             continue
-        frame = drop(name, body, spot, anchor=anchor)
+        frame = drop(name, body, spot, anchor=held)
         if frame is None:
             continue
+        if above and not wrong and (bad := check_anchors(frame, above)):
+            wrong = name
+            out += [replace(p, message=p.message.replace(name, f"{name} and all like it", 1))
+                    for p in bad]  # fmt: skip
         key = body, spot.rod_mm
         if key not in seen:
             m = frame.members[0]
