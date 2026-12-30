@@ -998,7 +998,7 @@ ictdesign.draw.Drawing.save(path)
 ictdesign.draw.Drawing.style(it, theme=, *, state=)
 ictdesign.draw.Drawing.walk()
 ictdesign.draw.Earth(x, y, w, h, holes=, tile=, layer=, style=, title=, meta=)
-ictdesign.draw.Group(items=, transform=, title=, layer=, meta=, clip=)
+ictdesign.draw.Group(items=, transform=, title=, layer=, meta=, clip=, opacity=)
 ictdesign.draw.Hatch(pattern=, scale=, color=, angle=, outline=)
 ictdesign.draw.IDENTITY
 ictdesign.draw.INK
@@ -1449,7 +1449,7 @@ ictdesign.draw.shapes.Component(name, items=, title=)
 ictdesign.draw.shapes.Curve(points, stroke=, width=, dash=, layer=, title=, style=, meta=)
 ictdesign.draw.shapes.Dim(x1, y1, x2, y2, text, offset, vertical=, layer=, style=, title=, meta=, size=, stack=)
 ictdesign.draw.shapes.Earth(x, y, w, h, holes=, tile=, layer=, style=, title=, meta=)
-ictdesign.draw.shapes.Group(items=, transform=, title=, layer=, meta=, clip=)
+ictdesign.draw.shapes.Group(items=, transform=, title=, layer=, meta=, clip=, opacity=)
 ictdesign.draw.shapes.Hatch(pattern=, scale=, color=, angle=, outline=)
 ictdesign.draw.shapes.Line(x1, y1, x2, y2, stroke=, width=, dash=, layer=, arrow=, style=, meta=, title=)
 ictdesign.draw.shapes.MARKS
@@ -5503,7 +5503,7 @@ ictdesign.spaces.floor.Grid.snap(v, axis=)
 ictdesign.spaces.floor.Grid.tile_name(i, j)
 ictdesign.spaces.floor.Grid.x_label(i)
 ictdesign.spaces.floor.Grid.y_label(j)
-ictdesign.spaces.floor.Keepout(name, outline, kind=, z_min_mm=, z_max_mm=, source_id=, openings=, uses=, access=)
+ictdesign.spaces.floor.Keepout(name, outline, kind=, z_min_mm=, z_max_mm=, source_id=, openings=, uses=, access=, *, hinge=, opens=)
 ictdesign.spaces.floor.Keepout.leads_out
 ictdesign.spaces.floor.Keepout.on_floor
 ictdesign.spaces.floor.Layout(floor, spaces=, racks=, pathways=, name=, perforated=, power_separation_mm=, containment=, zones=, heights=, outlets=, consolidation_points=, devices=, switches=, pathway_items=, barriers=, systems=, bonding=, entrance=, enclosures=, risers=, profile=, *, plenums=, guide_lines=, racking=, service_runs=, connections=, backboards=, building=, mirrored_from=)
