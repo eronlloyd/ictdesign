@@ -40,6 +40,7 @@ class DrawingError(ICTDesignError):
 
 INK, MUTED, SOIL, PAPER = "#0b0b0b", "#52514e", "#9a9890", "#fcfcfb"
 UNITS = ("mm", "in")
+PAGE_PARTS = ("title", "scale-bar", "north-arrow", "legend")  # what a sheet has of its own
 
 
 def hex6(color: str) -> str:
@@ -451,12 +452,36 @@ _OWN: dict[type, tuple] = {
 _LOOKS: dict[tuple, tuple] = {}
 
 
+def _place(i: Any) -> Any:
+    """What tells a page part from the other shapes: a text by its words and where they are, as a
+    plan's labels are given a halo or a larger size after it is drawn."""
+    return (i.text, i.x, i.y) if isinstance(i, Text) else i
+
+
+def _less(items: Iterable[Any], parts: list[Any], looks: set[tuple[type, str]]) -> list[Any]:
+    """The items without those at the ``parts``' places (``_place``), also in the groups;
+    ``looks`` are the parts' types and styles, so few shapes are compared."""
+    out = []
+    for i in items:
+        if isinstance(i, Group):
+            inner = _less(i.items, parts, looks)
+            out.append(i if len(inner) == len(i.items) else replace(i, items=tuple(inner)))
+        elif (type(i), getattr(i, "style", "")) not in looks or _place(i) not in parts:
+            out.append(i)
+    return out
+
+
 @dataclass
 class Drawing:
     """A drawing in ``units`` (``"mm"``, the default, or ``"in"``), framed by ``view``
     (x, y, width, height; ``fit()`` sets it from the content). ``anchor`` names the drawing
     as a page that links can go to (``Meta(href="#T-101")``): the SVG's ``id``, and a named
-    destination in a PDF of several pages (``draw.links``)."""
+    destination in a PDF of several pages (``draw.links``).
+
+    ``page_parts`` are the shapes among ``items`` that only a page of the drawing's own needs, by
+    what they are (``PAGE_PARTS``): its title, scale bar, north arrow and legend, a sample and its
+    label in turn. ``add_page_part`` adds them. A titled ``draw.sheets.View`` leaves them out, as
+    its sheet has its own."""
 
     view: tuple[float, float, float, float] = (0.0, 0.0, 100.0, 100.0)
     items: list = field(default_factory=list)
@@ -468,6 +493,7 @@ class Drawing:
     layers: dict[str, Layer] = field(default_factory=dict)
     styles: dict[str, Style] = field(default_factory=dict)
     anchor: str = ""
+    page_parts: dict[str, tuple] = field(default_factory=dict)
 
     def __post_init__(self):
         if self.units not in UNITS:
@@ -486,6 +512,63 @@ class Drawing:
     def add(self, *items: Any) -> Drawing:
         self.items.extend(items)
         return self
+
+    def add_page_part(self, part: str, *items: Any) -> Drawing:
+        """Add shapes that only a page of the drawing's own needs.
+
+        Parameters
+        ----------
+        part
+            What they are, one of ``PAGE_PARTS``.
+        *items
+            The shapes; for the legend, a sample and its label in turn.
+
+        Returns
+        -------
+        Drawing
+            The drawing.
+
+        Raises
+        ------
+        DrawingError
+            For a part that isn't one of ``PAGE_PARTS``.
+
+        >>> d = Drawing().add_page_part("title", Text(0, 0, "Hall 1", 300))
+        >>> len(d.items), list(d.page_parts)
+        (1, ['title'])
+        """
+        if part not in PAGE_PARTS:
+            raise DrawingError(f"{part!r} isn't one of {', '.join(PAGE_PARTS)}.")
+        self.page_parts[part] = (*self.page_parts.get(part, ()), *items)
+        return self.add(*items)
+
+    def without_page_parts(self, keep: Iterable[str] = ()) -> Drawing:
+        """The drawing without its ``page_parts``, and its frame drawn in by the room they took.
+
+        Parameters
+        ----------
+        keep
+            The parts to leave in.
+
+        Returns
+        -------
+        Drawing
+            A copy, or the drawing itself when it has none.
+        """
+        kept = {k: v for k, v in self.page_parts.items() if k in keep}
+        parts = [i for k, its in self.page_parts.items() if k not in kept for i in its]
+        if not parts:
+            return self
+        looks = {(type(i), i.style) for i in parts}
+        there = [_place(i) for i in parts]
+        out = replace(self, items=_less(self.items, there, looks), page_parts=kept)
+        was, now = self.bounds(), out.bounds()
+        x, y, w, h = self.view
+        if was and now and x <= was[0] and y <= was[1] and x + w >= was[2] and y + h >= was[3]:
+            left, top = now[0] - was[0], now[1] - was[1]
+            out.view = (x + left, y + top, w - left - (was[2] - now[2]),
+                        h - top - (was[3] - now[3]))  # fmt: skip
+        return out
 
     def style(self, it: Any, theme: dict[str, Style] | None = None, *, state: str = "") -> Style:
         """The look of a shape: its own values, then its named style (from ``theme`` first,

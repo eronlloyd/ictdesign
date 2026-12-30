@@ -1,6 +1,9 @@
+from dataclasses import replace
+
 import pytest
 
 from ictdesign.draw import Dim, Drawing, Group, Line, Polygon, Rect, Style, Text, scale
+from ictdesign.draw.drawing import PAGE_PARTS, DrawingError
 from ictdesign.draw.sheets import (
     IMPERIAL,
     METRIC,
@@ -648,3 +651,81 @@ def test_a_set_s_paper_can_be_changed_to_a_size_by_name():
     wide = ss.area
     ss.paper = "ANSI B"
     assert ss.area[2] < wide[2]
+
+
+def _plan_set(units="", **view):
+    """A floor plan on a sheet of its own, with room for its legend beside it."""
+    from ictdesign.spaces.floor import Floor, Keepout, Layout, floor_plan, rect
+
+    lay = Layout(
+        Floor(
+            "Hall 9",
+            rect(0, 0, 12000, 9000),
+            keepouts=[Keepout("Column", rect(5000, 4000, 400, 400))],
+        )
+    )
+    out = SheetSet(Project("Set"), [], "ARCH D", units=units, index_number="", cover=False)
+    x, y, w, h = out.area
+    room = View(floor_plan(lay), (x, y, w - 130, h), "1:50", "Plan", "1", **view)
+    out.sheets.append(Sheet("T-101", "Plan", [room]))
+    return out
+
+
+def _words(out):
+    return [i.text for i, _, _ in out.pages()[0].walk() if isinstance(i, Text)]
+
+
+@pytest.mark.parametrize(("units", "area", "bars"), [
+    ("", "Floor 108 m² gross", ["m"]),
+    ("ft-in", "Floor 1163 ft² gross", ["ft"]),
+    ("ft-in+mm", "Floor 1163 ft² (108 m²) gross", ["ft", "m"]),
+])  # fmt: skip
+def test_a_plan_on_a_sheet_has_one_title_scale_bar_north_arrow_and_legend(units, area, bars):
+    out = _plan_set(units)
+    words = _words(out)
+    assert out.check() == []
+    assert (words.count("N"), words.count("Keepout"), words.count("Hall 9")) == (1, 1, 0)
+    assert "5 m" not in words and [w for w in words if w in ("m", "ft")] == bars
+    assert any(w.startswith(area) for w in words)
+
+
+def test_a_plan_keeps_its_own_when_drawn_alone_or_asked_to():
+    plan = _plan_set().sheets[0].views[0].drawing
+    assert list(plan.page_parts) == ["north-arrow", "legend", "scale-bar", "title"]
+    alone = [i.text for i, _, _ in plan.walk() if isinstance(i, Text)]
+    assert {"N", "Keepout", "5 m", "Hall 9"} <= set(alone)
+    kept = _words(_plan_set("ft-in", as_drawn=PAGE_PARTS))
+    assert kept.count("N") == 1 and "Hall 9" in kept and "5 m" in kept  # the bar is still 5 m long
+
+
+def test_a_plans_legend_stays_on_it_when_the_sheet_has_no_room_or_goes_for_the_sheets_own():
+    out = _plan_set()
+    [view] = out.sheets[0].views
+    view.box = out.area
+    assert _words(out).count("Keepout") == 1 and "LEGEND" not in _words(out)
+    out.sheets[0].legend = Legend("Symbols", [([], "Column")])
+    assert "Keepout" not in _words(out) and "Column" in _words(out)
+
+
+def test_a_cropped_plan_shows_north_only_where_the_crop_did():
+    assert "N" not in _words(_plan_set(crop=(0, 0, 5000, 5000)))
+
+
+def test_the_page_parts_of_a_stored_drawing_come_back():
+    from ictdesign.draw.store import from_dict, to_dict
+
+    plan = _plan_set().sheets[0].views[0].drawing
+    back = from_dict(to_dict(plan))
+    assert len(back.without_page_parts().items) == len(plan.without_page_parts().items)
+    assert len(back.without_page_parts().items) < len(plan.items)
+    with pytest.raises(DrawingError, match="'logo' isn't one of title"):
+        plan.add_page_part("logo")
+
+
+def test_a_plans_labels_are_still_its_own_after_they_are_given_a_halo_or_another_size():
+    out = _plan_set()
+    plan = out.sheets[0].views[0].drawing
+    plan.items = [replace(i, halo="#ffffff", size=i.size * 1.2) if isinstance(i, Text) else i
+                  for i in plan.items]  # fmt: skip
+    words = _words(out)
+    assert words.count("N") == 1 and not {"Hall 9", "5 m"} & set(words)

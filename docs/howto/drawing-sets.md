@@ -122,8 +122,15 @@ crosses; DXF has no clip, so it cuts lines and outlines there and keeps other sh
 their anchor is inside. `min_text_mm` makes the view's text annotative, set at that size when it
 would print smaller.
 
-A set made for a job in feet and inches takes `units="ft-in"`: its dimensions, graphic scales
-and length columns are shown in feet and inches, whatever its drawings were made in, and
+A floor plan has a title, a scale bar, a north arrow and a legend for when it is a page of its
+own. In a view with a `title` it leaves them to the sheet, so the page has one of each: the
+view's title, its graphic scale and a north arrow at the title's right end, and the sheet's
+`legend`. Without one, the plan's own legend goes to the notes column when nothing else is there.
+`View(..., as_drawn=("legend",))` keeps a part on the plan, and `Drawing.add_page_part` marks such
+parts on a [drawing](../reference/draw/drawing.md) of your own.
+
+A set made for a job in feet and inches takes `units="ft-in"`: its dimensions, graphic scales,
+length columns and the areas and lengths written on its drawings are shown in feet and inches, whatever its drawings were made in, and
 `"ft-in+mm"` or `"mm+ft-in"` shows both units
 ([Work in feet and inches](feet-and-inches.md)).
 

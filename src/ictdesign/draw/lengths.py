@@ -19,7 +19,7 @@ isn't to scale does not. ``SheetSet(units="ft-in")`` uses both for a whole set, 
 import re
 
 from ..precision import EPS
-from ..units import MM_PER_IN, UnitError, length_mm, length_text, m_to_ft, mm_to_in
+from ..units import MM_PER_IN, UnitError, length_mm, length_text, m_to_ft, mm_to_in, psf_to_pa
 from .shapes import Dim
 
 SHEET_UNITS = ("ft-in", "mm", "ft-in+mm", "mm+ft-in")  # what a sheet set shows lengths in
@@ -30,6 +30,8 @@ _REPEAT = re.compile(rf"(\d+) × ({_NUM}) = ({_NUM})(?: ?mm)?")
 _CELL = re.compile(rf"{_NUM}(?: ?[×x–-] ?{_NUM})*")
 _UNIT = re.compile(r"\d\s*(?:[a-zµ°%²]|['\"′″])", re.IGNORECASE)
 _SECOND = re.compile(r"(.*\S)\s+(\([^()]*\)|\[[^\[\]]*\])")
+_MEASURE = re.compile(rf"(?<![\w.,/×–-])({_NUM}) ?(kN/m²|mm|m²|m)(?![\w²³/·])")
+_FEET = re.compile(r"\d\s*(?:ft\b|psf\b|'-?\d)")
 _BLANK = ("", "-", "–", "—")
 
 
@@ -150,6 +152,49 @@ def dim_rows(dim: Dim, units: str, drawn_in: str = "mm") -> tuple[str, str] | No
             metric = f"{text.removesuffix('mm').rstrip()} mm"
     first, second = (feet, metric) if units == "ft-in+mm" else (metric, feet)
     return f"{before}{first}{after}", f"({second})"
+
+
+def text_in_units(text: str, units: str) -> str:
+    """A text with the lengths, areas and floor loads it gives a unit for in ``units``. Meters
+    given to the millimeter become feet and inches, other meters feet to the same decimals.
+
+    Parameters
+    ----------
+    text
+        The text.
+    units
+        One of ``SHEET_UNITS``; with both, the second follows in parentheses.
+
+    Returns
+    -------
+    str
+        The text: as it is when it gives none, or already gives feet.
+
+    >>> text_in_units("Floor 200 m² · rated 7.2 kN/m² · ceiling 3000 mm", "ft-in")
+    'Floor 2153 ft² · rated 150 psf · ceiling 9\\'-10 1/8"'
+    >>> text_in_units("COLD AISLE · 1.829 m", "ft-in+mm")
+    'COLD AISLE · 6\\'-0" (1.829 m)'
+    >>> text_in_units("1310 nm over 10 m/s", "ft-in"), text_in_units("30 m²", "mm")
+    ('1310 nm over 10 m/s', '30 m²')
+    """
+    if units == "mm" or _FEET.search(text):
+        return text
+
+    def one(m: re.Match) -> str:
+        value, places, unit = _value(m[1]), len(m[1].partition(".")[2]), m[2]
+        if unit == "mm" or (unit == "m" and places >= 3):
+            new = _feet_inches(value * (1000 if unit == "m" else 1))
+        elif unit == "kN/m²":
+            new = f"{value * 1000 / psf_to_pa(1):.0f} psf"
+        else:
+            feet = m_to_ft(value) if unit == "m" else m_to_ft(m_to_ft(value))
+            comma = "," if "," in m[1] else ""
+            new = f"{feet:{comma}.{places}f} {unit.replace('m', 'ft')}"
+        if "+" not in units:
+            return new
+        return f"{new} ({m[0]})" if units == "ft-in+mm" else f"{m[0]} ({new})"
+
+    return _MEASURE.sub(one, text)
 
 
 def both_units(text: str) -> tuple[str, str] | None:

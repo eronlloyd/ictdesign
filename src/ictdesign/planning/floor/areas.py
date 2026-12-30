@@ -771,8 +771,14 @@ def add_grid(d: Drawing, layout: Layout, grid: FloorGrid | None = None, *,
     walls = [bounding_box(k.outline) for k in layout.floor.keepouts if k.on_floor]
     left, top = (min([edge, *(b[n] for b in walls)]) for n, edge in enumerate((x0, y0)))
     clear = top - 2.2 * size  # the plan's title goes over the numbers
-    d.items[:] = [replace(i, y=min(i.y, clear)) if isinstance(i, Text) and i.style == "title"
-                  and i.text == d.title else i for i in d.items]  # fmt: skip
+
+    def lifted(items: Iterable[Any]) -> list[Any]:
+        return [replace(i, y=min(i.y, clear)) if isinstance(i, Text) and i.style == "title"
+                and i.text == d.title else i for i in items]  # fmt: skip
+
+    d.items[:] = lifted(d.items)
+    if own := d.page_parts.get("title"):
+        d.page_parts["title"] = tuple(lifted(own))
     for i, (a, b) in enumerate(pairwise(xs)):
         if i % step == 0:
             d.add(Text((a + b) / 2, top - size, str(i + 1), size, **text))

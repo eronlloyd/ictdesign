@@ -270,7 +270,9 @@ as something else:
 <!-- output: rail as rail-left-in-mm.svg -->
 ![A rail drawn 1200 wide with a dimension that reads 2 × 610](images/rail-left-in-mm.svg)
 
-Text that isn't a dimension or a table column, such as a sheet note, is never changed.
+The words on a drawing follow the set too, where they give a unit: a room's `30.5 m²` becomes
+`328.3 ft²` and an aisle's `1.829 m` becomes `6'-0"`. A number with no unit, such as the `600 wide` on a
+tray's tag, stays as it is. So does a sheet note.
 
 ## What stays in its own unit
 
