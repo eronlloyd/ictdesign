@@ -3273,6 +3273,7 @@ ictdesign.pathways.firestop.penetrations(layout)
 ictdesign.pathways.firestop.schedule(layout)
 ictdesign.pathways.firestop.schedule_csv(layout)
 ictdesign.pathways.firestop.schedule_table(layout, *, text_mm=, title=)
+ictdesign.pathways.firestop.unsleeved(layout, path)
 ictdesign.pathways.microtrench.COVER_REQUIREMENTS
 ictdesign.pathways.microtrench.CoverRequirement(label, min_cover_mm, source)
 ictdesign.pathways.microtrench.DEFAULT_BED_MM
