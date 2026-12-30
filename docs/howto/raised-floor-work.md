@@ -1,5 +1,5 @@
 ---
-index: 407
+index: 409
 group: "Spaces and data halls"
 summary: "plan the work on a raised floor in a room that stays live: how many panels may be open at once, which to lift for the new trays, which to change before the cabinets roll in, and in what order to set the cabinets and lay the airflow panels."
 ---
