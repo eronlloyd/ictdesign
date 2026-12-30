@@ -100,7 +100,8 @@ once in the way and the tray tier it keeps, so nothing is moved over live cabine
 - A cable goes in with the later of the two pods it joins. A pod's trunks to an MDA go in with the pod.
 - A tray goes in whole, with its supports, with the first phase that uses it. `trays = "phase-1"` under
   `[buildout]` lays them all before the hall goes live.
-- Racking, a raised floor, cameras, access points and lights go in with phase 1.
+- Racking, a raised floor, cameras, access points and lights go in with phase 1. Trays under that floor
+  follow the rule for trays, and then [the panels are lifted in a live room](raised-floor-work.md).
 
 ## Fix what a phase lacks
 

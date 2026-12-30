@@ -161,6 +161,7 @@ nav = [
         { "Build an IngeTrazo component library" = "howto/ingetrazo-library.md" },
         { "Fit out a building drawn in IngeTrazo" = "howto/ingetrazo-round-trip.md" },
         { "Read a mixed-use building floor by floor" = "howto/mixed-use-building.md" },
+        { "Work on a raised floor in a live room" = "howto/raised-floor-work.md" },
       ] },
       { "Power and bonding" = [
         { "Size an IDF UPS from the closet's PoE budget" = "howto/idf-ups.md" },
@@ -456,6 +457,7 @@ nav = [
       { "spaces.raised_floor_access" = "reference/spaces/raised_floor_access.md" },
       { "spaces.raised_floor_airflow" = "reference/spaces/raised_floor_airflow.md" },
       { "spaces.raised_floor_bonding" = "reference/spaces/raised_floor_bonding.md" },
+      { "spaces.raised_floor_work" = "reference/spaces/raised_floor_work.md" },
       { "spaces.reissue" = "reference/spaces/reissue.md" },
       { "spaces.review" = "reference/spaces/review.md" },
       { "spaces.routes" = "reference/spaces/routes.md" },

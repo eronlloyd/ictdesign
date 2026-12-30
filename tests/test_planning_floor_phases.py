@@ -553,3 +553,54 @@ def test_the_command_writes_the_phases(tmp_path):
     assert first["name"] == "Day one" and first["new_pods"] == [1, 2]
     assert second["cabinets"] == 84 and second["ways"][0]["past_live_pods"]
     assert first["it_kw"] > 0 and first["without_load"] > 0
+
+
+UNDER = """
+[raised_floor]
+height = 600
+weight_kg = {"*" = 900}
+
+[underfloor]
+cables = ["*"]
+heat_kw = {"*" = 5}
+
+[buildout]
+[[buildout.phase]]
+pods = [1]
+[[buildout.phase]]
+rest = true
+"""
+
+
+def test_the_floor_work_of_a_later_phase(tmp_path):
+    """#1304: only what a phase adds under a live floor is work for it."""
+    (tmp_path / "rules.toml").write_text(example_texts()[1])
+    (tmp_path / "hall.toml").write_text(SMALL + UNDER)
+    hall = load(tmp_path / "hall.toml")
+    made = finish(hall, search(**hall.request()).designs)[0]
+    built = made.buildout
+    work = built.floor_work(2, open_most=4)
+    laid = {t for t, n in built.of_tray.items() if n == 2}
+    said = " ".join(s.what for s in work.steps if s.kind == "runs")
+    assert laid and all(t in said for t in laid)
+    assert not any(t in said for t, n in built.of_tray.items() if n == 1)
+    assert work.floor == made.under.floor  # the last phase ends with the whole floor
+    assert 0 < len(work.before.cutouts) < len(work.floor.cutouts)
+    assert 0 < len(work.before.changed) < len(work.floor.changed)
+    assert work.after_share < 1  # its airflow panels take air from the first pod
+    assert built.floor_work(2, open_most=4, spare_m3_per_h=1e6).after_share == 1
+    live = {r.rack.name: r.box_mm for r in built.layout(1).racks}
+    under = {t for p in work.problems if p.kind == "under-cabinet" for t in p.refs[1:]}
+    assert not under & {t for s in work.steps for t in s.tiles}
+    assert all(p.refs[0] in live for p in work.problems if p.kind == "under-cabinet")
+    with pytest.raises(RuleError, match="Phase 1"):
+        built.floor_work(1)
+    code, _, err = run(tmp_path / "hall.toml", "-o", tmp_path / "out", "--quiet")
+    assert code == 0, err
+    rows = list(csv.DictReader((tmp_path / "out/layout-1-floor-work.csv").read_text().splitlines()))
+    assert {r["phase"] for r in rows} == {"2"}
+
+
+def test_a_hall_with_nothing_under_its_floor_has_no_floor_work(three):
+    with pytest.raises(RuleError, match="underfloor"):
+        three.floor_work(2)
