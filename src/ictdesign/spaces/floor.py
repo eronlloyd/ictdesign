@@ -61,6 +61,7 @@ if TYPE_CHECKING:  # typed here, imported where used: these modules import this 
     from .bonding import Bond, Busbar
     from .entrance import Demarc, EntranceCable, EntranceConduit, Protector
     from .hall import Containment, CoordinationZone, Heights
+    from .review import Review
 
 
 class LayoutError(ICTDesignError):
@@ -822,10 +823,18 @@ class Layout:
         return found
 
     def check(self) -> list[Problem]:
-        """Everything that does not fit or line up; ``Problem.warning`` marks advice."""
+        """What does not fit or line up on the floor; ``Problem.warning`` marks advice. It covers
+        racks, spaces and pathways: ``review`` checks the rest too."""
         from .floor_checks import check_layout
 
         return check_layout(self)
+
+    def review(self) -> Review:
+        """Everything the library can check about the layout: which checks ran and what each found,
+        and which were skipped and why (``spaces.review``)."""
+        from .review import review
+
+        return review(self)
 
     def aisles(self) -> list[tuple[str, str, str, float, Box]]:
         """Aisles between neighboring rows: the two groups (the north one first, or the west
