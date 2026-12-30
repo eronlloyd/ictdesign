@@ -174,4 +174,5 @@ the building model, which has them too:
 - [Put a hall plan on a raised floor](raised-floor-hall.md): the panels under the cabinets and the way in.
 - [Cool a room through a raised floor](raised-floor-airflow.md).
 - [Bond a raised floor](raised-floor-bonding.md).
+- [Work on a raised floor in a live room](raised-floor-work.md): the order of work for a later phase.
 - [Fit a cage onto an existing raised floor](raised-floor-retrofit.md).

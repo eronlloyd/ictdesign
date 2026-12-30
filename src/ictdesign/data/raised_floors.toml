@@ -276,6 +276,12 @@ basis = "published"
 source = "Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 2.4.A, option A: where it puts a cutout inside a panel, 4.075 in from the edge; used here as the least (needs validation, #1140)"
 
 [[rule]]
+slug = "open-panels-most"
+value = 6
+basis = "published"
+source = "Tate, ConCore and All Steel owner's manual, Removing floor panels: how many panels side by side may be out at once, or else only every other panel in a row (needs validation, #1140)"
+
+[[rule]]
 slug = "plenum-pressure-pa"
 value = 12.5
 basis = "ours"

@@ -372,6 +372,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         if built:
             floor["phases"] = [_phase(built, end) for end in built.ends]
             notes += [p.message for p in built.problems]
+            notes += _floor_work(built) if made[0].under else []
     return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most,
             "layouts": [{"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
@@ -969,6 +970,18 @@ def _floor(up: RaisedHall) -> dict[str, Any]:
             "pedestals": len(up.floor.pedestals), "stronger": dict(up.stronger),
             "support": list(up.support), "heaviest_pedestal_kn": up.result.heaviest.load_kn,
             "ok": up.ok}  # fmt: skip
+
+
+def _floor_work(built: Buildout) -> list[str]:
+    """What the later phases do to a live raised floor."""
+    notes = []
+    for n in range(2, len(built.phases) + 1):
+        work = built.floor_work(n)
+        lifts = _count(work.lifts, "panel")
+        notes.append(f"Phase {n} lifts {lifts} of the live floor, no more than {work.most_open} at "
+                     f"once: {work.limit} sets that.")  # fmt: skip
+        notes += [f"Phase {n}: {p.message}" for p in work.problems]
+    return notes
 
 
 def _raised(up: RaisedHall) -> list[str]:
