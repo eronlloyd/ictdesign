@@ -7,7 +7,7 @@ Writes ``campus-network.svg`` and ``fabric-network.svg``, and PDFs of them when
 
 The campus runs a pair of core switches, a pair of distribution switches in each of two
 buildings, and access switches under them, every access switch dual-homed
-(``redundant=True``). ``network.topology.check`` finds three things to fix, which the
+(``redundant=True``). ``network.topology.topology_report`` finds three things to fix, which the
 diagram numbers in red. The fabric is built by ``network.clos.leaf_spine``: six leaves of
 48 × 100G server ports, each with a 400G uplink to every one of four spines, 3:1.
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from ictdesign.draw import Drawing
 from ictdesign.network.clos import leaf_spine
-from ictdesign.network.topology import Device, NetLink, Topology, Vlan, check, from_graph
+from ictdesign.network.topology import Device, NetLink, Topology, Vlan, from_graph, topology_report
 from ictdesign.schematic.models import from_topology
 
 
@@ -72,7 +72,7 @@ if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     out.mkdir(parents=True, exist_ok=True)
     for t in (campus(), fabric()):
-        for p in check(t).problems:
+        for p in topology_report(t).problems:
             print(f"{t.name}, {p.kind}: {p.message}")
     for stem, t in (("campus-network", campus()), ("fabric-network", fabric())):
         d = diagram(t)

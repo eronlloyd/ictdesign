@@ -88,11 +88,11 @@ with the cables between rooms bundled by signal:
 `rack_devices` picks the devices in a room that go in a rack, and `rack` stacks them from the
 top down as a [`spaces.racks`](../reference/spaces/racks.md) rack, a blank unit between them
 when `spacing` asks for one. [`spaces.racks.elevation`](../reference/spaces/racks.md) draws it,
-and `spaces.racks.check` checks its space, weight and power:
+and `spaces.racks.rack_report` checks its space, weight and power:
 
 ```pycon
 >>> from ictdesign.av.equipment import rack, rack_devices
->>> from ictdesign.spaces.racks import check as check_rack
+>>> from ictdesign.spaces.racks import rack_report
 >>> from ictdesign.spaces.racks import elevation
 >>> # The devices to rack, then a rack filled from the top with gaps for air
 >>> rack_devices(g, rack_room)
@@ -100,7 +100,7 @@ and `spaces.racks.check` checks its space, weight and power:
 >>> r = rack(g, rack_devices(g, rack_room), name="AV-1", spacing=True)
 >>> [(dev.label, dev.position) for dev in r.devices]
 [('SW-1', 12.0), ('DSP-1', 10.0), ('AMP-1', 7.0), ('NET-1', 5.0)]
->>> check_rack(r).problems
+>>> rack_report(r).problems
 ()
 >>> d = elevation(r)
 

@@ -306,7 +306,7 @@ optional name, and its device type from [`spaces.racks`](../reference/spaces/rac
 
 ```pycon
 >>> from ictdesign.spaces.rackbuild import parse
->>> from ictdesign.spaces.racks import check, elevation
+>>> from ictdesign.spaces.racks import elevation, rack_report
 >>> # A rack, one device on each line
 >>> rack = parse(
 ...     """
@@ -321,7 +321,7 @@ optional name, and its device type from [`spaces.racks`](../reference/spaces/rac
 ... """
 ... )
 >>> # Check it
->>> report = check(rack)
+>>> report = rack_report(rack)
 >>> # It passes, and nine units are in use
 >>> report.passes, report.u_used
 (True, 9.0)

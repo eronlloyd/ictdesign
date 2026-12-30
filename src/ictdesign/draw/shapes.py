@@ -475,7 +475,11 @@ class Group:
     ``clip`` (x, y, width, height, in the group's own coordinates) shows only what is inside
     that rectangle, as a cropped view on a sheet does. SVG, PDF and PNG clip the shapes as
     they are, so a shape cut by the edge keeps its title and meta; DXF has no clip, so it
-    cuts the geometry there."""
+    cuts the geometry there.
+
+    ``opacity``, from 0 to 1, shows the group see-through as one picture, so shapes in it that
+    lie on each other don't show through each other. PDF gives it to each shape by itself, and
+    DXF draws the group solid."""
 
     items: tuple = ()
     transform: Transform = IDENTITY
@@ -483,6 +487,11 @@ class Group:
     layer: str = ""
     meta: Meta = Meta()
     clip: tuple[float, float, float, float] | None = None
+    opacity: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.opacity is not None and not 0 <= self.opacity <= 1:
+            raise ICTDesignError(f"A group's opacity is from 0 to 1, not {self.opacity!r}.")
 
 
 @dataclass(frozen=True, slots=True)

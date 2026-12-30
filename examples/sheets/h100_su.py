@@ -97,9 +97,9 @@ from ictdesign.spaces.racks import (
     PortTemplate,
     Rack,
     RackType,
-    check,
     device_type,
     elevation,
+    rack_report,
     roles,
 )
 from ictdesign.spaces.routes import route
@@ -658,7 +658,7 @@ def rack_rows(lay: Layout) -> list[tuple[str, ...]]:
     rows = []
     for p in lay.racks:
         r = p.rack
-        rep = check(r)
+        rep = rack_report(r)
         kw = sum(d.device_type.draw_w for d in r.devices) / 1000
         mass = (r.rack_type.weight_kg or 0) + sum(d.device_type.weight_kg or 0 for d in r.devices)
         feeds = "A, B, C (N+1)" if r.name.startswith("CR") else "A, B (2N)"

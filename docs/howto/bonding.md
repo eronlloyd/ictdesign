@@ -41,7 +41,7 @@ A `Building` holds `BondedRoom`s, each with its floor, its busbar and what is in
 `Backbone`s, each with the rooms it joins from the PBB up and its whole length:
 
 ```pycon
->>> from ictdesign.spaces.bonding import Backbone, BondedRoom, Building, check
+>>> from ictdesign.spaces.bonding import Backbone, BondedRoom, Building, bonding_report
 >>> # A building with bonding ties between its two paths on floor 4
 >>> b = Building("Building 1", service="Main switchboard MSB", bbc_floors=(4,))
 >>> # The entrance room holds the primary busbar
@@ -68,7 +68,7 @@ largest TBB, because a bonding conductor never gets smaller on its way to earth:
 
 ```pycon
 >>> # The sizes the lengths call for
->>> report = check(b)
+>>> report = bonding_report(b)
 >>> report.tbb_sizes
 {'TBB-A': '1/0 AWG', 'TBB-B': '2/0 AWG'}
 >>> report.tbc_size, report.bbc_size, report.bbc_floors
@@ -86,7 +86,7 @@ left unbonded are all reported too:
 >>> # A conductor too thin, and a panel nobody bonded
 >>> b.backbones[1].size = "2 AWG"
 >>> b.room("TR-3A").panel, b.room("TR-3A").panel_bonded = True, False
->>> for p in check(b).problems:
+>>> for p in bonding_report(b).problems:
 ...     print(p.kind, p.message)
 tbb TBB-B is 2 AWG; 16 m needs 2/0 AWG.
 bond TR-3A: bond the panelboard's ACEG bus to the busbar (6 AWG min).

@@ -12,12 +12,12 @@ Its efficiency is the maker's curve, load fraction against efficiency:
 >>> u.iec_class, u.usable_modules, u.capacity_kw
 ('VFI', 1, 10)
 
-**Loads.** ``check()`` takes the loads in watts, or the library's results that know their
+**Loads.** ``calculate()`` takes the loads in watts, or the library's results that know their
 draw: a ``spaces.racks.Rack`` (its planned draw), a PoE ``power.poe.BudgetResult`` (the
 switch's AC input) or a ``power.circuits.CircuitResult`` (its load). It gives the load in W
 and VA, the share of the usable capacity, the power drawn and the heat left in the room:
 
->>> r = check(u, [6000, 1500])
+>>> r = calculate(u, [6000, 1500])
 >>> r.load_w, round(r.load_va), r.utilization_pct, r.efficiency, r.input_w, r.heat_btu_per_h
 (7500.0, 7895, 75.0, 0.95, 7894.74, 1346.9)
 
@@ -26,10 +26,10 @@ and VA, the share of the usable capacity, the power drawn and the heat left in t
 
 >>> n1 = Ups("UPS-1", module_kw=50, module_kva=50, modules=4, redundancy="N+1",
 ...          efficiency=((0.5, 0.96), (1.0, 0.96)))
->>> rr = check(n1, [140_000])
+>>> rr = calculate(n1, [140_000])
 >>> n1.capacity_kw, rr.module_pct, rr.failed_module_pct, rr.passes
 (150, 70.0, 93.3, True)
->>> check(n1, [160_000]).failures[0]
+>>> calculate(n1, [160_000]).failures[0]
 'UPS-1 carries 160 kW; with N+1 its usable capacity is 150 kW (3 of 4 modules of 50 kW).'
 
 **Runtime.** With a ``battery``, ``check`` reads its runtime off the maker's table, new and
@@ -39,7 +39,7 @@ at end of life, and checks it against ``runtime_target_min``:
 >>> t = DischargeTable((5, 10, 15, 30, 60), (420, 290, 225, 140, 80), end_v_per_cell=1.75)
 >>> ub = Ups("UPS-A01", 10, 10, battery=Battery("BAT-A01", cells=40, table=t, strings=2),
 ...          efficiency=((0.5, 0.945), (1.0, 0.95)))
->>> rb = check(ub, [7500], runtime_target_min=15)
+>>> rb = calculate(ub, [7500], runtime_target_min=15)
 >>> round(rb.runtime_min, 1), round(rb.runtime_aged_min, 1), rb.passes
 (46.1, 35.0, True)
 
@@ -53,6 +53,7 @@ from functools import cache
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
+from .._compat import renamed_function
 from ..copper.poe import DEFAULT_POWER_FACTOR
 from ..data import rows
 from ..errors import ICTDesignError
@@ -66,7 +67,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from .poe import BudgetResult
 
 
-__all__ = ["UpsError", "Mode", "mode", "modes", "Ups", "UpsResult", "load_w", "check",
+__all__ = ["UpsError", "Mode", "mode", "modes", "Ups", "UpsResult", "load_w", "calculate", "check",
            "W_TO_BTU_PER_H"]  # fmt: skip
 
 W_TO_BTU_PER_H = 3.412142
@@ -199,8 +200,7 @@ def load_w(item: "float | Rack | BudgetResult | CircuitResult") -> float:
     float
         The watts.
     """
-    from ..spaces.racks import Rack
-    from ..spaces.racks import check as rack_check
+    from ..spaces.racks import Rack, rack_report
     from .circuits import CircuitResult
     from .poe import BudgetResult
 
@@ -211,7 +211,7 @@ def load_w(item: "float | Rack | BudgetResult | CircuitResult") -> float:
             raise UpsError("A load cannot be negative.")
         return float(item)
     if isinstance(item, Rack):
-        return rack_check(item).allocated_w
+        return rack_report(item).allocated_w
     if isinstance(item, BudgetResult):
         return item.ac_input_w
     if isinstance(item, CircuitResult):
@@ -250,7 +250,7 @@ class UpsResult:
         return not self.problems
 
 
-def check(
+def calculate(
     u: Ups,
     loads: "Iterable[float | Rack | BudgetResult | CircuitResult]",
     *,
@@ -322,3 +322,6 @@ def check(
     return UpsResult(u, total, round(va, 2), util, module_pct, failed,
                      None if eff is None else round(eff, 4), input_w, heat, rt, rt_aged,
                      tuple(problems))  # fmt: skip
+
+
+check = renamed_function("check", calculate)  # the old name, until 0.8

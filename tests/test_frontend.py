@@ -11,7 +11,7 @@ from ictdesign.network.frontend import (
     superpod_oob,
 )
 from ictdesign.network.rail import fabric_counts, superpod
-from ictdesign.network.topology import check
+from ictdesign.network.topology import topology_report
 
 # DGX GB300 and Vera Rubin NVL72, Table 4: SUs, spines, compute leaves, storage leaves;
 # two management leaves and two OOB spines at every size.
@@ -30,12 +30,12 @@ def test_nvl72_ethernet_tables(slug, table):
         assert (c.spines, c.compute_leaves, c.storage_leaves, c.management_leaves) == (
             spines, leaves, storage, 2)  # fmt: skip
         assert c.node_links == 2 * 144 * sus  # 2x400G a compute tray
-        report = check(t)
+        report = topology_report(t)
         assert report.problems == ()
         assert report.capacity["eth-su1-leaf1"].ratio == 3.0  # NVIDIA's 1:3
         assert report.capacity["eth-storage-leaf1"].ratio == 1.0
         oob = superpod_oob(slug, sus)
-        assert check(oob).problems == ()
+        assert topology_report(oob).problems == ()
         assert sum(1 for d in oob.devices if d.tier == "spine") == 2
 
 
@@ -53,7 +53,7 @@ def test_rubin_nvl8_tables(sus, spines, leaves, ns_leaves, ns_spines):
     t = superpod_ethernet("dgx-rubin-nvl8", sus)
     e = ethernet_counts(t)
     assert (e.compute_leaves, e.spines) == (ns_leaves, ns_spines)
-    report = check(t)
+    report = topology_report(t)
     assert report.problems == ()
     assert report.capacity["eth-su1-leaf1"].ratio == 1.5  # 2:3 uplink to downlink
     mgmt = [k for k in t.links if k.a == "eth-mgmt-leaf1"]

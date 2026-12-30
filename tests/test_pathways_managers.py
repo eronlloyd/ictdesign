@@ -47,11 +47,11 @@ def test_leaf_cabinet_sides_by_hand():
 
 
 def test_check_is_consistent_with_capacity():
-    c = managers.check(373, 3.0, managers.side_width_mm(600), 150)
+    c = managers.calculate(373, 3.0, managers.side_width_mm(600), 150)
     assert c.ok and c.capacity == 373 and c.basis == managers.DEFAULT_BASIS
-    over = managers.check(374, 3.0, managers.side_width_mm(600), 150)
+    over = managers.calculate(374, 3.0, managers.side_width_mm(600), 150)
     assert not over.ok
-    given = managers.check(10, 3.0, 100, 100, fill_fraction=0.5)
+    given = managers.calculate(10, 3.0, 100, 100, fill_fraction=0.5)
     assert given.basis == "given" and given.limit_fraction == 0.5
 
 

@@ -39,11 +39,11 @@ whole design and returns each thing it found as a [`Problem`](../reference/probl
 
 ```pycon
 >>> from ictdesign.problems import errors
->>> from ictdesign.spaces.racks import Device, Rack, check, device_type, rack_type
+>>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_report, rack_type
 >>> # Two devices in the same place: the rack exists, but has a problem
 >>> server, switch = device_type("server-2u"), device_type("switch-48-1u")
 >>> rack = Rack(rack_type("generic-cabinet-42u-600x1070"), [Device(server, 10), Device(switch, 11)])
->>> [problem] = errors(check(rack).problems)
+>>> [problem] = errors(rack_report(rack).problems)
 >>> problem.kind, problem.severity, problem.refs
 ('overlap', 'error', (0, 1))
 ```
@@ -135,14 +135,14 @@ agent, and let them name what to correct:
 ```python
 from ictdesign.errors import ICTDesignError
 from ictdesign.problems import errors
-from ictdesign.spaces.racks import Device, Rack, check, device_type, rack_type
+from ictdesign.spaces.racks import Device, Rack, device_type, rack_report, rack_type
 
 
 # A tool for an agent: return the message, so it can correct itself
 def review(device: str, unit: int) -> str:
     try:
         rack = Rack(rack_type("generic-cabinet-42u-600x1070"), [Device(device_type(device), unit)])
-        found = errors(check(rack).problems)
+        found = errors(rack_report(rack).problems)
     except ICTDesignError as error:
         return f"Correct the input: {error}"
     return "\n".join(p.message for p in found) or "Nothing to fix."

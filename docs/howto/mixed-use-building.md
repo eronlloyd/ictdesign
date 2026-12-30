@@ -322,11 +322,11 @@ that [`spaces.backbone`](../reference/spaces/backbone.md) checks for length, fil
 
 ```pycon
 >>> from ictdesign.schematic.models import from_backbone
->>> from ictdesign.spaces.backbone import check as check_backbone
+>>> from ictdesign.spaces.backbone import backbone_report
 >>> from ictdesign.spaces.backbone import plan_check
 >>> # Put the riser in the building, and check it
 >>> backbone = place("Mixed-use building", building, riser)
->>> check_backbone(backbone).problems, plan_check(building)
+>>> backbone_report(backbone).problems, plan_check(building)
 ((), [])
 >>> # Each floor's cable
 >>> for c in backbone.cables[2:]:

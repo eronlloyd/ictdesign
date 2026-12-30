@@ -9,7 +9,7 @@ Each access switch has two uplinks of 10 Gb/s, one to each distribution switch i
 backbone path A and the other path B:
 
 ```pycon
->>> from ictdesign.network.topology import Device, NetLink, Topology, Vlan, check
+>>> from ictdesign.network.topology import Device, NetLink, Topology, Vlan, topology_report
 >>> # One VLAN for each use of the network
 >>> names = {
 ...     310: "Staff",
@@ -25,7 +25,7 @@ backbone path A and the other path B:
 >>> for name in ("SW-1", "SW-2", "SW-3"):
 ...     level.devices.append(Device(name, "access", access_ports=48, access_gbps=1, vlans=tuple(names)))
 ...     level.links += [NetLink(name, above, 10) for above in ("DIST-1", "DIST-2")]
->>> report = check(level)
+>>> report = topology_report(level)
 >>> # No problems, and the ratio of bandwidth down to up
 >>> report.problems, report.capacity["SW-1"].ratio
 ((), 2.4)

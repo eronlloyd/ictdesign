@@ -225,6 +225,7 @@ nav = [
         { "Draw a section with lines of sight" = "howto/section-views.md" },
         { "Draw equipment for a live page" = "howto/live-equipment.md" },
         { "Color and label a layout by rules" = "howto/style-rules.md" },
+        { "Animate a drawing" = "howto/animate.md" },
       ] },
       { "Automation and agents" = [
         { "Check designs in a pipeline with ictutils" = "howto/command-line.md" },
@@ -658,6 +659,7 @@ nav = [
     { "Drawings" = [
       "reference/draw/index.md",
       { "draw.anchors" = "reference/draw/anchors.md" },
+      { "draw.animate" = "reference/draw/animate.md" },
       { "draw.arrays" = "reference/draw/arrays.md" },
       { "draw.assets" = "reference/draw/assets.md" },
       { "draw.chart" = "reference/draw/chart.md" },
@@ -683,6 +685,7 @@ nav = [
       { "draw.logos" = "reference/draw/logos.md" },
       { "draw.lower" = "reference/draw/lower.md" },
       { "draw.marks" = "reference/draw/marks.md" },
+      { "draw.movie" = "reference/draw/movie.md" },
       { "draw.paginate" = "reference/draw/paginate.md" },
       { "draw.partmap" = "reference/draw/partmap.md" },
       { "draw.parts" = "reference/draw/parts.md" },

@@ -98,7 +98,7 @@ def test_voltage_drop_schedule_lists_each_circuit_and_its_problems():
     good = Circuit(Feed("PP-1A-12", 208, 30), conductor("10 AWG Cu"), 30, [AcLoad("A", 4200)])
     bad = Circuit(Feed("PP-1A-14", 208, 30), conductor("12 AWG Cu"), 45, [AcLoad("B", 5200)])
     metric = Circuit(Feed("PP-1A-16", 230, 16), conductor("4 mm² Cu"), 20, [AcLoad("C", 2000)])
-    d = from_circuits([good.check(), bad.check(), metric.check()])
+    d = from_circuits([good.calculate(), bad.calculate(), metric.calculate()])
     texts = [e.text for e in d.elements if isinstance(e, Label)]
     assert "PP-1A-14" in texts and "1.91 %" in texts and "—" in texts
     assert "(1, 2, 3, 4)" in _flags(d)

@@ -35,7 +35,7 @@ it is on:
 ...     BackboneSpace,
 ...     BuildingBackbone,
 ...     RiserPathway,
-...     check,
+...     backbone_report,
 ... )
 >>> # Two paths up the building, so one can fail
 >>> b = BuildingBackbone("Building 1", diverse=True)
@@ -47,7 +47,7 @@ it is on:
 ...     BackboneCable("BB-2B", "ER-1", "TR-2", "smf-os2", 24, 31.5, ("SLV-B",), 10.5, path="B"),
 ... ]
 >>> # An empty result: the two cables share no sleeve
->>> check(b).problems
+>>> backbone_report(b).problems
 ()
 ```
 
@@ -65,7 +65,7 @@ it is on:
 ```pycon
 >>> # Put both in the same sleeve, and the check objects
 >>> b.cables[1].pathways = ("SLV-A",)
->>> [p.message for p in check(b).problems]
+>>> [p.message for p in backbone_report(b).problems]
 ["TR-2's paths share SLV-A."]
 ```
 
