@@ -68,6 +68,7 @@ from ..power_cooling import (
     power_and_cooling,
 )
 from ..reference import PlanningError
+from .mixed import KEPT
 from .rules import RuleError
 
 if TYPE_CHECKING:
@@ -80,7 +81,6 @@ if TYPE_CHECKING:
 
 __all__ = ["KEPT", "HallPower", "HallService", "RowFlow", "Served", "rack_loads", "serve"]
 
-KEPT = "SERVICE"  # the kind of cabinet that keeps a place for a cooling unit or a power rack
 SPARE_POSITIONS = 4  # more than the units need, where other cabinets break up the open runs
 _BUNDLE_FILL_RATIO = 0.5  # the cables' own area in a round bundle of them
 _ALONG_RATIO = 0.999  # a tray this parallel to a row runs along it

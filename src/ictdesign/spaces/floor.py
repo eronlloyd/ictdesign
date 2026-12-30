@@ -310,6 +310,7 @@ class Space:
     source_id: str = ""  # its id in the model it came from (spaces.keys)
     use: str = ""  # what the room is for (spaces.uses), such as office or retail
     tenant: str = ""  # the suite, shop or apartment it is part of
+    block: str = ""  # which kind of pod it is, in a hall that mixes several (planning.floor.mixed)
 
     def __post_init__(self):
         if self.kind not in SPACE_KINDS:

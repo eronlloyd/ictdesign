@@ -31,12 +31,15 @@ routed here, so neither the plans nor the limit know how full a tray gets. The h
 from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from itertools import pairwise, product
+from typing import Any
 
 from .mirror import mirror_room
+from .mixed import MixedRacks
 from .pods import PodPlan, PodRacks, PodTrays, pod_plans
 from .rows import (
     Box,
@@ -61,10 +64,12 @@ __all__ = ["PodFit", "fit_pods"]
 @dataclass(frozen=True)
 class PodFit:
     """What ``fit_pods`` found: its ``plans``, the most pods first, and ``at_most``, the pods no
-    layout of the room can pass under the same sizes."""
+    layout of the room can pass under the same sizes. In a hall that mixes blocks, ``most`` is the
+    most of each, by name, once every block has what it asked for."""
 
     plans: tuple[PodPlan, ...]
     at_most: int
+    most: tuple[tuple[str, int], ...] = ()
 
     @property
     def best(self) -> PodPlan:
@@ -74,11 +79,14 @@ class PodFit:
     @property
     def proven(self) -> bool:
         """Whether no layout holds more pods than the best plan."""
+        if self.most:
+            have = Counter(p.block for p in self.best.pods)
+            return all(have[block] == n for block, n in self.most)
         return len(self.best.pods) >= self.at_most
 
 
 Beside = tuple[Row, Row]  # the rows either side of a main corridor
-Loss = tuple[int, ...]  # for each row, the most positions a touched line may lose in it
+Loss = tuple[Any, ...]  # for each row, the most positions a touched line may lose in it
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +116,11 @@ class _Along:
         doors = [d.span_mm for d in room.doors if not d.at_row_ends]
         # spans[cabinets][loss]: the starts of a row that loses no more than that, off the doors
         self.spans: dict[int, dict[int, list[Span]]] = {}
+        self._rows(room, columns, doors)
+
+    def _rows(self, room: Room, columns: list[Span], doors: list[Span]) -> None:
+        """Work out where a row of each length can start."""
+        s = self.s
         for k in range(max(1, s.row_cabinets[0]), s.row_cabinets[1] + 1):
             long = s.long_mm(k)
             free = _less([(self.first, self.last - long)],
@@ -337,6 +350,10 @@ def fit_pods(room: Room, spacing: Spacing, racks: PodRacks, trays: PodTrays | No
     RuleError
         No pod fits. The message says why.
     """
+    if isinstance(racks, MixedRacks):
+        from .mixed_fit import fit_mixed
+
+        return fit_mixed(room, spacing, racks, trays, mda_lines=mda_lines)
     todo = _candidates(room, spacing, racks, mda_lines)
     if not todo or not todo[0][0]:
         raise RuleError(f"The room can't hold a pod: {racks.sus} SUs of {len(racks.su)} cabinets, "

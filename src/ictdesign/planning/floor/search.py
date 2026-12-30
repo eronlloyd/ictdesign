@@ -735,9 +735,12 @@ def _data(plan: PodPlan) -> dict:
     """A plan as numbers and names, but for what the request says already."""
     return {
         "spacing": asdict(plan.rows.spacing),
-        "lines": [[x.y_mm, x.front, x.touched] for x in plan.rows.lines],
-        "rows": [[x.x_mm, x.cabinets] for x in plan.rows.rows],
-        "pods": [[p.corridor, list(p.lines)] for p in plan.pods],
+        "lines": [
+            [x.y_mm, x.front, x.touched, *([x.cabinet_mm, x.band] if x.cabinet_mm else [])]
+            for x in plan.rows.lines
+        ],
+        "rows": [[x.x_mm, x.cabinets, *([x.long_mm] if x.long_mm else [])] for x in plan.rows.rows],
+        "pods": [[p.corridor, list(p.lines), *([p.block] if p.block else [])] for p in plan.pods],
         "mdas": [[m.letter, m.corridor, list(m.lines)] for m in plan.mdas],
         "cross_mm": list(plan.cross_mm),
     }
@@ -746,10 +749,13 @@ def _data(plan: PodPlan) -> dict:
 def _plan(ask: _Ask, start: str, x: dict) -> PodPlan:
     axis = start.removeprefix("rows along ")[0]
     sizes: Any = {k: tuple(v) if isinstance(v, list) else v for k, v in x["spacing"].items()}
-    rows = RowPlan(Room.of(ask.room, axis), Spacing(**sizes), tuple(Line(*v) for v in x["lines"]),
+    rows = RowPlan(Room.of(ask.room, axis), Spacing(**sizes),
+                   tuple(Line(y, front, hit, tuple(own[0]) if own else None, *own[1:])
+                         for y, front, hit, *own in x["lines"]),
                    tuple(Row(*v) for v in x["rows"]))  # fmt: skip
     return PodPlan(rows, ask.racks, ask.trays,
-                   tuple(Pod(n, m, tuple(at)) for n, (m, at) in enumerate(x["pods"], 1)),
+                   tuple(Pod(n, m, tuple(at), *block)
+                         for n, (m, at, *block) in enumerate(x["pods"], 1)),
                    tuple(Mda(a, m, tuple(at)) for a, m, at in x["mdas"]),
                    tuple(x["cross_mm"]))  # fmt: skip
 
@@ -766,7 +772,8 @@ class _Kept:
         # what says nothing new is left out, so that searches kept before still count
         for nothing in (", hinge='', opens=''", ", uses=(), access=''", ", under=False",
                         ", tier=()", ", upper=()", ", building=None, mirrored_from=''",
-                        ", together=()", ", check_in=None", ", joints=()"):  # fmt: skip
+                        ", together=()", ", check_in=None", ", joints=()",
+                        ", block=''"):  # fmt: skip
             text = text.replace(nothing, "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None
