@@ -95,8 +95,9 @@ of it is released yet:
   several kinds of block (#1188) and racks placed by rules (#967) are open.
 - **AI halls:** cable tray capacity per MW and tray density branch by branch (#705, #969), Open
   Rack frames (#935), DC power (#936) and liquid cooling (#937).
-- **Pathways and supports:** strut frames, trapezes and pod racking with load checks (#1099,
-  #1110), J-hooks and other open supports (#1092, #1095), and fiber raceway (#1081) are merged.
+- **Pathways and supports:** strut frames, trapezes and pod racking with load checks
+  (#1099, #1110), J-hooks and other open supports (#1092, #1095), and fiber raceway (#1081)
+  are merged.
   Raised floors (#1140) and more tray fittings and supports (#1082 to #1084) are open.
 - **Outside plant** (#670), merged: poles, strand, duct systems, hand holes and their cables on
   one site model, with PON designs on it (#768) and fiber routes laid over civil plans (#743).
