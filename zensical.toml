@@ -163,6 +163,7 @@ nav = [
         { "Fit out a building drawn in IngeTrazo" = "howto/ingetrazo-round-trip.md" },
         { "Read a mixed-use building floor by floor" = "howto/mixed-use-building.md" },
         { "Work on a raised floor in a live room" = "howto/raised-floor-work.md" },
+        { "Choose a room size for your pods" = "howto/choose-a-room-size.md" },
       ] },
       { "Power and bonding" = [
         { "Size an IDF UPS from the closet's PoE budget" = "howto/idf-ups.md" },
@@ -538,6 +539,7 @@ nav = [
       { "planning.floor.racking" = "reference/planning/floor/racking.md" },
       { "planning.floor.raised" = "reference/planning/floor/raised.md" },
       { "planning.floor.recheck" = "reference/planning/floor/recheck.md" },
+      { "planning.floor.room_sizes" = "reference/planning/floor/room_sizes.md" },
       { "planning.floor.rows" = "reference/planning/floor/rows.md" },
       { "planning.floor.rules" = "reference/planning/floor/rules.md" },
       { "planning.floor.search" = "reference/planning/floor/search.md" },

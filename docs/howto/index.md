@@ -328,6 +328,9 @@ package covers.
   a room that stays live: how many panels may be open at once, which to lift for the new trays,
   which to change before the cabinets roll in, and in what order to set the cabinets and lay the
   airflow panels.
+- [Choose a room size for your pods](choose-a-room-size.md): find the room lengths that suit a pod,
+  the least floor for each number of pods, and what matters more: a room's length, its width or its
+  shape.
 
 ## :ict-power: Power and bonding
 
