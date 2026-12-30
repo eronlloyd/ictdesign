@@ -145,7 +145,7 @@ Main, 2: rod-2: the beam clamp holds 153.7 kg, over its 149.7 kg rating.
 ```
 
 <!-- output: plan as overloaded.svg -->
-![A ladder and a basket in plan, with the overloaded run marked along its length](images/overloaded.svg)
+![A ladder and a basket in plan, with the overloaded run marked along its length, and the hanger over its rating](images/overloaded.svg)
 
 ## Keep it safe after the first day
 
