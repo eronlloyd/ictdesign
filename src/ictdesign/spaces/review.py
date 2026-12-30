@@ -46,11 +46,13 @@ class Ran:
 @dataclass(frozen=True, slots=True)
 class Skipped:
     """A check that didn't run: its ``name``, the ``function`` to call to run it alone, and
-    ``why``."""
+    ``why``. ``needs`` says what the check needs that a layout doesn't hold; it is empty when the
+    layout has nothing to check."""
 
     name: str
     function: str
     why: str
+    needs: str = ""
 
     def __str__(self) -> str:
         return f"{self.name}: {self.why}"
@@ -228,7 +230,8 @@ def review(layout: "Layout") -> Review:
         if not c.applies(layout):
             skipped.append(Skipped(c.name, function, c.missing))
         elif c.needs:
-            skipped.append(Skipped(c.name, function, f"It needs {c.needs}: call {function}."))
+            why = f"It needs {c.needs}: call {function}."
+            skipped.append(Skipped(c.name, function, why, c.needs))
         else:
             check = getattr(import_module(f"ictdesign.{path}"), name)
             try:

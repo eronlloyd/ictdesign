@@ -6,9 +6,10 @@ job can stop on a failed check:
 
 * 0: everything passed;
 * 1: a check failed: a SKU that can't be built, a channel over its budget, a channel that
-  doesn't mate, a trace that fails acceptance, a markup still open (``--fail-on-open``), a rack
-  short of clearance on a sheet (``--fail-on-clearance``), a drawing that carries no design or
-  is no longer the one its design was embedded with (``--fail-on-change``);
+  doesn't mate, a trace that fails acceptance, an error in a design (``validate``), a markup
+  still open (``--fail-on-open``), a rack short of clearance on a sheet
+  (``--fail-on-clearance``), a drawing that carries no design or is no longer the one its design
+  was embedded with (``--fail-on-change``);
 * 2: the command or its input was wrong: an unknown option, a file that can't be read or
   parsed.
 
@@ -1461,6 +1462,53 @@ def _open_package(path: str, *, broken: bool = False):
         raise InputError(f"cannot read {path}: {e.strerror}") from None
 
 
+def _any_design(path: str, stdin):
+    """A design to validate, and what to call it: a package, or one record saved as JSON."""
+    from . import serialize
+
+    if path != "-" and Path(path).suffix != ".json":
+        p = _open_package(path)
+        return p, p.name or Path(path).stem
+    try:
+        return serialize.loads(_read(path, stdin)), "Design" if path == "-" else Path(path).stem
+    except serialize.SerializationError as e:
+        raise InputError(f"{path}: {e}") from None
+
+
+def _rules(name: str):
+    """A rule file, or one of the library's checklists by its name."""
+    from . import audit, provisions
+    from .data import DataError
+
+    try:
+        if name in audit.checklists():
+            return audit.checklist(name)
+        return provisions.load(name)
+    except DataError as e:
+        raise InputError(str(e)) from None
+    except OSError as e:
+        raise InputError(f"cannot read {name}: {e.strerror}") from None
+
+
+def _cmd_validate(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from .design_validation import validate
+    from .errors import ICTDesignError
+
+    design, name = _any_design(args.file, stdin)
+    rules = [_rules(r) for r in args.rules]
+    try:
+        found = validate(design, rules=rules, name=name)
+    except ICTDesignError as e:
+        raise InputError(str(e)) from None
+    if args.csv and args.csv != "-":
+        _write(args.csv, found.csv().encode())
+    if args.csv == "-" and not args.json:
+        out.write(found.csv())
+    else:
+        _emit(out, found.to_dict(), args.json, str(found))
+    return FAIL if not found.ok or (args.strict and found.of("not-known")) else PASS
+
+
 def _said(p, where: str, args, out, err) -> int:
     from . import package, serialize
 
@@ -2376,6 +2424,20 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("old", nargs="?", help="the earlier version (default: the latest)")
     p.add_argument("new", nargs="?", help="the later version (default: the design as it is)")
     p.set_defaults(run=_cmd_diff)
+
+    p = command("validate", "Check a whole design against the library's rules and your own.")
+    p.add_argument("file", help="the design: a *.ict file, its folder, a Python design or a "
+                   "record saved as JSON (- for JSON from standard input)")  # fmt: skip
+    p.add_argument("--rules", action="append", default=[], metavar="FILE",
+                   help="also run your own rules, a provisions file (TOML), or one of the "
+                   "library's checklists by name; repeatable")  # fmt: skip
+    p.add_argument(
+        "--strict", action="store_true", help="exit 1 also when a rule can't be answered"
+    )
+    p.add_argument(
+        "--csv", metavar="PATH", help="write the results as CSV (- to print it, not the report)"
+    )
+    p.set_defaults(run=_cmd_validate)
 
     p = command("restore", "Go back to a version; what you have now is saved first.")
     p.add_argument("file", help="the *.ict file, the folder or a Python design")
