@@ -118,7 +118,7 @@ everything after it.
 ![The empty hall with arrows to its way in and exit and rings around its three keepouts, then the main distribution areas, the pods, the trays and the cable fill come in one after another, each with its caption](images/explain-hall.svg)
 
 It is an ordinary `Timeline`, so `played.save("hall.mp4")` makes a video and `played.save("hall.gif")`
-a GIF, as in [animate a drawing](animate.md#save-a-gif-or-a-video).
+a GIF, as in [animate a drawing](animate.md#make-a-gif-or-a-video).
 
 ## Print it
 
