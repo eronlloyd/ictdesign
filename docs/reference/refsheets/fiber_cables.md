@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.fiber_cables`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.fiber_cables

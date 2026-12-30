@@ -65,7 +65,7 @@ from ...spaces.netbox import slugify, to_netbox
 __all__ = ["HallNetBoxError", "hall_name", "hall_netbox", "import_tables", "left_to_add"]
 
 # The location status that goes with each rack status: NetBox has two lists.
-LOCATION_STATUS = {"planned": "planned", "reserved": "planned", "available": "active",
+_LOCATION_STATUS = {"planned": "planned", "reserved": "planned", "available": "active",
                    "active": "active", "deprecated": "retired"}  # fmt: skip
 PLAIN = RackGroup("row", "Row").color  # a row's color when nobody chose one
 
@@ -95,7 +95,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
 }
 
 # What NetBox's import asks of a custom field besides, at NetBox's own defaults.
-FIELD_DEFAULTS: dict[str, str | int] = {"search_weight": 1000, "filter_logic": "loose",
+_FIELD_DEFAULTS: dict[str, str | int] = {"search_weight": 1000, "filter_logic": "loose",
                                         "weight": 100}  # fmt: skip
 
 # Each list as an import table: NetBox's column, and the key it is read from. A name with a dot is
@@ -172,15 +172,15 @@ def hall_netbox(layout: Layout, site: str, *, hall: str = "", status: str = "pla
         raise HallNetBoxError("The layout has no cabinets to export: give one that is planned.")
     if site != slugify(site):
         raise HallNetBoxError(f"Give the site by its slug, such as {slugify(site)}, not {site}.")
-    if status not in LOCATION_STATUS:
+    if status not in _LOCATION_STATUS:
         raise HallNetBoxError(f"NetBox has no rack status {status}: use one of "
-                              f"{', '.join(LOCATION_STATUS)}.")  # fmt: skip
+                              f"{', '.join(_LOCATION_STATUS)}.")  # fmt: skip
     hall = hall or hall_name(layout)
     made = to_netbox(_in_hall(layout, hall), site, status=status)
     slugs = _nested_slugs(made["locations"])
     for x in made["locations"]:
         x["slug"] = slugs[x["slug"]]
-        x["status"] = LOCATION_STATUS[status]
+        x["status"] = _LOCATION_STATUS[status]
         if x.get("parent"):
             x["parent"] = slugs[x["parent"]]
         cf = x.get("custom_fields", {})
@@ -200,7 +200,7 @@ def hall_netbox(layout: Layout, site: str, *, hall: str = "", status: str = "pla
             for k in kept:
                 used.setdefault(k, {})[what] = None
     fields = [{"name": k, "label": label, "type": kind, "object_types": list(used[k]),
-               "description": said, **FIELD_DEFAULTS}
+               "description": said, **_FIELD_DEFAULTS}
               for k, (label, kind, said) in FIELDS.items() if k in used]  # fmt: skip
     makers = dict.fromkeys(t["manufacturer"] for t in made["rack_types"])
     if not made["devices"]:

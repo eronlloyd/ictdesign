@@ -22,11 +22,11 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 
 FONT_MM = 3.6
-KMH_PER_MPH = 1.609344
-SPEEDS_MPH = (20, 30, 40, 50, 60)
+_KMH_PER_MPH = 1.609344
+_SPEEDS_MPH = (20, 30, 40, 50, 60)
 COLORS = ("#6cbf3c", "#257de0", "#d2691e", "#9b4fc4")
 BARRIER, SHADES = "#1a1a1a", ("#d3e5f9", "#a8cbf3", "#7cb1ec", "#5097e6")
-STRIP_W_MM, STRIP_TO_M = 142.0, 35.0  # the penetration strip's width, and the distance it shows
+STRIP_W_MM, _STRIP_TO_M = 142.0, 35.0  # the penetration strip's width, and the distance it shows
 ROW_MM = 9.0
 
 
@@ -45,7 +45,7 @@ def energy_kj(mass_kg: float, speed_mph: float) -> float:
     >>> energy_kj(6800, 50)
     1698.7
     """
-    v = speed_mph * KMH_PER_MPH / 3.6
+    v = speed_mph * _KMH_PER_MPH / 3.6
     return round(mass_kg * v * v / 2000, 1)
 
 
@@ -69,18 +69,18 @@ def legacy_rows() -> list[tuple[str, ...]]:
     out: list[tuple[str, ...]] = []
     for r in rows("security_perimeter", "legacy"):
         s = rating(r["slug"]).speed_mph
-        out.append((r["slug"], r["rating"], f"{s} mph ({s * KMH_PER_MPH:.0f} km/h)"))
+        out.append((r["slug"], r["rating"], f"{s} mph ({s * _KMH_PER_MPH:.0f} km/h)"))
     return out
 
 
-def energy_chart() -> LineChart:
+def _energy_chart() -> LineChart:
     """The energy each vehicle brings over speed."""
     return LineChart(
-        SPEEDS_MPH,
+        _SPEEDS_MPH,
         tuple(Series(f"{v['slug']}: {v['name'].lower()}",
-                     tuple(energy_kj(v["mass_kg"], s) for s in SPEEDS_MPH), color=c)
+                     tuple(energy_kj(v["mass_kg"], s) for s in _SPEEDS_MPH), color=c)
               for v, c in zip(vehicles(), COLORS, strict=True)),
-        x_axis=Axis("Speed at impact (mph)", lo=20, hi=60, ticks=SPEEDS_MPH),
+        x_axis=Axis("Speed at impact (mph)", lo=20, hi=60, ticks=_SPEEDS_MPH),
         y_axis=Axis("Energy (kJ, log scale)", lo=20, hi=20000, log=True,
                     ticks=(20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000)),
         title="Energy at the barrier", width_mm=150.0, height_mm=120.0,
@@ -102,9 +102,9 @@ def penetrations() -> list[tuple[str, float, float]]:
     return out
 
 
-def penetration_strip() -> Block:
+def _penetration_strip() -> Block:
     """How far past the barrier each penetration rating lets the vehicle travel, to scale."""
-    px = STRIP_W_MM / STRIP_TO_M
+    px = STRIP_W_MM / _STRIP_TO_M
     head, x0 = 9.0, 12.0
     ps = penetrations()
     height = head + len(ps) * ROW_MM + 9.0
@@ -116,7 +116,7 @@ def penetration_strip() -> Block:
         top, x1 = y + head, x + x0
         for i, (slug, lo, hi) in enumerate(ps):
             cy = top + i * ROW_MM
-            end = min(hi, STRIP_TO_M)
+            end = min(hi, _STRIP_TO_M)
             says = f"to {hi:g} m" if math.isfinite(hi) else f"past {lo:g} m"
             out.append(Text(x, cy + ROW_MM / 2, slug, FONT_MM, color=INK, anchor="start",
                             layer="notes"))  # fmt: skip
@@ -138,7 +138,7 @@ def penetration_strip() -> Block:
     return Block(x0 + STRIP_W_MM, height, parts)
 
 
-def barriers_drawing() -> "Drawing":
+def _barriers_drawing() -> "Drawing":
     """The designation's tables and strip beside the energy chart."""
     vs = Table("Test vehicle",
                [Column("Letter", 16), Column("Vehicle", 52), Column("Mass", 26, "end"),
@@ -156,23 +156,23 @@ def barriers_drawing() -> "Drawing":
         "another only when its vehicle is as heavy, its speed as high and its penetration no "
         "farther: P30-P1 does not meet M30-P1.",
         vs.width, FONT_MM, heading="Reading a rating")  # fmt: skip
-    left = column([table(vs), penetration_strip(), how], GAP_MM)
-    right = column([chart(energy_chart()), table(ks)], GAP_MM)
+    left = column([table(vs), _penetration_strip(), how], GAP_MM)
+    right = column([chart(_energy_chart()), table(ks)], GAP_MM)
     return compose([[left, right]], "Vehicle barrier ratings")
 
 
-def vehicles_table() -> DataTable:
+def _vehicles_table() -> DataTable:
     """The test vehicles and the energy each brings, as data."""
     out: tuple[DataRow, ...] = tuple(
         {"id": v["slug"].lower(), "vehicle": v["name"], "letter": v["slug"],
          "mass_kg": v["mass_kg"],
-         **{f"at_{s}_mph_kj": energy_kj(v["mass_kg"], s) for s in SPEEDS_MPH},
+         **{f"at_{s}_mph_kj": energy_kj(v["mass_kg"], s) for s in _SPEEDS_MPH},
          "source": v["source"]}
         for v in vehicles())  # fmt: skip
     return DataTable("vehicles", "Test vehicles", "vehicle",
                      (Field("vehicle", "Vehicle"), Field("letter", "Letter"),
                       Field("mass_kg", "Mass", "kg"),
-                      *(Field(f"at_{s}_mph_kj", f"At {s} mph", "kJ") for s in SPEEDS_MPH)),
+                      *(Field(f"at_{s}_mph_kj", f"At {s} mph", "kJ") for s in _SPEEDS_MPH)),
                      out)  # fmt: skip
 
 
@@ -201,7 +201,7 @@ def vehicle_barrier_ratings() -> ReferenceSheet:
             "A crash rating names the vehicle in the test, its speed, and how far it got past "
             "the barrier."
         ),
-        body=barriers_drawing(),
+        body=_barriers_drawing(),
         alt=alt,
         notes=(
             "The energies are computed from mass and speed; the rating itself comes from a "
@@ -214,7 +214,7 @@ def vehicle_barrier_ratings() -> ReferenceSheet:
         )),
         verify=("ASTM F2656 vehicles and penetration distances (#412)",),
         formats=("wide", "letter", "a4"),
-        data=(vehicles_table(),),
+        data=(_vehicles_table(),),
         category="Physical security and A/V",
         revision=3,  # r3: IBM Plex and the new logo
     )  # fmt: skip

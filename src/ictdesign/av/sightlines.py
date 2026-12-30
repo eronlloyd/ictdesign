@@ -220,7 +220,7 @@ def check(
     return out
 
 
-HEAD_WIDTH_MM = 180.0  # drawing only: the width of the head box above each eye
+_HEAD_WIDTH_MM = 180.0  # drawing only: the width of the head box above each eye
 
 
 def section(
@@ -274,7 +274,7 @@ def section(
         s.profile([(0, 0), (0, max(plan.room.ceiling_mm, top))], style="wall"),
         s.profile([(0, focus), (0, top)], style="image"),
     )
-    half = HEAD_WIDTH_MM / 2
+    half = _HEAD_WIDTH_MM / 2
     heads = [
         (
             r.distance_mm - half,

@@ -38,7 +38,7 @@ __all__ = ["DeploymentError", "Task", "Scheduled", "Schedule", "schedule", "sche
            "gantt"]  # fmt: skip
 
 INK, MUTED, GRID = "#1f2933", "#66707a", "#d5dade"
-CRITICAL, NORMAL, HOLD = "#b8412f", "#4a7ba6", "#1f2933"
+CRITICAL, _NORMAL, _HOLD = "#b8412f", "#4a7ba6", "#1f2933"
 
 
 class DeploymentError(ICTDesignError):
@@ -276,7 +276,7 @@ def gantt(s: Schedule, *, width_mm: float = 340.0, row_mm: float = 5.0,
 
     def diamond(cx: float, cy: float, half: float) -> Polygon:
         points = ((cx, cy - half), (cx + half, cy), (cx, cy + half), (cx - half, cy))
-        return Polygon(points, fill=HOLD, stroke="#ffffff", width=0.15)
+        return Polygon(points, fill=_HOLD, stroke="#ffffff", width=0.15)
 
     y = top
     for phase, found in phases:
@@ -290,8 +290,8 @@ def gantt(s: Schedule, *, width_mm: float = 340.0, row_mm: float = 5.0,
             d.add(Text(1.5 * f, mid, r.task.name, f, color=INK, anchor="start"))
             if r.task.days:
                 d.add(Rect(x(r.start_day), mid - 0.3 * row_mm, per_day * r.task.days,
-                           0.6 * row_mm, fill=CRITICAL if r.critical else NORMAL,
-                           stroke=INK if r.critical else NORMAL,
+                           0.6 * row_mm, fill=CRITICAL if r.critical else _NORMAL,
+                           stroke=INK if r.critical else _NORMAL,
                            width=0.35 if r.critical else 0.1, title=hover))  # fmt: skip
             if r.task.hold or not r.task.days:
                 d.add(diamond(x(r.end_day), mid, (0.42 if r.task.hold else 0.28) * row_mm))
@@ -299,7 +299,7 @@ def gantt(s: Schedule, *, width_mm: float = 340.0, row_mm: float = 5.0,
     key_y, kx = y + 2.2 * f, 0.0
     for label, critical in (("Critical: no float", True), ("Can slip", False)):
         d.add(Rect(kx, key_y - 0.3 * row_mm, 3 * f, 0.6 * row_mm,
-                   fill=CRITICAL if critical else NORMAL, stroke=INK if critical else NORMAL,
+                   fill=CRITICAL if critical else _NORMAL, stroke=INK if critical else _NORMAL,
                    width=0.35 if critical else 0.1),
               Text(kx + 3.6 * f, key_y, label, f, color=INK, anchor="start"))  # fmt: skip
         kx += 6 * f + text_width(label, f)

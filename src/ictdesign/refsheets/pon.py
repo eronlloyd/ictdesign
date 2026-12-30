@@ -22,8 +22,8 @@ PANEL_W_MM = 200.0
 ROW_H_MM = 9.0
 DOWN = "#1f5fa8"
 UP = "#d2691e"
-SYSTEM_COLORS = {"gpon": "#1f5fa8", "xgs-pon": "#9b4fc4"}
-NM_RANGE = (1250.0, 1600.0)
+_SYSTEM_COLORS = {"gpon": "#1f5fa8", "xgs-pon": "#9b4fc4"}
+_NM_RANGE = (1250.0, 1600.0)
 SPLITS = (8, 4)
 FEEDER_M, DISTRIBUTION_M, DROP_M = 2000.0, 400.0, 60.0
 
@@ -62,12 +62,12 @@ def _axis(out: list, x0: float, w: float, y: float, lo: float, hi: float, step: 
     out.append(Text(x0 + w / 2, y + sz * 3.0, unit, sz * 0.85, color=MUTED, valign="baseline"))
 
 
-def wavelength_drawing() -> Drawing:
+def _wavelength_drawing() -> Drawing:
     """The downstream and upstream bands of each system on one wavelength scale."""
     sz = FONT_MM
     rows = band_rows()
     label_w = max(text_width(name, sz * 0.9) for name, _, _ in rows) + 4.0
-    lo, hi = NM_RANGE
+    lo, hi = _NM_RANGE
     w = PANEL_W_MM - label_w
     title = "WAVELENGTHS ON ONE FIBER"
     out: list = [Text(0, sz, title, sz * 1.25, color=INK, anchor="start", valign="baseline")]
@@ -95,7 +95,7 @@ def wavelength_drawing() -> Drawing:
     return d
 
 
-def class_drawing(worked: OntLoss | None = None) -> Drawing:
+def _class_drawing(worked: OntLoss | None = None) -> Drawing:
     """Each path loss class's attenuation range as a bar on one dB scale, with the worked
     ONT's loss marked across them.
 
@@ -124,7 +124,7 @@ def class_drawing(worked: OntLoss | None = None) -> Drawing:
                         anchor="start", valign="baseline"))  # fmt: skip
         x0 = label_w + (c.min_loss_db - lo) / (hi - lo) * w
         x1 = label_w + (c.max_loss_db - lo) / (hi - lo) * w
-        out.append(Rect(x0, y + 1.5, x1 - x0, ROW_H_MM - 3, fill=SYSTEM_COLORS[c.system.slug],
+        out.append(Rect(x0, y + 1.5, x1 - x0, ROW_H_MM - 3, fill=_SYSTEM_COLORS[c.system.slug],
                         stroke=None))  # fmt: skip
         out.append(Text(x0 + 1.5, y + ROW_H_MM * 0.5 + sz * 0.3,
                         f"{c.min_loss_db:g} to {c.max_loss_db:g} dB", sz * 0.8,
@@ -202,11 +202,11 @@ def worked_rows(w: OntLoss) -> list[tuple[str, ...]]:
     return rows
 
 
-def pon_drawing() -> Drawing:
+def _pon_drawing() -> Drawing:
     """Wavelengths and classes side by side on top; the systems and the worked split under
     them, each placed from its measured extents."""
     w = worked()
-    waves, classes = wavelength_drawing(), class_drawing(w)
+    waves, classes = _wavelength_drawing(), _class_drawing(w)
     sys_table = Table("Systems", [Column("System", 24), Column("Recommendation", 40),
                                   Column("Down (Gb/s)", 30, "end"),
                                   Column("Up (Gb/s)", 26, "end"),
@@ -286,7 +286,7 @@ def pon_at_a_glance() -> ReferenceSheet:
             f"over {g(round(w.loss.inp.length_km, 2))} km loses {_db(w.loss.total_db)}, "
             f"inside class B+ with {_db(w.margin_db)} to spare."
         ),
-        body=pon_drawing(),
+        body=_pon_drawing(),
         alt=alt,
         notes=(
             "Splitter losses in the worked split are the most ITU-T G.671 clause 6.6 allows at "

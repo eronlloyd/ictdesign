@@ -68,7 +68,7 @@ Label = tuple[float, float, int]  # how far with its turns counted in, how far, 
 Named = tuple[Box, str]
 
 FAR_MM = 1e6  # how far the outside of the building goes
-SIDEWAYS = 3  # how much farther than it is a move to the side counts, in the choice of a way
+_SIDEWAYS = 3  # how much farther than it is a move to the side counts, in the choice of a way
 
 
 @dataclass(frozen=True, slots=True)
@@ -624,7 +624,7 @@ class _Ways:
             if across and not (self.beside[0][i][min(j, v)] if h == 0
                                else self.beside[1][j][min(i, u)]):  # fmt: skip
                 continue
-            more = (long - far) * (SIDEWAYS if across else 1)
+            more = (long - far) * (_SIDEWAYS if across else 1)
             yield (h, u, v), (cost + more, long, turns), None
         if not self.clear.spot[i][j]:
             yield (1 - h, i, j), (cost + self.turn, far, turns + 1), None

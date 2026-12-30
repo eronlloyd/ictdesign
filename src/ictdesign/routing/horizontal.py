@@ -72,7 +72,7 @@ __all__ = ["Assumption", "CeilingZone", "Hook", "HookRun", "Horizontal", "Horizo
 
 ACCESS = ("lay-in", "open", "hard-lid")
 # The hooks a generated branch takes, smallest first: the first that holds its cables.
-BRANCH_HOOKS = ("generic:jhook-2", "generic:jhook-4")
+_BRANCH_HOOKS = ("generic:jhook-2", "generic:jhook-4")
 _VALUE_KEYS = ("value_mm", "value_pct", "value_factor", "choice")
 
 Node = tuple[int, int]
@@ -694,7 +694,7 @@ def route(layout: Layout, zones: Sequence[CeilingZone], runs: Sequence[HookRun] 
         lines = cables_of(layout, tags)
         n = sum(ln.count for ln in lines)
         if pr.generated:  # the smallest hook that holds its cables, else the largest
-            for size in BRANCH_HOOKS:
+            for size in _BRANCH_HOOKS:
                 sized = PlacedRun(pr.name, size, pr.points, pr.z_mm,
                                   _hooks(pr.name, pr.points, pr.z_mm, _spacing_mm(size)),
                                   pr.length_mm, 0, True)  # fmt: skip

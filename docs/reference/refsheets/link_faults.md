@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.link_faults`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.link_faults

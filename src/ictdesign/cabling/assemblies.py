@@ -906,8 +906,8 @@ def bom(items: list[Assembly]) -> list[tuple]:
 
 BOOT_MM, BODY_MM = 18.0, 14.0
 CABLE_MM = 120.0  # drawn length of the cable, not to scale
-LEG_MM = 46.0
-PAGE_TEXT_MM = 60.0  # ``assembly_pages``: how much narrower than the page notes are set
+_LEG_MM = 46.0
+_PAGE_TEXT_MM = 60.0  # ``assembly_pages``: how much narrower than the page notes are set
 NOTE_MM = 120.0  # and no narrower than this
 BEND_MM = 14.0  # where a cord curves into its neighbor at a split
 SLACK_OVER_M = 3.0  # an assembly longer than this is drawn with a slack coil
@@ -1474,7 +1474,7 @@ def _assembly_drawing(asm: Assembly, detail: str, slack_over_m: float | None,
               if p.b_connectors > 1 and not asm.legs else 0.0)  # fmt: skip
     split_a = max(CABLE_MM * 0.3, bend_a + 4) if bend_a else 0.0
     split_b = max(CABLE_MM * 0.3, bend_b + 4) if bend_b else 0.0
-    leg_mm = max(LEG_MM, s_bend_run_mm(rise_b, rc_leg) + 2) if asm.legs else 0.0
+    leg_mm = max(_LEG_MM, s_bend_run_mm(rise_b, rc_leg) + 2) if asm.legs else 0.0
     coil_mm = 2 * rc + 8 + (loops - 1) * max(1.5 * cord_a + 0.8, 0.3 * rc) if loops else 0.0
     cable_mm = max(CABLE_MM, split_a + split_b + coil_mm)
     if to_scale:
@@ -1672,7 +1672,7 @@ def assembly_pages(asm: Assembly, paper: str = "letter", *, orientation: str = "
         raise AssemblyError("detail is detailed or simple.")
     if scale <= 0 or coil_over_m <= 0:
         raise AssemblyError("scale and coil_over_m are more than 0.")
-    fit = _ToScale(scale, coil_over_m, page_size(paper, orientation)[0] - PAGE_TEXT_MM)
+    fit = _ToScale(scale, coil_over_m, page_size(paper, orientation)[0] - _PAGE_TEXT_MM)
     if asm.power:
         from ._hybrid import from_assembly, hybrid_drawing
 

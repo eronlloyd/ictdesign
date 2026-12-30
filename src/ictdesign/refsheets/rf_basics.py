@@ -23,19 +23,19 @@ FONT_MM = 3.6
 EQ_MM = 4.2
 GAP_MM = 12.0
 CHART_W_MM, CHART_H_MM = 150.0, 120.0
-LADDER_DBM = (46, 43, 40, 33, 30, 20, 10, 0, -10, -30, -60, -90, -95, -100)
-LADDER_NOTES = {46: "a high-power BDA's composite output", 30: "a portable radio",
+_LADDER_DBM = (46, 43, 40, 33, 30, 20, 10, 0, -10, -30, -60, -90, -95, -100)
+_LADDER_NOTES = {46: "a high-power BDA's composite output", 30: "a portable radio",
                 20: "a Wi-Fi AP radio, typical", 0: "1 mW, the reference",
                 -95: "IFC 2021 510 minimum inside the building (needs validation)"}  # fmt: skip
 # Bands charted, each with the frequency the loss is taken at (its top, or a channel's center).
-CHART_MHZ = (("VHF, 174 MHz", 173.4), ("700 MHz public safety", 805.0), ("Wi-Fi 2.4 GHz", 2442.0),
+_CHART_MHZ = (("VHF, 174 MHz", 173.4), ("700 MHz public safety", 805.0), ("Wi-Fi 2.4 GHz", 2442.0),
              ("Wi-Fi 5 GHz", 5500.0), ("Wi-Fi 6 GHz", 6525.0))  # fmt: skip
 DISTANCES_M = (1, 2, 5, 10, 15, 20, 30, 40, 50)
 COLORS = ("#7f7f7f", "#d2691e", "#257de0", "#6cbf3c", "#9b4fc4")
 # The worked examples.
 EIRP = {"tx_power_dbm": 20.0, "antenna_gain_dbi": 4.0, "loss_db": 1.0}
 FSPL = {"distance_m": 10.0, "mhz": 2442.0}
-NOISE = {"bandwidth_hz": 20e6, "noise_figure_db": 7.0}
+_NOISE = {"bandwidth_hz": 20e6, "noise_figure_db": 7.0}
 # SI prefixes as powers of ten (not tolerances, so not written as 1e-3 literals).
 PREFIXES = ((10.0**3, "kW"), (1.0, "W"), (10.0**-3, "mW"), (10.0**-6, "µW"), (10.0**-9, "nW"),
             (10.0**-12, "pW"), (10.0**-15, "fW"))  # fmt: skip
@@ -65,7 +65,7 @@ def ladder_rows() -> list[tuple[str, ...]]:
     >>> ladder_rows()[4]
     ('+30 dBm', '1 W', 'a portable radio')
     """
-    return [(_level(d), watts(d), LADDER_NOTES.get(d, "")) for d in LADDER_DBM]
+    return [(_level(d), watts(d), _LADDER_NOTES.get(d, "")) for d in _LADDER_DBM]
 
 
 def _level(dbm: int) -> str:
@@ -80,7 +80,7 @@ def results() -> dict[str, float]:
     """
     return {"eirp_dbm": rf.eirp_dbm(**EIRP), "fspl_db": round(free_space_db(**FSPL), 2),
             "kt_dbm_per_hz": rf.thermal_noise_dbm(bandwidth_hz=1.0),
-            "noise_dbm": rf.noise_floor_dbm(**NOISE)}  # fmt: skip
+            "noise_dbm": rf.noise_floor_dbm(**_NOISE)}  # fmt: skip
 
 
 def equations() -> list[tuple[str, Aligned]]:
@@ -108,12 +108,12 @@ def equations() -> list[tuple[str, Aligned]]:
             Unit(_n(FSPL["mhz"]), "MHz"), minus, Sym("27.55")),
         Unit(_n(r["fspl_db"]), "dB"), size=EQ_MM,
     )  # fmt: skip
-    bw_mhz = NOISE["bandwidth_hz"] / 1e6
+    bw_mhz = _NOISE["bandwidth_hz"] / 1e6
     noise = worked(
         Sym("N"),
         Row(Sym("kT"), plus, Sym("10"), log, Sym("B"), plus, Sym("NF")),
         Row(Unit(_n(r["kt_dbm_per_hz"]), "dBm/Hz"), plus, Sym("10"), log,
-            Unit(_n(bw_mhz), "MHz"), plus, Unit(_n(NOISE["noise_figure_db"]), "dB")),
+            Unit(_n(bw_mhz), "MHz"), plus, Unit(_n(_NOISE["noise_figure_db"]), "dB")),
         Unit(_n(r["noise_dbm"]), "dBm"), size=EQ_MM,
     )  # fmt: skip
     return [("EIRP: what the antenna radiates", eirp), ("Free-space path loss", fspl),
@@ -125,7 +125,7 @@ def loss_chart() -> LineChart:
     return LineChart(
         DISTANCES_M,
         tuple(Series(name, tuple(round(free_space_db(d, mhz), 1) for d in DISTANCES_M),
-                     color=c) for (name, mhz), c in zip(CHART_MHZ, COLORS, strict=True)),
+                     color=c) for (name, mhz), c in zip(_CHART_MHZ, COLORS, strict=True)),
         x_axis=Axis("Distance (m)", lo=0, hi=50), y_axis=Axis("Free-space loss (dB)"),
         title="Free-space path loss over distance",
         width_mm=CHART_W_MM, height_mm=CHART_H_MM, font_mm=FONT_MM, legend=True,
@@ -162,12 +162,12 @@ def rf_drawing() -> Drawing:
     return d
 
 
-def ladder_table() -> DataTable:
+def _ladder_table() -> DataTable:
     """The power ladder as data."""
     rows: tuple[DataRow, ...] = tuple(
         {"id": f"level-{'m' if d < 0 else ''}{abs(d)}", "dbm": d,
-         "mw": rf.dbm_to_mw(d), "note": LADDER_NOTES.get(d, ""),
-         "source": "network.wireless.rf.dbm_to_mw"} for d in LADDER_DBM)  # fmt: skip
+         "mw": rf.dbm_to_mw(d), "note": _LADDER_NOTES.get(d, ""),
+         "source": "network.wireless.rf.dbm_to_mw"} for d in _LADDER_DBM)  # fmt: skip
     return DataTable("levels", "Power levels", "dbm",
                      (Field("dbm", "Level", "dBm"), Field("mw", "Power", "mW"),
                       Field("note", "Where it is found")), rows)  # fmt: skip
@@ -180,7 +180,7 @@ def loss_table() -> DataTable:
     60.2
     """
     rows: list[DataRow] = []
-    for name, mhz in CHART_MHZ:
+    for name, mhz in _CHART_MHZ:
         row: dict[str, Value] = {
             "id": f"fspl-{round(mhz)}",
             "band": name,
@@ -217,7 +217,7 @@ def rf_basics() -> ReferenceSheet:
         + " ".join(f"{t}: {eq.alt}." for t, eq in steps)
         + " A line chart of free-space path loss from 1 to 50 m: "
         + "; ".join(f"{name} {round(free_space_db(1, mhz), 1)} dB at 1 m and "
-                    f"{round(free_space_db(50, mhz), 1)} dB at 50 m" for name, mhz in CHART_MHZ)
+                    f"{round(free_space_db(50, mhz), 1)} dB at 50 m" for name, mhz in _CHART_MHZ)
         + "."
     )  # fmt: skip
     return ReferenceSheet(
@@ -244,6 +244,6 @@ def rf_basics() -> ReferenceSheet:
         ),  # fmt: skip
         verify=("IFC 2021 section 510 signal levels, per AHJ (#373)",),
         formats=("wide", "letter", "a4"),
-        data=(ladder_table(), loss_table()),
+        data=(_ladder_table(), loss_table()),
         category="Wireless and DAS",
     )

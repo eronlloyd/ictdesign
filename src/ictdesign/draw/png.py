@@ -34,7 +34,7 @@ class PngError(ICTDesignError):
 
 
 MAX_PIXELS = 40_000_000  # of the supersampled canvas, about 160 MB as RGBA
-ARC_TOLERANCE = 0.1  # pixels an arc's flattened segments may stray from the curve
+_ARC_TOLERANCE = 0.1  # pixels an arc's flattened segments may stray from the curve
 
 
 def _pillow():
@@ -160,7 +160,7 @@ def to_image(
                     px_per_unit = k * t.scale_factor
                     key = (id(op), round(px_per_unit, 3))
                     if key not in flat:
-                        flat[key] = flatten(op.segments, tolerance=ARC_TOLERANCE / px_per_unit)
+                        flat[key] = flatten(op.segments, tolerance=_ARC_TOLERANCE / px_per_unit)
                     out.append((op, t, flat[key]))
                 else:
                     out.append((op, t, ()))

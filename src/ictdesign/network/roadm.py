@@ -60,7 +60,7 @@ from ..optical.media import fiber
 from ..optical.osnr import Amplifier, OsnrResult, Stage, link_osnr
 from ..precision import fmt
 
-LIGHT_KM_PER_US = 0.299_792_458  # c, km per µs
+_LIGHT_KM_PER_US = 0.299_792_458  # c, km per µs
 GROUP_INDEX = 1.4682  # G.652 at 1550 nm, typical (Corning SMF-28 Ultra data sheet)
 
 
@@ -142,7 +142,7 @@ class Link:
 
     @property
     def latency_us(self) -> float:
-        return self.length_km * GROUP_INDEX / LIGHT_KM_PER_US
+        return self.length_km * GROUP_INDEX / _LIGHT_KM_PER_US
 
 
 @dataclass(frozen=True, slots=True)

@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.conduit_pull`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.conduit_pull

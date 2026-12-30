@@ -72,7 +72,7 @@ __all__ = ["HallRacking", "RackingFit", "rackings", "fit_racking", "best_racking
 CLEAR_MM = 10.0  # what steel keeps from a column of the building
 PLATE_MM = 250.0  # a base plate's size across the row, with its anchors before and behind the post
 _OFF_MM = (0, 50, -50, 100, -100, 150, -150, 200, -200, 250, -250, 300, -300)  # a header's shifts
-ROUNDS = 3  # joists change where a tray's other supports go: this often is enough to settle
+_ROUNDS = 3  # joists change where a tray's other supports go: this often is enough to settle
 
 
 @dataclass(frozen=True, slots=True)
@@ -343,7 +343,7 @@ def rackings(plan: PodPlan, layout: Layout, *, frame: Literal["pod", "corridor"]
            for r in [g.racking(levels, post, beam)]]  # fmt: skip
     solid = [bounding_box(k.outline) for k in layout.floor.keepouts if k.kind == "column"]
     out = [replace(r, joists=tuple(_headers(r, layout, solid))) for r in out]
-    for _ in range(ROUNDS):
+    for _ in range(_ROUNDS):
         parts = components(put_up(layout, *out).unstacked())
         hung = [c for c in parts if c.kind == "support" and c.mount == "trapeze"]
         more = [_joists(r, hung, solid) for r in out]

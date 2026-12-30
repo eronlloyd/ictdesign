@@ -32,9 +32,9 @@ from ..errors import ICTDesignError
 from ..precision import at_least, fmt, within
 from .interfaces import Interface, interface
 
-PLANCK = 6.62607015e-34  # J·s
+_PLANCK = 6.62607015e-34  # J·s
 LIGHT = 299_792_458.0  # m/s
-REFERENCE_BANDWIDTH_GHZ = 12.5  # 0.1 nm at 1550 nm, the usual OSNR reference
+_REFERENCE_BANDWIDTH_GHZ = 12.5  # 0.1 nm at 1550 nm, the usual OSNR reference
 
 
 class OsnrError(ICTDesignError):
@@ -106,7 +106,7 @@ class OsnrCheck:
 
 
 def ase_reference_dbm(wavelength_nm: float = 1550.0,
-                      bandwidth_ghz: float = REFERENCE_BANDWIDTH_GHZ) -> float:  # fmt: skip
+                      bandwidth_ghz: float = _REFERENCE_BANDWIDTH_GHZ) -> float:  # fmt: skip
     """10·log10(h·ν·B / 1 mW): the noise one photon per second per hertz of reference band
     carries, the constant in the OSNR equation.
 
@@ -123,7 +123,7 @@ def ase_reference_dbm(wavelength_nm: float = 1550.0,
         The constant, in dBm.
     """
     nu = LIGHT / (wavelength_nm * 1e-9)
-    return 10 * math.log10(PLANCK * nu * bandwidth_ghz * 1e9 / 1e-3)
+    return 10 * math.log10(_PLANCK * nu * bandwidth_ghz * 1e9 / 1e-3)
 
 
 def per_channel_dbm(total_dbm: float, channels: int) -> float:
@@ -157,7 +157,7 @@ def link_osnr(
     stages: Sequence[Stage],
     *,
     wavelength_nm: float = 1550.0,
-    bandwidth_ghz: float = REFERENCE_BANDWIDTH_GHZ,
+    bandwidth_ghz: float = _REFERENCE_BANDWIDTH_GHZ,
     transmitter_osnr_db: float | None = None,
     channels: int = 1,
 ) -> OsnrResult:

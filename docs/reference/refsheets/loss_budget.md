@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.loss_budget`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.loss_budget

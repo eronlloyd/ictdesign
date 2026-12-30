@@ -15,8 +15,8 @@ from ..units import mm_to_in, n_to_lbf
 from .data import DataTable, Field, Value
 from .layout import ReferenceSheet
 
-HANDHOLE_SCALE = 25.0
-VAULT_SCALE = 50.0
+_HANDHOLE_SCALE = 25.0
+_VAULT_SCALE = 50.0
 FONT_MM = 5.0  # the details' text, legible on the wide format once fitted
 
 
@@ -75,9 +75,9 @@ def handholes_and_vaults() -> ReferenceSheet:
         "Two pages of outside plant structures, each drawn to scale in plan and in section "
         "along its length, with grade, its cover, its walls, a duct through each end wall and "
         "the soil round it, and dimensioned in inches and millimeters. Page 1, hand holes and "
-        f"a pull box at 1:{HANDHOLE_SCALE:g}: "
+        f"a pull box at 1:{_HANDHOLE_SCALE:g}: "
         + "; ".join(f"{t.label}: {cover_text(t)}; {rating_text(t)}" for t in small)
-        + f". Page 2, maintenance holes (precast vaults) at 1:{VAULT_SCALE:g}: "
+        + f". Page 2, maintenance holes (precast vaults) at 1:{_VAULT_SCALE:g}: "
         + "; ".join(f"{t.label}: {cover_text(t)}; {rating_text(t)}" for t in large)
         + "."
     )
@@ -92,7 +92,7 @@ def handholes_and_vaults() -> ReferenceSheet:
         ),
         body=gallery(
             small,
-            scale_ratio=HANDHOLE_SCALE,
+            scale_ratio=_HANDHOLE_SCALE,
             columns=3,
             font_mm=FONT_MM,
             title="Hand holes and pull boxes",
@@ -100,7 +100,7 @@ def handholes_and_vaults() -> ReferenceSheet:
         more=(
             gallery(
                 large,
-                scale_ratio=VAULT_SCALE,
+                scale_ratio=_VAULT_SCALE,
                 columns=2,
                 font_mm=FONT_MM,
                 title="Maintenance holes (precast vaults)",

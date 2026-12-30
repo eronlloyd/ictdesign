@@ -48,7 +48,7 @@ from .netbox import Build, Cable
 __all__ = ["CvtError", "Nic", "Sheet", "Workbook", "workbook"]
 
 Value = str | int
-PROTOCOLS = {"compute": "ib", "ethernet": "ethernet"}
+_PROTOCOLS = {"compute": "ib", "ethernet": "ethernet"}
 
 
 class CvtError(ICTDesignError):
@@ -232,7 +232,7 @@ def workbook(build: Build, *, data_hall: str = "", fabric_id: str = "",
     nics, parts = nics or {}, part_numbers or {}
     known = {d for d, dt in build.devices.items() if _is_server(dt) or dt.slug in _node_os()}
     cables = [c for c in build.cables
-              if c.fabric in PROTOCOLS and c.a[0] in known and c.b[0] in known]  # fmt: skip
+              if c.fabric in _PROTOCOLS and c.a[0] in known and c.b[0] in known]  # fmt: skip
     if not cables:
         raise CvtError(f"{build.name} has no compute or Ethernet links between switches and "
                        "servers the tool knows.")  # fmt: skip
@@ -268,7 +268,7 @@ def workbook(build: Build, *, data_hall: str = "", fabric_id: str = "",
         return end[1] if _is_server(dt) else _port(dt, end[1])
 
     links: list[dict[str, Value]] = [
-        {"Protocol": PROTOCOLS[c.fabric], "Circuit-ID": i, "Rail": _rail(c),
+        {"Protocol": _PROTOCOLS[c.fabric], "Circuit-ID": i, "Rail": _rail(c),
          "A-Node": c.a[0], "A-Port": port(c.a), "Z-Node": c.b[0], "Z-Port": port(c.b),
          "Cable-PN": parts.get(c.fabric, ""), "Source-Ref": i}
         for i, c in enumerate(cables, 1)]  # fmt: skip

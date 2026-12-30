@@ -762,8 +762,8 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
 
 # --- drawing -------------------------------------------------------------------------------
 
-LOAD_COLORS = ("#dbe7f3", "#a9c6e3", "#6d9fcd", "#3474ae", "#174a7c")  # light to dark: more load
-WAY, HUNG = "#c2410c", "#7e22ce"
+_LOAD_COLORS = ("#dbe7f3", "#a9c6e3", "#6d9fcd", "#3474ae", "#174a7c")  # light to dark: more load
+WAY, _HUNG = "#c2410c", "#7e22ce"
 
 
 def add_loads(d: Drawing, found: HallLoads, *, layer: str = "structural-loads") -> Drawing:
@@ -787,17 +787,17 @@ def add_loads(d: Drawing, found: HallLoads, *, layer: str = "structural-loads") 
     d.layers.setdefault(layer, Layer(label="Structural loads"))
     # the trays' tags would cover the shades; each tray keeps its name as its title
     d.layers[TAGS] = replace(d.layers.get(TAGS, Layer()), visible=False)
-    d.styles |= {f"load-{n}": Style(fill=c) for n, c in enumerate(LOAD_COLORS, 1)}
+    d.styles |= {f"load-{n}": Style(fill=c) for n, c in enumerate(_LOAD_COLORS, 1)}
     bounds = d.bounds()
     if bounds is None or not found.racks:
         return d
     size = max((bounds[2] - bounds[0]) / 140, 60)
-    step = _round_up(max(r.with_aisles_kn_m2 for r in found.racks) / len(LOAD_COLORS))
+    step = _round_up(max(r.with_aisles_kn_m2 for r in found.racks) / len(_LOAD_COLORS))
     runs: list[tuple[int, list[RackAtRest]]] = []  # neighbors in a row with one shade
     group = dict.fromkeys((r.name for r in found.racks), "")
     group |= {p.rack.name: p.group.name if p.group else "" for p in found.layout.racks}
     for r in found.racks:
-        n = min(max(math.ceil(r.with_aisles_kn_m2 / step - EPS), 1), len(LOAD_COLORS))
+        n = min(max(math.ceil(r.with_aisles_kn_m2 / step - EPS), 1), len(_LOAD_COLORS))
         last = runs[-1] if runs else None
         if (last and last[0] == n and group[r.name] and group[r.name] == group[last[1][-1].name]
                 and _beside(last[1][-1].box_mm, r.box_mm)):  # fmt: skip
@@ -821,17 +821,17 @@ def add_loads(d: Drawing, found: HallLoads, *, layer: str = "structural-loads") 
                                    title=f"{m.name}: {m.design_kn:g} kN on one wheel"))  # fmt: skip
     if found.hanging:
         x0, y0, x1, y1 = found.hanging.box_mm
-        d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill="none", stroke=HUNG, width=size / 4, layer=layer,
+        d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill="none", stroke=_HUNG, width=size / 4, layer=layer,
                    title=f"Most hung load: {found.hanging.most_kn_m2:g} kN/m²"))  # fmt: skip
     x, y = bounds[0], bounds[3] + size * 1.5
     says = "Cabinet with half its aisles, kN/m²:"
     d.add(Text(x, y + size / 2, says, size, anchor="start", layer=layer))
     x += text_width(says, size) + size
-    keys = [(c, "none", f"{step * i:g} to {step * (i + 1):g}") for i, c in enumerate(LOAD_COLORS)]
+    keys = [(c, "none", f"{step * i:g} to {step * (i + 1):g}") for i, c in enumerate(_LOAD_COLORS)]
     if drawn:
         keys.append(("none", WAY, f"{m.name} rolls here"))
     if found.hanging:
-        keys.append(("none", HUNG, "most hung load"))
+        keys.append(("none", _HUNG, "most hung load"))
     for fill, stroke, says in keys:
         d.add(Rect(x, y, size * 1.5, size, fill=fill, stroke=stroke, width=size / 5, layer=layer))
         d.add(Text(x + size * 2, y + size / 2, says, size, anchor="start", layer=layer))

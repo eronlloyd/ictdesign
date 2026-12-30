@@ -78,7 +78,7 @@ __all__ = [
 ]
 
 FRONT_MM = 1200.0  # in front of a row that faces no other: two tiles for airflow panels
-GRID_COLOR, AIR_COLOR, OPEN_COLOR = "#0f766e", "#2a78d6", "#1a202c"  # the marks on a plan
+_GRID_COLOR, _AIR_COLOR, _OPEN_COLOR = "#0f766e", "#2a78d6", "#1a202c"  # the marks on a plan
 
 
 @dataclass(frozen=True, slots=True)
@@ -478,33 +478,33 @@ def add_underfloor(d: Drawing, found: UnderfloorHall, *, layer: str = "underfloo
         name = f"{layer}/bonding-grid"
         d.layers.setdefault(name, Layer(label="Bonding grid"))
         for (x0, y0), (x1, y1) in _straight(found.grid.conductors):
-            d.add(Line(x0, y0, x1, y1, stroke=GRID_COLOR, width=line, layer=name))
+            d.add(Line(x0, y0, x1, y1, stroke=_GRID_COLOR, width=line, layer=name))
         ties = [b for b in found.layout.bonding if isinstance(b, Bond) and b.kind == "grid"]
         keys.append(
             (
                 f"Bonding grid, {found.grid.size}"
                 + (f", {len(ties)} ties to the busbar" if ties else ""),
-                GRID_COLOR,
+                _GRID_COLOR,
             )
         )
         for bar in found.layout.bonding:
             if isinstance(bar, Busbar):
                 d.add(Rect(bar.x_mm - pitch / 2, bar.y_mm - pitch / 6, pitch, pitch / 3,
-                           fill=GRID_COLOR, layer=name, title=bar.tag))  # fmt: skip
+                           fill=_GRID_COLOR, layer=name, title=bar.tag))  # fmt: skip
     air = [t for t in found.floor.tiles if t.panel.kind == "airflow"]
     if air:
         name = f"{layer}/airflow"
         d.layers.setdefault(name, Layer(label="Airflow panels"))
         for t in air:
             d.add(*_slots(t, name))
-        keys.append((f"{len(air):,} airflow panels", AIR_COLOR))
+        keys.append((f"{len(air):,} airflow panels", _AIR_COLOR))
     if found.cutouts:
         name = f"{layer}/openings"
         d.layers.setdefault(name, Layer(label="Openings for cables"))
         for a, b, c, e in found.cutouts:
-            d.add(Rect(a, b, c - a, e - b, fill=OPEN_COLOR, layer=name,
+            d.add(Rect(a, b, c - a, e - b, fill=_OPEN_COLOR, layer=name,
                        title=f"Opening for {_what(found)}"))  # fmt: skip
-        keys.append((f"{len(found.cutouts):,} openings for {_what(found)}", OPEN_COLOR))
+        keys.append((f"{len(found.cutouts):,} openings for {_what(found)}", _OPEN_COLOR))
     bounds = d.bounds()
     if bounds is None or not keys:
         return d
@@ -545,7 +545,7 @@ def _slots(t: Tile, layer: str) -> list[Rect]:
     a, b, c, e = t.box
     in_ = (c - a) / 6
     return [Rect(a + in_, b + (e - b) * n / 4 - in_ / 4, c - a - 2 * in_, in_ / 2,
-                 fill=AIR_COLOR, layer=layer, title=f"{t.name}: {t.panel.label}")
+                 fill=_AIR_COLOR, layer=layer, title=f"{t.name}: {t.panel.label}")
             for n in (1, 2, 3)]  # fmt: skip
 
 

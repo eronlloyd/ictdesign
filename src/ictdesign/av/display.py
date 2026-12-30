@@ -101,7 +101,7 @@ __all__ = [
 
 BDM_ACUITY = 200  # element heights to the farthest viewer (V202.01, BDM)
 ADM_PIXELS_PER_RADIAN = 3438  # one arcminute per pixel (V202.01, ADM): 180 * 60 / pi
-DISPLAY_KINDS = ("flat-panel", "projection", "led-wall")
+_DISPLAY_KINDS = ("flat-panel", "projection", "led-wall")
 
 
 class DisplayError(ICTDesignError):
@@ -328,9 +328,9 @@ class Display:
     vertical_px: int = 1080
 
     def __post_init__(self):
-        if self.kind not in DISPLAY_KINDS:
+        if self.kind not in _DISPLAY_KINDS:
             raise DisplayError(
-                f"Unknown display kind “{self.kind}”; one of {', '.join(DISPLAY_KINDS)}."
+                f"Unknown display kind “{self.kind}”; one of {', '.join(_DISPLAY_KINDS)}."
             )
         category(self.category)
         if self.bottom_mm < 0:

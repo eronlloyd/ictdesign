@@ -79,7 +79,7 @@ __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "Problem", "RoutedCable", "
            "fill_plan", "fit_bends",
            "route_cables"]  # fmt: skip
 
-DAM_PCT = 50.0  # a bundle deeper than this share of the tray's depth dams cables dropping out
+_DAM_PCT = 50.0  # a bundle deeper than this share of the tray's depth dams cables dropping out
 STATUSES = ("ok", "dense", "over", "unsized")
 
 
@@ -474,7 +474,7 @@ def route_cables(
     dense_pct: float | None = None,
     lanes: Mapping[str, Sequence[Lane]] | None = None,
     radius_kits: Mapping[str, float] | None = None,
-    dam_pct: float = DAM_PCT,
+    dam_pct: float = _DAM_PCT,
 ) -> CablePlan:
     """Route every cable through the layout's pathways by the shortest route
     (``spaces.routes``) and work out the fill of every tray segment it passes through.

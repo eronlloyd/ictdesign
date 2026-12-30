@@ -82,11 +82,11 @@ GAP_MM = 4.0  # the least space between a label and anything beside it
 ROW_MM = 34.0  # from one row of the tree to the next, at the least
 LANE_MM = 9.0  # between the lanes of loops and diverse routes under the tree
 SYMBOL_MM = 3.6  # a structure's square, a pole's circle across
-CHECK_COLOR = "#c92a2a"
-PON_COLOR = "#6250d6"
-TRACE_MM = 0.9  # between the traces of PON ports along a pathway
+_CHECK_COLOR = "#c92a2a"
+_PON_COLOR = "#6250d6"
+_TRACE_MM = 0.9  # between the traces of PON ports along a pathway
 # each lit OLT port's trace: none of them the duct's orange or the strand's black
-TRACE_COLORS = (
+_TRACE_COLORS = (
     "#2a78d6",
     "#1baf7a",
     "#d6338a",
@@ -96,8 +96,8 @@ TRACE_COLORS = (
     "#e8a33d",
     "#5c940d",
 )
-OVERLAYS = ("pathways", "cables", "pon", "checks")  # the schematic's layers, bottom to top
-OVERLAY_LABELS = {"pathways": "Pathways", "cables": "Cables", "pon": "PON", "checks": "Checks"}
+_OVERLAYS = ("pathways", "cables", "pon", "checks")  # the schematic's layers, bottom to top
+_OVERLAY_LABELS = {"pathways": "Pathways", "cables": "Cables", "pon": "PON", "checks": "Checks"}
 
 PSCH_STYLES = {
     **SITE_STYLES,
@@ -109,11 +109,11 @@ PSCH_STYLES = {
     "psch-node": Style(layer="pathways/labels", color=INK),
     "psch-info": Style(layer="pathways/labels", color="#3d3c39"),
     "psch-cable-info": Style(layer="cabling/labels", color="#3d3c39"),
-    "psch-pon": Style(layer="pon/labels", color=PON_COLOR),
-    "pon-olt": Style(layer="pon", fill=PON_COLOR, stroke=PON_COLOR, width=0.3),
-    "pon-splitter": Style(layer="pon", fill="#ffffff", stroke=PON_COLOR, width=0.3),
-    "pon-ont": Style(layer="pon", fill="#ffffff", stroke=PON_COLOR, width=0.3),
-    "psch-check": Style(layer="checks", color=CHECK_COLOR),
+    "psch-pon": Style(layer="pon/labels", color=_PON_COLOR),
+    "pon-olt": Style(layer="pon", fill=_PON_COLOR, stroke=_PON_COLOR, width=0.3),
+    "pon-splitter": Style(layer="pon", fill="#ffffff", stroke=_PON_COLOR, width=0.3),
+    "pon-ont": Style(layer="pon", fill="#ffffff", stroke=_PON_COLOR, width=0.3),
+    "psch-check": Style(layer="checks", color=_CHECK_COLOR),
     "psch-note": Style(layer="notes", color=MUTED),
 }
 
@@ -240,7 +240,7 @@ def _info_height(node: SchematicNode) -> float:
 
 def _above(edge: SchematicEdge) -> float:
     """How far over the line its name sits: clear of the PON traces drawn along it."""
-    return 1.2 + (TRACE_MM * len(edge.traces) + 0.8 if edge.traces else 0.0)
+    return 1.2 + (_TRACE_MM * len(edge.traces) + 0.8 if edge.traces else 0.0)
 
 
 def _label_width(edge: SchematicEdge) -> float:
@@ -266,7 +266,7 @@ def _reach(n: SchematicNode, m: SchematicNode, e: SchematicEdge) -> float:
     return lw + 2 * clear
 
 
-def layout(site: Site, *, root: str | None = None, layers: tuple[str, ...] = OVERLAYS,
+def layout(site: Site, *, root: str | None = None, layers: tuple[str, ...] = _OVERLAYS,
            extra: dict[str, list[tuple[str, str]]] | None = None,
            traces: dict[str, tuple[str, ...]] | None = None) -> PathwayLayout:  # fmt: skip
     """Lay the site's pathway network out as a schematic, not to scale: a tree from the head
@@ -283,7 +283,7 @@ def layout(site: Site, *, root: str | None = None, layers: tuple[str, ...] = OVE
         The head end: a building, site space, structure or pole a pathway ends at. The
         first building a pathway ends at when None, else the first end.
     layers
-        The overlays drawn (``OVERLAYS``): without ``cables``, no cable, closure or slack is
+        The overlays drawn (``_OVERLAYS``): without ``cables``, no cable, closure or slack is
         written, so the pathways close up.
     extra
         More lines to write under places, by place name: ``(mark, text)``, as the ``pon``
@@ -454,14 +454,14 @@ def _draw_node(d: Drawing, n: SchematicNode) -> None:
     x0 = n.x_mm + n.half_w + 1.0  # right of the branches that drop from under it
     for mark, text in n.info:
         _mark(d, mark, x0 + 1.4, y, text)
-        style = ("psch-pon" if mark in PON_MARKS else
+        style = ("psch-pon" if mark in _PON_MARKS else
                  "psch-cable-info" if mark in ("closure", "slack") else "psch-info")  # fmt: skip
         d.add(Text(x0 + (4.0 if mark else 0.0), y, text, SMALL_MM, anchor="start",
                    style=style))  # fmt: skip
         y += SMALL_MM * 1.35
 
 
-PON_MARKS = ("olt", "splitter", "ont")
+_PON_MARKS = ("olt", "splitter", "ont")
 
 
 def _mark(d: Drawing, mark: str, x: float, y: float, title: str = "", layer: str = "0") -> None:
@@ -520,7 +520,7 @@ def _offset_path(points: tuple[Point, ...], off: float) -> tuple[Point, ...]:
 
 def _draw_traces(d: Drawing, e: SchematicEdge, colors: dict[str, str]) -> None:
     for k, port in enumerate(e.traces):
-        d.add(Polyline(_offset_path(e.points, 1.1 + TRACE_MM * k), stroke=colors[port],
+        d.add(Polyline(_offset_path(e.points, 1.1 + _TRACE_MM * k), stroke=colors[port],
                        width=0.55, layer="pon", title=f"{port} feed on {e.name}",
                        meta=Meta.of(f"{port}@{e.name}", "pon-feed", port=port)))  # fmt: skip
 
@@ -575,7 +575,7 @@ def _legend(d: Drawing, rows, x: float, y: float) -> None:
         elif kind == "pole":
             d.add(Circle(mid - 2.2, cy, 1.6, style="pole", layer=lab))
             d.add(Circle(mid + 2.2, cy, 1.6, style="joint-use", layer=lab))
-        elif kind in ("closure", "slack", *PON_MARKS):
+        elif kind in ("closure", "slack", *_PON_MARKS):
             _mark(d, kind, mid, cy, text, layer="labels")
         elif kind.startswith("trace:"):
             d.add(Line(x, cy, x + 12.0, cy, stroke=kind[6:], width=0.55, layer="labels"))
@@ -607,7 +607,7 @@ def _pon_overlay(site: Site, pon) -> tuple[dict[str, list[tuple[str, str]]],
         text = f"{names[0]} ← {src}" if len(names) == 1 else f"{len(names)} ONTs ← {src}"
         lines.setdefault(at, []).append(("ont", text))
     ports = port_pathways(site, pon)
-    colors = {port: TRACE_COLORS[k % len(TRACE_COLORS)] for k, port in enumerate(ports)}
+    colors = {port: _TRACE_COLORS[k % len(_TRACE_COLORS)] for k, port in enumerate(ports)}
     along: dict[str, list[str]] = {}
     for port, ways in ports.items():
         for w in ways:
@@ -628,7 +628,7 @@ def pathway_schematic(
     """The site's outside plant pathway network as a schematic, not to scale.
 
     It is laid out by ``layout`` and drawn as overlays on layers of their own, which a PDF
-    viewer or Inkscape shows and hides one by one (``OVERLAYS``):
+    viewer or Inkscape shows and hides one by one (``_OVERLAYS``):
 
     * ``pathways``: each place on the routes with its name and what it is (a structure's type,
       a pole's height and class); each duct route and span with its name, its ducts and trade
@@ -654,7 +654,7 @@ def pathway_schematic(
     pon
         A ``network.pon.osp.SitePon`` on the site, for the ``pon`` overlay.
     layers
-        The overlays to draw, of ``OVERLAYS``; all of them when None (``pon`` only with a
+        The overlays to draw, of ``_OVERLAYS``; all of them when None (``pon`` only with a
         ``pon``). ``pathways`` is always drawn.
     problems
         Whether to write what the checks find (the ``checks`` overlay).
@@ -671,10 +671,10 @@ def pathway_schematic(
     SchematicError
         The site has no pathways, ``root`` is not at the end of one, or a layer is unknown.
     """
-    chosen = tuple(OVERLAYS if layers is None else dict.fromkeys(("pathways", *layers)))
-    unknown = [k for k in chosen if k not in OVERLAYS]
+    chosen = tuple(_OVERLAYS if layers is None else dict.fromkeys(("pathways", *layers)))
+    unknown = [k for k in chosen if k not in _OVERLAYS]
     if unknown:
-        raise SchematicError(f"No schematic layer {unknown[0]!r}; use {', '.join(OVERLAYS)}.")
+        raise SchematicError(f"No schematic layer {unknown[0]!r}; use {', '.join(_OVERLAYS)}.")
     if pon is None:
         chosen = tuple(k for k in chosen if k != "pon")
     if not problems:
@@ -713,7 +713,7 @@ def pathway_schematic(
     right = max(xs)
     y = lay.bottom_mm + GAP_MM * 2 + SMALL_MM * 2
     width = max(right - left, 120.0)
-    shown = ", ".join(OVERLAY_LABELS[k] for k in chosen)
+    shown = ", ".join(_OVERLAY_LABELS[k] for k in chosen)
     note = (f"Not to scale. Lengths are along each pathway on the plan. {len(lay.edges)} "
             f"pathways, {total:.1f} m in all. Layers: {shown}.")  # fmt: skip
     d.add(Text(left + GAP_MM, y, note, SMALL_MM, anchor="start", style="psch-note"))
@@ -937,7 +937,7 @@ def _lit(site: Site, pon) -> set[str]:
     return set(budgets(site, pon))
 
 
-CABLE_ROW_MM = 26.0  # from one cable's line to the next
+_CABLE_ROW_MM = 26.0  # from one cable's line to the next
 STATION_MM = 46.0  # from one station of a cable to the next
 
 
@@ -1021,7 +1021,7 @@ def cable_schematic(
             d.add(Text(mid, y - 1.4, f"{length:.0f} m", SMALL_MM, valign="bottom",
                        style="psch-info"))  # fmt: skip
             if pon is not None:
-                color = PON_COLOR if used else MUTED
+                color = _PON_COLOR if used else MUTED
                 d.add(Text(mid, y + 1.4, f"{used} working · {n - used} spare", SMALL_MM * 0.9,
                            valign="top", color=color, layer="pon"))  # fmt: skip
         for k, i in enumerate(keep):
@@ -1043,7 +1043,7 @@ def cable_schematic(
             if slack > EPS:
                 d.add(Text(x, y + 9.0, f"{slack:.0f} m slack", SMALL_MM * 0.9, valign="top",
                            style="psch-cable-info"))  # fmt: skip
-        y += CABLE_ROW_MM
+        y += _CABLE_ROW_MM
     notes = [
         "Not to scale. Lengths along each cable's sequential marks.",
         "A circle is a splice closure, struck through where the cable breaks onto a new reel.",
@@ -1051,7 +1051,7 @@ def cable_schematic(
     if pon is not None:
         notes.append("Working: the fibers the PON takes on that stretch.")
     notes.append(notice(year or YEAR))
-    y -= CABLE_ROW_MM * 0.3
+    y -= _CABLE_ROW_MM * 0.3
     for line in notes:
         d.add(Text(0.0, y, line, SMALL_MM, anchor="start", style="psch-note"))
         y += SMALL_MM * 1.8

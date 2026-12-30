@@ -65,7 +65,7 @@ in:
 >>> # What it says about the floor
 >>> for note in said["notes"][-6:]:
 ...     print("-", note)
-- raised floor, 600 mm: 3,696 tiles, 2,296 of “Steel panel filled with concrete, 2,500 lb”, 1,400 of “Steel panel filled with concrete, 1,250 lb”. The heaviest pedestal puts 7.34 kN (1,650 lb) on the slab, at Q34, for the structural engineer to check.
+- raised floor, 600 mm: 3,696 tiles, 2,296 of “Steel panel filled with concrete, 2,500 lb”, 1,400 of “Steel panel filled with concrete, 1,250 lb”. The heaviest pedestal puts 9.34 kN (2,100 lb) on the slab, at Q46, for the structural engineer to check.
 - A stronger panel is laid at 2,296 tiles (E4, E5, E6, E7 and 2,292 more).
 - More pedestals are needed under 188 tiles (E3, E8, E13, E16 and 184 more): a cabinet stands on a cut panel, or a corner has no pedestal.
 - 42 racking posts stand where a pedestal's base is (Corridor 1 racking post 1-1 first): the floor's maker has to frame around them.
@@ -113,7 +113,7 @@ share one:
 >>> # Without the crate, far fewer need to be strong
 >>> still = replace(hall, equipment=None).check_floor(best.design.plan, best.layout)
 >>> print(f"{len(still.stronger):,} of {len(up.stronger):,}")
-556 of 2,296
+602 of 2,296
 ```
 
 ## Racking stands on the slab
@@ -136,11 +136,18 @@ puts the posts on the panels:
 ...     if "racking post" in note:
 ...         print("-", note)
 - 200 racking posts on the panels, each a load on them, 6.85 kN (1,541 lb) at most (Corridor 1 racking post 4-5). Ask the floor's maker how to fix them, and what the floor takes sideways.
+- Z38: the feet of P06-SU02-GPU3, P06-SU02-GPU4 and Corridor 2 racking post 2-10 may put 13.35 kN (3,000 lb) on a panel that may fail at 11.12 kN (2,500 lb). So for 1 more.
+- Corridor 1 racking post 4-4: a push of 0.20 kN (44 lb) at the top of a 600 mm pedestal turns its base with 117 N·m, over the 113 N·m it is made for, if one pedestal takes it all. Ask the floor's maker, or stand it on the slab. So for 9 more.
 ```
 
 In the file that is `footing = "panels"` under `[racking]`. Each post is then one load on one panel, with
 what its trays, the closed aisles and its own steel weigh, and the panel under it is made stronger where it
-has to be. How the posts are fixed to the panels, and what the floor takes sideways, isn't checked.
+has to be. The second note is about two panels where a post and the feet of cabinets come together: no
+panel listed here is strong enough, so stand those posts on the slab or keep the cabinets off that panel. The
+last note compares the sideways push that the racking is braced for with what the maker
+says turns a pedestal's base. It takes one pedestal to hold the whole push, because makers don't say how
+a floor shares it, so it is a question for them and not an error. The push is 2 % of the load and holds
+no earthquake. How the posts are fixed to the panels isn't checked.
 
 ## What this doesn't check
 

@@ -2,4 +2,6 @@
 
 # `ictdesign.underlay.synth`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.underlay.synth

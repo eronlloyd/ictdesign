@@ -201,7 +201,7 @@ source = "IBM, Power Systems site preparation, Floor construction and floor load
 slug = "uneven-foot-share"
 value = 0.3333
 basis = "published"
-source = "IBM, Power Systems site preparation, Floor construction and floor loading: one panel may carry up to a third of a rack that stands on it, or a third of two racks side by side (needs validation, #1140)"
+source = "IBM, Power Systems site preparation, Floor construction and floor loading: one panel may carry up to a third of a rack that stands on it, or a third of two racks side by side; read here as the most that one of a rack's feet carries (needs validation, #1140)"
 
 [[rule]]
 slug = "dead-load-psf"

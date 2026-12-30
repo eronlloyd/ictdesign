@@ -70,7 +70,7 @@ __all__ = [
     "symbol",
 ]
 
-TAB_MM = 9.0  # the type tab at a device's left
+_TAB_MM = 9.0  # the type tab at a device's left
 
 #: Each signal's line: (color, dashed, name for the legend).
 SIGNALS: dict[str, tuple[str, bool, str]] = {
@@ -104,19 +104,19 @@ class AVDevice(Box):
 
     def size(self, ctx: Context) -> tuple[float, float]:
         w, h = super().size(ctx)
-        return (_r(w + TAB_MM) if self.w_mm is None else w), h
+        return (_r(w + _TAB_MM) if self.w_mm is None else w), h
 
     def local(self, ctx: Context, length_mm: float) -> tuple[list, dict[str, Point]]:
         shapes, anchors = super().local(ctx, length_mm)
         h = self.size(ctx)[1]
-        shapes.append(Rect(0, 0, TAB_MM, h, fill="#e8e8e8", style="box"))
+        shapes.append(Rect(0, 0, _TAB_MM, h, fill="#e8e8e8", style="box"))
         return shapes, anchors
 
     def text_items(self, ctx: Context, anchors: dict[str, Point]) -> list[Text]:
-        items = [Text(_r(t.x + TAB_MM / 2), t.y, t.text, t.size, layer=t.layer, style=t.style)
+        items = [Text(_r(t.x + _TAB_MM / 2), t.y, t.text, t.size, layer=t.layer, style=t.style)
                  for t in super().text_items(ctx, anchors)]  # fmt: skip
         x0, cy = anchors["west"]
-        items.append(Text(_r(x0 + TAB_MM / 2), _r(cy), self.badge, _r(ctx.font_mm * 0.7),
+        items.append(Text(_r(x0 + _TAB_MM / 2), _r(cy), self.badge, _r(ctx.font_mm * 0.7),
                           layer=self._label_layer(), style="text"))  # fmt: skip
         return items
 
@@ -316,8 +316,8 @@ def from_av_signal(
     return d
 
 
-RISER_ROW_MM = 34.0  # from one room's box to the next on a riser
-RISER_W_MM = 80.0
+_RISER_ROW_MM = 34.0  # from one room's box to the next on a riser
+_RISER_W_MM = 80.0
 
 
 def av_riser(g: SignalGraph, rooms: Sequence[str] | None = None, *, title: str = "A/V riser",
@@ -351,8 +351,8 @@ def av_riser(g: SignalGraph, rooms: Sequence[str] | None = None, *, title: str =
     for i, room in enumerate(order):
         names = [n for n, r in room_of.items() if r == room]
         lines = [", ".join(names[k : k + 4]) for k in range(0, len(names), 4)] or ["(no devices)"]
-        box = Box("\n".join([room, *lines]), w_mm=RISER_W_MM, id=f"av-room-{i}", room=room)
-        d += box.at((0.0, i * RISER_ROW_MM)).anchor("north")
+        box = Box("\n".join([room, *lines]), w_mm=_RISER_W_MM, id=f"av-room-{i}", room=room)
+        d += box.at((0.0, i * _RISER_ROW_MM)).anchor("north")
         boxes[room] = box
     bundles: dict[tuple[str, str, str], list[str]] = {}
     for link in g.links:
@@ -371,7 +371,7 @@ def av_riser(g: SignalGraph, rooms: Sequence[str] | None = None, *, title: str =
     for (top, bottom), group in per_gap.items():
         ta, tb = boxes[top], boxes[bottom]
         for k, (sig, kinds) in enumerate(group, 1):
-            x = ta.sw[0] + k * RISER_W_MM / (len(group) + 1)
+            x = ta.sw[0] + k * _RISER_W_MM / (len(group) + 1)
             found = d.route((x, ta.south[1]), (x, tb.north[1]))
             d.elements.remove(found)
             name = SIGNALS.get(sig, ("", False, sig or "Cable"))[2]

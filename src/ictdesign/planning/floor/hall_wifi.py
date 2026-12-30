@@ -57,7 +57,7 @@ __all__ = ["HungAccessPoint", "WirelessNeeds", "WirelessPlan", "add_access_point
            "place_access_points"]  # fmt: skip
 
 CELL_MM = 1000.0  # how fine the floor is looked at
-PERSON_M = 1.0  # how high a laptop or a handheld is
+_PERSON_M = 1.0  # how high a laptop or a handheld is
 LAYER = "wireless"
 
 
@@ -185,7 +185,7 @@ def place_access_points(layout: Layout, needs: WirelessNeeds | None = None) -> W
         cells = tuple(c for c in predict(
             [Source("AP", radio.antenna(kind.mounting), placed, radio.tx_dbm)], mhz=mhz,
             outline=layout.floor.outline, walls=walls, model=model, cell_mm=CELL_MM,
-            rx_height_m=PERSON_M)
+            rx_height_m=_PERSON_M)
             if (math.floor(c.x_mm / CELL_MM), math.floor(c.y_mm / CELL_MM)) in floor)  # fmt: skip
         hears = sum(1 << n for n, c in enumerate(cells) if c.dbm >= needs.signal_dbm)
         tries.append((spot, cells, hears))

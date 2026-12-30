@@ -165,6 +165,18 @@ class TestCheck:
         msgs = [p.message for p in lay.check() if p.kind == "load"]
         assert len(msgs) == 2 and "concentrated" in msgs[0] and "rolling" in msgs[1]
 
+    def test_a_foot_on_a_raised_floor_may_carry_a_third(self):
+        rack = Rack(rack_type(CAB), [Device(device_type("ups-2u"), u) for u in range(1, 40, 2)])
+
+        def said(raised_floor_mm):
+            tile = Structure(50.0, concentrated_kn=0.01, raised_floor_mm=raised_floor_mm)
+            lay = Layout(room(structure=tile))
+            lay.place(rack, 1200, 1200)
+            (p,) = [p.message for p in lay.check() if p.kind == "load"]
+            return float(p.split("up to ")[1].split(" kN")[0])
+
+        assert said(600) == pytest.approx(said(None) * 4 / 3, abs=0.01)
+
     def test_tile_seam(self):
         lay = Layout(room())
         lay.place(cab(), 1500, 1330)  # front on a tile edge, sides off the tile lines

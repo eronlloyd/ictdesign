@@ -2,4 +2,6 @@
 
 # `ictdesign.ifc.framing`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.ifc.framing

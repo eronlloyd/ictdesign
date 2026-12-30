@@ -45,13 +45,13 @@ from .. import data
 from ..cabling.cables import FillError
 
 CONNECTOR_MM2 = 104.0  # an MPO body's 13 x 8 mm envelope
-PACKING_FRACTION = 0.75  # how closely connectors pack inside a grip
+_PACKING_FRACTION = 0.75  # how closely connectors pack inside a grip
 WALL_MM = 2.0  # the grip's mesh or shell
 FLOOR_MM = 41.0  # the smallest grip a maker publishes on an MTP trunk (Corning EDGE 12F)
-CONNECTOR_FIBERS = 12  # MPO-12
+_CONNECTOR_FIBERS = 12  # MPO-12
 CLEARANCE_RATIO = 4 / 3  # near the least ratio of minimum duct to grip OD makers publish (1.32)
 FULL_FILL_FRACTION = 0.5  # the fill at which a tray is taken as full to its usable depth
-MAX_FIBERS = 6912
+_MAX_FIBERS = 6912
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,9 +93,9 @@ def published_grips(fibers: int | None = None) -> tuple[Grip, ...]:
     return tuple(sorted(out, key=lambda g: (g.grip_od_mm, g.slug)))
 
 
-def grip_od_mm(fibers: int, cable_od_mm: float, *, connector_fibers: int = CONNECTOR_FIBERS,
+def grip_od_mm(fibers: int, cable_od_mm: float, *, connector_fibers: int = _CONNECTOR_FIBERS,
                stations: int = 1, connector_mm2: float = CONNECTOR_MM2,
-               packing_fraction: float = PACKING_FRACTION, wall_mm: float = WALL_MM,
+               packing_fraction: float = _PACKING_FRACTION, wall_mm: float = WALL_MM,
                floor_mm: float = FLOOR_MM) -> float:  # fmt: skip
     """An estimate of the pulling grip's outside diameter on a pre-terminated trunk of
     ``fibers`` fibers and ``cable_od_mm``, from the connectors inside it. Conservative: at or
@@ -133,8 +133,8 @@ def grip_od_mm(fibers: int, cable_od_mm: float, *, connector_fibers: int = CONNE
     FillError
         A count, size or packing out of range.
     """
-    if not 1 <= fibers <= MAX_FIBERS or connector_fibers < 1 or stations < 1:
-        raise FillError(f"fibers must be 1 to {MAX_FIBERS}, connector_fibers and stations 1 or "
+    if not 1 <= fibers <= _MAX_FIBERS or connector_fibers < 1 or stations < 1:
+        raise FillError(f"fibers must be 1 to {_MAX_FIBERS}, connector_fibers and stations 1 or "
                         "more.")  # fmt: skip
     if cable_od_mm <= 0 or connector_mm2 <= 0 or wall_mm < 0 or floor_mm < 0:
         raise FillError("cable_od_mm and connector_mm2 must be above 0, wall_mm and floor_mm "

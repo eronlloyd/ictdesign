@@ -957,7 +957,7 @@ TABLE_W = 92.0
 BLOCK_H = 44.0
 ROW = 5.6
 
-SHEET_STYLES = {
+_SHEET_STYLES = {
     "sheet-frame": Style(stroke=INK, width=0.5),
     "sheet-rule": Style(stroke=MUTED, width=0.2),
     "sheet-head": Style(fill="#eceae4", stroke=MUTED, width=0.2),
@@ -970,7 +970,7 @@ SHEET_STYLES = {
 def _page(title: str, page: str) -> tuple[Drawing, float, float]:
     w, h = PAGES[page]
     d = Drawing(view=(0, 0, w, h), units="mm", stroke=0.35, font=3.0, title=title,
-                styles=dict(SHEET_STYLES))  # fmt: skip
+                styles=dict(_SHEET_STYLES))  # fmt: skip
     d.add(Rect(MARGIN, MARGIN, w - 2 * MARGIN, h - 2 * MARGIN, style="sheet-frame"))
     return d, w, h
 

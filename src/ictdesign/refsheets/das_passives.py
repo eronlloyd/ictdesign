@@ -23,7 +23,7 @@ from .data import Row as DataRow
 from .layout import ReferenceSheet
 
 # Where the loss is read: the top of each band a DAS or a Wi-Fi network carries.
-POINTS = (("VHF", "vhf-high"), ("UHF", "uhf"), ("700 PS", "ps-700"), ("800 PS", "ps-800"),
+_POINTS = (("VHF", "vhf-high"), ("UHF", "uhf"), ("700 PS", "ps-700"), ("800 PS", "ps-800"),
           ("PCS", "band-2"), ("AWS", "band-66"), ("Wi-Fi 2.4", "wifi-2g4"), ("CBRS", "cbrs"),
           ("C-band", "n77"), ("Wi-Fi 5", "wifi-5g"))  # fmt: skip
 COLORS = ("#7f7f7f", "#257de0", "#6cbf3c", "#d2691e", "#9b4fc4", "#14b1b8", "#e6b800")
@@ -39,7 +39,7 @@ def points() -> list[tuple[str, float]]:
     ('800 PS\\n869 MHz', 869.0)
     """
     return [(f"{label}\n{band(slug).high_mhz:g} MHz", band(slug).high_mhz)
-            for label, slug in POINTS]  # fmt: skip
+            for label, slug in _POINTS]  # fmt: skip
 
 
 def _loss(c: RFCable, mhz: float) -> float | None:
@@ -49,7 +49,7 @@ def _loss(c: RFCable, mhz: float) -> float | None:
         return None  # above the cable's first higher mode: not used there
 
 
-def coax_chart() -> LineChart:
+def _coax_chart() -> LineChart:
     """Loss per 100 m of each coax at each band's top frequency (a gap above its cutoff)."""
     pts = points()
     return LineChart(
@@ -83,11 +83,11 @@ def coupler_rows() -> list[tuple[str, ...]]:
              f"{c.through_loss_db:.2f} dB") for c in couplers()]  # fmt: skip
 
 
-def passives_drawing() -> Drawing:
+def _passives_drawing() -> Drawing:
     """The coax chart, with the splitter and coupler tables beside it, placed from their
     measured extents."""
     sz = FONT_MM
-    chart = coax_chart()
+    chart = _coax_chart()
     cx, cy, cw, ch = chart.drawing().view
     split = Table("Splitters (planning values)",
                   [Column("Ways", 22), Column("Ideal split", 30, "end"),
@@ -184,7 +184,7 @@ def das_passives() -> ReferenceSheet:
             "A splitter costs 3 dB a doubling; a coupler taps a little off and passes the rest "
             "on, so one riser can feed antennas floor by floor."
         ),
-        body=passives_drawing(),
+        body=_passives_drawing(),
         alt=alt,
         notes=(
             "Losses are read at each band's highest frequency, where a part loses most. A "

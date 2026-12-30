@@ -47,7 +47,7 @@ class ConnectorError(ICTDesignError):
 # The opening between the rails of a 19 in rack (EIA/ECA-310: 17.75 in), centered on the panel.
 OPENING_MM = 450.85
 GROUP_GAP_MM = 4.0  # between groups of ports, as panels group them in sixes
-MIN_GAP_MM = 1.2  # between neighboring ports
+_MIN_GAP_MM = 1.2  # between neighboring ports
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,16 +257,16 @@ def panel_layout(ports: int, slug: str | Connector, *, u_height: float = 1.0,
     most_rows = max(1, int((height - 2.0) // (c.height_mm + 1.0)))
     if rows_ is None:
         fits = [r for r in range(1, most_rows + 1)
-                if width(math.ceil(ports / r), MIN_GAP_MM) <= room]  # fmt: skip
+                if width(math.ceil(ports / r), _MIN_GAP_MM) <= room]  # fmt: skip
         # As few rows as fit, preferring rows of whole groups (4 × 24 over 3 × 32).
         whole = [r for r in fits[:2] if group and ports % r == 0 and (ports // r) % group == 0]
         rows_ = (whole or fits or [most_rows + 1])[0]
     per_row = math.ceil(ports / rows_)
-    if rows_ > most_rows or width(per_row, MIN_GAP_MM) > room:
+    if rows_ > most_rows or width(per_row, _MIN_GAP_MM) > room:
         raise ConnectorError(f"{ports_in} {c.name} ports do not fit a {u_height:g}U panel face.")
     # Spread a row up to twice the minimum gap, then center it.
-    spare = room - width(per_row, MIN_GAP_MM)
-    gap = MIN_GAP_MM + (min(spare / max(per_row - 1, 1), MIN_GAP_MM) if per_row > 1 else 0)
+    spare = room - width(per_row, _MIN_GAP_MM)
+    gap = _MIN_GAP_MM + (min(spare / max(per_row - 1, 1), _MIN_GAP_MM) if per_row > 1 else 0)
     used = width(per_row, gap)
     start = x0 + (room - used) / 2 + c.width_mm / 2
     pitch_y = height / rows_

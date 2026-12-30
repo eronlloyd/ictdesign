@@ -57,7 +57,7 @@ __all__ = [
     "schedule", "schedule_csv", "schedule_table",
 ]  # fmt: skip
 
-BUSBAR_ROLES = ("PBB", "SBB", "")
+_BUSBAR_ROLES = ("PBB", "SBB", "")
 
 
 @dataclass
@@ -100,7 +100,7 @@ class BondedRoom:
     grid: bool = False
 
     def __post_init__(self):
-        if self.busbar not in BUSBAR_ROLES:
+        if self.busbar not in _BUSBAR_ROLES:
             raise ICTDesignError(f"busbar is PBB, SBB or empty, not {self.busbar!r}.")
 
 
@@ -759,7 +759,7 @@ def plan_check(layout: "Layout") -> list[Problem]:
 
 
 SCHEDULE_HEADER = ("Tag", "Kind", "From", "To", "Size", "Length (m)")
-KIND_NAMES = {"tbb": "TBB", "tbc": "TBC", "bbc": "BBC", "rbc": "Rack bonding conductor",
+_KIND_NAMES = {"tbb": "TBB", "tbc": "TBC", "bbc": "BBC", "rbc": "Rack bonding conductor",
               "panel": "Panelboard ACEG", "steel": "Building steel", "pathway": "Pathway bond",
               "grid": "Bonding grid", "equipment": "Equipment bond"}  # fmt: skip
 
@@ -789,7 +789,7 @@ def schedule(layout: "Layout") -> list[tuple]:
             size = f"{minimum_size(b.kind)} min"
         else:
             size = ""
-        out.append((b.tag, KIND_NAMES[b.kind], b.busbar, b.to, size,
+        out.append((b.tag, _KIND_NAMES[b.kind], b.busbar, b.to, size,
                     f"{bond_length_m(layout, b):g}"))  # fmt: skip
     return out
 

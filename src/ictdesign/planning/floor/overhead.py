@@ -89,14 +89,14 @@ BEYOND_MM = 1800.0  # how far behind the cut a section looks: past the next supp
 MARGIN_MM = 300.0  # drawn past the outer cabinets
 OPEN_MM = 1500.0  # drawn past a row with no row beside it
 TEXT_MM = 80.0  # the lettering, at full size: 3.2 mm at 1:25
-DEVICE_HIGH_MM = 150.0  # how tall a camera or access point is drawn
-SIDE_BY_SIDE_MM = 150.0  # things this close, alike and at one height, get one number
+_DEVICE_HIGH_MM = 150.0  # how tall a camera or access point is drawn
+_SIDE_BY_SIDE_MM = 150.0  # things this close, alike and at one height, get one number
 
-RUNS = ("tray", "power", "coolant")  # what carries something along the hall
+_RUNS = ("tray", "power", "coolant")  # what carries something along the hall
 STEEL = ("post", "beam of racking")
 FLOOR = ("door", "working-space", "reserved", POST_KIND)  # keepouts that are floor, not things
-HOLDS_UP = ("beam", "slab")  # what a rod may run up to or past
-SHUTS_IN = ("power", "coolant", "duct", "beam", "plumbing")  # over a tray, they keep hands out
+_HOLDS_UP = ("beam", "slab")  # what a rod may run up to or past
+_SHUTS_IN = ("power", "coolant", "duct", "beam", "plumbing")  # over a tray, they keep hands out
 
 _LOOK = {"tray": ("#fff3d6", "#c27c00"), "power": ("#fbe3ea", "#a61e4d"),
          "coolant": ("#dcebfa", "#1c5aa3"), "support": ("#c9ced6", "#4a5568"),
@@ -179,7 +179,7 @@ def over_floor(layout: Layout) -> list[Over]:
             out.append(Over(k.name, k.kind, bounding_box(k.outline), k.z_min_mm, high))
     half = DEVICE_MM / 2
     out += [Over(d.tag, "device", grow_box((d.x_mm, d.y_mm, d.x_mm, d.y_mm), half), d.height_mm,
-                 d.height_mm + DEVICE_HIGH_MM) for d in layout.devices if d.height_mm]  # fmt: skip
+                 d.height_mm + _DEVICE_HIGH_MM) for d in layout.devices if d.height_mm]  # fmt: skip
     return out
 
 
@@ -332,12 +332,12 @@ def check_overhead(layout: Layout, over: Sequence[Over] | None = None) -> list[P
         return any(all(n in m for n in names) for m in said)
 
     things = [o for o in over if o.high_mm > 0]
-    runs = [o for o in things if o.kind in RUNS]
-    fixed = [o for o in things if o.kind not in (*RUNS, *STEEL, "support", "device")]
+    runs = [o for o in things if o.kind in _RUNS]
+    fixed = [o for o in things if o.kind not in (*_RUNS, *STEEL, "support", "device")]
     pairs = dict.fromkeys((a.name, b.name) for a in runs for b in fixed if _hits(a, b))
     out += [Problem("overhead-clash", f"{a} runs into {b}.", (a, b)) for a, b in pairs
             if not told(a, b)]  # fmt: skip
-    solid = [*runs, *(o for o in fixed if o.kind not in HOLDS_UP)]
+    solid = [*runs, *(o for o in fixed if o.kind not in _HOLDS_UP)]
     met: dict[str, dict[str, set[Box]]] = defaultdict(lambda: defaultdict(set))
     for s in things:
         if s.kind == "support":
@@ -352,7 +352,7 @@ def check_overhead(layout: Layout, over: Sequence[Over] | None = None) -> list[P
     for tray in dict.fromkeys(o.name for o in runs if o.kind == "tray"):
         legs = [o for o in runs if o.name == tray]
         near = [(o.low_mm - t.high_mm, o.name) for o in things for t in legs
-                if o.kind in SHUTS_IN and o.low_mm >= t.high_mm - COINCIDENT_MM
+                if o.kind in _SHUTS_IN and o.low_mm >= t.high_mm - COINCIDENT_MM
                 and boxes_overlap(o.box_mm, t.box_mm)]  # fmt: skip
         if near and min(near)[0] < keep - COINCIDENT_MM and not told(tray, min(near)[1]):
             gap, what = min(near)
@@ -517,7 +517,7 @@ def _in_view(line: SectionLine, v: ElevationView, over: Sequence[Over], span: tu
     out.sort(key=lambda x: (not x[1].cut, x[0]))  # the cut first, then the nearest
     clear: list[_Seen] = []
     for _, s in out:
-        if not any(o.of.kind in RUNS and not s.cut and _behind(s.page, o.page) for o in clear):
+        if not any(o.of.kind in _RUNS and not s.cut and _behind(s.page, o.page) for o in clear):
             clear.append(s)
     return clear[::-1]
 
@@ -745,7 +745,7 @@ def _numbered(seen: Sequence[_Seen], racks: Sequence[tuple[float, float]]
             alike = (s.of.kind == o.kind and s.cut == g[-1].cut
                      and s.of.kind not in ("column", "support")
                      and (s.of.low_mm, s.of.high_mm) == (o.low_mm, o.high_mm)
-                     and s.a - max(e.b for e in g) <= SIDE_BY_SIDE_MM
+                     and s.a - max(e.b for e in g) <= _SIDE_BY_SIDE_MM
                      and abs((s.b - s.a) - (g[-1].b - g[-1].a)) < 1)  # fmt: skip
             if s.of.name == o.name or alike:
                 g.append(s)

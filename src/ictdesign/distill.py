@@ -136,7 +136,7 @@ __all__ = ["Review", "Source", "apply_review", "read_source", "release", "review
 
 # A clause designation at the start of a line: dotted numbers (6.6.4.4), a section with
 # lettered or numbered paragraphs (1910.303(g)(1)(i)), or a table or figure (Table S-1).
-DESIGNATION = re.compile(
+_DESIGNATION = re.compile(
     r"(?:§\s*)?("
     r"\d+(?:\.\d+)+[A-Za-z]?(?:\([0-9A-Za-z]+\))*"
     r"|\d+(?:\([0-9A-Za-z]+\))+"
@@ -250,7 +250,7 @@ def read_source(text: str) -> Source:
     seen: Counter = Counter()
     for line in text.splitlines():
         body = _LEAD.sub("", line)
-        m = DESIGNATION.match(body)
+        m = _DESIGNATION.match(body)
         if m:
             seen[m.group(1)] += 1
             n = seen[m.group(1)]
@@ -572,7 +572,7 @@ def _fmt(x: float) -> str:
 
 _COLUMNS = ("id", "name", "op", "value", "when", "clause", "page", "stated", "extracted_by",
             "verdict", "error", "correct_value", "note")  # fmt: skip
-VERDICTS = ("ok", "wrong", "missing")
+_VERDICTS = ("ok", "wrong", "missing")
 
 
 def review_rows(doc: Document) -> list[dict[str, str]]:
@@ -684,7 +684,7 @@ def apply_review(doc: Document, sheet: str, *, reviewer: str) -> Review:
     notes = []
     for i, row in enumerate(rows, 2):
         verdict = (row.get("verdict") or "").strip().lower()
-        if verdict and verdict not in VERDICTS:
+        if verdict and verdict not in _VERDICTS:
             raise DataError(f"review line {i}: the verdict is ok, wrong or missing, not "
                             f"“{verdict}”.")  # fmt: skip
         if verdict == "missing":

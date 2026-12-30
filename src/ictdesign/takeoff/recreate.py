@@ -64,22 +64,22 @@ __all__ = ["Quantity", "Takeoff", "markup", "recreate"]
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]
 
-DOORWAY_MULTIPLE = 2.5  # the widest doorway bridged, in lengths of a rack symbol
+_DOORWAY_MULTIPLE = 2.5  # the widest doorway bridged, in lengths of a rack symbol
 SAME_SIZE_SHARE = 0.02  # a footprint within 2% of a rack type's is that type
-DOOR_HEIGHT_MM = 2100.0
+_DOOR_HEIGHT_MM = 2100.0
 TRAY_ABOVE_RACK_MM = 300.0  # as planning.fit places a row's tray; no public source gives one
-UNEXPLAINED = "lines it can't explain"
+_UNEXPLAINED = "lines it can't explain"
 _OPPOSITE = {"south": "north", "north": "south", "east": "west", "west": "east"}
-LONG_MULTIPLE = 1.4  # a wall's face is at least this long, in lengths of a rack symbol
-RACK_TAG = re.compile(r"[A-Z]{1,4}[-. ]?\d{1,3}[A-Z]?")
-ARROW_MM = 5.0  # how far off a rack its front arrow may be drawn
-SLIT_MM = 1.0  # a room is never this narrow on paper
-TICK_END_MM = 2.5  # how far a dimension line may run on past its last tick
-LINING_MM = 1.5  # how far off a solid wall its lining may be drawn
-SOLID_SHARE = 0.35  # a room with solid walls has at least this much of them
-SOLID_EDGE_MM = 3.0  # shorter ones are an arrowhead's or a letter's
-POINT_MM = 0.1  # how far off on paper a line may be read
-FLAT_MM2 = 0.001  # twice the area of three points this small: they are in line
+_LONG_MULTIPLE = 1.4  # a wall's face is at least this long, in lengths of a rack symbol
+_RACK_TAG = re.compile(r"[A-Z]{1,4}[-. ]?\d{1,3}[A-Z]?")
+_ARROW_MM = 5.0  # how far off a rack its front arrow may be drawn
+_SLIT_MM = 1.0  # a room is never this narrow on paper
+_TICK_END_MM = 2.5  # how far a dimension line may run on past its last tick
+_LINING_MM = 1.5  # how far off a solid wall its lining may be drawn
+_SOLID_SHARE = 0.35  # a room with solid walls has at least this much of them
+_SOLID_EDGE_MM = 3.0  # shorter ones are an arrowhead's or a letter's
+_POINT_MM = 0.1  # how far off on paper a line may be read
+_FLAT_MM2 = 0.001  # twice the area of three points this small: they are in line
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,7 +168,7 @@ class Takeoff:
         """How far off a length measured on the recreated layout may be: both of its ends as
         read on paper, and the scale's own spread."""
         c = self.calibration
-        return 2 * POINT_MM * c.ratio + c.spread_share * length_mm
+        return 2 * _POINT_MM * c.ratio + c.spread_share * length_mm
 
     def clearances(self, required: Clearance | str = DEFAULT) -> list[Clear]:
         """The clear distance in front of and behind each rack, held against ``required``. Where
@@ -179,7 +179,7 @@ class Takeoff:
         found = clear(self.layout, need,
                       uncertainty_mm=self.uncertainty_mm(max(need.front_mm, need.rear_mm)),
                       confidence={n: d.confidence for n, d in self.names.items()})  # fmt: skip
-        return [replace(c, outcome="unknown", against=UNEXPLAINED)
+        return [replace(c, outcome="unknown", against=_UNEXPLAINED)
                 if c.outcome == "met" and self._crossed(c) else c for c in found]  # fmt: skip
 
     def _crossed(self, c: Clear) -> bool:
@@ -250,7 +250,7 @@ def _spans(lines: list[Segment], axis: int, bridge: float) -> dict[float, list[P
 def _room(sheet: Sheet, racks: list[Detection], pen: float) -> tuple[Point, ...] | None:
     """The outline round the racks that lines at least about ``pen`` wide close, or None."""
     lines = [s for s in sheet.segments if s.width_mm >= pen * 0.95]
-    bridge = DOORWAY_MULTIPLE * max(max(d.box_mm[2:]) for d in racks)
+    bridge = _DOORWAY_MULTIPLE * max(max(d.box_mm[2:]) for d in racks)
     return _closed(sheet, racks, _spans(lines, 0, bridge), _spans(lines, 1, bridge))
 
 
@@ -345,7 +345,7 @@ def _trace(cells: set[tuple[int, int]], xs: list[float], ys: list[float]) -> tup
 def _solid_edges(sheet: Sheet) -> list[Segment]:
     return [Segment(a, b, 0.0, "") for shape in sheet.solids
             for a, b in itertools.pairwise((*shape, shape[0]))
-            if math.dist(a, b) >= SOLID_EDGE_MM]  # fmt: skip
+            if math.dist(a, b) >= _SOLID_EDGE_MM]  # fmt: skip
 
 
 def _solid_share(sheet: Sheet, outline: Sequence[Point]) -> float:
@@ -357,7 +357,7 @@ def _solid_share(sheet: Sheet, outline: Sequence[Point]) -> float:
         lo, hi = sorted((a[k], b[k]))
         total += hi - lo
         along += max((sum(max(0.0, min(hi, q) - max(lo, p)) for p, q in spans)
-                      for at, spans in rows[k].items() if abs(at - a[1 - k]) <= LINING_MM),
+                      for at, spans in rows[k].items() if abs(at - a[1 - k]) <= _LINING_MM),
                      default=0.0)  # fmt: skip
     return along / total
 
@@ -370,19 +370,19 @@ def _long_lines(sheet: Sheet, racks: list[Detection], axis: int) -> dict[float, 
 
     def dimension(s: Segment) -> bool:
         return s.length_mm > 5 and all(
-            any(abs(m[1 - axis] - s.a[1 - axis]) <= 0.2 and abs(m[axis] - e[axis]) <= TICK_END_MM
+            any(abs(m[1 - axis] - s.a[1 - axis]) <= 0.2 and abs(m[axis] - e[axis]) <= _TICK_END_MM
                 for m in marks) for e in (s.a, s.b))  # fmt: skip
 
     lines = [s for s in sheet.segments
              if not any(_holds(d.box_mm, s) for d in racks) and not dimension(s)]  # fmt: skip
     edges = _solid_edges(sheet)
     solid = [(k, *span) for k, spans in _spans(edges, axis, 0.0).items() for span in spans]
-    reach = DOORWAY_MULTIPLE * symbol
+    reach = _DOORWAY_MULTIPLE * symbol
     out = {}
     for at, spans in _spans([*lines, *edges], axis, 0.05).items():
         drawn = [s for s in spans if s[1] - s[0] >= 1]
         beside = [(lo, hi) for k, lo, hi in solid if abs(at - k) <= 2 * TOL_MM]
-        kept = [s for s in drawn if s[1] - s[0] >= LONG_MULTIPLE * symbol
+        kept = [s for s in drawn if s[1] - s[0] >= _LONG_MULTIPLE * symbol
                 or any(lo < s[1] and hi > s[0] for lo, hi in beside)]  # fmt: skip
         # A short piece counts beside a long one: the wall's end past a door.
         for row in (drawn, drawn[::-1]):
@@ -400,7 +400,7 @@ def _filled_room(sheet: Sheet, racks: list[Detection]) -> tuple[Point, ...] | No
     door stays part of the room."""
     level, upright = (_long_lines(sheet, racks, axis) for axis in (0, 1))
     symbol = max(max(d.box_mm[2:]) for d in racks)
-    widest = DOORWAY_MULTIPLE * symbol
+    widest = _DOORWAY_MULTIPLE * symbol
 
     def bridged(rows: dict[float, list[Point]], across: dict[float, list[Point]],
                 gap: float) -> dict[float, list[Point]]:  # fmt: skip
@@ -423,9 +423,9 @@ def _filled_room(sheet: Sheet, racks: list[Detection]) -> tuple[Point, ...] | No
     for n in range(10):
         gap = widest * n / 9
         outline = _closed(sheet, racks, bridged(level, upright, gap),
-                          bridged(upright, level, gap), SLIT_MM)  # fmt: skip
+                          bridged(upright, level, gap), _SLIT_MM)  # fmt: skip
         if outline is not None and min(_bounds(outline)[2:]) > symbol:
-            return outline if _solid_share(sheet, outline) >= SOLID_SHARE else None
+            return outline if _solid_share(sheet, outline) >= _SOLID_SHARE else None
     return None
 
 
@@ -554,7 +554,7 @@ class _Arc:
 
 def _circle(a: Point, b: Point, c: Point) -> tuple[Point, float] | None:
     d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
-    if abs(d) < FLAT_MM2:
+    if abs(d) < _FLAT_MM2:
         return None
     s = [p[0] ** 2 + p[1] ** 2 for p in (a, b, c)]
     x = (s[0] * (b[1] - c[1]) + s[1] * (c[1] - a[1]) + s[2] * (a[1] - b[1])) / d
@@ -646,7 +646,7 @@ def _doors(arcs: list[_Arc], outline: Sequence[Point], ratio: float, to_model) -
             if min(h, s) < -50 or max(h, s) > w.length_mm + 50:
                 continue
             swing: Literal["in", "out"] = "out" if off(wide) > off(hinge) else "in"
-            best = WallOpening(w.number, round(width), DOOR_HEIGHT_MM, name=f"Door {len(out) + 1}",
+            best = WallOpening(w.number, round(width), _DOOR_HEIGHT_MM, name=f"Door {len(out) + 1}",
                                offset_mm=round(max(0.0, min(h, s))),
                                hinge="start" if h < s else "end", swing=swing)  # fmt: skip
             break
@@ -686,7 +686,7 @@ def _front(d: Detection, sheet: Sheet) -> Detection:
     sides = set()
     short = [s for s in sheet.segments if 0.8 <= s.length_mm <= 5
              and all(abs(p[k] - middle[k]) <= 4 for p in (s.a, s.b))
-             and all(half < abs(p[1 - k] - middle[1 - k]) <= half + ARROW_MM for p in (s.a, s.b))
+             and all(half < abs(p[1 - k] - middle[1 - k]) <= half + _ARROW_MM for p in (s.a, s.b))
              and min(abs(s.a[0] - s.b[0]), abs(s.a[1] - s.b[1])) > 0.4 * s.length_mm]  # fmt: skip
     for s, t in itertools.combinations(short, 2):
         for tip, end in ((s.a, s.b), (s.b, s.a)):
@@ -721,7 +721,7 @@ def _heights(sheet: Sheet, layout: Layout, box: Box, cal: Calibration,
     if not any(n in {w.text for w in sheet.words} for n in types) and len(set(sizes.values())) == 1:
         # The plan names no rack: an elevation as wide as its racks shows them all the same.
         size = next(iter(sizes.values()))
-        tags = {w.text: size for w in sheet.words if RACK_TAG.fullmatch(w.text)}
+        tags = {w.text: size for w in sheet.words if _RACK_TAG.fullmatch(w.text)}
         apart = {h.rack: h for h in rack_heights(sheet, tags, box)}
         by_model[layout.racks[0].rack.rack_type.model] = {h.height_mm for h in apart.values()}
     for name, h in read.items():
@@ -878,7 +878,7 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
         else:
             shape = rect(round(x), round(y), round(w), round(h))
             floor.keepouts.append(Keepout(name, shape, d.kind))
-    _flush(layout.racks, 2 * POINT_MM * cal.ratio)
+    _flush(layout.racks, 2 * _POINT_MM * cal.ratio)
     heights = _heights(sheet, layout, box, cal, notes)
     unknown = [n for n, d in names.items() if d.kind == "unidentified"]
     if unknown:
@@ -905,7 +905,7 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
                      "is unknown.")  # fmt: skip
     openings = _doors(_quarter_circles(sheet), floor.outline, cal.ratio, to_model)
     if openings:
-        notes.append(f"Door heights taken as {DOOR_HEIGHT_MM:g} mm: a plan gives none.")
+        notes.append(f"Door heights taken as {_DOOR_HEIGHT_MM:g} mm: a plan gives none.")
     else:
         notes.append("No door was found.")
     notes.append("Floor load rating and ceiling height are the library's defaults: a plan gives "
@@ -923,7 +923,7 @@ def _overhead(sheet: Sheet, box: Box, ratio: float, notes: list[str]
     views = 0
     for dx, dy in repeats(sheet, box):
         x, y, w, h = box[0] + dx, box[1] + dy, box[2], box[3]
-        m = LINING_MM
+        m = _LINING_MM
         runs = solid_trays(sheet, (x - m, y - m, w + 2 * m, h + 2 * m), ratio)
         views += bool(runs)
         if len(runs) > len(best[0]):

@@ -379,7 +379,7 @@ def check(
 
 INK, PAPER, MUTED, CLEAR = "#1a1a1a", "#ffffff", "#6b7280", "#eef2f6"
 ZONE_COLORS = ("#2b6cb0", "#63b3ed")  # alternate along the fence, so each zone reads
-GATE, BARRIER, STANDOFF = "#c05621", "#1a1a1a", "#c53030"
+GATE, BARRIER, _STANDOFF = "#c05621", "#1a1a1a", "#c53030"
 
 
 def _mm(points) -> tuple[tuple[float, float], ...]:
@@ -426,11 +426,11 @@ def perimeter_plan(
                    layer="labels"))  # fmt: skip
         if standoff_m > 0:
             ring = offset_curve(list(building), standoff_m, closed=True)
-            d.add(Polygon(_mm(ring), fill="", stroke=STANDOFF, width=font / 8, dash=True,
+            d.add(Polygon(_mm(ring), fill="", stroke=_STANDOFF, width=font / 8, dash=True,
                           layer=layer, title=f"Standoff {standoff_m:g} m"))  # fmt: skip
             top = min(ring, key=lambda p: (p[1], p[0]))
             d.add(Text(top[0] * 1000, top[1] * 1000 - font * 0.8,
-                       f"Standoff {standoff_m:g} m", font * 0.8, color=STANDOFF,
+                       f"Standoff {standoff_m:g} m", font * 0.8, color=_STANDOFF,
                        anchor="start", halo=PAPER, layer="labels"))  # fmt: skip
     line = fence.line
     for i, z in enumerate(sorted(zones, key=lambda z: z.start_m)):

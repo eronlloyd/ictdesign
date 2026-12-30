@@ -17,12 +17,12 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 
 FONT_MM = 3.6
-DUCT_MM = 27.0
+_DUCT_MM = 27.0
 CABLE = "fiber-osp"
 RUN = pull.Run((pull.Section.straight(120), pull.Section.bend(90, radius_m=0.3),
                 pull.Section.straight(80), pull.Section.bend(90, radius_m=0.3),
                 pull.Section.straight(40)))  # fmt: skip
-EQUATIONS = (
+_EQUATIONS = (
     ("Straight, level", "T_out = T_in + f · w · W · L"),
     ("Straight, up", "T_out = T_in + W · L"),
     ("Straight, down", "T_out = T_in − W · L (not below 0)"),
@@ -38,7 +38,7 @@ def result(run: pull.Run = RUN) -> pull.PullResult:
     >>> round(r.forward_tension_n), round(r.backward_tension_n), r.governing
     (135, 95, 'bend radius')
     """
-    return pull.pull("Fiber", [CableLine.of(CABLE, 1)], DUCT_MM, run)
+    return pull.pull("Fiber", [CableLine.of(CABLE, 1)], _DUCT_MM, run)
 
 
 def _profile(steps: list[pull.Step], sections, reverse: bool) -> list[tuple[float, float]]:
@@ -122,10 +122,10 @@ def check_table() -> DataTable:
                      tuple(rows))  # fmt: skip
 
 
-def pulling_drawing() -> "Drawing":
+def _pulling_drawing() -> "Drawing":
     """The equations and the profile table beside the tension chart and the lesson."""
     eq = Table("The pulling equations", [Column("Section", 32), Column("Tension", 64)],
-               list(EQUATIONS), size=FONT_MM)  # fmt: skip
+               list(_EQUATIONS), size=FONT_MM)  # fmt: skip
     prof = Table("Tension at each point", [Column("Where", 46), Column("From A", 22, "end"),
                                            Column("From B", 22, "end")], profile_rows(),
                  size=FONT_MM)  # fmt: skip
@@ -153,7 +153,7 @@ def conduit_pulling() -> ReferenceSheet:
     """
     r, t = result(), tight()
     alt = ("Table of the pulling equations: "
-           + "; ".join(f"{a}: {b}" for a, b in EQUATIONS)
+           + "; ".join(f"{a}: {b}" for a, b in _EQUATIONS)
            + ". A 240 m duct run, 120 m, a 90° sweep of 0.3 m, 80 m, another sweep and 40 m, "
            "with one outside plant fiber cable in a 27 mm duct. Line chart and table of the "
            "tension along it pulled from each end: "
@@ -169,7 +169,7 @@ def conduit_pulling() -> ReferenceSheet:
             "the same run pulls easier from one end. Check the bends too: a tight sweep can "
             "fail a pull the tension would pass."
         ),
-        body=pulling_drawing(),
+        body=_pulling_drawing(),
         alt=alt,
         notes=(
             "The run is the pathways.pull example: one outside plant loose tube cable (the "

@@ -2,4 +2,6 @@
 
 # `ictdesign.spaces.floor_capacity`
 
+**Stable**: its names keep working from release to release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.spaces.floor_capacity

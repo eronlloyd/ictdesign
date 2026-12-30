@@ -2,4 +2,6 @@
 
 # `ictdesign.routing.tray_report`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.routing.tray_report

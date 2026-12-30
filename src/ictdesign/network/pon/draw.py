@@ -47,7 +47,7 @@ from .classes import Direction, PathClass, path_class
 from .odn import Odn
 from .tree import _paths, _splitter_losses
 
-WORST = "#c92a2a"
+_WORST = "#c92a2a"
 WINDOW = "#868e96"
 
 
@@ -195,7 +195,7 @@ def split_plan(
         return {"olt": "OLT", "splitter": "splitter", "ont": "ONT"}.get(a.get("role", ""))
 
     styles = {
-        "node-worst-ont": Style(fill=WORST, stroke=WORST, width=0.35),
+        "node-worst-ont": Style(fill=_WORST, stroke=_WORST, width=0.35),
         "node-olt": Style(fill="#343a40", stroke="#343a40", width=0.35),
         "node-splitter": Style(fill="#d0ebff", stroke="#1971c2", width=0.35),
         "node-ont": Style(fill="#f4f3ef", stroke="#52514e", width=0.35),
@@ -279,7 +279,7 @@ def budget_charts(
             Series(f"{receiver} overload ({k.overload_dbm:g} dBm)", flat(k.overload_dbm),
                    color=WINDOW, dash=True),
             Series(f"{receiver} sensitivity with penalty ({floor:g} dBm)", flat(floor),
-                   color=WORST, dash=True),
+                   color=_WORST, dash=True),
         ), title=f"{direction.capitalize()} at {nm} nm, at the {receiver}",
             y_axis=Axis("Mean power (dBm)"), x_axis=axis, markers=markers,
             width_mm=width, notes=notes)  # fmt: skip

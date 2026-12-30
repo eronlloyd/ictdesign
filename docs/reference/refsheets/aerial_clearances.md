@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.aerial_clearances`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.aerial_clearances

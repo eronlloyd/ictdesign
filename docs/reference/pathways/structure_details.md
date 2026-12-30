@@ -2,4 +2,6 @@
 
 # `ictdesign.pathways.structure_details`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.pathways.structure_details

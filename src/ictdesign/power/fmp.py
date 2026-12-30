@@ -84,7 +84,7 @@ __all__ = [
 ]
 
 SPACES = ("plenum", "riser", "general")
-DEFAULT_EFFICIENCY = 0.95  # a planning value for a receiver's conversion: take the maker's
+_DEFAULT_EFFICIENCY = 0.95  # a planning value for a receiver's conversion: take the maker's
 
 
 class FMPError(ICTDesignError):
@@ -351,7 +351,7 @@ def link(name: str, transmitter: Transmitter, receiver: Receiver, cable: str | C
          conductor: Conductor, length_m: float, load_w: float, *, channels: int = 1,
          space: str = "general", rated_a: float | None = None,
          shares_with: list[str] | tuple[str, ...] = (), dwelling_unit: bool = False,
-         nec: str = "2023", efficiency: float = DEFAULT_EFFICIENCY,
+         nec: str = "2023", efficiency: float = _DEFAULT_EFFICIENCY,
          temperature_c: float = 20.0) -> LinkResult:  # fmt: skip
     """One Class 4 run from ``transmitter`` to ``receiver`` over ``channels`` pairs of
     ``conductor``, ``length_m`` long, of ``cable`` type through a ``space`` (plenum, riser or

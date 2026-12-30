@@ -41,7 +41,7 @@ PARAMETERS = (
     ("PSANEXT, PSAACRF", "Alien crosstalk from neighboring links (Category 6A)",
      "at least the limit"),
 )  # fmt: skip
-READINGS = (Reading("insertion_loss", 450, 39.1), Reading("next", 330, 31.2),
+_READINGS = (Reading("insertion_loss", 450, 39.1), Reading("next", 330, 31.2),
             Reading("return_loss", 2.0, 19.5, insertion_loss_db=2.1))  # fmt: skip
 
 
@@ -61,7 +61,7 @@ def series(key: str) -> tuple[Series, ...]:
     return tuple(out)
 
 
-def limit_chart(key: str, title: str) -> LineChart:
+def _limit_chart(key: str, title: str) -> LineChart:
     """One parameter's limits on log axes."""
     return LineChart(MHZ, series(key), x_axis=Axis("Frequency (MHz)", lo=1, hi=500, log=True,
                                                  ticks=(1, 2, 5, 10, 20, 50, 100, 200, 500)),
@@ -76,7 +76,7 @@ def report_lines() -> list[str]:
     >>> report_lines()[0]
     'TR1-A-014: Category 6A channel, PASS*'
     """
-    r = certify("TR1-A-014", "Cat 6A", list(READINGS), wiremap=[1, 2, 3, 4, 5, 6, 7, 8],
+    r = certify("TR1-A-014", "Cat 6A", list(_READINGS), wiremap=[1, 2, 3, 4, 5, 6, 7, 8],
                 accuracy_db={"next": 1.0}, length_m=63.4, tester_level="IIIe")  # fmt: skip
     return list(r.lines())
 
@@ -94,7 +94,7 @@ def level_rows() -> list[tuple[str, str, str]]:
     return out
 
 
-def cert_drawing() -> "Drawing":
+def _cert_drawing() -> "Drawing":
     """The three charts across the top; the parameters, levels and a worked report under."""
     params = Table("What a certification measures",
                    [Column("Parameter", 34), Column("What it is", 104), Column("Passes", 34)],
@@ -114,12 +114,12 @@ def cert_drawing() -> "Drawing":
         "category's range. Category 6 and 6A share their NEXT and return loss limits up to "
         "250 MHz, so the dashed 6A line runs over the 6 line there.",
         120.0, FONT_MM, heading="How to read it")  # fmt: skip
-    charts = [chart(limit_chart(k, t)) for k, t in CHARTS]
+    charts = [chart(_limit_chart(k, t)) for k, t in CHARTS]
     return compose([charts, [table(params), column([table(levels), report, how], GAP_MM)]],
                    "Copper certification parameters")  # fmt: skip
 
 
-def spot_table() -> DataTable:
+def _spot_table() -> DataTable:
     """Each category's channel limits at 100 MHz, as data."""
     rows: tuple[DataRow, ...] = tuple(
         {"id": cat.lower().replace(" ", ""), "category": limits(cat).category.name,
@@ -151,7 +151,7 @@ def copper_certification() -> ReferenceSheet:
             "compares every reading with the channel's limit: insertion loss must stay under "
             "it, crosstalk and return loss above it, all on log frequency axes."
         ),
-        body=cert_drawing(),
+        body=_cert_drawing(),
         alt=alt,
         notes=(
             "Channel limits; a permanent link has its own, a little tighter. Readings are the "
@@ -164,7 +164,7 @@ def copper_certification() -> ReferenceSheet:
         ),  # fmt: skip
         verify=("ANSI/TIA-568.2 channel limits and ANSI/TIA-1152-A accuracy levels",),
         formats=("wide", "letter", "a4"),
-        data=(spot_table(),),
+        data=(_spot_table(),),
         category="Testing and OTDR",
         revision=3,  # r3: IBM Plex and the new logo
     )

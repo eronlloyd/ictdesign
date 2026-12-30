@@ -51,7 +51,7 @@ STEP_MM = 600.0  # how far apart the places looked at along a lane are
 PART_MM = 300.0  # a light is worked out in parts no longer than this
 FAR_MM = 12000.0  # a light farther away than this adds too little to count
 FACE_MM = 10.0  # how far in front of a cabinet its face is looked at
-NARROW_MM = 600.0  # no lane is narrower
+_NARROW_MM = 600.0  # no lane is narrower
 LAYER = "lighting"
 
 
@@ -277,7 +277,7 @@ def _lanes(layout: Layout) -> list[_Lane]:
         around = [(name, part) for name, box in around for part in inside_parts(
             box, gone, 0 if box[2] - box[0] > box[3] - box[1] else 1)]  # fmt: skip
     for name, box in around:
-        if min(box[2] - box[0], box[3] - box[1]) < NARROW_MM or any(
+        if min(box[2] - box[0], box[3] - box[1]) < _NARROW_MM or any(
                 e.faces and _shares(e.box, box) > 0.5 for e in out):  # fmt: skip
             continue
         out.append(_Lane(name, box, False))

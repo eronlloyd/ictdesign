@@ -47,11 +47,11 @@ _SIZES = data.by_slug("tray_sizes", "family")
 TRAY_WIDTHS_IN = tuple(_SIZES["tray"]["widths_in"])
 TRAY_DEPTHS_IN = tuple(_SIZES["tray"]["depths_in"])
 TRAY_WIDTHS_MM = tuple(in_to_mm(w) for w in TRAY_WIDTHS_IN)
-TRAY_DEPTHS_MM = tuple(in_to_mm(d) for d in TRAY_DEPTHS_IN)
-RACEWAY_WIDTHS_MM = tuple(in_to_mm(w) for w in _SIZES["raceway"]["widths_in"])
+_TRAY_DEPTHS_MM = tuple(in_to_mm(d) for d in TRAY_DEPTHS_IN)
+_RACEWAY_WIDTHS_MM = tuple(in_to_mm(w) for w in _SIZES["raceway"]["widths_in"])
 DEPTH_CAP_MM = in_to_mm(6.0)  # deeper trays are calculated as if 6 in deep
-MAX_TRAY_WIDTH_MM = in_to_mm(48.0)
-MAX_TRAY_DEPTH_MM = in_to_mm(12.0)
+_MAX_TRAY_WIDTH_MM = in_to_mm(48.0)
+_MAX_TRAY_DEPTH_MM = in_to_mm(12.0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,18 +67,18 @@ class TrayType:
     rated_span_m: float = ft_to_m(12.0)  # span the typical rating is for
 
 
-NEMA_12A = "typical, NEMA VE 1 class 12A at a 12 ft support span"
+_NEMA_12A = "typical, NEMA VE 1 class 12A at a 12 ft support span"
 TRAY_TYPES = {
-    "ladder": TrayType("Ladder", 0.50, lb_per_ft_to_kg_per_m(50.0), NEMA_12A),
+    "ladder": TrayType("Ladder", 0.50, lb_per_ft_to_kg_per_m(50.0), _NEMA_12A),
     "basket": TrayType("Basket", 0.50, lb_per_ft_to_kg_per_m(30.0),
                        "typical for small wire baskets at a 5 ft span", ft_to_m(5.0)),
-    "solid": TrayType("Solid", 0.40, lb_per_ft_to_kg_per_m(50.0), NEMA_12A),
+    "solid": TrayType("Solid", 0.40, lb_per_ft_to_kg_per_m(50.0), _NEMA_12A),
     "raceway": TrayType("Fiber raceway", 0.50, lb_per_ft_to_kg_per_m(4.8),
                         "a 4 x 4 in fiber raceway at a 5 ft span", ft_to_m(5.0)),
 }  # fmt: skip
-MAX_LOAD_KG_PER_M = lb_per_ft_to_kg_per_m(1000.0)
-BASKET_SPAN_M = ft_to_m(5.0)  # the support span a basket's typical rating is for
-CHANNEL_SPAN_M = ft_to_m(8.0)  # the support span usual for channel (data/pathway_components.toml)
+_MAX_LOAD_KG_PER_M = lb_per_ft_to_kg_per_m(1000.0)
+_BASKET_SPAN_M = ft_to_m(5.0)  # the support span a basket's typical rating is for
+_CHANNEL_SPAN_M = ft_to_m(8.0)  # the support span usual for channel (data/pathway_components.toml)
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,9 +97,9 @@ LOAD_CLASSES = {
     for span in _VE1["spans_ft"]
     for letter, load in _VE1["loads_lb_per_ft"].items()
 }
-DEFAULT_SPAN_M = ft_to_m(12.0)
-MIN_SPAN_M, MAX_SPAN_M = ft_to_m(1.0), ft_to_m(30.0)
-MAX_TRAY_WEIGHT_KG_PER_M = lb_per_ft_to_kg_per_m(50.0)
+_DEFAULT_SPAN_M = ft_to_m(12.0)
+_MIN_SPAN_M, MAX_SPAN_M = ft_to_m(1.0), ft_to_m(30.0)
+_MAX_TRAY_WEIGHT_KG_PER_M = lb_per_ft_to_kg_per_m(50.0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,7 +108,7 @@ class LoadInput:
     ``rating_span_m`` (a manufacturer's working load; the support span when not given), or
     neither for the tray type's typical rating."""
 
-    span_m: float = DEFAULT_SPAN_M
+    span_m: float = _DEFAULT_SPAN_M
     load_class: str | None = None
     rating_kg_per_m: float | None = None
     rating_span_m: float | None = None
@@ -118,10 +118,10 @@ class LoadInput:
     def __post_init__(self):
         for name, value in (("support span", self.span_m), ("rating span", self.rating_span_m)):
             if value is not None and not (
-                math.isfinite(value) and MIN_SPAN_M - EPS <= value <= MAX_SPAN_M + EPS
+                math.isfinite(value) and _MIN_SPAN_M - EPS <= value <= MAX_SPAN_M + EPS
             ):
                 raise FillError(
-                    f"The {name} must be between {fmt(MIN_SPAN_M, 'm', unit=False)} "
+                    f"The {name} must be between {fmt(_MIN_SPAN_M, 'm', unit=False)} "
                     f"and {fmt(MAX_SPAN_M, 'm')}."
                 )
         if self.load_class is not None:
@@ -133,15 +133,15 @@ class LoadInput:
             if self.rating_kg_per_m is not None:
                 raise FillError("Give a load class or a working load, not both.")
         r = self.rating_kg_per_m
-        if r is not None and not (math.isfinite(r) and 0 < r <= MAX_LOAD_KG_PER_M + EPS):
+        if r is not None and not (math.isfinite(r) and 0 < r <= _MAX_LOAD_KG_PER_M + EPS):
             raise FillError(
-                f"The tray load rating must be more than 0 and at most {MAX_LOAD_KG_PER_M:g} kg/m."
+                f"The tray load rating must be more than 0 and at most {_MAX_LOAD_KG_PER_M:g} kg/m."
             )
         t = self.tray_weight_kg_per_m
-        if t is not None and not (math.isfinite(t) and 0 < t <= MAX_TRAY_WEIGHT_KG_PER_M + EPS):
+        if t is not None and not (math.isfinite(t) and 0 < t <= _MAX_TRAY_WEIGHT_KG_PER_M + EPS):
             raise FillError(
                 f"The tray weight must be more than 0 and at most "
-                f"{MAX_TRAY_WEIGHT_KG_PER_M:.3g} kg/m."
+                f"{_MAX_TRAY_WEIGHT_KG_PER_M:.3g} kg/m."
             )
 
 
@@ -179,7 +179,7 @@ class BasketRating:
     source: str
 
 
-def basket_ratings() -> tuple[BasketRating, ...]:
+def _basket_ratings() -> tuple[BasketRating, ...]:
     """Every basket tray working load of ``data/basket_loads.toml``, narrowest first."""
     out = [BasketRating(r["slug"], r["width_mm"], r["depth_mm"],
                         r["load_dan_per_m"] * 10 / STANDARD_GRAVITY, r["span_m"], r["source"])
@@ -187,7 +187,7 @@ def basket_ratings() -> tuple[BasketRating, ...]:
     return tuple(sorted(out, key=lambda b: b.width_mm))
 
 
-def basket_rating(width_mm: float, span_m: float = BASKET_SPAN_M) -> LoadInput | None:
+def basket_rating(width_mm: float, span_m: float = _BASKET_SPAN_M) -> LoadInput | None:
     """A maker's working load for a basket tray of ``width_mm`` at the support span
     ``span_m`` (5 ft by default), from the widest rated basket no wider than it; None for a
     tray wider than any rated one by more than 5 %, which keeps the typical rating.
@@ -208,7 +208,7 @@ def basket_rating(width_mm: float, span_m: float = BASKET_SPAN_M) -> LoadInput |
     LoadInput | None
         The rating, to give ``calculate`` as ``load``.
     """
-    rated = basket_ratings()
+    rated = _basket_ratings()
     if not rated or width_mm > rated[-1].width_mm * 1.05:
         return None
     fit = [b for b in rated if b.width_mm <= width_mm * 1.02] or [rated[0]]
@@ -236,7 +236,7 @@ class ChannelRating:
         return max(shorter[-1:] + longer[:1], key=lambda x: rating_at_span(x[1], x[0], span_m))
 
 
-def channel_ratings() -> tuple[ChannelRating, ...]:
+def _channel_ratings() -> tuple[ChannelRating, ...]:
     """Every channel tray working load of ``data/channel_loads.toml``, narrowest first."""
     out = [ChannelRating(r["slug"], r["material"], in_to_mm(r["width_in"]), in_to_mm(r["depth_in"]),
                          tuple((ft_to_m(s), lb_per_ft_to_kg_per_m(w)) for s, w in
@@ -246,7 +246,7 @@ def channel_ratings() -> tuple[ChannelRating, ...]:
     return tuple(sorted(out, key=lambda c: c.width_mm))
 
 
-def channel_rating(width_mm: float, span_m: float = CHANNEL_SPAN_M,
+def channel_rating(width_mm: float, span_m: float = _CHANNEL_SPAN_M,
                    material: str | None = None) -> LoadInput:  # fmt: skip
     """A maker's working load for a channel tray of ``width_mm`` at the support span ``span_m``
     (8 ft by default), from the widest rated channel no wider than it (the narrowest, for a
@@ -274,7 +274,7 @@ def channel_rating(width_mm: float, span_m: float = CHANNEL_SPAN_M,
     LoadInput
         The rating, to give ``calculate`` as ``load``.
     """
-    rated = [c for c in channel_ratings() if material in (None, c.material)]
+    rated = [c for c in _channel_ratings() if material in (None, c.material)]
     if not rated:
         raise FillError(f"No channel is rated in “{material}” (use aluminum or steel).")
     widest = max((c.width_mm for c in rated if c.width_mm <= width_mm * 1.02),
@@ -334,7 +334,7 @@ STANDARDS = {
 # --- lanes -------------------------------------------------------------------------------------
 
 MAX_LANES = 8
-MIN_LANE_WIDTH_MM = in_to_mm(1.0)
+_MIN_LANE_WIDTH_MM = in_to_mm(1.0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -364,9 +364,9 @@ def resolve_lane_widths(lanes: Sequence[LaneInput],
     """
     for lane in lanes:
         if lane.width_mm is not None and not (
-            math.isfinite(lane.width_mm) and lane.width_mm >= MIN_LANE_WIDTH_MM - EPS
+            math.isfinite(lane.width_mm) and lane.width_mm >= _MIN_LANE_WIDTH_MM - EPS
         ):
-            raise FillError(f"A lane must be at least {MIN_LANE_WIDTH_MM:g} mm wide.")
+            raise FillError(f"A lane must be at least {_MIN_LANE_WIDTH_MM:g} mm wide.")
     fixed = sum(lane.width_mm for lane in lanes if lane.width_mm is not None)
     open_lanes = sum(1 for lane in lanes if lane.width_mm is None)
     if open_lanes > 1:
@@ -377,10 +377,10 @@ def resolve_lane_widths(lanes: Sequence[LaneInput],
         )
     if open_lanes:
         leftover = tray_width_mm - fixed
-        if leftover < MIN_LANE_WIDTH_MM - EPS:
+        if leftover < _MIN_LANE_WIDTH_MM - EPS:
             raise FillError(
                 f"The other lanes leave only {max(leftover, 0):g} mm for the remaining lane "
-                f"(at least {MIN_LANE_WIDTH_MM:g} mm is needed)."
+                f"(at least {_MIN_LANE_WIDTH_MM:g} mm is needed)."
             )
         return [leftover if lane.width_mm is None else lane.width_mm for lane in lanes], 0.0
     return [lane.width_mm for lane in lanes], tray_width_mm - fixed  # type: ignore[misc]
@@ -419,10 +419,10 @@ class TrayFillResult:
     load_rating_kg_per_m: float
     load_basis: str  # the class or typical basis, or a given rating's rating_basis ("")
     pull: pulling.PullSummary | None = None  # pulling tension per lane, when a route was given
-    span_m: float = DEFAULT_SPAN_M  # support span
+    span_m: float = _DEFAULT_SPAN_M  # support span
     load_class: str | None = None  # NEMA VE 1 class, when one was chosen
     published_load_kg_per_m: float = 0.0  # the rating as published, at rated_span_m
-    rated_span_m: float = DEFAULT_SPAN_M
+    rated_span_m: float = _DEFAULT_SPAN_M
     tray_weight_kg_per_m: float | None = None
 
     @property
@@ -524,10 +524,14 @@ def calculate_lanes(
     tray = TRAY_TYPES.get(tray_slug)
     if tray is None:
         raise FillError(f"“{tray_slug}” is not a supported tray type.")
-    if not (math.isfinite(width_mm) and 0 < width_mm <= MAX_TRAY_WIDTH_MM + EPS):
-        raise FillError(f"The tray width must be more than 0 and at most {MAX_TRAY_WIDTH_MM:g} mm.")
-    if not (math.isfinite(depth_mm) and 0 < depth_mm <= MAX_TRAY_DEPTH_MM + EPS):
-        raise FillError(f"The tray depth must be more than 0 and at most {MAX_TRAY_DEPTH_MM:g} mm.")
+    if not (math.isfinite(width_mm) and 0 < width_mm <= _MAX_TRAY_WIDTH_MM + EPS):
+        raise FillError(
+            f"The tray width must be more than 0 and at most {_MAX_TRAY_WIDTH_MM:g} mm."
+        )
+    if not (math.isfinite(depth_mm) and 0 < depth_mm <= _MAX_TRAY_DEPTH_MM + EPS):
+        raise FillError(
+            f"The tray depth must be more than 0 and at most {_MAX_TRAY_DEPTH_MM:g} mm."
+        )
     if load_kg_per_m is not None:
         if load is not None:
             raise FillError("Give the working load in `load`, not as well as load_kg_per_m.")
@@ -565,7 +569,7 @@ def calculate_lanes(
 
     min_width = None
     if len(lanes) == 1 and unused == 0:
-        for candidate in RACEWAY_WIDTHS_MM if tray_slug == "raceway" else TRAY_WIDTHS_MM:
+        for candidate in _RACEWAY_WIDTHS_MM if tray_slug == "raceway" else TRAY_WIDTHS_MM:
             if cable_area / _area(candidate, depth_mm) <= limit + EPS:
                 min_width = candidate
                 break

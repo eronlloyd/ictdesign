@@ -534,7 +534,7 @@ def _one_page(drawing: Drawing, page, margin: float, theme, layers: bool,
     return buffer.getvalue()
 
 
-MM_TO_PT = 72 / 25.4
+_MM_TO_PT = 72 / 25.4
 
 
 def pdf_pages(drawings: list[Drawing], title: str = "",
@@ -673,7 +673,7 @@ def _pages(drawings: list[Drawing], title: str, theme, layers: bool, invariant: 
         if d.anchor:
             anchors.add(d.anchor)
     for i, d in enumerate(drawings, 1):
-        k = MM_TO_PT if d.units == "mm" else 72.0
+        k = _MM_TO_PT if d.units == "mm" else 72.0
         w, h = d.view[2] * k, d.view[3] * k
         canvas.setPageSize((w, h))
         key = d.anchor or (f"_page{i}" if outline else "")  # "_" never starts an anchor

@@ -65,7 +65,7 @@ True
 10
 >>> # What one of them says
 >>> print(result.problems[0].message)
-AC03: the feet of A1 add up to 7.21 kN (1,620 lb); the panel is rated for 5.56 kN (1,250 lb) on one spot. Ask its maker, or lay a stronger one.
+AC03: the feet of A1 may add up to 8.01 kN (1,800 lb); the panel is rated for 5.56 kN (1,250 lb) on one spot. Ask its maker, or lay a stronger one.
 >>> d = framing_plan(floor, row, title="Cage floor, 1,250 lb panels")
 ```
 
@@ -75,6 +75,17 @@ AC03: the feet of A1 add up to 7.21 kN (1,620 lb); the panel is rated for 5.56 k
 No single foot is over the panel's design load, so nothing is an error. But each heavy cabinet has
 two feet on one tile, and together they are over it. Makers rate a panel for a load on one spot and
 don't say what it carries on two, so this is a warning and a question for the maker.
+
+A cabinet rarely stands evenly, so any one of its feet is taken to carry up to a third of it, and the
+others the rest. When you know its center of gravity in the plan, give it as `center` and the feet
+share the weight as it says:
+
+```pycon
+>>> box = (0, 0, 600, 1200)
+>>> loads = [FloorLoad("A1", box, 1470), FloorLoad("A1", box, 1470, center=(300, 600))]
+>>> [round(load.foot_kn, 2) for load in loads]
+[4.8, 3.6]
+```
 
 Without the real cabinet's drawing, a cabinet stands on four feet, 75 mm in from its sides. Give
 `feet` when you know where they are.
@@ -86,11 +97,12 @@ Each foot goes on to the four pedestals around it, with their share of the panel
 ```pycon
 >>> # The most on one pedestal, and what it can hold
 >>> result.heaviest.load_kn, round(floor.under.pedestal_kn, 1)
-(6.56, 26.7)
+(8.31, 26.7)
 ```
 
-The pedestals have plenty left. `result.pedestals` has the load of each one, for the structural
-engineer to check the slab with.
+The pedestals have plenty left. `result.pedestals` has the most that each one may carry, for the
+structural engineer to check the slab with. They don't all have it at once, so together they come to
+more than the cabinets weigh.
 
 ## Roll them in
 
@@ -112,15 +124,15 @@ So the way in decides, not the place the cabinet ends up in. Ask which panels do
 
 ```pycon
 >>> # Panels strong enough for it
->>> for p in panels_for(point_kn=7.21, rolling_kn=7.21):
+>>> for p in panels_for(point_kn=8.01, rolling_kn=7.21):
 ...     print(p.slug, "-", p.label)
 concrete-2500 - Steel panel filled with concrete, 2,500 lb
 composite-2500 - Reinforced concrete panel in a steel pan, 2,500 lb
 concrete-3000 - Steel panel filled with concrete, 3,000 lb
 ```
 
-No panel here rated for 2,000 lb takes that wheel, although each foot of the standing cabinet puts
-only half as much on the floor.
+No panel here rated for 2,000 lb takes that wheel, although no foot of the standing cabinet puts
+more than two thirds as much on the floor.
 
 `passes` counts how often a wheel crosses the same panel. Over 10, the lower rating for 10,000
 passes holds. The other ways to get a heavy cabinet in are plates over the panels, or the maker's

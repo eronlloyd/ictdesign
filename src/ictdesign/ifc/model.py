@@ -321,38 +321,38 @@ _FITTING = {"bend": ("BEND", ""), "tee": ("TEE", ""), "cross": ("CROSS", ""),
             "vertical-outside-bend": ("BEND", "VERTICALOUTSIDE"),
             "vertical-inside-bend": ("BEND", "VERTICALINSIDE"),
             "vertical-tee": ("TEE", "VERTICAL")}  # fmt: skip
-SHEET_MM = 2.0  # tray sheet steel, for drawing
+_SHEET_MM = 2.0  # tray sheet steel, for drawing
 RAIL_MM = (38.0, 9.5)  # runway stringer, 1.5 by 3/8 in, for drawing
 RUNG_MM = 25.0
 
 
-BUSHING_MM = 12.0  # how thick and how far past a sleeve a bushing is, for drawing only
-BOX_MARGIN_MM = 25.0  # a pull box's depth past its conduit each side, for drawing only
+_BUSHING_MM = 12.0  # how thick and how far past a sleeve a bushing is, for drawing only
+_BOX_MARGIN_MM = 25.0  # a pull box's depth past its conduit each side, for drawing only
 
 
-RUNG_LIFT_MM = {"ladder": 26.0, "runway": 26.0, "basket": 6.0}  # a rung or wire under a liner
-OFF_MM = 0.001  # a cut is taken this far off a corner, so it never lands on one
+_RUNG_LIFT_MM = {"ladder": 26.0, "runway": 26.0, "basket": 6.0}  # a rung or wire under a liner
+_OFF_MM = 0.001  # a cut is taken this far off a corner, so it never lands on one
 STRUT_MM = 41.3  # a wall support's strut, 1-5/8 in square, for drawing
-BASKET_WIRE_MM = 5.0  # a wire basket's wire, for drawing
-VENT_MM = 40.0  # the opening between two strips of a ventilated tray's bottom, for drawing
+_BASKET_WIRE_MM = 5.0  # a wire basket's wire, for drawing
+_VENT_MM = 40.0  # the opening between two strips of a ventilated tray's bottom, for drawing
 
 
 def _open_shape(c: Component, length: float) -> tuple[Geometry, ...]:
     """A basket's wires, or a ventilated tray's sides and the strips of its bottom."""
     from ..pathways.detail import MESH_MM, RUNG_PITCH_MM
 
-    w, d, t = c.product.width_mm, c.product.depth_mm, SHEET_MM
+    w, d, t = c.product.width_mm, c.product.depth_mm, _SHEET_MM
     if c.carrier == "ventilated":
         out = [Geometry("box", (0.0, _r(y), 0.0, _r(length), t, _r(d)))
                for y in (-w / 2 - t, w / 2)]  # fmt: skip
         pitch = RUNG_PITCH_MM["ventilated"]
         n = max(1, int(length // pitch))
         for i in range(n):
-            x = (length - n * pitch) / 2 + i * pitch + VENT_MM / 2
-            out.append(Geometry("box", (_r(x), _r(-w / 2), 0.0, _r(pitch - VENT_MM), _r(w), t)))
+            x = (length - n * pitch) / 2 + i * pitch + _VENT_MM / 2
+            out.append(Geometry("box", (_r(x), _r(-w / 2), 0.0, _r(pitch - _VENT_MM), _r(w), t)))
         return tuple(out)
     across, along = MESH_MM
-    r = BASKET_WIRE_MM / 2
+    r = _BASKET_WIRE_MM / 2
     low, half = r, w / 2 + r
     lines = [(y, low) for y in _spread(-half, half, across)]
     lines += [(y, z) for z in _spread(low, d, across)[1:] for y in (-half, half)]
@@ -382,7 +382,7 @@ def _carrier_shape(c: Component, length: float, detail: str = "usual") -> tuple[
         return (Geometry("tube_x", radius=_r(r), wall=_r(r - c.product.width_mm / 2), z0=_r(r),
                          dx=_r(length)),)  # fmt: skip
     if c.carrier in ("ladder", "runway"):
-        rh, rt = RAIL_MM if c.carrier == "runway" else (d, SHEET_MM * 1.5)
+        rh, rt = RAIL_MM if c.carrier == "runway" else (d, _SHEET_MM * 1.5)
         out = [
             Geometry("box", (0.0, _r(-w / 2 - rt), 0.0, _r(length), _r(rt), _r(rh))),
             Geometry("box", (0.0, _r(w / 2), 0.0, _r(length), _r(rt), _r(rh))),
@@ -393,7 +393,7 @@ def _carrier_shape(c: Component, length: float, detail: str = "usual") -> tuple[
             x = (length - (n - 1) * pitch) / 2 + i * pitch - RUNG_MM / 2
             out.append(Geometry("box", (_r(x), _r(-w / 2), 0.0, RUNG_MM, _r(w), _r(min(rh, 25.0)))))
         return tuple(out)
-    t = SHEET_MM
+    t = _SHEET_MM
     if c.carrier == "wireway":
         ring = (
             (-w / 2 - t, 0.0),
@@ -428,7 +428,7 @@ def _mesh_bend(c: Component) -> tuple[Geometry, ...]:
     longest = max(sum(map(math.dist, e, e[1:])) for e in sides)
     n = max(2, math.ceil(longest / MESH_MM[1]))
     one, other = _evenly(one, n), _evenly(other, n)
-    r = BASKET_WIRE_MM / 2
+    r = _BASKET_WIRE_MM / 2
     parts = _spread(0.0, 1.0, MESH_MM[0] / c.width_mm)
     lines = [(f, r) for f in parts]
     lines += [(f, z) for z in _spread(r, c.depth_mm, MESH_MM[0])[1:] for f in (0.0, 1.0)]
@@ -455,7 +455,7 @@ def _mesh_climb(c: Component) -> tuple[Geometry, ...]:
     under, over = ring[:half], ring[half:][::-1]  # its bottom and its top, from the level run
     n = max(2, math.ceil(max(sum(map(math.dist, e, e[1:])) for e in (under, over)) / MESH_MM[1]))
     low, high = _evenly(under, n), _evenly(over, n)
-    r, side = BASKET_WIRE_MM / 2, c.product.width_mm / 2 + BASKET_WIRE_MM / 2
+    r, side = _BASKET_WIRE_MM / 2, c.product.width_mm / 2 + _BASKET_WIRE_MM / 2
 
     def at(i: int, y: float, f: float) -> Point3:
         (x0, z0), (x1, z1) = low[i], high[i]
@@ -510,7 +510,7 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
             return _exit_shape(c)
         return (_waterfall_shape(c),)
     if c.kind == "blind-end":
-        return (Geometry("box", (0.0, _r(-h), 0.0, SHEET_MM * 2, _r(2 * h), _r(d))),)
+        return (Geometry("box", (0.0, _r(-h), 0.0, _SHEET_MM * 2, _r(2 * h), _r(d))),)
     if "hinged-splice" in c.fitted:
         return _hinge_shape(c, d)
     if c.carrier == "conduit":
@@ -541,7 +541,7 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
         if detail == "fine" and c.carrier == "ladder":
             return (*_turn_rungs(c), *shape[1:])  # rungs in place of a floor
         return shape
-    return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(SHEET_MM * 3))),
+    return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(_SHEET_MM * 3))),
             Geometry("prism", outline=_frame_outline(h), z0=0.0, dz=_r(d)))  # fmt: skip
 
 
@@ -550,7 +550,7 @@ def _hook_shape(r: float, rise: float) -> tuple[Geometry, ...]:
     the lip that keeps them there, and the rod it hangs from, ``rise`` up from the seat."""
     from ..pathways.detail import HOOK_MM
 
-    t, n = SHEET_MM * 1.5, 16
+    t, n = _SHEET_MM * 1.5, 16
     round_ = [math.pi * i / n for i in range(n + 1)]  # from the back, under, and up the front
     inner = [(r * math.cos(a), r + t - r * math.sin(a)) for a in round_]
     outer = [((r + t) * math.cos(a), r + t - (r + t) * math.sin(a)) for a in reversed(round_)]
@@ -566,7 +566,7 @@ def _hook_shape(r: float, rise: float) -> tuple[Geometry, ...]:
 
 def _drop_out_shape(c: Component) -> tuple[Geometry, ...]:
     """A drop-out through a tray's bottom: a sheet that curves down each way from its middle."""
-    lift = RUNG_LIFT_MM.get(c.carrier, SHEET_MM * 2) + SHEET_MM * 3
+    lift = _RUNG_LIFT_MM.get(c.carrier, _SHEET_MM * 2) + _SHEET_MM * 3
     ring = [(x, z + lift) for x, z in _waterfall_ring()]
     w = min(c.width_mm, c.product.width_mm) * 0.4
     return (_across(ring, -w, w), _across([(-x, z) for x, z in reversed(ring)], -w, w))
@@ -580,7 +580,7 @@ def _hinge_shape(c: Component, d: float) -> tuple[Geometry, ...]:
     floor = _swept_shape(c, d)[0]
     ax = _dir(*c.arms[0])
     ways = [_local(ax, (x, -y)) for x, y in c.arms]
-    off, t = c.width_mm / 2 + SHEET_MM * 1.5, SHEET_MM * 2
+    off, t = c.width_mm / 2 + _SHEET_MM * 1.5, _SHEET_MM * 2
     out = [floor]
     for side in (1.0, -1.0):
         for sign, (ux, uy) in zip((1.0, -1.0), ways, strict=True):
@@ -601,8 +601,8 @@ def _splice_plates(c: Component, d: float) -> tuple[Geometry, ...]:
     """The plates that join two lengths of tray, one outside each side."""
     from ..pathways.components import SPLICE_MM
 
-    half, t = SPLICE_MM / 2, SHEET_MM * 2
-    side = c.width_mm / 2 + SHEET_MM * 1.5
+    half, t = SPLICE_MM / 2, _SHEET_MM * 2
+    side = c.width_mm / 2 + _SHEET_MM * 1.5
     return tuple(Geometry("box", (_r(-half), _r(y), _r(d * 0.1), _r(2 * half), _r(t), _r(d * 0.8)))
                  for y in (-side - t, side))  # fmt: skip
 
@@ -656,7 +656,7 @@ def _turn_rungs(c: Component) -> tuple[Geometry, ...]:
         lo, hi = min(x for x, _ in ring), max(x for x, _ in ring)
         n = max(1, round((hi - lo) / pitch))
         for i in range(n):
-            x = lo + (hi - lo) * (i + 0.5) / n + OFF_MM
+            x = lo + (hi - lo) * (i + 0.5) / n + _OFF_MM
             rungs += [(_turned((x, y0), u), _turned((x, y1), u))
                       for y0, y1 in _across_ring(ring, x)]  # fmt: skip
     out = []
@@ -676,13 +676,13 @@ def _mesh_junction(c: Component) -> tuple[Geometry, ...]:
 
     outline, edges, u = _own_frame(c)
     across, along = MESH_MM
-    r = BASKET_WIRE_MM / 2
+    r = _BASKET_WIRE_MM / 2
     out = []
     for way, pitch in ((u, along), ((-u[1], u[0]), across)):
         ring = [_turned(q, (way[0], -way[1])) for q in outline]
         lo, hi = min(x for x, _ in ring), max(x for x, _ in ring)
         for x in _spread(lo + pitch / 2, hi - pitch / 2, pitch):
-            for y0, y1 in _across_ring(ring, x + OFF_MM):
+            for y0, y1 in _across_ring(ring, x + _OFF_MM):
                 ends = (_turned((x, y), way) for y in (y0, y1))
                 out.append(Geometry("disk", radius=r, path=tuple((a, b, _r(r)) for a, b in ends)))
     for edge in edges:
@@ -779,7 +779,7 @@ def _exit_shape(c: Component) -> tuple[Geometry, ...]:
     from ..pathways.components import accessories
     from ..pathways.raceways import opening_mm
 
-    row, t, d = accessories()[c.fitted[0]], SHEET_MM * 1.5, c.depth_mm
+    row, t, d = accessories()[c.fitted[0]], _SHEET_MM * 1.5, c.depth_mm
     long, across = opening_mm(c.fitted[0], c.product.width_mm, c.product.depth_mm)
     far, h = across + 2 * t, long / 2 + t
     under = "hood_in" not in row and c.fitted[0] == "downspout"
@@ -810,7 +810,7 @@ def _flare_curve(c: Component, n: int = 6) -> list[tuple[float, float]]:
 
 def _flare_shape(c: Component) -> tuple[Geometry, ...]:
     """A trumpet flare on a raceway's end: its floor curves down and its sides curve out."""
-    t, h, d = SHEET_MM * 2, c.width_mm / 2, c.depth_mm
+    t, h, d = _SHEET_MM * 2, c.width_mm / 2, c.depth_mm
     line = _flare_curve(c)
     floor = [(x, -y) for x, y in line] + [(x, t - y) for x, y in reversed(line)]
     out = [_across(floor, -h, h)]
@@ -826,7 +826,7 @@ def _end_elbow_shape(c: Component) -> tuple[Geometry, ...]:
     """A down elbow past a raceway's end, and the flare under it, open all the way round."""
     from ..pathways.components import end_elbow_leg_mm
 
-    t, h, d = SHEET_MM * 2, c.width_mm / 2, c.depth_mm
+    t, h, d = _SHEET_MM * 2, c.width_mm / 2, c.depth_mm
     r = c.radius_mm or 0.0
     leg = end_elbow_leg_mm(c)
     turns = [math.pi / 2 * i / 8 for i in range(9)]
@@ -862,7 +862,7 @@ def _adapter_shape(c: Component) -> tuple[Geometry, ...]:
     (w1, *_, w0), (d1, *_, d0) = c.arm_widths_mm, c.arm_depths_mm
     offs = [-off for off in c.arm_offsets_mm[:-1]] or [0.0]  # plan y runs south, a model's north
     lo, hi = min(offs) - w1 / 2, max(offs) + w1 / 2
-    r, t = c.reach_mm, SHEET_MM * 2
+    r, t = c.reach_mm, _SHEET_MM * 2
 
     def wall(side: float) -> Geometry:
         def at(p: tuple[float, float], f: float) -> Point3:
@@ -878,14 +878,14 @@ def _adapter_shape(c: Component) -> tuple[Geometry, ...]:
 
     floor = [(-r, -w0 / 2), (r, lo), (r, hi), (-r, w0 / 2)]
     return (Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in floor), z0=0.0,
-                     dz=_r(SHEET_MM * 3)), wall(1.0), wall(-1.0))  # fmt: skip
+                     dz=_r(_SHEET_MM * 3)), wall(1.0), wall(-1.0))  # fmt: skip
 
 
 def _waterfall_ring(step_deg: float = 7.5) -> list[tuple[float, float]]:
     """A waterfall's side view."""
     from ..pathways.components import WATERFALL_LIP_MM
 
-    r, t = WATERFALL_LIP_MM, SHEET_MM * 1.5
+    r, t = WATERFALL_LIP_MM, _SHEET_MM * 1.5
     n = max(2, math.ceil(90 / step_deg))
     angles = [math.pi / 2 * i / n for i in range(n + 1)]
     outer = [(r * math.sin(a), r * math.cos(a) - r) for a in angles]
@@ -893,8 +893,8 @@ def _waterfall_ring(step_deg: float = 7.5) -> list[tuple[float, float]]:
     return [*outer, *inner]
 
 
-JUMPER_MM = 9.0  # a jumper's cable and its insulation, across, for drawing
-JUMPER_REACH_MM = 170.0  # from a joint to each of its jumper's lugs, for drawing
+_JUMPER_MM = 9.0  # a jumper's cable and its insulation, across, for drawing
+_JUMPER_REACH_MM = 170.0  # from a joint to each of its jumper's lugs, for drawing
 
 
 def _jumpers(layout: Layout, schema: str) -> list[Element]:
@@ -917,7 +917,7 @@ def _jumpers(layout: Layout, schema: str) -> list[Element]:
         def slack(a: Point3, b: Point3, drop: float) -> Geometry:
             line = [tuple(p + (q - p) * i / 12 for p, q in zip(a, b, strict=True))
                     for i in range(13)]  # fmt: skip
-            return Geometry("disk", radius=JUMPER_MM / 2, path=tuple(
+            return Geometry("disk", radius=_JUMPER_MM / 2, path=tuple(
                 (_r(px), _r(py), _r(pz - drop * math.sin(math.pi * i / 12)))
                 for i, (px, py, pz) in enumerate(line)))  # fmt: skip
 
@@ -927,14 +927,14 @@ def _jumpers(layout: Layout, schema: str) -> list[Element]:
                 w = ways[name]
                 px, py = min((w.points[0], w.points[-1]), key=lambda p: math.dist(p, (x, y)))
                 away = math.dist((px, py), (x, y)) or 1.0
-                more = 1 + JUMPER_REACH_MM / 2 / away
-                ends.append(((px - x) * more, (y - py) * more, w.elevation_mm - z - JUMPER_MM))
+                more = 1 + _JUMPER_REACH_MM / 2 / away
+                ends.append(((px - x) * more, (y - py) * more, w.elevation_mm - z - _JUMPER_MM))
             shapes.append(slack(ends[0], ends[1], 80.0))
         elif c.kind == "segment":
             ax = _dir(*c.arms[0])
-            side = c.width_mm / 2 + JUMPER_MM
+            side = c.width_mm / 2 + _JUMPER_MM
             mid = c.depth_mm / 2
-            shapes += [slack((-JUMPER_REACH_MM, s * side, mid), (JUMPER_REACH_MM, s * side, mid),
+            shapes += [slack((-_JUMPER_REACH_MM, s * side, mid), (_JUMPER_REACH_MM, s * side, mid),
                              c.depth_mm) for s in (-1, 1)]  # fmt: skip
             pre, obj = resolve(schema, "IfcDiscreteAccessory", "USERDEFINED",
                                object_type="EXPANSIONSPLICE")  # fmt: skip
@@ -944,7 +944,7 @@ def _jumpers(layout: Layout, schema: str) -> list[Element]:
                                style="support"))  # fmt: skip
         else:  # under a turn made on site, from one arm to another
             long = c.reach_mm or c.width_mm / 2
-            lugs = [(u[0] * long, -u[1] * long, -JUMPER_MM) for u in c.arms[:2]]
+            lugs = [(u[0] * long, -u[1] * long, -_JUMPER_MM) for u in c.arms[:2]]
             shapes.append(slack(lugs[0], lugs[1], 60.0))
         pre, obj = resolve(schema, "IfcDiscreteAccessory", "USERDEFINED",
                            object_type="BONDINGJUMPER")  # fmt: skip
@@ -972,8 +972,8 @@ def _swept_shape(c: Component, d: float) -> tuple[Geometry, ...]:
 
     outline, edges = fitting_outline(c)
     out = [Geometry("prism", outline=tuple(local(q) for q in outline), z0=0.0,
-                    dz=_r(SHEET_MM * 3))]  # fmt: skip
-    t = SHEET_MM * 2
+                    dz=_r(_SHEET_MM * 3))]  # fmt: skip
+    t = _SHEET_MM * 2
     for edge in edges:
         inner = []
         for i, q in enumerate(edge):
@@ -1009,11 +1009,11 @@ def _vertical_shape(c: Component) -> tuple[Geometry, ...]:
     from ..pathways.components import vertical_outline
 
     w, d = c.product.width_mm, c.depth_mm
-    t = SHEET_MM * 2
+    t = _SHEET_MM * 2
     ladder = c.carrier in ("ladder", "runway")
     rail = RAIL_MM[0] if c.carrier == "runway" else d
     walls = vertical_outline(c, band=(0.0, min(rail, d)))
-    floor = () if ladder else vertical_outline(c, band=(0.0, SHEET_MM * 1.5))
+    floor = () if ladder else vertical_outline(c, band=(0.0, _SHEET_MM * 1.5))
     out: list[Geometry] = []
     for i, wall in enumerate(walls):
         flip = -1.0 if i else 1.0  # a tee's second arm runs the other way along x
@@ -1030,7 +1030,7 @@ def _vertical_shape(c: Component) -> tuple[Geometry, ...]:
                 Geometry("box", (_r(-r), _r(w / 2), 0.0, _r(2 * r), _r(t), _r(d)))]  # fmt: skip
         if c.vertical == "up" and not ladder:  # a branch rising off it: the bottom runs on
             out.append(Geometry("box", (_r(-r), _r(-w / 2), 0.0, _r(2 * r), _r(w),
-                                        _r(SHEET_MM * 1.5))))  # fmt: skip
+                                        _r(_SHEET_MM * 1.5))))  # fmt: skip
     return tuple(out)
 
 
@@ -1060,7 +1060,7 @@ def _riser_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
     walls (rails) and its bottom on the side toward that arm, or a ladder's rungs. One that
     climbs at a slope leans toward that arm, its bottom underneath."""
     w, d, length = c.product.width_mm, c.depth_mm, c.length_mm
-    t = SHEET_MM * 2
+    t = _SHEET_MM * 2
     turn = math.radians(90.0 if c.angle_deg is None else c.angle_deg)
     s, co = _r(math.sin(turn)), _r(math.cos(turn))
     if c.carrier == "conduit":
@@ -1085,12 +1085,12 @@ def _riser_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
             out.append(Geometry("box", (_r(d / 2 - RUNG_MM), _r(-w / 2), _r(max(z, 0.0)),
                                         RUNG_MM, _r(w), RUNG_MM)))  # fmt: skip
     else:
-        out.append(Geometry("box", (_r(d / 2 - SHEET_MM * 1.5), _r(-w / 2), 0.0,
-                                    _r(SHEET_MM * 1.5), _r(w), _r(length))))  # fmt: skip
+        out.append(Geometry("box", (_r(d / 2 - _SHEET_MM * 1.5), _r(-w / 2), 0.0,
+                                    _r(_SHEET_MM * 1.5), _r(w), _r(length))))  # fmt: skip
     return tuple(out)
 
 
-COVER_SLOT_MM = 60.0  # a slot across a ventilated cover, and the metal between two, for drawing
+_COVER_SLOT_MM = 60.0  # a slot across a ventilated cover, and the metal between two, for drawing
 
 
 def _fitted_shape(c: Component) -> tuple[Geometry, ...]:
@@ -1100,8 +1100,8 @@ def _fitted_shape(c: Component) -> tuple[Geometry, ...]:
     from ..pathways.components import ALONG, accessories
 
     where = [(slug, on) for slug in c.fitted if (on := accessories()[slug]["on"]) in ALONG]
-    w, d, t = c.product.width_mm, c.depth_mm, SHEET_MM * 1.5
-    lift = RUNG_LIFT_MM.get(c.carrier, t)  # on top of the rungs or the wires
+    w, d, t = c.product.width_mm, c.depth_mm, _SHEET_MM * 1.5
+    lift = _RUNG_LIFT_MM.get(c.carrier, t)  # on top of the rungs or the wires
     heights = {"top": (d, d + t), "bottom": (lift, lift + t), "middle": (lift, d),
                "sides": (lift, d)}  # fmt: skip
     out: list[Geometry] = []
@@ -1125,10 +1125,10 @@ def _fitted_shape(c: Component) -> tuple[Geometry, ...]:
             elif on == "middle":
                 out.append(plate(0, length, -t / 2, t / 2, z0, z1))
             elif slug == "cover-ventilated":
-                n = max(1, int(length // (2 * COVER_SLOT_MM)))
+                n = max(1, int(length // (2 * _COVER_SLOT_MM)))
                 pitch = length / n
-                out += [plate(i * pitch, (i + 1) * pitch - COVER_SLOT_MM / 2, -w / 2, w / 2, z0, z1)
-                        for i in range(n)]  # fmt: skip
+                far = pitch - _COVER_SLOT_MM / 2
+                out += [plate(i * pitch, i * pitch + far, -w / 2, w / 2, z0, z1) for i in range(n)]
                 out += [plate(0, length, y, y + 20.0, z0, z1) for y in (-w / 2, w / 2 - 20.0)]
             else:
                 out.append(plate(0, length, -w / 2, w / 2, z0, z1))
@@ -1174,7 +1174,7 @@ def _slope_shape(c: Component) -> tuple[Geometry, ...]:
     """A sloping riser in its frame (x along the upper fitting's arm, which it climbs toward):
     its side walls (rails) and its bottom, or a ladder's rungs, square to the slope."""
     w, d, length = c.product.width_mm, c.depth_mm, c.length_mm
-    t = SHEET_MM * 2
+    t = _SHEET_MM * 2
     turn = math.radians(c.angle_deg or 0.0)
     ex, ez = math.cos(turn), math.sin(turn)
 
@@ -1192,7 +1192,7 @@ def _slope_shape(c: Component) -> tuple[Geometry, ...]:
             rung = ring(s - RUNG_MM / 2, s + RUNG_MM / 2, -d / 2, -d / 2 + RUNG_MM)
             out.append(_across(rung, -w / 2, w / 2))
     else:
-        out.append(_across(ring(0.0, length, -d / 2, -d / 2 + SHEET_MM * 1.5), -w / 2, w / 2))
+        out.append(_across(ring(0.0, length, -d / 2, -d / 2 + _SHEET_MM * 1.5), -w / 2, w / 2))
     return tuple(out)
 
 
@@ -1216,7 +1216,7 @@ def _pull_psets(p: Pull | None) -> tuple:
 
 def _frame_outline(h: float) -> tuple[tuple[float, float], ...]:
     """A thin square ring at a fitting's edge, so it reads as a fitting and not a plate."""
-    t = SHEET_MM * 2
+    t = _SHEET_MM * 2
     return ((-h, -h), (h, -h), (h, -h + t), (-h + t, -h + t), (-h + t, h), (-h, h))
 
 
@@ -1501,7 +1501,7 @@ def _end_parts(key: str, ends) -> list:
 
 def _pull_boxes(layout: Layout, occ: dict, schema: str) -> list[Element]:
     """The layout's pull boxes on conduit pathways, each an ``IfcJunctionBox`` centered on its
-    conduit, as deep as the conduit and ``BOX_MARGIN_MM`` either side of it."""
+    conduit, as deep as the conduit and ``_BOX_MARGIN_MM`` either side of it."""
     from ..pathways.components import carrier_of
     from ..pathways.drops import PullBox, box_side_mm
 
@@ -1515,10 +1515,10 @@ def _pull_boxes(layout: Layout, occ: dict, schema: str) -> list[Element]:
         w = ways[box.pathway]
         power = w.service == "power"
         pre, obj = resolve(schema, "IfcJunctionBox", "POWER" if power else "DATA")
-        side, deep = box_side_mm(layout, box), carrier_of(w)[1].outer_mm + 2 * BOX_MARGIN_MM
+        side, deep = box_side_mm(layout, box), carrier_of(w)[1].outer_mm + 2 * _BOX_MARGIN_MM
         out.append(Element(
             key, "IfcJunctionBox", pre, obj, f"{what} {box.tag}",
-            _xyz(box.x_mm, box.y_mm, w.elevation_mm - BOX_MARGIN_MM), tag=box.tag,
+            _xyz(box.x_mm, box.y_mm, w.elevation_mm - _BOX_MARGIN_MM), tag=box.tag,
             geometry=(Geometry("box", (_r(-side / 2), _r(-side / 2), 0.0, _r(side), _r(side),
                                        _r(deep))),),
             style="conduit",
@@ -1582,9 +1582,9 @@ def _sleeves(layout: Layout, schema: str) -> list[Element]:
             opening = (_r(p.outer_mm),) * 2
             bore = _loop(p.width_mm, 0, True)
             shapes.append(_hollow(_loop(p.outer_mm, 0, True), bore, *ends, up))
-            rim = _loop(p.outer_mm + BUSHING_MM, 0, True)
-            shapes += [_hollow(rim, bore, at, at + BUSHING_MM, up)
-                       for at in (ends[0] - BUSHING_MM / 2, ends[1] - BUSHING_MM / 2)]  # fmt: skip
+            rim = _loop(p.outer_mm + _BUSHING_MM, 0, True)
+            shapes += [_hollow(rim, bore, at, at + _BUSHING_MM, up)
+                       for at in (end - _BUSHING_MM / 2 for end in ends[:2])]  # fmt: skip
         else:
             d, plate = device(s.product), plate_of(s)
             (w, h), (iw, ih) = d.outer_mm, d.inner_mm
@@ -1597,9 +1597,9 @@ def _sleeves(layout: Layout, schema: str) -> list[Element]:
             whole = pitch * s.ways - 1.0
             size = cover_mm(s.product, s.ways, s.barrier)
             opening = plate.opening_mm if plate else (whole, h)
-            faces = mid - s.barrier_mm / 2 - SHEET_MM, mid + s.barrier_mm / 2
+            faces = mid - s.barrier_mm / 2 - _SHEET_MM, mid + s.barrier_mm / 2
             sheet, hole = _loop(*size, d.round), _loop(whole, h, d.round)
-            shapes += [_hollow(sheet, hole, at, at + SHEET_MM, up) for at in faces]
+            shapes += [_hollow(sheet, hole, at, at + _SHEET_MM, up) for at in faces]
         a = math.radians(s.facing_deg)
         out.append(Element(
             f"sleeve:{s.tag}", "IfcCableCarrierSegment", pre, obj, f"{s.kind.capitalize()} {s.tag}",
@@ -2585,7 +2585,7 @@ def _service_elements(layout: Layout, schema: str) -> list[Element]:
         for m in kind.managers:
             within = 0 < m.left_mm < (kind.outer_width_mm or math.inf)
             low, high = (_WITHIN_MM, top_mm(p) - _WITHIN_MM) if within else (0.0, top_mm(p))
-            w, d, t = m.width_mm / 2, m.depth_mm / 2, SHEET_MM
+            w, d, t = m.width_mm / 2, m.depth_mm / 2, _SHEET_MM
             channel = ((-w, -d), (-w, d), (w, d), (w, -d), (w - t, -d), (w - t, d - t),
                        (t - w, d - t), (t - w, -d))  # fmt: skip
             x, y = p.local(m.left_mm, m.back_mm)
@@ -2963,7 +2963,7 @@ def _collections(layout: Layout, elements: list[Element]) -> list[Group]:
 
 
 # A pathway system's service (``pathways.systems``) as an ``IfcDistributionSystemEnum``.
-SYSTEM_PREDEFINED = {"telecom": "COMMUNICATION", "data": "DATA", "power": "ELECTRICAL",
+_SYSTEM_PREDEFINED = {"telecom": "COMMUNICATION", "data": "DATA", "power": "ELECTRICAL",
                      "security": "SECURITY", "av": "AUDIOVISUAL", "fire-alarm": "FIREALARM",
                      "lightning": "LIGHTNINGPROTECTION"}  # fmt: skip
 
@@ -2986,4 +2986,4 @@ def _predefined(layout: Layout, rec) -> str:
     (COMMUNICATION when they carry none the enumeration knows)."""
     service = rec.service or next((w.service for w in layout.pathways
                                    if w.name in rec.pathways), "telecom")  # fmt: skip
-    return SYSTEM_PREDEFINED.get(service, "COMMUNICATION")
+    return _SYSTEM_PREDEFINED.get(service, "COMMUNICATION")

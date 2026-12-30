@@ -157,7 +157,7 @@ AUTHORITIES = ("code", "standard", "owner", "practice")
 COMBINES = ("all", "any", "n_of")
 COVERAGES = ("covered", "partial", "not-covered", "out-of-scope")
 STATUSES = ("proposed", "approved", "validated")
-VERBS = {"requirement": "shall", "recommendation": "should", "permission": "may",
+_VERBS = {"requirement": "shall", "recommendation": "should", "permission": "may",
          "information": ""}  # fmt: skip
 SEVERITIES: dict[str, Literal["error", "warning"]] = {"requirement": "error",
                                                       "recommendation": "warning"}  # fmt: skip
@@ -391,7 +391,7 @@ class Provision:
     @property
     def verb(self) -> str:
         """The verb a document states this kind with: *shall*, *should*, *may*, or none."""
-        return VERBS[self.kind]
+        return _VERBS[self.kind]
 
     @property
     def severity(self) -> Literal["error", "warning"] | None:

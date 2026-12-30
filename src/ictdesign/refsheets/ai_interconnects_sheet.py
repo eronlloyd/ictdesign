@@ -19,7 +19,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 FONT_MM = 3.6
 DISTANCES_M = (1, 2, 2.5, 10, 40, 100, 400, 1000)
-SPEEDS = (400, 800)
+_SPEEDS = (400, 800)
 SHORT = {"dac-400g": "DAC", "acc-400g": "ACC", "sr4-400g": "SR4", "dr4-400g": "DR4",
          "lacc-800g": "LACC", "aec-800g": "AEC", "dr4-800g": "DR4", "fr4-800g": "FR4"}  # fmt: skip
 
@@ -50,7 +50,7 @@ def distance_rows() -> list[tuple[str, ...]]:
     ('40 m', 'SR4, DR4', 'DR4, FR4')
     """
     return [(f"{d:,g} m", *(", ".join(SHORT[i.slug] for i in options(d, g)) or "none"
-                            for g in SPEEDS)) for d in DISTANCES_M]  # fmt: skip
+                            for g in _SPEEDS)) for d in DISTANCES_M]  # fmt: skip
 
 
 def power_chart() -> BarChart:
@@ -84,7 +84,7 @@ def kinds_table() -> DataTable:
                      rows)  # fmt: skip
 
 
-def interconnects_drawing() -> Drawing:
+def _interconnects_drawing() -> Drawing:
     """The table of kinds over the distance table and the power chart."""
     kinds = Table("Twin-port OSFP cables and modules, two ports to a module",
                   [Column("Kind", 56), Column("Port", 18), Column("Reach", 20, "end"),
@@ -126,7 +126,7 @@ def ai_interconnects() -> ReferenceSheet:
             "each module takes 17 W or more. Pick the shortest reach that still leaves a "
             "tenth in hand."
         ),
-        body=interconnects_drawing(),
+        body=_interconnects_drawing(),
         alt=alt,
         notes=(
             "From NVIDIA's public product documents, as an example of the class; other makers' "

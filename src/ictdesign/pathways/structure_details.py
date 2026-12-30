@@ -47,13 +47,13 @@ __all__ = ["FONT_MM", "detail", "gallery", "heaviest_setting", "size_text", "cov
            "rating_text", "detail_types"]  # fmt: skip
 
 FONT_MM = 3.0  # the details' text size on paper
-WALL_FILL = {"maintenance-hole": "#d6d3cc", "handhole": "#c3c9d0", "pull-box": "#c3c9d0"}
-COVER_FILL = "#a9a59c"
-GRAVEL_FILL = "#ece6d4"
+_WALL_FILL = {"maintenance-hole": "#d6d3cc", "handhole": "#c3c9d0", "pull-box": "#c3c9d0"}
+_COVER_FILL = "#a9a59c"
+_GRAVEL_FILL = "#ece6d4"
 DUCT = "#ff8200"  # communication plant's locate color, as on the site plan
-COVER_THICK_MM = in_to_mm(2)  # a hand hole's cover, or a maintenance hole's frame and cover
+_COVER_THICK_MM = in_to_mm(2)  # a hand hole's cover, or a maintenance hole's frame and cover
 GRAVEL_MM = in_to_mm(6)  # the gravel base under an open-bottomed hand hole, as drawn
-RING_MM = in_to_mm(4)  # the wall of a maintenance hole's neck of grade rings, as drawn
+_RING_MM = in_to_mm(4)  # the wall of a maintenance hole's neck of grade rings, as drawn
 SOIL_MM = in_to_mm(12)  # how much soil the section shows round the structure
 _GAP = 2.0  # FONT_MMs between parts of a detail
 _SMALL = 0.9  # the size of view labels, as a share of the text size
@@ -157,7 +157,7 @@ def _plan(t: StructureType, k: float, x: float, y: float, font: float) -> tuple[
     """The plan at (x, y), its top left; returns its shapes, right edge and bottom."""
     w = t.wall_mm * k
     lo, wo = t.inside_length_mm * k + 2 * w, t.inside_width_mm * k + 2 * w
-    items: list = [Rect(x, y, lo, wo, fill=WALL_FILL[t.kind], stroke=INK, width=0.3,
+    items: list = [Rect(x, y, lo, wo, fill=_WALL_FILL[t.kind], stroke=INK, width=0.3,
                         layer="pathways/structures")]  # fmt: skip
     cx, cy = x + lo / 2, y + wo / 2
     small = font * _SMALL
@@ -165,13 +165,13 @@ def _plan(t: StructureType, k: float, x: float, y: float, font: float) -> tuple[
         items.append(Rect(x + w, y + w, lo - 2 * w, wo - 2 * w, fill=None, stroke=INK,
                           width=0.2, dash=True, layer="pathways/structures"))  # fmt: skip
         r = t.cover_diameter_mm * k / 2
-        items.append(Circle(cx, cy, r + RING_MM * k, fill="#ebe9e4", stroke=INK, width=0.2,
+        items.append(Circle(cx, cy, r + _RING_MM * k, fill="#ebe9e4", stroke=INK, width=0.2,
                             layer="pathways/structures"))  # fmt: skip
-        items.append(Circle(cx, cy, r, fill=COVER_FILL, stroke=INK, width=0.3,
+        items.append(Circle(cx, cy, r, fill=_COVER_FILL, stroke=INK, width=0.3,
                             layer="pathways/structures"))  # fmt: skip
     else:
         cl, cw = t.cover_length_mm * k, t.cover_width_mm * k
-        items.append(Rect(cx - cl / 2, cy - cw / 2, cl, cw, fill=COVER_FILL, stroke=INK,
+        items.append(Rect(cx - cl / 2, cy - cw / 2, cl, cw, fill=_COVER_FILL, stroke=INK,
                           width=0.3, layer="pathways/structures"))  # fmt: skip
         for p in range(1, max(t.cover_pieces, 1)):
             px = cx - cl / 2 + cl * p / t.cover_pieces
@@ -209,13 +209,13 @@ def _section(t: StructureType, k: float, x: float, grade: float,
     soil = SOIL_MM * k
     x0 = x + soil
     top, low, bottom = (v * k for v in _depths(t))
-    fill = WALL_FILL[t.kind]
+    fill = _WALL_FILL[t.kind]
     small = font * _SMALL
     layer = "pathways/structures"
     body_top = t.neck_mm * k if t.round_cover else 0.0
     holes = [(x0, grade + body_top, lo, bottom - body_top)]
     if t.round_cover:
-        r = t.cover_diameter_mm * k / 2 + RING_MM * k
+        r = t.cover_diameter_mm * k / 2 + _RING_MM * k
         holes.append((x0 + lo / 2 - r, grade, 2 * r, body_top))
     items: list = [Earth(x, grade, lo + 2 * soil, bottom + soil, tuple(holes), tile=2.5,
                          layer="spaces")]  # fmt: skip
@@ -233,7 +233,7 @@ def _section(t: StructureType, k: float, x: float, grade: float,
                           layer=layer))  # fmt: skip
         if t.round_cover:
             r = t.cover_diameter_mm * k / 2
-            ring = RING_MM * k
+            ring = _RING_MM * k
             c = x0 + lo / 2
             for a, b in ((x0, c - r), (c + r, x0 + lo)):
                 items.append(Rect(a, grade + body_top, b - a, top - body_top, fill=fill,
@@ -241,11 +241,11 @@ def _section(t: StructureType, k: float, x: float, grade: float,
             for a in (c - r - ring, c + r):
                 items.append(Rect(a, grade, ring, body_top, fill=fill, stroke=INK, width=0.3,
                                   layer=layer))  # fmt: skip
-            items.append(Rect(c - r, grade, 2 * r, COVER_THICK_MM * k, fill=COVER_FILL,
+            items.append(Rect(c - r, grade, 2 * r, _COVER_THICK_MM * k, fill=_COVER_FILL,
                               stroke=INK, width=0.3, layer=layer))  # fmt: skip
             label = "Frame and cover"
         else:
-            items.append(Rect(x0 + w, grade, lo - 2 * w, top, fill=COVER_FILL, stroke=INK,
+            items.append(Rect(x0 + w, grade, lo - 2 * w, top, fill=_COVER_FILL, stroke=INK,
                               width=0.3, layer=layer))  # fmt: skip
             for p in range(1, max(t.cover_pieces, 1)):
                 px = x0 + w + (lo - 2 * w) * p / t.cover_pieces
@@ -258,9 +258,9 @@ def _section(t: StructureType, k: float, x: float, grade: float,
     else:
         for a in (x0, x0 + lo - w):
             items.append(Rect(a, grade, w, low, fill=fill, stroke=INK, width=0.3, layer=layer))
-        items.append(Rect(x0 + w, grade, lo - 2 * w, COVER_THICK_MM * k, fill=COVER_FILL,
+        items.append(Rect(x0 + w, grade, lo - 2 * w, _COVER_THICK_MM * k, fill=_COVER_FILL,
                           stroke=INK, width=0.3, layer=layer))  # fmt: skip
-        items.append(Rect(x0, grade + low, lo, bottom - low, fill=GRAVEL_FILL, stroke=INK,
+        items.append(Rect(x0, grade + low, lo, bottom - low, fill=_GRAVEL_FILL, stroke=INK,
                           width=0.2, layer=layer))  # fmt: skip
         if small * 1.1 < bottom - low and text_width("Gravel", small) < lo * 0.9:
             items.append(Text(x0 + lo / 2, grade + (low + bottom) / 2, "Gravel", small,

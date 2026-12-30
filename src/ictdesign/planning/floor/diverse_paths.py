@@ -53,8 +53,8 @@ if TYPE_CHECKING:
 
 __all__ = ["SharedPaths", "SharedTray", "add_shared_trays", "diverse_paths", "shared_m"]
 
-SHARED_COLOR = "#7a5cd0"
-CUT_OFF_COLOR = "#d03b3b"
+_SHARED_COLOR = "#7a5cd0"
+_CUT_OFF_COLOR = "#d03b3b"
 Span = tuple[float, float]
 
 
@@ -270,9 +270,9 @@ def add_shared_trays(d: Drawing, cabling: PodCabling, found: Iterable[SharedPath
     shown = [(p, t) for p in found for t in p.trays]
     for p, t in sorted(shown, key=lambda x: bool(x[1].cut_off)):  # red over purple
         x0, y0, x1, y1 = tray_strip(cabling, t.tray, t.start_mm, t.end_mm)
-        color, says = SHARED_COLOR, fmt(t.length_m, "length_m", places=1)
+        color, says = _SHARED_COLOR, fmt(t.length_m, "length_m", places=1)
         if t.cut_off:
-            color, says = CUT_OFF_COLOR, f"{says}; one cut takes {_listed(t.cut_off)} off both"
+            color, says = _CUT_OFF_COLOR, f"{says}; one cut takes {_listed(t.cut_off)} off both"
         d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=color, layer=layer,
                    title=f"{t.tray}: {p.a} and {p.b} for {says}"))  # fmt: skip
     bounds = d.bounds()
@@ -281,8 +281,8 @@ def add_shared_trays(d: Drawing, cabling: PodCabling, found: Iterable[SharedPath
     x, _, right, y = bounds
     size = max((right - x) / 140, 150)
     y += size * 1.5
-    for color, says in ((CUT_OFF_COLOR, "Shared: one cut takes a pod off both MDAs"),
-                        (SHARED_COLOR, "Shared: no pod loses both")):  # fmt: skip
+    for color, says in ((_CUT_OFF_COLOR, "Shared: one cut takes a pod off both MDAs"),
+                        (_SHARED_COLOR, "Shared: no pod loses both")):  # fmt: skip
         d.add(Rect(x, y, size * 1.5, size, fill=color, layer=layer))
         d.add(Text(x + size * 2, y + size / 2, says, size, anchor="start", layer=layer))
         x += size * 4 + text_width(says, size)

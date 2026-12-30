@@ -90,7 +90,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 OLD, NEW, SAME = "#1f5fd1", "#d7263d", "#b9b7b0"  # blue, red and a light gray
 CHANGED = "#7d3cb5"  # purple: the cloud around a change with both an old and a new side
 MOVED = "#8a877f"  # dark gray: the cloud around a part the layout only moved
-RELOCATED = "#c25e00"  # amber: the cloud and arrow of a part moved in the design
+_RELOCATED = "#c25e00"  # amber: the cloud and arrow of a part moved in the design
 STATUSES = ("added", "removed", "changed", "moved")
 _COLORS = {"added": NEW, "removed": OLD, "changed": CHANGED, "moved": MOVED}
 
@@ -481,7 +481,7 @@ def _as_drawing(x) -> Drawing:
                     "method that returns one.")  # fmt: skip
 
 
-COLLECTIONS = frozenset({"row", "contents", "pathway-run"})
+_COLLECTIONS = frozenset({"row", "contents", "pathway-run"})
 
 
 def _owner(node, inherited: tuple[str, str, tuple]) -> tuple[str, str, tuple]:
@@ -490,7 +490,7 @@ def _owner(node, inherited: tuple[str, str, tuple]) -> tuple[str, str, tuple]:
     moved from one that changed. A collection (a row, a room's contents, a whole pathway) is
     no owner: a change is named for the part in it."""
     meta = getattr(node, "meta", Meta())
-    if meta.kind in COLLECTIONS:
+    if meta.kind in _COLLECTIONS:
         return inherited
     title = getattr(node, "title", "")
     if isinstance(node, Use):
@@ -1413,7 +1413,7 @@ def _render(diff: DrawingDiff, *, clouds: bool, key: bool, unchanged: bool, move
                         meta=Meta.of(f"change-{c.number}-new", "change",
                                      status=c.status)))  # fmt: skip
         if clouds:
-            color = RELOCATED if c.status == "moved" and not c.layout else _COLORS[c.status]
+            color = _RELOCATED if c.status == "moved" and not c.layout else _COLORS[c.status]
             marks: list = []
             for a in c.areas:
                 box = (a[0] - pad, a[1] - pad, a[2] + pad, a[3] + pad)
@@ -1476,7 +1476,7 @@ def _key(diff: DrawingDiff, x: float, y: float, font: float, moves: bool) -> lis
     for c in diff.changes:
         if c.layout and not moves:
             continue
-        color = RELOCATED if c.status == "moved" and not c.layout else _COLORS[c.status]
+        color = _RELOCATED if c.status == "moved" and not c.layout else _COLORS[c.status]
         items += delta(x + font * 0.9, y + font * 0.55, font * 1.7, c.number, color)
         text = f"{c.title}: {c.label}"
         if c.motion and not c.layout:

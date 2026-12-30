@@ -20,15 +20,15 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 
 FONT_MM = 3.6
-GAUGES = ("26", "24", "23", "22", "18", "16", "14", "12", "10", "8", "6", "4", "2", "1/0")
-DB_STEPS = (1, 3, 6, 10, 20, 30)
+_GAUGES = ("26", "24", "23", "22", "18", "16", "14", "12", "10", "8", "6", "4", "2", "1/0")
+_DB_STEPS = (1, 3, 6, 10, 20, 30)
 NEAR = 1.25  # the most one area may exceed the other for a "nearest" metric size
-DBM_STEPS = (-30, 0, 10, 20, 30, 40)
+_DBM_STEPS = (-30, 0, 10, 20, 30, 40)
 
 
 def _awg() -> list[conductors.Size]:
     by = {s.gauge: s for s in conductors.sizes("awg")}
-    return [by[g] for g in GAUGES]
+    return [by[g] for g in _GAUGES]
 
 
 def nearest_metric(s: conductors.Size) -> conductors.Size | None:
@@ -94,7 +94,7 @@ def db_rows() -> list[tuple[str, str]]:
     ('3 dB', '× 2.00')
     """
     return [(f"{d} dB", f"× {10 ** (d / 10):.2f}" if d < 10 else f"× {10 ** (d / 10):,.0f}")
-            for d in DB_STEPS]  # fmt: skip
+            for d in _DB_STEPS]  # fmt: skip
 
 
 def dbm_rows() -> list[tuple[str, str]]:
@@ -104,7 +104,7 @@ def dbm_rows() -> list[tuple[str, str]]:
     (('-30 dBm', '1 µW'), ('40 dBm', '10 W'))
     """
     out = []
-    for d in DBM_STEPS:
+    for d in _DBM_STEPS:
         mw = rf.dbm_to_mw(d)
         out.append((f"{d} dBm", f"{mw * 1000:g} µW" if mw < 1 else f"{mw:g} mW" if mw < 1000
                     else f"{mw / 1000:g} W"))  # fmt: skip
@@ -124,7 +124,7 @@ def conversion_rows() -> list[tuple[str, str]]:
             ("1 W", f"{W_TO_BTU_PER_H:.3f} BTU/h")]  # fmt: skip
 
 
-def units_drawing() -> "Drawing":
+def _units_drawing() -> "Drawing":
     """The four tables and the dB rules."""
     awg = Table("AWG sizes", [Column("Gauge", 22), Column("Area", 24, "end"),
                               Column("Solid dia.", 22, "end"), Column("Copper", 26, "end"),
@@ -172,7 +172,7 @@ def units_for_ict() -> ReferenceSheet:
             "The conversions a designer reaches for most: wire gauges in mm² and ohms, conduit "
             "trade sizes in metric designators, and decibels as power."
         ),
-        body=units_drawing(),
+        body=_units_drawing(),
         alt=alt,
         notes=(
             "Resistance is solid copper at 20 °C; stranded conductors run a little higher. "
