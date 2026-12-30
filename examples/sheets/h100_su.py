@@ -25,6 +25,7 @@ import contextlib
 import csv
 import math
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from ictdesign.draw import Drawing
@@ -236,12 +237,12 @@ def network_rack(n: int) -> Rack:
     devs = [
         Device(EDGE8_04U, 45, name=f"FE-NR{n:02d}-1"),
         Device(EDGE8_01U, 44, name=f"FE-NR{n:02d}-2"),
-        Device(CABLE_MANAGER, 36),
+        Device(CABLE_MANAGER, 36, name=f"CM-NR{n:02d}-1"),
         *(Device(QM9700, 35 - i, face="rear", name=f"LEAF-{first + i}") for i in range(4)),
-        Device(CABLE_MANAGER, 31),
+        Device(CABLE_MANAGER, 31, name=f"CM-NR{n:02d}-2"),
         Device(QM9700, 30, face="rear", name=f"SPINE-{s}"),
         Device(QM9700, 29, face="rear", name=f"SPINE-{s + 1}"),
-        Device(CABLE_MANAGER, 28),
+        Device(CABLE_MANAGER, 28, name=f"CM-NR{n:02d}-3"),
         Device(QM9700, 27, face="rear", name=f"STOR-LEAF-{n}"),
         Device(SN4600C, 24, face="rear", name=f"INBAND-{n}"),
         Device(SN2201, 23, face="rear", name=f"OOB-{n}"),
@@ -417,10 +418,11 @@ def layout() -> Layout:
                ("copper", COPPER_Z, 300, 100)),
         # from the end of one row's fiber tray to the other's, a corner fitting at each
         Pathway("Cross-aisle runway", ((x1, a_mid), (x1, b_mid)), 600, FIBER_Z),
-        Pathway("Backbone tray to MDA", ((x0, a_mid), (x0, 2200), (1800, 2200)),
+        Pathway("Backbone tray to MDA", ((x0, a_mid), (x0, 2200), (2500, 2200)),
                 300, FIBER_Z),
-        Pathway("Backbone tray to MMR", ((1800, 2200), (1800, 20800), (4400, 20800)), 300,
-                FIBER_Z),
+        # over the MDA cabinets and on to the meet-me room
+        Pathway("Backbone tray to MMR", ((2500, 2200), (1800, 2200), (1800, 20800), (4400, 20800)),
+                300, FIBER_Z),
         Pathway("TR tray", ((1800, 20800), (1500, 20800), (1500, 26800)), 300, FIBER_Z),
         *(Pathway(f"Busway {f} row {r}", ((ROW_X, y), (ROW_X + 6 * 800, y)), 200, BUSWAY_Z,
                   service="power", depth_mm=150)
@@ -529,13 +531,19 @@ ELEV = [ElevationMark("1", "row-a", "front", "T-201"), ElevationMark("1", "row-b
                                                                        "T-202")]  # fmt: skip
 
 
+def no_trays(lay: Layout) -> Layout:
+    """The layout without its trays and busways, which T-111 shows: their tags would cover the
+    names of the racks under them."""
+    return replace(lay, pathways=[])
+
+
 def overall_plan(lay: Layout) -> Drawing:
-    return floor_plan(lay, clearances=False, problems=False, labels="identifier",
+    return floor_plan(no_trays(lay), clearances=False, problems=False, labels="identifier",
                       title="Level 1 · overall plan")  # fmt: skip
 
 
 def hall_plan(lay: Layout) -> Drawing:
-    d = floor_plan(lay, labels="identifier", sections=[SEC_A], elevations=ELEV,
+    d = floor_plan(no_trays(lay), labels="identifier", sections=[SEC_A], elevations=ELEV,
                    title="Hall 2 · Suite 2A · SU-1 enlarged plan")  # fmt: skip
     return d
 
@@ -546,7 +554,7 @@ def pathway_plan(lay: Layout, rts: list) -> Drawing:
 
 
 def dims_plan(lay: Layout) -> Drawing:
-    return floor_plan(lay, clearances=False, problems=False, dimensions=True,
+    return floor_plan(no_trays(lay), clearances=False, problems=False, dimensions=True,
                       title="Setting out")  # fmt: skip
 
 
@@ -905,7 +913,7 @@ def build() -> tuple[SheetSet, Layout, list[dict]]:
     tr = trunks(lay)
     index = {p.rack.name: i for i, p in enumerate(lay.racks)}
     rts = [route(lay, index[f"CR-{n:02d}"], index[nr], slack_m=3.0)
-           for n in (1, 8) for nr in ("NR-01", "NR-02")]  # fmt: skip
+           for n, nr in ((1, "NR-02"), (8, "NR-02"))]  # fmt: skip
     ss = SheetSet(PROJECT, [], "ARCH D", REVISIONS, system="metric", index_number="", order="GTEM")
     area = ss.split(notes=True)[0]
     full = ss.area
@@ -995,7 +1003,7 @@ def build() -> tuple[SheetSet, Layout, list[dict]]:
         "Support spaces are laid out after BICSI 002: meet-me room, colocation MDA, electrical, "
         "battery and mechanical rooms, staging, storage and NOC, loading dock.",
         "The SU-2 area is reserved for expansion within 50 m channel reach of NR-01 and NR-02.",
-        "See T-102 for the SU-1 cage enlarged.",
+        "See T-102 for the SU-1 cage enlarged and T-111 for the trays and busways.",
     ], legend=legend()))  # fmt: skip
     hp = hall_plan(lay)
     sheets.append(Sheet("T-102", "Enlarged plan, SU-1 cage", [
@@ -1013,7 +1021,7 @@ def build() -> tuple[SheetSet, Layout, list[dict]]:
         f"Fiber runway 600 × 100 mm, underside {FIBER_Z} AFF, over each row; copper ladder 300 mm "
         f"at {COPPER_Z} AFF over it.",
         f"Busways (by others) at {BUSWAY_Z} AFF over the cold aisles, 300 mm from telecom.",
-        "Routes shown: CR-01 and CR-08 to NR-01 and NR-02, the longest and shortest; lengths "
+        "Routes shown: CR-01 and CR-08 to NR-02, the longest and shortest; lengths "
         "include 3 m of slack.",
         "One SU fills about 4.6 kg/m of runway with fiber (design guide); support accordingly.",
     ]))  # fmt: skip
@@ -1028,7 +1036,7 @@ def build() -> tuple[SheetSet, Layout, list[dict]]:
                     "1:25",
                     "Setting out",
                     "1",
-                    crop=(-1200, -1200, 13200, 14000),
+                    crop=(-1400, -1400, 13800, 13950),
                 )
             ],
             notes=[
@@ -1039,9 +1047,9 @@ def build() -> tuple[SheetSet, Layout, list[dict]]:
     )
     sheets.append(Sheet("T-131", "Enlarged plans, typical support spaces", [
         V(overall_plan(lay), halves[0], "1:25", "Meet-me room MMR-1 and building TR", "1",
-             crop=(-900, 17700, 7200, 12600)),
+             crop=(-900, 17800, 7000, 12500)),
         V(overall_plan(lay), halves[1], "1:25", "Colocation MDA", "2",
-             crop=(-900, 600, 6000, 7800)),
+             crop=(-900, 600, 5800, 7800)),
     ], notes=[
         "MMR-1: two diverse carrier entrances, splice closures on the wall, four 2-post racks "
         "(by the colocation provider).",
@@ -1189,11 +1197,11 @@ def build() -> tuple[SheetSet, Layout, list[dict]]:
     ], ["Electrical design by the colocation provider's engineer."])  # fmt: skip
     sheets.append(Sheet("M-101", "Mechanical coordination plan", [
         V(overall_plan(lay), area, "1:50", "Cooling and containment, Hall 2", "1",
-          crop=(-600, -600, 31200, 19200))],
+          crop=(-600, -600, 30700, 19200))],
         tables=[(mech_t, ss.notes_box()[0], y)]))  # fmt: skip
     sheets.append(Sheet("E-101", "Electrical coordination plan", [
         V(overall_plan(lay), area, "1:50", "Power distribution, electrical rooms", "1",
-          crop=(-600, 10200, 25200, 20400))],
+          crop=(-600, 10200, 24700, 20400))],
         tables=[(elec_t, ss.notes_box()[0], y)]))  # fmt: skip
     return ss, lay, tr
 
