@@ -59,6 +59,7 @@ import re
 from dataclasses import dataclass, replace
 from functools import cache
 
+from .._frozen import read_only
 from ..lines import LineError, Word, fields, strip, suggest, unquote
 from ..units import UnitError, length_m, length_mm, read_length
 from .assemblies import (
@@ -132,6 +133,7 @@ def _media() -> dict[str, str]:
 
 
 @cache
+@read_only
 def color_names() -> dict[str, str]:
     """TIA-598 color names a line takes for ``color``, to hex without ``#`` as NetBox stores
     it: the twelve fiber colors, then the jacket colors (Lime green for OM5).

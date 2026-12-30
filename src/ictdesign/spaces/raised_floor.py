@@ -45,7 +45,7 @@ from functools import cache, cached_property
 from typing import TYPE_CHECKING, Any
 
 from ..data import by_slug
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, pick
 from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, clip_to_box, polygon_area
 from ..precision import COINCIDENT_MM, snap, within
 from ..problems import Problem
@@ -72,7 +72,7 @@ class RaisedFloorError(ICTDesignError):
 
 def floor_rule(slug: str) -> float:
     """The value of a rule for raised floors, from ``data/raised_floors.toml``."""
-    return float(by_slug(_FILE, "rule")[slug]["value"])
+    return float(pick(by_slug(_FILE, "rule"), slug, "raised floor rule")["value"])
 
 
 def _kn(row: Mapping[str, Any], key: str) -> float | None:

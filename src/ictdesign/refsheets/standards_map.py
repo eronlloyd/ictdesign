@@ -6,6 +6,7 @@ are named by number and part, never quoted, and the edition is left to the proje
 from functools import cache
 from typing import TYPE_CHECKING
 
+from .._frozen import read_only
 from ..data import rows
 from ..draw.sheets import Column, Table
 from .blocks import GAP_MM, column, compose, paragraph, table
@@ -21,6 +22,7 @@ FONT_MM = 3.4
 
 
 @cache
+@read_only
 def topics() -> tuple[dict, ...]:
     """Every topic row, in the order the data file gives them.
 

@@ -45,7 +45,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 from .._compat import keywords
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, pick
 from ..problems import Problem
 from ..spaces.netbox import slugify
 from ..spaces.racks import DeviceType, InterfaceTemplate, device_type
@@ -449,7 +449,7 @@ def superpod_build(slug: str, sus: int = 1, *, ethernet: bool = True, oob: bool 
     from .frontend import superpod_ethernet
     from .rail import superpod, superpods
 
-    row = superpods()[slug]
+    row = pick(superpods(), slug, "SuperPOD")
     node = device_type(row["node_type"])
     switch = device_type(row["switch_type"])
     eth = device_type(ETH_TYPE)

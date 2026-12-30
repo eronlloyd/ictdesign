@@ -35,6 +35,7 @@ from functools import cache
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from .._frozen import read_only
 from ..data import rows
 from ..errors import ICTDesignError
 from ..problems import Problem
@@ -318,6 +319,7 @@ def _row(r: dict) -> Transceiver:
 
 
 @cache
+@read_only
 def transceivers() -> dict[str, Transceiver]:
     """Every transceiver in ``data/transceivers.toml``, by slug.
 

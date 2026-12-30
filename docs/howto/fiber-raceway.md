@@ -175,6 +175,7 @@ cable runway right under it. `slack_at` puts a section with spools in it at a po
 cords that are too long go round in loops. Here is each of them, with the first over four cabinets:
 
 ```pycon
+>>> # Four cabinets, then three raceways, each held by a different bracket
 >>> store = Layout(Floor("Fiber room", rect(0, 0, 6500, 3600), ceiling_mm=3200))
 >>> for i in range(4):
 ...     store.racks.append(PlacedRack(Rack(cabinet, name=f"C{i + 1}"), 1000 + 800 * i, 800))
@@ -221,6 +222,7 @@ them. Its way is measured, and the parts list takes the shortest length sold tha
 ```pycon
 >>> from math import dist
 >>> exits = [part for part in components(store) if part.tubes]
+>>> # The length of the tube along its points
 >>> way_mm = sum(map(dist, exits[0].tubes[0], exits[0].tubes[0][1:]))
 >>> round(way_mm), tube_length_ft(way_mm)
 (454, 5)
@@ -249,6 +251,7 @@ does not know where the pedestals are, so give the floor to whatever draws or co
 ... )
 >>> check_underfloor(floor, below.pathways)
 []
+>>> # With the floor given, the order has a bracket for each pedestal the raceway meets
 >>> [(line.quantity, line.slug) for line in order_list(below, "fiberguide", raised_floor=floor)]
 [(1, '6x4-junction'), (7, '6x4-post-bracket'), (2, '6x4-straight')]
 >>> model = ifc_model(below, raised_floor=floor)

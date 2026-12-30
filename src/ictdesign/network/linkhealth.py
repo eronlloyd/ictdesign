@@ -35,6 +35,7 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
+from .._frozen import read_only
 from ..data import by_slug
 from ..errors import ICTDesignError
 from ..precision import within
@@ -123,6 +124,7 @@ class Reading:
 
 
 @cache
+@read_only
 def fecs() -> dict[str, Fec]:
     """The forward error correction codes, by slug."""
     return {k: Fec(**r) for k, r in by_slug("linkhealth", "fec").items()}
@@ -143,6 +145,7 @@ def fec(slug: str) -> Fec:
 
 
 @cache
+@read_only
 def causes() -> dict[str, Cause]:
     """The causes of a link's trouble, by slug, the cheapest to check first."""
     return {k: Cause(**r) for k, r in by_slug("linkhealth", "cause").items()}

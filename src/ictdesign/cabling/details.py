@@ -38,7 +38,7 @@ from typing import TYPE_CHECKING
 from .._compat import keywords
 from ..draw import INK, MUTED, Circle, Drawing, Line, Meta, Rect, Text, standard_layers
 from ..draw.text import truncate
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, UnknownNameError
 from .connections import Plant, Termination
 from .splices import color_of
 from .trace import Trace, _is_panel
@@ -114,7 +114,7 @@ def _device(doc: Trace, device: str):
         for p in r.devices:
             if p.name == device:
                 return doc.device_type(p.device_type)
-    raise KeyError(f"No device “{device}” in the record.")
+    raise UnknownNameError(f"No device “{device}” in the record.")
 
 
 def _draw(title: str, heads: tuple[str, str], rows: list[_Row], desc: str,

@@ -33,6 +33,7 @@ from functools import cache
 from typing import Any, Literal, get_args
 
 from .._compat import keywords, renamed
+from .._frozen import read_only
 from ..data import LENGTH_MM, by_slug, rows, value
 from ..draw import (
     INK,
@@ -1008,6 +1009,7 @@ def check(rack: Rack) -> RackReport:
 
 
 @cache
+@read_only
 def roles() -> dict[str, Role]:
     """The device roles in ``data/racks.toml``, by slug.
 
@@ -1048,6 +1050,7 @@ def _managed(rack_type: RackType, row) -> RackType:
 
 
 @cache
+@read_only
 def rack_types() -> dict[str, RackType]:
     """The rack types in ``data/racks.toml``, by slug.
 
@@ -1108,6 +1111,7 @@ def rack_height(rt: RackType) -> RackHeight:
 
 
 @cache
+@read_only
 def device_types() -> dict[str, DeviceType]:
     """The device types in ``data/racks.toml``, by slug.
 

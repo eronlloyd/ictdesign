@@ -292,6 +292,9 @@ package covers.
 - [Hand a hall plan over](hand-a-hall-plan-over.md): list every value a planned hall assumes, print
   a sheet for the architect and each engineer to confirm it on, and put what comes back into the
   hall's file.
+- [Power and cool a hall from under its floor](power-and-cool-from-below.md): run a planned hall's
+  coolant pipes and power under its raised floor: between the pedestals, with a hose or whip up
+  through a panel into the bottom of every cabinet that uses them.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

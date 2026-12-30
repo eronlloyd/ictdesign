@@ -44,7 +44,7 @@ from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, UnknownNameError
 from ..pathways import tray_supports
 from ..precision import COINCIDENT_MM, IFC_DIGITS
 from ..units import in_to_mm
@@ -62,7 +62,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.raised_floor import RaisedFloor
     from ..spaces.raised_floor_bonding import BondingGrid
 
-__all__ = ["Geometry", "Port", "Element", "ElementType", "System", "Group", "IfcModel",
+__all__ = ["LeftOutWarning", "left_out",
+           "Geometry", "Port", "Element", "ElementType", "System", "Group", "IfcModel",
            "IfcModelError",
            "ifc_model", "added_parts", "at_elevation", "route_text", "STYLES", "PHASES",
            "element_record", "surface"]  # fmt: skip
@@ -264,14 +265,14 @@ class IfcModel:
     systems: list[System] = field(default_factory=list)
     connections: list[tuple[str, str]] = field(default_factory=list)  # port keys
     zones: list[Element] = field(default_factory=list)  # IfcSpatialZone, coordination zones
-    groups: list[Group] = field(default_factory=list)  # IfcGroup, logical collections
+    groups: list[Group] = field(default_factory=list, kw_only=True)  # IfcGroup, logical collections
     story_psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
 
     def element(self, key: str) -> Element:
         for e in self.spaces + self.elements:
             if e.key == key:
                 return e
-        raise KeyError(key)
+        raise UnknownNameError(f"No element {key!r} in the model.")
 
     def ports(self) -> dict[str, tuple[Element, Port]]:
         return {p.key: (e, p) for e in self.elements for p in e.ports}
@@ -2631,13 +2632,14 @@ def _service_elements(layout: Layout, schema: str) -> list[Element]:
                 continue
             pre, obj = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORVOID",
                                object_type="")  # fmt: skip
+            high = top_mm(p) if o.face == "roof" else 0.0
             w, d = (o.width_mm, o.depth_mm)
             corners = [p.local(o.left_mm + u * w / 2, o.back_mm + v * d / 2)
                        for u, v in ((-1, -1), (1, 1))]  # fmt: skip
             x0, x1 = sorted(c[0] for c in corners)
             y0, y1 = sorted(c[1] for c in corners)
             out.append(Element(f"opening:{name}:{o.name}", "IfcBuildingElementProxy", pre, obj,
-                               f"{name}, {o.name} opening", _xyz(x0, y1, top_mm(p)),
+                               f"{name}, {o.name} opening", _xyz(x0, y1, high),
                                geometry=(Geometry("box", (0.0, 0.0, 0.0, _r(x1 - x0), _r(y1 - y0),
                                                           2.0)),),
                                style="opening"))  # fmt: skip
@@ -2826,6 +2828,7 @@ def ifc_model(
         from ..pathways.trapezes import trapezes
 
         hung = trapezes(layout, share=True)
+    _warn_left_out(layout)
     ptypes, pelems, pconns = _pathway_elements(
         layout, schema, detail, None if hung is None else list(hung), raised_floor
     )
@@ -2867,6 +2870,60 @@ def ifc_model(
         if _system_key(rec.name) in used
     ]
     return m
+
+
+class LeftOutWarning(UserWarning):
+    """An IFC model was made without some of what is in the layout."""
+
+
+def left_out(layout: Layout) -> dict[str, int]:
+    """What ``ifc_model`` doesn't write yet, so that an incomplete model never passes for a whole
+    one: ``ifc_model`` warns with the same counts (``LeftOutWarning``).
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    dict[str, int]
+        How many there are of each, by what they are; empty when nothing is left out.
+
+    Examples
+    --------
+    >>> from ictdesign.cabling.devices import Device
+    >>> from ictdesign.spaces.floor import Floor, Layout, rect
+    >>> layout = Layout(Floor("Level 1", rect(0, 0, 9000, 6000)))
+    >>> layout.devices.append(Device("CAM-1", 3000, 3000, type="camera-fixed"))
+    >>> left_out(layout)
+    {'devices': 1}
+    """
+    from ..pathways.drops import Drop, Sleeve, SurfaceRaceway
+
+    items = layout.pathway_items
+    counts = {
+        "outlets": len(layout.outlets),
+        "consolidation points": len(layout.consolidation_points),
+        "devices": len(layout.devices),
+        "drops": sum(isinstance(i, Drop) for i in items),
+        "surface raceways": sum(isinstance(i, SurfaceRaceway) for i in items),
+        "sleeves without a product": sum(isinstance(i, Sleeve) and not i.product for i in items),
+        "busbars and bonds": len(layout.bonding),
+        "entrance items": len(layout.entrance),
+        "enclosures": len(layout.enclosures),
+        "risers": len(layout.risers),
+    }
+    return {what: n for what, n in counts.items() if n}
+
+
+def _warn_left_out(layout: Layout) -> None:
+    import warnings
+
+    if left := left_out(layout):
+        said = ", ".join(f"{what}: {n}" for what, n in left.items())
+        warnings.warn(f"The IFC model leaves out what the library doesn't write to IFC yet "
+                      f"({said}).", LeftOutWarning, stacklevel=3)  # fmt: skip
 
 
 def added_parts(model: IfcModel) -> IfcModel:

@@ -43,7 +43,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from ..data import by_slug
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, pick
 from ..precision import within
 
 __all__ = ["CoolingError", "Fluid", "Split", "fluid", "limit", "flow_lpm", "airflow_m3_per_h",
@@ -103,7 +103,7 @@ def limit(slug: str) -> float:
     >>> limit("intake-high-c")
     27
     """
-    return by_slug("cooling", "limit")[slug]["value"]
+    return pick(by_slug("cooling", "limit"), slug, "cooling limit")["value"]
 
 
 def _flow_m3_per_s(heat_kw: float, rise_c: float, by: Fluid) -> float:

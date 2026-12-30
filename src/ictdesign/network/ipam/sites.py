@@ -21,6 +21,7 @@ import math
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from ...errors import UnknownNameError
 from .plan import IpamError, Need, Plan, Subnet, allocate, parse
 
 __all__ = ["SitePlan", "allocate_sites", "site_size"]
@@ -44,7 +45,7 @@ class SitePlan:
     def site(self, name: str) -> Plan:
         """The plan of the site called ``name``."""
         if name not in self.plans:
-            raise KeyError(f"No site {name!r} in {self.parent}.")
+            raise UnknownNameError(f"No site {name!r} in {self.parent}.")
         return self.plans[name]
 
 

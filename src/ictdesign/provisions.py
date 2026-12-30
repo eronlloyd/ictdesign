@@ -144,6 +144,7 @@ from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from ._reading import toml
 from .data import DataError
 from .problems import Problem
 
@@ -760,7 +761,7 @@ def loads(text: str, name: str = "the provisions file") -> Document:
         The text is not a document: every fault is listed at once.
     """
     try:
-        data = tomllib.loads(text)
+        data = toml(text)
     except tomllib.TOMLDecodeError as e:
         raise DataError(f"{name} is not TOML: {e}.") from None
     return _build(data, name)

@@ -87,6 +87,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
+from .._reading import toml
 from ..errors import ICTDesignError
 from .drawing import Drawing
 from .expressions import ExpressionError, joined, parse, truthy
@@ -1024,7 +1025,7 @@ def loads_style(text: str) -> StyleSheet:
         If it isn't a style file this library can read, saying where and why.
     """
     try:
-        data = tomllib.loads(text)
+        data = toml(text)
     except tomllib.TOMLDecodeError as e:
         raise StyleFileError(f"Not TOML: {e}") from None
     _check_keys(data, {"style", "styles", "renderers", "labels"}, "The file")

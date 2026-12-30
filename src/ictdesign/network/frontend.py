@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from math import ceil
 from typing import Any
 
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, UnknownNameError, pick
 from .rail import superpod, superpods
 from .topology import Device, NetLink, Topology
 
@@ -254,12 +254,10 @@ def _size(row: dict, sus: int) -> int:
 
 
 def _row(slug: str) -> dict:
-    row = superpods().get(slug)
-    if row is None:
-        raise KeyError(f"No SuperPOD {slug!r}; use one of {', '.join(sorted(superpods()))}.")
+    row = pick(superpods(), slug, "SuperPOD")
     if "eth_sus" not in row:
-        raise KeyError(f"{row['name']} has no Ethernet fabric in data/superpods.toml: NVIDIA "
-                       "publishes no counts for it (#190).")  # fmt: skip
+        raise UnknownNameError(f"{row['name']} has no Ethernet fabric in data/superpods.toml: "
+                               "NVIDIA publishes no counts for it (#190).")  # fmt: skip
     return row
 
 
@@ -284,7 +282,7 @@ def superpod_ethernet(slug: str, sus: int = 1, **kw: Any) -> Topology:
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         The generation is unknown, or has no Ethernet row.
     """
     row = _row(slug)

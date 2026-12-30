@@ -476,6 +476,12 @@ class Drawing:
 
             check_anchor(self.anchor)
 
+    def _repr_svg_(self) -> str:
+        """The drawing as SVG, which is how a notebook shows it."""
+        from .svg import to_svg
+
+        return to_svg(self)
+
     def add(self, *items: Any) -> Drawing:
         self.items.extend(items)
         return self

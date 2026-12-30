@@ -8,6 +8,8 @@ A pathway under a floor shares its space with the pedestals and the stringers of
   same height, and the airflow panels they lie under.
 * ``between_posts`` moves runs sideways into the nearest lanes between the pedestals, and down
   where they are too close to the stringers.
+* ``services_between_posts`` does so for the pipes, busways and power trays of
+  ``pathways.services``, and keeps them off the trays as well.
 * ``check_fittings`` finds bends, tees and crosses whose corners reach a pedestal.
 * ``check_stands`` finds floor stands that land on a pedestal's base.
 * ``brackets`` holds a run on the pedestals beside it, and ``bracket_loads`` shares its rated load
@@ -47,7 +49,7 @@ from dataclasses import dataclass, replace
 from itertools import pairwise
 from math import ceil, dist
 from math import floor as floor_
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..data import by_slug
 from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, inside
@@ -76,9 +78,10 @@ if TYPE_CHECKING:
     from ..spaces.floor import Layout
     from ..spaces.hall import SectionLine
 
-__all__ = ["Space", "space", "check_underfloor", "between_posts", "check_stands",
-           "BracketLoad", "on_posts", "brackets", "bracket_loads", "check_brackets", "cutout",
-           "with_cutouts", "check_cutouts", "underfloor_plan", "underfloor_section"]  # fmt: skip
+__all__ = ["Space", "space", "check_underfloor", "between_posts", "services_between_posts",
+           "check_fittings", "check_stands", "BracketLoad", "on_posts", "brackets",
+           "bracket_loads", "check_brackets", "cutout", "with_cutouts", "check_cutouts",
+           "underfloor_plan", "underfloor_section"]  # fmt: skip
 
 _SOURCE = "data/raised_floors.toml: framing-depth-mm, tray-clear-mm and post-clear-mm (ours)"
 
@@ -318,6 +321,101 @@ def between_posts(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pathw
                            elevation_mm=min(n.elevation_mm for _, n in level)))  # fmt: skip
     done = iter(out)
     return [next(done) if w.kind == "underfloor" else w for w in given]
+
+
+def services_between_posts(floor: RaisedFloor, layout: Layout, names: Iterable[str],
+                           others: Iterable[Pathway] = ()) -> Layout:  # fmt: skip
+    """A layout with some of its services under the floor moved sideways, each to the nearest place
+    where it passes between the pedestals and beside the trays and the services already there. They
+    are placed in the order given, and keep their heights. One that finds no such place within a
+    tile of where it is meant to be only clears the pedestals: ``services.check_services`` names
+    what it runs into.
+
+    Parameters
+    ----------
+    floor
+        The floor.
+    layout
+        The layout. It is left as it is.
+    names
+        The services: names of its ``service_runs``, or of power trays among its pathways. Those
+        overhead stay where they are.
+    others
+        More under the floor to keep off, such as the upper tiers of its trays.
+
+    Returns
+    -------
+    Layout
+        A copy with them in their places.
+
+    Raises
+    ------
+    RaisedFloorError
+        One is too wide to pass between two pedestals.
+    """
+    from .services import as_pathways, service_rule
+
+    gap, g = service_rule("service-gap-mm"), floor.grid
+    beside = _post_mm() / 2 + floor_rule("post-clear-mm")
+    names = list(dict.fromkeys(names))
+    every = {w.name: w for w in [*layout.pathways, *as_pathways(layout)] if w.elevation_mm < 0}
+    # The tray a carrier of the catalog is, not the size its pathway was given.
+    sizes = {c.pathway: (c.width_mm, c.depth_mm) for c in components(
+        replace(layout, pathways=list(every.values()), service_runs=[]))
+        if c.kind == "segment"}  # fmt: skip
+    every = {n: replace(w, width_mm=sizes[n][0], depth_mm=sizes[n][1]) if n in sizes else w
+             for n, w in every.items()}  # fmt: skip
+    there = [w for n, w in every.items() if n not in names] + list(others)
+    at: dict[str, float] = {}
+    for name in names:
+        w = every.get(name)
+        if w is None:
+            continue
+        along_x = _level(*w.points)
+        k = 1 if along_x else 0  # the axis it may move along
+        start, pitch = g.origin_mm[k], g.py if along_x else g.pitch_mm
+        half, want = w.width_mm / 2, w.points[0][k]
+        if 2 * (beside + half) > pitch + COINCIDENT_MM:
+            raise RaisedFloorError(f"{name} is {_mm(w.width_mm)} wide: too wide for the "
+                                   f"{_mm(space(floor).between_mm)} between two "
+                                   "posts.")  # fmt: skip
+        first = floor_((want - start) / pitch)
+        shut = [(start + n * pitch - beside - half, start + n * pitch + beside + half)
+                for n in range(first - 1, first + 4)]  # fmt: skip
+        posts = len(shut)
+        lo, hi = sorted((w.points[0][1 - k], w.points[1][1 - k]))
+        for o in there:
+            if (o.elevation_mm < w.elevation_mm + w.depth_mm + gap
+                    and w.elevation_mm < o.elevation_mm + o.depth_mm + gap):  # fmt: skip
+                shut += [(b[k] - gap - half, b[k + 2] + gap + half) for b in o.boxes()
+                         if b[1 - k] < hi and b[3 - k] > lo]  # fmt: skip
+
+        def nearest(bars: Sequence[tuple[float, float]], want: float = want) -> float | None:
+            """The place nearest the one wanted that is in none of some stretches."""
+            ends = [want, *(ceil(b) for _, b in bars), *(floor_(a) for a, _ in bars)]
+            free = [v for v in ends if not any(a + COINCIDENT_MM < v < b - COINCIDENT_MM
+                                               for a, b in bars)]  # fmt: skip
+            return min(free, key=lambda v: (abs(v - want), v), default=None)
+
+        v = nearest(shut)
+        if v is None or abs(v - want) > pitch:
+            v = nearest(shut[:posts])
+        assert v is not None  # a lane it fits in is always free of posts
+        at[name] = v
+        there.append(replace(w, points=_across(w.points, k, v)))
+    return replace(
+        layout,
+        pathways=[replace(w, points=_across(w.points, 1 if _level(*w.points[:2]) else 0,
+                                            at[w.name])) if w.name in at else w
+                  for w in layout.pathways],
+        service_runs=[replace(r, points=_across(r.points, 1 if _level(*r.points) else 0,
+                                                at[r.name])) if r.name in at else r
+                      for r in layout.service_runs])  # fmt: skip
+
+
+def _across(points: Sequence[Point], k: int, v: float) -> Any:
+    """A straight run's points, moved to ``v`` across it."""
+    return tuple((p[0], v) if k else (v, p[1]) for p in points)
 
 
 def check_fittings(floor: RaisedFloor, parts: Iterable[Component]) -> list[Problem]:
@@ -712,9 +810,11 @@ def check_cutouts(floor: RaisedFloor) -> list[Problem]:
 
 # --- drawing -------------------------------------------------------------------------------
 
-_FILL = {"power": "#feb2b2", "telecom": "#63b3ed", "shared": "#63b3ed"}
+_FILL = {"power": "#feb2b2", "telecom": "#63b3ed", "shared": "#63b3ed",
+         "coolant": "#a5d8ff"}  # fmt: skip
 _SWATCH = {**_FILL, "telecom": "#a1d1f4", "shared": "#a1d1f4"}  # as a tray's open mesh shows it
-_LINE = {"power": "#c53030", "telecom": "#2b6cb0", "shared": "#2b6cb0"}
+_LINE = {"power": "#c53030", "telecom": "#2b6cb0", "shared": "#2b6cb0",
+         "coolant": "#1c7ed6"}  # fmt: skip
 _LABEL = {"power": "Power pathway", "telecom": "Telecom pathway", "shared": "Telecom pathway"}
 
 
@@ -809,7 +909,8 @@ def underfloor_plan(floor: RaisedFloor, layout: Layout, loads: Iterable[FloorLoa
 def underfloor_section(floor: RaisedFloor, layout: Layout, line: SectionLine, *,
                        title: str = "") -> Drawing:  # fmt: skip
     """A cut through the floor along a line, as ``spaces.hall.section`` cuts a hall, but close up:
-    the slab, the pedestals behind the cut, the stringers and panels, and the pathways it crosses.
+    the slab, the pedestals behind the cut, the stringers and panels, the pathways, pipes and
+    busways it crosses, and the hoses and whips that come up from them to the cabinet there.
 
     Parameters
     ----------
@@ -832,7 +933,8 @@ def underfloor_section(floor: RaisedFloor, layout: Layout, line: SectionLine, *,
     RaisedFloorError
         The cut misses the floor.
     """
-    from ..draw import Drawing, Line, Rect, Text
+    from ..draw import Circle, Drawing, Line, Polyline, Rect, Text, text_width
+    from .services import as_pathways
 
     v = ElevationView(line.start, line.direction)
     lo, hi = sorted((v.u(line.start), v.u(line.end)))
@@ -877,16 +979,33 @@ def underfloor_section(floor: RaisedFloor, layout: Layout, line: SectionLine, *,
     for hole in floor.cutouts:
         if boxes_overlap(hole, cut):
             d.add(Rect(*band(hole, -panel_mm, 0), fill="#2d3748", stroke=ink, width=pen,
-                       layer="underfloor/panels", title="Cable cutout"))  # fmt: skip
-    for way in _ours(layout.pathways):
+                       layer="underfloor/panels", title="Opening"))  # fmt: skip
+    near = floor.grid.pitch_mm / 2
+    for c in layout.connections:
+        if c.points[0][2] < 0 and all(abs(q[side] - line.start[side]) <= near for q in c.points):
+            pts = tuple((v.u((q[0], q[1])), -min(q[2], 0.0)) for q in c.points)
+            if all(lo <= u <= hi for u, _ in pts):
+                d.add(Polyline(pts, stroke=_LINE[c.service], width=c.od_mm,
+                               layer="pathways", title=c.name))  # fmt: skip
+    named: list[tuple[float, float, float]] = []
+    for way in _ours([*layout.pathways, *as_pathways(layout)]):
         for b in way.boxes():
             if not boxes_overlap(b, cut):
                 continue
             x, y, w, tall = band(b, way.elevation_mm, way.elevation_mm + way.depth_mm)
             low = y + tall
             label = low + 0.7 * em if low + 1.2 * em < h else y - 0.7 * em
-            d.add(Rect(x, y, w, tall, fill=_FILL[way.service], stroke=_LINE[way.service],
-                       width=2 * pen, layer="pathways", title=way.name),
+            wide = text_width(way.name, em * 0.7) / 2 + em / 4
+            while any(abs(x + w / 2 - at) < wide + half and abs(label - up) < em
+                      for at, up, half in named):  # fmt: skip
+                label += em  # under the name of the one beside it
+            named.append((x + w / 2, label, wide))
+            look: dict[str, Any] = {
+                "fill": _FILL[way.service], "stroke": _LINE[way.service], "width": 2 * pen,
+                "layer": "pathways", "title": way.name}  # fmt: skip
+            pipe = way.service == "coolant" and abs(w - tall) < COINCIDENT_MM
+            d.add(Circle(x + w / 2, y + tall / 2, w / 2, **look) if pipe else
+                  Rect(x, y, w, tall, **look),
                   Text(x + w / 2, label, way.name, em * 0.7, color=ink, halo="#ffffff",
                        layer="notes"))  # fmt: skip
     x = lo - 1.2 * em

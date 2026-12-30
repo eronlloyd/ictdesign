@@ -14,6 +14,7 @@ technician can tell a cable's job at a glance. Connectors keep their TIA-568 col
 from dataclasses import dataclass
 from functools import cache
 
+from .._frozen import read_only
 from ..data import rows
 from ..errors import ICTDesignError
 
@@ -33,6 +34,7 @@ class FunctionColor:
 
 
 @cache
+@read_only
 def function_colors() -> dict[str, FunctionColor]:
     """Every cable function in ``data/cable_functions.toml``, by slug, in the schema's order."""
     return {r["slug"]: FunctionColor(**r) for r in rows("cable_functions", "function")}
