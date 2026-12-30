@@ -39,6 +39,7 @@ from ictdesign.supports.racking import (
     _frame,
     _modulus_mpa,
     allowable_compression_kg,
+    allowable_joint_n_m,
     analyze_racking,
     lightest,
     tube,
@@ -153,6 +154,87 @@ def test_a_racking_that_would_fall_sideways_is_told():
     r = Racking("R", (0, 3600), (0, 3600), (5000,), post="hss-3x3x3/16")
     q = analyze_racking(r, [Resting("T", (x, 1800), 1, 5000, 610, 9000) for x in (0, 3600)])
     assert any("fall sideways" in p.message for p in q.problems)
+
+
+# --- the three checks beside the posts' (#1267) ---------------------------------------------------
+
+
+def test_a_narrow_beam_bends_the_posts_wall():
+    """The yield lines of a plate held at its two long edges, worked out here from the start: a
+    rigid patch as wide and as deep as the beam turns in the middle of the post's face."""
+    post, beam = tube("hss-4x4x3/16"), tube("hss-3x3x3/16")
+    b, h, gap = beam.side_mm, beam.side_mm, (post.side_mm - beam.side_mm) / 2
+    line = 46000 * 0.00689476 * post.wall_mm**2 / 4  # the moment a millimeter of a yield line takes
+    # For a turn of 1: along each half side the wall bends at the edge, and at the diagonal from
+    # there to the patch's corner; across each end the patch parts from the wall; past each end, a
+    # fan of the least work, which moves h / 2 out.
+    sides = 4 * line * (h**2 / (4 * gap) + (h**2 / 4 + gap**2) / gap)
+    ends = 2 * line * b
+    past = min(2 * (h / 2) * line * ((2 * b + 2 * gap) / x + 2 * x / gap + 2 * (x / gap + gap / x))
+               for x in range(5, 200))  # fmt: skip
+    assert allowable_joint_n_m(post, beam) == pytest.approx((sides + ends + past) / 1.5e3, rel=0.01)
+    assert allowable_joint_n_m(post, beam) < 0.4 * beam.moment_n_m
+
+
+def test_a_joint_by_what_gives_way():
+    # As wide as the post: its side walls, 0.5 x 0.8 Fy t (h + 5t)^2 / 1.5, or the beam's flange,
+    # of which 10 / (B / t) works.
+    fy, t, h = 46000 * 0.00689476, BEAM.wall_mm, BEAM.side_mm
+    walls = 0.4 * fy * t * (h + 5 * t) ** 2 / 1.5
+    flange = fy * (BEAM.plastic_mm3 - (1 - 10 * t / h) * h * h * t) / 1.58
+    assert allowable_joint_n_m(BEAM, BEAM) == pytest.approx(min(walls, flange) / 1000, rel=0.001)
+    assert allowable_joint_n_m("hss-4x4x3/8", BEAM) == round(BEAM.moment_n_m, 1)  # a thick wall
+    assert allowable_joint_n_m(POST, BEAM, 0.5) == allowable_joint_n_m(POST, BEAM)
+    assert allowable_joint_n_m(POST, BEAM, 0.75) == pytest.approx(
+        0.9 * allowable_joint_n_m(POST, BEAM), rel=0.001)  # fmt: skip
+    with pytest.raises(SupportError, match="wider"):
+        allowable_joint_n_m(BEAM, POST)
+
+
+def test_a_joint_past_the_posts_wall_is_told():
+    r = grid(ys_mm=(0, 2400), post="hss-4x4x3/16")
+    q = analyze_racking(r, [Carried("T", (0, 1200), (4800, 1200), 2700, 600, 610)])
+    [joint] = [c for c in q.checks if c.kind == "joint"]
+    assert joint.limit < joint.value < BEAM.moment_n_m  # the beam's own strength would pass it
+    assert "racking-joint" in {p.kind for p in q.problems}
+
+
+def lines(n=6, kg=1500):
+    r = Racking("R", (0, 2400, 4800), tuple(1200 * i for i in range(n)), (2700,),
+                beam="hss-4x4x1/4")  # fmt: skip
+    return analyze_racking(r, [Resting("T", (x, 0), 0, 2700, 2000, kg) for x in (1200, 3600)])
+
+
+def test_each_line_of_posts_is_pushed_by_its_own_load():
+    """One loaded line of six holds 2 % of its own load, not a sixth of 2 % of everything."""
+    q = lines()
+    near = [p for p in q.posts if p.y_mm == 0]
+    far = [p for p in q.posts if p.y_mm == 6000]
+    # the feet of the loaded line push back 2 % of what is on it, over what the load itself spreads
+    push = abs(_frame([0, 2400, 4800], [2700], [[]], [0.02 * 3000 * G_N_PER_KG], POST,
+                      tube("hss-4x4x1/4")).sway_mm)  # fmt: skip
+    sway = next(c.value for c in q.checks if c.kind == "sway")
+    assert push < sway < 1.4 * push
+    assert min(p.sideways_kg for p in near) > 5 * min(p.sideways_kg for p in far)
+
+
+def test_sway_has_the_frames_own_lean_in_it():
+    r = Racking("R", (0, 3000), (0, 3000), (3000,), post="hss-3x3x3/16")
+    load = [Resting("T", (0 if x else 3000, y), 1, 3000, 100, 700)
+            for x in (0, 1) for y in (100, 2900)]  # fmt: skip
+    q = analyze_racking(r, load)
+    kg = sum(p.down_kg for p in q.posts) / 4
+    n, push = kg * G_N_PER_KG, 0.02 * (2800 + 4 * 3 * BEAM.weight_kg_per_m) / 2 * G_N_PER_KG
+    upright = _frame([0, 3000], [3000], [[]], [push], BEAM, BEAM).sway_mm
+    leaning = upright / (1 - 2 * n * upright / (push * 3000))  # the usual amplifier for sway
+    sway = next(c.value for c in q.checks if c.kind == "sway")
+    assert leaning > 1.1 * upright and sway == pytest.approx(leaning, rel=0.03)
+
+
+def test_it_says_what_was_not_checked():
+    q = analyze_racking(grid(), [])
+    assert not q.problems and any("earthquake" in u for u in q.unchecked)
+    assert any("rigid" in u for u in q.unchecked) and any("anchors" in u for u in q.unchecked)
 
 
 # --- a racking under load ------------------------------------------------------------------------
