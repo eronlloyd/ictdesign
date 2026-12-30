@@ -49,8 +49,8 @@ if TYPE_CHECKING:
     from .floor import Layout, Pathway, PlacedRack
 
 __all__ = ["AisleAir", "Airflow", "PlenumCut", "panel_airflow_m3_per_h", "lay_airflow",
-           "check_airflow", "leakage_m3_per_h", "plenum_cuts", "check_plenum",
-           "airflow_plan"]  # fmt: skip
+           "check_airflow", "leakage_m3_per_h", "opening_m3_per_h", "floor_air_m3_per_h",
+           "plenum_cuts", "check_plenum", "airflow_plan"]  # fmt: skip
 
 RATED_PA = 24.91  # 0.1 in of water, which the panels are rated at
 _SOURCE = "data/raised_floors.toml: the makers' airflow ratings (needs validation, #1140)"
@@ -357,6 +357,30 @@ def lay_airflow(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, float]
     return replace(floor, changed={**kept, **laid})
 
 
+def opening_m3_per_h(area_m2: float, pressure_pa: float | None = None) -> int:
+    """The air through an opening in a floor, such as where a panel is lifted.
+
+    Parameters
+    ----------
+    area_m2
+        The size of the opening.
+    pressure_pa
+        The pressure under the floor; the ``plenum-pressure-pa`` rule when left out.
+
+    Returns
+    -------
+    int
+        The air in m³/h.
+
+    >>> opening_m3_per_h(0.36), panel_airflow_m3_per_h("perforated-1250")
+    (3465, 921)
+    """
+    # A small sharp-edged opening, by the formula of the source of ``joint-open-share`` for a share
+    # near 0: the pressure is 1 + 0.5 + 1.414 times that of the moving air.
+    speed_m_per_s = math.sqrt(2 * _pressure(pressure_pa) / (fluid("air").density_kg_per_m3 * 2.914))
+    return round(area_m2 * speed_m_per_s * 3600)
+
+
 def leakage_m3_per_h(floor: RaisedFloor, pressure_pa: float | None = None, *,
                      joints_share: float | None = None, sealed: bool = True) -> int:  # fmt: skip
     """The air that comes up where it isn't wanted: through the joints between panels, and through
@@ -387,10 +411,34 @@ def leakage_m3_per_h(floor: RaisedFloor, pressure_pa: float | None = None, *,
     cut = sum((c[2] - c[0]) * (c[3] - c[1]) for c in floor.cutouts)
     if sealed:
         cut *= floor_rule("sealed-open-share")
-    # A small sharp-edged opening, by the formula of the source of ``joint-open-share`` for a share
-    # near 0: the pressure is 1 + 0.5 + 1.414 times that of the moving air.
-    speed_m_per_s = math.sqrt(2 * _pressure(pressure_pa) / (fluid("air").density_kg_per_m3 * 2.914))
-    return round((joints + cut) / 1e6 * speed_m_per_s * 3600)
+    return opening_m3_per_h((joints + cut) / 1e6, pressure_pa)
+
+
+def floor_air_m3_per_h(floor: RaisedFloor, pressure_pa: float | None = None, *,
+                       joints_share: float | None = None, sealed: bool = True) -> int:  # fmt: skip
+    """All the air that comes up through a floor: through its airflow panels, its joints and its
+    cable cutouts.
+
+    Parameters
+    ----------
+    floor
+        The floor.
+    pressure_pa, joints_share, sealed
+        As in ``leakage_m3_per_h``.
+
+    Returns
+    -------
+    int
+        The air in m³/h. An airflow panel whose maker gives no airflow counts as none.
+    """
+    return _through(floor, pressure_pa) + leakage_m3_per_h(
+        floor, pressure_pa, joints_share=joints_share, sealed=sealed)  # fmt: skip
+
+
+def _through(floor: RaisedFloor, pressure_pa: float | None) -> int:
+    """The air through its airflow panels."""
+    return sum(panel_airflow_m3_per_h(t.panel.slug, pressure_pa) for t in floor.tiles
+               if t.panel.kind == "airflow" and t.panel.airflow_m3_per_h)  # fmt: skip
 
 
 def check_airflow(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, float], *,
@@ -451,8 +499,7 @@ def check_airflow(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, floa
     if unknown:
         problems.append(Problem("no-heat", f"No heat is given for {_first(unknown)}.",
                                 tuple(unknown), "warning"))  # fmt: skip
-    through = sum(panel_airflow_m3_per_h(t.panel.slug, pa) for t in blowing
-                  if t.panel.airflow_m3_per_h)  # fmt: skip
+    through = _through(floor, pa)
     leaks = leakage_m3_per_h(floor, pa, joints_share=joints_share, sealed=sealed)
     return Airflow(pa, tuple(out), through, leaks, tuple(problems))
 

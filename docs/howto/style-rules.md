@@ -268,6 +268,8 @@ nothing about a part isn't in its row, and an expression reads it as `null`, so 
 | `segment` | the pathway's own, and `stretch` (one name for the pieces between two branches), `length_m`, `fill_pct`, `cables`, `pull_bends_deg`, `pull_length_m`, `pull_status` |
 | `bend` and other fittings | `pathway`, `angle_deg`, `radius_mm`, `joins` |
 | `support` | `pathway`, `mount` |
+| `outlet` | `name`, `use`, `space`, `served_from`, `type`, `mounting`, `jacks` |
+| `device` (at an outlet) | `name`, `use`, `type`, `outlet`, `switch`, `space` |
 | `cable` | `name`, `a`, `b`, `length_m`, `total_bend_deg`, `tightest_mm`, `least_mm`, `bend_risk` |
 
 Pass `problems=` what a check found, and the parts it is about also have `problem` and `problem_kinds`.

@@ -321,6 +321,10 @@ package covers.
   IFC model read at once, with what each room is for and whose it is: floor plans colored by use or
   tenant, an area schedule, each room served from a telecom room within reach, a first set of
   outlets for each room, a connection for each tenant, the riser and a drawing set.
+- [Work on a raised floor in a live room](raised-floor-work.md): plan the work on a raised floor in
+  a room that stays live: how many panels may be open at once, which to lift for the new trays,
+  which to change before the cabinets roll in, and in what order to set the cabinets and lay the
+  airflow panels.
 
 ## :ict-power: Power and bonding
 
@@ -487,6 +491,8 @@ package covers.
   select by an expression, and use the same rules on plans, in 3D and in a style file.
 - [Animate a drawing](animate.md): parts that appear, slide in, draw themselves and change state in
   one SVG file that plays by itself, and the same animation as a GIF or a video.
+- [Explain a design step by step](explain-in-steps.md): an explanation of a design in steps, kept as
+  data beside it: one animation, a still for each step and a list of the steps to print.
 
 ## :ict-terminal: Automation and agents
 

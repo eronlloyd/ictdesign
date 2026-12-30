@@ -256,6 +256,7 @@ sheet, in a PDF or in a printed guide:
 
 ## Learn more
 
+- [Explain a design step by step](explain-in-steps.md): the steps kept as data beside the design
 - [`draw.animate`](../reference/draw/animate.md) and [`draw.movie`](../reference/draw/movie.md), the
   reference pages
 - [Draw equipment for a live page](live-equipment.md): the same states on a page that a server or a
