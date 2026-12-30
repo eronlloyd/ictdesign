@@ -392,6 +392,14 @@ def test_a_ring_goes_around_a_part():
     assert isinstance(callouts(long.at(1))[0].items[0], Polyline)
 
 
+def test_a_ring_round_a_part_that_fills_the_drawing_stays_in_it():
+    d = Drawing(view=(-5, 0, 60, 100)).add(Rect(0, 1, 20, 98, meta=Meta("rack")))
+    points = callouts(Timeline(d).ring("rack", size=5).at(1))[0].items[0].points
+    ys, xs = {y for _, y in points}, {x for x, _ in points}
+    assert ys == {0.5, 99.5}  # half its line's width from the edges
+    assert xs == {-2, 10, 22}  # where there is room, as wide as ever
+
+
 def test_callouts_go_where_their_part_goes():
     t = Timeline(scene()).label("a", text="Moving", at_s=0, for_s=0.5, stay_s=10)
     t.travel("a", along=((0, 0), (40, 0), (40, 20)), at_s=1, for_s=2, ease="linear")

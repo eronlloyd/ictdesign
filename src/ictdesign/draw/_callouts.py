@@ -187,8 +187,9 @@ def _cost(d: Drawing, shapes: list[Any], boxes: list[Box], points: list[Point], 
     return total
 
 
-def ring(box: Box, shape: str, size: float, color: str) -> Any:
-    """A line around a box: a circle, or a box of its own."""
+def ring(box: Box, shape: str, size: float, color: str, view: Box) -> Any:
+    """A line around a box: a circle, or a box of its own, whose sides stay in view (x0, y0, x1,
+    y1) where there is room between the part and the edge of the drawing."""
     x0, y0, x1, y1 = box
     w, h, gap, width = x1 - x0, y1 - y0, 0.4 * size, 0.2 * size
     if not shape:
@@ -196,7 +197,9 @@ def ring(box: Box, shape: str, size: float, color: str) -> Any:
     if shape == "circle":
         r = math.hypot(w, h) / 2 + gap
         return Arc((x0 + x1) / 2, (y0 + y1) / 2, r, 90, 450, stroke=color, width=width)
-    x0, y0, x1, y1 = x0 - gap, y0 - gap, x1 + gap, y1 + gap
+    half = width / 2
+    x0, y0 = (max(a - gap, min(a, v + half)) for a, v in zip((x0, y0), view[:2], strict=True))
+    x1, y1 = (min(a + gap, max(a, v - half)) for a, v in zip((x1, y1), view[2:], strict=True))
     # It starts and ends half way along the top, so that its corners close
     points = (((x0 + x1) / 2, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0), ((x0 + x1) / 2, y0))
     return Polyline(points, stroke=color, width=width)

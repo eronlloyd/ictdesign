@@ -675,6 +675,7 @@ nav = [
       { "draw.chart" = "reference/draw/chart.md" },
       { "draw.cords" = "reference/draw/cords.md" },
       { "draw.diff" = "reference/draw/diff.md" },
+      { "draw.directing" = "reference/draw/directing.md" },
       { "draw.drawing" = "reference/draw/drawing.md" },
       { "draw.dxf" = "reference/draw/dxf.md" },
       { "draw.elevations" = "reference/draw/elevations.md" },

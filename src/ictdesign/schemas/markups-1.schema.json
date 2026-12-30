@@ -219,6 +219,19 @@
         },
         "checked": {
           "type": "boolean"
+        },
+        "step": {
+          "type": "string"
+        },
+        "at_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
