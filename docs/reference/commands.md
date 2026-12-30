@@ -229,6 +229,28 @@ Find the best layouts of a data hall, from one TOML file.
 | `--quiet` | don't say how far the search is |
 | `--example` *EXAMPLE* | write an example hall and its rules there, to start from |
 
+## `ictutils hall size`
+
+Say how big a data hall must be for a number of pods.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `pods` | how many pods it must hold |
+| `--system` *SYSTEM* | the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 (default: dgx-gb200) |
+| `--pod-sus` *POD_SUS* | the scalable units in a pod (default: 4) |
+| `--mda` *MDA* | the cabinets in each of two distribution areas (default: 8) |
+| `--cooling` *COOLING* | where the cooling units stand (default: rows) (one of `rows`, `outside`) |
+| `--rule` *RULE* | your own value for a rule, such as aisle-min=2400; repeat it (default `[]`) |
+| `--hall` *HALL* | take the pod, the trays and the rules from a hall's file |
+| `--column-span` *COLUMN_SPAN* | the longest span between columns, '12 m' (default: none) |
+| `--column-size` *COLUMN_SIZE* | a column's side, with its finish (default: 600 mm) (default `600 mm`) |
+| `--longest` *LONGEST* | the longest hall, along its rows (default: 100 m) (default `100 m`) |
+| `--widest` *WIDEST* | the widest hall, across its rows (default: 60 m) (default `60 m`) |
+| `--step` *STEP* | how far apart the sizes tried are (default: 1 m) (default `1 m`) |
+| `--keep` *KEEP* | how many sizes to show (default: 6) (default `6`) |
+| `-o`, `--out` *OUT* | draw their plans side by side, SVG, PDF, PNG or DXF |
+
 ## `ictutils hall brief`
 
 Write a data hall's file from a short brief.

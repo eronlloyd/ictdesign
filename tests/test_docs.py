@@ -407,6 +407,14 @@ def test_commands_in_the_hall_brief_guide_print_what_they_show(tmp_path, monkeyp
     run_commands(CONSOLE.findall(page.read_text()))
 
 
+def test_commands_in_the_hall_size_guide_print_what_they_show(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    page = ROOT / "docs" / "howto" / "size-a-hall.md"
+    # what it says on the way, on standard error, isn't on the page
+    run_commands(c.rstrip() + "\nPlanning ...\n" if "--column-span" in c else c
+                 for c in CONSOLE.findall(page.read_text()))  # fmt: skip
+
+
 def test_commands_in_the_scorecard_guide_print_what_they_show(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     page = ROOT / "docs" / "howto" / "compare-hall-layouts.md"
