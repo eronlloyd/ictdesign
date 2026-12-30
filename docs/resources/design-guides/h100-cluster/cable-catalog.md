@@ -25,6 +25,7 @@ The hall again, with only what routing needs, which is where the racks and trays
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, RackType
+>>> # The same cabinet and hall as on the hall page
 >>> cabinet = RackType(
 ...     "Cabinet, 48U, 800 × 1200 mm",
 ...     48,
@@ -38,6 +39,7 @@ The hall again, with only what routing needs, which is where the racks and trays
 ...     ("A", "CR-01 CR-02 NR-01 MR-01 CR-03 CR-04", 2400, "north"),
 ...     ("B", "CR-05 CR-06 NR-02 SR-01 CR-07 CR-08", 4800, "south"),
 ... ):
+...     # Six cabinets in a row, side by side
 ...     for i, name in enumerate(names.split()):
 ...         _ = hall.place(Rack(cabinet, name=name), 2400 + 800 * i, y, facing=facing)
 ...     hall.pathways.append(Pathway(f"Tray {row}", ((2400, y + 600), (9300, y + 600)), 600))
@@ -50,6 +52,7 @@ the management rack, MR-01. Each row below is a network, the two racks and the n
 them:
 
 ```pycon
+>>> # Network, from, to and number of cables
 >>> links = []
 >>> for n in range(1, 9):
 ...     name, nodes = f"CR-0{n}", 3 if n == 8 else 4
@@ -57,6 +60,7 @@ them:
 ...     links.append(("storage", name, "SR-01", 2 * nodes))
 ...     links.append(("in-band", name, "MR-01", 2 * nodes))
 ...     links.append(("out-of-band", name, "MR-01", nodes + 3))  # three PDUs in each rack
+>>> # The fabric managers' own links
 >>> links += [("compute", "MR-01", network_rack, 2) for network_rack in ("NR-01", "NR-02")]
 >>> links += [("compute", "NR-01", "NR-02", 128)]  # leaf to spine, the half that crosses
 >>> links += [("out-of-band", network_rack, "MR-01", 6 + 2) for network_rack in ("NR-01", "NR-02")]
@@ -67,6 +71,7 @@ The rest never leave their rack: half of the compute fabric's leaf-to-spine cord
 switches' links to each other and to the storage system, and the management rack's own.
 
 ```pycon
+>>> # Cables that never leave their rack
 >>> in_rack = {"compute": 128, "storage": 48 + 16, "in-band": 2 * 5, "out-of-band": 2 + 5 + 2 + 2}
 >>> for network, inside in in_rack.items():
 ...     between = sum(count for name, _, _, count in links if name == network)
@@ -90,12 +95,14 @@ slack, goes up to the next one:
 >>> from collections import Counter
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.routing import Cable, route_cables
+>>> # Outside diameters: a slim fiber or copper cord, and a thicker Cat 6 one
 >>> thickness_mm = {"compute": 3.0, "storage": 3.0, "in-band": 3.0, "out-of-band": 6.0}
 >>> cables = [
 ...     Cable(f"{net} {a} to {b}", a, b, CableLine(net, thickness_mm[net], count), slack_m=3)
 ...     for net, a, b, count in links
 ... ]
 >>> plan = route_cables(hall, cables)
+>>> # Round each route up to the next stock length
 >>> stock_m = (3, 5, 10, 15)
 >>> need = Counter({(network, 3): inside for network, inside in in_rack.items()})
 >>> for c in plan.cables:
@@ -115,6 +122,7 @@ out-of-band  15 m   41
 storage       3 m   64
 storage      10 m   30
 storage      15 m   32
+>>> # The longest cable, and the fullest tray in percent
 >>> round(max(c.length_m for c in plan.cables), 1), round(max(s.fill_pct for s in plan.segments), 1)
 (12.4, 5.7)
 ```
@@ -133,6 +141,7 @@ each can be made, and gives each a generic part number:
 ```pycon
 >>> from ictdesign.cabling import catalog
 >>> mpo = "MPO-12/APC/unpinned"
+>>> # Name, build text, networks and stock lengths of each kind of cable
 >>> lines = [
 ...     ("MPO-12/APC cord, OM4", f"{mpo} → {mpo}, OM4, {{}} m, type B", "compute storage", (3, 10, 15)),
 ...     ("QSFP28 passive DAC", "QSFP28 → QSFP28, dac-passive, {} m", "in-band", (3,)),
@@ -155,6 +164,7 @@ True
 ... notice = "© 2026 ictdesign.dev · CC BY 4.0"
 ... """
 >>> cat = catalog.read(heading + "\n".join(rows))
+>>> # An empty result: every entry can be built
 >>> cat.problems
 []
 >>> for a in cat.assemblies:
@@ -184,6 +194,7 @@ DAC and AOC.
 `spec_sheet` draws a sheet for an assembly. This is the cord that the cluster uses the most:
 
 ```pycon
+>>> # One drawing for each assembly
 >>> sheets = catalog.sheets(cat)
 >>> cord = sheets[1]
 ```
@@ -239,6 +250,7 @@ adds 5 % of each part number, and never fewer than two:
 ... ]
 >>> schedule = Table("Cable assemblies for one H100 scalable unit", columns, size=2.6)
 >>> for a, (network, count) in zip(cat.assemblies, wanted, strict=True):
+...     # Spares: 5 %, and at least two
 ...     spare = max(2, ceil(count * 0.05))
 ...     schedule.rows.append(
 ...         (a.part_number, a.name, network, str(count), str(spare), str(count + spare))
@@ -259,6 +271,7 @@ The order and the nine sheets together make one PDF of ten pages, ready to send:
 
 ```pycon
 >>> from ictdesign.draw.pdf import pdf_pages
+>>> # The order on a letter page, landscape, with the drawings behind it
 >>> order = Drawing(view=(0, 0, 279.4, 215.9), title=schedule.title, units="mm")
 >>> _ = order.add(*schedule.draw(26, 20))
 >>> pages = [order, *sheets]

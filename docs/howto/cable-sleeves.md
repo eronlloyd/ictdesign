@@ -23,7 +23,9 @@ product they take:
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.sleeves import choose
+>>> # 260 cables, 7.5 mm across
 >>> cat6a = CableLine.custom(7.5, 260, label="Cat 6A")
+>>> # How many each device holds, and how many devices that takes
 >>> for product in ("conduit:emt-103", "sti-ez-path-33", "sti-ez-path-44", "hilti-cp-653-4in"):
 ...     c = choose(product, [cat6a])
 ...     print(f"{product:18}{c.each_holds[0]:4} each{c.ways:4} in {len(c.openings_mm)} openings")
@@ -42,6 +44,7 @@ validation.
 Leave room for the cables to come with `spare_ways`:
 
 ```pycon
+>>> # Two spare for later, with the plates to hold them all
 >>> grown = choose("sti-ez-path-44", [cat6a], spare_ways=2)
 >>> grown.ways, grown.spare_ways, [p.part_number for p in grown.plates]
 (5, 2, ['EZP544W'])
@@ -56,6 +59,7 @@ thickness:
 ```pycon
 >>> from ictdesign.pathways.sleeves import place
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
+>>> # Two ways through one wall, 300 mm apart in height
 >>> room = Layout(Floor("Room", rect(0, 0, 4000, 3000), ceiling_mm=3000))
 >>> device = choose("sti-ez-path-44", [cat6a], spare_ways=2)
 >>> pipes = choose("conduit:emt-103", [cat6a], spare_ways=1)
@@ -63,6 +67,7 @@ thickness:
 >>> room.pathway_items += place(device, "FS-1", (2000, 1500), elevation_mm=2600, **where)
 >>> room.pathway_items += place(pipes, "SL-1", (2000, 1500), elevation_mm=2300, **where)
 >>> from ictdesign.pathways.drops import check
+>>> # An empty list: the cables fit and nothing overlaps
 >>> check(room)
 []
 ```
@@ -100,6 +105,7 @@ And they are in the building model, hollow, with their bushings and plates:
 >>> from dataclasses import replace
 >>> from ictdesign.ifc import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # Keep only the sleeves and devices, for a close look
 >>> model = ifc_model(room)
 >>> parts = [e for e in model.elements if e.key.startswith("sleeve:")]
 >>> closeup = model_view(

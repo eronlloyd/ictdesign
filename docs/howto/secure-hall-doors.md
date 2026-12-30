@@ -23,7 +23,9 @@ door, and `[security]` asks for the doors to be secured:
 >>> from ictdesign.planning.floor.hall_results import finish, plan
 >>> from ictdesign.planning.floor.rules import loads as rules_of
 >>> from ictdesign.planning.floor.search import search
+>>> # Start from the example hall
 >>> text, rules_text = example_texts()
+>>> # Add doors, people and security to it
 >>> rules, hall = (
 ...     rules_of(rules_text),
 ...     loads(
@@ -49,7 +51,9 @@ door, and `[security]` asks for the doors to be secured:
 ... """
 ...     ),
 ... )
+>>> # Search for a layout
 >>> found = search(**hall.request(rules), target_value=8)
+>>> # Which door should people check in at?
 >>> for t in hall.check_in_choice().tried(found.best.layout, rules):
 ...     print(f"{t.door}, {t.where}: {t.mean_m:.1f} m to a pod on average, {t.longest_m:.1f} m at most")
 Way in, west wall: 23.3 m to a pod on average, 36.4 m at most
@@ -68,8 +72,11 @@ in the middle of every corridor's end and keeps the best. The plan, the notes an
 ## See what is on each door
 
 ```pycon
+>>> # Finish the best layout
 >>> made = finish(hall, found.designs[:1])[0]
+>>> # What each door needs
 >>> secured = made.secured
+>>> # List each door's hardware
 >>> for door in secured.doors:
 ...     what = ", ".join(
 ...         h.kind.name.lower() for h in door.hardware.ordered if h.kind.group != "hanging"
@@ -77,6 +84,7 @@ in the middle of every corridor's end and keeps the best. The plan, the notes an
 ...     print(f"{door.name} ({door.hardware.name}): {what}")
 Way in (CI): flush bolts, electrified lock (mortise or bored), closer, door position switch, request-to-exit device, power supply
 Exit (EX): exit device, closer, door position switch, exit alarm (sounds at the door when it opens)
+>>> # What it had to assume about the first door
 >>> secured.doors[0].assumed
 ('height', 'leaves', 'swing', 'hinge', 'hardware', 'reader')
 ```
@@ -93,6 +101,7 @@ The sets are our own proposal, in
 confirm. The plan marks what is at each door, with the letters explained under it:
 
 ```pycon
+>>> # Draw the hall with its doors
 >>> d = plan(hall, made.design, made)
 ```
 
@@ -116,7 +125,9 @@ is marked as assumed. Here the exit swings into the hall:
 >>> from dataclasses import replace
 >>> from ictdesign.planning.floor.door_security import secure
 >>> from ictdesign.planning.floor.doors import DoorUse
+>>> # What if the exit swings in?
 >>> inward = [DoorUse("Exit", ("emergency",), swing="in")]
+>>> # Try it with 40 and with 60 people
 >>> for people in (40, 60):
 ...     want = replace(hall.security, people=people, camera="")
 ...     print(people, [p.message for p in secure(made.layout, want, uses=inward).problems])
@@ -133,6 +144,7 @@ every device and what the controller has to hold:
 
 ```pycon
 >>> from ictdesign.planning.floor.door_sheet import door_sheet
+>>> # Make the door schedule
 >>> d = door_sheet(secured, hall.name)
 ```
 

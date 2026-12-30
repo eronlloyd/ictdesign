@@ -37,10 +37,12 @@ the direction it is given, so a chain of equipment reads like the path it draws:
 
 ```pycon
 >>> from ictdesign.schematic import Arrow, Box, Line, Schematic
+>>> # Each part starts where the last one ended
 >>> with Schematic(title="Uplink") as d:
 ...     d += (sw := Box("SW-2-01"))
 ...     d += Arrow().right().length(30).label("2 × 100G")
 ...     d += (core := Box("Core-1"))
+>>> # Points on the parts, and where the next one goes
 >>> sw.east, core.west, d.here
 ((14.5, 0.0), (44.5, 0.0), (56.5, 0.0))
 ```
@@ -54,6 +56,7 @@ each side and corner; once placed, they are points on the drawing that the next 
 start from with `at()`:
 
 ```pycon
+>>> # Every point you can connect to
 >>> sorted(core.anchors)
 ['center', 'east', 'ne', 'north', 'nw', 'se', 'south', 'sw', 'west']
 ```
@@ -87,13 +90,16 @@ three cabinets. A panelboard has a `tap` anchor for each branch along its bus:
 
 ```pycon
 >>> from ictdesign.schematic import UPS, Breaker, Panelboard, RackPDU
+>>> # From a UPS down to three PDUs
 >>> d = Schematic("UPS to PDU")
 >>> d += (ups := UPS("UPS-A", id="ups-a", kva=80)).down()
 >>> d += Breaker().length(14).label("225 A")
 >>> d += (pp := Panelboard("PP-2A", taps=3))
+>>> # One breaker and one PDU for each tap
 >>> for i in (1, 2, 3):
 ...     d += Breaker().down().at(pp.anchors[f"tap{i}"]).length(12).label("30 A")
 ...     d += RackPDU(f"PDU-A0{i}-A")
+>>> # The number of parts, and where two of the taps are
 >>> len(d.elements), pp.tap1, pp.tap3
 (9, (-20.0, 32.0), (20.0, 32.0))
 ```
@@ -117,6 +123,7 @@ drawing since [layers](2026-12-08-drawing-layers.md) came in, so hiding *Power* 
 breaker ratings with the breakers:
 
 ```pycon
+>>> # The layers it uses
 >>> [(n.name, [s.name for s in n.sublayers]) for n in d.drawing().layer_tree()]
 [('power', ['power/labels'])]
 ```
@@ -127,6 +134,7 @@ values given are kept in the element's `Meta`, so an interactive page (`to_svg(i
 can show them when you hover over the UPS:
 
 ```pycon
+>>> # The facts a part carries
 >>> ups.placed.group.meta
 Meta(id='ups-a', kind='ups', data=(('kva', '80'),))
 ```
@@ -147,13 +155,17 @@ coax dashed. `count` adds the slash and number for several cables in one run:
 
 ```pycon
 >>> from ictdesign.schematic import Link, PatchPanel, Room, Switch
+>>> # A room with a panel and a switch
 >>> d = Schematic("MDA")
 >>> d += (pp := PatchPanel("FP-MDA-01", ports=48, media="fiber")).right()
 >>> d += Link("smf-os2", count=2).length(20).label("OS2 24f")
 >>> d += Switch("Core-1", ports=48, uplinks=8)
+>>> # Draw the room around them
 >>> d += Room("MDA", 90, 30, kind="mda").anchor("nw").at((pp.west[0] - 6, pp.north[1] - 12))
+>>> # Labels write themselves
 >>> pp.placed.labels[0].text
 'FP-MDA-01 (48)'
+>>> # Each trade has its own layer
 >>> [n.name for n in d.drawing().layer_tree()]
 ['spaces', 'equipment', 'cabling']
 ```
@@ -243,12 +255,16 @@ draw fed from both, and the rack's total against its budget. This rack is planne
 ```pycon
 >>> from ictdesign.schematic.models import from_channel, from_poe, from_rack_power
 >>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
+>>> # A rack that may use 1,000 W
 >>> rack = Rack(rack_type("generic-cabinet-42u-600x1070"), name="A03", power_budget_w=1000)
+>>> # Two servers in it
 >>> rack.devices += [
 ...     Device(device_type("server-2u"), 30, name="ESX-01"),
 ...     Device(device_type("server-1u"), 10, name="NAS-01"),
 ... ]
+>>> # Draw its power, on two feeds
 >>> d = from_rack_power(rack, panels=("PP-2A", "PP-2B"))
+>>> # The diagram says that it is too much
 >>> [e.text for e in d.elements if getattr(e, "style", "") == "check"]
 ['Planned draw 1050 W is over the power budget of 1000 W.']
 ```

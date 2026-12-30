@@ -34,9 +34,11 @@ lights to stay clear of. IngeTrazo writes a room's name but not what it is for, 
 
 ```pycon
 >>> from ictdesign.ifc import site_from_ifc
+>>> # Read the building, and say what the room is for
 >>> site = site_from_ifc("equipment-shelter.ifc", kinds={"Equipment room": "equipment-room"})
 >>> [(room.name, room.kind) for room in site.spaces]
 [('Equipment room', 'equipment-room')]
+>>> # What is in the way
 >>> [k.name for k in site.floor.keepouts]
 ['Wall south', 'Wall north', 'Wall west', 'Wall east', 'Door D1', 'Light L1']
 ```
@@ -50,6 +52,7 @@ against the building:
 ```pycon
 >>> from ictdesign.spaces.floor import Pathway, floor_plan
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Fill it with three racks and a runway
 >>> site.name = "Shelter fit-out"
 >>> site.floor.name = "Ground floor"
 >>> cabinet = rack_type("generic-cabinet-42u-600x1070")
@@ -59,6 +62,7 @@ against the building:
 ...     place(name, x_mm)
 >>> runway = ((300, -2065), (5700, -2065))
 >>> site.pathways.append(Pathway("Runway", runway, elevation_mm=2300, product="generic:runway-12"))
+>>> # An empty list: nothing is in the way
 >>> site.check()
 []
 >>> d = floor_plan(site, title="Equipment shelter")
@@ -80,10 +84,12 @@ everything that was read from the building's file and keeps the rest at its plac
 >>> from ictdesign.ifc.igz import write_igz
 >>> from ictdesign.ifc.model import added_parts
 >>> from ictdesign.ifc.view import model_view
+>>> # Keep only what we added
 >>> whole = ifc_model(site)
 >>> fit_out = added_parts(whole)
 >>> [e.name for e in whole.elements if e not in fit_out.elements]
 ['Wall south', 'Wall north', 'Wall west', 'Wall east', 'Door D1', 'Light L1']
+>>> # Send that back
 >>> write_igz(fit_out, "shelter-fit-out.igz")
 >>> d = model_view(fit_out)
 ```
@@ -107,6 +113,7 @@ fitting, as an `IfcBuildingElementProxy` with the class in its *ObjectType*.
 Add a cabinet and write the same file again:
 
 ```pycon
+>>> # Add a rack later, and send the new file
 >>> place("R4", 3600)
 >>> site.check()
 []
@@ -125,6 +132,7 @@ which cuts the doors and other openings out of the walls, and write that:
 
 ```pycon
 >>> from ictdesign.ifc.read import read_ifc
+>>> # The whole building as an IngeTrazo file
 >>> building = read_ifc("equipment-shelter.ifc", kernel=True)
 >>> write_igz(building, "equipment-shelter.igz")
 >>> len(building.elements), len(building.spaces)

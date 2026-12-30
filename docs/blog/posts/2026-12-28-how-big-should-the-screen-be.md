@@ -37,12 +37,15 @@ generic panel that gives that is a 65 in:
 
 ```pycon
 >>> from ictdesign.av import display
+>>> # How high must the picture be, seen from 6 m?
 >>> h = display.image_height_mm(6000, element_height_pct=4.0)
 >>> h
 750.0
+>>> # The panel that fits
 >>> p = display.panel(h)
 >>> p.nominal_in, p.height_mm
 (65.0, 809.4)
+>>> # How far back people may sit with that panel, in mm
 >>> round(display.farthest_viewer_mm(p.height_mm, element_height_pct=4.0))
 6475
 
@@ -52,9 +55,11 @@ Inspecting a 4K image on the same panel is a closer job: the viewer must sit wit
 1.3 m to resolve every row.
 
 ```pycon
+>>> # For fine detail they have to sit much closer
 >>> round(display.farthest_viewer_mm(p.height_mm, "adm", vertical_px=2160))
 1288
 >>> from ictdesign.refsheets import sheet
+>>> # Draw the sheet
 >>> d = sheet("display-size").page("wide")
 
 ```

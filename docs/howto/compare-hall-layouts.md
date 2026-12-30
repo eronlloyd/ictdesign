@@ -117,12 +117,14 @@ columns where they are.
 >>> from ictdesign.planning.floor.pod_fit import fit_pods
 >>> from ictdesign.planning.floor.pods import PodRacks
 >>> from ictdesign.planning.floor.rows import Room, Spacing
+>>> # The most pods that fit in one room, then the share of floor they use
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
 >>> pod = PodRacks(su=("NET", "GPU1", "GPU2", "GPU3", "GPU4"), sus=8, network=(("SPINE", 4),), mda=8)
 >>> plan = fit_pods(Room(length_mm=46_000, width_mm=26_000), sizes, pod).best
 >>> use = floor_use(plan)
 >>> f"{use.share_pct('cabinets'):.1f} % of the floor, {most_cabinet_share(sizes):.0%} at most"
 '15.0 % of the floor, 33% at most'
+>>> # How much longer the room must be to gain a line
 >>> length_steps(plan)
 LengthSteps(pods=6, spare_mm=11700, more_mm=300, more_pods=9)
 ```
@@ -221,12 +223,15 @@ In Python:
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.scorecard import SuLoad, compare, score_hall, score_sheets
+>>> # Search the example hall, and score two of the plans it finds
 >>> hall = example()
 >>> found = search(**hall.request())
 >>> su = SuLoad(288, 480, "the owner's brief")
 >>> one, two = (score_hall(hall, found, n, su=su, rack_kg={"*": 900}) for n in (0, 2))
+>>> # Where the first plan is better
 >>> [r.name for r in compare(one, two).rows if r.better == 1]
 ['Fullest tray', 'MDA A to MDA B', 'All cables for each SU', 'MPO cord for each SU']
+>>> # The two scores as a set of sheets
 >>> sheets = score_sheets(one, two)
 >>> [(s.number, s.title) for s in sheets.ordered()]
 [('T-001', 'Scorecard'), ('T-101', 'Layout A and its yield'), ('T-102', 'Layout B and its yield'), ('T-601', 'Assumptions to confirm')]
@@ -253,6 +258,7 @@ it did. Give it the rules to hold the layout to:
 
 ```pycon
 >>> from ictdesign.planning.scorecard import score
+>>> # Make one rule stricter, and score the same plan again
 >>> strict = hall.ruleset().changed("tray-fill", 20)
 >>> tight = score(found.best.cabling, rules=strict, name="Trays kept to 20 %")
 >>> tight.ok, tight["tray_fill"].text

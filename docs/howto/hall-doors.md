@@ -17,6 +17,7 @@ way in and one emergency exit:
 
 ```pycon
 >>> from ictdesign.planning.floor.hall_file import example_texts, loads
+>>> # Say what each door is for
 >>> text, rules_text = example_texts()
 >>> hall = loads(
 ...     text
@@ -33,6 +34,7 @@ way in and one emergency exit:
 ... use = ["emergency"]
 ... """
 ... )
+>>> # The doors as the planner reads them
 >>> [(k.name, k.uses, k.access) for k in hall.layout().floor.keepouts if k.kind == "door"]
 [('Way in', ('check-in', 'equipment'), 'restricted'), ('Exit', ('emergency',), 'restricted')]
 ```
@@ -54,6 +56,7 @@ These numbers are only examples:
 
 ```pycon
 >>> from ictdesign.planning.floor.rules import loads as rules_of
+>>> # A rule about where the check-in door goes
 >>> rules = rules_of(
 ...     rules_text
 ...     + """
@@ -79,6 +82,7 @@ These numbers are only examples:
 ... """
 ... )
 >>> from ictdesign.planning.floor.search import search
+>>> # Find a layout, then check its doors
 >>> found = search(**hall.request(rules), target_value=8)
 >>> layout = found.best.layout
 >>> for problem in hall.check_doors(layout, rules):
@@ -99,6 +103,7 @@ of this hall opens onto one:
 ```pycon
 >>> from ictdesign.planning.floor.doors import door_ways
 >>> from ictdesign.planning.floor.rows import Spacing
+>>> # What each door opens onto
 >>> widest_mm = Spacing.of(rules).corridor_mm[1]
 >>> [(w.door, w.onto, w.off_mm) for w in door_ways(layout, widest_mm=widest_mm)]
 [('Way in', 'corridor', 298.0), ('Exit', 'open floor', None)]
@@ -112,10 +117,12 @@ The walk to a pod ends in front of its nearest cabinet:
 >>> from ictdesign.planning.floor.doors import pod_walks
 >>> from ictdesign.planning.floor.walks import add_walk
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # The longest walk to a pod, and the usual one
 >>> inside = pod_walks(layout)
 >>> pod, far = inside.longest
 >>> print(f"{pod}: {far.length_m:.1f} m; {inside.mean_m:.1f} m on average")
 Pod 8: 36.4 m; 23.3 m on average
+>>> # Draw it on the plan
 >>> d = floor_plan(layout, clearances=False, problems=False)
 >>> d = add_walk(d, far, said=f"{far.length_m:.1f} m to {pod}")
 ```

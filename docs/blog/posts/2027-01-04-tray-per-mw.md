@@ -33,7 +33,9 @@ SUs:
 
 ```pycon
 >>> from ictdesign.planning.trays import tray_capacity
+>>> # Compare six systems
 >>> ras = ["dgx-h100", "dgx-b200", "dgx-b300-xdr", "dgx-gb200", "dgx-gb300", "dgx-vera-rubin-nvl72"]
+>>> # Cables for each MW, on each switch tier
 >>> [tray_capacity(ra, sus=4).cables_per_mw_per_tier for ra in ras]
 [781.0, 557.4, 571.4, 600.0, 480.0, 576.0]
 ```
@@ -49,7 +51,9 @@ where they run. The row route carries one SU's node cables into its network rack
 route carries every leaf's spine links into the spines, so it grows with the whole fabric:
 
 ```pycon
+>>> # A larger plan of one system
 >>> plan = tray_capacity("dgx-vera-rubin-nvl72", sus=8)
+>>> # The tray each route needs
 >>> for r in plan.routes:
 ...     print(r.name, r.cables, f"{r.width_in} in x {r.tray_tiers}")
 row 1440 18 in x 1

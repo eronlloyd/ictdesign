@@ -37,11 +37,15 @@ splices, against what a 10GBASE-LR pair can take:
 ...     calculate_loss,
 ...     calculate_power,
 ... )
+>>> # 2.5 km of fiber with four splices
 >>> link = LossInput(wavelength_nm=1310, length_km=2.5, connector_count=2, splice_count=4)
+>>> # Add up its loss
 >>> loss = calculate_loss(link)
 >>> [(item.label, item.loss_db) for item in loss.items], loss.total_db
 ([('Fiber', 1.0), ('Connectors (mated pairs)', 1.0), ('Splices', 0.4)], 5.4)
+>>> # Can these optics take it?
 >>> power = calculate_power(PowerInput.from_preset("10gbase-lr", attenuation_max_db=loss.total_db))
+>>> # The most they can take, and what is left
 >>> round(power.max_attenuation_db, 1), round(power.sensitivity_margin_db, 1)
 (6.2, 0.8)
 ```
@@ -53,6 +57,7 @@ The sheet shows each line of that sum and where the budget goes:
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # Draw the sheet
 >>> budget = sheet("optical-loss-budget").page("wide")
 ```
 
@@ -70,11 +75,13 @@ application's reach comes from that. The numbers fall quickly as the rate goes u
 
 ```pycon
 >>> from ictdesign.optical.ethernet import pmd
+>>> # How far each kind of fiber reaches
 >>> for name in ("10GBASE-SR", "100GBASE-SR4", "400GBASE-SR4.2"):
 ...     print(name, [(fiber, pmd(name).reach_m(fiber)) for fiber in ("OM3", "OM4")])
 10GBASE-SR [('OM3', 300), ('OM4', 400)]
 100GBASE-SR4 [('OM3', 70), ('OM4', 100)]
 400GBASE-SR4.2 [('OM3', 70), ('OM4', 100)]
+>>> # Draw the sheet
 >>> reach = sheet("fiber-reach").page("wide")
 ```
 

@@ -18,6 +18,7 @@ Here are 300 Cat 5e cables, the count Eaton lists for its 4 in hook, on hooks 5 
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.jhooks import check_hook
+>>> # 300 cables in 4 in hooks, 1.524 m (5 ft) apart
 >>> cables = [CableLine.of("cat5e", 300)]
 >>> found = check_hook(4, cables, spacing_m=1.524, maker="eaton")
 >>> print(found.cables, "of", found.holds, "cables,", found.cable_kg, "of", found.hook_kg, "kg")
@@ -42,6 +43,7 @@ on file, so the design holds whichever hook is bought:
 
 ```pycon
 >>> from ictdesign.pathways.jhooks import hook_count, makers
+>>> # How many cables each maker allows, and the lowest of them
 >>> for maker in (*makers(), ""):
 ...     counts = [hook_count(2, cable, maker) for cable in ("cat5e", "cat6", "cat6a")]
 ...     print(f"{maker or 'lowest':<9}{counts}")
@@ -55,6 +57,7 @@ lowest   [55, 46, 25]
 
 ```pycon
 >>> from ictdesign.pathways.jhooks import holds
+>>> # A mix of cables, at the usual fill and at 25 %
 >>> mix = [CableLine.of("cat6", 30), CableLine.of("cat6a", 10)]
 >>> holds(2, mix), holds(2, mix, fill_pct=25)
 (38, 16)
@@ -69,6 +72,7 @@ pedestal and ceiling grid. One maker's catalog rates its pedestal clamp at 60 lb
 on its own, so the library uses the lower until the maker explains it:
 
 ```pycon
+>>> # The fastener can be the weak part
 >>> full = [CableLine.of("cat6a", 98)]
 >>> for problem in check_hook(4, full, fastener="pedestal-clamp").problems:
 ...     print(problem)
@@ -86,6 +90,7 @@ depends on how it is fastened. List the tiers from the top, with the hooks on ea
 
 ```pycon
 >>> from ictdesign.pathways.jhooks import check_tree
+>>> # Four levels of hooks on one support
 >>> data, security = [CableLine.of("cat6a", 140)], [CableLine.of("cat6", 100)]
 >>> tiers = [[(4, data), (4, data)]] * 3 + [[(4, security), (4, security)]]
 >>> for tree in ("ceiling-3/8", "ceiling-3/16"):
@@ -101,6 +106,7 @@ ceiling-3/16 88.0 of 81.65 kg ['tree-load']
 
 ```pycon
 >>> from ictdesign.pathways.jhooks import open_supports
+>>> # Every open support, with its Cat 6A count and load
 >>> for one in open_supports().values():
 ...     load = f"{one.load_kg:.1f} kg" if one.load_kg else "no load published"
 ...     print(f"{one.slug:<19}{dict(one.counts).get('cat6a', '-'):>4} Cat 6A, {load}")
@@ -121,6 +127,7 @@ and the check says so with a warning:
 
 ```pycon
 >>> from ictdesign.pathways.jhooks import check_open
+>>> # The cables fit, but the maker publishes no load
 >>> found = check_open("u-hook-8", [CableLine.of("cat6a", 200)])
 >>> print(found.cables, "of", found.holds)
 200 of 215
@@ -139,6 +146,7 @@ reports the most loaded one of each. Hooks that line up, one above another, shar
 ```pycon
 >>> from ictdesign.pathways.jhooks import check_hooks
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # Two lines of hooks at two heights
 >>> office = Layout(Floor("Level 2", rect(0, 0, 20000, 6000), ceiling_mm=3500))
 >>> for name, elevation_mm in (("Data", 2900), ("Security", 2700)):
 ...     office.pathways.append(
@@ -150,6 +158,7 @@ reports the most loaded one of each. Hooks that line up, one above another, shar
 ...         )
 ...     )
 >>> load = {"Data": [CableLine.of("cat6a", 98)], "Security": [CableLine.of("cat6", 120)]}
+>>> # Check both lines at once
 >>> for hook in check_hooks(office, load, fastener="rod-clip", maker="eaton"):
 ...     print(hook.name, hook.cables, "of", hook.holds, [p.message for p in hook.problems])
 Data 98 of 98 ['Data with Security: 12.6 kg of cable on one clip for a threaded rod or wire, over the 11.3 kg rating: bring the hooks closer or use another fastener.']

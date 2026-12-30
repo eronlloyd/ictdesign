@@ -30,8 +30,10 @@ its row faces, so the cables spill over a waterfall onto the patching side:
 >>> from ictdesign.routing.tray_study import tray_nodes
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # An empty hall
 >>> lay = Layout(Floor("Hall 1", rect(0, 0, 13600, 12600), ceiling_mm=3600))
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
+>>> # Which way each row faces, and where its tray runs
 >>> facing = {"A": "south", "B": "north", "C": "south"}
 >>> tray_y = {"A": 1935, "B": 5935, "C": 9935}
 >>> def put(name, x_mm, row):  # its front at the lip of the tray's waterfall
@@ -39,11 +41,14 @@ its row faces, so the cables spill over a waterfall onto the patching side:
 ...     south = facing[row] == "south"
 ...     y_mm = tray_y[row] + (out - cab.outer_depth_mm if south else -out)
 ...     lay.place(Rack(cab, name=name), x_mm, y_mm, facing=facing[row]).facility_id = name
+>>> # The two cabinets that everything goes to
 >>> put("HDA", 1900, "A")
 >>> put("MDA", 1900, "B")
+>>> # Six more in each row
 >>> names = [f"{row}{k}" for row in "ABC" for k in range(1, 7)]
 >>> for n in names:
 ...     put(n, 3600 + int(n[1]) * 1000, n[0])
+>>> # Row trays are 24 in wide, cross trays 30 in
 >>> aisle, avenue = "generic:ladder-24x4", "generic:ladder-30x4"
 >>> lay.pathways += [
 ...     Pathway("MDA feed", ((1500, 5935), (3400, 5935)), 609.6, product=aisle),
@@ -53,8 +58,10 @@ its row faces, so the cables spill over a waterfall onto the patching side:
 ...     Pathway("Row B", ((3400, 5935), (11700, 5935)), 609.6, product=aisle),
 ...     Pathway("Row C", ((3400, 9935), (11700, 9935)), 609.6, product=aisle),
 ... ]
+>>> # An empty list: none are off
 >>> check_waterfalls(lay)  # every waterfall's lip meets its cabinet's face
 []
+>>> # Find every place where trays meet
 >>> graph = build(lay)
 >>> nodes = tray_nodes(graph)
 >>> nodes[13].id
@@ -66,6 +73,7 @@ cabinet, where its cables leave the tray. `tray_node_plan` numbers them, the wat
 a route can be written down as the nodes it passes:
 
 ```pycon
+>>> # Draw them with their numbers
 >>> d = tray_node_plan(lay, nodes)
 ```
 
@@ -83,10 +91,12 @@ MPO trunk of 10.7 mm:
 ```pycon
 >>> from ictdesign.cabling.build import parse
 >>> from ictdesign.routing.tray_study import Load, TrayAssembly, TrayRoute, compare, tray_study
+>>> # Three kinds of cable
 >>> cat = parse("8P8C → 8P8C, Cat6A, 20 m")
 >>> mpo = parse("MPO-12/PC/unpinned → MPO-12/PC/unpinned, OM4, 20 m, od 3 mm")
 >>> ends = "12 × MPO-12/APC/unpinned → 12 × MPO-12/APC/unpinned"
 >>> fan = parse(f"{ends}, OS2, 20 m, od 10.7 mm, head A 50.8 mm")
+>>> # Give them short names
 >>> assemblies = [
 ...     TrayAssembly.of(cat, name="Cat 6A cord"),
 ...     TrayAssembly.of(mpo, name="MPO-12 cord"),
@@ -101,15 +111,21 @@ east avenue, and Row A copper of its own from the HDA. With no nodes a route tak
 way:
 
 ```pycon
+>>> # The way to each row, by those numbers
 >>> way = {"A": (13, 10, 5), "B": (13, 14), "C": (13, 17, 21)}
+>>> # One route for each cabinet
 >>> routes = [TrayRoute(n, "MDA", n, way[n[0]]) for n in names]
+>>> # A second way to A6
 >>> routes += [TrayRoute("A6 by the east", "MDA", "A6", (14, 11, 7))]
 >>> routes += [TrayRoute(f"HDA {n}", "HDA", n) for n in names if n[0] == "A"]
+>>> # How many cables each route carries
 >>> loads = [Load("Cat 6A cord", n, 18) for n in names]
 >>> loads += [Load("MPO-12 cord", n, 24) for n in names]
 >>> loads += [Load("144F trunk", n, 2) for n in ("A6", "B6", "C6")]
 >>> loads += [Load("Cat 6A cord", f"HDA {n}", 18) for n in names if n[0] == "A"]
+>>> # Put it all together
 >>> study = tray_study(lay, assemblies, routes, loads, slack_mm=1500, graph=graph)
+>>> # The shortest spare length, in meters
 >>> min(x["spare_m"] for x in study.lengths())
 4.03
 ```
@@ -118,7 +134,9 @@ Every 20 m assembly reaches, with at least 4 m over to store. Follow them from t
 
 ```pycon
 >>> from ictdesign.routing.branches import worst
+>>> # Follow the cables from the MDA
 >>> tree = study.branches("MDA")
+>>> # Each branch, with its cables, fill and state
 >>> for b in tree.branches:
 ...     s = b.steps[0]
 ...     print(b.number, b.pathway, b.heading, b.count, s.others, f"{s.fill_pct:.1f}%", worst(b))
@@ -135,6 +153,7 @@ pulled through over the cables already there, and their grip needs 68 mm of a 10
 which leaves room for 16.1% fill:
 
 ```pycon
+>>> # The second problem it found
 >>> print(study.problems()[1])
 Row A, tray tier 1: 362 cables fill 18.1% and stack 30 mm deep; the limit is 16.1%, so the grip on 144F trunk can pass.
 ```
@@ -145,7 +164,9 @@ trunks as pulled last. Leave `head` out of the line for an assembly laid in from
 Each assembly is a flow with its own count, cross-section and share of the fill:
 
 ```pycon
+>>> # One branch
 >>> row_a = next(b for b in tree.branches if b.pathway == "Row A")
+>>> # What is in it, by kind of cable
 >>> for x in row_a.shares:
 ...     print(f"{x.flow}: {x.count} cables, {x.area_mm2:.0f} mm², {x.fill_pct:.1f}%")
 Cat 6A cord: 108 cables, 4925 mm², 8.1%
@@ -164,6 +185,7 @@ limit (these need validation against the standards, pending):
 
 ```pycon
 >>> from ictdesign.routing.branch_views import branch_plan
+>>> # Draw the fill on the plan
 >>> d = branch_plan(lay, tree)
 ```
 
@@ -174,6 +196,7 @@ Each flow is on a layer of its own, and `flows=` colors only those named and dra
 gray:
 
 ```pycon
+>>> # Only the MPO cords
 >>> d = branch_plan(lay, tree, flows="MPO-12 cord", sections=False, title="Hall 1: MPO-12 cords")
 ```
 
@@ -188,6 +211,7 @@ scale, so the space over them is the room left, and the fill of every step is wr
 
 ```pycon
 >>> from ictdesign.routing.branch_views import branch_diagram
+>>> # The same branches as a diagram
 >>> d = branch_diagram(tree)
 ```
 
@@ -200,11 +224,15 @@ A study never changes: each edit gives a new one. Stack a second tray tier along
 the MDA, and move the trunks up to it:
 
 ```pycon
+>>> # Add a second tray above
 >>> two = study.add_tier(*names)
+>>> # Move the trunks to it
 >>> for n in ("A6", "B6", "C6"):
 ...     two = two.move("144F trunk", 2, route=n, to_tier=2)
+>>> # An empty list: that solved it
 >>> two.problems()
 []
+>>> # Before and after, tray by tray
 >>> for x in compare(study, two):
 ...     if x["pathway"] in ("MDA feed", "Row A"):
 ...         print(x["pathway"], x["tray_tier"], x["before_pct"], x["after_pct"], x["after_status"])
@@ -218,6 +246,7 @@ The fill of tray tier 1 barely moves, but nothing has to be pulled over it any m
 show both:
 
 ```pycon
+>>> # Draw the new plan
 >>> d = branch_plan(lay, two.branches("MDA"), title="Hall 1: trunks on a second tray tier")
 ```
 
@@ -229,7 +258,9 @@ tier off and read the other:
 
 ```pycon
 >>> from ictdesign.draw.pdf import pdf_file
+>>> # Save it as a PDF
 >>> sheet = pdf_file(d, page=(1224.0, 792.0))  # 17 x 11 in
+>>> # The names of its tray layers
 >>> for top in d.layer_tree():
 ...     for n in top.walk():
 ...         if n.label.startswith("Tray tier"):
@@ -244,15 +275,20 @@ Now move half of the copper up as well, add cords, or send some of A6's copper r
 east avenue:
 
 ```pycon
+>>> # Move half the copper up as well
 >>> even = two
 >>> for n in names:
 ...     even = even.move("Cat 6A cord", 9, route=n, to_tier=2)
+>>> # Then double the fiber cords
 >>> more = even
 >>> for n in names:
 ...     more = more.put("MPO-12 cord", n, 48)
+>>> # Or send A6's copper the other way
 >>> round_east = two.move("Cat 6A cord", 18, route="A6", to_route="A6 by the east")
+>>> # The fill of Row A in one case
 >>> def row_a_fill(case):
 ...     return [x.fill_pct for x in case.fills() if x.pathway == "Row A"]
+>>> # All four cases side by side
 >>> [row_a_fill(case) for case in (two, even, more, round_east)]
 [[17.83, 0.3], [13.79, 4.33], [15.46, 4.33], [16.48, 0.3]]
 ```
@@ -262,6 +298,7 @@ tray tiers, and `remove_tier` takes the top one away and drops its cables into t
 which brings the trunks back over the copper:
 
 ```pycon
+>>> # Take the second tray away: the problems come back
 >>> len(two.remove_tier(*names).problems())
 2
 ```
@@ -275,8 +312,10 @@ piles up beside the cabinet it leaves. Here B1 holds the row's switches, with 96
 the others. `densities=True` adds a band beside each tray with its fill from one rack to the next:
 
 ```pycon
+>>> # Now add cables within row B
 >>> rest = [n for n in names if n[0] == "B" and n != "B1"]
 >>> in_row = [TrayRoute(f"B1 {n}", "B1", n) for n in rest]
+>>> # Study the hall with them
 >>> busy = tray_study(
 ...     lay,
 ...     assemblies,
@@ -285,9 +324,11 @@ the others. `densities=True` adds a band beside each tray with its fill from one
 ...     slack_mm=1500,
 ...     graph=graph,
 ... )
+>>> # Row B, step by step
 >>> row_b = next(b for b in busy.branches("MDA").branches if b.pathway == "Row B")
 >>> [round(s.fill_pct, 1) for s in row_b.steps]
 [10.0, 8.4, 44.3, 35.5, 26.7, 17.9, 9.1]
+>>> # Draw it
 >>> d = branch_plan(lay, busy.branches("MDA"), densities=True, title="Hall 1: rack to rack")
 ```
 
@@ -305,6 +346,7 @@ no phase, are the worst case: everything in, and any trunk pulled in last.
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Say which cables go in first
 >>> phased = tray_study(
 ...     lay,
 ...     assemblies,
@@ -313,6 +355,7 @@ no phase, are the worst case: everything in, and any trunk pulled in last.
 ...     slack_mm=1500,
 ...     graph=graph,
 ... )
+>>> # Row B after each phase
 >>> for x in phased.by_phase():
 ...     if x["pathway"] == "Row B":
 ...         print(x["phase"], x["cables"], x["fill_pct"], x["limit_pct"], x["status"])
@@ -326,9 +369,11 @@ The trunks go in with phase 3, over everything phases 1 and 2 left in the tray, 
 only cables that need the grip's room. Move them to phase 1 and the rows never lack it:
 
 ```pycon
+>>> # Pull the trunks in the first phase instead
 >>> early = phased
 >>> for n in ("A6", "B6", "C6"):
 ...     early = early.move("144F trunk", 2, route=n, phase=3, to_phase=1)
+>>> # Trays that are over in any phase, before and after
 >>> for case in (phased, early):
 ...     print([f.pathway for p in case.phases for f in case.fills(phase=p) if f.status == "over"])
 ['MDA feed', 'Row A', 'Row B']
@@ -338,6 +383,7 @@ only cables that need the grip's room. Move them to phase 1 and the rows never l
 `branches` takes a phase too, so any phase can be drawn:
 
 ```pycon
+>>> # Draw phase 1 only
 >>> d = branch_plan(lay, phased.branches("MDA", phase=1), densities=True, title="Hall 1: phase 1")
 ```
 
@@ -353,14 +399,18 @@ B6, a route of under 10 m, and 40 m of each is coiled in Row B 3.2 m from the MD
 
 ```pycon
 >>> from ictdesign.routing.tray_coils import CoilSpot, coil_piles, coil_views
+>>> # A long cord with slack to store
 >>> os2 = parse("2 × LC/UPC → 2 × LC/UPC, OS2, 50 m, od 3 mm")
 >>> cord = TrayAssembly.of(os2, name="OS2 cord", min_bend_radius_mm=50)
 >>> piles = []
+>>> # Try one, two and five of them
 >>> for n in (1, 2, 5):
 ...     more = [*loads, Load("OS2 cord", "B6", n)]
 ...     case = tray_study(lay, [*assemblies, cord], routes, more, graph=graph)
+...     # Where the coil lies
 ...     spot = CoilSpot("OS2 cord", "B6", at_m=3.2, quantity=n, length_m=40)
 ...     piles += coil_piles(case, [spot])
+>>> # How full the tray gets, and how high the pile is
 >>> for p in piles:
 ...     print(p.count, f"{p.before_pct:.1f}% to {p.fill_pct:.1f}%, {p.height_mm:.0f} mm", p.problems)
 1 10.1% to 10.6%, 35 mm []
@@ -373,6 +423,7 @@ that bends the cable too tightly. The fill hardly moves, but the height does: tw
 trunk's grip, and five stand out of the tray. `coil_views` draws the first pile from above and a section through each:
 
 ```pycon
+>>> # Draw the piles
 >>> d = coil_views(*piles, title="40 m of 3 mm OS2 slack, coiled in Row B")
 ```
 
@@ -387,12 +438,14 @@ A coil left before the other cords were laid ends up `under` them. It takes the 
 it is much harder to get out when its cord is retired. `obstacles` says why:
 
 ```pycon
+>>> # One coil on top of the cables, one under them
 >>> more = [*loads, Load("OS2 cord", "B6", 1)]
 >>> case = tray_study(lay, [*assemblies, cord], routes, more, graph=graph)
 >>> over, under = (
 ...     coil_piles(case, [CoilSpot("OS2 cord", "B6", at_m=3.2, length_m=40, under=low)])[0]
 ...     for low in (False, True)
 ... )
+>>> # What makes the buried one hard to reach
 >>> for line in under.obstacles:
 ...     print(line)
 All 254 cables passing lie over it: lift them, in service, or leave the coil.
@@ -406,6 +459,7 @@ Draw both to compare them. The buried coil is dashed in plan, and each obstacle 
 where it is:
 
 ```pycon
+>>> # Draw both
 >>> d = coil_views(over, under, title="40 m of 3 mm OS2 slack in Row B: on top, then buried")
 ```
 
@@ -421,6 +475,7 @@ them mixed, so take it as a guide.
 
 ```pycon
 >>> from ictdesign.routing.branch_views import branch_section
+>>> # Cut through one branch
 >>> d = branch_section(even.branches("MDA"), row_a.number)
 ```
 

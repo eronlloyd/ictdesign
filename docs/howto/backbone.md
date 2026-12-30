@@ -37,13 +37,16 @@ it is on:
 ...     RiserPathway,
 ...     backbone_report,
 ... )
+>>> # Two paths up the building, so one can fail
 >>> b = BuildingBackbone("Building 1", diverse=True)
 >>> b.spaces += [BackboneSpace("ER-1", 1, kind="entrance-room"), BackboneSpace("TR-2", 2)]
 >>> b.pathways += [RiserPathway("SLV-A", "emt", 103), RiserPathway("SLV-B", "emt", 103)]
+>>> # Name, from, to, fiber, strands, length, sleeve and diameter
 >>> b.cables += [
 ...     BackboneCable("BB-2A", "ER-1", "TR-2", "smf-os2", 24, 19.5, ("SLV-A",), 10.5, path="A"),
 ...     BackboneCable("BB-2B", "ER-1", "TR-2", "smf-os2", 24, 31.5, ("SLV-B",), 10.5, path="B"),
 ... ]
+>>> # An empty result: the two cables share no sleeve
 >>> backbone_report(b).problems
 ()
 ```
@@ -60,6 +63,7 @@ it is on:
   needs cables on two paths that share no pathway:
 
 ```pycon
+>>> # Put both in the same sleeve, and the check objects
 >>> b.cables[1].pathways = ("SLV-A",)
 >>> [p.message for p in backbone_report(b).problems]
 ["TR-2's paths share SLV-A."]

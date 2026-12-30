@@ -32,9 +32,11 @@ A patch cord is an assembly type too. Its parts are two plugs and a length of ca
 ```pycon
 >>> from ictdesign.cabling.build import parse
 >>> from ictdesign.parts.assembly import Occurrence, explode
+>>> # A cord in one line of text
 >>> cord = parse("LC/UPC → LC/UPC, OS2, 3 m")
 >>> cord.name
 'LC/UPC–LC/UPC cord, OS2, 3 m'
+>>> # What it is made of
 >>> for o in explode(Occurrence("cord:A1-B1", cord)):
 ...     print(o.key, o.quantity)
 cord:A1-B1 1
@@ -50,6 +52,7 @@ cord:A1-B1/cable:1 3
 ```pycon
 >>> from ictdesign.pathways.assemblies import occurrences
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # A room with a tray
 >>> lay = Layout(Floor("TR 1", rect(0, 0, 6000, 4000), ceiling_mm=3000))
 >>> lay.pathways.append(
 ...     Pathway(
@@ -59,7 +62,9 @@ cord:A1-B1/cable:1 3
 ...         elevation_mm=2400,
 ...     )
 ... )
+>>> # Everything the tray needs
 >>> trays = occurrences(lay)
+>>> # The kinds of parts
 >>> sorted({o.type.kind for o in trays})
 ['bend', 'segment', 'support']
 ```
@@ -70,7 +75,9 @@ cord:A1-B1/cable:1 3
 
 ```pycon
 >>> from ictdesign.parts.assembly import bom
+>>> # Two cords
 >>> cords = [Occurrence(f"cord:{n}", cord) for n in ("A1-B1", "A2-B2")]
+>>> # Cords and tray in one list
 >>> for q, unit, slug, name, level in bom(cords + trays):
 ...     print(f"{q:>5.4g} {unit:<4} {slug:<32} {level}")
     6 m    generic:cable-smf-os2            element
@@ -93,6 +100,7 @@ The same list, drawn as a schedule for a sheet:
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom_drawing
+>>> # Draw the list
 >>> d = bom_drawing(lay, title="TR 1 pathway bill of materials")
 ```
 

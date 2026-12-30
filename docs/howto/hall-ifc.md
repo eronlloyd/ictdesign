@@ -25,6 +25,7 @@ a hall of 30 by 17 m beside a corridor, in meters, turned 20° from the axes and
 >>> import ifcopenshell.api
 >>> import ifcopenshell.guid
 >>> import numpy as np
+>>> # A small made-up building to work with
 >>> a = ifcopenshell.file(schema="IFC4")
 >>> def run(command, **kw):
 ...     return ifcopenshell.api.run(command, a, **kw)
@@ -39,9 +40,11 @@ a hall of 30 by 17 m beside a corridor, in meters, turned 20° from the axes and
 ...     target_view="MODEL_VIEW",
 ...     parent=whole,
 ... )
+>>> # The building is turned, and away from the origin
 >>> turn = np.eye(4)
 >>> turn[:2, :2] = [[0.940, -0.342], [0.342, 0.940]]
 >>> turn[:3, 3] = 120, 45, 85
+>>> # Site, building and floor
 >>> for ifc_class, name in (
 ...     ("IfcSite", "North site"),
 ...     ("IfcBuilding", "Building A"),
@@ -68,6 +71,7 @@ a hall of 30 by 17 m beside a corridor, in meters, turned 20° from the axes and
 ...         _ = run("aggregate.assign_object", products=[e], relating_object=level)
 ...     else:
 ...         _ = run("spatial.assign_container", products=[e], relating_structure=level)
+>>> # The rooms, a wall, two columns and two doors
 >>> box("IfcSpace", "Data hall 1", 0.0, 0.0, 30.0, 17.0, 4.0)
 >>> box("IfcSpace", "Corridor", 30.2, 0.0, 3.0, 17.0, 3.0)
 >>> box("IfcWall", "Wall", 30.0, 0.0, 0.2, 17.0, 4.0)
@@ -77,6 +81,7 @@ a hall of 30 by 17 m beside a corridor, in meters, turned 20° from the axes and
 >>> box("IfcDoor", "1-2", -0.2, 14.8, 0.2, 1.2, 2.4)
 >>> for n, e in enumerate(a.by_type("IfcRoot")):  # fixed GlobalIds, as a saved file has
 ...     e.GlobalId = ifcopenshell.guid.compress(f"{n + 1:032x}")
+>>> # Save it, as the architect would
 >>> _ = a.write("building.ifc")
 ```
 
@@ -91,8 +96,11 @@ a hall of 30 by 17 m beside a corridor, in meters, turned 20° from the axes and
 >>> from ictdesign.planning.floor.pods import PodRacks, pod_plans
 >>> from ictdesign.planning.floor.rows import Room, Spacing, row_plans
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Read one room from the architect's file
 >>> hall = site_from_ifc("building.ifc", space="Data hall 1")
+>>> # Say what its doors are for
 >>> hall = with_uses(hall, [DoorUse("1-1", ("check-in", "equipment")), DoorUse("1-2", ("emergency",))])
+>>> # Plan the rows and the pods, then place the racks
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(6, 26))
 >>> rows = row_plans(Room.of(hall), sizes, pairs=True)[0]
 >>> racks = PodRacks(su=("NET", "GPU1", "GPU2", "GPU3"), sus=4, network=(("SPINE", 2),), mda=4, mdas=1)
@@ -108,6 +116,7 @@ a hall of 30 by 17 m beside a corridor, in meters, turned 20° from the axes and
 
 ```pycon
 >>> from ictdesign.ifc.beside import write_ifc_beside
+>>> # Write our own file, to lie beside theirs
 >>> host = write_ifc_beside(layout, "hall-1.ifc", "building.ifc", issued="2026-12-28")
 >>> host.site.name, host.building.name, host.story.name, host.space
 ('North site', 'Building A', 'Level 1', 'Data hall 1')
@@ -118,6 +127,7 @@ architect's, so nothing is there twice when both are open. The two share three o
 site, the building and the story, which are the same ones:
 
 ```pycon
+>>> # Only the site, building and floor are the same in both
 >>> f, b = ifcopenshell.open("hall-1.ifc"), ifcopenshell.open("building.ifc")
 >>> ids = {e.GlobalId for e in f.by_type("IfcRoot")} & {e.GlobalId for e in b.by_type("IfcRoot")}
 >>> sorted(b.by_guid(i).is_a() for i in ids)
@@ -130,6 +140,7 @@ Opened together, they are one building:
 >>> from dataclasses import replace
 >>> from ictdesign.ifc.read import from_ifc
 >>> from ictdesign.ifc.view import model_view
+>>> # Look at both together
 >>> theirs, ours = from_ifc(b), from_ifc(f)
 >>> both = replace(
 ...     theirs,
@@ -156,9 +167,11 @@ What makes that work:
 
 ```pycon
 >>> import ifcopenshell.util.element
+>>> # Each door's use, as a note beside it
 >>> note = f.by_type("IfcAnnotation")[0]
 >>> note.Name, note.Description
 ('Door 1-1: check-in, equipment', 'Check-in, equipment. Access: restricted.')
+>>> # The note knows which of the architect's doors it is about
 >>> door = ifcopenshell.util.element.get_psets(note)["ICT_HostRef"]["Door"]
 >>> b.by_guid(door).Name
 '1-1'
@@ -176,6 +189,7 @@ hall's cabinet of the same name gets another, so that both halls' files can be o
 
 ```pycon
 >>> from ictdesign.ifc.beside import beside_id
+>>> # A rack's id comes from its name, so it stays the same
 >>> name = layout.racks[0].rack.name
 >>> beside_id(f"rack:{name}", host.scope) == next(
 ...     e.GlobalId for e in f.by_type("IfcFurniture") if e.Name == name
@@ -196,6 +210,7 @@ True
 Suppose that the second issue slides the last row 300 mm along and gives up a cabinet:
 
 ```pycon
+>>> # Move the last row, and take out the first rack
 >>> last = layout.racks[-1].group
 >>> moved = [replace(r, x_mm=r.x_mm + 300) if r.group == last else r for r in layout.racks]
 >>> revised = replace(layout, racks=moved[1:])
@@ -206,6 +221,7 @@ part by. A part that was removed has the one it had in the earlier file:
 
 ```pycon
 >>> from ictdesign.ifc.beside import change_counts, part_changes
+>>> # What changed between the two
 >>> changes = part_changes(layout, revised)
 >>> change_counts(changes)
 {('rack', 'moved'): 17, ('rack', 'removed'): 1}
@@ -219,6 +235,7 @@ moved | Rack P03-SU01-NET moves 300 mm east. | 1$iOQCp_rNfBUua25uBdYy
 `since` puts the same on the parts in the model, as `ICT_Change`, so that a viewer can color what is new:
 
 ```pycon
+>>> # Write the next file, with the changes noted in it
 >>> _ = write_ifc_beside(revised, "hall-1b.ifc", "building.ifc", since=layout, issued="2026-12-29")
 >>> g = ifcopenshell.open("hall-1b.ifc")
 >>> last_one = g.by_guid(changes[-1].global_id)
@@ -237,6 +254,7 @@ one beside the building. Save the two layouts of this page the same way:
 ```pycon
 >>> from pathlib import Path
 >>> from ictdesign.serialize import dumps
+>>> # Save both layouts
 >>> _ = Path("layout-1.json").write_text(dumps(layout), encoding="utf-8")
 >>> _ = Path("layout-2.json").write_text(dumps(revised), encoding="utf-8")
 ```
@@ -270,6 +288,7 @@ Read the hall again from the new file and plan on that. If you only write the ol
 file, its rooms are looked up by GlobalId, and a room that is gone stops it:
 
 ```pycon
+>>> # What if the architect's next file has lost the room?
 >>> _ = b.remove(b.by_type("IfcSpace")[0])
 >>> _ = b.write("building-2.ifc")
 >>> write_ifc_beside(layout, "hall-1.ifc", "building-2.ifc")

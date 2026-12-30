@@ -26,10 +26,13 @@ saddle, the wedge anchor and the closure bracket:
 
 ```pycon
 >>> from ictdesign.pathways import vault_hardware as vh
+>>> # Rack sizes: length, slots and anchors
 >>> [(r.length_in, r.slots, r.anchors) for r in vh.racks()]
 [(18.0, 12, 2), (24.0, 16, 2), (36.0, 24, 3), (48.0, 32, 3), (60.0, 40, 4)]
+>>> # Arm sizes, and the load each is rated for
 >>> [(a.length_in, a.rated_lbf) for a in vh.arms()]
 [(4.0, 300.0), (6.0, 300.0), (8.0, 250.0), (10.0, 250.0), (12.0, 200.0), (14.0, 200.0)]
+>>> # Draw them
 >>> d = vh.parts_drawing()
 ```
 
@@ -45,12 +48,15 @@ wall. A cable is its name and its [outside plant cable](../reference/cabling/osp
 name and its diameter:
 
 ```pycon
+>>> # One wall of a manhole, as text
 >>> r = vh.parse(
 ...     "MH-1 north wall, mh-4x6x7-h20: 3 × 36 in rack at 610 mm; "
 ...     "8 in arm at slot 2: F-1 loose-tube-144, F-2 loose-tube-144; 6 in arm at slot 6: C-1 25 mm"
 ... )
+>>> # Where its racks go
 >>> r.positions_mm
 (304.4, 914.4, 1524.4)
+>>> # What to order
 >>> for n, p in r.items():
 ...     print(n, p.label)
 3 cable rack, 36 in
@@ -58,6 +64,7 @@ name and its diameter:
 3 rack arm, 8 in
 3 rack arm, 6 in
 9 cable saddle
+>>> # Written as text and read back, it is the same
 >>> vh.parse(vh.describe(r)) == r
 True
 ```
@@ -73,11 +80,13 @@ wall or too close to the floor, arms too short for the cables side by side on th
 loaded past their rating:
 
 ```pycon
+>>> # A wall with mistakes in it
 >>> r = vh.parse(
 ...     "MH-1 north wall, mh-4x6x7-h20: 2 × 60 in rack at 1219 mm; "
 ...     "4 in arm at slot 2: C-1 filled-copper-100-24awg, C-2 filled-copper-100-24awg, "
 ...     "C-3 filled-copper-100-24awg; 4 in arm at slot 3: F-1 loose-tube-144"
 ... )
+>>> # Each one says what to change
 >>> for p in vh.check(r):
 ...     print(p.kind, p.message)
 spacing Racks 1219 mm apart on MH-1's north wall; the rule allows 914 mm. Use 3 racks.
@@ -89,6 +98,7 @@ gap Arms at slots 2 and 3 are 38 mm apart; they need 76 mm.
 `diagnose` points at each word of a line it can't read:
 
 ```pycon
+>>> # It helps with typing mistakes too
 >>> for e in vh.diagnose("MH-1 northe wall, mh-4x6x7-h20: 3 × 30 in rack at 610 mm"):
 ...     print(e)
 A wall is one of north, south, east, west. Did you mean north?
@@ -113,20 +123,25 @@ through it and an in-line closure set in it:
 >>> from ictdesign.spaces.entrance import EntranceConduit
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> from ictdesign.spaces.site import Site, SiteBuilding
+>>> # A building with one conduit coming in
 >>> def building(name, x, y, width, depth, conduit):
 ...     floor = Layout(Floor("Level 1", rect(0, 0, width, depth)))
 ...     floor.entrance.append(EntranceConduit("EC-1", conduit))
 ...     return SiteBuilding(name, rect(x, y, width, depth), origin_mm=(x, y), layouts=[floor])
+>>> # A site with two buildings
 >>> site = Site("East campus", boundary=rect(-10000, -60000, 300000, 120000))
 >>> site.buildings += [
 ...     building("HQ", 0, -10000, 30000, 20000, ((30000, 0), (27000, 0))),
 ...     building("Shop", 230000, -5000, 15000, 10000, ((0, 0), (3000, 0))),
 ... ]
+>>> # A manhole between them
 >>> site.structures.append(Structure("MH-1", 130000, 0, "mh-4x6x7-h20", "roadway"))
+>>> # Ducts from each building to the manhole
 >>> site.pathways += [
 ...     DuctRoute("D-1", ((30000, 0), (130000, 0)), a="HQ", b="MH-1", ducts=4, rows=2),
 ...     DuctRoute("D-2", ((130000, 0), (230000, 0)), a="MH-1", b="Shop", ducts=4, rows=2),
 ... ]
+>>> # The cables
 >>> for name, cable in [
 ...     ("F-1", "ribbon-864"),
 ...     ("F-2", "loose-tube-144"),
@@ -134,13 +149,17 @@ through it and an in-line closure set in it:
 ...     ("C-1", "filled-copper-100-24awg"),
 ... ]:
 ...     site.cables.append(placement(site, name, cable, "HQ", "Shop"))
+>>> # One splice closure in the manhole
 >>> site.closures.append(Closure("SC-1", "MH-1", "inline-closure-96"))
+>>> # Let the library choose the racks
 >>> r = vh.rack_wall(site, "MH-1")
+>>> # What it chose
 >>> print(*vh.describe(r).split("; "), sep="\n")
 MH-1 north wall, mh-4x6x7-h20: 3 × 48 in rack at 609.4 mm
 4 in arm at slot 2: F-1 ribbon-864, F-2 loose-tube-144
 4 in arm at slot 5: F-3 loose-tube-144, C-1 filled-copper-100-24awg
 closure SC-1 inline-closure-96 at 914.4 mm, 1776.6 mm down
+>>> # An empty list: no problems
 >>> vh.check(r)
 []
 ```
@@ -158,6 +177,7 @@ rack. Each part is numbered, with the parts list beside it. The dimensions give 
 spacing, the wall's length and depth, the rack and its arm levels, and each arm's reach:
 
 ```pycon
+>>> # Draw the wall
 >>> d = vh.racking_drawing(r)
 ```
 
@@ -174,6 +194,7 @@ are counted once, with the site's closures:
 
 ```pycon
 >>> from ictdesign.spaces import site_bom
+>>> # The hardware for the whole site
 >>> for row in site_bom.bom(site):
 ...     if row[4] == "hardware" and "bond" not in row[2]:
 ...         print(row[0], row[3])

@@ -31,6 +31,7 @@ the walls:
 >>> from ictdesign.av.rooms import Opening, Room
 >>> from ictdesign.av.seating import arrange
 >>> from ictdesign.spaces.floor import rect
+>>> # Wall 3 has the door; the walls are numbered from the front
 >>> door = Opening(3, 915, 2135, name="Door", tag="2.110", hinge="end", swing="in")
 >>> room = Room(
 ...     "Training 2.110",
@@ -42,12 +43,14 @@ the walls:
 ... )
 >>> seats = arrange(room, "classroom", seats=12)
 >>> screen = Display("D1", Image.from_diagonal(diagonal_in=98))
+>>> # Panels go on a wall, at a distance along it; a floor box has a place
 >>> devices = [
 ...     Device("SP-1", "scheduler", wall=3, offset_mm=4000, outside=True),
 ...     Device("CP-1", "control", wall=1, offset_mm=7000),
 ...     Device("BB-1", "backbox", wall=1, offset_mm=4500),
 ...     Device("FB-1", "floor-box", position=(4500, 4000)),
 ... ]
+>>> # An empty list: nothing overlaps or blocks the door
 >>> check(room, devices)
 []
 >>> d = plan(room, seats, [screen], devices=devices)
@@ -96,6 +99,7 @@ one row per room, with the seats from its seating plan when one is given:
 
 ```pycon
 >>> from ictdesign.draw import Drawing
+>>> # A schedule takes as many rooms as you give it
 >>> table = schedule([(room, seats, [screen])])
 >>> print(table.csv())
 Room,Name,Type,Area (m²),Ceiling (mm),Seats,Occupant load (people),Displays
@@ -121,6 +125,7 @@ repeats a symbol along a path:
 ```pycon
 >>> from ictdesign.draw import Circle, Component, Drawing, Line, Rect, Text
 >>> from ictdesign.draw.arrays import along, grid, rows
+>>> # Draw each symbol once, in millimeters round its own center
 >>> chair = Component(
 ...     "chair",
 ...     (
@@ -137,6 +142,7 @@ repeats a symbol along a path:
 ...     ),
 ... )
 >>> post = Component("post", (Circle(0, 0, 80, fill="#333333"),))
+>>> # Seats in six rows, wider at the back, with an aisle after every fifth
 >>> hall = rows(
 ...     chair,
 ...     (2930, 3000),
@@ -147,10 +153,12 @@ repeats a symbol along a path:
 ...     radius_mm=12000,
 ...     layer="av/seating",
 ... )
+>>> # Speakers in a grid, and posts along a line
 >>> ceiling = grid(
 ...     speaker, (1500, 1500), cols=4, rows=3, dx=3200, dy=3000, prefix="SPK-", layer="av/audio"
 ... )
 >>> rail = along(post, [(0, 9500), (12000, 9500)], spacing_mm=1500, prefix="P")
+>>> # Every copy has its own number
 >>> len(hall.items), hall.items[0].meta.id, hall.items[-1].meta.id
 (66, 'A1', 'F12')
 >>> [u.meta.id for u in ceiling.items][-2:], len(rail.items)
@@ -197,10 +205,12 @@ the overlaps read in CAD too:
 ```pycon
 >>> from ictdesign.draw import Drawing, Line, Rect, Text
 >>> from ictdesign.draw.fans import sectors
+>>> # The room, with a display on its front wall
 >>> room = Drawing(title="Viewing and coverage").add(
 ...     Rect(0, 0, 9000, 7000, stroke="#000000", width=40),
 ...     Line(3000, 60, 6000, 60, stroke="#1f5fa8", width=80),
 ... )
+>>> # Three bands of distance, over the 120° in front of the display
 >>> view, looks = sectors(
 ...     (4500, 60),
 ...     210,
@@ -215,6 +225,7 @@ the overlaps read in CAD too:
 ... )
 >>> room.styles.update(looks)
 >>> room = room.add(*view)
+>>> # A full circle for each speaker
 >>> for i, (x, y) in enumerate([(2500, 4600), (6500, 4600)], 1):
 ...     cover, looks = sectors((x, y), 0, 360, [(2200, "Coverage", "#1f5fa8")], prefix=f"spk{i}")
 ...     room.styles.update(looks)

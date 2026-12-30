@@ -30,7 +30,9 @@ holds every line of it, so [`network.cvt`](../../reference/network/cvt.md) write
 ```pycon
 >>> from ictdesign.network.cvt import workbook
 >>> from ictdesign.network.netbox import superpod_build
+>>> # A cabling workbook for one unit of this system
 >>> w = workbook(superpod_build("dgx-gb300"), data_hall="DH1")
+>>> # Its sheets
 >>> [(s.name, len(s.rows)) for s in w.sheets]
 [('Nodes', 168), ('Links', 1712), ('DC Floor Layout', 11), ('Server Profile', 6)]
 ```
@@ -39,6 +41,7 @@ Each cable has both its ports, named as the switch's own operating system names 
 port is `sw37p1`. A port on a Cumulus Linux switch is `swp1s0`, counted from zero:
 
 ```pycon
+>>> # One link of each kind of network
 >>> for protocol in ("ib", "ethernet"):
 ...     link = next(r for r in w.sheet("Links").rows if r["Protocol"] == protocol)
 ...     print(link["A-Node"], link["A-Port"], "to", link["Z-Node"], link["Z-Port"])
@@ -52,6 +55,7 @@ A server's operating system names its own network ports, by the slot each card i
 has that. `check` asks for what is missing, and the workbook isn't ready until it has it:
 
 ```pycon
+>>> # What you still have to fill in
 >>> print(w.check()[0].message)
 Give the operating system's name for server port ib1 (and its RDMA device, for InfiniBand) in nics.
 ```

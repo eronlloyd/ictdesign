@@ -19,6 +19,7 @@ holds a load:
 
 ```pycon
 >>> from ictdesign.pathways.tray_supports import choose, spacing_m
+>>> # Which support suits each width?
 >>> for width_mm in (300, 450, 600, 900):
 ...     print(width_mm, "mm:", choose("wall", width_mm, load_kg=200).name)
 300 mm: Wall arm, single strut
@@ -31,6 +32,7 @@ holds a load:
 tray 600 mm wide:
 
 ```pycon
+>>> # How far apart may they be?
 >>> for slug in ("wall-arm-heavy", "wall-arm-braced", "center-hanger"):
 ...     print(slug, round(spacing_m(slug, 600, kg_per_m=75), 1), "m")
 wall-arm-heavy 4.0 m
@@ -50,6 +52,7 @@ themselves:
 
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # A room with a tray along the wall
 >>> room = Layout(Floor("TR", rect(0, 0, 5000, 3600), ceiling_mm=3300))
 >>> room.pathways += [
 ...     Pathway(
@@ -70,6 +73,7 @@ themselves:
 ...     ),
 ... ]
 >>> from ictdesign.pathways.detail import pathway_plan
+>>> # Draw it
 >>> plan = pathway_plan(room, title="Trays in the telecommunications room")
 ```
 
@@ -83,6 +87,7 @@ cable plan. These hold:
 
 ```pycon
 >>> from ictdesign.pathways.tray_supports import check
+>>> # An empty list: no problems
 >>> check(room)
 []
 ```
@@ -91,6 +96,7 @@ A tray further from the wall gets a longer arm. Once no arm reaches it, it hangs
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Move the tray away from the wall
 >>> away = replace(room.pathways[0], points=((400, 1400), (4600, 1400)))
 >>> for problem in check(replace(room, pathways=[away])):
 ...     print(problem.message)
@@ -101,6 +107,7 @@ An arm that is too light for its load is an error. Here the tray itself is made 
 one:
 
 ```pycon
+>>> # Use a lighter arm and a heavy load
 >>> light = replace(room.pathways[0], held_by="wall-arm")
 >>> for problem in check(replace(room, pathways=[light]), kg_per_m={"T1": 200}):
 ...     print(problem.message)
@@ -114,6 +121,7 @@ duct, a light or another tray, as it does for a trapeze's two.
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
+>>> # What to order for the supports
 >>> for quantity, unit, part, *_ in bom(room):
 ...     if any(word in part for word in ("arm", "hanger", "rod", "anchor", "clamp")):
 ...         print(quantity, unit, part)
@@ -130,8 +138,10 @@ With the wall drawn behind it, the narrow tray's arms and braces can be seen to 
 >>> from ictdesign.ifc import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.spaces.floor import Keepout
+>>> # Add the wall, to draw it
 >>> wall = Keepout("Wall", rect(0, -100, 5000, 100), "wall", 1700, 3200)
 >>> room.floor.keepouts.append(wall)
+>>> # Look at it in 3D
 >>> view = model_view(ifc_model(room, detail="fine"), azimuth_deg=35, elevation_deg=20, labels=False)
 ```
 
@@ -154,5 +164,7 @@ notes say which ones.
 
 - Center hangers are rated with up to 60 % of the load on one side of the rod. The check does not look at
   how the cables lie in the tray.
-- Rack-top, rooftop, wire rope and C-shaped supports are not included: no public load table was found for
-  them. For trays under a raised floor, see [`pathways.underfloor`](../reference/pathways/underfloor.md).
+- Fiber raceway has brackets of its own, for a rod, a ladder rack or a raised floor's pedestals: see
+  [Run patch cords in fiber raceway](fiber-raceway.md#hold-it-store-slack-and-reach-the-racks).
+- Rack-top, rooftop, wire rope and C-shaped supports for a tray are not included: no public load table was
+  found for them. For trays under a raised floor, see [`pathways.underfloor`](../reference/pathways/underfloor.md).

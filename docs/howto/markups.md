@@ -28,6 +28,7 @@ is sheet T-101 with a reviewer's cloud over rack A01, already accepted;
 
 ```pycon
 >>> from ictdesign.markups import add_markup, punch_list, read_markups, sample_pdf
+>>> # Two comments on a sample sheet
 >>> pdf = add_markup(
 ...     sample_pdf(),
 ...     0,
@@ -48,6 +49,7 @@ is sheet T-101 with a reviewer's cloud over rack A01, already accepted;
 ...     status="Rejected",
 ...     status_by="E. Designer",
 ... )
+>>> # Read them all back as a list
 >>> markups = read_markups(pdf)
 >>> print(punch_list(markups))
 Sheet  No.  Kind       Author       Status    Comment
@@ -71,6 +73,7 @@ it is on the sheet, in millimeters from the top left as the page is shown, whate
 rotation or crop. Replies come in order, and the latest review state is its `status`:
 
 ```pycon
+>>> # One markup, and what was said about it
 >>> cloud = markups[0]
 >>> cloud.sheet, cloud.number, cloud.kind, cloud.subject, cloud.columns
 ('T-101', 1, 'cloud', 'Cloud', ('Open', 'Telecom'))
@@ -78,6 +81,7 @@ rotation or crop. Replies come in order, and the latest review state is its `sta
 [30.0, 40.0, 60.0, 30.0]
 >>> [(r.author, r.state) for r in cloud.replies]
 [('E. Designer', 'Accepted')]
+>>> # It was accepted, so it is no longer open
 >>> cloud.open
 False
 ```
@@ -92,6 +96,7 @@ to read:
 
 ```pycon
 >>> from ictdesign.markups import crop_png
+>>> # A picture of the place it is about
 >>> crop = crop_png(pdf, cloud, dpi=150)
 ```
 
@@ -108,6 +113,7 @@ an arrow or callout, or names in its text:
 
 ```pycon
 >>> from ictdesign.markups import locate, read_part_map
+>>> # Which parts of the drawing each one is on
 >>> parts = read_part_map(pdf)
 >>> for m in markups:
 ...     print(m.number, locate(m, parts).parts)
@@ -132,10 +138,12 @@ and its replies:
 
 ```pycon
 >>> from ictdesign.markups import page_png, report_pdf, summary, to_csv
+>>> # The list as a table, then as counts
 >>> print(to_csv(markups).splitlines()[2])
 T-101,1,2,2EA97146B82D7987,callout,Callout,A. Checker,2026-12-14T09:00:00+00:00,Open,True,False,,#ff0000,Label the tray every 3 m.,,150.0,120.0,50.0,15.0,
 >>> summary(markups)["by_status"]
 {'Accepted': 1, 'Open': 1, 'Rejected': 1}
+>>> # A report to send
 >>> report = report_pdf(pdf, markups, title="Telecom room review")
 >>> preview = page_png(report, 1, dpi=60)
 ```
@@ -186,15 +194,19 @@ with the reason, and the run goes on:
 >>> import tempfile
 >>> from pathlib import Path
 >>> from ictdesign.markups import Store, scan
+>>> # A folder of sets, one of them broken
 >>> sets = Path(tempfile.mkdtemp())
 >>> for n in (1, 2, 3):
 ...     _ = (sets / f"issue-{n}.pdf").write_bytes(pdf)
 >>> _ = (sets / "scan-of-fax.pdf").write_bytes(b"%PDF-1.4 torn")
+>>> # Read them all into one file
 >>> run = scan([sets], sets / "markups.sqlite")
 >>> run.seen, run.read, run.failed, run.markups
 (4, 4, 1, 9)
+>>> # The second time, only what changed is read
 >>> scan([sets], sets / "markups.sqlite").cached
 3
+>>> # Everything still open, across all the sets
 >>> store = Store(sets / "markups.sqlite")
 >>> len(store.markups(open=True)), store.to_csv().splitlines()[0][:40]
 (3, 'file,sheet,page,number,id,kind,subject,a')
@@ -233,9 +245,11 @@ To answer, add a `Reply` to a markup and write it with `to_xfdf`:
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.markups import Reply, read_xfdf, to_xfdf
+>>> # The comments alone, to send without the drawing
 >>> comments = to_xfdf(read_markups(pdf), pdf)
 >>> [(m.sheet, m.kind, m.status) for m in read_xfdf(comments, pdf)]
 [('T-101', 'cloud', 'Accepted'), ('T-101', 'callout', ''), ('T-101', 'rectangle', 'Rejected')]
+>>> # Answer one of them
 >>> callout = read_xfdf(comments, pdf)[1]
 >>> done = Reply("E. Designer", "Labels added.", state="Completed", state_model="Review")
 >>> answer = to_xfdf([replace(callout, replies=(done,))], pdf, name="set.pdf")
@@ -246,6 +260,7 @@ it lacks, and what differs in both:
 
 ```pycon
 >>> from ictdesign.markups import compare_xfdf
+>>> # What the answer changed
 >>> found = compare_xfdf(answer, pdf)
 >>> [(before.status, after.status) for before, after in found.changed], len(found.missing)
 ([('', 'Completed')], 2)
@@ -273,6 +288,7 @@ another rack count, a new cooling unit and one more sheet:
 >>> from ictdesign.draw import Drawing, Rect, Text
 >>> from ictdesign.draw.pdf import pdf_pages
 >>> from ictdesign.markups import diff_sets, page_png
+>>> # Two issues of a set: a room, then more in it
 >>> def sheet(number, *items):
 ...     drawing = Drawing(view=(0, 0, 279.4, 215.9), units="mm")
 ...     border = Rect(10, 10, 259.4, 195.9, stroke="#000000", width=0.5)
@@ -286,6 +302,7 @@ another rack count, a new cooling unit and one more sheet:
 ...         sheet("T-102", Text(120, 100, "DETAILS", 6)),
 ...     ]
 ... )
+>>> # What changed between them
 >>> found = diff_sets(first, second)
 >>> print(found.summary())
 Sheets: 1 changed, 1 added, 0 removed, 0 the same
@@ -309,6 +326,7 @@ sheet as changed, so leave that place out with `ignore_mm`, measured from the to
 and bottom edges with a negative number:
 
 ```pycon
+>>> # Leaving out the title block isn't enough
 >>> diff_sets(first, second, ignore_mm=[(-60, -40, 60, 40)]).sheets[0].status
 'changed'
 ```
@@ -317,6 +335,7 @@ That list is for every sheet. To mask different places on different sheets, as m
 sheet, with those for every sheet under an empty name:
 
 ```pycon
+>>> # Leave out these areas too, and the sheet is the same
 >>> masks = {"": [(-60, -40, 60, 40)], "T-101": [(80, 65, 40, 25), (175, 55, 50, 40)]}
 >>> diff_sets(first, second, ignore_mm=masks).sheets[0].status
 'same'
@@ -365,6 +384,7 @@ flattened set to read. The callout is drawn in black here, so only the clean cop
 
 ```pycon
 >>> from ictdesign.markups import find_flattened, flatten
+>>> # A markup that was printed into the page
 >>> pdf = add_markup(
 ...     sample_pdf(),
 ...     0,
@@ -373,15 +393,18 @@ flattened set to read. The callout is drawn in black here, so only the clean cop
 ...     text="Label the tray every 3 m.",
 ...     color="black",
 ... )
+>>> # There is nothing left to read
 >>> flat = flatten(pdf)
 >>> read_markups(flat)
 []
+>>> # Find it by its looks, against the clean sheet
 >>> found = find_flattened(flat, clean=sample_pdf(marked=False))
 >>> print(punch_list(found))
 Sheet  No.  Kind       Author  Status  Comment
 -----  ---  ---------  ------  ------  -------------------------
 T-101  1    flattened          Open
 T-101  2    flattened          Open    Label the tray every 3 m.
+>>> # Without the clean sheet it finds one
 >>> len(find_flattened(flat))
 1
 >>> burned_in = crop_png(flat, found[1], dpi=150)
@@ -395,6 +418,7 @@ from an annotation has it False), so the CSV, which has a `flattened` column, an
 take it as they take any other:
 
 ```pycon
+>>> # Each one says how it was found
 >>> found[1].flattened, read_markups(pdf)[0].flattened
 (True, False)
 ```
@@ -420,6 +444,7 @@ annotations. `view_ref` tells it which drawing each view of the sheets is:
 >>> from ictdesign.markups.design import DesignMarkup, DesignMarkups
 >>> from ictdesign.markups.handoff import answers, mark_up, view_ref
 >>> from ictdesign.spaces import placing
+>>> # A question asked on a design, sent as a PDF
 >>> room = placing.from_text("""
 ... room TR-1, 12 ft x 10 ft
 ... rack R1, generic-4-post-42u, facing south, clearance front 36 in, rear 36 in
@@ -433,6 +458,7 @@ annotations. `view_ref` tells it which drawing each view of the sheets is:
 >>> ask = DesignMarkup(
 ...     1, "callout", ((1300, 450), (2900, 450)), comment="Is 36 in enough behind R1?", by="Sam"
 ... )
+>>> # Put the question on the sheet
 >>> sent = mark_up(sheets.pdf(), [ask])
 >>> seen = page_png(sent, 0, dpi=100)
 ```
@@ -448,12 +474,14 @@ is on, and the markups they added, with their points in the design's own drawing
 the same sheet:
 
 ```pycon
+>>> # Someone answers with an arrow
 >>> returned = add_markup(
 ...     sent, kind="arrow", points_mm=[(150, 100), (180, 100)], text="Move R1 this way", author="Lee"
 ... )
 >>> found = answers(returned, DesignMarkups((ask,)))
 >>> [(m.number, m.kind, m.comment, m.by) for m in found.new]
 [(2, 'arrow', 'Move R1 this way', 'Lee')]
+>>> # The arrow, in millimeters in the room
 >>> [[round(v) for v in p] for p in found.new[0].points_mm]
 [[1174, 862], [1894, 862]]
 ```
@@ -473,6 +501,7 @@ elements it is about, by their IFC ids, with a camera over its place on the floo
 ```pycon
 >>> from ictdesign.markups.bcf import from_bcf, to_bcf
 >>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
+>>> # A question about a floor of the building
 >>> level = Layout(Floor("Level 3", rect(0, 0, 20000, 12000), elevation_mm=8400))
 >>> level.spaces.append(
 ...     Space("work-area", "301", rect(0, 0, 8000, 6000), source_id="ifc:18mL$dM2nJQvNRlvTSmj8S")
@@ -488,6 +517,7 @@ elements it is about, by their IFC ids, with a camera over its place on the floo
 ...     building="office.ifc",
 ...     parts=({"kind": "room", "id": "ifc:18mL$dM2nJQvNRlvTSmj8S"},),
 ... )
+>>> # As a BCF file, which building programs open
 >>> issues = to_bcf([wall], [level])
 >>> import io, zipfile
 >>> [name.split("/")[-1] for name in zipfile.ZipFile(io.BytesIO(issues)).namelist()]
@@ -500,6 +530,7 @@ aren't on a floor plan, a dot where its camera looks. A design that never saw th
 new:
 
 ```pycon
+>>> # Read it back; one already known isn't new
 >>> found = from_bcf(issues, DesignMarkups(()), [level])
 >>> [(m.kind, m.floor, m.comment, m.by) for m in found.new]
 [('cloud', 'Level 3', 'Is there room for a TR here?', 'Sam')]
@@ -522,10 +553,12 @@ same file, with its answer key:
 
 ```pycon
 >>> from ictdesign.markups import synth
+>>> # A made-up marked sheet, with the right answers
 >>> s = synth(7)
 >>> m = s.labels[1]
 >>> m.kind, m.text, m.intent, m.part, m.quantity_mm, m.flattened
 ('highlight', 'Make busbar TGB1 750 mm wide.', 'resize', 'busbar-TGB1', 750.0, True)
+>>> # How many are printed in, readable, and found
 >>> flat = sum(m.flattened for m in s.labels)
 >>> flat, len(read_markups(s.pdf)), len(find_flattened(s.pdf, s.clean))
 (4, 11, 3)

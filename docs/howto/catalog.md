@@ -21,6 +21,7 @@ Every assembly has a part number that encodes its fields, and parses back:
 
 ```pycon
 >>> from ictdesign.cabling import catalog
+>>> # Read a part number back into an assembly
 >>> cord = catalog.from_part_number("2LCU-2LCU-OS2-3M-B")
 >>> cord.name
 'LC/UPC–LC/UPC duplex cord, OS2, 3 m'
@@ -33,6 +34,7 @@ on OS2 fiber, 3 m long, TIA-568 polarity type B. A multi-fiber plug adds its pos
 pins, and a breakout adds its legs:
 
 ```pycon
+>>> # A fanout, with legs of half a meter
 >>> fanout = catalog.from_part_number("MPO8AM-8LCU-OS2-5M-A-L0.5")
 >>> fanout.name
 'MPO-8/APC/pinned to 8 × LC/UPC breakout, OS2, 5 m'
@@ -50,6 +52,7 @@ B, the cable type and the length, then options such as the polarity type and the
 
 ```pycon
 >>> from ictdesign.cabling.build import describe, parse
+>>> # Or describe it in words, and get the part number
 >>> fanout = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m")
 >>> fanout.part_number, fanout.profile.slug
 ('MPO8AM-8LCU-OS2-5M-A-L0.5', 'breakout-1c8p-8c1p')
@@ -64,6 +67,7 @@ are stored as hex, as NetBox stores them:
 
 ```pycon
 >>> from ictdesign.cabling.build import describe, parse
+>>> # Color and label are kept, and aren't part of the number
 >>> cord = parse('RJ45 -> RJ45, Cat6A, 3 m, color Blue, label "PP-A01:12"')
 >>> cord.color, cord.part_number
 ('0072ce', 'RJ45-RJ45-C6A-3M-A')
@@ -86,6 +90,7 @@ raising the first:
 
 ```pycon
 >>> from ictdesign.cabling.build import diagnose
+>>> # What is wrong with a description, and how to fix it
 >>> for problem in diagnose("MPO-12/PC → 12 × LC/APC, OM4, 15 m, legs 0.5 m"):
 ...     print(problem)
 End A: an MPO-12 plug is pinned or unpinned. Add /pinned or /unpinned.
@@ -101,6 +106,7 @@ is drawn, adding end A, the cable, a fanout and end B in order:
 
 ```pycon
 >>> from ictdesign.cabling.build import Build, Cable, Fanout, Plug
+>>> # The same fanout built up part by part
 >>> with Build() as b:
 ...     b += Plug("MPO-8").apc().pinned()
 ...     b += Cable("OS2").length(5).polarity("A")
@@ -142,9 +148,11 @@ fields that make one, and the part number is worked out for you:
 ... length = 5
 ... leg_length_m = 0.5
 ... """
+>>> # Read a whole catalog from text
 >>> cat = catalog.read(skus)
 >>> [a.part_number for a in cat.assemblies]
 ['2LCU-2LCU-OS2-3M-B', '2LCU-2LCU-OS2-1.2KM-B', 'MPO8AM-8LCU-OS2-5M-A-L0.5']
+>>> # An empty list: every entry can be built
 >>> cat.problems
 []
 ```
@@ -155,6 +163,7 @@ A row that can't be built is reported with its table (`sku` or `kit`) and row nu
 out, never guessed. An LC/APC end on multimode fiber, or an MPO without pins:
 
 ```pycon
+>>> # Two entries that can't be made, each with the reason
 >>> bad = catalog.read("""
 ... [[sku]]
 ... part_number = "2LCA-2LCU-OM4-2M-B"
@@ -177,6 +186,7 @@ carries: connector grades (IEC 61753-1), cabled attenuation (TIA-568.3), and the
 and TIA-568 housing colors:
 
 ```pycon
+>>> # The figures for a specification sheet
 >>> for row in catalog.performance(fanout):
 ...     print(*row, sep=": ")
 Insertion loss, per mated pair: ≤ 0.5 dB, mean ≤ 0.25 dB (grade C)
@@ -185,6 +195,7 @@ Return loss, end B: ≥ 45 dB (grade 2)
 Cable attenuation: 1 dB/km at 1310 and 1550 nm
 Jacket color: Yellow
 Connector housing: Green / Blue
+>>> # One sheet, numbered within its set
 >>> sheet = catalog.spec_sheet(cat.assemblies[2], cat, sheet="3 of 4")
 >>> sheet.view
 (0, 0, 279.4, 215.9)
@@ -209,6 +220,7 @@ pairs, and lists the power conductors' resistance from
 
 ```pycon
 >>> from ictdesign.cabling import catalog
+>>> # Hybrid cables: fibers and power in one jacket
 >>> cables = catalog.read(
 ...     """
 ... [[sku]]
@@ -242,6 +254,7 @@ A kit lists it by its part number like any assembly; the channel's loss is the f
 its parts list counts the hybrid cable once:
 
 ```pycon
+>>> # A kit is a list of assemblies and parts with one number
 >>> kits = catalog.read(
 ...     """
 ... [[kit]]
@@ -262,6 +275,7 @@ A kit is a channel sold under one part number. List its items in order, by part 
 slug, and the sheet adds its parts list and loss budget:
 
 ```pycon
+>>> # A kit can be a whole link, and then it has a loss
 >>> cat = catalog.read(
 ...     """
 ... [[kit]]
@@ -289,6 +303,7 @@ line, part number or slug, and each join by its slug. Give the row a `text` in p
 ```pycon
 >>> from ictdesign.cabling import catalog
 >>> from ictdesign.cabling.channels import channel_drawing
+>>> # Or write the link in text, from switch to server
 >>> kits = catalog.read(
 ...     '''
 ... [[kit]]
@@ -323,6 +338,7 @@ whole catalog as one PDF:
 ```pycon
 >>> import tempfile
 >>> from pathlib import Path
+>>> # Write the sheets and the index to a folder
 >>> folder = Path(tempfile.mkdtemp())
 >>> files = catalog.write(cat, folder)
 >>> sorted(p.relative_to(folder).as_posix() for p in files)  # doctest: +NORMALIZE_WHITESPACE

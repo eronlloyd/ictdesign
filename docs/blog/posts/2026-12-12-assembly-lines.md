@@ -27,12 +27,16 @@ A line names end A, an arrow, end B, the cable type and the length, then any opt
 
 ```pycon
 >>> from ictdesign.cabling.build import describe, parse
+>>> # A cable in one line of text
 >>> fanout = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m")
+>>> # Its layout and its part number
 >>> fanout.profile.slug, fanout.part_number
 ('breakout-1c8p-8c1p', 'MPO8AM-8LCU-OS2-5M-A-L0.5')
+>>> # Its full name
 >>> fanout.name
 'MPO-8/APC/pinned to 8 × LC/UPC breakout, OS2, 5 m'
 >>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> # Draw it
 >>> d = assembly_drawing(fanout)
 ```
 
@@ -47,6 +51,7 @@ anything:
 ```pycon
 >>> from ictdesign.cabling.build import describe, parse
 >>> from ictdesign.cabling.catalog import from_part_number
+>>> # It works the other way too, from a part number
 >>> for pn in ("2LCU-2LCU-OS2-3M-B", "MPO12PF-MPO12PF-OM4-15M-B", "RJ45-RJ45-C6A-3M-A"):
 ...     print(describe(from_part_number(pn)))
 2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, type B
@@ -65,6 +70,7 @@ points at the words it is about and says what to change:
 
 ```pycon
 >>> from ictdesign.cabling.build import BuildError, parse
+>>> # A typing mistake
 >>> try:
 ...     parse("2 x LC/UPC -> 2 x LC/UPC, OM6, 3 m")
 ... except BuildError as e:
@@ -79,6 +85,7 @@ design alike. `diagnose` lists every problem instead of stopping at the first:
 
 ```pycon
 >>> from ictdesign.cabling.build import diagnose
+>>> # Two mistakes at once, each with a hint
 >>> for problem in diagnose("MPO-12/PC → 12 × LC/APC, OM4, 15 m, legs 0.5 m"):
 ...     print(problem.message, problem.hint)
 End A: an MPO-12 plug is pinned or unpinned. Add /pinned or /unpinned.
@@ -96,16 +103,20 @@ end B, in the order the drawing shows them, left to right:
 
 ```pycon
 >>> from ictdesign.cabling.build import Build, Cable, Fanout, Plug
+>>> # Or build it in code, piece by piece
 >>> with Build() as b:
 ...     b += Plug("MPO-8").apc().pinned()
 ...     b += Cable("OS2").length(5).polarity("A").color("Yellow")
 ...     b += Fanout(8).legs(0.5).stagger(0.1)
 ...     b += Plug("LC").upc()
+>>> # The same cable as text
 >>> str(b)
 'MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m, stagger 0.1 m, color Yellow'
+>>> # Its part number
 >>> b.assembly().part_number
 'MPO8AM-8LCU-OS2-5M-A-L0.5S0.1'
 >>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> # Draw it
 >>> built = assembly_drawing(b.assembly())
 ```
 
@@ -121,12 +132,15 @@ legs for another. End B lists its groups joined by `+`, and the part number does
 
 ```pycon
 >>> from ictdesign.cabling.build import parse
+>>> # Two kinds of plug on one end
 >>> mixed = parse("MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m")
 >>> mixed.part_number
 'MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5'
+>>> # The plug on each leg
 >>> [e.connector for e in mixed.ends("B")]
 ['lc', 'lc', 'lc', 'lc', 'sc', 'sc', 'sc', 'sc']
 >>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> # Draw it
 >>> mixed_drawing = assembly_drawing(mixed)
 ```
 
@@ -153,17 +167,21 @@ The line names an assembly the same way wherever it goes:
 ```pycon
 >>> from ictdesign.cabling.build import NETBOX_FIELD, parse, resolve
 >>> from ictdesign.cabling.connections import Cable, Termination
+>>> # A cord between two ports
 >>> cord = Cable(
 ...     (Termination("SW1", "front", "1"),),
 ...     (Termination("PP-A", "front", "1"),),
 ...     parse("SN/UPC -> SN/UPC, OS2, 2 m"),
 ... )
+>>> # The line of text NetBox keeps
 >>> line = cord.to_netbox()["custom_fields"][NETBOX_FIELD]
 >>> line
 'SN/UPC → SN/UPC, OS2, 2 m, type B'
+>>> # It is enough to get the cord back
 >>> resolve(line) == cord.assembly
 True
 >>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> # Draw it
 >>> sn = assembly_drawing(resolve(line))
 ```
 

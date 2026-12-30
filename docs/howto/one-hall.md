@@ -27,6 +27,7 @@ stand either side of an operations area, each with a column grid and a door in e
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Space, floor_plan, rect
 >>> from ictdesign.spaces.structural import ColumnGrid
+>>> # The columns of both halls
 >>> grid = ColumnGrid.even(38000, 20000, max_span_x_mm=13000, max_span_y_mm=10000, column_mm=400)
 >>> columns = grid.keepouts() + [
 ...     Keepout(f"{k.name} east", tuple((x + 48000, y) for x, y in k.outline), "column")
@@ -36,12 +37,14 @@ stand either side of an operations area, each with a column grid and a door in e
 ...     Keepout("Hall 1 wall", rect(38000, 0, 200, 20000), "wall"),
 ...     Keepout("Hall 2 wall", rect(47800, 0, 200, 20000), "wall"),
 ... ]
+>>> # Two doors for each hall
 >>> doors = [
 ...     Keepout("1-1", rect(38000, 800, 200, 1800), "door"),
 ...     Keepout("1-2", rect(-200, 17600, 200, 1200), "door"),
 ...     Keepout("2-1", rect(47800, 800, 200, 1800), "door"),
 ...     Keepout("2-2", rect(86000, 17600, 200, 1200), "door"),
 ... ]
+>>> # Two halls with an office between them
 >>> rooms = [
 ...     Space("computer-room", "Data hall 1", rect(0, 0, 38000, 20000)),
 ...     Space("other", "Operations", rect(38200, 0, 9600, 20000)),
@@ -61,6 +64,7 @@ stand either side of an operations area, each with a column grid and a door in e
 `site_from_ifc` does once it has read the story:
 
 ```pycon
+>>> # Take one hall out, with what is in it and round it
 >>> hall = building.crop("Data hall 1")
 >>> [(k.kind, k.name) for k in hall.floor.keepouts]
 [('column', 'A1'), ('column', 'A2'), ('wall', 'Hall 1 wall'), ('door', '1-1'), ('door', '1-2')]
@@ -74,6 +78,7 @@ the exact distances).
 If the model has no spaces, crop to an outline instead:
 
 ```pycon
+>>> # Or cut along an outline
 >>> outlined = building.crop(rect(0, 0, 38000, 20000), name="Data hall 1")
 >>> outlined.floor.keepouts == hall.floor.keepouts
 True
@@ -87,6 +92,7 @@ its columns:
 ```pycon
 >>> from ictdesign.planning.floor.rows import Room, Spacing, row_plans
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Plan the hall on its own
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
 >>> plans = row_plans(Room.of(hall), sizes)
@@ -104,6 +110,7 @@ Each crop is a copy, so one hall can hold several options and the other halls an
 stay as they were. Name each one:
 
 ```pycon
+>>> # Each plan becomes a layout; the building stays empty
 >>> options = [
 ...     p.place(building.crop("Data hall 1", name=f"Hall 1, {len(p.lines)} lines"), cabinet)
 ...     for p in plans
@@ -117,6 +124,7 @@ architect has the room, so each layout [written beside the building's model](hal
 lines up with it and with the other hall:
 
 ```pycon
+>>> # The second hall keeps its place in the building
 >>> second = building.crop("Data hall 2")
 >>> placed = row_plans(Room.of(second), sizes)[0].place(second, cabinet)
 >>> second.floor.bounds
@@ -131,6 +139,10 @@ When the second hall is the first one's mirror image,
 A hall read with `site_from_ifc` names its building file and room, and a saved layout keeps that. So you
 can [list the layouts of a building and check them](building-changes.md) when the architect sends a newer
 model.
+
+The rest of the building still matters to a hall: its equipment comes in from the dock.
+[Get equipment from the dock to the hall](way-in-from-the-dock.md) finds the way through the corridors
+and lifts, and what stops a load on it.
 
 Crop the building before adding outlets, devices or containment. A crop can't tell which room those
 belong to, so it stops and says so instead of leaving them out.

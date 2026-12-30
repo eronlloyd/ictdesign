@@ -25,7 +25,9 @@ applications decide it:
 
 ```pycon
 >>> import math
+>>> # People, devices each, and devices for each access point
 >>> people, devices_each, per_ap = 120, 2, 40
+>>> # Round up to whole access points
 >>> aps = math.ceil(people * devices_each / per_ap)
 >>> aps
 6
@@ -43,11 +45,15 @@ to every access point:
 >>> from ictdesign.network.wireless.wifi import AccessPoint
 >>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A telecom room and an open office
 >>> tr = Space("telecommunications-room", "TR-3", rect(0, 0, 4000, 5000))
 >>> office = Space("work-area", "Open office", rect(4000, 0, 44000, 24000))
 >>> lay = Layout(Floor("Level 3", rect(0, 0, 48000, 24000)), spaces=[tr, office])
+>>> # One rack in the telecom room
 >>> _ = lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01"), 1500, 1500, space=tr)
+>>> # Six places on an even grid
 >>> points = [(x, y) for x in (8000, 24000, 40000) for y in (6000, 18000)]
+>>> # An outlet and an access point at each
 >>> for i, (x, y) in enumerate(points, 1):
 ...     jacks = tuple(Jack(link=f"3TR.A01-40:{port:02}") for port in (2 * i - 1, 2 * i))
 ...     lay.outlets.append(
@@ -72,11 +78,14 @@ voice, at 6 GHz, the band that carries least far:
 ```pycon
 >>> from ictdesign.network.wireless.materials import Wall
 >>> from ictdesign.network.wireless.wifi import coverage
+>>> # Two walls across the floor
 >>> walls = [
 ...     Wall((16000, 0), (16000, 24000), "concrete", 0.15),
 ...     Wall((32000, 0), (32000, 24000), "plasterboard", 0.026),
 ... ]
+>>> # How strong is 6 GHz everywhere?
 >>> cov = coverage(lay, "6 GHz", walls=walls)
+>>> # The share of the floor at -67 dBm or better
 >>> cov.share(-67.0)
 1.0
 ```
@@ -85,13 +94,16 @@ What if we had only looked at the area? One access point in the middle of the fl
 everything behind the concrete wall short:
 
 ```pycon
+>>> # Compare with one access point in the middle
 >>> one = Layout(lay.floor, spaces=lay.spaces)
 >>> one.devices.append(AccessPoint("AP-1", 24000, 12000, type="wifi6e-tri-band"))
 >>> alone = coverage(one, "6 GHz", walls=walls)
+>>> # It covers two thirds
 >>> round(alone.share(-67.0), 2)
 0.67
 >>> from ictdesign.network.wireless.heatmap import heat_map
 >>> from ictdesign.network.wireless.placement import PlacedAntenna, Placement
+>>> # Show it as colors
 >>> d = heat_map(
 ...     alone,
 ...     lay.floor.outline,
@@ -108,6 +120,7 @@ everything behind the concrete wall short:
 With all six in place, nothing is left under the target:
 
 ```pycon
+>>> # All six, in the same colors
 >>> after = heat_map(
 ...     cov,
 ...     lay.floor.outline,
@@ -130,6 +143,7 @@ faster, and there are fewer of them. Some of the 5 GHz band also has to make way
 
 ```pycon
 >>> from ictdesign.network.wireless.wifi import channels
+>>> # How many channels are there at each width?
 >>> for width_mhz in (20, 40, 80, 160):
 ...     every, no_dfs = channels("5 GHz", width_mhz), channels("5 GHz", width_mhz, dfs=False)
 ...     print(
@@ -153,13 +167,18 @@ whose nearest other user is farthest away:
 
 ```pycon
 >>> from ictdesign.network.wireless.wifi import assign_channels
+>>> # Give each access point a channel
 >>> plan = assign_channels(lay, "5 GHz", 40, dfs=False)
+>>> # The channel numbers
 >>> {tag: c.number for tag, c in plan.channels.items()}
 {'AP-1': 38, 'AP-2': 46, 'AP-3': 151, 'AP-4': 159, 'AP-5': 46, 'AP-6': 38}
+>>> # How far apart the closest two on one channel are, in meters
 >>> plan.closest_m
 34.2
+>>> # With the radar channels too, none are shared
 >>> assign_channels(lay, "5 GHz", 40).closest_m is None
 True
+>>> # At 6 GHz there is one for each
 >>> [c.number for c in assign_channels(lay, "6 GHz", 80).channels.values()]
 [7, 23, 39, 55, 71, 87]
 ```
@@ -176,14 +195,20 @@ wants both. Put a PoE switch in the rack. A tri-band access point asks for Class
 can't give:
 
 ```pycon
+>>> # A switch to power them
 >>> lay.switches.append(AccessSwitch("SW1", rack="A01", budget_w=370, pse="Type 2"))
+>>> # It can't give them enough
 >>> print(check(lay)[0].message)
 Device AP-1 asks for class 5; SW1's Type 2 ports give up to class 4.
+>>> # Use a stronger one
 >>> lay.switches[0] = AccessSwitch("SW1", rack="A01", budget_w=370, pse="Type 3")
+>>> # An empty list: that solved it
 >>> check(lay)
 []
 >>> from ictdesign.cabling.devices import poe_budget
+>>> # What they ask for in all
 >>> budget = poe_budget(lay)["SW1"]
+>>> # Watts used, and watts left
 >>> budget.demand_w, budget.headroom_w
 (270.0, 100.0)
 ```
@@ -193,7 +218,9 @@ Device AP-1 asks for class 5; SW1's Type 2 ports give up to class 4.
 ```pycon
 >>> from ictdesign.draw import Drawing
 >>> from ictdesign.network.wireless.wifi import schedule_table
+>>> # List the access points in a table
 >>> table = schedule_table(lay)
+>>> # Put it on a sheet
 >>> sheet = Drawing(title="Access point schedule, Level 3").add(*table.draw(0, 0)).fit(4)
 ```
 

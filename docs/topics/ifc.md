@@ -28,6 +28,7 @@ and a cable manager, a cable runway and a power conduit.
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, Space, rect
 >>> from ictdesign.spaces.rackbuild import parse
+>>> # A telecom room with a column in one corner
 >>> lay = Layout(
 ...     Floor(
 ...         "TR 1.01",
@@ -40,12 +41,14 @@ and a cable manager, a cable runway and a power conduit.
 ... )
 >>> tr = Space("telecommunications-room", "TR-1", rect(0, 0, 6000, 4500))
 >>> lay.spaces.append(tr)
+>>> # Two racks written as text, placed side by side
 >>> a = parse(
 ...     "rack A01, generic-cabinet-42u-600x1070\n"
 ...     "U42 PP-A01-1, patch-panel-24-1u\nU41 CM-A01-1, cable-manager-1u"
 ... )
 >>> b = parse("rack A02, generic-cabinet-42u-600x1070\nU42 PP-A02-1, patch-panel-24-1u")
 >>> placed = lay.row([a, b], (1500, 1500), facing="south", space=tr)
+>>> # A runway over the racks, and a power conduit along the wall
 >>> lay.pathways += [
 ...     Pathway(
 ...         "Runway A", ((800, 2035), (4500, 2035)), product="generic:runway-12", elevation_mm=2450
@@ -58,10 +61,12 @@ and a cable manager, a cable runway and a power conduit.
 ...         service="power",
 ...     ),
 ... ]
+>>> # Join the two panels, so the cord is in the model too
 >>> plant = Plant.from_racks([p.rack for p in lay.racks])
 >>> cord = plant.connect(
 ...     [("PP-A01-1", "front", "1")], [("PP-A02-1", "front", "1")], type="cat6a", label="PC-01"
 ... )
+>>> # Build the model: nothing is written to disk yet
 >>> m = ifc_model(lay, plant)
 ```
 
@@ -73,6 +78,7 @@ and each `Space` an `IfcSpace` on that story, with its kind and code in
 on the story as `ICT_Floor`.
 
 ```pycon
+>>> # Where it all sits, from the project down to the story
 >>> m.project, m.site, m.building, m.story
 ('Telecom room', 'Site', 'Building', 'TR 1.01')
 >>> s = m.spaces[0]
@@ -86,6 +92,7 @@ Every element is contained in the space it stands in, or aggregated under the el
 of: a patch panel under its cabinet, a strut under its support.
 
 ```pycon
+>>> # Each part's key, and the part or room it belongs to
 >>> [(e.key, e.parent or e.space) for e in m.elements if e.key.startswith(("rack", "device"))]
 [('rack:A01', 'space:TR-1'), ('device:PP-A01-1', 'rack:A01'), ('device:CM-A01-1', 'rack:A01'), ('rack:A02', 'space:TR-1'), ('device:PP-A02-1', 'rack:A02')]
 ```
@@ -97,6 +104,7 @@ that fits. Where it doesn't, the element is `USERDEFINED` and its `ObjectType` n
 is, in capitals like the schema's own values:
 
 ```pycon
+>>> # One example of each class the model uses
 >>> seen = {}
 >>> for e in m.elements:
 ...     _ = seen.setdefault((e.key.split(":")[0], e.ifc_class, e.predefined, e.object_type), e.name)
@@ -152,6 +160,7 @@ IFC4.3 name in `ObjectType`, so the same model reads the same in either schema:
 
 ```pycon
 >>> from ictdesign.ifc.mapping import resolve
+>>> # How a class is written in each version of IFC
 >>> resolve("IFC4", "IfcFurniture", "TECHNICALCABINET")
 ('USERDEFINED', 'TECHNICALCABINET')
 >>> resolve("IFC4", "IfcCableCarrierFitting", "TRANSITION", object_type="WATERFALL")
@@ -172,6 +181,7 @@ property sets once; each occurrence places it and adds what is its own, such as 
 position. That is how a BIM schedule counts "12 of this cabinet" instead of 12 unrelated boxes.
 
 ```pycon
+>>> # Types are shared: two racks of one model have one type
 >>> [t.ifc_class for t in m.types]
 ['IfcCableCarrierSegmentType', 'IfcCableCarrierSegmentType', 'IfcCableCarrierFittingType', 'IfcFurnitureType', 'IfcCommunicationsApplianceType', 'IfcCableCarrierSegmentType']
 >>> next(e for e in m.elements if e.key == "rack:A01").type_key
@@ -217,6 +227,7 @@ every run.
 
 ```pycon
 >>> from ictdesign.ifc.model import global_id
+>>> # The same key always gives the same id, so a new export updates the old one
 >>> next(e for e in m.elements if e.key == "rack:A01").global_id == global_id("rack:A01")
 True
 ```
@@ -240,6 +251,7 @@ frame has y running north. So a point 2035 mm down the plan is at y = −2035 in
 each element carries its plan direction as its x axis:
 
 ```pycon
+>>> # Where a part starts, and the direction it runs in
 >>> seg = m.elements[0]
 >>> seg.origin, seg.x_axis
 ((800.0, -2035.0, 2450.0), (1.0, 0.0))
@@ -257,6 +269,7 @@ element. A connection joins two ports: a cord's end to a panel's front port, or 
 section to the next.
 
 ```pycon
+>>> # Systems group the parts, and connections join their ports
 >>> [s.name for s in m.systems]
 ['Telecommunications', 'Electrical']
 >>> m.connections[:3]

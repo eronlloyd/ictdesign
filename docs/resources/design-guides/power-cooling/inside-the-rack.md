@@ -11,6 +11,7 @@ The servers in a rack like this have no power supplies of their own. **Power she
 
 ```pycon
 >>> from ictdesign.spaces.rack_equipment import equipment
+>>> # A power shelf, and the modules it holds
 >>> shelf = equipment("power-shelf-72kw")
 >>> [(module.name, count) for module, count in shelf.holds]
 [('Power monitoring module', 1), ('Power supply module, 12 kW', 6)]
@@ -26,6 +27,7 @@ Six modules of 12 kW, and 60 kW to count on, because one of the six may fail. Ho
 
 ```pycon
 >>> from math import ceil
+>>> # Shelves needed for 120 kW
 >>> ceil(120_000 / shelf.supply_w)
 2
 ```
@@ -45,6 +47,7 @@ maker what the rack does then.
 ## The current on the busbar
 
 ```pycon
+>>> # The same power at two voltages
 >>> for volts in (50, 800):
 ...     print(f"{volts} V: {120_000 / volts:,.0f} A")
 50 V: 2,400 A
@@ -64,6 +67,7 @@ feed are 14.4 kW, under the 17 kW it may give:
 ```pycon
 >>> from ictdesign.power.circuits import Feed
 >>> from ictdesign.power.phases import Outlet, balance
+>>> # One feed, and four switches all on its first leg
 >>> feed = Feed("PDU-A", voltage_v=415, amperage_a=30, phase="three-phase")
 >>> feed.available_w
 17251
@@ -78,6 +82,7 @@ PDU-A phase A carries 60.1 A, over the 24 A it may (80 % of 30 A).
 All of them are in the outlets of one phase, because those were nearest. Spread them:
 
 ```pycon
+>>> # The same four, dealt over the three legs
 >>> spread = [Outlet(f"Switch {n}", 3600, (leg,)) for n, leg in zip((1, 2, 3, 4), "ABCA")]
 >>> balance(feed, spread).line_a, balance(feed, spread).passes
 ({'A': 30.05, 'B': 15.03, 'C': 15.03}, False)
@@ -102,6 +107,7 @@ fourth needs another one. The total never showed it.
 Each shelf has a monitoring module, and it wants to talk to something:
 
 ```pycon
+>>> # The power meter's own ports
 >>> monitor = equipment("pmm")
 >>> [(jack.count, jack.type, jack.carries) for jack in monitor.controls]
 [(2, 'rj-45', 'RS-485 Modbus')]

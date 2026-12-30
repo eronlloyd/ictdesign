@@ -35,6 +35,7 @@ standard, so put in the levels your project works to and the figures of the prod
 >>> from ictdesign.planning.floor.hall_wifi import WirelessNeeds
 >>> from ictdesign.planning.floor.lights import LightNeeds
 >>> from ictdesign.planning.floor.search import search
+>>> # Ask for lights, cameras and access points
 >>> racks = ("MDA-*",)
 >>> hall = replace(
 ...     example(),
@@ -42,6 +43,7 @@ standard, so put in the levels your project works to and the figures of the prod
 ...     cameras=CameraNeeds(to=racks),
 ...     wireless=WirelessNeeds(to=racks),
 ... )
+>>> # Find the best layout, then place them all
 >>> best = finish(hall, [search(**hall.request()).best])[0]
 >>> plans = device_plans(best)
 ```
@@ -52,8 +54,10 @@ Lights go in first, since they need even spacing. Every aisle and corridor gets 
 few as reach the level. Places on the open floor that are still too dark then get one each:
 
 ```pycon
+>>> # How many lights, and the power they draw
 >>> len(best.lights.lights), best.lights.draw_w
 (174, 7830.0)
+>>> # The light on the floor and on the cabinets, aisle by aisle
 >>> for lane in best.lights.lanes[:3]:
 ...     print(lane.name, lane.count, lane.lux, lane.face_lux)
 aisle row-13 to row-17 2 848.7 317.8
@@ -76,8 +80,10 @@ Each door gets the camera that looks at it most squarely. The floor then gets, o
 that sees most of what is still uncovered:
 
 ```pycon
+>>> # Each camera, its job and its cable
 >>> [(c.name, c.job, c.rack, c.cable_m) for c in best.cameras.cameras[:3]]
 [('CAM-01', 'Way in', 'MDA-A-07', 14.9), ('CAM-02', 'Exit', 'MDA-B-08', 28.7), ('CAM-03', 'floor', 'MDA-A-07', 18.6)]
+>>> # How many cameras, and the share of the floor they see
 >>> len(best.cameras.cameras), best.cameras.covered_pct
 (25, 95.7)
 >>> d = plans["cameras"]
@@ -92,8 +98,10 @@ cameras](camera-coverage.md) explains how many pixels it takes to identify or ob
 ## Access points
 
 ```pycon
+>>> # Each access point, its channel and its cable
 >>> [(p.name, p.channel, p.rack, p.cable_m) for p in best.wireless.points]
 [('AP-01', 36, 'MDA-A-08', 17.0), ('AP-02', 40, 'MDA-B-02', 8.4)]
+>>> # The share of the floor they serve
 >>> best.wireless.covered_pct
 95.9
 >>> d = plans["wireless"]
@@ -108,6 +116,7 @@ devices one access point serves: [count them by people](wifi-floor.md) for that.
 takes more, say so:
 
 ```pycon
+>>> # If each row blocks more signal, it takes more of them
 >>> harder = replace(hall.wireless, row_loss_db=20)
 >>> from ictdesign.planning.floor.hall_wifi import place_access_points
 >>> len(place_access_points(best.cameras.layout, harder).points)
@@ -122,9 +131,11 @@ closed aisle the device is fixed to the roof. Each support is checked, and one o
 no maker makes so long, is among the plan's `problems`:
 
 ```pycon
+>>> # What a light hangs from, and how long its rod is
 >>> light = best.lights.lights[0]
 >>> light.spot.on, light.spot.rod_mm
 ('structure', 1320.0)
+>>> # An empty result: everything has a place
 >>> best.lights.problems + best.cameras.problems + best.wireless.problems
 ()
 ```
@@ -142,6 +153,7 @@ with theirs. [`planning.floor.hall_parts`](../reference/planning/floor/hall_part
 
 ```pycon
 >>> from ictdesign.planning.floor.hall_parts import hung, materials, model
+>>> # What to order for them
 >>> for quantity, unit, part, name, _ in materials(best):
 ...     if part.startswith(("generic:camera", "generic:access", "generic:light", "generic:pole")):
 ...         print(quantity, unit, name)
@@ -150,6 +162,7 @@ with theirs. [`planning.floor.hall_parts`](../reference/planning/floor/hall_part
 174 each Light
 25 each Telescopic ceiling pole
 100 each Anchor for a ceiling pole's plate
+>>> # They are in the building model too
 >>> devices = {f"hung:{d.name}" for d in hung(best)}
 >>> built = model(best)
 >>> sorted({e.ifc_class for e in built.elements if e.key in devices})
@@ -158,6 +171,7 @@ with theirs. [`planning.floor.hall_parts`](../reference/planning/floor/hall_part
 
 ```pycon
 >>> from ictdesign.ifc.view import model_view
+>>> # One corner of the hall in 3D
 >>> corner = [
 ...     e
 ...     for e in built.elements

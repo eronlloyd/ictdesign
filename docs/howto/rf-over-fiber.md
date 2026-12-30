@@ -23,6 +23,7 @@ uses [`network.wireless.rfof`](../reference/network/wireless/rfof.md).
 
 ```pycon
 >>> from ictdesign.network.wireless.rfof import transmitters
+>>> # The lasers in the library
 >>> [t.slug for t in transmitters()]
 ['fp-1310', 'dfb-1310', 'dfb-1550', 'dfb-cwdm', 'mzm-1550']
 
@@ -39,11 +40,15 @@ photodiode, then what the link does to the RF:
 
 ```pycon
 >>> from ictdesign.network.wireless.rfof import link
+>>> # 1.5 km of fiber with four splices
 >>> k = link("dfb-1310", length_km=1.5, mhz=869.0, splices=4)
+>>> # Light lost, light arriving, and the current it makes
 >>> k.optical_loss_db, k.rx_optical_dbm, k.photocurrent_ma
 (2.0, 1.0, 1.06)
+>>> # With no amplifiers, the link loses a lot
 >>> k.intrinsic_gain_db, k.intrinsic_noise_figure_db
 (-27.96, 35.44)
+>>> # Where the noise comes from
 >>> k.noise_dbm_per_hz()
 {'thermal': -173.97, 'shot': -173.7, 'rin': -168.49}
 
@@ -61,11 +66,15 @@ and the remote's amplifier makes up the gain:
 
 ```pycon
 >>> from ictdesign.network.wireless.rf import Stage
+>>> # An amplifier before the laser
 >>> head = Stage("Head-end amplifier", gain_db=25.0, noise_figure_db=3.0, iip3_dbm=15.0)
+>>> # And one after the receiver
 >>> remote = Stage("Remote amplifier", gain_db=35.0, noise_figure_db=5.0, iip3_dbm=10.0)
 >>> k = link("dfb-1310", length_km=1.5, mhz=869.0, splices=4, input_stage=head, output_stage=remote)
+>>> # The gain is now positive, and the noise is lower
 >>> k.gain_db, k.noise_figure_db, k.iip3_dbm
 (32.04, 12.39, -0.34)
+>>> # The range between the noise and distortion
 >>> k.sfdr_db(bandwidth_hz=25_000)
 78.18
 
@@ -81,10 +90,13 @@ RMS composite must stay under the clipping limit, 25 % by default. Four carriers
 −35 dBm into the link pass; at −25 dBm they clip:
 
 ```pycon
+>>> # Four carriers at -35 dBm each
 >>> m = k.modulation([-35.0] * 4)
+>>> # How hard they drive the laser, and whether it clips
 >>> m.per_carrier[0], m.rms_fraction, m.clips
 (0.15, 0.21, False)
 >>> from ictdesign.network.wireless.rfof import check
+>>> # 10 dB more is too much
 >>> print(check(k, carriers_dbm=[-25.0] * 4)[0].message)
 The carriers drive the laser to an RMS OMI of 67%, over 25%: lower the RF input.
 
@@ -96,8 +108,10 @@ The carriers drive the laser to an RMS OMI of 67%, over 25%: lower the RF input.
 binds first. With the noise figure held to 20 dB:
 
 ```pycon
+>>> # How long can the fiber be?
 >>> k.max_length_km(max_noise_figure_db=20.0)
 LengthLimit(length_km=15.56, reason='noise')
+>>> # The same with a better laser
 >>> link(
 ...     "mzm-1550", length_km=1.5, mhz=869.0, splices=4, input_stage=head, output_stage=remote
 ... ).max_length_km(max_noise_figure_db=20.0)
@@ -118,15 +132,19 @@ through a splitter:
 
 ```pycon
 >>> from ictdesign.network.wireless.das import Source, Tree, check as das_check, downlink, parse
+>>> # The antennas at the far end, as text
 >>> garage = parse(
 ...     "Remote 0dBm/1 > coax:1/2:20 > split:2(coax:1/2:20 > ant:ceiling-omni:A1 | "
 ...     "coax:1/2:30 > ant:ceiling-omni:A2)"
 ... ).root
+>>> # Put the fiber link in front of them, as one amplifier
 >>> tree = Tree(Source("Head-end", -29.0, 4), k.as_amp(garage))
 >>> print(tree)
 Head-end -29dBm/4 > amp:32.04:12.39:-:-0.34 > coax:1/2:20 > split:2(coax:1/2:20 > ant:ceiling-omni:A1 | coax:1/2:30 > ant:ceiling-omni:A2)
+>>> # What each antenna sends out
 >>> [(a.name, a.eirp_per_channel_dbm) for a in downlink(tree, mhz=869.0).antennas]
 [('A1', -5.83), ('A2', -6.49)]
+>>> # An empty list: no problems
 >>> das_check(tree, downlink_mhz=869.0)
 []
 
@@ -138,6 +156,7 @@ optical to electrical end:
 
 ```pycon
 >>> from ictdesign.schematic.rf import block_diagram
+>>> # Draw it, with the fiber link marked
 >>> diagram = block_diagram(tree, mhz=869.0, optical=("1",))
 >>> diagram.title
 'Head-end: DAS block diagram at 869 MHz'
@@ -154,7 +173,9 @@ the RF output, with the mean optical power across the fiber:
 
 ```pycon
 >>> from ictdesign.network.wireless.rfof import level_chart
+>>> # Plot the levels along the link
 >>> chart = level_chart(k, carrier_dbm=-35.0, bandwidth_hz=25_000)
+>>> # The signal and the noise at the end
 >>> [s.values[-1] for s in chart.series[:2]]
 [-2.96, -85.57]
 
@@ -172,6 +193,7 @@ raise the noise floor by:
 
 ```pycon
 >>> from ictdesign.network.wireless.rfof import noise_rise_db
+>>> # Noise added when six remotes share one receiver
 >>> noise_rise_db(6)
 7.78
 

@@ -40,17 +40,21 @@ placed through it:
 >>> from ictdesign.spaces.entrance import EntranceConduit
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> from ictdesign.spaces.site import Site, SiteBuilding
+>>> # A building with one conduit coming in
 >>> def building(name, x, y, width, depth, conduit):
 ...     floor = Layout(Floor("Level 1", rect(0, 0, width, depth)))
 ...     floor.entrance.append(EntranceConduit("EC-1", conduit))
 ...     return SiteBuilding(name, rect(x, y, width, depth), origin_mm=(x, y), layouts=[floor])
+>>> # A site with three buildings
 >>> site = Site("East campus", boundary=rect(-10000, -60000, 300000, 220000))
 >>> site.buildings += [
 ...     building("HQ", 0, -10000, 30000, 20000, ((30000, 0), (27000, 0))),
 ...     building("Shop", 230000, -5000, 15000, 10000, ((0, 0), (3000, 0))),
 ...     building("POP", 120000, 100000, 20000, 15000, ((10000, 0), (10000, 3000))),
 ... ]
+>>> # The manhole where they meet
 >>> site.structures.append(Structure("MH-1", 130000, 0, "mh-4x6x7-h20", "roadway"))
+>>> # The ducts
 >>> site.pathways += [
 ...     DuctRoute(
 ...         "D-1", ((30000, 0), (130000, 0)), a="HQ", b="MH-1", ducts=4, rows=2, elevation_mm=-1100
@@ -62,12 +66,14 @@ placed through it:
 ...         "D-3", ((130000, 0), (130000, 100000)), a="MH-1", b="POP", ducts=2, elevation_mm=-900
 ...     ),
 ... ]
+>>> # The cables
 >>> for name, cable, to in [
 ...     ("F-1", "ribbon-864", "Shop"),
 ...     ("F-2", "loose-tube-144", "Shop"),
 ...     ("C-1", "filled-copper-100-24awg", "POP"),
 ... ]:
 ...     site.cables.append(placement(site, name, cable, "HQ", to))
+>>> # Where each duct bank goes through the wall
 >>> for p in pn.penetrations(site, "MH-1"):
 ...     print(p.route, p.wall, p.u_mm, p.z_mm, p.width_mm, p.height_mm, p.cables)
 D-1 west 609.6 795.2 304.8 304.8 ('C-1', 'F-1', 'F-2')
@@ -88,14 +94,18 @@ rounded up to 25 mm. Give them to the structure as its `windows`, and `check` fi
 wrong with their size or place:
 
 ```pycon
+>>> # Choose the openings to have cast in
 >>> ko = pn.knockouts(site, "MH-1")
+>>> # Their sizes and places
 >>> for w in ko:
 ...     print(w.label, w.wall, w.u_mm, w.z_mm, w.route)
 KO-1 knockout 475 × 475 mm west 609.6 795.2 D-1
 KO-2 knockout 475 × 475 mm east 609.6 795.2 D-2
 KO-3 knockout 475 × 275 mm south 914.4 500.0 D-3
+>>> # Put them in the manhole
 >>> mh = site.structures[0]
 >>> site.structures[0] = replace(mh, windows=ko)
+>>> # One thing to watch
 >>> for p in pn.check(site, "MH-1"):
 ...     print(p.kind, p.severity, p.message)
 entry warning The cables of D-3 turn in off MH-1's south wall through the entry under the cover: keep them clear of the climb, or move the window.
@@ -107,9 +117,12 @@ under the round cover, where people climb down. Lay D-3's two ducts one above th
 move its knockout toward the corner:
 
 ```pycon
+>>> # Lay the two south ducts one above the other
 >>> site.pathways[2] = replace(site.pathways[2], rows=2)
+>>> # An opening for them
 >>> moved = Window("KO-3", "south", 450, 560, 275, 475, route="D-3")
 >>> site.structures[0] = replace(mh, windows=(*ko[:2], moved))
+>>> # The ducts miss the opening
 >>> for p in pn.check(site, "MH-1"):
 ...     print(p.kind, p.message)
 outside D-3 comes through MH-1's south wall 443 to 748 mm below the ceiling, outside KO-3 knockout 275 × 475 mm (322 to 798 mm): enlarge or move the window, or core the wall.
@@ -120,8 +133,10 @@ knockout is placed too high for ducts at that depth: they need 3 in of margin un
 there are 50 mm. Put the knockout at the ducts' depth instead:
 
 ```pycon
+>>> # Move it up a little
 >>> moved = replace(moved, z_mm=595)
 >>> site.structures[0] = replace(mh, windows=(*ko[:2], moved))
+>>> # An empty list: it fits now
 >>> pn.check(site, "MH-1")
 []
 ```
@@ -141,6 +156,7 @@ them too:
 
 ```pycon
 >>> from ictdesign.spaces.site_plan import butterfly
+>>> # Draw all four walls, folded flat
 >>> d = butterfly(site, "MH-1")
 ```
 
@@ -154,6 +170,7 @@ come in through them. Each window is dimensioned from the wall's left end and fr
 with its size, for the precaster who casts it and the crew who breaks it out:
 
 ```pycon
+>>> # Draw the south wall alone
 >>> d = pn.wall_drawing(site, "MH-1", "south")
 ```
 
@@ -164,6 +181,7 @@ with its size, for the precaster who casts it and the crew who breaks it out:
 any window no route uses:
 
 ```pycon
+>>> # The openings as a table
 >>> for row in pn.schedule(site, "MH-1"):
 ...     print(row)
 ('MH-1', 'west', 'KO-1', 'D-1', '4 × 103 mm, 2 rows', '610', '795', '475 × 475', 'C-1, F-1, F-2')
@@ -181,14 +199,18 @@ behind the middle rack:
 
 ```pycon
 >>> from ictdesign.pathways import vault_hardware as vh
+>>> # A spare opening on the north wall
 >>> spare = Window("KO-4", "north", 914, 700, 300, 300)
 >>> site.structures[0] = replace(site.structures[0], windows=(*site.structures[0].windows, spare))
+>>> # Choose the racks again
 >>> r = vh.rack_wall(site, "MH-1")
+>>> # What it chose
 >>> print(*vh.describe(r).split("; "), sep="\n")
 MH-1 north wall, mh-4x6x7-h20: 3 × 48 in rack at 609.4 mm
 4 in arm at slot 2: F-1 ribbon-864, F-2 loose-tube-144
 4 in arm at slot 5: C-1 filled-copper-100-24awg
 window KO-4 knockout 300 × 300 mm at 914 mm, 700 mm down
+>>> # One rack is too close to the opening
 >>> for p in vh.check(r):
 ...     print(p.kind, p.message)
 window Rack 2 at 914 mm on MH-1's north wall is less than 152 mm from KO-4 knockout 300 × 300 mm: move the racks or rack another wall.
@@ -198,11 +220,15 @@ A narrower spare knockout between the first two racks clears them both, and the 
 drawing shows it in the wall:
 
 ```pycon
+>>> # Move the opening and make it narrower
 >>> spare = Window("KO-4", "north", 610, 700, 200, 300)
 >>> site.structures[0] = replace(site.structures[0], windows=(*site.structures[0].windows[:3], spare))
+>>> # Choose again
 >>> r = vh.rack_wall(site, "MH-1")
+>>> # An empty list: it fits now
 >>> vh.check(r)
 []
+>>> # Draw it
 >>> d = vh.racking_drawing(r)
 ```
 
@@ -219,6 +245,7 @@ plug, one cable a cable seal, and several cables a multi-cable transit seal. A d
 innerducts is sealed round them, and each innerduct on its own:
 
 ```pycon
+>>> # Every duct end, and how it is sealed
 >>> for e in pn.duct_ends(site, "MH-1"):
 ...     print(e.id, e.route, e.position, e.cables, e.seal)
 E1 D-2 A1 ('F-1', 'F-2') multi-cable-seal
@@ -242,15 +269,18 @@ the rule's 2 in:
 
 ```pycon
 >>> from ictdesign.pathways.structures import DuctSeal
+>>> # Seal some of them the wrong way
 >>> site.structures[0] = replace(
 ...     site.structures[0],
 ...     seals=(DuctSeal("W1", "cable-seal"), DuctSeal("S2", "none"), DuctSeal("E2", projection_mm=75)),
 ... )
+>>> # Each one is named
 >>> for p in pn.check(site, "MH-1"):
 ...     print(p.kind, p.message)
 projection E2 stands 75 mm out from MH-1's east wall; the rule allows 51 mm: cut it back.
 unsealed S2 (D-3 B1) in MH-1's south wall is left open: seal it against water and gas.
 seal W1 (D-1 A1) carries 3 cables; a cable seal takes 1.
+>>> # One row of the seal list
 >>> pn.seal_schedule(site, "MH-1")[1]
 ('MH-1', 'E2', 'D-2', 'A2', '102', '', 'duct plug', '75')
 ```
@@ -260,6 +290,7 @@ structure. `seal_details` draws the typical ends in section through the wall, ea
 dimensioned:
 
 ```pycon
+>>> # Draw how each seal is made
 >>> d = pn.seal_details()
 ```
 

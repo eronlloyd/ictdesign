@@ -22,24 +22,29 @@ Five cabinets of the fullest row. The tray is over the front, the two 6 in pipes
 >>> from ictdesign.spaces.floor import Floor, Layout, PlacedRack, RackGroup, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> cabinet, group = rack_type("generic-cabinet-42u-600x1070"), RackGroup("row-7", "Row 7")
+>>> # Five racks of the row
 >>> racks = [
 ...     PlacedRack(Rack(cabinet, name=f"GPU{n}"), 600 * n, 1500, "south", group) for n in range(1, 6)
 ... ]
 >>> part = Layout(Floor("Part of row 7", rect(0, 0, 4800, 4200), ceiling_mm=4000), racks=racks)
+>>> # Each service has a distance behind the rack's front and a height
 >>> services = [
 ...     RowService("telecom-tray", back_mm=200, elevation_mm=2700, size="generic:ladder-18x4"),
 ...     RowService("coolant-supply", back_mm=620, elevation_mm=2700, size="dn150"),
 ...     RowService("coolant-return", back_mm=880, elevation_mm=2700, size="dn150"),
 ... ]
+>>> # Two layers of four busways, one for each path
 >>> for layer, elevation_mm in enumerate((3160, 3495), start=1):
 ...     for path, back_mm in zip("ABCD", (235, 435, 635, 835)):
 ...         name = f"Busway {path}{layer}"
 ...         services.append(
 ...             RowService("ac-busway", back_mm, elevation_mm, size="track-1000a", name=name)
 ...         )
+>>> # An empty list: nothing collides
 >>> full = over_row(part, "Row 7", services)
 >>> check_services(full)
 []
+>>> # The top of the highest one
 >>> max(run.elevation_mm + run.height_mm for run in full.service_runs)
 3726.9
 ```
@@ -52,6 +57,7 @@ A section shows what runs along the row. It doesn't show what comes down. Each c
 
 ```pycon
 >>> from ictdesign.pathways.connections import check_connections, connect
+>>> # Now join every service to the racks below it
 >>> all_in = connect(full)
 >>> problems = check_connections(all_in)
 >>> len([p for p in problems if p.severity == "error"])
@@ -65,10 +71,12 @@ rack needs all eight busways. Each needs one from every path, so let the racks t
 the upper. A rack on the lower layer then has four whips:
 
 ```pycon
+>>> # Leave the upper busways out, and every connection fits
 >>> lower = [run for run in full.service_runs if not run.name.endswith("2")]
 >>> joined = connect(replace(full, service_runs=lower))
 >>> check_connections(joined)
 []
+>>> # The drops to one rack
 >>> for c in joined.connections:
 ...     if c.rack == "GPU3":
 ...         print(f"{c.run} into {c.opening}: {c.length_mm / 1000:.2f} m")
@@ -86,6 +94,7 @@ It works, with nothing to spare. Three whips share one opening, both hoses share
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # Draw only the row, not the room round it
 >>> model = ifc_model(replace(joined, service_runs=full.service_runs))
 >>> model.spaces = []
 >>> from_behind = model_view(model, azimuth_deg=215, elevation_deg=28, labels=False)
@@ -118,6 +127,7 @@ between two busways with a few centimeters on each side. The check doesn't look 
 [Racks fed with DC](power-racks.md) need one busbar where the eight busways were:
 
 ```pycon
+>>> # One DC busbar in place of eight AC busways
 >>> dc_services = [*services[:3], RowService("dc-busbar", back_mm=620, elevation_mm=3160)]
 >>> dc_row = connect(over_row(part, "Row 7", dc_services))
 >>> check_services(dc_row), check_connections(dc_row)
@@ -133,6 +143,7 @@ A third of a meter comes back over the GPU racks, and most of the whips are gone
 **The pipes go over the tray, because the tray was there first.**
 
 ```pycon
+>>> # The pipes and the tray too close together, on purpose
 >>> wrong = [
 ...     RowService("telecom-tray", back_mm=535, elevation_mm=2700, size="generic:ladder-24x4"),
 ...     RowService("coolant-supply", back_mm=350, elevation_mm=2900, size="dn150"),

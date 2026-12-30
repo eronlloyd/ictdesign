@@ -68,6 +68,7 @@ The arithmetic behind a liquid loop is short enough to check. A 120 kW rack whos
 
 ```pycon
 >>> from ictdesign.spaces.cooling import flow_lpm
+>>> # Liters a minute for 120 kW, warmed by 10 K
 >>> flow_lpm(120, 10)
 172.8
 ```
@@ -86,8 +87,10 @@ Cable type decides distance, and it decides power too. At 40 m, passive copper i
 
 ```pycon
 >>> from ictdesign.cabling.interconnects import options
+>>> # What can join two ports 1.5 m apart, and the watts at each end
 >>> [(i.name, i.end_w) for i in options(1.5, 400)][:2]
 [('Passive copper (DAC)', 0.1), ('Active copper (ACC)', 1.5)]
+>>> # At 40 m copper is out
 >>> [(i.name, i.end_w) for i in options(40, 400)]
 [('Multimode fiber, SR4', 17), ('Singlemode fiber, DR4', 17)]
 ```

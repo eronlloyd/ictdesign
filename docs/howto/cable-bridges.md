@@ -25,17 +25,22 @@ here are made up:
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.bridges import Cross, Flow, propose
+>>> # A bundle of 3 mm cords
 >>> def cords(count):
 ...     return CableLine.custom(3.0, count, label="MPO cord", min_bend_radius_mm=30)
+>>> # Where a row's tray crosses the backbone
 >>> cross = Cross("Row 3", row_width_mm=610, backbone_width_mm=762, depth_mm=152.4, radius_mm=305)
+>>> # Three flows: two cross, and one turns
 >>> flows = [
 ...     Flow("Row cords", cords(2400), "west", "east"),
 ...     Flow("Backbone cords", cords(3600), "north", "south"),
 ...     Flow("Turning cords", cords(600), "west", "south"),
 ... ]
+>>> # Is a bridge worth it here?
 >>> got = propose(cross, flows)
 >>> got.reason
 'Two flows cross in Row 3 and fill its middle 40.2%: from 25% a bridge is worth a look.'
+>>> # It works: the room under it, and which side each flow takes
 >>> got.works, got.bridge.under_mm, [f.side for f in got.bridge.flows]
 (True, 152.4, ['over', 'under', 'over'])
 ```
@@ -67,6 +72,7 @@ With the plate in, the two flows no longer add up. The middle of the fitting is 
 tray:
 
 ```pycon
+>>> # How full each part of the crossing is, before and after
 >>> [(f.place, f.fill_pct) for f in got.before]
 [('west', 22.81), ('east', 18.25), ('north', 21.91), ('south', 25.56), ('middle', 40.16)]
 >>> [(f.side, f.place, f.fill_pct) for f in got.after]
@@ -81,6 +87,7 @@ which is an assumption, and the plate is 3 mm thick, which is a placeholder. Tak
 product, as [below](#put-a-makers-kit-on-it). With less height on top, the same crossing may not fit:
 
 ```pycon
+>>> # Too little room over the plate, and it doesn't work
 >>> low = propose(cross, flows, over_mm=60)
 >>> low.works
 False
@@ -97,6 +104,7 @@ backbone tray:
 
 ```pycon
 >>> from ictdesign.pathways.bridge_kits import kits_for
+>>> # No kit is made for these widths, but one is for narrower trays
 >>> kits_for(610, 762)
 []
 >>> kit = kits_for(457, 610)[0]
@@ -108,6 +116,7 @@ backbone tray:
 ...     Flow("Backbone cords", cords(3000), "north", "south"),
 ...     Flow("Turning cords", cords(300), "west", "south"),
 ... ]
+>>> # Build the bridge from the kit, and check its fill
 >>> fitted = propose(small, fewer).bridge.with_kit(kit)
 >>> max(f.fill_pct for f in fitted.fills())
 30.93
@@ -132,10 +141,12 @@ as large as the largest of the least bend radii that turn round it:
 
 ```pycon
 >>> from ictdesign.pathways.bridges import Bridge, Spool
+>>> # A post in the wrong place is caught
 >>> mine = Bridge(cross, got.bridge.flows, spools=[Spool(-400, 325, 20)])
 >>> for problem in mine.check():
 ...     print(problem)
 error (bend): Turning cords turns from west to south round a spool of 20.0 mm radius: it needs at least 30.0 mm.
+>>> # Let the library place the posts, and the list is empty
 >>> mine.with_spools().check()
 []
 ```
@@ -158,6 +169,7 @@ a [hall plan with its cables laid](pods-and-trays.md#fill-the-trays):
 >>> from ictdesign.routing.tray_study import TrayAssembly
 >>> from ictdesign.spaces.floor import Floor, Layout, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Plan a whole hall, and look for crossings that need a bridge
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
 >>> racks = PodRacks(su=("NET", "R1", "R2", "R3"), sus=8, network=(("SPINE", 4),), mda=8, mdas=1)
 >>> plan = fit_pods(Room(30_000, 26_000), sizes, racks).best
@@ -174,6 +186,7 @@ a [hall plan with its cables laid](pods-and-trays.md#fill-the-trays):
 ...         PodCable(cord, "NET", "MDA-A-*", 18, within="hall"),
 ...     ],
 ... )
+>>> # One bridge for each crossing that is full enough
 >>> found = bridges(laid)
 >>> for b in found:
 ...     print(b.name, b.proposal.before[-1].fill_pct, b.proposal.works)

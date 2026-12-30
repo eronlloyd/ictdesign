@@ -26,7 +26,9 @@ its numbers in [`superpods.toml`](../../../reference/data/superpods.md):
 
 ```pycon
 >>> from ictdesign.network.rail import superpods
+>>> # The reference design's own numbers
 >>> gb300 = superpods()["dgx-gb300"]
+>>> # Half of a leaf's ports go down to the trays
 >>> down = gb300["switch_ports"] // 2
 >>> down, down // gb300["nodes_per_rack"], gb300["rails"] * gb300["leaves_per_rail"]
 (72, 4, 8)
@@ -57,6 +59,7 @@ the fabric is quite different:
 
 ```pycon
 >>> from ictdesign.network.rail import fabric_counts, superpod
+>>> # Compare the two generations at the same size
 >>> for slug in ("dgx-gb200", "dgx-gb300"):
 ...     c = fabric_counts(superpod(slug, sus=2))
 ...     links = c.node_links + c.spine_links + c.core_links

@@ -41,10 +41,12 @@ along its shortest route, with a coil of slack at the hand hole, where a splice 
 >>> from ictdesign.spaces.entrance import EntranceConduit
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> from ictdesign.spaces.site import Site, SiteBuilding
+>>> # Two buildings, each with one conduit coming in
 >>> hq = Layout(Floor("Level 1", rect(0, 0, 30000, 20000)))
 >>> hq.entrance.append(EntranceConduit("EC-1", ((30000, 10000), (27000, 10000))))
 >>> shop = Layout(Floor("Level 1", rect(0, 0, 15000, 10000)))
 >>> shop.entrance.append(EntranceConduit("EC-1", ((0, 5000), (3000, 5000))))
+>>> # A site around them
 >>> site = Site("North campus", boundary=rect(-10000, -20000, 420000, 70000))
 >>> site.buildings += [
 ...     SiteBuilding("HQ", rect(0, -10000, 30000, 20000), origin_mm=(0, -10000), layouts=[hq]),
@@ -52,15 +54,18 @@ along its shortest route, with a coil of slack at the hand hole, where a splice 
 ...         "Shop", rect(390000, -5000, 15000, 10000), origin_mm=(390000, -5000), layouts=[shop]
 ...     ),
 ... ]
+>>> # A manhole and a handhole
 >>> site.structures += [
 ...     Structure("MH-1", 80000, 0, "mh-4x6x7-h20", "roadway"),
 ...     Structure("HH-1", 200000, 0, "handhole-30x48x36-t22"),
 ... ]
+>>> # Three poles
 >>> site.poles += [
 ...     Pole("P-1", 250000, 0, 12.2, guys=(Guy(7.0, 4.0, 180),)),
 ...     Pole("P-2", 310000, 0, 12.2),
 ...     Pole("P-3", 370000, 0, 12.2, guys=(Guy(7.0, 4.0, 0),)),
 ... ]
+>>> # What joins them: ducts, then cable on the poles
 >>> site.pathways += [
 ...     DuctRoute(
 ...         "D-1", ((30000, 0), (80000, 0)), a="HQ", b="MH-1", ducts=4, rows=2, elevation_mm=-760
@@ -80,12 +85,15 @@ along its shortest route, with a coil of slack at the hand hole, where a splice 
 ...     Span("S-2", ((310000, 0), (370000, 0)), a="P-2", b="P-3", heights_m=(6.5, 6.5)),
 ...     DuctRoute("D-4", ((370000, 0), (390000, 0)), a="P-3", b="Shop", elevation_mm=-610),
 ... ]
+>>> # A water main in the way
 >>> site.utilities.append(
 ...     Utility("W-1", "water", ((140000, -15000), (140000, 15000)), elevation_mm=-1500, size_mm=200)
 ... )
+>>> # The cable, with slack in the handhole
 >>> f1 = placement(site, "F-1", "loose-tube-144", "HQ", "Shop")
 >>> site.cables.append(replace(f1, slack=(Slack("HH-1", 15),)))
 >>> site.closures.append(Closure("SC-1", "HH-1"))
+>>> # An empty list: no problems
 >>> site.check()
 []
 ```
@@ -99,6 +107,7 @@ into the boxes the views go in:
 ```pycon
 >>> from ictdesign.draw.logos import ictdesign_logo
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+>>> # What goes in the title block
 >>> project = Project(
 ...     "North campus outside plant",
 ...     "P-014",
@@ -108,7 +117,9 @@ into the boxes the views go in:
 ...     checked="EL",
 ...     logo=ictdesign_logo(),
 ... )
+>>> # The set, on large paper
 >>> ss = SheetSet(project, [], "ARCH D")
+>>> # Leave room for the notes
 >>> area = ss.split(notes=True)[0]
 ```
 
@@ -121,6 +132,7 @@ structures and poles, and its slack and closure:
 
 ```pycon
 >>> from ictdesign.spaces.site_plan import site_plan, straight_line
+>>> # Two views on the first sheet
 >>> top, bottom = ss.split(area, rows=2)
 >>> ss.sheets.append(
 ...     Sheet(
@@ -133,6 +145,7 @@ structures and poles, and its slack and closure:
 ...         notes=["Utilities are shown from records. Locate them before excavating."],
 ...     )
 ... )
+>>> # Draw the pages
 >>> pages = ss.pages()
 ```
 
@@ -149,6 +162,7 @@ deep the pole is set; and the strand map shows the pole line with its spans, str
 
 ```pycon
 >>> from ictdesign.spaces.site_plan import butterfly, duct_profile, pole_elevation, strand_map
+>>> # Four details on the next one
 >>> boxes = ss.split(area, 2, rows=2)
 >>> details = [
 ...     (duct_profile(site, "D-2"), "D-2 profile"),
@@ -156,6 +170,7 @@ deep the pole is set; and the strand map shows the pole line with its spans, str
 ...     (pole_elevation(site, "P-1"), "P-1 elevation"),
 ...     (strand_map(site), "Strand map"),
 ... ]
+>>> # Put them on a sheet
 >>> ss.sheets.append(
 ...     Sheet(
 ...         "T-501",
@@ -166,6 +181,7 @@ deep the pole is set; and the strand map shows the pole line with its spans, str
 ...         ],
 ...     )
 ... )
+>>> # Draw the pages again
 >>> pages = ss.pages()
 ```
 
@@ -180,6 +196,7 @@ bonds and utility approaches. With the bill of materials, that's ten:
 
 ```pycon
 >>> from ictdesign.spaces.site_bom import bom_table, schedules
+>>> # Every table, and the list of parts
 >>> tables = [*schedules(site), bom_table(site)]
 >>> [t.title for t in tables]  # doctest: +NORMALIZE_WHITESPACE
 ['Structures', 'Duct routes', 'Duct positions', 'Spans', 'Sag chart', 'Pole loading', 'Cables',
@@ -192,12 +209,16 @@ taller than the box into parts. These ten fit on one sheet:
 
 ```pycon
 >>> from ictdesign.draw.sheets import flow
+>>> # Spread them over as many sheets as it takes
 >>> placed = flow(tables, ss.area)
+>>> # One is enough
 >>> len(placed)
 1
+>>> # Add it to the set
 >>> for k, sheet in enumerate(placed):
 ...     ss.sheets.append(Sheet(f"T-60{k + 1}", "Outside plant schedules", tables=sheet))
 >>> pages = ss.pages()
+>>> # The whole set
 >>> [p.title for p in pages]
 ['T-000 Cover sheet', 'T-001 Sheet index', 'T-101 Outside plant plan', 'T-501 Outside plant details', 'T-601 Outside plant schedules']
 ```

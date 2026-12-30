@@ -24,6 +24,7 @@ Take a 60 m backbone between two patch panels, with a 3 m cord at each end. This
 >>> from dataclasses import replace
 >>> from ictdesign.cabling.assemblies import assembly
 >>> from ictdesign.cabling.channels import Channel, Equipment, Part
+>>> # A long link, from switch to switch
 >>> cord = assembly("lc-lc-duplex-os2-3m")
 >>> backbone = replace(cord, name="Backbone, OS2, 60 m", length=60)
 >>> channel = Channel(
@@ -51,6 +52,7 @@ spreads the drawing over letter pages in landscape:
 
 ```pycon
 >>> from ictdesign.cabling.channels import channel_pages
+>>> # Draw it at 1:10, on as many letter pages as it takes
 >>> pages = channel_pages(channel, "letter", scale=10, wavelength_nm=1310)
 >>> len(pages), pages[0].title
 (3, 'MDF to TR 2, 1 of 3')
@@ -79,6 +81,7 @@ To draw every run at its true length, coil nothing:
 
 ```pycon
 >>> import math
+>>> # With the slack not coiled, it takes more pages
 >>> len(channel_pages(channel, "letter", scale=10, coil_over_m=math.inf))
 5
 ```
@@ -88,6 +91,7 @@ so they print at the scale they state (this needs `ictdesign[pdf]`):
 
 ```pycon
 >>> from ictdesign.draw.pdf import pdf_pages
+>>> # All the pages in one PDF
 >>> pages = channel_pages(channel, "letter", scale=10, wavelength_nm=1310)
 >>> pdf = pdf_pages(pages, invariant=True)
 >>> pdf[:5]
@@ -100,6 +104,7 @@ On a portrait page, the strips stack one under another, so the run reads like li
 A match line between two rows on the same page says "continues below":
 
 ```pycon
+>>> # On tall, larger paper it takes two
 >>> pages = channel_pages(channel, "tabloid", orientation="portrait", scale=10)
 >>> len(pages)
 2
@@ -117,6 +122,7 @@ last page:
 
 ```pycon
 >>> from ictdesign.cabling.assemblies import assembly_pages
+>>> # A 40 m fanout, on pages of its own
 >>> breakout = replace(
 ...     assembly("mpo8-lc-breakout-os2-5m"), name="MPO-8 to 8 × LC, OS2, 40 m", length=40
 ... )
@@ -142,6 +148,7 @@ and each end keeps its fiber and power legs on one page:
 
 ```pycon
 >>> from ictdesign.cabling.build import parse
+>>> # Fibers and power in one cable
 >>> hybrid = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu stranded, 30 m, type B")
 >>> pages = assembly_pages(hybrid, "tabloid", orientation="portrait", scale=20)
 >>> len(pages)
@@ -171,6 +178,7 @@ cable it cuts, so a page of plain cable still says which cable it is:
 ```pycon
 >>> from ictdesign.cabling.assemblies import End
 >>> from ictdesign.cabling.channels import Bulk
+>>> # A passive network with a splitter in the middle
 >>> pon = Channel(
 ...     (
 ...         Equipment("OLT", "sc", polish="apc"),
@@ -187,6 +195,7 @@ cable it cuts, so a page of plain cable still says which cable it is:
 ...     ),
 ...     name="OLT to ONT",
 ... )
+>>> # An empty list: every part fits the next
 >>> pon.problems()
 []
 >>> pages = channel_pages(pon, "tabloid", scale=5, wavelength_nm=1310)
@@ -206,9 +215,11 @@ print under 1.8 mm:
 ```pycon
 >>> from ictdesign.cabling.assemblies import assembly_drawing
 >>> from ictdesign.draw.paginate import fit_problems
+>>> # Would it be readable on one page?
 >>> whole = assembly_drawing(hybrid)
 >>> print(fit_problems(whole, "letter")[0].message)
 On one landscape ANSI A page the drawing prints at 46% and its smallest text at 1.1 mm, under 1.8 mm: use ANSI C, or spread it over pages with paginate.
+>>> # On a large sheet, yes
 >>> fit_problems(whole, "ANSI C")
 []
 ```
@@ -224,9 +235,11 @@ to them in the PDF:
 
 ```pycon
 >>> from ictdesign.draw.sheets import Paper, Project, Sheet, SheetSet, View
+>>> # The same pages inside a sheet set
 >>> sheet_set = SheetSet(Project("Campus backbone"), [], paper="ANSI C", cover=False)
 >>> x, y, w, h = sheet_set.area
 >>> room = Paper("sheet area", w, h, (0, 0, 0, 0))
+>>> # Two sheets for the trunk
 >>> trunk = replace(cord, name="Riser trunk, OS2, 60 m", length=60)
 >>> pages = assembly_pages(trunk, room, scale=25, sheets=["T-601", "T-602"])
 >>> for page in pages:
@@ -251,6 +264,7 @@ your own, and `at` gives the words for how far along the run a cut is:
 ```pycon
 >>> from ictdesign.draw import Drawing, Line, Rect, Text
 >>> from ictdesign.draw.paginate import paginate, plan
+>>> # Any long drawing can be cut into strips
 >>> run = Drawing(view=(0.0, -12.0, 900.0, 24.0), title="Tray run T-1")
 >>> _ = run.add(Line(0, 0, 900, 0, width=2.0))
 >>> for x in range(0, 900, 150):
@@ -260,6 +274,7 @@ your own, and `at` gives the words for how far along the run a cut is:
 (1, 6)
 >>> [round(s.x1) for s in layout.strips]
 [155, 304, 453, 602, 751, 900]
+>>> # Say where each strip starts and ends
 >>> pages = paginate(run, "A4", orientation="portrait", at=lambda x: f"{x / 100:.1f} m")
 ```
 

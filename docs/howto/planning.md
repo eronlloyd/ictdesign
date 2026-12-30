@@ -25,9 +25,11 @@ limits. The classes come from [`planning.toml`](../reference/data/planning.md):
 
 ```pycon
 >>> from ictdesign.planning import Hall, Power, Requirement, availability_class, compose
+>>> # What this availability class asks for
 >>> c = availability_class("F3")
 >>> c.name, c.ups_redundancy, c.cooling_redundancy, c.paths, c.fuel_hours
 ('Class F3: concurrently maintainable', 'N+1', 'N+1', 2, 72)
+>>> # These values are not yet confirmed
 >>> c.verified
 False
 
@@ -46,15 +48,18 @@ on a plan written by hand:
 
 ```pycon
 >>> from ictdesign.spaces.capacity import register, report, view
+>>> # What the hall is for, and what the site gives
 >>> need = Requirement(
 ...     "DC-2 study", system="dgx-gb200", gpus=4608, availability="F3", utility_kw=20000, phases=2
 ... )
+>>> # A first plan, and what it adds up to
 >>> plan = compose(need)
 >>> r = report(plan)
 >>> r.racks, round(r.it_kw), round(r.facility_kw), r.ups_modules, r.cdu_modules
 (129, 8720, 11336, 8, 8)
 >>> r.problems
 ()
+>>> # The rooms it needs
 >>> for s in plan.spaces:
 ...     print(f"{s.name:8} {s.kind:24} {s.area_m2.value:7,.1f} m²")
 DH-1     computer-room              167.7 m²
@@ -77,6 +82,7 @@ path. Building in two phases puts the first half of the compute racks, and the w
 fabric, in phase 1:
 
 ```pycon
+>>> # The first phase alone
 >>> r1 = report(plan, phase=1)
 >>> r1.racks, round(r1.it_kw)
 (97, 4880)
@@ -86,6 +92,7 @@ fabric, in phase 1:
 Each discipline gets its figures from the same plan:
 
 ```pycon
+>>> # What the mechanical engineer needs
 >>> for line in view(r, "mechanical")[:6]:
 ...     print(line)
 Heat to air: 2,192.0 kW
@@ -105,8 +112,10 @@ requirement's own numbers are *proposed*. The plan's register is then the list e
 discipline has to confirm:
 
 ```pycon
+>>> # What the electrical engineer has to confirm
 >>> [path for path, p in register(plan, "electrical", status="assumed")][:4]
 ['basis.power_redundancy', 'basis.ups_module_kw', 'profiles.dgx-gb200.feeds', 'profiles.network.feeds']
+>>> # How sure one value is, and where another came from
 >>> plan.basis.utility_kw.status
 'proposed'
 >>> plan.spaces[0].rows[0].racks.source[:44]
@@ -120,6 +129,7 @@ Give a module to change its settings; the others keep their defaults. Rows of 12
 of up to 40 racks, with power in blocks of 1,250 kW:
 
 ```pycon
+>>> # Smaller halls, and power in smaller blocks
 >>> p2 = compose(need, [Hall(racks_per_row=12, racks_per_hall=40), Power(block_kw=1250)])
 >>> [
 ...     (s.name, sum(row.racks.value for row in s.rows), s.power_kw.value)
@@ -143,7 +153,9 @@ more in `OBJECTIVES`:
 
 ```pycon
 >>> from ictdesign.planning import pareto, rank, search, sweep
+>>> # Try every mix of two choices
 >>> options = sweep(need, {"availability": ["F2", "F3", "F4"], "Power.block_kw": [1250, 2500]})
+>>> # How much floor, how many UPS modules, and power that can't be used
 >>> for o in options:
 ...     s = o.scores
 ...     print(
@@ -166,8 +178,10 @@ options that no other option beats on both area and stranded power are the Paret
 the worst:
 
 ```pycon
+>>> # The options no other one beats
 >>> [o.label() for o in pareto(options, ["floor_m2", "stranded_power_kw"])]
 ['availability=F3, Power.block_kw=1250']
+>>> # Or rank them by what matters to you
 >>> [o.label() for o in rank(options, {"floor_m2": 2, "stranded_power_kw": 1})][:2]
 ['availability=F3, Power.block_kw=1250', 'availability=F2, Power.block_kw=1250']
 
@@ -184,6 +198,7 @@ largest, by bisection. How many GB200 scalable units fit a site with 10 MW from 
 and 3,000 m² of floor?
 
 ```pycon
+>>> # The largest hall this site can have
 >>> site = Requirement(
 ...     "Site A", system="dgx-gb200", sus=1, availability="F3", utility_kw=10000, floor_area_m2=3000
 ... )
@@ -208,12 +223,15 @@ layout drawn by hand:
 
 ```pycon
 >>> from ictdesign.planning import fit_layout
+>>> # Lay the plan out on a floor
 >>> fit = fit_layout(plan)
 >>> len(fit.layout.racks), round(fit.floor_m2), fit.passes
 (129, 2291, True)
+>>> # The first rack: its name, row and phase
 >>> p = fit.layout.racks[0]
 >>> p.facility_id, p.facing, p.group.name, p.tags
 ('DH-1.A01', 'south', 'DH-1 row A', ('phase-1',))
+>>> # Two rooms came out larger than planned
 >>> for p in fit.problems[-2:]:
 ...     print(p.severity, p.kind, p.message)
 warning drift ER-1 takes 32 m² laid out, more than the 30 m² the plan gives it.
@@ -239,6 +257,7 @@ every option. The layout's problems then count toward each option's feasibility,
 `fit_floor_m2` scores the floor the option needs:
 
 ```pycon
+>>> # Search again, and check that each one fits on the floor
 >>> best = search(site, "sus", range(1, 17), largest=True, fit=True)
 >>> best.settings, round(best.fit.floor_m2)
 ({'sus': 7}, 2078)
@@ -255,6 +274,7 @@ the pages of one PDF:
 
 ```pycon
 >>> from ictdesign.planning import review_set
+>>> # A drawing for each reader
 >>> sorted(review_set(plan, fit))
 ['capacity-stack.svg', 'cooling.svg', 'elevation.svg', 'network.svg', 'plan.svg', 'power-single-line.svg', 'section.svg']
 
@@ -278,9 +298,11 @@ against the load:
 
 ```pycon
 >>> from ictdesign.planning import n_minus_1, power_graph, single_points_of_failure
+>>> # No single failure takes the hall down
 >>> g = power_graph(plan)
 >>> single_points_of_failure(g, ["utility", "gen:A", "gen:B"], ["space:DH-1"])
 []
+>>> # But some leave too little UPS for the full load
 >>> for f in n_minus_1(plan):
 ...     for p in f.problems:
 ...         print(p.message)
@@ -314,9 +336,11 @@ a warning that says how:
 ```pycon
 >>> from ictdesign.planning.graphs import ups_failure, ups_n_minus_1
 >>> from ictdesign.power.ups import Ups
+>>> # The same question for one UPS
 >>> ups = Ups("UPS-1", module_kw=50, module_kva=50, modules=3, redundancy="N+1")
 >>> [f.failed for f in ups_n_minus_1(ups, 90_000) if f.problems]
 [('input',)]
+>>> # Two modules out: it still carries the load, with a warning
 >>> two_out = ups_failure(ups, ["inverter:1", "inverter:2"], 90_000)
 >>> two_out.carried, [p.severity for p in two_out.problems]
 (True, ['warning'])
@@ -332,6 +356,7 @@ its load on the battery, for the battery's runtime only:
 >>> from ictdesign.planning.graphs import dc_graph, dc_n_minus_1
 >>> from ictdesign.power.conductors import conductor
 >>> from ictdesign.power.dc import Load, Plant, feed
+>>> # And for a DC plant
 >>> plant = Plant("PL-1", rectifiers=3, rectifier_a=50)
 >>> feeds = [feed(plant, "F-12", 100, conductor("1/0 AWG Cu"), 10, [Load("OLT-1", 3000)])]
 >>> single_points_of_failure(dc_graph(plant, feeds), ["ac", "battery"], ["load:OLT-1"])
@@ -349,6 +374,7 @@ load. A receiver fed over two pairs has a path with either pair out. Each pair's
 ```pycon
 >>> from ictdesign.planning.graphs import fmp_graph
 >>> from ictdesign.power.fmp import link, receiver, transmitter
+>>> # And for a power link over data cable
 >>> tx = transmitter("voltserver-pcx500e-ac")
 >>> idf = link(
 ...     "IDF-3",
@@ -407,6 +433,7 @@ checks the chosen option for N−1:
 
 ```pycon
 >>> from ictdesign.planning import case
+>>> # A study written in a file
 >>> study = case.run(case.load("dc2.case.toml"))
 >>> len(study.options), [o.label() for o in study.front]
 (12, ['availability=F3, Power.block_kw=1250, Hall.racks_per_row=16'])

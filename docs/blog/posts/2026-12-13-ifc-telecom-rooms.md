@@ -43,6 +43,7 @@ power conduit along the wall. The cords between the patch panels are in a
 >>> from ictdesign.cabling.connections import Plant
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, Space, rect
 >>> from ictdesign.spaces.rackbuild import parse
+>>> # The room's floor
 >>> lay = Layout(
 ...     Floor(
 ...         "TR 1.01",
@@ -53,13 +54,17 @@ power conduit along the wall. The cords between the patch panels are in a
 ...     ),
 ...     name="Telecom room",
 ... )
+>>> # Make it a telecom room
 >>> tr = Space("telecommunications-room", "TR-1", rect(0, 0, 6000, 4500))
 >>> lay.spaces.append(tr)
+>>> # Three cabinets, each with a panel
 >>> racks = [
 ...     parse(f"rack A0{n}, generic-cabinet-42u-600x1070\nU42 PP-A0{n}-1, patch-panel-24-1u")
 ...     for n in (1, 2, 3)
 ... ]
+>>> # Stand them in a row
 >>> placed = lay.row(racks, (1500, 1500), facing="south", space=tr)
+>>> # Two runways overhead
 >>> lay.pathways += [
 ...     Pathway(
 ...         "Runway A", ((800, 2035), (5200, 2035)), product="generic:runway-12", elevation_mm=2450
@@ -75,7 +80,9 @@ power conduit along the wall. The cords between the patch panels are in a
 ...         service="power",
 ...     ),
 ... ]
+>>> # The equipment that can be cabled
 >>> plant = Plant.from_racks([p.rack for p in lay.racks])
+>>> # Six cords from the first cabinet to the other two
 >>> for i in range(1, 7):
 ...     cord = plant.connect(
 ...         [("PP-A01-1", "front", str(i))],
@@ -96,10 +103,13 @@ cabinet the runway passes over:
 ```pycon
 >>> from collections import Counter
 >>> from ictdesign.ifc.model import ifc_model
+>>> # Make the building model
 >>> m = ifc_model(lay, plant)
+>>> # What is in it, by IFC class
 >>> sorted(Counter(e.ifc_class for e in m.elements).items())
 [('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 4), ('IfcCableCarrierSegment', 5), ('IfcCableSegment', 6), ('IfcCommunicationsAppliance', 3), ('IfcDiscreteAccessory', 10), ('IfcElementAssembly', 8), ('IfcFurniture', 3), ('IfcMember', 24)]
 >>> from ictdesign.ifc.view import model_view
+>>> # Draw it
 >>> d = model_view(m, title="TR 1.01 as an IFC model")
 ```
 
@@ -113,10 +123,14 @@ the fill and load that [`pathways.components`](../../reference/pathways/componen
 out for the cables in it:
 
 ```pycon
+>>> # One piece of the runway
 >>> seg = next(e for e in m.elements if e.name == "Runway A, run 1.1")
+>>> # What the model knows about its fill
 >>> fill = {k: v for k, (_, v) in dict(seg.psets)["ICT_PathwayFill"]}
+>>> # Cables, share filled, and the limit used
 >>> fill["CableCount"], fill["Fill"], fill["FillLimit"], fill["Basis"]
 (6, 0.0236, 0.5, 'TIA-569 / BICSI practice')
+>>> # Weight on it, weight it can hold, and the span
 >>> fill["CableLoad"], fill["WorkingLoad"], fill["SupportSpan"]
 (0.357, 74.408, 1524.0)
 ```
@@ -129,11 +143,15 @@ same room gives the same bytes every time, and the header credits ictdesign.dev:
 ```pycon
 >>> import ifcopenshell.validate
 >>> from ictdesign.ifc.write import to_ifc
+>>> # Turn it into an IFC file
 >>> f = to_ifc(lay, plant, issued="2026-12-13")
+>>> # The version of IFC
 >>> f.schema_identifier, f.header.file_description.description[0]
 ('IFC4X3_ADD2', 'ViewDefinition [ReferenceView]')
+>>> # Check it with the IFC rules
 >>> log = ifcopenshell.validate.json_logger()
 >>> ifcopenshell.validate.validate(f, log, express_rules=True)
+>>> # An empty list: the file is valid
 >>> log.statements
 []
 ```
@@ -147,12 +165,17 @@ there keeps its GlobalId, so the federated model shows one new cabinet and the w
 than a room deleted and redrawn:
 
 ```pycon
+>>> # Remember every part's ID
 >>> before = {e.global_id for e in m.elements}
+>>> # Add a fourth cabinet
 >>> extra = parse("rack A04, generic-cabinet-42u-600x1070")
 >>> placed = lay.row([extra], (3300, 1500), facing="south", space=tr)
+>>> # Make the model again
 >>> after = {e.global_id: e for e in ifc_model(lay, plant).elements}
+>>> # All the old IDs are still there
 >>> before <= set(after)
 True
+>>> # Only the new parts are new
 >>> sorted(after[g].name for g in set(after) - before)
 ['A04', 'Waterfall over A04']
 ```
@@ -166,8 +189,11 @@ by the same ids:
 ```pycon
 >>> from ictdesign.draw.parts import part_tree
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Draw the plan
 >>> plan = floor_plan(lay)
+>>> # Find a cabinet on it
 >>> a01 = next(p for top in part_tree(plan) for p in top.walk() if p.id == "rack:A01")
+>>> # It has the same ID as in the model
 >>> dict(a01.data)["ifc_guid"] == next(e.global_id for e in m.elements if e.key == "rack:A01")
 True
 ```
@@ -183,9 +209,12 @@ layout and plant it was written from, and writes again to the same bytes:
 
 ```pycon
 >>> from ictdesign.ifc.read import from_ifc, to_layout
+>>> # Read the IFC file back
 >>> back, back_plant = to_layout(from_ifc(f))
+>>> # The cabinets and the cords came along
 >>> [p.rack.name for p in back.racks], [c.label for c in back_plant.cables][:3]
 (['A01', 'A02', 'A03'], ['PC-01', 'PC-02', 'PC-03'])
+>>> # Written again, it is the same file
 >>> to_ifc(back, back_plant, issued="2026-12-13").to_string() == f.to_string()
 True
 ```

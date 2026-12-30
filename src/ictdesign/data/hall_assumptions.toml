@@ -887,3 +887,91 @@ name = "Space between a tray and the busway over it"
 unit = "mm"
 used = "What is over each row"
 source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
+
+[[found]]
+key = "way in: door_height_mm"
+what = "way_in.door_height_mm"
+name = "Clear height of a door on the way in, where nobody gives one"
+unit = "mm"
+used = "Whether a load gets through the building's doors"
+source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"
+
+[[found]]
+key = "way in: slope_pct"
+what = "way_in.slope_pct"
+name = "Steepest ramp on the way in"
+unit = "%"
+used = "The ramps on the way in"
+source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"
+
+[[found]]
+key = "way in: step_mm"
+what = "way_in.step_mm"
+name = "Highest step a load rolls over"
+unit = "mm"
+used = "The steps on the way in"
+source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"
+
+[[found]]
+key = "way in: people"
+what = "way_in.people"
+name = "People who ride a lift with a load"
+unit = ""
+used = "What a lift carries"
+source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"
+
+[[found]]
+key = "way in: person_kg"
+what = "way_in.person_kg"
+name = "Weight of each person in a lift"
+unit = "kg"
+used = "What a lift carries"
+source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"
+
+[[found]]
+key = "way in: lift_car_width_mm"
+what = "way_in.lift_car_width_mm"
+name = "Clear width of a lift's car"
+unit = "mm"
+used = "Whether a load fits in the lift"
+source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"
+
+[[found]]
+key = "way in: lift_car_depth_mm"
+what = "way_in.lift_car_depth_mm"
+name = "Clear depth of a lift's car"
+unit = "mm"
+used = "Whether a load fits in the lift"
+source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"
+
+[[found]]
+key = "way in: lift_car_height_mm"
+what = "way_in.lift_car_height_mm"
+name = "Clear height of a lift's car"
+unit = "mm"
+used = "Whether a load fits in the lift"
+source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"
+
+[[found]]
+key = "way in: lift_rated_kg"
+what = "way_in.lift_rated_kg"
+name = "Load a lift is rated for"
+unit = "kg"
+used = "Whether the lift carries a load"
+source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"
+
+[[found]]
+key = "way in: rolling_kn"
+what = "way_in.rolling_kn"
+name = "Load on one wheel that the floors on the way in carry"
+unit = "kN"
+used = "The floors on the way in"
+source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"
+
+[[found]]
+key = "way in: distributed_kn_m2"
+what = "way_in.distributed_kn_m2"
+name = "Spread load that the floors on the way in carry"
+unit = "kN/m²"
+used = "The floors on the way in"
+source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"

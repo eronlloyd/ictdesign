@@ -24,6 +24,7 @@ An 18 in ladder runs along a wall, turns, and has a branch off it:
 
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # A room with a tray and a branch
 >>> lay = Layout(Floor("TR 2", rect(0, 0, 9000, 6000), ceiling_mm=3200))
 >>> lay.pathways += [
 ...     Pathway(
@@ -42,6 +43,7 @@ An 18 in ladder runs along a wall, turns, and has a branch off it:
 ...     ),
 ... ]
 >>> from ictdesign.pathways.detail import pathway_plan
+>>> # Draw it
 >>> d = pathway_plan(lay)
 ```
 
@@ -55,10 +57,13 @@ An 18 in ladder runs along a wall, turns, and has a branch off it:
 ```pycon
 >>> from ictdesign.parts.assembly import explode
 >>> from ictdesign.pathways.assemblies import occurrences
+>>> # Every part, by its name
 >>> pieces = {o.key: o for o in occurrences(lay)}
+>>> # The bend
 >>> bend = pieces["fitting:Main:v1"]
 >>> bend.type.name
 'Horizontal bend 90°, generic:ladder-18x4'
+>>> # What comes with it
 >>> for o in explode(bend)[1:]:
 ...     print(f"{o.key:<34} {o.quantity:>3g}  {o.type.name}")
 fitting:Main:v1/bend:1               1  Horizontal bend 90°, generic:ladder-18x4
@@ -70,7 +75,9 @@ fitting:Main:v1/bolt:1              16  Splice bolt, nut and washer
 A tee is the same, with a splice kit on each of its three arms:
 
 ```pycon
+>>> # The tee
 >>> tee = pieces["fitting:Branch:v0+Main:r1"]
+>>> # It takes three splice kits
 >>> tee.type.name, len([o for o in explode(tee) if "splice-kit" in o.key])
 ('Horizontal tee, generic:ladder-18x4', 3)
 ```
@@ -81,9 +88,12 @@ A fitting needs a support close to it, within 2 ft by common practice, on each a
 
 ```pycon
 >>> from ictdesign.pathways.components import check_supports, components
+>>> # All the parts again
 >>> parts = components(lay)
+>>> # An empty list: enough supports
 >>> check_supports(lay, parts)
 []
+>>> # How many supports
 >>> sum(1 for c in parts if c.kind == "support")
 8
 ```
@@ -94,6 +104,7 @@ The fittings' parts join the run's in one list. Only the pieces and accessories 
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
+>>> # What to order
 >>> for q, unit, slug, name, level in bom(lay, levels=("element", "accessory")):
 ...     print(f"{q:>5.4g} {unit:<4} {slug}")
     5 each generic:ladder-18x4-straight

@@ -25,10 +25,13 @@ An equipment room has four cabinets, a ladder rack with a branch, and a conduit 
 >>> from ictdesign.pathways.routing import Cable, route_cables
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # An empty room
 >>> room = Layout(Floor("Equipment room", rect(0, 0, 9000, 6000), ceiling_mm=3600))
+>>> # Four cabinets
 >>> cabinet = rack_type("generic-cabinet-42u-600x1070")
 >>> for name, x, y in (("A1", 1800, 1330), ("A2", 2400, 1330), ("B1", 7200, 4800), ("B2", 7800, 4800)):
 ...     _ = room.place(Rack(cabinet, name=name), x, y)
+>>> # Two trays and a conduit
 >>> ladder = "generic:ladder-12x4"
 >>> room.pathways += [
 ...     Pathway("Main", ((1200, 1865), (7900, 1865)), 304.8, 2700, product=ladder),
@@ -41,7 +44,9 @@ An equipment room has four cabinets, a ladder rack with a branch, and a conduit 
 ...         product="conduit:emt-53",
 ...     ),
 ... ]
+>>> # Group the trays as one system
 >>> trays = systems.create(room, "Trays", ["Main", "Row B"])
+>>> # Route some cables
 >>> cables = route_cables(
 ...     room,
 ...     [
@@ -59,9 +64,12 @@ cables, and the trays also know what is in them:
 
 ```pycon
 >>> from ictdesign.spaces.attributes import attributes, where
+>>> # Everything we know about every part
 >>> table = attributes(room, cables=cables)
+>>> # One cabinet
 >>> table["rack:A1"]
 {'id': 'rack:A1', 'kind': 'rack', 'part': 'rack', 'name': 'A1', 'type': 'Cabinet, 42U, 600 × 1070 mm', 'status': 'planned', 'facing': 'south', 'units': 42, 'devices': 0, 'width_mm': 600.0, 'depth_mm': 1070.0}
+>>> # One cable
 >>> table["cable:Backbone"]
 {'id': 'cable:Backbone', 'kind': 'cable', 'part': 'cable', 'name': 'Backbone', 'type': 'Custom 14 mm OD', 'count': 1, 'od_mm': 14.0, 'a': 'A2', 'b': 'B2', 'length_m': 10.17, 'bends': 6, 'total_bend_deg': 540, 'tightest_mm': 101, 'least_mm': 140, 'bend_risk': 'tight'}
 ```
@@ -70,9 +78,12 @@ cables, and the trays also know what is in them:
 
 ```pycon
 >>> from ictdesign.draw.label_rules import fields
+>>> # What you can ask about
 >>> known = fields(table)
+>>> # The kinds of parts there are
 >>> known["part"]
 ('bend', 'cable', 'pathway', 'rack', 'segment', 'support', 'tee', 'waterfall')
+>>> # The values that occur in this room
 >>> known["pull_bends_deg"], known["bend_risk"]
 ((360.0,), ('ok', 'tight'))
 ```
@@ -83,10 +94,13 @@ cables, and the trays also know what is in them:
 turns through more than 180 degrees between two pull points?
 
 ```pycon
+>>> # Which tray parts are over 40 % full?
 >>> where(table, "part = 'segment' and fill_pct > 40")
 ['pathway:Main:1', 'pathway:Main:1:1:s1', 'pathway:Main:1:1:s2', 'pathway:Main:1:1']
+>>> # Which conduits bend too much?
 >>> where(table, "part = 'segment' and pull_bends_deg > 180")
 ['pathway:C-1:1', 'pathway:C-1:2', 'pathway:C-1:3', 'pathway:C-1:4', 'pathway:C-1:5']
+>>> # Which cables bend too tightly?
 >>> where(table, "part = 'cable' and tightest_mm < least_mm")
 ['cable:Backbone']
 ```
@@ -100,8 +114,11 @@ condition on its bends, so it goes back to its own color once the design is put 
 >>> from ictdesign.draw import Style, TextBackground
 >>> from ictdesign.draw.styles import highlight
 >>> from ictdesign.pathways.detail import pathway_plan
+>>> # Draw the room
 >>> plan = pathway_plan(room, radii=False)
+>>> # Red for trouble
 >>> red = Style(fill="#ffa8a8", stroke="#c92a2a")
+>>> # Color only what matches the rule
 >>> flagged = highlight(plan, "carrier = 'conduit' and pull_bends_deg > 180", red, table)
 ```
 
@@ -116,12 +133,14 @@ placed clear of the others and of the parts, and one with no room beside its par
 
 ```pycon
 >>> from ictdesign.draw.label_rules import LabelRule
+>>> # What to write on each tray
 >>> tray = LabelRule(
 ...     "tray",
 ...     "pathway || ' · ' || round(width_mm) || ' mm · ' || fill_pct || ' % full'",
 ...     when="part = 'segment' and carrier = 'ladder'",
 ...     per="pathway",
 ... )
+>>> # A warning, only where it is needed
 >>> warning = LabelRule(
 ...     "too many bends",
 ...     "pathway || ': ' || pull_bends_deg || '° in one pull'",
@@ -129,6 +148,7 @@ placed clear of the others and of the parts, and one with no room beside its par
 ...     per="pathway",
 ...     style=Style(color="#c92a2a", background=TextBackground(fill="#fff5f5", stroke="#c92a2a")),
 ... )
+>>> # A name inside each cabinet
 >>> rack = LabelRule("rack", "name || '\n' || units || 'U'", when="part = 'rack'", place="inside")
 ```
 
@@ -149,6 +169,7 @@ plan's own labels on those layers, and `renderers_merge="over"` keeps each part'
 ...     dumps_style,
 ...     loads_style,
 ... )
+>>> # Colors and labels together, in one style
 >>> review = StyleSheet(
 ...     "Pathway review",
 ...     renderers=(
@@ -178,8 +199,10 @@ plan's own labels on those layers, and `renderers_merge="over"` keeps each part'
 ...     clear_labels=("*/labels",),
 ...     renderers_merge="over",
 ... )
+>>> # Written to a file and read back, it is the same
 >>> loads_style(dumps_style(review)) == review
 True
+>>> # Use it on the plan
 >>> styled = apply_style(plan, review, table)
 ```
 
@@ -189,6 +212,7 @@ True
 Save the text of `dumps_style(review)` as a file, and any layout can be drawn in that look. In the file, a label rule reads:
 
 ```pycon
+>>> # What it looks like in the file
 >>> print(dumps_style(StyleSheet("Labels", labels=(rack,))).split("\n\n")[-1].strip())
 [[labels]]
 name = "rack"
@@ -205,6 +229,7 @@ follow the parts into the view:
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # The same style works in 3D
 >>> model = ifc_model(room, detail="fine", share=True)
 >>> model.spaces = []
 >>> view = model_view(model, azimuth_deg=30, elevation_deg=35, labels=False, style=review, data=table)
@@ -219,8 +244,11 @@ A rule can test anything you know about a part. Give `own` a row by the part's k
 to every piece of that pathway:
 
 ```pycon
+>>> # Add a value of your own
 >>> own = {"Row B": {"phase": 2}, "rack:B1": {"phase": 2}, "rack:B2": {"phase": 2}}
+>>> # Read the values again
 >>> phased = attributes(room, own=own)
+>>> # Color what comes in phase 2
 >>> later = highlight(plan, "phase = 2", Style(fill="#d0ebff", stroke="#1971c2"), phased)
 ```
 

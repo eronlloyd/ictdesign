@@ -46,6 +46,7 @@ left over stays in as few blocks as it can:
 
 ```pycon
 >>> from ictdesign.network.ipam import Need, Subnet, allocate, check
+>>> # How many addresses each group needs
 >>> needs = [
 ...     Need("Staff", hosts=180, vlan=10),
 ...     Need("Voice", hosts=90, vlan=20),
@@ -54,7 +55,9 @@ left over stays in as few blocks as it can:
 ...     Need("Guest", hosts=200, vlan=50, growth_pct=0),
 ...     Need("Uplink", hosts=2, reserved=0, growth_pct=0),
 ... ]
+>>> # Give each one a part of the range
 >>> plan = allocate("10.20.0.0/22", needs)
+>>> # Addresses needed, out of how many it has
 >>> for s in plan.subnets:
 ...     print(f"{s.name:14} {s.network:16} {s.gateway or '-':11} {s.hosts:>4} of {s.capacity}")
 Staff          10.20.0.0/24     10.20.0.1    180 of 253
@@ -63,6 +66,7 @@ Voice          10.20.2.0/25     10.20.2.1     90 of 125
 Cameras        10.20.2.128/26   10.20.2.129   40 of 61
 Building mgmt  10.20.2.192/26   10.20.2.193   24 of 61
 Uplink         10.20.3.0/31     -              2 of 2
+>>> # How full the range is, and no problems
 >>> plan.utilization_pct, check(plan)
 (75.2, [])
 
@@ -73,6 +77,7 @@ the uplink is a /31, as RFC 3021 allows for a point-to-point link. What's left o
 kept as a list of free blocks, the largest a /25:
 
 ```pycon
+>>> # The largest piece still free
 >>> plan.free[-1]
 '10.20.3.128/25'
 
@@ -82,7 +87,9 @@ How full each subnet is, drawn with [`draw.chart`](../../reference/draw/chart.md
 
 ```pycon
 >>> from ictdesign.draw.chart import Axis, BarChart, Series
+>>> # Chart it
 >>> names = [s.name for s in plan.subnets]
+>>> # Addresses in use, kept and free
 >>> chart = BarChart(
 ...     names,
 ...     [
@@ -97,6 +104,7 @@ How full each subnet is, drawn with [`draw.chart`](../../reference/draw/chart.md
 ...     width_mm=170,
 ...     height_mm=80,
 ... )
+>>> # Draw the chart
 >>> c = chart.drawing()
 
 ```
@@ -110,6 +118,7 @@ An IPv6 plan uses the same needs. Each LAN gets a /64, as RFC 7421 advises and S
 and a link gets a /127 (RFC 6164) when its `prefixlen` says so:
 
 ```pycon
+>>> # The same plan in IPv6
 >>> v6 = allocate(
 ...     "2001:db8:20::/48",
 ...     [
@@ -118,6 +127,7 @@ and a link gets a /127 (RFC 6164) when its `prefixlen` says so:
 ...         Need("Uplink", hosts=2, reserved=0, prefixlen=127),
 ...     ],
 ... )
+>>> # Each group gets a network of its own
 >>> [(s.name, s.network) for s in v6.subnets]
 [('Staff', '2001:db8:20::/64'), ('Voice', '2001:db8:20:1::/64'), ('Uplink', '2001:db8:20:2::/127')]
 
@@ -132,6 +142,7 @@ around it, so a plan can grow a site that is already in service.
 might arrive from a contractor, with five mistakes in it:
 
 ```pycon
+>>> # A plan someone kept by hand
 >>> sheet = [
 ...     Subnet("Staff", "10.30.0.0/24", vlan=10, gateway="10.30.0.1", hosts=230),
 ...     Subnet("Voice", "10.30.1.0/25", vlan=20, gateway="10.30.1.1", hosts=90),
@@ -139,6 +150,7 @@ might arrive from a contractor, with five mistakes in it:
 ...     Subnet("Printers", "10.30.2.0/27", vlan=20, gateway="10.30.2.33", hosts=12),
 ...     Subnet("Lab", "2001:db8:30:5::/80", vlan=60, gateway="2001:db8:30:5::1", hosts=20),
 ... ]
+>>> # What is wrong with it
 >>> for p in check(sheet, parent="10.30.0.0/22"):
 ...     print(p.severity, p.kind, p.refs)
 warning full ('Staff',)
@@ -153,6 +165,7 @@ warning ipv6-prefix ('Lab',)
 Each finding says what is wrong and what to change:
 
 ```pycon
+>>> # One problem in words
 >>> found = check(sheet, parent="10.30.0.0/22")
 >>> print(next(p for p in found if p.kind == "gateway").message)
 Printers' gateway 10.30.2.33 is outside 10.30.2.0/27; hosts can't reach it. Use an address in the subnet.

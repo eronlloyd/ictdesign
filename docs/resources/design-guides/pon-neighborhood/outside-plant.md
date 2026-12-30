@@ -23,11 +23,13 @@ street, or in the alley where there is one, no more than 45 m apart:
 >>> from ictdesign.network.pon.ftth import design
 >>> from ictdesign.pathways.pole_lines import pole_lines
 >>> from ictdesign.spaces.towns import town
+>>> # Put poles along the town's streets
 >>> site = town(500, seed=0)
 >>> poled = pole_lines(site)
 >>> spans = [w for w in poled.pathways if w.kind == "aerial"]
 >>> len(poled.poles), len(spans)
 (289, 303)
+>>> # What the spans cross
 >>> Counter(crossing.surface for span in spans for crossing in span.crossings)
 Counter({'road': 53, 'water': 2, 'railroad': 1})
 ```
@@ -36,6 +38,7 @@ The 56 crossings need the most care. A cable must hang high enough over a road, 
 railroad, which also has an owner of its own to ask. The same design now runs from pole to pole:
 
 ```pycon
+>>> # The same design, run on the poles
 >>> air = design(poled, pon_class="xgs-pon-n1", guide="aerial")
 >>> len(air.fats), len(air.fdhs), len(air.splitters), air.check()
 (115, 4, 20, [])
@@ -53,9 +56,11 @@ every pole:
 ```pycon
 >>> from ictdesign.network.pon.ftth import lashed
 >>> from ictdesign.pathways import aerial, pole_loading
+>>> # Hang the cables, then check clearances and the poles' loads
 >>> strung = lashed(air)
 >>> aerial.check(strung), pole_loading.check(strung)
 ([], [])
+>>> # Poles that need a guy
 >>> sum(1 for pole in strung.poles if pole.guys)
 82
 ```
@@ -72,6 +77,7 @@ at each terminal:
 
 ```pycon
 >>> from ictdesign.network.pon.ftth_osp import to_site_pon
+>>> # Or put it all underground
 >>> below, pon = to_site_pon(design(site, pon_class="xgs-pon-n1"))
 >>> Counter(s.type for s in below.structures)
 Counter({'pedestal-10x10x36': 108, 'handhole-30x48x36-t22': 30})
@@ -83,6 +89,7 @@ Every cable carries a coil of spare length, so that a closure can be lifted out 
 cut can be repaired. The check finds five places where that coil doesn't fit:
 
 ```pycon
+>>> # Is there room for each cable's spare coil?
 >>> found = below.check()
 >>> len(found)
 5

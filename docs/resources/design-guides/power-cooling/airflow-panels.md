@@ -25,15 +25,18 @@ Two rows of eight network cabinets at 5 kW, two of them at 12 kW, on a floor 750
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> from ictdesign.spaces.raised_floor import RaisedFloor, rack_load
 >>> kind = rack_type("generic-cabinet-42u-600x1070")
+>>> # A raised floor 750 mm high, with 600 mm tiles
 >>> under = Structure(raised_floor_mm=750, tile_mm=600)
 >>> suite = Floor("Suite 4", rect(0, 0, 7200, 7200), structure=under, ceiling_mm=3000)
 >>> racks = []
+>>> # Two rows that face each other over a cold aisle
 >>> for n, y_mm, facing in ((1, 1330, "south"), (2, 4200, "north")):
 ...     group = RackGroup(f"row-{n}", f"Row {n}")
 ...     for i in range(8):
 ...         racks.append(
 ...             PlacedRack(Rack(kind, name=f"R{n}-{i + 1}"), 1200 + 600 * i, y_mm, facing, group)
 ...         )
+>>> # Trays under the floor have a height below zero
 >>> def tray(name, start, end, height_mm):
 ...     return Pathway(name, (start, end), 304.8, height_mm, "underfloor", depth_mm=101.6)
 >>> trays = [
@@ -49,7 +52,9 @@ Two rows of eight network cabinets at 5 kW, two of them at 12 kW, on a floor 750
 
 ```pycon
 >>> from ictdesign.spaces.raised_floor_airflow import airflow_plan, check_airflow, lay_airflow
+>>> # Heat by rack name: * stands for any name
 >>> heat_kw = {"R1-[12]": 12, "R*": 5}
+>>> # Swap in enough airflow panels for the heat, then check them
 >>> cooled = lay_airflow(floor, layout, heat_kw)
 >>> air = check_airflow(cooled, layout, heat_kw)
 >>> aisle = air.aisles[0]
@@ -68,6 +73,7 @@ racks change, the panels have to move with them, and they often don't. Put the p
 ## What leaks
 
 ```pycon
+>>> # Air through the panels, and air lost through leaks
 >>> air.panels_m3_per_h, air.leaks_m3_per_h
 (26720, 1885)
 >>> f"{air.leaks_m3_per_h / air.supply_m3_per_h:.0%}"
@@ -81,6 +87,7 @@ racks is quite another matter. **Every cutout is yours.** Order the brush gromme
 
 ```pycon
 >>> from ictdesign.spaces.raised_floor_airflow import check_plenum, plenum_cuts
+>>> # How much of the plenum's height each tray takes
 >>> for cut in plenum_cuts(floor, trays):
 ...     print(cut.flow, f"{cut.blocked_percent} % blocked, {cut.clear_mm} mm left", cut.pathways)
 x 9.4 % blocked, 611.3 mm left ('Tray 1', 'Tray 2', 'Link')
@@ -103,6 +110,7 @@ that. So:
 **The perforated panels that came with the floor are left in.** One on every tile of the aisle still isn't enough here:
 
 ```pycon
+>>> # The same rows with older, more closed panels
 >>> old = lay_airflow(floor, layout, heat_kw, slug="perforated-1250", pressure_pa=12.5)
 >>> short = check_airflow(old, layout, heat_kw, pressure_pa=12.5)
 >>> len(short.aisles[0].panels), [problem.message for problem in short.problems]

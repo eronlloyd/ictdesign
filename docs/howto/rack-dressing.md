@@ -21,10 +21,13 @@ one bundle:
 ```pycon
 >>> from ictdesign.cabling.dressing import dress
 >>> from ictdesign.network.netbox import superpod_build
+>>> # Bundle the cables of one network rack
 >>> build = superpod_build("dgx-b200")
 >>> rack = dress(build, "SU1-NET")
+>>> # How many bundles, and how many cables
 >>> len(rack.bundles), sum(b.count for b in rack.bundles)
 (80, 508)
+>>> # How many go down each side
 >>> sum(b.count for b in rack.side("left")), sum(b.count for b in rack.side("right"))
 (256, 252)
 ```
@@ -36,6 +39,7 @@ of your own switch before you print a label.
 
 ```pycon
 >>> from ictdesign.cabling.dressing import dressing_drawing
+>>> # Draw the rack with its bundles
 >>> d = dressing_drawing(rack)
 ```
 
@@ -51,9 +55,11 @@ stay in it, and the lowest switch goes first. That way each new bundle lies in f
 last one and never has to be threaded behind it:
 
 ```pycon
+>>> # One bundle: its switch, its side, where it goes, its ports
 >>> first = rack.bundles[0]
 >>> first.switch, first.side, first.far, first.ports
 ('su1-r8-leaf1', 'left', 'SU1-R01', ('p1', 'p2', 'p3', 'p4'))
+>>> # The bundles that stay inside the rack
 >>> [b.number for b in rack.bundles if b.inside]
 [77, 78, 79, 80]
 ```
@@ -67,6 +73,7 @@ Each bundle knows how thick it is, how long a strap goes round it, and how many 
 its length:
 
 ```pycon
+>>> # A large bundle: its size, its strap, and the ties in 20 m
 >>> uplink = next(b for b in rack.side("right") if b.far == "SPINE")
 >>> uplink.count, uplink.diameter_mm, uplink.strap_mm, uplink.ties(20)
 (31, 18.9, 80, 27)
@@ -80,6 +87,7 @@ Both ends of every cable, with its bundle's number:
 
 ```pycon
 >>> from ictdesign.cabling.dressing import label_csv
+>>> # A label for each end
 >>> print("\n".join(label_csv(rack).splitlines()[:4]))
 bundle,near_end,far_end,side
 1,su1-r8-leaf1:p1,node1:ib8,left
@@ -90,6 +98,7 @@ bundle,near_end,far_end,side
 Stock a few spares of the longest cable too, so a bad one can be replaced at once:
 
 ```pycon
+>>> # Ports left free
 >>> rack.spares
 3
 ```
@@ -98,6 +107,7 @@ Stock a few spares of the longest cable too, so a bad one can be replaced at onc
 
 ```pycon
 >>> from ictdesign.cabling.dressing import check
+>>> # The rack is too full for its cables to turn
 >>> for problem in check(rack):
 ...     print(problem.message)
 SU1-NET has 0U clear at the top: leave about 4U for the cables to turn.
