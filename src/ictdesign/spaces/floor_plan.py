@@ -27,7 +27,7 @@ from ..draw import (
     standard_layers,
     text_width,
 )
-from ..draw._clear import clear_tags
+from ..draw._clear import Texts, clear_tags
 from ..draw.drawing import shape_bounds
 from ..draw.parts import bundle
 from ..draw.transform import IDENTITY
@@ -542,7 +542,8 @@ OUTLET_MM = 360.0  # an outlet symbol's width on the plan
 
 def draw_outlets(d: Drawing, layout: Layout, style: str = "") -> None:
     """Draw ``layout.outlets``: the TIA triangle, point down, at each outlet's point, boxed for
-    a floor box and ringed at a ceiling, with its tag beside it. The styles are ``outlet``,
+    a floor box and ringed at a ceiling, with its tag beside it: on the right, or where that
+    would cover other text, on the left, below or above. The styles are ``outlet``,
     ``outlet-box`` and ``outlet-label``, with ``style`` in front of each. The symbol carries what
     the outlet is as ``Meta`` data (``tag``, ``use``, ``space``, ``served_from``), so a style can
     pick outlets by it (``draw.styles.highlight``)."""
@@ -551,6 +552,13 @@ def draw_outlets(d: Drawing, layout: Layout, style: str = "") -> None:
 
     w = OUTLET_MM
     h = w * 0.866
+    size = 140.0
+    # the least a sheet prints text at, 1.8 mm, is 180 mm on a plan at 1:100
+    texts, marks = Texts(10 * size, d, smallest=180.0), Texts(10 * size)
+    for o in layout.outlets:
+        x, y = o.x_mm, o.y_mm
+        marks.add([(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2),
+                   (x - w / 2, y + h / 2)])  # fmt: skip
     for o in layout.outlets:
         x, y = o.x_mm, o.y_mm
         tri = ((x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x, y + h / 2))
@@ -563,7 +571,12 @@ def draw_outlets(d: Drawing, layout: Layout, style: str = "") -> None:
             d.add(Circle(x, y, w * 0.75, style=f"{style}outlet-box", meta=box))
         d.add(Polygon(tri, style=f"{style}outlet", meta=Meta.of(outlet_key(o), "outlet", **about),
                       title=f"{o.tag} · {o.type.name} · {jack_summary(o)}"))  # fmt: skip
-        d.add(Text(x + w * 0.85, y, o.tag, 140, anchor="start", style=f"{style}outlet-label"))
+        look = f"{style}outlet-label"
+        options = [Text(x + w * 0.85, y, o.tag, size, anchor="start", style=look),
+                   Text(x - w * 0.85, y, o.tag, size, anchor="end", style=look),
+                   Text(x, y + w * 1.05, o.tag, size, style=look),
+                   Text(x, y - w * 1.05, o.tag, size, style=look)]  # fmt: skip
+        d.add(texts.place(options, marks))
 
 
 def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
