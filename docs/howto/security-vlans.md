@@ -23,6 +23,7 @@ name. The head end is the floor with the servers and recorders:
 >>> from ictdesign.security.doors import Hardware, HardwareSet, Opening
 >>> from ictdesign.security.lock_power import Supply
 >>> from ictdesign.security.riser import Floor, Panel, System, check, needs, riser, to_netbox
+>>> # What is fitted to each door
 >>> hardware = HardwareSet(
 ...     "10",
 ...     (
@@ -32,6 +33,7 @@ name. The head end is the floor with the servers and recorders:
 ...         Hardware("power-supply"),
 ...     ),
 ... )
+>>> # One controller for each floor's doors
 >>> def panel(floor, doors):
 ...     return Panel(
 ...         Controller(f"ACP-{floor}", readers=8, inputs=16, outputs=8),
@@ -43,6 +45,7 @@ name. The head end is the floor with the servers and recorders:
 ...         ],
 ...         Supply(f"LPS-{floor}", rated_a=6, outputs=4, battery_ah=12),
 ...     )
+>>> # The building, floor by floor
 >>> system = System(
 ...     "Building A",
 ...     site="campus",
@@ -55,11 +58,13 @@ name. The head end is the floor with the servers and recorders:
 ...     servers=("ACS-1",),
 ...     recorders=("NVR-1",),
 ... )
+>>> # Doors, cameras, and an empty list: no problems
 >>> system.door_count, system.camera_count, check(system)
 (18, 7, [])
 ```
 
 ```pycon
+>>> # Draw it as a riser
 >>> drawing = riser(system)
 ```
 
@@ -73,7 +78,9 @@ and servers, and one for video, with the cameras and recorders. Readers aren't o
 since they talk to their controller, not the network:
 
 ```pycon
+>>> # The networks this equipment needs
 >>> security = needs(system)
+>>> # Name, VLAN and number of addresses
 >>> [(n.name, n.vlan, n.hosts) for n in security]
 [('Access control', 300, 4), ('Video', 310, 8)]
 ```
@@ -85,24 +92,29 @@ nothing overlaps. Growth headroom is part of each subnet's size:
 
 ```pycon
 >>> from ictdesign.network import ipam
+>>> # Add them to the building's other networks
 >>> site = [
 ...     ipam.Need("Staff", hosts=120, vlan=10),
 ...     ipam.Need("Voice", hosts=60, vlan=20),
 ...     *security,
 ... ]
+>>> # Give each one a part of the address range
 >>> plan = ipam.allocate("10.30.0.0/23", site)
+>>> # List the VLANs with their network and gateway
 >>> for s in plan.subnets:
 ...     print(s.vlan, s.name, s.network, s.gateway)
 10 Staff 10.30.0.0/24 10.30.0.1
 20 Voice 10.30.1.0/25 10.30.1.1
 310 Video 10.30.1.128/28 10.30.1.129
 300 Access control 10.30.1.144/29 10.30.1.145
+>>> # An empty list: nothing overlaps
 >>> ipam.check(plan)
 []
 ```
 
 ```pycon
 >>> from ictdesign.network.ipam.drawing import address_plan
+>>> # Make it a table
 >>> table = address_plan(plan)
 ```
 
@@ -112,6 +124,7 @@ nothing overlaps. Growth headroom is part of each subnet's size:
 The same needs give the IPv6 plan, a /64 for each VLAN:
 
 ```pycon
+>>> # The same plan in IPv6
 >>> plan6 = ipam.allocate("2001:db8:30::/56", site)
 >>> for s in plan6.subnets:
 ...     print(s.vlan, s.name, s.network)
@@ -128,10 +141,12 @@ role and floor. The plan's own VLANs and prefixes come from
 [`network.ipam.netbox`](../reference/network/ipam/netbox.md):
 
 ```pycon
+>>> # The records to load into NetBox
 >>> devices = to_netbox(system)["devices"]
 >>> [(d["name"], d["role"], d["location"]) for d in devices][:3]
 [('ACP-1', 'access-controller', 'Level 1'), ('LPS-1', 'lock-power-supply', 'Level 1'), ('C1-1', 'camera', 'Level 1')]
 >>> from ictdesign.network.ipam.netbox import to_netbox as plan_to_netbox
+>>> # The VLANs, ready for NetBox too
 >>> [v["name"] for v in plan_to_netbox(plan)["vlans"]]
 ['Staff', 'Voice', 'Video', 'Access control']
 ```

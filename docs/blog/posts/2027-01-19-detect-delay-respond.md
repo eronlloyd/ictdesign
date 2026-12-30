@@ -34,14 +34,18 @@ beginning, middle or end:
 
 ```pycon
 >>> from ictdesign.security.analysis import Element, Response, interruption
+>>> # What an intruder has to pass, and how long each takes
 >>> path = [
 ...     Element("Fence", "Climb fence", detect_probability=0.5, delay_s=10, at="B"),
 ...     Element("Building", "Force door", detect_probability=0.9, delay_s=90, at="M"),
 ...     Element("Vault", "Cut vault door", detect_probability=0.9, delay_s=240, at="B"),
 ...     Element("Target", "Remove asset", detect_probability=0.0, delay_s=60),
 ... ]
+>>> # Guards need three minutes
 >>> guards = Response(180, sd_s=60, communicate_probability=0.95)
+>>> # Do they arrive in time?
 >>> result = interruption(path, guards)
+>>> # How likely that is, and the last step where it can still work
 >>> round(result.interrupt_probability, 3), result.critical
 (0.916, 'Cut vault door')
 ```
@@ -52,6 +56,7 @@ still leaves them time: everything that detects after it only records what happe
 
 ```pycon
 >>> from ictdesign.security.analysis import path_sheet
+>>> # Chart it
 >>> chart = path_sheet(result)
 ```
 
@@ -66,7 +71,9 @@ the moment the alarm sounds has changed:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # What if they are noticed later?
 >>> late = [path[0], replace(path[1], detect_probability=0.0), replace(path[2], at="E"), path[3]]
+>>> # Less than half the time
 >>> round(interruption(late, guards).interrupt_probability, 3)
 0.481
 ```
@@ -80,6 +87,7 @@ options, and `most_vulnerable` tries every combination:
 
 ```pycon
 >>> from ictdesign.security.analysis import most_vulnerable
+>>> # Several ways through each layer
 >>> layers = [
 ...     [
 ...         Element("Fence", "Climb fence", detect_probability=0.5, delay_s=10, at="B"),
@@ -92,7 +100,9 @@ options, and `most_vulnerable` tries every combination:
 ...     [path[2]],
 ...     [path[3]],
 ... ]
+>>> # Find the weakest way in
 >>> worst = most_vulnerable(layers, guards)
+>>> # The steps it takes, and how likely the guards stop it
 >>> [e.name for e in worst.path], round(worst.interrupt_probability, 3)
 (['Follow a car in', 'Break window', 'Cut vault door', 'Remove asset'], 0.837)
 ```
@@ -101,7 +111,9 @@ The vault door still does most of the work here, because it is detected at the s
 four minutes. Try the same site without it, as a store room might be:
 
 ```pycon
+>>> # Now leave out the vault
 >>> open_room = most_vulnerable([layers[0], layers[1], layers[3]], guards)
+>>> # The guards almost never make it
 >>> [e.name for e in open_room.path], round(open_room.interrupt_probability, 3)
 (['Follow a car in', 'Break window', 'Remove asset'], 0.038)
 ```
@@ -110,6 +122,7 @@ Now a better fence would hardly help. Either the delay after detection has to gr
 response has to be quicker:
 
 ```pycon
+>>> # Even guards who come in 30 seconds stop only about half
 >>> for seconds in (180, 120, 60, 30):
 ...     faster = replace(guards, time_s=seconds, sd_s=seconds / 3)
 ...     r = most_vulnerable([layers[0], layers[1], layers[3]], faster)

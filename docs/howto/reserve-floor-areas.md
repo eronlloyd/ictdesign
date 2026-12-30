@@ -17,6 +17,7 @@ Here are three rows of cabinets in a room with one door. Every size is an exampl
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, PlacedRack, RackGroup, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A row is ten cabinets side by side
 >>> kind = rack_type("generic-cabinet-42u-600x1070")
 >>> def row(n, y_mm, facing):
 ...     group = RackGroup(f"row-{n}", f"Row {n}")
@@ -24,7 +25,9 @@ Here are three rows of cabinets in a room with one door. Every size is an exampl
 ...         PlacedRack(Rack(kind, name=f"R{n}-{i + 1}"), 1800 + 600 * i, y_mm, facing, group)
 ...         for i in range(10)
 ...     ]
+>>> # The dock door is a place to keep clear
 >>> dock = Keepout("Dock", rect(0, 9600, 100, 1200), "door", 0, 2400)
+>>> # A hall with three rows
 >>> room = Layout(
 ...     Floor("Hall 1", rect(0, 0, 12_000, 12_000), [dock], ceiling_mm=4000),
 ...     racks=row(1, 1200, "south") + row(2, 4100, "north") + row(3, 7000, "south"),
@@ -38,7 +41,9 @@ row Z come AA and AB:
 
 ```pycon
 >>> from ictdesign.planning.floor.areas import FloorGrid
+>>> # Lay a 600 mm grid over the floor
 >>> grid = FloorGrid.of(room, tile=600)
+>>> # Which tile is this point on?
 >>> grid.rows, grid.columns, grid.tile((8500, 7500))
 (20, 20, 'M15')
 ```
@@ -48,7 +53,9 @@ tile, measured from the room's corner, so that the names match the floor on site
 into finer units:
 
 ```pycon
+>>> # 2 ft tiles, starting away from the corner, split in quarters
 >>> fine = FloorGrid.of(room, tile="2 ft", start=(150, "4 in"), split=4)
+>>> # The tile, the part of it, and that part's size
 >>> fine.tile((8500, 7500)), fine.unit((8500, 7500)), round(fine.unit_mm, 1)
 ('N15', 'N15.1.3', 152.4)
 ```
@@ -63,10 +70,12 @@ never rounded to the grid:
 
 ```pycon
 >>> from ictdesign.planning.floor.areas import ReservedArea, reserve
+>>> # One area named by tiles, one by its corner and size
 >>> areas = [
 ...     ReservedArea("Staging", tiles="Q13:S18"),
 ...     ReservedArea("Lift", corner=(9000, 4200), size=("6 ft 3 in", "32 in"), weight_kg=1500),
 ... ]
+>>> # Put them on the floor
 >>> planned = reserve(room, grid, areas)
 ```
 
@@ -80,6 +89,7 @@ areas are on layers of their own, so a reader can hide either:
 ```pycon
 >>> from ictdesign.planning.floor.areas import add_grid
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Draw the plan with its grid
 >>> d = add_grid(floor_plan(planned, clearances=False), planned, grid)
 ```
 
@@ -93,6 +103,7 @@ columns, door swings, corridors, other areas, and the walks to each cabinet:
 
 ```pycon
 >>> from ictdesign.planning.floor.areas import check_areas
+>>> # Check the areas against everything else
 >>> for problem in check_areas(planned, areas):
 ...     print(problem.message)
 Lift brings 9.50 kN/m²; the floor's rating is unknown, so this isn't checked.
@@ -102,6 +113,7 @@ Give the floor's rating, from the structural engineer, and the weight is checked
 against a row is on its working floor:
 
 ```pycon
+>>> # Move the lift, and give the floor's rating
 >>> moved = [areas[0], ReservedArea("Lift", corner=(6500, 5300), size=(1905, 813), weight_kg=1500)]
 >>> for problem in check_areas(reserve(room, grid, moved), moved, distributed_kn_m2=7.2):
 ...     print(problem.message)
@@ -119,7 +131,9 @@ gives the same place:
 
 ```pycon
 >>> from ictdesign.planning.floor.areas import place_near
+>>> # Or say how big it is and what it should be near
 >>> carts = ReservedArea("Carts", size=(1500, 900), near="Dock")
+>>> # It finds the closest free place
 >>> placed, no_place = place_near(planned, [carts])
 >>> found = placed.floor.keepouts[-1]
 >>> found.name, found.outline[0], no_place

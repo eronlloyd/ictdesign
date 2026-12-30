@@ -24,6 +24,7 @@ rack's location reads as TIA-606 gives it: the tile under the rack's front right
 
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Grid, Keepout, Structure, rect
+>>> # The room, a column in it, and what the floor carries
 >>> floor = Floor(
 ...     "Data hall 1",
 ...     rect(0, 0, 19200, 13200),
@@ -31,8 +32,10 @@ rack's location reads as TIA-606 gives it: the tile under the rack's front right
 ...     structure=Structure(12.0, raised_floor_mm=600, tile_mm=600),
 ...     grids=(Grid(), Grid("Columns", pitch_mm=7200, pitch_y_mm=6600, kind="columns")),
 ... )
+>>> # The whole floor, and what the column leaves of it
 >>> floor.area_m2, floor.net_area_m2
 (253.44, 253.08)
+>>> # A point's name on each grid
 >>> floor.grids[0].location(650, 1250), floor.grids[1].location(8000, 7000)
 ('AB03', 'B-2')
 ```
@@ -42,6 +45,7 @@ voltage to ground and a condition, so you can add it to the floor as a keepout:
 
 ```pycon
 >>> from ictdesign.spaces.clearances import clearance, working_space
+>>> # The clear space the code asks for in front of live parts
 >>> ws = working_space(277, condition=2)
 >>> ws.front_mm, ws.width_mm
 (1000.0, 762.0)
@@ -57,6 +61,7 @@ rows avoid keepouts:
 ```pycon
 >>> from ictdesign.spaces.floor import Layout, Space, pack
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Fill an area with rows, aisles and all
 >>> eda = Space("eda", "Equipment distribution area", rect(4800, 0, 13500, 13200))
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
 >>> rows = pack(Layout(floor, [eda]), cabinet, clearance=clearance("generic-cold-aisle"), space=eda)
@@ -92,6 +97,7 @@ carry a clearance. `check` reports:
 
 ```pycon
 >>> from ictdesign.spaces.floor import RackGroup, RackRole
+>>> # Or place each row yourself
 >>> layout = Layout(floor, [eda])
 >>> cold = clearance("generic-cold-aisle")
 >>> row_a = layout.row(
@@ -102,6 +108,7 @@ carry a clearance. `check` reports:
 ...     role=RackRole("server", "Server", "#6250d6"),
 ...     clearance=cold,
 ... )
+>>> # The tile the first cabinet is on, and an empty list of problems
 >>> layout.location(row_a[0]), layout.check()
 ('AJ06', [])
 ```
@@ -132,9 +139,11 @@ itself fed from the entrance room. `SERVED_BY` lists them. A space inside anothe
 `floor_plan(hierarchy=True)` draws an arrow from each space to the ones it serves:
 
 ```pycon
+>>> # The rooms, and which one feeds which
 >>> er = Space("entrance-room", "Entrance room", rect(0, 0, 4800, 3000))
 >>> mda = Space("mda", "Main distribution area", rect(0, 3000, 4800, 7200), served_by=er)
 >>> zda = Space("zda", "Zone 1", rect(9000, 600, 1200, 1200), parent=eda, served_by=er)
+>>> # Two spaces are not cabled from where they should be
 >>> [p.message for p in Layout(floor, [er, mda, eda, zda]).check()]  # doctest: +NORMALIZE_WHITESPACE
 ['Equipment distribution area (EDA) has no space it is cabled from.',
  'Zone 1 (ZDA) is cabled from Entrance room (ER), but ZDAs are cabled from HDA or MDA or IDA.']
@@ -166,10 +175,12 @@ lengths:
 ```pycon
 >>> from ictdesign.spaces.floor import Pathway
 >>> from ictdesign.spaces.routes import route
+>>> # Two cabinets with a tray above them
 >>> lay = Layout(Floor("Room", rect(0, 0, 12000, 9600), grids=(Grid(),)))
 >>> a = lay.place(cabinet, 1200, 1330)
 >>> b = lay.place(cabinet, 6000, 1330)
 >>> lay.pathways.append(Pathway("Tray", ((600, 1865), (9000, 1865)), 300, 2700))
+>>> # The cable between them: across, up and down, and slack
 >>> r = route(lay, a, b, slack_m=3)
 >>> r.horizontal_m, r.vertical_m, r.length_m
 (5.088, 1.4, 12.488)
@@ -216,6 +227,7 @@ swinging into them. `rack_plan`, `rack_side` and `rack_face` draw each view on i
 
 ```pycon
 >>> from ictdesign.spaces.rack_views import rack_views
+>>> # One cabinet from every side, with its clearances
 >>> sheet = rack_views(cabinet, clearance("tia-569-rack-access"))
 >>> [g.title for g in sheet.items if hasattr(g, "transform")]
 ['PLAN', 'LEFT SIDE', 'FRONT', 'RIGHT SIDE', 'REAR']

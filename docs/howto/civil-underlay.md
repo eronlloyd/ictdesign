@@ -32,6 +32,7 @@ would find, and says which:
 ```pycon
 >>> from ictdesign.markups.read import page_png
 >>> from ictdesign.underlay import calibrate, linework, synth
+>>> # A made-up civil drawing, with mistakes planted in it
 >>> s = synth(5)
 >>> s.planted
 ('spacing', 'roadway', 'cover', 'separation')
@@ -49,10 +50,12 @@ scale is in its text, and one point whose place on the site is known (here MH-1,
 fixes the rest:
 
 ```pycon
+>>> # Read the drawing's words, and find its scale
 >>> words = linework.read_words(s.pdf)
 >>> scale = calibrate.read_scale(words)
 >>> scale.ratio, scale.label
 (480.0, '1" = 40\'-0"')
+>>> # Tie one point on the page to its place on the site
 >>> mh1 = s.structures[0]
 >>> cal = calibrate.from_scale(scale, s.to_page(mh1.point), mh1.point)
 >>> round(cal.mm_per_pt, 2), round(cal.rotation_deg, 6) + 0.0
@@ -76,9 +79,11 @@ their labels:
 >>> from collections import Counter
 >>> from ictdesign.underlay.ductbank import read_ductbank
 >>> from ictdesign.underlay.features import read_civil
+>>> # The utilities and roads on the drawing
 >>> civil = read_civil(s.pdf, cal)
 >>> sorted(Counter(f.kind for f in civil.features).items())[:6]
 [('building', 2), ('centerline', 2), ('curb', 4), ('duct-bank', 5), ('electric', 1), ('gas', 1)]
+>>> # The duct bank it proposes, as a site you can check
 >>> reading = read_ductbank(civil)
 >>> site = reading.site
 >>> for w in site.pathways:
@@ -112,6 +117,7 @@ the duct bank:
 ```pycon
 >>> from ictdesign.audit import checklist
 >>> from ictdesign.underlay.review import Cable, review
+>>> # Check it against an owner's rules, with the cables it has to carry
 >>> owner = checklist("osp-ductbank")
 >>> cables = [
 ...     Cable("F-1", "loose-tube-144", "Building A", "Building B"),
@@ -120,6 +126,7 @@ the duct bank:
 >>> rv = review(site, owner, civil=civil, cables=cables)
 >>> rv.works
 False
+>>> # A few of the findings
 >>> for f in rv.issues:
 ...     if f.refs[0] in ("D-1", "D-2", "MH-4") or f.outcome == "unknown":
 ...         print(f.outcome, "|", f.point, "|", f.message)
@@ -162,6 +169,7 @@ may then stay where it is, and a hand hole in the street would be made a rated v
 
 ```pycon
 >>> from ictdesign import provisions
+>>> # Another owner with one rule changed
 >>> city = provisions.loads(
 ...     provisions.dumps(owner).replace("placement behind-curb", "placement vaults-in-roadway")
 ... )
@@ -180,6 +188,7 @@ blue: to verify) and the changes as green text boxes, as a reviewer would in Rev
 
 ```pycon
 >>> from ictdesign.underlay.review import markup, revise
+>>> # Let the library fix what it can
 >>> fixed = revise(rv)
 >>> for c in fixed.changes[-2:]:
 ...     print(c.message)
@@ -187,6 +196,7 @@ Added MH-2A part way along D-2 (164 m), so no run is longer than 150 m.
 Moved MH-4 6.0 m, 2 m behind the edge of pavement.
 >>> sorted({f.point for f in fixed.left})
 ['ductbank/separation']
+>>> # Mark the findings on the drawing itself
 >>> marked = markup(s.pdf, rv, cal, changes=fixed.changes)
 >>> review_page = page_png(marked, 0, dpi=60)
 ```
@@ -203,6 +213,7 @@ Reviewed again, the revised duct bank misses only what was left for the designer
 cables route through it end to end:
 
 ```pycon
+>>> # Check the fixed route again
 >>> after = review(fixed.site, owner, civil=civil, cables=cables)
 >>> sorted({f.point for f in after.findings if f.outcome == "missed"})
 ['ductbank/separation']
@@ -219,6 +230,7 @@ alone on a page of the same size, for a viewer's overlay or compare tools:
 
 ```pycon
 >>> from ictdesign.underlay.overlay import overlay_pdf
+>>> # Draw the new route over the drawing, on layers of its own
 >>> plan = overlay_pdf(s.pdf, after, cal, changes=fixed.changes)
 >>> sorted({p.layer for p in linework.read_linework(plan) if p.layer.startswith("ICT")})
 ['ICT-OVERLAY', 'ICT-OVERLAY-CABLES', 'ICT-OVERLAY-STRUCTURES']
@@ -240,6 +252,7 @@ Main Street and round the corner down Oak Avenue:
 
 ```pycon
 >>> from ictdesign.underlay.follow import follow
+>>> # Follow the road from one point to another, 1.5 m off it
 >>> f = follow(
 ...     civil,
 ...     (20_000, 106_000),
@@ -267,6 +280,7 @@ type that may not stand in the roadway is swapped for the smallest rated one the
 allows, and said so in the notes:
 
 ```pycon
+>>> # The same route, now under the street
 >>> g = follow(
 ...     civil,
 ...     (20_000, 106_000),
@@ -292,6 +306,7 @@ so the owner's review and the overlay take it as they are. Runs no cable has bee
 through yet are drawn dashed, on a layer of their own (`ICT-OVERLAY-DUCTS`):
 
 ```pycon
+>>> # Check the new route against the same rules
 >>> rv_follow = review(f.site, owner, civil=civil)
 >>> sorted({x.outcome for x in rv_follow.findings})
 ['met', 'unknown']
@@ -312,6 +327,7 @@ picked by hand, but nothing on it can be checked:
 
 ```pycon
 >>> from ictdesign.underlay.synth import raster
+>>> # A scan has no lines to read, but can still be drawn on
 >>> scan = raster(s, dpi=50)
 >>> read_civil(scan, cal).notes
 ['The page has no linework: a scanned sheet, an underlay only.']

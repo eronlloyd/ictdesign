@@ -28,6 +28,7 @@ now work next to both. A new [one-page sheet](../../resources/reference-sheets.m
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # Draw the sheet
 >>> d = sheet("busbar-and-liquid-loop").page("wide")
 ```
 
@@ -42,6 +43,7 @@ current is highest at the bottom of it:
 
 ```pycon
 >>> from ictdesign.power.ocp import bus_window
+>>> # Amps for 120 kW on this busbar
 >>> round(120_000 / bus_window("orv3-51v").min_v)
 2609
 ```
@@ -55,7 +57,9 @@ Nobody wires that through a plug and a cord. It takes a bar, and each server cli
 
 ```pycon
 >>> from ictdesign.spaces.cooling import split
+>>> # 120 kW, 85 % of it to liquid
 >>> s = split(120, 0.85)
+>>> # Liters a minute, heat left for the air, and whether the room can take it
 >>> s.flow_lpm, s.air_kw, s.room_air_enough
 (146.9, 18.0, False)
 ```

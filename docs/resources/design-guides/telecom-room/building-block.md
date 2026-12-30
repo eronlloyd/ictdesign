@@ -11,6 +11,7 @@ same drawing repeated.
 This guide's floor has 72 desks, four meeting rooms and eight access points:
 
 ```pycon
+>>> # Two jacks at every outlet
 >>> outlets = {"desks": 72, "meeting rooms": 4, "access points": 8}
 >>> jacks_each = 2
 >>> cables = sum(outlets.values()) * jacks_each
@@ -23,6 +24,7 @@ cost more and are easy to add, so count only those in use on the first day, plus
 
 ```pycon
 >>> from math import ceil
+>>> # Panels for every cable, and switches for the ports in use and 25 % more
 >>> panels = ceil(cables / 48)
 >>> in_use = 72 * 1 + 4 * 2 + 8 * 1
 >>> switches = ceil(in_use * 1.25 / 48)

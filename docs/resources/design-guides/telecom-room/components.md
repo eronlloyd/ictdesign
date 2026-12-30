@@ -52,6 +52,7 @@ the power its class asks for:
 
 ```pycon
 >>> from ictdesign.copper.poe import power_class
+>>> # The power class of each device, by its number
 >>> for name, number in (("Desk phone", 2), ("Camera", 3), ("Access point", 6)):
 ...     c = power_class(number)
 ...     print(f"{name:13} class {c.number}: {c.pse_w:4} W at the switch, {c.pd_w:5} W at the device")

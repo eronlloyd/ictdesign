@@ -266,10 +266,12 @@ def propose(layout: Layout, areas: Sequence[PlacedWorkArea] = (), *,
 
 def _there(layout: Layout, space: Space, symbol: str) -> list[Outlet]:
     """The outlets of a room that do what a symbol's would: they serve the same thing and are on the
-    ceiling, or not, as it is. Where rooms share a name, those nearest to it."""
+    ceiling, or not, as it is. An outlet that names no room is in the one it stands in. Where rooms
+    share a name, those nearest to it."""
     serves, above = use_for(symbol), symbol in CEILING
     same = [s for s in layout.spaces if s.name == space.name]
-    found = [o for o in layout.outlets if o.space == space.name and o.use == serves
+    found = [o for o in layout.outlets if o.use == serves
+             and (o.space == space.name if o.space else inside((o.x_mm, o.y_mm), space.outline))
              and (o.mounting == "ceiling") == above]  # fmt: skip
     if len(same) == 1:
         return found

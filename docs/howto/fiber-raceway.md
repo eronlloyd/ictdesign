@@ -22,6 +22,7 @@ quarter of its section, so that cords can be added later:
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.raceways import fill_pct, size_for
+>>> # All the cords, then the raceway they need
 >>> cords = CableLine.custom(2.0, 8 * 144, label="Cord")
 >>> size = size_for([cords])
 >>> size.name, round(fill_pct(size.name, [cords]), 1)
@@ -38,12 +39,14 @@ adds a cover:
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, PlacedRack, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Two rows of four cabinets
 >>> hall = Layout(Floor("Fiber room", rect(0, 0, 6500, 5000), ceiling_mm=3300))
 >>> cabinet = rack_type("generic-cabinet-42u-600x1070")
 >>> for row, y in (("A", 800), ("B", 3000)):
 ...     for i in range(4):
 ...         rack = Rack(cabinet, name=f"{row}{i + 1}")
 ...         hall.racks.append(PlacedRack(rack, 1000 + 800 * i, y))
+>>> # A raceway in a loop over them
 >>> route = ((900, 1200), (5200, 1200), (5200, 3400), (900, 3400))
 >>> hall.pathways.append(
 ...     Pathway("FR-1", route, size.width_mm, 2500, product=size.name, fitted=("cover",))
@@ -64,9 +67,11 @@ Here it is a 2 in side exit, which takes 350 cords of 2 mm. Here cabinet A1 serv
 ```pycon
 >>> from ictdesign.pathways.raceways import check
 >>> from ictdesign.pathways.routing import Cable, route_cables
+>>> # 144 cords from each cabinet to the one opposite
 >>> trunk = CableLine.custom(2.0, 144, label="Cord")
 >>> links = [Cable(f"P{i + 1}", "A1", f"B{i + 1}", trunk) for i in range(4)]
 >>> routed = route_cables(hall, links)
+>>> # They don't all fit through one exit
 >>> for problem in check(hall, routed):
 ...     print(problem.message)
 576 cords leave FR-1 for A1 by one exit of 51 mm, 1.6 times what it takes: use 1 of side-exit-4.
@@ -76,6 +81,7 @@ A 4 in exit takes twice as many:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Add an exit made for it, and the list is empty
 >>> hall.pathways[0] = replace(hall.pathways[0], fitted=("cover", "side-exit-4"))
 >>> check(hall, route_cables(hall, links))
 []
@@ -85,6 +91,7 @@ A 4 in exit takes twice as many:
 take two of 45:
 
 ```pycon
+>>> # A size with no 90 degree elbow is caught
 >>> wide = replace(hall, pathways=[replace(hall.pathways[0], product="generic:raceway-24x4")])
 >>> print(check(wide)[0].message)
 FR-1 needs a 90 degree flat elbow, which is not made for generic:raceway-24x4: turn in two 45 degree elbows.
@@ -97,6 +104,7 @@ join through adapters. A tee is made with a smaller branch, but not with every s
 branch leaves a 12 x 4 in main, and past the last branch the main drops to 6 x 4 in:
 
 ```pycon
+>>> # Three sizes, each joining the next
 >>> room = Layout(Floor("Meet-me room", rect(0, 0, 9000, 4500), ceiling_mm=3300))
 >>> for name, size, width_mm, points in (
 ...     ("Main", "12x4", 304.8, ((500, 800), (5500, 800))),
@@ -107,6 +115,7 @@ branch leaves a 12 x 4 in main, and past the last branch the main drops to 6 x 4
 ...     room.pathways.append(run)
 >>> from ictdesign.pathways.components import components
 >>> from ictdesign.pathways.raceway_parts import piece
+>>> # The fittings the library chose
 >>> for part in components(room):
 ...     if part.kind not in ("segment", "support"):
 ...         print(part.product.slug, piece(part))
@@ -133,6 +142,7 @@ into the side of a raceway already in place, and `trumpet-flare` or `end-elbow` 
 leave by.
 
 ```pycon
+>>> # A run that splits in two, and a branch added later
 >>> split = Layout(Floor("Meet-me room", rect(0, 0, 9000, 4500), ceiling_mm=3300))
 >>> for name, size, width_mm, points, fitted in (
 ...     ("Main", "12x4", 304.8, ((500, 1000), (5000, 1000)), ("trumpet-flare",)),
@@ -155,6 +165,7 @@ raceway-6x4 end-elbow
 raceway-4x4 trumpet-flare
 >>> from ictdesign.ifc import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # See it from above
 >>> parts = model_view(ifc_model(split), azimuth_deg=25, elevation_deg=35, labels=False)
 ```
 
@@ -267,6 +278,7 @@ Every joint takes a junction kit, so an elbow takes two:
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
+>>> # Count the parts
 >>> for quantity, unit, part, *_ in bom(hall):
 ...     if "raceway" in part:
 ...         print(quantity, unit, part)
@@ -287,6 +299,7 @@ FiberRunner. The numbers are in [`raceway_parts.toml`](../reference/data/raceway
 validation before you order:
 
 ```pycon
+>>> # One maker's part numbers for them
 >>> for line in order_list(hall, "fiberrunner"):
 ...     print(line.quantity, line.number or "(no number)", line.name)
 2 FRRA6X4LYL Horizontal bend 90°
@@ -305,6 +318,7 @@ last piece is an expandable section where its length allows one and the maker se
 section is cut on site.
 
 ```pycon
+>>> # The finished raceway in 3D
 >>> view = model_view(ifc_model(hall), azimuth_deg=25, elevation_deg=30, labels=False)
 ```
 

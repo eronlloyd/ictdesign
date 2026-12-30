@@ -22,11 +22,14 @@ center, on a square or hexagonal grid. In a 3.6 m ceiling over seated ears at 1.
 
 ```pycon
 >>> from ictdesign.av.audio import coverage_radius_mm, spacing_mm, speaker
+>>> # How loud the speaker is, and how wide it spreads
 >>> sp = speaker("ceiling-6in")
 >>> sp.sensitivity_db, sp.coverage_deg
 (89.0, 110.0)
+>>> # The circle it covers at ear height under a 3.6 m ceiling
 >>> coverage_radius_mm(3600, sp)
 3427.6
+>>> # How far apart: circles that overlap, or only touch
 >>> spacing_mm(3600, sp), spacing_mm(3600, sp, overlap="edge")
 (4847.3, 6855.2)
 
@@ -43,6 +46,7 @@ finds that the spread is too wide for speech:
 >>> from ictdesign.av.audio import check, coverage, coverage_plot, layout
 >>> from ictdesign.av.rooms import Room
 >>> from ictdesign.spaces.floor import rect
+>>> # First try circles that only touch
 >>> room = Room("Multipurpose 1.40", rect(0, 0, 12000, 15000), ceiling_mm=3600, type="training")
 >>> sparse = layout(room, sp, overlap="edge")
 >>> len(sparse)
@@ -62,9 +66,11 @@ Space the loudspeakers closer (minimum overlap).
 At minimum overlap the circles leave no gaps. Twelve loudspeakers keep the spread under 6 dB:
 
 ```pycon
+>>> # The default overlap needs more speakers, and passes
 >>> placed = layout(room, sp)
 >>> len(placed), check(room, placed)
 (12, [])
+>>> # The quietest seat, the loudest, and the difference
 >>> cov = coverage(room, placed)
 >>> cov.min_spl_db, cov.max_spl_db, cov.variation_db
 (77.1, 82.0, 4.9)
@@ -83,9 +89,11 @@ loudspeaker doesn't have and reports an error for power over its rating:
 
 ```pycon
 >>> from ictdesign.av.audio import PlacedSpeaker
+>>> # Twice the power adds 3 dB
 >>> louder = layout(room, sp, power_w=2)
 >>> coverage(room, louder).min_spl_db
 80.2
+>>> # One speaker at a power it has no tap for
 >>> odd = [PlacedSpeaker("SPK-1", (6000, 7500), sp, power_w=3)]
 >>> [p.kind for p in check(room, odd)]
 ['speaker-tap']

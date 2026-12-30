@@ -20,6 +20,7 @@ except that its way in stands further south:
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Space, floor_plan, rect
 >>> from ictdesign.spaces.structural import ColumnGrid
+>>> # The columns of the first hall, then the second's, mirrored
 >>> grid = ColumnGrid.even(38000, 20000, max_span_x_mm=13000, max_span_y_mm=10000, column_mm=400)
 >>> columns = grid.keepouts() + [
 ...     Keepout(f"{k.name} east", tuple((86000 - x, y) for x, y in k.outline), "column")
@@ -29,12 +30,14 @@ except that its way in stands further south:
 ...     Keepout("Hall 1 wall", rect(38000, 0, 200, 20000), "wall"),
 ...     Keepout("Hall 2 wall", rect(47800, 0, 200, 20000), "wall"),
 ... ]
+>>> # The doors, which aren't all mirrored
 >>> doors = [
 ...     Keepout("1-1", rect(38000, 800, 200, 1800), "door"),
 ...     Keepout("1-2", rect(-200, 17600, 200, 1200), "door"),
 ...     Keepout("2-1", rect(47800, 4200, 200, 1800), "door"),
 ...     Keepout("2-2", rect(86000, 17600, 200, 1200), "door"),
 ... ]
+>>> # Two halls with an office between them
 >>> rooms = [
 ...     Space("computer-room", "Data hall 1", rect(0, 0, 38000, 20000)),
 ...     Space("other", "Operations", rect(38200, 0, 9600, 20000)),
@@ -49,6 +52,7 @@ does from an IFC file:
 
 ```pycon
 >>> from ictdesign.planning.floor.rows import Room, Spacing, row_plans
+>>> # Take each hall out as a room
 >>> one = Room.of(building.crop("Data hall 1"))
 >>> two = Room.of(building.crop("Data hall 2"))
 ```
@@ -60,9 +64,11 @@ side by side, so the building's x is reversed; for one hall north of the other, 
 
 ```pycon
 >>> from ictdesign.planning.floor.mirror import mirror, misfits, row_plans_for_both
+>>> # Plan the first, then mirror it into the second
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
 >>> first = row_plans(one, sizes)[0]
 >>> second = mirror(first, two)
+>>> # The same rows, the other way round
 >>> [r.cabinets for r in first.rows], [r.cabinets for r in second.rows]
 ([10, 17, 26], [26, 17, 10])
 >>> first.cabinets, second.cabinets
@@ -74,6 +80,7 @@ paths, and the sizes themselves. The first hall has none. In the second, a line 
 the way in:
 
 ```pycon
+>>> # It fits the first hall, but not the second
 >>> misfits(first)
 []
 >>> for p in misfits(second):
@@ -87,6 +94,7 @@ Line 2 stands 0.398 m into the opening of door 2-1.
 and columns of the two halls together, and gives a pair of plans that stay mirror images:
 
 ```pycon
+>>> # Plan for both at once, and it fits both
 >>> a, b = row_plans_for_both(one, two, sizes)[0]
 >>> len(a.lines), a.cabinets, b.cabinets
 (5, 261, 261)
@@ -97,6 +105,7 @@ and columns of the two halls together, and gives a pair of plans that stay mirro
 Both halls hold as many cabinets as the first did alone. Every line has moved south to clear door 2-1:
 
 ```pycon
+>>> # How far each line moved, in millimeters
 >>> [y.y_mm - x.y_mm for x, y in zip(first.lines, a.lines)]
 [398, 398, 398, 398, 398]
 ```
@@ -109,6 +118,7 @@ their rows apart:
 
 ```pycon
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Place both plans in the building
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
 >>> placed = a.place(building, cabinet, prefix="H1 ")
 >>> placed = b.place(placed, cabinet, prefix="H2 ")
@@ -127,6 +137,7 @@ the same number means the same cabinet in both. To count from the same corner of
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Rows counted from the same side in both halls
 >>> same_way = replace(b, rows_from_far=False)
 >>> b.positions()[0][3][0] > same_way.positions()[0][3][0]
 True

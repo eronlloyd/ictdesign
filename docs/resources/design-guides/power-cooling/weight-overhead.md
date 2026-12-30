@@ -11,6 +11,7 @@ For one meter of the fullest row:
 >>> from ictdesign.pathways.services import RowService, over_row
 >>> from ictdesign.spaces.floor import Floor, Layout, PlacedRack, RackGroup, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Five racks of the row, with everything that hangs over them
 >>> cabinet, group = rack_type("generic-cabinet-42u-600x1070"), RackGroup("row-7", "Row 7")
 >>> racks = [
 ...     PlacedRack(Rack(cabinet, name=f"GPU{n}"), 600 * n, 1500, "south", group) for n in range(1, 6)
@@ -28,6 +29,7 @@ For one meter of the fullest row:
 ...             RowService("ac-busway", back_mm, elevation_mm, size="track-1000a", name=name)
 ...         )
 >>> row = over_row(part, "Row 7", services)
+>>> # Add up the weight over each meter, by service
 >>> busways = sum(run.kg_per_m for run in row.service_runs if run.service == "power")
 >>> pipes = sum(run.kg_per_m for run in row.service_runs if run.service == "coolant")
 >>> tray = 40.0  # the tray with its cables: this page's own figure
@@ -73,10 +75,12 @@ Put a frame under this part of the row and check it:
 ```pycon
 >>> from ictdesign.pathways.racking import check_racking, put_up
 >>> from ictdesign.supports.racking import Racking
+>>> # A steel frame on posts: its size, and the heights of its levels
 >>> frame = Racking("Row 7", (500, 3700), (1200, 2720), (2700, 3160, 3495))
 >>> [(steel, result)] = check_racking(put_up(row, frame))
 >>> result.problems
 ()
+>>> # Each part of the frame, beside its limit
 >>> for check in result.checks:
 ...     print(f"{check.kind:<8}{check.value:>6.1f} of {check.limit:g} {check.unit}")
 bending  597.8 of 6131 N·m
@@ -84,6 +88,7 @@ sag        0.7 of 6.33 mm
 post       3.9 of 100 %
 sway       1.6 of 17.5 mm
 joint    505.6 of 6131 N·m
+>>> # The load the heaviest post puts on the floor
 >>> heaviest = max(post.down_kg for post in result.posts)
 >>> heaviest
 482.0

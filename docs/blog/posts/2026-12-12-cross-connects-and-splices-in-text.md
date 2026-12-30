@@ -27,6 +27,7 @@ it is, an assembly by its slug, part number or line, or a plain cable by its typ
 
 ```pycon
 >>> from ictdesign.cabling.patching import parse
+>>> # Two cabinets and the cords between them, as text
 >>> xc = parse(
 ...     """
 ... cross-connect "Wall cabinets A and B"
@@ -42,6 +43,7 @@ it is, an assembly by its slug, part number or line, or a plain cable by its typ
 ... PP-A1 2 to PP-B1 2, cat6a, 5 m, label "Uplink 2"
 ... """
 ... )
+>>> # Draw it
 >>> d = xc.drawing()
 ```
 
@@ -62,6 +64,7 @@ from [the splice diagrams post](2026-12-07-splice-diagrams.md), so it draws the 
 ```pycon
 >>> from ictdesign.cabling.splices import splice_diagram
 >>> from ictdesign.cabling.splicing import parse
+>>> # A splice plan as text
 >>> plan = parse(
 ...     """
 ... splice plan "SC-12 splice closure"
@@ -74,6 +77,7 @@ from [the splice diagrams post](2026-12-07-splice-diagrams.md), so it draws the 
 ... D1 1-8 to SP1 out 1-8
 ... """
 ... )
+>>> # Draw it
 >>> d = splice_diagram(plan)
 ```
 

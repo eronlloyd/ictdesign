@@ -63,6 +63,7 @@ cooling, that may hold part of a fabric, one, or several:
 
 ```pycon
 >>> from ictdesign.planning.trays import fiber_scaling, switch_racks, tray_capacity
+>>> # Two systems: the rack, one unit, and the largest two-tier network
 >>> for ra, name in [("dgx-gb300", "GB300 NVL72"), ("dgx-vera-rubin-nvl72", "Vera Rubin NVL72")]:
 ...     su = tray_capacity(ra, sus=1)
 ...     f = fiber_scaling(ra)
@@ -109,14 +110,17 @@ fabric the library builds from NVIDIA's switch and node tables:
 
 ```pycon
 >>> from ictdesign.network.rail import superpods
+>>> # Work out the factor for every system
 >>> every = {}
 >>> for ra, row in superpods().items():
+...     # Leave out systems whose data isn't final
 ...     if "provisional" in row["name"]:
 ...         print(f"left out: {row['name']}")
 ...     else:
 ...         every[ra] = fiber_scaling(ra)
 left out: DGX SuperPOD with DGX B300, NDR (provisional)
 left out: AMD Helios (provisional)
+>>> # The formula beside a real count
 >>> for ra, f in every.items():
 ...     print(
 ...         f"{ra:<21} p {f.gpu_port_count:<5g} kW {f.gpu_kw:<5.3f}"
@@ -145,9 +149,11 @@ Drawn as a chart, with the two plane counts in two colors:
 >>> from ictdesign.draw import MUTED, Drawing, Text
 >>> from ictdesign.draw.chart import PALETTE, Axis, BarChart, Series
 >>> from ictdesign.draw.svg import svg_file
+>>> # Write a number without extra zeros
 >>> def tidy(x):
 ...     return f"{x:.3f}".rstrip("0").rstrip(".")
 >>> fs = list(every.values())
+>>> # One bar for each system
 >>> factor = Series(
 ...     "Cables per MW per switch tier",
 ...     [f.cables_per_tier_per_mw for f in fs],
@@ -157,6 +163,7 @@ Drawn as a chart, with the two plane counts in two colors:
 ...         for f in fs
 ...     ],
 ... )
+>>> # Chart them
 >>> chart = BarChart(
 ...     [f.name.removeprefix("DGX SuperPOD with ") for f in fs],
 ...     [factor],
@@ -167,11 +174,13 @@ Drawn as a chart, with the two plane counts in two colors:
 ...     width_mm=180.0,
 ...     height_mm=120.0,
 ... )
+>>> # Say where the numbers come from
 >>> note = (
 ...     "Blue: one scale-out port a GPU; orange: two (two planes). Ports and cables counted from "
 ...     "NVIDIA's DGX SuperPOD reference architectures by ictdesign network.rail;\nkW a GPU is "
 ...     "the rack's IT load (data/planning.toml) over its GPUs."
 ... )
+>>> # Put the chart, the note and the credit on one drawing
 >>> d = Drawing(title="Fiber scaling factor across DGX SuperPOD architectures", layers=chart.layers())
 >>> d = d.add(
 ...     chart.group(0, 0),
@@ -180,6 +189,7 @@ Drawn as a chart, with the two plane counts in two colors:
 ...         0, 134, "© 2027 ictdesign.dev · CC BY 4.0", 2.2, color=MUTED, anchor="start", layer="notes"
 ...     ),
 ... ).fit(4)
+>>> # The credit goes into the file too
 >>> credit = {
 ...     "creator": "ictdesign.dev",
 ...     "rights": "© 2027 ictdesign.dev · CC BY 4.0",
@@ -227,9 +237,11 @@ cord's 12: SR4 and DR4 light four pairs), and the tray those cords take at a 25 
 fill. The rack loads are from [`data/planning.toml`](../../reference/data/planning.md):
 
 ```pycon
+>>> # Six systems to compare
 >>> ras = ["dgx-h100", "dgx-b200", "dgx-b300-xdr", "dgx-gb200", "dgx-gb300", "dgx-vera-rubin-nvl72"]
 >>> names = ["H100", "B200", "B300", "GB200 NVL72", "GB300 NVL72", "Vera Rubin NVL72"]
 >>> factors = [fiber_scaling(ra) for ra in ras]
+>>> # Cables, fibers and tray area for each MW
 >>> for name, f in zip(names, factors, strict=True):
 ...     print(
 ...         f"{name:<17} {f.cables_per_tier_per_mw:>4.0f} a switch tier x {f.tiers}"
@@ -260,6 +272,7 @@ takes fewer racks, and so the cables leaving each rack climb, which is what fill
 and a rack's cable managers:
 
 ```pycon
+>>> # Cables for each rack, and the data they carry
 >>> for name, f in zip(names, factors, strict=True):
 ...     print(
 ...         f"{name:<17} {f.rack_cables:>4} cables a rack"
@@ -282,6 +295,7 @@ Quantum-X800 switches that is 10,368 ports in two switch tiers and 746,496 in th
 generation has a size past which its fabric needs another switch tier, and its factor jumps by half:
 
 ```pycon
+>>> # How large each can grow with two tiers, and with three
 >>> for name, f in zip(names, factors, strict=True):
 ...     print(
 ...         f"{name:<17} {f.switch_ports}-port switches: {f.tiers} tiers to {f.max_mw:>6,.1f} MW,"
@@ -310,7 +324,9 @@ tray area at any IT load, with a switch tier added past the fabric's limit; here
 to 40 MW:
 
 ```pycon
+>>> # The newest system
 >>> vr = factors[-1]
+>>> # What it needs at four sizes
 >>> for mw in (5, 10, 20, 40):
 ...     cables, fibers, tray_mm2 = vr.demand(mw)
 ...     print(
@@ -339,6 +355,7 @@ out-of-band management fabric takes a Cat6 cord from every tray and switch. `by_
 gives each its own factor, and the hall's is their sum:
 
 ```pycon
+>>> # The same split by network
 >>> for ra, name in [("dgx-gb300", "GB300 NVL72"), ("dgx-vera-rubin-nvl72", "Vera Rubin NVL72")]:
 ...     for fabric, cables, mm2 in fiber_scaling(ra, sus=8).by_fabric(oob_in_row=True):
 ...         print(f"{name:<17} {fabric:<9} {cables:>6,.0f} cables {mm2:>7,.0f} mm² of tray per MW")
@@ -370,9 +387,12 @@ target:
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways import tray
+>>> # Three tray sizes
 >>> sizes = [(12, 4), (24, 6), (30, 6)]
+>>> # The most cords a tray may hold
 >>> def most_cords(width_in, depth_in, fill="target"):
 ...     lo, hi = 1, 20_000
+...     # Try a number, and halve the gap each time
 ...     while lo < hi:
 ...         n = (lo + hi + 1) // 2
 ...         r = tray.calculate(
@@ -380,8 +400,10 @@ target:
 ...         )
 ...         lo, hi = (n, hi) if (r.within_target if fill == "target" else r.passes) else (lo, n - 1)
 ...     return lo
+>>> # At the fill to plan for
 >>> [most_cords(w, d) for w, d in sizes]
 [1095, 3285, 4107]
+>>> # At the most the rules allow
 >>> [most_cords(w, d, fill="max") for w, d in sizes]
 [2190, 6571, 8214]
 
@@ -397,9 +419,11 @@ spines, about the same count per MW:
 >>> from ictdesign.draw import MUTED, Drawing, Text
 >>> from ictdesign.draw.chart import Axis, BarChart, Series
 >>> from ictdesign.draw.svg import svg_file
+>>> # How many MW each tray can serve
 >>> per_tray = {f"{w} x {d} in": [f.mw_per_tray(w, d) for f in factors] for w, d in sizes}
 >>> per_tray["24 x 6 in"]
 [4.2, 5.88, 5.75, 5.48, 6.85, 5.7]
+>>> # Chart it
 >>> chart = BarChart(
 ...     names,
 ...     [Series(size, values) for size, values in per_tray.items()],
@@ -410,11 +434,13 @@ spines, about the same count per MW:
 ...     width_mm=180.0,
 ...     height_mm=130.0,
 ... )
+>>> # Say where the numbers come from
 >>> note = (
 ...     "DGX SuperPOD reference architectures at 4 SUs, compute fabric only; counts from "
 ...     "ictdesign network.rail.\nCords 3.0 mm MPO-12 (NVIDIA). Wire basket, TIA-569 25 % "
 ...     "initial fill, cable depth counted to 6 in. Rack IT load from data/planning.toml."
 ... )
+>>> # Put the chart, the note and the credit on one drawing
 >>> d = Drawing(title="Fiber scaling factor: MW of IT per basket tray", layers=chart.layers())
 >>> d = d.add(
 ...     chart.group(0, 0),
@@ -423,6 +449,7 @@ spines, about the same count per MW:
 ...         0, 144, "© 2027 ictdesign.dev · CC BY 4.0", 2.2, color=MUTED, anchor="start", layer="notes"
 ...     ),
 ... ).fit(4)
+>>> # The credit goes into the file too
 >>> credit = {
 ...     "creator": "ictdesign.dev",
 ...     "rights": "© 2027 ictdesign.dev · CC BY 4.0",
@@ -444,9 +471,11 @@ pile of thin cords deeper than a few inches can't be traced or pulled out, which
 abandoned cable starts, so `pile_in` counts the pile only so deep:
 
 ```pycon
+>>> # Thinner cords serve more than twice the power
 >>> thin = [fiber_scaling(ra, fabric_cord="mpo8-cord-2mm") for ra in ras]
 >>> [f.mw_per_tray(24, 6) for f in thin]
 [9.45, 13.24, 12.94, 12.32, 15.4, 12.84]
+>>> # Cords piled only 4 in deep serve two thirds of it
 >>> [f.mw_per_tray(24, 6, pile_in=4) for f in factors]
 [2.8, 3.92, 3.83, 3.65, 4.56, 3.8]
 
@@ -458,8 +487,11 @@ one maker's table), reduced to the support span; a 24 in basket at a 5 ft span h
 of cords even at the 50 % maximum:
 
 ```pycon
+>>> # How many cords at each fill
 >>> cords_at = {"25 %": 3285, "50 %": 6571}
+>>> # What the tray may weigh
 >>> rating = tray.basket_rating(609.6)  # 24 in, at a 5 ft span
+>>> # Is the tray strong enough?
 >>> for fill, n in cords_at.items():
 ...     cords = [CableLine.custom(3.0, n, weight_kg_per_m=0.009)]
 ...     r = tray.calculate("tia", "basket", 609.6, 152.4, cords, load=rating)
@@ -502,6 +534,7 @@ Here is the IT load one 24 x 6 in basket carries for Vera Rubin, clean and derat
 
 ```pycon
 >>> from ictdesign.planning.trays import Derating
+>>> # What takes room away in practice
 >>> cases = {
 ...     "clean": Derating(),
 ...     "40 % left in place": Derating.left_in_place(0.4),
@@ -509,6 +542,7 @@ Here is the IT load one 24 x 6 in basket carries for Vera Rubin, clean and derat
 ...     "1 m coils on every cord": Derating(coil_slack_m=1.0),
 ...     "both, 40 % and every cord": Derating.left_in_place(0.4, coil_slack_m=1.0),
 ... }
+>>> # The power left in each case
 >>> for case, derating in cases.items():
 ...     f = fiber_scaling("dgx-vera-rubin-nvl72", derating=derating)
 ...     print(f"{case:<28} {f.derating_factor:>5.0%} of a clean tray  {f.mw_per_tray(24, 6):.2f} MW")
@@ -524,6 +558,7 @@ A whole previous generation abandoned in a tray sized at 25 % leaves nothing for
 and the library says so rather than size a tray around it:
 
 ```pycon
+>>> # If all the old cable stays, there is no room at all
 >>> fiber_scaling("dgx-vera-rubin-nvl72", derating=Derating.left_in_place(1.0))
 Traceback (most recent call last):
 ...
@@ -548,9 +583,12 @@ First, the spines need racks. A Quantum-X800 Q3400 is 4U, so the 36 spines of ei
 units, and says how much of the fabric one spine rack takes with it:
 
 ```pycon
+>>> # Where do the spine switches go?
 >>> spine_racks = switch_racks("dgx-gb300", 8)
+>>> # Switches, their height, and the racks they fill
 >>> spine_racks.spines, spine_racks.switch_u, spine_racks.spine_racks
 (36, 4.0, 4)
+>>> # Leaf racks in each unit, and what a missing spine rack costs
 >>> spine_racks.leaf_racks_per_su, spine_racks.lost_per_spine_rack
 (1, 0.25)
 
@@ -576,9 +614,12 @@ racks:
 >>> from ictdesign.routing.demand import demand, plan
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A cabinet, and where the four rows stand
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
 >>> row_y = [5000 + r * 3600 for r in range(4)]
+>>> # Spine racks side by side, or one by each row
 >>> together, spread = [300, 1370, 2440, 3510], [300, 6900, 10500, 14100]
+>>> # Put the switches in those racks
 >>> def fabric(groups):
 ...     t = superpod("dgx-gb300", 8)
 ...     spines = [d for d in t.devices if d.tier == "spine"]
@@ -586,8 +627,10 @@ racks:
 ...     where = {d.name: f"SPINE{i // per + 1}" for i, d in enumerate(spines)}
 ...     devices = [dataclasses.replace(d, location=where.get(d.name, d.location)) for d in t.devices]
 ...     return dataclasses.replace(t, devices=devices)
+>>> # A tray along these points
 >>> def tray(name, points, width_mm, depth_mm):
 ...     return Pathway(name, points, width_mm, depth_mm=depth_mm, carrier="basket")
+>>> # The hall, with its backbone at the wall or in the middle
 >>> def data_hall(plan_name, spines_y_mm):
 ...     aisle = plan_name == "center aisle"
 ...     bx = 7900 if aisle else 1200  # the backbone's centerline
@@ -622,6 +665,7 @@ racks:
 ...     for k, (y0, y1) in enumerate(zip(stops, stops[1:]), 1):
 ...         lay.pathways.append(tray(f"Backbone {k}", ((bx, y0), (bx, y1)), 609.6, 152.4))
 ...     return lay, racks
+>>> # Add the notes and the credit, and save it
 >>> def finish(d):
 ...     """The drawing with its notes and credit, as an SVG file."""
 ...     x0, _, _, y1 = d.bounds()
@@ -648,7 +692,9 @@ racks:
 ...         ),
 ...     )
 ...     return svg_file(d.fit(300), metadata=credit | {"title": d.title})
+>>> # Keep each result to draw later
 >>> seen = {}
+>>> # Route every cord, and print the totals
 >>> def route(plan_name, spines_y_mm, how):
 ...     lay, racks = data_hall(plan_name, spines_y_mm)
 ...     g = routing.build(lay)
@@ -677,6 +723,7 @@ racks:
 ...         f" {len(done.unplaced)} unplaced"
 ...     )
 ...     return finish(d)
+>>> # Along the wall, spines side by side
 >>> front = route("west wall", together, "together")
 west wall    spines together: 123.2 km of cord, longest 28.0 m, backbone 35 %, rows 26 %, 7 stretches over 25 %, 0 unplaced
 ```
@@ -687,10 +734,13 @@ west wall    spines together: 123.2 km of cord, longest 28.0 m, backbone 35 %, r
 With the same racks, the other placements:
 
 ```pycon
+>>> # Along the wall, spines spread out
 >>> _ = route("west wall", spread, "spread")
 west wall    spines spread  : 110.2 km of cord, longest 28.0 m, backbone 22 %, rows 26 %, 4 stretches over 25 %, 0 unplaced
+>>> # In the middle, spines side by side
 >>> _ = route("center aisle", together, "together")
 center aisle spines together: 109.4 km of cord, longest 22.3 m, backbone 35 %, rows 18 %, 3 stretches over 25 %, 0 unplaced
+>>> # In the middle and spread out: no tray is too full
 >>> best = route("center aisle", spread, "spread")
 center aisle spines spread  :  96.4 km of cord, longest 22.3 m, backbone 22 %, rows 18 %, 0 stretches over 25 %, 0 unplaced
 
@@ -705,6 +755,7 @@ meter, in bands up to the 25 % initial target and past it, and the trays go back
 their fittings. Here are the same two halls:
 
 ```pycon
+>>> # Draw a hall colored by how full its trays are
 >>> def heat(plan_name, how):
 ...     lay, g, done = seen[plan_name, how]
 ...     title = f"9.6 MW of GB300, {plan_name}, spines {how}: tray congestion"
@@ -720,6 +771,7 @@ their fittings. Here are the same two halls:
 ...         centerlines=False,
 ...     )
 ...     return finish(d)
+>>> # The first plan
 >>> front_heat = heat("west wall", "together")
 
 ```
@@ -728,6 +780,7 @@ their fittings. Here are the same two halls:
 ![A heat map of the west-wall hall with the spines together at the front: red over the first stretches of backbone below the spine racks and over the west ends of all four row trays, fading to yellow along the rows and down the backbone](../images/fiber-scaling-heat-front.svg)
 
 ```pycon
+>>> # The best plan
 >>> best_heat = heat("center aisle", "spread")
 
 ```
@@ -764,6 +817,7 @@ the planner leaves 440 m for tray after 90 % of reach, a 3 m rise and drop at ea
 2 m of slack at each end. It would for NDR's 50 m multimode SR4, as in GB200:
 
 ```pycon
+>>> # The longest row each system's optics allow, in meters
 >>> [
 ...     tray_capacity(ra, sus=4, slack_m=4.0).route("row").horizontal_m
 ...     for ra in ("dgx-gb300", "dgx-gb200")
@@ -784,6 +838,7 @@ at its busiest point in 6 in basket: the row at its SU's network rack, and the b
 every leaf-to-spine cord meets at the spines:
 
 ```pycon
+>>> # The tray sizes at three scales
 >>> sizes = {"GB300": ("dgx-gb300", (4, 8, 16)), "Vera Rubin": ("dgx-vera-rubin-nvl72", (4, 8, 18))}
 >>> for name, (ra, su_counts) in sizes.items():
 ...     for sus in su_counts:
@@ -808,9 +863,11 @@ where it meets the spines (2 for a backbone that reaches them from both ends), a
 Each path carries an even share and is sized on its own:
 
 ```pycon
+>>> # Split the backbone over more ways
 >>> heads = ["1 path", "2 paths", "3 paths", "4 paths"]
 >>> print(" " * 19 + "".join(f"{h:<14}" for h in heads).rstrip())
                    1 path        2 paths       3 paths       4 paths
+>>> # The tray each number of ways needs
 >>> for name, (ra, su_counts) in sizes.items():
 ...     for sus in su_counts[1:]:
 ...         cells = []
@@ -839,9 +896,11 @@ inches:
 
 ```pycon
 >>> from ictdesign.planning.trays import paths_needed
+>>> # Or start from the tray you have
 >>> trays = [(24, 1), (24, 2), (36, 1), (36, 2)]
 >>> print(" " * 17 + "".join(f"{f'{w} in on {n}':<13}" for w, n in trays).rstrip())
                  24 in on 1   24 in on 2   36 in on 1   36 in on 2
+>>> # How many ways it takes
 >>> for name, ra in (("GB300", "dgx-gb300"), ("Vera Rubin", "dgx-vera-rubin-nvl72")):
 ...     for sus in (4, 8, 12, 16):
 ...         need = [
@@ -904,6 +963,7 @@ section, and the levers are what crosses it and how full it may get. Here are th
 Vera Rubin over one path:
 
 ```pycon
+>>> # Four things that shrink the tray
 >>> levers = {
 ...     "3.0 mm cords, 25 %": {},
 ...     "3.0 mm cords, 40 %": {"fill_fraction": 0.4},
@@ -913,6 +973,7 @@ Vera Rubin over one path:
 ...     "1,728F ribbon, 25 %": {"mda": "corning-rocketribbon-xd-1728", "trunk_pairs": 1},
 ...     "3,456F ribbon, 25 %": {"mda": "corning-rocketribbon-xd-3456", "trunk_pairs": 1},
 ... }
+>>> # What each does to the largest system
 >>> for lever, kw in levers.items():
 ...     p = tray_capacity("dgx-vera-rubin-nvl72", sus=18, tray="basket", depth_mm=152.4, **kw)
 ...     r = p.route("mda")
@@ -962,6 +1023,7 @@ network rack and one spine rack, so each pair gets its own. `tray_capacity()` si
 for the same 9.6 MW of GB300 in basket, and says what each trunk asks of the hall:
 
 ```pycon
+>>> # Cords or trunks to the MDA?
 >>> for mda in ("cord", "edge-mtp-trunk-144", "corning-rocketribbon-xd-1728"):
 ...     p = tray_capacity("dgx-gb300", sus=8, tray="basket", mda=mda)
 ...     r = p.route("mda")
@@ -1015,9 +1077,11 @@ trunk:
 
 ```pycon
 >>> from ictdesign.pathways.grips import grip_od_mm, published_grips, pulled_fill, sleeve_fill
+>>> # The pulling grip of a 144-fiber trunk, in mm
 >>> grip = grip_od_mm(144, 12.5)
 >>> grip
 51.7
+>>> # Two that makers publish
 >>> [(g.slug, g.grip_od_mm) for g in published_grips(144)]
 [('leviton-optx-unity-144', 50.8), ('corning-plug-play-indoor-outdoor-12-288', 63.5)]
 
@@ -1029,10 +1093,12 @@ depth, so the pile rises with the fill, and the grip must pass between the pile 
 In a sleeve the grip needs a clear circle:
 
 ```pycon
+>>> # How full a tray may be when a grip has to pass
 >>> for depth_mm in (101.6, 152.4):
 ...     print(f"{depth_mm:g} mm deep tray: pulled fill at most {pulled_fill(depth_mm, grip):.1%}")
 101.6 mm deep tray: pulled fill at most 16.1%
 152.4 mm deep tray: pulled fill at most 27.4%
+>>> # The same for a sleeve
 >>> for inner_mm in (76.2, 101.6):
 ...     print(f"{inner_mm:g} mm sleeve: fill at most {sleeve_fill(inner_mm, grip):.0%}")
 76.2 mm sleeve: fill at most 18%
@@ -1046,6 +1112,7 @@ from the assembly's data sheet when you have it, and `headroom_mm` where the gri
 above the rail):
 
 ```pycon
+>>> # Lay the trunks in, or pull them?
 >>> trunks = {"sus": 8, "tray": "basket", "mda": "edge-mtp-trunk-144"}
 >>> for depth_mm in (101.6, 152.4):
 ...     for pulled in (False, True):

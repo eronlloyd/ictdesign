@@ -33,7 +33,9 @@ standards' own tables, cited row by row in `data/transceivers.toml`:
 
 ```pycon
 >>> from ictdesign.optical.transceivers import transceiver
+>>> # Pick a transceiver
 >>> lr4 = transceiver("qsfp28-100gbase-lr4")
+>>> # What it is, in one line
 >>> lr4.describe()
 '100GBASE-LR4 QSFP28, 100G, single-mode 1310 nm, LC/UPC duplex, 10 km'
 >>> lr4.part_number
@@ -44,6 +46,7 @@ Because it knows these facts, it can say what won't work: the wrong fiber, a lin
 long, the wrong cage, or a cord with the wrong polish.
 
 ```pycon
+>>> # Would it work with this fiber, cage and plug?
 >>> for p in lr4.check(fiber="om4", cage="sfp28", polish="apc"):
 ...     print(p.kind, p.message)
 fiber 100GBASE-LR4 QSFP28 is not specified for OM4 fiber; it takes single-mode.
@@ -56,6 +59,7 @@ optical port for the cord that plugs into it:
 
 ```pycon
 >>> from ictdesign.optical.transceivers import transceiver_drawing
+>>> # Draw it
 >>> d = transceiver_drawing(lr4)
 ```
 
@@ -72,9 +76,11 @@ is drawn like any cord:
 ```pycon
 >>> from ictdesign.cabling.build import parse
 >>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> # A copper cable that splits into four
 >>> dac = parse("QSFP28 → 4 × SFP28, dac-passive, 3 m, legs 0.5 m")
 >>> dac.name, dac.part_number
 ('QSFP28 to 4 × SFP28 passive DAC breakout, 3 m', 'QSFP28-4SFP28-DAC-3M-L0.5')
+>>> # Draw it
 >>> d = assembly_drawing(dac)
 ```
 
@@ -90,6 +96,7 @@ rows into it, and the purchasing fields go only where you gave them:
 
 ```pycon
 >>> from ictdesign.cabling import catalog
+>>> # A catalog of your own, with one part added
 >>> cat = catalog.read(
 ...     """
 ... [catalog]
@@ -103,9 +110,12 @@ rows into it, and the purchasing fields go only where you gave them:
 ... """,
 ...     catalog=catalog.standards_catalog(),
 ... )
+>>> # The parts in it, by kind
 >>> len(cat.transceivers), len(cat.assemblies), len(cat.passives), len(cat.vendors)
 (31, 5, 14, 1)
+>>> # A page for each part
 >>> pages = catalog.sheets(cat)
+>>> # The page of that transceiver
 >>> d = next(p for p in pages if p.title == lr4.part_number)
 ```
 

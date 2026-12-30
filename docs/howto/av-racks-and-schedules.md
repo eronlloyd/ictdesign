@@ -23,6 +23,7 @@ microphone and the DSP join the A/V network switch:
 ```pycon
 >>> from ictdesign.av.signal import Device, Link, Port, SignalGraph, check
 >>> rack_room, conf, training = "AV rack, TR 2", "Conference 2.104", "Training 2.110"
+>>> # Each device says which room it stands in
 >>> g = SignalGraph(
 ...     (
 ...         Device(
@@ -59,6 +60,7 @@ microphone and the DSP join the A/V network switch:
 ...         Link("DSP-1", "LAN", "NET-1", "2", "ethernet-copper", 1),
 ...     ),
 ... )
+>>> # One finding: nothing is linked to the amplifier yet
 >>> [p.kind for p in check(g)]
 ['unconnected']
 
@@ -73,6 +75,7 @@ with the cables between rooms bundled by signal:
 
 ```pycon
 >>> from ictdesign.schematic.av import av_riser
+>>> # One column for each room, with the cables between them
 >>> d = av_riser(g, [conf, rack_room, training], title="Floor 2: A/V riser")
 
 ```
@@ -91,6 +94,7 @@ and `spaces.racks.rack_report` checks its space, weight and power:
 >>> from ictdesign.av.equipment import rack, rack_devices
 >>> from ictdesign.spaces.racks import rack_report
 >>> from ictdesign.spaces.racks import elevation
+>>> # The devices to rack, then a rack filled from the top with gaps for air
 >>> rack_devices(g, rack_room)
 ['SW-1', 'DSP-1', 'AMP-1', 'NET-1']
 >>> r = rack(g, rack_devices(g, rack_room), name="AV-1", spacing=True)
@@ -113,6 +117,7 @@ and `spaces.racks.rack_report` checks its space, weight and power:
 ```pycon
 >>> from ictdesign.av.equipment import cable_schedule, device_schedule
 >>> from ictdesign.draw import Drawing
+>>> # One row for each cable
 >>> cables = cable_schedule(g)
 >>> cables.rows[2]
 ('C-003', 'TX-2', 'OUT', 'SW-1', 'IN 2', 'hdbaset', 'HDBaseT over category 6A', '60', '100')
@@ -124,6 +129,7 @@ and `spaces.racks.rack_report` checks its space, weight and power:
 ![The A/V cable schedule: six cables, C-001 to C-006, each with both ends and ports, its signal, its transport, its length and the length the transport plans on](images/av-cable-schedule.svg)
 
 ```pycon
+>>> # One row for each device
 >>> devices = device_schedule(g)
 >>> devices.rows[0]
 ('SW-1', 'Switcher', 'AV rack, TR 2', '2 hdbaset in; 2 hdbaset out', '4')

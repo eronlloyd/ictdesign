@@ -37,12 +37,14 @@ new span crosses a rail spur halfway:
 >>> from ictdesign.pathways.aerial import Crossing, Span, check
 >>> from ictdesign.pathways.structures import Attachment, Pole
 >>> from ictdesign.spaces.site import Site
+>>> # What the electric company and the city have on each pole
 >>> def power(light_m):
 ...     return (
 ...         Attachment(light_m + 2.2, "supply", "Electric co.", "Primary"),
 ...         Attachment(light_m + 0.9, "neutral", "Electric co.", "Neutral"),
 ...         Attachment(light_m, "streetlight", "City", "Streetlight"),
 ...     )
+>>> # Two poles with those on them
 >>> site = Site(
 ...     "Mill Road",
 ...     poles=[
@@ -50,6 +52,7 @@ new span crosses a rail spur halfway:
 ...         Pole("P-2", 60000, 0, 13.7, pole_class="3", attachments=power(8.2)),
 ...     ],
 ... )
+>>> # Our cable between them, over a railroad track
 >>> site.pathways.append(
 ...     Span(
 ...         "S-1",
@@ -61,6 +64,7 @@ new span crosses a rail spur halfway:
 ...         crossings=(Crossing(30, "railroad", label="Rail spur"),),
 ...     )
 ... )
+>>> # What is too close
 >>> for p in check(site):
 ...     print(p.message)
 S-1 is 6.79 m above railroad tracks over Rail spur (30.0 m from its first pole, ice state); it needs 7.16 m. Raise its attachments or shorten the span.
@@ -81,10 +85,13 @@ Lowering the strand to clear the bracket fixes the pole and loses more height ov
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Move the cable down
 >>> site.pathways[0] = replace(site.pathways[0], heights_m=(7.85, 7.85))
+>>> # Now it is too low over the track
 >>> [p.kind for p in check(site)]
 ['clearance']
 >>> from ictdesign.pathways.aerial import clearances
+>>> # How high it is, and how high it must be
 >>> [(c.where, c.clearance_m, round(c.required_m, 2)) for c in clearances(site)]
 [('span', 6.645, 4.72), ('Rail spur', 6.645, 7.16)]
 ```
@@ -93,10 +100,13 @@ There's no room left in the communication space of a 45 ft pole. A 50 ft (15.2 m
 every attachment moved up the same 1.2 m, makes the room:
 
 ```pycon
+>>> # Use taller poles
 >>> site.poles[:] = [replace(p, length_m=15.2, attachments=power(9.4)) for p in site.poles]
 >>> site.pathways[0] = replace(site.pathways[0], heights_m=(9.05, 9.05))
+>>> # An empty list: that solved it
 >>> check(site)
 []
+>>> # The height over each place
 >>> [(c.where, c.clearance_m) for c in clearances(site)]
 [('span', 7.845), ('Rail spur', 7.845)]
 ```
@@ -106,6 +116,7 @@ bracket with the room it needs:
 
 ```pycon
 >>> from ictdesign.spaces.site_plan import pole_elevation
+>>> # Draw a pole
 >>> d = pole_elevation(site, "P-1")
 ```
 
@@ -122,9 +133,12 @@ which depends on the power's sag, not ours, and is checked by hand:
 
 ```pycon
 >>> from ictdesign.provisions import assess, covering, document
+>>> # The clauses this check follows
 >>> [p.clause for p in covering("pathways.aerial.spacing")]
 ['235C', '238']
+>>> # The code itself
 >>> nesc = document("nesc")
+>>> # Say what has been checked
 >>> a = assess(
 ...     nesc,
 ...     {
@@ -134,6 +148,7 @@ which depends on the power's sag, not ours, and is checked by hand:
 ...         "clearances/streetlight": True,
 ...     },
 ... )
+>>> # These still need an answer
 >>> a.outcome("clearances/mid-span"), a.outcome("clearances")
 ('unknown', 'unknown')
 ```

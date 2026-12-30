@@ -25,10 +25,13 @@ between them:
 
 ```pycon
 >>> from ictdesign.design import Design, add_rack, connect, cross_connect, move, place
+>>> # A design with one rack
 >>> d = add_rack(Design("Level 1"), "A", "generic-4-post-42u")
+>>> # Two fiber enclosures, and a cord between them
 >>> d = place(d, "A", "fiber-enclosure-1u", 40, name="FP-A1")
 >>> d = place(d, "A", "fiber-enclosure-1u", 38, name="FP-A2")
 >>> d = connect(d, "FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m")
+>>> # Draw it
 >>> sheet = cross_connect(d).drawing()
 ```
 
@@ -44,7 +47,9 @@ Pass the design to [`pdf_pages`](../reference/draw/pdf.md), or to `pdf_file`, `S
 ```pycon
 >>> from ictdesign.draw.pdf import pdf_pages
 >>> from ictdesign.draw.svg import svg_file
+>>> # Save it as a PDF, with the design inside
 >>> pdf = pdf_pages([sheet], design=d)
+>>> # Or as an SVG
 >>> svg = svg_file(sheet, design=d)
 ```
 
@@ -58,10 +63,14 @@ with 200 devices and 480 cables adds about 7 kB to a PDF compressed and 47 kB pl
 
 ```pycon
 >>> from ictdesign.draw.embed import read_design
+>>> # Read the design back out of the drawing
 >>> back = read_design(pdf)
+>>> # It is the same design, and the drawing hasn't changed
 >>> back.design == d, back.matches
 (True, True)
+>>> # Move an enclosure
 >>> new = move(back.design, "FP-A2", 36)
+>>> # Draw it again
 >>> redrawn = cross_connect(new).drawing()
 >>> pdf = pdf_pages([redrawn], design=new)
 ```
@@ -83,9 +92,11 @@ same way, and `read_design` opens them the same way:
 ```pycon
 >>> from ictdesign.draw.dxf import read_parts, to_dxf
 >>> from ictdesign.draw.png import png_file
+>>> # It works in DXF
 >>> dxf = to_dxf(redrawn, design=new)
 >>> read_design(dxf).design == new, read_design(dxf).matches
 (True, True)
+>>> # It works in a picture too
 >>> png = png_file(redrawn, dpi=100, design=new)
 >>> read_design(png).design == new, read_design(png).matches
 (True, True)
@@ -96,9 +107,12 @@ entities copied into another drawing leave it behind, but they keep their part's
 design's id:
 
 ```pycon
+>>> # Each part in the drawing has a name
 >>> parts = read_parts(dxf)
+>>> # The two devices
 >>> sorted({dict(p.data)["name"] for p in parts if p.kind == "device"})
 ['FP-A1', 'FP-A2']
+>>> # Every part says which design it came from
 >>> {p.design for p in parts} == {read_design(dxf).id}
 True
 ```
@@ -136,6 +150,7 @@ holds goes along, so a [floor layout](../reference/spaces/floor.md) does too:
 ...     rect,
 ... )
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A room with a door and a rack
 >>> walls = rect(0, 0, 4000, 3000)
 >>> door = Keepout("Door D1", rect(2800, 2900, 900, 200), "door")
 >>> room = Space("telecommunications-room", "TR-1", walls)
@@ -145,8 +160,11 @@ holds goes along, so a [floor layout](../reference/spaces/floor.md) does too:
 ...     [room],
 ...     racks=[PlacedRack(cabinet, 1500, 900, space=room)],
 ... )
+>>> # Put the design and the floor in one package
 >>> p = package.package("Level 1", new, floor)
+>>> # Save it as an issue for construction
 >>> p = versions.save(p, "C01", purpose="For construction", date="2026-12-10", by="Sam")
+>>> # Draw the floor, and stamp it with that issue
 >>> plan = floor_plan(floor)
 >>> issued = pdf_pages([plan], design=versions.for_drawing(p, "C01"))
 ```
@@ -157,10 +175,13 @@ holds goes along, so a [floor layout](../reference/spaces/floor.md) does too:
 The file says which issue it is, so you can ask what has changed since it went out:
 
 ```pycon
+>>> # Which issue is this drawing?
 >>> shown = read_design(issued).version
 >>> shown.said
 'issue C01, for construction, 2026-12-10, by Sam'
+>>> # Change something after the issue
 >>> p = p.replace(move(new, "FP-A1", 30))
+>>> # What changed since?
 >>> for change in versions.diff(versions.at(p, shown.name), p):
 ...     print(change.message)
 FP-A1 moves from U40 to U30 in rack A.
@@ -188,7 +209,9 @@ in every title block:
 >>> from ictdesign.draw.logos import ictdesign_logo
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 >>> from ictdesign.draw.stamp import DesignStamp, read_stamps
+>>> # A stamp with the address of the full design
 >>> stamp = DesignStamp.of(new, "https://files.example.com/level-1")
+>>> # A sheet set that carries the stamp
 >>> ss = SheetSet(
 ...     Project("Level 1", firm="Example firm", logo=ictdesign_logo()),
 ...     [],
@@ -197,7 +220,9 @@ in every title block:
 ...     index_number="",
 ...     stamp=stamp,
 ... )
+>>> # Add one sheet
 >>> ss.sheets = [Sheet("T-401", "Rack A", [View(redrawn, ss.area, "fit", title="Rack A", number="1")])]
+>>> # Draw its page
 >>> stamped = ss.pages()[0]
 ```
 
@@ -213,8 +238,11 @@ runs the address decides who may open it. Anyone who holds the sheet can read th
 design to look for, and `read_design` gives the same id for a file that still carries it:
 
 ```pycon
+>>> # Save the set, with the design inside
 >>> pdf = ss.pdf(design=new)
+>>> # Read the stamp back
 >>> found = read_stamps(pdf)[0]
+>>> # The address, and proof that it is the same design
 >>> found.url, found.id == stamp.id == read_design(pdf).id
 ('https://files.example.com/level-1', True)
 ```
@@ -232,7 +260,9 @@ looks in every place the file could hold it and says what is left:
 ```pycon
 >>> from ictdesign.draw.embed import strip_design
 >>> from ictdesign.draw.recover import recover
+>>> # What if someone's software removes the design?
 >>> returned = strip_design(dxf)
+>>> # See what is left
 >>> report = recover(returned)
 >>> print(report)
   Design record  lost     the parts still name the design, so it was there
@@ -252,9 +282,12 @@ the issue it was printed from:
 >>> from pathlib import Path
 >>> from ictdesign.draw.recover import designs_in
 >>> from ictdesign.serialize import save
+>>> # Keep a copy of your designs in a folder
 >>> Path("designs").mkdir(exist_ok=True)
 >>> save(new, "designs/level-1.json")
+>>> # Compare the drawing with them
 >>> report = recover(returned, known=designs_in("designs"))
+>>> # It found the right one
 >>> report.source.name, report.source.model == new
 ('level-1.json', True)
 ```
@@ -264,8 +297,10 @@ the names drawn on the sheet with those in your designs. That is a guess to chec
 given as the `source`:
 
 ```pycon
+>>> # Now with the part names gone too
 >>> bare = strip_design(dxf, parts=True)
 >>> report = recover(bare, known=designs_in("designs"))
+>>> # The text on the drawing still points to the right file
 >>> report.level, report.source, report.known[0].name, report.known[0].by
 ('drawing', None, 'level-1.json', 'names')
 ```
@@ -278,6 +313,7 @@ compare, a vector PDF can still be [measured and drawn again](recreate-drawing.m
 `ictutils design` does the same without any Python. Say the sheet from above is saved as `level-1.pdf`:
 
 ```pycon
+>>> # Save the PDF
 >>> _ = Path("level-1.pdf").write_bytes(pdf)
 ```
 
@@ -318,6 +354,7 @@ why nothing is embedded unless you ask. Send a stripped copy:
 
 ```pycon
 >>> from ictdesign.draw.embed import read_design, strip_design
+>>> # A stripped file has no design in it
 >>> read_design(strip_design(pdf)) is None
 True
 ```
@@ -333,9 +370,12 @@ one. Each name gets the same stand-in everywhere, so the cables still land:
 
 ```pycon
 >>> from ictdesign.draw.embed import mask
+>>> # Hide some names before you share it
 >>> public = mask(new, ["FP-A1", "Level 1"])
+>>> # Those names are gone everywhere
 >>> public.name, public.cables
 ('MASKED-2', ('MASKED-1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m',))
+>>> # The hidden version is what goes into the file
 >>> read_design(svg_file(cross_connect(public).drawing(), design=public)).design == public
 True
 ```

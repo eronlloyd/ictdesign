@@ -42,15 +42,19 @@ A `Building` holds `BondedRoom`s, each with its floor, its busbar and what is in
 
 ```pycon
 >>> from ictdesign.spaces.bonding import Backbone, BondedRoom, Building, bonding_report
+>>> # A building with bonding ties between its two paths on floor 4
 >>> b = Building("Building 1", service="Main switchboard MSB", bbc_floors=(4,))
+>>> # The entrance room holds the primary busbar
 >>> b.rooms.append(
 ...     BondedRoom(
 ...         "ER-1", 1, kind="entrance-room", busbar="PBB", panel=True, steel=True, racks=6, grid=True
 ...     )
 ... )
+>>> # Two rooms on each floor, one for each path
 >>> for floor in (2, 3, 4):
 ...     for side in "AB":
 ...         b.rooms.append(BondedRoom(f"TR-{floor}{side}", floor, steel=True, racks=2))
+>>> # A bonding backbone up each path
 >>> b.backbones += [
 ...     Backbone("TBB-A", ("ER-1", "TR-2A", "TR-3A", "TR-4A"), length_m=14),
 ...     Backbone("TBB-B", ("ER-1", "TR-2B", "TR-3B", "TR-4B"), length_m=16),
@@ -63,11 +67,13 @@ A `Building` holds `BondedRoom`s, each with its floor, its busbar and what is in
 largest TBB, because a bonding conductor never gets smaller on its way to earth:
 
 ```pycon
+>>> # The sizes the lengths call for
 >>> report = bonding_report(b)
 >>> report.tbb_sizes
 {'TBB-A': '1/0 AWG', 'TBB-B': '2/0 AWG'}
 >>> report.tbc_size, report.bbc_size, report.bbc_floors
 ('2/0 AWG', '2/0 AWG', (4,))
+>>> # An empty result: nothing is missing
 >>> report.problems
 ()
 ```
@@ -77,6 +83,7 @@ PBB, an SBB on no backbone, missing BBCs, and a panelboard, building steel, rack
 left unbonded are all reported too:
 
 ```pycon
+>>> # A conductor too thin, and a panel nobody bonded
 >>> b.backbones[1].size = "2 AWG"
 >>> b.room("TR-3A").panel, b.room("TR-3A").panel_bonded = True, False
 >>> for p in bonding_report(b).problems:

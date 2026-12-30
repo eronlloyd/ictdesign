@@ -26,6 +26,7 @@ It has no vendor fields:
 
 ```pycon
 >>> from ictdesign.cabling import catalog
+>>> # The parts the standards define, from no one vendor
 >>> std = catalog.standards_catalog()
 >>> len(std.transceivers), len(std.assemblies), len(std.passives), std.vendors
 (31, 5, 14, {})
@@ -41,6 +42,7 @@ your own part number. Any of them can add `vendor`, `vendor_part`, `price`, `cur
 (default USD) and `lead_time_days`:
 
 ```pycon
+>>> # A list of your own, with prices
 >>> mine = catalog.read("""
 ... [catalog]
 ... title = "Optics and cords"
@@ -63,8 +65,10 @@ your own part number. Any of them can add `vendor`, `vendor_part`, `price`, `cur
 ... """)
 >>> mine.problems
 []
+>>> # What is in it
 >>> [t.part_number for t in mine.transceivers], [p.part_number for p in mine.passives]
 (['XCVR-QSFP28-100GBASE-LR4'], ['CAS-12LC'])
+>>> # What the vendor says about one part
 >>> mine.vendors["XCVR-QSFP28-100GBASE-LR4"].rows()
 [('Vendor', 'Example Optics'), ('Vendor part number', 'EX-100LR4'), ('Unit price', '199.00 USD'), ('Lead time', '14 days')]
 ```
@@ -73,6 +77,7 @@ To price parts the standards catalog already lists, read your rows into it: a ro
 it has adds your fields without listing the part twice.
 
 ```pycon
+>>> # Or add prices to the standard parts
 >>> priced = catalog.read(
 ...     """
 ... [[transceiver]]
@@ -90,6 +95,7 @@ it has adds your fields without listing the part twice.
 A row the library can't use becomes a problem with its row number, and the rest are kept:
 
 ```pycon
+>>> # Two mistakes in a list
 >>> bad = catalog.read("""
 ... [[transceiver]]
 ... slug = "qsfp28-100gbase-zr"
@@ -97,6 +103,7 @@ A row the library can't use becomes a problem with its row number, and the rest 
 ... slug = "lc-adapter"
 ... price = "call us"
 ... """)
+>>> # Which row, and what is wrong with it
 >>> for p in bad.problems:
 ...     print(p.kind, *p.refs, p.message[:60])
 transceiver 1 qsfp28-100gbase-zr No transceiver 'qsfp28-100gbase-zr'; use one of sfp-plus-10g
@@ -110,6 +117,7 @@ and reach; a passive part its kind and its two sides. When the catalog has your 
 fields, four columns follow:
 
 ```pycon
+>>> # One line for each part
 >>> catalog.header(mine)[-4:]
 ('Vendor', 'Vendor part number', 'Unit price', 'Lead time')
 >>> for row in catalog.index(mine):
@@ -126,6 +134,7 @@ has its top, side and optical face views to scale, its specification and, when y
 them, its purchasing fields:
 
 ```pycon
+>>> # One sheet for each part
 >>> pages = catalog.sheets(mine)
 >>> [p.title for p in pages]
 ['QSFP28-4SFP28-DAC-3M-L0.5', 'XCVR-QSFP28-100GBASE-LR4', 'CAS-12LC']
@@ -154,6 +163,7 @@ network, so their adapters are green:
 ```pycon
 >>> from ictdesign.draw import Drawing, Use
 >>> from ictdesign.parts.joins import JOIN_STYLES, join, join_face
+>>> # This splitter's ports are angled
 >>> join("plc-splitter-1x8").polish
 'apc'
 >>> d = Drawing(view=(0, 0, 1, 1), units="mm", styles=dict(JOIN_STYLES))
@@ -170,10 +180,12 @@ channel reports one:
 
 ```pycon
 >>> from ictdesign.cabling.chain import diagnose
+>>> # A flat plug doesn't go into them
 >>> feeder = "bulk Feeder, OS2, 20 m, b SC/UPC"
 >>> for error in diagnose(f"{feeder} | part plc-splitter-1x8"):
 ...     print(error.message)
 Item 2: UPC plugs enter APC ports at items 1 and 2.
+>>> # Say the splitter is flat too, and it does
 >>> diagnose(f"{feeder} | part plc-splitter-1x8, polish upc")
 []
 ```

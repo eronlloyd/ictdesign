@@ -12,6 +12,7 @@ DC, which is 800 V between its two conductors:
 
 ```pycon
 >>> from math import sqrt
+>>> # The same 120 kW as AC and as DC
 >>> ac_a = 120_000 / (sqrt(3) * 415)
 >>> dc_a = 120_000 / 800
 >>> f"{ac_a:.0f} A in each of three AC conductors, {dc_a:.0f} A in each of two DC conductors"
@@ -37,6 +38,7 @@ DC, which is 800 V between its two conductors:
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.search import search
 >>> from ictdesign.planning.power_cooling import RackLoad, Services, open_places, power_and_cooling
+>>> # Lay out the example hall, then feed it with AC and with DC
 >>> hall = example()
 >>> pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": 16})
 >>> found = search(**replace(hall, pods=pods).request()).best
@@ -57,6 +59,7 @@ Four power racks carry a pod and a fifth is the spare. With the cooling units, a
 ## The busways move, they don't go away
 
 ```pycon
+>>> # The most loaded row of each
 >>> for name, plan in (("AC", ac), ("DC", dc)):
 ...     row = max(plan.rows, key=lambda r: r.load_kw)
 ...     print(name, row.name, f"{row.load_kw:,.0f} kW,", row.paths * row.busways_per_path, "busways")
@@ -71,6 +74,7 @@ its space with twelve busways.
 ## Keep the DC short
 
 ```pycon
+>>> # The check warns of a long DC run; then the longest one, in mm
 >>> print(next(p for p in dc.check() if p.kind == "dc-run"))
 warning (dc-run): Pod 1 has a rack 10.7 m from its nearest power rack: the drop of its cable is budgeted for 5 m.
 >>> max(p.dc_run_mm for p in dc.pods if p.dc_run_mm)

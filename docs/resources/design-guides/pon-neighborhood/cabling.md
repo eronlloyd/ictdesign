@@ -10,6 +10,7 @@ specification sheet for each. You can [download the catalog as a PDF](files/pon-
 >>> from ictdesign.draw import Drawing
 >>> from ictdesign.network.pon.ftth import bom_table, design
 >>> from ictdesign.spaces.towns import town
+>>> # Design the network, then list what it takes
 >>> net = design(town(500, seed=0), pon_class="xgs-pon-n1")
 >>> table = bom_table(net, title="The neighborhood: bill of materials")
 >>> d = Drawing(title=table.title, units="mm").add(*table.draw(12, 12))
@@ -28,6 +29,7 @@ gets the next longer one, and what is left over is coiled at the house:
 
 ```pycon
 >>> from collections import Counter
+>>> # Drops come in stock lengths: round each one up
 >>> stock_m = (30, 45, 60, 90, 150, 250)
 >>> drops_m = [cable.length_m for cable in net.cables if cable.level == "drop"]
 >>> need = Counter(min(s for s in stock_m if s >= length_m) for length_m in drops_m)
@@ -39,6 +41,7 @@ gets the next longer one, and what is left over is coiled at the house:
  90 m   51
 150 m   18
 250 m    7
+>>> # The spare length left over on an average drop
 >>> left_over_m = sum(length_m * count for length_m, count in need.items()) - sum(drops_m)
 >>> round(left_over_m / len(drops_m), 1)
 10.2
@@ -59,6 +62,7 @@ each can be made, and gives each a generic part number:
 
 ```pycon
 >>> from ictdesign.cabling import catalog
+>>> # What each length is for, and how many
 >>> uses = {
 ...     3: ("Hub patch cord", 500),
 ...     10: ("OLT to ODF cord", len(net.splitters)),
@@ -71,11 +75,13 @@ each can be made, and gives each a generic part number:
 ... date = "2026-12-25"
 ... notice = "© 2026 ictdesign.dev · CC BY 4.0"
 ... """
+>>> # One catalog entry for each length
 >>> rows = [
 ...     f'[[sku]]\nname = "{use}, {length_m} m"\ntext = "SC/APC → SC/APC, OS2, {length_m} m"\n'
 ...     for length_m, (use, _) in uses.items()
 ... ]
 >>> cat = catalog.read(heading + "\n".join(rows))
+>>> # An empty result: every entry can be built
 >>> cat.problems
 []
 >>> for a in cat.assemblies:
@@ -100,6 +106,7 @@ that fits your terminals. Those differ from maker to maker, so choose the termin
 ## The specification sheets
 
 ```pycon
+>>> # One drawing for each assembly
 >>> sheets = catalog.sheets(cat)
 >>> patch = sheets[0]
 ```
@@ -130,6 +137,7 @@ This guide adds 5 % of each part number as spares, and never fewer than two:
 ... ]
 >>> schedule = Table(cat.title, columns, size=2.6)
 >>> for a, (_, count) in zip(cat.assemblies, uses.values(), strict=True):
+...     # Spares: 5 %, and at least two
 ...     spare = max(2, ceil(count * 0.05))
 ...     schedule.rows.append((a.part_number, a.name, str(count), str(spare), str(count + spare)))
 >>> schedule.notes = ["Drops: outdoor cable and hardened connector to suit the terminals.", cat.notice]
@@ -146,6 +154,7 @@ shelf.
 
 ```pycon
 >>> from ictdesign.draw.pdf import pdf_pages
+>>> # The order on a letter page, landscape, with the drawings behind it
 >>> order = Drawing(view=(0, 0, 279.4, 215.9), title=schedule.title, units="mm")
 >>> _ = order.add(*schedule.draw(24, 20))
 >>> pages = [order, *sheets]

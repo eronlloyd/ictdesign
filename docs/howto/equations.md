@@ -20,6 +20,7 @@ A string stands for a `Sym`. `Equation` sets it at a size, in drawing units:
 
 ```pycon
 >>> from ictdesign.draw.equations import Equation, Frac, Op, Paren, Row, Sub, Sup, log10
+>>> # Build the equation from left to right
 >>> loss = Equation(
 ...     Row(
 ...         Sub("L", "total"),
@@ -32,6 +33,7 @@ A string stands for a `Sym`. `Equation` sets it at a size, in drawing units:
 ...     ),
 ...     size=5,
 ... )
+>>> # Its size on paper, in millimeters
 >>> round(loss.width, 1), round(loss.height, 1)
 (49.2, 4.5)
 >>> d = loss.drawing(margin=2)
@@ -45,6 +47,7 @@ shapes with its top left corner at a point, to add to a larger drawing. Fraction
 at the height of a minus sign, and parentheses grow to what they hold:
 
 ```pycon
+>>> # Fractions, powers and logarithms
 >>> fspl = Equation(Row("FSPL", Op("="), Sup(Paren(Frac(Row("4", "π", "d"), "λ")), "2")), size=5)
 >>> dbm = Equation(Row("P", Op("="), "10", Op("×"), log10(Frac(Sub("P", "mW"), "1 mW"))), size=5)
 >>> from ictdesign.draw import Drawing
@@ -64,6 +67,7 @@ parentheses are the font's own. In a PDF an italic *P* is copied and found as a 
 Every equation reads aloud, for the alt text a sheet or a post needs:
 
 ```pycon
+>>> # The words a screen reader says
 >>> fspl.alt
 'FSPL equals open open 4 π d close over λ close squared'
 >>> loss.alt
@@ -81,11 +85,13 @@ Here the fiber loss of a 2.5 km link at 1310 nm comes from
 ```pycon
 >>> from ictdesign.draw.equations import Unit, worked
 >>> from ictdesign.optical.budget import LossInput, calculate_loss
+>>> # Work out a loss, then show how
 >>> result = calculate_loss(LossInput(wavelength_nm=1310, length_km=2.5))
 >>> fiber = result.items[0]
 >>> fiber.quantity, fiber.unit, fiber.loss_db
 ('2.5 km', '0.4 dB/km', 1.0)
 >>> value, unit = fiber.unit.split(" ")
+>>> # The formula, the numbers in it, and the answer
 >>> w = worked(
 ...     Sub("L", "fiber"),
 ...     Row("α", Op("×"), "ℓ"),
@@ -109,6 +115,7 @@ and `L_total` as L with a subscript:
 
 ```pycon
 >>> import sympy
+>>> # Or let SymPy write it
 >>> P, R = sympy.symbols("P R")
 >>> from ictdesign.draw.equations import from_sympy
 >>> rms = Equation(from_sympy(sympy.Eq(sympy.Symbol("I_rms"), sympy.sqrt(P / R))), size=5)

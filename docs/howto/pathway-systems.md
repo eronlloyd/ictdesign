@@ -22,6 +22,7 @@ basket under the raised floor and a power tray:
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Five racks, and trays that reach them
 >>> lay = Layout(Floor("TR-2", rect(0, 0, 12000, 8000), ceiling_mm=3600))
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
 >>> for i in range(4):
@@ -56,6 +57,7 @@ not joined to the rest:
 ```pycon
 >>> from ictdesign.draw import Style
 >>> from ictdesign.pathways import systems as ps
+>>> # Everything joined to the main tray is one system
 >>> t1 = ps.create(
 ...     lay,
 ...     "T-1",
@@ -64,9 +66,11 @@ not joined to the rest:
 ... )
 >>> t1.pathway_names
 ('Main', 'Row A')
+>>> # A second system, by the names of its pathways
 >>> u1 = ps.create(
 ...     lay, "U-1", ["Underfloor"], style=Style(fill="#b2f2bb", stroke="#2f9e44", width=25, opacity=0.7)
 ... )
+>>> # What belongs to no system yet
 >>> [(s.name, s.pathway_names) for s in ps.discover(lay, prefix="P")]
 [('P1', ('Power',))]
 >>> ps.check(lay)
@@ -80,11 +84,14 @@ NetBox key them. Index, slice, key, `where` and `on` pick them; picks combine wi
 and `-`:
 
 ```pycon
+>>> # The pieces of a system, and their lengths
 >>> [(s.key, round(s.length_mm)) for s in t1]
 [('pathway:Main:1', 8600), ('pathway:Main:2', 4000), ('pathway:Row A:1', 2865)]
+>>> # Pick the long ones, or the first and the last
 >>> long = t1.where("length_mm > 4000")
 >>> [s.key for s in long], [s.key for s in t1[0] | t1[-1]]
 (['pathway:Main:1'], ['pathway:Main:1', 'pathway:Row A:1'])
+>>> # Everything but one tray
 >>> [s.key for s in t1[:] - t1.on("Main")]
 ['pathway:Row A:1']
 ```
@@ -97,6 +104,7 @@ picks highlighted over it, for `draw.styles.apply_style`. Each drawn pathway als
 
 ```pycon
 >>> from ictdesign.draw.styles import apply_style
+>>> # Color the systems, and mark the long pieces
 >>> sheet = ps.style_sheet(
 ...     lay,
 ...     highlight={"long runs": (long, Style(fill="#ffc9c9", stroke="#e03131", width=50, opacity=0.7))},
@@ -115,6 +123,7 @@ does, even where the underfloor basket is shorter:
 
 ```pycon
 >>> from ictdesign.routing import build, shortest
+>>> # Route in one system, then in the other, then in any
 >>> for name in ("T-1", "U-1", None):
 ...     r = shortest(build(lay, system=name), "rack:A1", "rack:MDA")
 ...     print(name, sorted({e.pathway for e in r.edges}), r.length_mm)
@@ -131,6 +140,7 @@ from its service (`COMMUNICATION` for telecom, `ELECTRICAL` for power):
 
 ```pycon
 >>> from ictdesign.ifc import to_ifc
+>>> # In the IFC file each one is a system too
 >>> f = to_ifc(lay)
 >>> for s in f.by_type("IfcDistributionSystem"):
 ...     print(s.Name, s.PredefinedType, sum(len(r.RelatedObjects) for r in s.IsGroupedBy))
@@ -150,13 +160,16 @@ that meet a moved end follow it, and raising part of a pathway splits it off (`M
 the change of level becomes vertical bends:
 
 ```pycon
+>>> # Move one tray 1.2 m
 >>> _ = t1.on("Row A").move(dx_mm=1200)
 >>> lay.pathways[1].points
 ((6200, 2135), (6200, 5000))
+>>> # Lower one piece, and the tray becomes two
 >>> _ = t1[1].elevate(z_mm=2400)
 >>> [(w.name, w.elevation_mm) for w in lay.pathways[:3]], t1.pathway_names
 ([('Main', 2700), ('Main~2', 2400), ('Row A', 2700)], ('Main', 'Main~2', 'Row A'))
 >>> from ictdesign.pathways.components import components
+>>> # The library adds the bends to go down
 >>> sorted({c.kind for c in components(lay) if "Main~2" in (c.pathway, *c.pathways)})
 ['segment', 'support', 'vertical-inside-bend', 'vertical-outside-bend', 'waterfall']
 >>> d = apply_style(floor_plan(lay), ps.style_sheet(lay))
@@ -172,6 +185,7 @@ after the pathway it leaves, numbered in the order they leave it, so `Main-B2-B1
 branch. It renames nothing. Look the names over, change any you like, and give them to `rename_pathways`:
 
 ```pycon
+>>> # A main tray with branches
 >>> hall = Layout(Floor("Hall", rect(0, 0, 12000, 8000)))
 >>> hall.pathways += [
 ...     Pathway("Main", ((500, 1000), (11000, 1000)), 304.8, product=ladder),
@@ -179,6 +193,7 @@ branch. It renames nothing. Look the names over, change any you like, and give t
 ...     Pathway("Tray 9", ((3000, 1000), (3000, 6000)), 304.8, product=ladder),
 ...     Pathway("Tray 13", ((8000, 4000), (10500, 4000)), 304.8, product=ladder),
 ... ]
+>>> # Name each branch by its place in the system
 >>> t2 = ps.create(hall, "T-2", connected_to="Main")
 >>> names = t2.branch_names()
 >>> names
@@ -197,11 +212,13 @@ A section goes from corner to corner, which in a crowded ceiling is often too mu
 two places on a pathway. Here the main dips for two meters, and the rest of it stays where it was:
 
 ```pycon
+>>> # Lower only the part between two points
 >>> _ = t2.between((4500, 1000), (6500, 1000)).elevate(2400)
 >>> [(s.pathway, s.start[0], s.end[0], s.elevation_mm) for s in t2.where("elevation_mm < 2700")]
 [('Main~2', 4500, 6500, 2400)]
 >>> from ictdesign.ifc import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # See the dip in 3D
 >>> model = ifc_model(hall, detail="fine")
 >>> model.spaces = []
 >>> dipped = model_view(model, azimuth_deg=30, elevation_deg=30, labels=False)

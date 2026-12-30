@@ -19,6 +19,7 @@ phases, and its second MDA and one of its doors open with the second:
 ```pycon
 >>> from pathlib import Path
 >>> from ictdesign.planning.floor.hall_file import example_texts, load
+>>> # What each phase opens
 >>> phases = """[structure]
 ... rack_systems = {"GPU*" = "dgx-gb200"}
 ... weight_kg = {"*" = 900}
@@ -55,6 +56,7 @@ phases, and its second MDA and one of its doors open with the second:
 >>> folder.mkdir()
 >>> _ = (folder / "hall.toml").write_text(example_texts()[0].replace("[search]", phases))
 >>> _ = (folder / "rules.toml").write_text(example_texts()[1])
+>>> # The pods in each phase; the last one takes the rest
 >>> hall = load("phases/hall.toml")
 >>> [(p.pods, p.rest) for p in hall.buildout.phase]
 [((1, 2, 3), False), ((4, 5), False), ((), True)]
@@ -71,8 +73,10 @@ each phase:
 ```pycon
 >>> from ictdesign.planning.floor.hall_results import finish
 >>> from ictdesign.planning.floor.search import search
+>>> # Lay out the whole hall, then open it phase by phase
 >>> made = finish(hall, search(**hall.request()).designs)
 >>> buildout = made[0].buildout
+>>> # How the hall stands at the end of each phase
 >>> for end in buildout.ends:
 ...     print(
 ...         f"Phase {end.number}: {len(end.pods)} pods, {end.cabinets} cabinets, {end.cables:,} cables"
@@ -103,6 +107,7 @@ once in the way and the tray tier it keeps, so nothing is moved over live cabine
 The finished hall can meet every rule while an early phase doesn't:
 
 ```pycon
+>>> # What a phase needs that isn't there yet
 >>> for problem in buildout.problems:
 ...     print(problem.message)
 Phase 1: 144 of its cables run to MDA B, which opens in phase 2.
@@ -112,11 +117,13 @@ Phase 1: Longest walk to a door is 73.4 m, over 45 m: it needs Exit, which opens
 Here both MDAs have to open with the first pods, and so does the exit:
 
 ```pycon
+>>> # Open everything it needs in the first phase
 >>> fixed = (folder / "hall.toml").read_text()
 >>> fixed = fixed.replace('mdas = ["B"]\n', "").replace('doors = ["Exit"]\n', "")
 >>> _ = (folder / "hall.toml").write_text(fixed)
 >>> hall = load("phases/hall.toml")
 >>> buildout = finish(hall, search(**hall.request()).designs)[0].buildout
+>>> # An empty result: each phase works by itself
 >>> buildout.problems
 ()
 ```
@@ -142,6 +149,7 @@ Each phase has its own bill of cables, and `materials` its own list of trays and
 are the finished hall's, line by line. Here are the cables to buy, and how many trays each phase lays:
 
 ```pycon
+>>> # What to buy for each phase
 >>> for n in (1, 2, 3):
 ...     for line in buildout.bill(n).summary():
 ...         print(f"Phase {n}: {line}")
@@ -151,6 +159,7 @@ Phase 2: 13,824 × MPO cord: no stock lengths given, runs of 2.5 m to 18.1 m
 Phase 2: 192 × MPO trunk: no stock lengths given, runs of 7.5 m to 34.8 m
 Phase 3: 20,736 × MPO cord: no stock lengths given, runs of 2.5 m to 18.1 m
 Phase 3: 288 × MPO trunk: no stock lengths given, runs of 8.1 m to 37.4 m
+>>> # How many trays go up in each
 >>> [len(end.trays) for end in buildout.ends]
 [18, 4, 6]
 ```

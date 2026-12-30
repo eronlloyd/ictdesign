@@ -29,6 +29,7 @@ page, and [`network.linkhealth`](../../reference/network/linkhealth.md) works th
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # Draw the sheet
 >>> d = sheet("link-fault-guide").page("wide")
 ```
 
@@ -41,9 +42,11 @@ A module measures its own light. Give what the switch reports, and `diagnose` sa
 
 ```pycon
 >>> from ictdesign.network.linkhealth import Reading, diagnose
+>>> # A link that is down: no light arrives
 >>> for p in diagnose(Reading(up=False, tx_mw=0.9, rx_mw=0.0001)):
 ...     print(p.message)
 No light arrives. Check the far end sends, then the polarity, then the fiber.
+>>> # A link that is up but makes errors
 >>> for p in diagnose(Reading(up=True, tx_mw=0.9, rx_mw=0.5, ber=1e-9)):
 ...     print(p.message)
 A dirty end face. Inspect and clean both plugs and both receptacles.
@@ -57,8 +60,10 @@ A minute with no errors sounds convincing. It depends on the rate you need to pr
 
 ```pycon
 >>> from ictdesign.network.linkhealth import clean_seconds
+>>> # Seconds to watch before you call a link clean
 >>> round(clean_seconds(1e-12, 400), 1)
 7.5
+>>> # For a stricter test, hours
 >>> round(clean_seconds(1e-15, 400) / 3600, 1)
 2.1
 ```

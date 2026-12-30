@@ -20,6 +20,7 @@ trays. The values are examples:
 
 ```pycon
 >>> from ictdesign.planning.floor.rules import loads
+>>> # Write one rule as text
 >>> def setting(name, value, unit="mm"):
 ...     return f"""
 ... [[setting]]
@@ -32,7 +33,9 @@ trays. The values are examples:
 ... why = "To show the search"
 ... ask = "owner"
 ... """
+>>> # The sizes to stay between, in mm
 >>> sizes = {"aisle-min": 1829, "aisle-max": 2440, "corridor-min": 1830, "corridor-max": 3050}
+>>> # Read them as one set of rules
 >>> rules = loads(
 ...     'format = "ictdesign.layout-rules"\nschema = 1\nname = "Hall 1"\n'
 ...     + "".join(setting(k, v) for k, v in sizes.items())
@@ -86,17 +89,23 @@ The room here is 50 by 26 m, with three columns, a way in and an exit. A real on
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> from ictdesign.spaces.structural import ColumnGrid
+>>> # Columns, spread evenly
 >>> grid = ColumnGrid.even(50000, 26000, max_span_x_mm=13000, max_span_y_mm=13500, column_mm=400)
+>>> # Two doors
 >>> doors = [
 ...     Keepout("Way in", rect(0, 800, 100, 1800), "door"),
 ...     Keepout("Exit", rect(49900, 23400, 100, 1200), "door"),
 ... ]
+>>> # The empty hall
 >>> hall = Layout(Floor("Hall 1", rect(0, 0, 50000, 26000), grid.keepouts() + doors, ceiling_mm=4000))
+>>> # What a pod is made of
 >>> pod = PodRacks(
 ...     su=("NET", "GPU1", "GPU2", "GPU3", "GPU4"), sus=8, network=(("SPINE", 4),), mda=8, mdas=2
 ... )
+>>> # The cables: a thin cord and a thick trunk
 >>> cord = TrayAssembly("MPO cord", CableLine.custom(3.0, 1, label="MPO cord"))
 >>> trunk = TrayAssembly("144F trunk", CableLine.custom(10.7, 1, label="144F trunk"))
+>>> # What connects to what, and how many
 >>> cables = [
 ...     PodCable(cord, "GPU*", "NET", 72, within="su"),
 ...     PodCable(cord, "NET", "SPINE", 144),
@@ -109,13 +118,18 @@ The room here is 50 by 26 m, with three columns, a way in and an exit. A real on
 
 ```pycon
 >>> from ictdesign.planning.floor.search import search
+>>> # Pick a cabinet
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
+>>> # Try every layout, and keep the best
 >>> found = search(hall, rules, pod, cables, cabinet, rows_along="x", folder="layouts")
+>>> # It tried all 11
 >>> found.finished, found.total
 (True, 11)
+>>> # The best one: what it reached, and its limits
 >>> best = found.best
 >>> best.goals, best.limits
 ({'pods': 7, 'tray-room': 19.72}, {'tray-fill': 19.72, 'walk': 37.6925})
+>>> # Draw it with the trays' fill
 >>> d = add_fills(floor_plan(best.layout, clearances=False, problems=False), best.cabling)
 ```
 
@@ -129,8 +143,10 @@ limit. When a tray is too full or a cable too long with every pod in place, the 
 pods that add most to it, and `left_out` says how many.
 
 ```pycon
+>>> # The two best: pods, left out, and how each began
 >>> [(q.goals["pods"], q.left_out, q.start) for q in found.designs[:2]]
 [(7, 0, "rows along x, the rules' own sizes"), (7, 0, "rows along x, the rules' own sizes")]
+>>> # The most it could hold, and what ruled out layouts
 >>> found.at_most, found.broken
 (9, {'tray-fill': 128})
 ```
@@ -153,12 +169,15 @@ layouts. `progress` is called as each start ends, and `stop` is asked whether to
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Try more cables
 >>> longer = replace(cables[0], quantity=90)
+>>> # Stop after two layouts
 >>> ends = []
 >>> some = search(
 ...     hall, rules, pod, [longer, *cables[1:]], cabinet, rows_along="x", folder="layouts",
 ...     progress=ends.append, stop=lambda: len(ends) == 2,
 ... )  # fmt: skip
+>>> # Not finished, but it has an answer already
 >>> some.finished, some.done, ends[-1].best["pods"]
 (False, 2, 7)
 ```

@@ -33,9 +33,12 @@ and it behaves like a single span of the **ruling span**'s length,
 >>> from ictdesign.pathways.aerial import Span, ruling_span_m
 >>> from ictdesign.pathways.structures import Pole
 >>> from ictdesign.spaces.site import Site
+>>> # The cable to hang
 >>> fiber = osp_cable("loose-tube-144").line()
+>>> # Five poles, at uneven distances
 >>> xs = [0, 40000, 95000, 165000, 210000]
 >>> site = Site("Mill Road", poles=[Pole(f"P-{i + 1}", x, 0, 12.2) for i, x in enumerate(xs)])
+>>> # A span between each two
 >>> site.pathways += [
 ...     Span(
 ...         f"S-{i + 1}",
@@ -48,8 +51,10 @@ and it behaves like a single span of the **ruling span**'s length,
 ...     )
 ...     for i in range(4)
 ... ]
+>>> # The spans in meters
 >>> [s.length_m for s in site.pathways]
 [40.0, 55.0, 70.0, 45.0]
+>>> # One span that stands for all of them
 >>> round(ruling_span_m([40, 55, 70, 45]), 1)
 56.3
 ```
@@ -67,7 +72,9 @@ wind at 0 °F) pulls the strand nearly four times as hard as it was lashed:
 
 ```pycon
 >>> from ictdesign.pathways.aerial import sag_tension
+>>> # The same from the site
 >>> ruling = ruling_span_m([s.length_m for s in site.pathways])
+>>> # The pull with ice and wind, in three climates
 >>> for case in ("heavy", "medium", "light"):
 ...     st = sag_tension("6m", ruling, cables=(fiber,), case=case)
 ...     print(case, round(st.lashed.tension_n), round(st.loaded.tension_n), f"{st.loaded.fraction:.0%}")
@@ -82,10 +89,13 @@ the 70 m span sags three times what the 40 m one does:
 
 ```pycon
 >>> from ictdesign.pathways.aerial import SCHEDULE_HEADER, check, schedule
+>>> # The last columns of the table
 >>> SCHEDULE_HEADER[-3:]
 ('Loaded tension (kN)', 'Of breaking (%)', 'Loaded sag (m)')
+>>> # How far each span hangs down, in meters
 >>> [(row[0], row[-1]) for row in schedule(site)]
 [('S-1', '0.61'), ('S-2', '1.16'), ('S-3', '1.88'), ('S-4', '0.78')]
+>>> # An empty list: no problems
 >>> check(site)
 []
 ```
@@ -102,10 +112,13 @@ tension and each span's sag over the range, from the lashed state:
 ```pycon
 >>> from ictdesign.draw.chart import Axis, LineChart, Series
 >>> from ictdesign.pathways.aerial import sag_chart
+>>> # From -20 to 50 °C
 >>> temps = (-20, -10, 0, 10, 20, 30, 40, 50)
+>>> # The sag at each temperature
 >>> rows = sag_chart(site, temperatures_c=temps)
 >>> [r[4:] for r in rows if r[2] == "S-3"][:3]
 [('-20', '2.68', '0.74'), ('-10', '2.39', '0.83'), ('0', '2.15', '0.92')]
+>>> # Chart it
 >>> d = LineChart(
 ...     temps,
 ...     [
@@ -129,7 +142,9 @@ sags 3 m or more under ice, and the clearance check finds it too low over the gr
 is a pole in the middle, not heavier strand:
 
 ```pycon
+>>> # One very long span
 >>> long = Site("Long span", poles=[Pole("A", 0, 0, 12.2), Pole("B", 120000, 0, 12.2)])
+>>> # A stronger strand hangs less, but still too low
 >>> for strand in ("6m", "10m"):
 ...     long.pathways[:] = [
 ...         Span(

@@ -9,9 +9,11 @@ looks inside a hub, then at the splice case before it.
 >>> from ictdesign.network.pon.cabinets import check, elevation, fdh
 >>> from ictdesign.network.pon.ftth import design
 >>> from ictdesign.spaces.towns import town
+>>> # Design the network, and take the splitters of one hub
 >>> net = design(town(500, seed=0), pon_class="xgs-pon-n1")
 >>> ports = [net.odns[s.name] for s in net.splitters if s.fdh == "FDH-1"]
 >>> hub = fdh(ports, "FDH-1", fdh_type="fdh-288")
+>>> # Ports used, ports parked, and any problems
 >>> hub.feeder_used, hub.distribution_used, hub.parked, check(hub)
 (5, 132, 28, [])
 >>> d = elevation(hub)
@@ -29,6 +31,7 @@ The picture shows those in use. **Count the fibers that arrive, not the homes th
 you choose a cabinet:
 
 ```pycon
+>>> # Each terminal takes eight fibers, used or not
 >>> fibers = 8 * sum(1 for fat in net.fats if fat.fdh == "FDH-1")
 >>> fibers, round(100 * fibers / hub.type.distribution_ports)
 (216, 75)
@@ -44,6 +47,7 @@ cable, and a splice plan follows:
 >>> from ictdesign.cabling.splices import splice_diagram
 >>> from ictdesign.network.pon.ftth_osp import to_site_pon
 >>> from ictdesign.network.pon.osp import splice_plans
+>>> # Turn the design into a site, to plan its splices
 >>> site, pon = to_site_pon(net)
 >>> plans = splice_plans(site, pon)
 >>> d = splice_diagram(plans["SC-1"])
@@ -60,6 +64,7 @@ glass, and 60 dark fibers are ready for what comes later.
 
 ```pycon
 >>> from ictdesign.network.pon.ftth import bom
+>>> # Splices in the whole network
 >>> next(row for row in bom(net) if row[0] == "Fusion splice")
 ('Fusion splice', 'Fusion splice with protection sleeve', 2828, 'each')
 ```

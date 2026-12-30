@@ -24,6 +24,7 @@ Every spine rack sends 12 trunks to a rack of each MDA:
 >>> from ictdesign.planning.floor.pod_cables import cabling
 >>> from ictdesign.planning.floor.pod_fit import fit_pods
 >>> from ictdesign.planning.floor.rows import Room, Spacing
+>>> # Plan a hall and route its cables
 >>> ask = example().request()
 >>> def lay(racks):
 ...     plan = fit_pods(Room.of(ask["room"]), Spacing.of(ask["rules"]), racks, ask["trays"]).best
@@ -35,6 +36,7 @@ Every spine rack sends 12 trunks to a rack of each MDA:
 
 ```pycon
 >>> from ictdesign.planning.floor.diverse_paths import diverse_paths
+>>> # Do the trunks of the two MDAs run apart?
 >>> [found] = diverse_paths(laid)
 >>> found.diverse, found.gap_m, found.corridors, round(found.shared_m, 1)
 (False, 15.03, (1, 2), 99.6)
@@ -48,6 +50,7 @@ warning (mda-tray): Corridor 2 backbone tray carries trunks of both MDA A and MD
 Where the availability requirement asks for diverse paths, say so, and each becomes an error:
 
 ```pycon
+>>> # If they must run apart, the warnings become errors
 >>> {p.severity for p in found.problems(required=True)}
 {'error'}
 ```
@@ -59,6 +62,7 @@ from the same hangers. The lengths of tray that cut the most pods off come first
 `cut_off` lists the pods that losing one tray or one fitting takes off both MDAs:
 
 ```pycon
+>>> # The pods one cut would take down, and the fittings to blame
 >>> found.cut_off
 ('Pod 1', 'Pod 3', 'Pod 4', 'Pod 5', 'Pod 6', 'Pod 7', 'Pod 8')
 >>> found.fittings
@@ -72,6 +76,7 @@ two lines of spines, so its trunks never all meet.
 ```pycon
 >>> from ictdesign.planning.floor.diverse_paths import add_shared_trays
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Mark the shared trays on the plan
 >>> d = floor_plan(laid.layout, clearances=False, problems=False)
 >>> d = add_shared_trays(d, laid, [found])
 ```
@@ -86,6 +91,7 @@ An [area rule](area-rules.md) that puts both MDAs in the first rows of pod 1 mak
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.planning.floor.distribution import AreaRule, AreaRules
+>>> # Put both MDAs in the first rows, and look again
 >>> first = AreaRules((AreaRule("MDA", "1-4", pod=1),))
 >>> [close] = diverse_paths(lay(replace(ask["racks"], areas=first)))
 >>> close.gap_m, round(close.shared_m, 1), len(close.cut_off)
@@ -102,6 +108,7 @@ risks off their routes:
 
 ```pycon
 >>> from ictdesign.routing.diverse import fail, shared
+>>> # The same answer from the routes themselves
 >>> study = laid.study("MDA-*")
 >>> a, b = ([r for n, r in study.routes.items() if m in n] for m in ("MDA-A", "MDA-B"))
 >>> trays = {t.split(":")[1] for t in shared(a, b, kinds=["tray"])}
@@ -113,6 +120,7 @@ True
 corridor 2's backbone tray, past pod 3:
 
 ```pycon
+>>> # Cut one tray, and see which links are lost
 >>> cut = fail(study.graph, list(study.routes.values()), "tray:Corridor 2 backbone tray:1:1")
 >>> len(cut.lost), cut.cut_off
 (8, 8)
@@ -127,6 +135,7 @@ goal for [the search](search-a-hall.md):
 
 ```pycon
 >>> from ictdesign.planning.floor.rules import loads
+>>> # Make it a goal: score each plan by the length they share
 >>> rules = loads("""
 ... format = "ictdesign.layout-rules"
 ... schema = 1
@@ -147,6 +156,7 @@ Where diverse paths are required, make it a limit instead. The search then leave
 breaks it:
 
 ```pycon
+>>> # Or make it a limit a plan must meet
 >>> rules = loads("""
 ... format = "ictdesign.layout-rules"
 ... schema = 1

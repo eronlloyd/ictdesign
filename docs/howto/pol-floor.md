@@ -32,12 +32,14 @@ outlets come from [`cabling.horizontal`](../reference/cabling/horizontal.md), on
 ```pycon
 >>> from ictdesign.cabling.horizontal import Jack, Outlet, check
 >>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
+>>> # A floor with its telecom room, twelve offices and an open office
 >>> tr = Space("telecommunications-room", "TR-4", rect(0, 12000, 6000, 6000))
 >>> offices = [
 ...     Space("work-area", f"Office 4{i:02}", rect(6000 + 4500 * i, 0, 4500, 6000)) for i in range(12)
 ... ]
 >>> open_office = Space("work-area", "Open office", rect(6000, 9000, 54000, 21000))
 >>> lay = Layout(Floor("Level 4", rect(0, 0, 60000, 30000)), spaces=[tr, *offices, open_office])
+>>> # Two outlets in each office
 >>> for i in range(12):
 ...     x = 8250 + 4500 * i
 ...     lay.outlets.append(Outlet(f"4{i:02}-A", x, 150, served_from="TR-4"))
@@ -52,6 +54,7 @@ outlets come from [`cabling.horizontal`](../reference/cabling/horizontal.md), on
 ...             served_from="TR-4",
 ...         )
 ...     )
+>>> # Thirty-two desks in the open office
 >>> for row in range(4):
 ...     for col in range(8):
 ...         lay.outlets.append(
@@ -64,6 +67,7 @@ outlets come from [`cabling.horizontal`](../reference/cabling/horizontal.md), on
 ...                 served_from="TR-4",
 ...             )
 ...         )
+>>> # Access points and cameras in the ceiling
 >>> ceiling = [
 ...     (
 ...         "AP",
@@ -90,6 +94,7 @@ outlets come from [`cabling.horizontal`](../reference/cabling/horizontal.md), on
 ...                 served_from="TR-4",
 ...             )
 ...         )
+>>> # No problems; the outlets and jacks to serve
 >>> check(lay), len(lay.outlets), sum(len(o.jacks) for o in lay.outlets)
 ([], 66, 110)
 
@@ -104,14 +109,18 @@ go in the room, one per OLT port:
 
 ```pycon
 >>> from ictdesign.network.pon import pol
+>>> # Serve the floor with fiber, and a small terminal near the outlets
 >>> p = pol.plan(lay, ont="wall-8", pon_class="xgs-pon-n1")
 >>> len(p.onts), p.splitters, p.olts, p.problems
 (23, 1, 1, ())
+>>> # One terminal: the outlets it serves, and its fiber
 >>> o = p.onts[1]
 >>> o.name, o.space, o.outlets, o.fiber_m
 ('ONT-02', 'Office 401', ('401-A', '401-P', 'AP-1'), 30.4)
+>>> # What each of its ports feeds: copper and power
 >>> [(q.outlet, q.copper_m, q.draw_w) for q in o.ports]
 [('401-A', 0.0, 0.0), ('401-A', 0.0, 0.0), ('401-P', 6.9, 6.49), ('AP-1', 7.9, 25.5)]
+>>> # The power it gives, and the power it takes
 >>> o.poe.demand_w, o.input_w
 (36.7, 48.7)
 
@@ -126,6 +135,7 @@ smallest whole-dB fixed attenuator on each OLT port that clears both. On G-PON c
 whose minimum is 13 dB, the same floor needs none:
 
 ```pycon
+>>> # The attenuator each kind of network needs on a floor this small
 >>> p.pads_db, pol.plan(lay, ont="wall-8", pon_class="gpon-b-plus").pads_db
 ((1.0,), (0.0,))
 
@@ -136,6 +146,7 @@ The OLT port's ODN is an ordinary [`Odn`](../reference/network/pon/odn.md), so
 
 ```pycon
 >>> from ictdesign.network.pon import split_plan
+>>> # Every split and loss, drawn
 >>> d = split_plan(p.odns[0], pon_class="xgs-pon-n1")
 >>> d.title
 'Split plan, XGS-PON class N1: worst ONT ONT-12, 23.9 dB'
@@ -157,9 +168,11 @@ of its own. The budgets come out the same as the plan's, and the PON's drawings 
 ```pycon
 >>> from ictdesign.network.pon.osp import budgets, check
 >>> from ictdesign.network.pon.osp_views import loss_ladder, pon_tree
+>>> # The same network as a passive network on a site
 >>> site, pon = pol.to_site_pon(lay, p)
 >>> check(site, pon)
 []
+>>> # The loss is the same either way
 >>> budgets(site, pon)["ONT-02"].max_loss_db == p.onts[1].optical.max_loss_db
 True
 >>> d = pon_tree(site, pon)
@@ -186,6 +199,7 @@ A desktop ONT has four ports and gives PoE on two of them, with 30 W in all. Put
 every work area and the access points overload the ONTs they share:
 
 ```pycon
+>>> # A smaller terminal lacks ports and power
 >>> desk = pol.plan(lay, ont="desktop-4")
 >>> sorted({x.kind for x in desk.problems})
 ['poe', 'ports']
@@ -201,6 +215,7 @@ Zone cabling groups the outlets by squares of the plan instead of by work area. 
 square serves the outlets around it. That takes eight fibers to the room instead of 23:
 
 ```pycon
+>>> # Or one large terminal for each zone of the ceiling
 >>> z = pol.plan(lay, ont="enclosure-24", zone_mm=15000)
 >>> [(o.space, len(o.ports)) for o in z.onts]
 [('Zone 1.1', 9), ('Zone 2.1', 16), ('Zone 3.1', 16), ('Zone 4.1', 16), ('Zone 1.2', 7), ('Zone 2.2', 19), ('Zone 3.2', 13), ('Zone 4.2', 14)]
@@ -216,6 +231,7 @@ switches with them. It flags any jack farther from the room than the 90 m perman
 allows, which would need another telecommunications room:
 
 ```pycon
+>>> # The same floor with switches and copper
 >>> s = pol.switched(lay)
 >>> s.switches, len(s.cables), round(s.copper_m), s.room_rack_units, s.problems
 (3, 110, 4733, 6, ())
@@ -232,6 +248,7 @@ compare them:
 
 ```pycon
 >>> from ictdesign.planning.sweep import pareto, table
+>>> # Compare them all
 >>> options = pol.compare(lay, onts=("wall-8", "enclosure-24"), zones_mm=(None, 15000))
 >>> for row in table(options, ["cables", "copper_m", "room_rack_units", "power_w"]):
 ...     print(
@@ -248,6 +265,7 @@ pol wall-8 15000 16.0 1229 1.0 732
 pol enclosure-24 None 17.0 1296 1.0 1179
 pol enclosure-24 15000 8.0 1130 1.0 829
 switched  None 110.0 4733 6.0 618
+>>> # The ones no other beats on cables, rack space and power
 >>> [o.label() for o in pareto(options, ["cables", "room_rack_units", "power_w"])]
 ['lan=pol, ont=wall-8, zone_mm=15000', 'lan=pol, ont=enclosure-24, zone_mm=15000', 'lan=switched']
 

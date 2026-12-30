@@ -20,10 +20,12 @@ A certifier sends signals through the permanent link and measures them at every 
 
 ```pycon
 >>> from ictdesign.copper.testing import Reading, certify
+>>> # A cable that passes, with the margin of each reading
 >>> good = certify(
 ...     "3TR.A01-39:01",
 ...     "Cat 6A",
 ...     [
+...         # A quantity, the frequency in MHz and the reading in dB
 ...         Reading("insertion_loss", 500, 28.4),
 ...         Reading("next", 355, 34.0),
 ...         Reading("return_loss", 410, 11.2),
@@ -47,6 +49,7 @@ A certifier sends signals through the permanent link and measures them at every 
 The readings on this page are made up, to show what a report looks like. Here is a jack that was finished in a hurry:
 
 ```pycon
+>>> # A cable with two pairs crossed and too much crosstalk
 >>> poor = certify(
 ...     "3TR.A01-39:02",
 ...     "Cat 6A",
@@ -74,6 +77,7 @@ whether you accept those.
 The backbone is short, so its loss comes almost entirely from the connectors. Work out the limit before you measure:
 
 ```pycon
+>>> # Fiber: 0.4 dB for each km, and 0.75 dB for each mated pair
 >>> length_km, connector_pairs = 0.035, 2
 >>> limit_db = length_km * 0.4 + connector_pairs * 0.75
 >>> round(limit_db, 2)

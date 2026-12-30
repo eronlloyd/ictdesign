@@ -25,6 +25,7 @@ drops:
 
 ```pycon
 >>> from ictdesign.network.pon import cascaded
+>>> # A network split by 4, then by 8
 >>> odn = cascaded([4, 8], 5500, distribution_m=[400], drop_m=100)
 ```
 
@@ -34,6 +35,7 @@ Shoot from the home, and each splitter shows its full loss:
 
 ```pycon
 >>> from ictdesign.network.pon.testing import otdr_events
+>>> # What a tester should see from each end
 >>> for side in ("ont", "olt"):
 ...     print("from the", side.upper())
 ...     for e in otdr_events(odn, "ont-1", side=side, wavelength_nm=1550).events:
@@ -62,6 +64,7 @@ answer. Read it as an ordinary link first, then with `splitters=True`:
 
 ```pycon
 >>> from ictdesign.optical import otdr
+>>> # Make a trace with the two splitters in it
 >>> plan = otdr_events(odn, "ont-1", side="ont", wavelength_nm=1550)
 >>> planted = [
 ...     otdr.SyntheticEvent(e.position_m, e.loss_db) for e in plan.events if e.kind == "splitter"
@@ -69,8 +72,10 @@ answer. Read it as an ordinary link first, then with `splitters=True`:
 >>> trace = otdr.synthesize(
 ...     planted, 6000, wavelength_nm=1550, pulse_width_ns=100, attenuation_db_per_km=0.21, seed=1
 ... )
+>>> # Read as plain fiber, it seems to end at the first splitter
 >>> round(otdr.analyze(trace).end_m)
 100
+>>> # Told about splitters, it finds both
 >>> found = otdr.analyze(trace, splitters=True)
 >>> [(round(e.position_m), e.loss_db) for e in found.events[:-1]], round(found.end_m)
 ([(100, 11.603), (500, 8.396)], 6000)
@@ -83,6 +88,7 @@ The pulse matters too. A 1 µs pulse lights about 100 m of fiber, so it can't se
 terminal in front of it:
 
 ```pycon
+>>> # With too long a pulse, the two run together
 >>> long = otdr.synthesize(
 ...     planted, 6000, wavelength_nm=1550, pulse_width_ns=1000, attenuation_db_per_km=0.21, seed=1
 ... )
@@ -97,6 +103,7 @@ the most each home may lose at each wavelength:
 
 ```pycon
 >>> from ictdesign.network.pon.testing import power_meter_limits
+>>> # What a power meter may read at one home, in dB
 >>> limits = power_meter_limits(odn)
 >>> limits["ont-1"]
 {1270: 24.42, 1310: 24.0, 1490: 23.4, 1550: 23.28, 1577: 23.4}
@@ -112,10 +119,12 @@ connector and the other 30 haven't been visited:
 
 ```pycon
 >>> from ictdesign.network.pon.testing import acceptance
+>>> # Two homes measured
 >>> readings = {
 ...     "ont-1": {1310: 22.9, 1550: 22.1},
 ...     "ont-2": {1310: 25.3, 1550: 24.6},
 ... }
+>>> # One of them loses too much
 >>> for problem in acceptance(odn, readings):
 ...     print(problem)
 error (loss): ont-2 at 1310 nm reads 25.3 dB, over its limit of 24 dB.

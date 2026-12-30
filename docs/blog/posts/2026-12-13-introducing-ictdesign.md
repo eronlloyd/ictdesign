@@ -70,7 +70,9 @@ of 7.1 mm in a 53 mm (trade size 2) EMT conduit.
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways import conduit
+>>> # Twelve Cat 6A cables, and three of your own size
 >>> cables = [CableLine.of("cat6a", 12), CableLine.custom(7.1, 3)]
+>>> # Do they fit this conduit?
 >>> result = conduit.calculate("emt", 53, cables)
 >>> f"{result.fill_pct:.1f}% of {result.limit_pct:.0f}% allowed"
 '30.8% of 40% allowed'
@@ -82,9 +84,12 @@ cable profile:
 
 ```pycon
 >>> from ictdesign.cabling.build import parse
+>>> # A cable in one line of text
 >>> fanout = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m")
+>>> # Its part number
 >>> fanout.part_number
 'MPO8AM-8LCU-OS2-5M-A-L0.5'
+>>> # Its layout: one plug to eight
 >>> fanout.profile.slug
 'breakout-1c8p-8c1p'
 ```
@@ -95,7 +100,9 @@ counts NVIDIA publishes:
 
 ```pycon
 >>> from ictdesign.network.rail import fabric_counts, superpod
+>>> # Count what a 127-server network needs
 >>> c = fabric_counts(superpod("dgx-b200", nodes=127))
+>>> # Leaves, spines, links, and fibers in use and pulled
 >>> c.leaves, c.spines, c.node_links, c.lit_fibers, c.strands
 (32, 16, 1020, 16352, 24528)
 ```
@@ -108,15 +115,19 @@ A rack is a typed object that checks itself and saves to JSON. Here is cabinet A
 
 ```pycon
 >>> from ictdesign.spaces.racks import Device, Rack, device_type, elevation, rack_report, rack_type
+>>> # A rack with one panel
 >>> rack = Rack(
 ...     rack_type("generic-cabinet-42u-600x1070"),
 ...     [Device(device_type("patch-panel-24-1u"), 42, name="PP-A")],
 ...     name="AD02",
 ... )
+>>> # It passes every check
 >>> rack_report(rack).passes
 True
+>>> # Ready to save
 >>> rack.to_dict()["format"]
 'ictdesign.rack'
+>>> # Draw it
 >>> d = elevation(rack, ports=True)
 ```
 

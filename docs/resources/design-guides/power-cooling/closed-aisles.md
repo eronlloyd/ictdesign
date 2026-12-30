@@ -34,15 +34,19 @@ Two rows of ten with a column in the north one:
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, PlacedRack, RackGroup, floor_plan, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
+>>> # A row of cabinets at the numbered places
 >>> def row(n, y_mm, facing, places):
 ...     group = RackGroup(f"row-{n}", f"Row {n}")
 ...     return [PlacedRack(cabinet, 1800 + 600 * i, y_mm, facing, group) for i in places]
+>>> # A column stands where the fourth cabinet would be
 >>> column = Keepout("C1", rect(3650, 1350, 300, 300), "column")
 >>> room = Layout(
 ...     Floor("Part of the hall", rect(0, 0, 9600, 6000), [column], ceiling_mm=4000),
 ...     racks=row(1, 1000, "south", [0, 1, 2, 4, 5, 6, 7, 8, 9]) + row(2, 3900, "north", range(10)),
 ... )
+>>> # Close the cold aisle, with doors that swing
 >>> closed = close_aisles(room, "cold", swing=True)
+>>> # Blank panels fill the gaps in each row
 >>> for aisle in closures(closed):
 ...     print(aisle.label, aisle.rows, [(blank.row, blank.width_mm) for blank in aisle.blanks])
 Cold aisle 1 ('Row 1', 'Row 2') [('Row 1', 600.0)]
@@ -65,6 +69,7 @@ cooling units:
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.search import search
 >>> hall = example()
+>>> # Count the racks that no closed aisle reaches
 >>> def outside(network):
 ...     pods = replace(hall.pods, network=network)
 ...     layout = search(**replace(hall, pods=pods).request()).best.layout
@@ -95,6 +100,7 @@ the cooling units, at the ragged ends.
 **A tray is hung at the height of the roof.** The check compares heights, and it knows the room:
 
 ```pycon
+>>> # A containment taller than the ceiling is caught
 >>> for problem in close_aisles(room, "cold", height_mm=4100).check():
 ...     print(problem.message)
 Cold aisle 1 is 4100 mm tall, over the 4000 mm clear height.

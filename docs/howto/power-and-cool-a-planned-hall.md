@@ -21,6 +21,7 @@ first name that fits a cabinet counts. The loads here are made up, so use your o
 ```pycon
 >>> from pathlib import Path
 >>> from ictdesign.planning.floor.hall_file import example_texts, load
+>>> # The power, and what hangs over the rows
 >>> services = """[power]
 ... it_kw = {"GPU*" = 60, "*" = 10}
 ... liquid_pct = {"GPU*" = 80}
@@ -42,6 +43,7 @@ first name that fits a cabinet counts. The loads here are made up, so use your o
 >>> folder.mkdir()
 >>> _ = (folder / "hall.toml").write_text(example_texts()[0].replace("[search]", services))
 >>> _ = (folder / "rules.toml").write_text(example_texts()[1])
+>>> # Read the hall; some positions are kept for cooling units
 >>> hall = load("powered/hall.toml")
 >>> hall.kept_positions()
 9
@@ -66,6 +68,7 @@ their own in the file get as many as their load needs, over everything else:
 ```pycon
 >>> from ictdesign.planning.floor.hall_results import finish
 >>> from ictdesign.planning.floor.search import search
+>>> # How many pods fit now
 >>> found = search(**hall.request())
 >>> best = finish(hall, found.designs)[0]
 >>> len(best.design.plan.pods), found.at_most
@@ -77,6 +80,7 @@ Six pods fit, and six is the most that could. The same hall holds eight with no 
 
 ```pycon
 >>> from ictdesign.planning.floor.overhead import check_overhead, overhead_section
+>>> # An empty list: nothing overhead runs into anything
 >>> check_overhead(best.layout)
 []
 >>> d = overhead_section(best.layout)
@@ -111,12 +115,14 @@ over](hand-a-hall-plan-over.md) prints a sheet to ask for them.
 Coolant is checked by row. The flow follows from the row's liquid load and the coolant's rise:
 
 ```pycon
+>>> # The coolant each row needs
 >>> for f in best.served.flows()[:4]:
 ...     print(f.row, f.liquid_kw, "kW,", f.flow_lpm, "L/min in a", f.size)
 Row 2 384.0 kW, 569.1 L/min in a dn100
 Row 5 384.0 kW, 569.1 L/min in a dn100
 Row 6 768.0 kW, 1138.1 L/min in a dn100
 Row 14 384.0 kW, 569.1 L/min in a dn100
+>>> # Three rows need more than their pipes should carry
 >>> wrong = [p for f in best.served.flows() if (p := f.problem())]
 >>> len(wrong), wrong[0].severity
 (3, 'warning')
@@ -127,6 +133,7 @@ Row 7 needs 1,423 L/min of coolant for 960 kW: its supply pipe of dn100 would ca
 The next size up does for every row:
 
 ```pycon
+>>> # Use larger pipes, and the list is empty
 >>> larger = (folder / "hall.toml").read_text().replace("dn100", "dn150")
 >>> _ = (folder / "hall.toml").write_text(larger)
 >>> hall = load("powered/hall.toml")
@@ -143,13 +150,16 @@ takes it, no tighter than its least bend:
 
 ```pycon
 >>> from collections import Counter
+>>> # How many feeds reach the racks from above
 >>> Counter(c.service for c in best.layout.connections)
 Counter({'power': 1120, 'telecom': 512, 'coolant': 384})
+>>> # What is still wrong, by kind
 >>> problems = best.served.check(best.layout, best.design.cabling)
 >>> for kind, n in Counter(p.kind for p in problems).items():
 ...     print(n, kind)
 1 support
 72 no-connection
+>>> # What one of them says
 >>> print(next(p.message for p in problems if p.kind == "no-connection"))
 4 of the 8 bundles from Row 1 tray into P01-SPINE1 fit: a wider cabinet, or openings in its roof, would take the rest.
 ```

@@ -61,11 +61,16 @@ outputs serve the distribution cable D1:
 
 ```pycon
 >>> from ictdesign.cabling.splices import FiberCable, SplicePlan, Splitter
+>>> # The cables and the splitter in the closure
 >>> f1, d1 = FiberCable("F1", 24), FiberCable("D1", 12)
 >>> f2, sp1 = FiberCable("F2", 24), Splitter("SP1", 8)
+>>> # The splice plan: two on side A, two on side B
 >>> sc12 = SplicePlan([f1, d1], [f2, sp1], name="SC-12 splice closure")
+>>> # Twelve fibers straight through
 >>> sc12.join(f1, 1, f2, 1, count=12)
+>>> # Fiber 13 feeds the splitter
 >>> sc12.join(f1, 13, sp1, sp1.input())
+>>> # The splitter's outputs serve the small cable
 >>> sc12.join(d1, 1, sp1, sp1.output(1), count=8)
 ```
 
@@ -75,7 +80,9 @@ TIA-598 code:
 
 ```pycon
 >>> from ictdesign.cabling.splices import strand
+>>> # Look up a fiber
 >>> s = strand(f1, 13)
+>>> # Its tube and its colors
 >>> s.tube, s.tube_color, s.color
 (2, 'Orange', 'Blue')
 ```
@@ -88,8 +95,10 @@ doesn't have, a tray over capacity, a splice on the wrong side. This plan is cle
 
 ```pycon
 >>> from ictdesign.cabling.splices import check, schedule
+>>> # An empty list: no problems
 >>> check(sc12)
 []
+>>> # A few rows of the splice table
 >>> for row in schedule(sc12)[11:14]:
 ...     print(row)
 (1, 12, 'F1', '1 Blue', 12, 'Aqua', 'F2', '1 Blue', 12, 'Aqua', 'fusion')
@@ -103,6 +112,7 @@ says so:
 
 ```pycon
 >>> from copy import deepcopy
+>>> # Splice one fiber twice, by mistake
 >>> wrong = deepcopy(sc12)
 >>> wrong.join(f1, 13, f2, 13)
 >>> for p in check(wrong):
@@ -121,6 +131,7 @@ and splice paths all come from the plan.
 
 ```pycon
 >>> from ictdesign.cabling.splices import splice_diagram
+>>> # Draw the plan
 >>> sheet = splice_diagram(sc12)
 >>> sheet.title, sheet.units
 ('SC-12 splice closure', 'mm')
@@ -152,11 +163,14 @@ comes before SC-13 downstream on F2:
 
 ```pycon
 >>> from ictdesign.cabling.splices import bedsheet
+>>> # A second closure further along
 >>> d2, d3 = FiberCable("D2", 12), FiberCable("D3", 12)
 >>> sc13 = SplicePlan([f2], [d2, d3], name="SC-13 splice closure")
 >>> sc13.join(f2, 1, d2, 1, count=6)
 >>> sc13.join(f2, 7, d3, 1, count=6)
+>>> # Both closures on one sheet
 >>> network = bedsheet([sc12, sc13], page="Letter", title="Feeder F1: splice diagrams")
+>>> # The sheet's edges, in mm
 >>> [round(v, 1) for v in network.view]
 [-10.0, -10.0, 461.8, 311.4]
 ```
@@ -171,6 +185,7 @@ Letter-size page, as vector graphics that stay sharp at any zoom:
 
 ```pycon
 >>> from ictdesign.draw.pdf import pdf_pages
+>>> # Save it as a PDF
 >>> pdf = pdf_pages([network], title="Feeder F1: splice diagrams")
 >>> pdf[:8]
 b'%PDF-1.4'
