@@ -90,7 +90,7 @@ MODELS: dict[str, tuple[str, int]] = {
     "splice-plan": ("ictdesign.cabling.splices:SplicePlan", 1),
     "assembly": ("ictdesign.cabling.assemblies:Assembly", 1),
     "assembly-type": ("ictdesign.parts.assembly:AssemblyType", 1),
-    "hybrid": ("ictdesign.cabling._hybrid:Hybrid", 1),  # deprecated: an assembly with power
+    "hybrid": ("ictdesign.cabling._hybrid:Hybrid", 1),  # in files from before 0.5.3
     "cable": ("ictdesign.cabling.connections:Cable", 1),
     "topology": ("ictdesign.network.topology:Topology", 1),
     "graph": ("ictdesign.planning.graphs:Graph", 1),

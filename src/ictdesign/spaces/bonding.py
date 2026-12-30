@@ -39,7 +39,6 @@ import itertools
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from .._compat import alias
 from ..errors import ICTDesignError, UnknownNameError
 from ..problems import Problem as BaseProblem
 from ..units import m_to_ft
@@ -147,10 +146,7 @@ class Building:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something missing or undersized: its ``kind`` ("busbar", "tbb", "tbc", "bbc",
-    "bond" or "rack"), a ``message``, and the room or conductor it concerns (``refs``, its name).
-    ``concerns`` is the deprecated name of that name."""
-
-    concerns = alias("Problem", "concerns", "refs", lambda p: p.refs[0] if p.refs else "")
+    "bond" or "rack"), a ``message``, and the room or conductor it concerns (``refs``, its name)."""
 
 
 def _problem(kind: str, message: str, concerns: str = "") -> Problem:

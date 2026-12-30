@@ -34,7 +34,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import at_least, fmt
 
@@ -172,7 +171,6 @@ def check_passband(filters: Iterable[Filter], signal_ghz: float) -> PassbandChec
     return PassbandCheck(width, signal_ghz, width - signal_ghz)
 
 
-@keywords("adjacent")
 def crosstalk_db(demux: Filter, channels: int, *, adjacent: int = 2) -> float:
     """The total crosstalk into one dropped channel from all the others, relative to it, when
     all arrive at equal power: ``adjacent`` channels at the adjacent isolation and the rest at

@@ -49,7 +49,6 @@ from dataclasses import dataclass, fields, replace
 from pathlib import Path, PurePath
 from typing import TYPE_CHECKING, Any
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import DIFF_TOLERANCE
 from .drawing import (
@@ -572,7 +571,6 @@ def _round(value, tol: float):
     return value
 
 
-@keywords("tolerance")
 def signature(p: Part, drawing: Drawing, *, tolerance: float = 0.01) -> tuple:
     """What a part looks like, to ``tolerance``: its kind, geometry, text and resolved style.
     Two parts with the same signature draw the same; ids, titles and layers don't count.
@@ -1225,7 +1223,6 @@ _STYLES = {
 }  # fmt: skip
 
 
-@keywords("fill")
 def recolor(p: Part, drawing: Drawing, role: str, *, fill: bool = True) -> list:
     """The part's shape drawn in one color, for ``role`` (``same``, ``old`` or ``new``): its
     outline in the color and its fill a tint of it (or none, without ``fill``), its line width

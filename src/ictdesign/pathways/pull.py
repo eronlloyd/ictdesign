@@ -44,7 +44,6 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from .._compat import keywords
 from ..cabling.cables import CableLine, FillError
 from ..precision import within
 from ..units import STANDARD_GRAVITY, ft_to_m
@@ -134,7 +133,6 @@ class Section:
         return cls(STRAIGHT, length_m=length_m, friction=friction)
 
     @classmethod
-    @keywords("add_n")
     def sheave(cls, angle_deg: float, radius_m: float | None = None,
                *, add_n: float = 0.0) -> Section:  # fmt: skip
         """A bend through free-turning sheaves or rollers (cable tray): adds ``add_n``."""
@@ -241,7 +239,6 @@ def swbp_factor(lines: Sequence[CableLine], w: float) -> float:
     return 1.0
 
 
-@keywords("factor")
 def sidewall_pressure(tension_n: float, radius_m: float, *, factor: float = 1.0) -> float:
     """Sidewall bearing pressure, N per meter of bend radius.
 

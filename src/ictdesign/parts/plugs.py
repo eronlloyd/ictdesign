@@ -23,7 +23,6 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
-from .._compat import keywords
 from .._frozen import read_only
 from ..data import rows
 from ..draw import Circle, Component, Polygon, Polyline, Rect, Style, Text
@@ -393,7 +392,6 @@ def plug_side(slug: str, tone: str = "") -> Component:
 
 
 @cache
-@keywords("pins", "tone", "numbers")
 def plug_face(slug: str, positions: int = 0, *, pins: str = "", tone: str = "",
               numbers: bool = True, lit: tuple[int, ...] = ()) -> Component:  # fmt: skip
     """A plug's mating face, centered, as a person sees it looking into the plug with the key
@@ -547,7 +545,6 @@ def polishes() -> dict[str, Polish]:
 
 
 @cache
-@keywords("ferrule_mm")
 def polish_profile(slug: str, length_mm: float = 4.5, *, ferrule_mm: float = 2.5) -> Component:
     """A ferrule's tip in profile, end face at x = 0 to the left, the fiber along y = 0: square
     with a dome for PC and UPC (UPC's drawn rounder, as it is polished finer), tilted by the

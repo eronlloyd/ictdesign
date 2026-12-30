@@ -35,7 +35,6 @@ from dataclasses import dataclass
 from math import ceil
 from typing import Any, NamedTuple
 
-from .._compat import keywords
 from ..errors import ICTDesignError, pick
 from .topology import Device, NetLink, Topology, fiber_runs
 
@@ -368,7 +367,6 @@ class FabricCounts:
     strands: int
 
 
-@keywords("node_ports_per_module")
 def fabric_counts(t: Topology, ports_per_module: int = 2,
                   *, node_ports_per_module: int | None = None) -> FabricCounts:  # fmt: skip
     """Switches, cables, transceivers and fiber of a fabric from ``rail_optimized`` (or any

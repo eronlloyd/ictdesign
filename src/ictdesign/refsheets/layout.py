@@ -30,7 +30,6 @@ import json
 from dataclasses import dataclass, field, replace
 
 from .. import __release_date__, __version__
-from .._compat import alias, keywords
 from ..draw import (
     INK,
     MUTED,
@@ -83,7 +82,6 @@ def credit(version: str = __version__) -> str:
     return f"Drawn with {CREDIT} {version}"
 
 
-@keywords("license")
 def notice(year: str = YEAR, holder: str = CREDIT, *, license: str = LICENSE) -> str:
     """The copyright and license notice a sheet carries by default.
 
@@ -217,11 +215,7 @@ def format_of(fmt: str | Format) -> Format:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something that would be wrong with a sheet on its page (``kind`` ``"text"``: text too
-    small to read), with the sheet's slug and the format (``refs``). ``sheet`` and ``format``
-    are the deprecated names of those two."""
-
-    sheet = alias("Problem", "sheet", "refs", lambda p: p.refs[0])
-    format = alias("Problem", "format", "refs", lambda p: p.refs[1])
+    small to read), with the sheet's slug and the format (``refs``)."""
 
 
 @dataclass(frozen=True, slots=True)

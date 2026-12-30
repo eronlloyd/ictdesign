@@ -27,7 +27,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import at_least, fmt, within
 from .interfaces import Interface, interface
@@ -151,7 +150,6 @@ def _add(osnr_dbs) -> float:
     return math.inf if inv == 0 else -10 * math.log10(inv)
 
 
-@keywords("wavelength_nm", "bandwidth_ghz", "transmitter_osnr_db", "channels")
 def link_osnr(
     launch_dbm: float,
     stages: Sequence[Stage],
@@ -208,7 +206,6 @@ def link_osnr(
     return OsnrResult(launch_dbm, tuple(out), _add(terms), wavelength_nm, bandwidth_ghz)
 
 
-@keywords("margin_db")
 def check(
     iface: str | Interface,
     launch_dbm: float,

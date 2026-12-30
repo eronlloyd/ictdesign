@@ -63,7 +63,6 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..data import by_slug, rows
 from ..errors import ICTDesignError
 from ..precision import at_least, fmt, within
@@ -129,7 +128,6 @@ def standard_ratings(edition: str = "2023", fuse: bool = False) -> tuple[int, ..
     return tuple(sorted(out))
 
 
-@keywords("edition", "fuse")
 def protection_for(load_a: float, continuous: bool = True, *, edition: str = "2023",
                    fuse: bool = False) -> int:  # fmt: skip
     """The smallest standard rating for ``load_a``, at 125 % of it for a continuous load.
@@ -384,7 +382,6 @@ class FeedLoad:
         return not self.problems
 
 
-@keywords("redundant")
 def rack_feeds(rack: Rack, feeds: list[Feed], *, redundant: bool | None = None) -> list[FeedLoad]:
     """A rack's planned draw (``spaces.racks.check``) on its ``feeds``. ``redundant`` (by
     default, when any feed is NetBox's *redundant* type) has each feed carry the whole rack, as

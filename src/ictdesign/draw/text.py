@@ -17,7 +17,6 @@ import unicodedata
 from itertools import groupby
 from pathlib import Path
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from .truetype import font
 
@@ -159,7 +158,6 @@ def lines(text: str) -> list[str]:
     return text.split("\n")
 
 
-@keywords("face")
 def text_width(text: str, size: float, *, face: str = "") -> float:
     """The width of ``text`` set at ``size`` (the em height), in the same units: that of its
     longest line.
@@ -182,7 +180,6 @@ def text_width(text: str, size: float, *, face: str = "") -> float:
     return max(sum([widths[c] for c in line]) for line in text.split("\n")) * size
 
 
-@keywords("line_spacing")
 def text_height(text: str, size: float, *, line_spacing: float = LINE_SPACING) -> float:
     """The height of ``text`` set at ``size``, from the top of the capitals on its first line
     to the baseline of its last.
@@ -204,7 +201,6 @@ def text_height(text: str, size: float, *, line_spacing: float = LINE_SPACING) -
     return size * (CAP_HEIGHT + line_spacing * (len(lines(text)) - 1))
 
 
-@keywords("valign", "line_spacing")
 def baselines(text: str, size: float, *, valign: str = "middle",
               line_spacing: float = LINE_SPACING) -> list[tuple[str, float]]:  # fmt: skip
     """Each line of ``text`` and how far its baseline is below the point the text is placed
@@ -243,7 +239,6 @@ def baselines(text: str, size: float, *, valign: str = "middle",
     return [(row, first + i * step) for i, row in enumerate(rows)]
 
 
-@keywords("smallest")
 def fit_size(text: str, size: float, width: float, *, smallest: float = 0.0) -> float | None:
     """The largest size up to ``size`` at which ``text`` fits in ``width``, or None when it
     would have to be smaller than ``smallest``.
@@ -271,7 +266,6 @@ def fit_size(text: str, size: float, width: float, *, smallest: float = 0.0) -> 
     return fitted if fitted >= smallest and fitted > 0 else None
 
 
-@keywords("ellipsis")
 def truncate(text: str, size: float, width: float, *, ellipsis: str = "…") -> str:
     """``text`` cut short with ``ellipsis`` to fit ``width`` at ``size``; "" if nothing fits.
 

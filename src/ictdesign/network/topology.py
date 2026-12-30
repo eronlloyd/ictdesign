@@ -31,7 +31,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cache
 
-from .._compat import alias, keywords
 from ..draw.graph import Graph
 from ..errors import ICTDesignError, UnknownNameError, pick
 from ..problems import Problem as BaseProblem
@@ -258,10 +257,7 @@ class Capacity:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong: its ``kind`` ("oversubscription", "connect", "redundancy" or
-    "vlan"), a ``message``, and the device or link it concerns (``refs``, its name).
-    ``concerns`` is the deprecated name of that name."""
-
-    concerns = alias("Problem", "concerns", "refs", lambda p: p.refs[0] if p.refs else "")
+    "vlan"), a ``message``, and the device or link it concerns (``refs``, its name)."""
 
 
 def _problem(kind: str, message: str, concerns: str = "") -> Problem:
@@ -410,7 +406,6 @@ def from_graph(g: Graph, name: str = "Fabric", *, media: str = "") -> Topology:
     return t
 
 
-@keywords("name")
 def group(
     topology: Topology, key: Callable[[Device], str] | None = None, *, name: str = ""
 ) -> Topology:

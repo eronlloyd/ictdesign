@@ -29,7 +29,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 
-from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from .media import CableError, Coax, cable
@@ -219,7 +218,6 @@ def _reach(i: Interface, category) -> float | None:
     return best
 
 
-@keywords("connections", "coax", "length_m")
 def assess(
     iface: str | Interface,
     spans: Sequence[Span] = (),

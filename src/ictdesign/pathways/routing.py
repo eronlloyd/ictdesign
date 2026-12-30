@@ -48,7 +48,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
-from .._compat import keywords
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM, fmt, snap, within
@@ -465,7 +464,6 @@ def _passes(legs, segs, fits):
     return seg_keys, fit_keys, spans
 
 
-@keywords("standard", "dense_pct", "lanes", "radius_kits", "dam_pct")
 def route_cables(
     layout: Layout,
     cables: Sequence[Cable],
@@ -1107,7 +1105,6 @@ def _swept_routes(layout, plan: CablePlan) -> list:
     return [replace(c.route, points=swept(c.route.points, min(radii))) for c in plan.cables]
 
 
-@keywords("routes", "title")
 def fill_plan(
     layout: Layout,
     plan: CablePlan,

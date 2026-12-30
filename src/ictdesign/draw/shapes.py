@@ -11,7 +11,6 @@ import math
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from .._compat import renamed as _renamed
 from ..errors import ICTDesignError
 from .transform import IDENTITY, Transform
 
@@ -278,7 +277,6 @@ class Circle:
     meta: Meta = Meta()
 
 
-@_renamed(color="stroke")
 @dataclass(frozen=True, slots=True)
 class Ring:
     """A tube wall between two radii, with its bore filled: a conduit, duct or tube in
@@ -377,7 +375,6 @@ class Arc:
         return (self.end - self.start) % 360 or 360.0
 
 
-@_renamed(color="stroke")
 @dataclass(frozen=True, slots=True)
 class Line:
     """A straight line; ``stroke`` is its color (``color`` is its old name)."""

@@ -44,7 +44,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
-from .._compat import keywords
 from ..errors import ICTDesignError, pick
 from ..problems import Problem
 from ..spaces.netbox import slugify
@@ -204,7 +203,6 @@ def _down(topology: Topology, k: NetLink) -> tuple[str, str]:
     return (k.b if up == k.a else k.a), up
 
 
-@keywords("name", "oob")
 def build(fabrics: list[tuple[str, Topology]], types: Callable[[Device], DeviceType | None],
           *, name: str = "GPU cluster", oob: bool = True) -> Build:  # fmt: skip
     """Every link of ``fabrics`` (``(fabric name, topology)`` pairs: "compute" puts servers'

@@ -343,11 +343,8 @@ def _plain(text: str, parts: list[Word]) -> dict:
 
 def _assembly(text: str, w: Word) -> Assembly:
     from .chain import _assembly as chain_assembly
-    from .chain import _unit
 
     key = w.text.split(maxsplit=1)[0].lower()
-    if key == "unit":
-        return _unit(text, strip(text, w.start + 4, w.end))
     if key in _ASSEMBLY_WORDS:
         w = strip(text, w.start + len(key), w.end)
     return chain_assembly(text, w)
