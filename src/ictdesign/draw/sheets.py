@@ -2257,10 +2257,11 @@ class SheetSet:
             Text(x + 10, y + 44, pr.division.upper(), 6.0, color=INK, anchor="start"),
             Text(x + 10, y + 54, pr.client, 4.0, color=MUTED, anchor="start"),
             Text(x + 10, y + 61, pr.address, 3.2, color=MUTED, anchor="start"),
-            Text(x + 10, y + 74, f"{pr.issue.upper()} · {pr.date}", 4.0, color=INK,
-                 anchor="start"),
+            Text(x + 10, y + 74, " · ".join(t for t in (pr.issue.upper(), pr.date) if t), 4.0,
+                 color=INK, anchor="start"),
             Line(x + 10, y + 80, x + w * 0.55, y + 80, stroke=INK, width=0.7),
-            Text(x + 10, y + 88, f"PROJECT NO. {pr.number}", 3.2, color=INK, anchor="start"),
+            Text(x + 10, y + 88, f"PROJECT NO. {pr.number}" if pr.number else "", 3.2, color=INK,
+                 anchor="start"),
             Text(x + 10, y + 95, pr.firm, 3.2, color=INK, anchor="start"),
         ]  # fmt: skip
         for v in sheet.views:  # a rendering, a location map or a key plan

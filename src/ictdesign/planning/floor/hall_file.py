@@ -60,6 +60,9 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 * ``[power]``: what the cabinets draw and how the hall is fed and cooled, with places kept in every
   pod for its cooling units, and ``[[service]]``: each busway, DC busbar, power tray or coolant pipe
   over the rows (``planning.floor.hall_services``); leave both out and there are none;
+* ``[sheets]``: the paper and what the title blocks say of the drawing set, with each
+  ``[[sheets.revision]]`` it was issued at (``planning.floor.hall_set``); leave it out and the set
+  is on A1 in the hall's name;
 * ``[[confirmed]]``: a value the plan uses that somebody has agreed to: what it is, the value, by
   whom and on which day (``planning.floor.assumptions``);
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
@@ -92,6 +95,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from ..._reading import toml
 from ...cabling.build import parse
+from ...draw.store import Revision
 from ...errors import ICTDesignError
 from ...geometry.plan import bounding_box
 from ...pathways.grids import hung_from
@@ -350,6 +354,31 @@ class HallCeiling:
 
 
 @dataclass(frozen=True, slots=True)
+class HallSheets:
+    """What the title blocks of the hall's drawing set say (``planning.floor.hall_set``): the
+    ``paper``, the ``project`` (the hall's name when it is left out), its ``number``, ``client`` and
+    ``address``, the ``firm`` that draws it, what the set is issued for (``issue``), the ``date``,
+    who has ``drawn``, ``checked`` and ``approved`` it, a ``notice`` of your own in place of
+    ictdesign.dev's, and each ``revision`` with its ``name``, the day it was ``issued``, ``by`` whom
+    and a ``note``, oldest first."""
+
+    paper: str = "A1"
+    project: str = ""
+    number: str = ""
+    client: str = ""
+    address: str = ""
+    firm: str = ""
+    firm_address: str = ""
+    issue: str = "Issued for review"
+    date: str = ""
+    drawn: str = ""
+    checked: str = ""
+    approved: str = ""
+    notice: str = ""
+    revision: tuple[Revision, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class HallSearch:
     """How to search, as ``planning.floor.search.search`` takes it. ``scenario`` names the one to
     plan for; every fabric is on when it is left out."""
@@ -398,6 +427,7 @@ class HallFile:
     service: tuple[HallService, ...] = ()
     way_in: HallWayIn | None = None
     joint: tuple[HallJoint, ...] = ()
+    sheets: HallSheets = field(default_factory=HallSheets)
     search: HallSearch = field(default_factory=HallSearch)
     confirmed: tuple[Confirmed, ...] = ()
     folder: str = "."

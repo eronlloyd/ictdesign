@@ -522,6 +522,7 @@ nav = [
       { "planning.floor.hall_parts" = "reference/planning/floor/hall_parts.md" },
       { "planning.floor.hall_results" = "reference/planning/floor/hall_results.md" },
       { "planning.floor.hall_services" = "reference/planning/floor/hall_services.md" },
+      { "planning.floor.hall_set" = "reference/planning/floor/hall_set.md" },
       { "planning.floor.hall_wifi" = "reference/planning/floor/hall_wifi.md" },
       { "planning.floor.handoff" = "reference/planning/floor/handoff.md" },
       { "planning.floor.hang" = "reference/planning/floor/hang.md" },

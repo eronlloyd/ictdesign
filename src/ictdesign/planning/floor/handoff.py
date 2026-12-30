@@ -363,43 +363,24 @@ def _readable(items: Iterable[Any]) -> list[Any]:
     return out
 
 
-class _Page:
-    def __init__(self, sheet: _Sheet, more: bool):
-        w, h = PAGE_MM
-        self.d = Drawing(view=(0, 0, w, h), units="mm",
-                         title=f"{sheet.title}, continued" if more else sheet.title,
-                         desc=sheet.lead)  # fmt: skip
-        self.d.add(Rect(0, 0, w, h, fill="#ffffff", stroke="#ffffff"))
-        self.text(_EDGE, 9, "Hand-off sheet of a planned data hall", 3.0, _MUTED)
-        self.d.add(Line(_EDGE, 11.5, w - _EDGE, 11.5, stroke=_INK, width=0.3))
-        size = min(6.6, (w - 2 * _EDGE) / max(text_width(self.d.title, 1.0), 1.0))
-        self.text(_EDGE, 19, self.d.title, size)
+class _Over:
+    """What is written over a plan on paper: the names and sizes, large enough to read there, the
+    key of its colors and the numbered marks. It is drawn on ``d``, in mm on the paper."""
+
+    def __init__(self, d: Drawing):
+        self.d = d
         self.names: list[Box] = []  # where the plan's names stand
-        for n, line in enumerate(wrap(sheet.lead, 3.2, w - 2 * _EDGE)[:2]):
-            self.text(_EDGE, 26 + n * 4.6, line, 3.2, _MUTED)
 
-    def text(self, x: float, y: float, text: str, size: float, color: str = _INK,
-             anchor: str = "start") -> None:  # fmt: skip
-        self.d.add(Text(x, y, text, size, color=color, anchor=anchor))
-
-    def plan(self, sheet: _Sheet) -> float:
-        """The plan at the left, with its room's size and names large enough to read on paper;
-        returns where it ends."""
-        plan, layout = sheet.plan, sheet.layout
-        assert plan is not None
+    def draw(self, sheet: _Sheet, t: Transform, left: float, bottom: float) -> float:
+        """All of it for the plan that ``t`` puts on the paper, which ends at ``bottom``, with the
+        key from ``left``; returns where it ends."""
+        layout = sheet.layout
         assert layout is not None
-        plan.fit(0)
-        assert plan.view is not None
-        vx, vy, vw, vh = plan.view
-        s = min((_PLAN_MM - _DIMS_MM) / vw, (_FOOT - _TOP - 2 * _DIMS_MM) / vh)
-        t = Transform(s, 0, 0, s, _EDGE - vx * s, _TOP - vy * s)
-        self.d.layers |= {k: v for k, v in plan.layers.items() if k not in self.d.layers}
         self.d.layers["names"] = Layer(label="Names and sizes")
-        self.d.add(*_readable(fold(plan, t, self.d.styles)))
         x0, y0, x1, y1 = (*t.apply(*layout.floor.bounds[:2]), *t.apply(*layout.floor.bounds[2:]))
         self._names(layout, t)
-        self._sizes(layout, (x0, y0, x1, y1), max(_TOP + vh * s, y1) + _DIMS_MM / 2)
-        end = self._keys(sheet.keys, max(_TOP + vh * s, y1) + _DIMS_MM)
+        self._sizes(layout, (x0, y0, x1, y1), max(bottom, y1) + _DIMS_MM / 2)
+        end = self._keys(sheet.keys, left, max(bottom, y1) + _DIMS_MM)
         self._marks([t.apply(*p) for p in sheet.marks], (x0, y0, x1, y1))
         return end
 
@@ -437,7 +418,7 @@ class _Page:
             x, y = t.apply((a + c) / 2, (b + d) / 2)
             half = text_width(k.name, 1.8) / 2 + 1
             if k.kind == "column":
-                self._tag(x, y - 2.2, k.name, 1.6)
+                self._tag(x, t.apply(a, b)[1] - 1.6, k.name, 1.8)
             elif k.kind == RESERVED:
                 self._tag(x, y, k.name, 1.8)
             elif k.kind == "door" and d - b > c - a:
@@ -466,11 +447,10 @@ class _Page:
                    Text(x0 + 4.7, y, "North", 2.0, color=_MUTED, anchor="start",
                         layer="names"))  # fmt: skip
 
-    def _keys(self, keys: Sequence[tuple[str, str]], y: float) -> float:
+    def _keys(self, keys: Sequence[tuple[str, str]], x: float, y: float) -> float:
         """What the cabinets' colors mean, in one line; returns where it ends."""
-        x = _EDGE
         for color, says in keys:
-            self.d.add(Rect(x, y + 1, 3.6, 2.4, fill=color, stroke=_INK, width=0.1),
+            self.d.add(Rect(x, y + 1, 3.6, 2.4, fill=color, stroke=_INK, width=0.13),
                        Text(x + 4.8, y + 2.2, says, 2.2, color=_INK, anchor="start"))  # fmt: skip
             x += 10 + text_width(says, 2.2)
         return y + (5 if keys else 0)
@@ -507,6 +487,39 @@ class _Page:
                        Text(px, py, str(n), 2.8, color=_MARK, layer="marks"))  # fmt: skip
 
 
+class _Page(_Over):
+    def __init__(self, sheet: _Sheet, more: bool):
+        w, h = PAGE_MM
+        super().__init__(Drawing(view=(0, 0, w, h), units="mm",
+                         title=f"{sheet.title}, continued" if more else sheet.title,
+                         desc=sheet.lead))  # fmt: skip
+        self.d.add(Rect(0, 0, w, h, fill="#ffffff", stroke="#ffffff"))
+        self.text(_EDGE, 9, "Hand-off sheet of a planned data hall", 3.0, _MUTED)
+        self.d.add(Line(_EDGE, 11.5, w - _EDGE, 11.5, stroke=_INK, width=0.3))
+        size = min(6.6, (w - 2 * _EDGE) / max(text_width(self.d.title, 1.0), 1.0))
+        self.text(_EDGE, 19, self.d.title, size)
+        for n, line in enumerate(wrap(sheet.lead, 3.2, w - 2 * _EDGE)[:2]):
+            self.text(_EDGE, 26 + n * 4.6, line, 3.2, _MUTED)
+
+    def text(self, x: float, y: float, text: str, size: float, color: str = _INK,
+             anchor: str = "start") -> None:  # fmt: skip
+        self.d.add(Text(x, y, text, size, color=color, anchor=anchor))
+
+    def plan(self, sheet: _Sheet) -> float:
+        """The plan at the left, with its room's size and names large enough to read on paper;
+        returns where it ends."""
+        plan = sheet.plan
+        assert plan is not None
+        plan.fit(0)
+        assert plan.view is not None
+        vx, vy, vw, vh = plan.view
+        s = min((_PLAN_MM - _DIMS_MM) / vw, (_FOOT - _TOP - 2 * _DIMS_MM) / vh)
+        t = Transform(s, 0, 0, s, _EDGE - vx * s, _TOP - vy * s)
+        self.d.layers |= {k: v for k, v in plan.layers.items() if k not in self.d.layers}
+        self.d.add(*_readable(fold(plan, t, self.d.styles)))
+        return self.draw(sheet, t, _EDGE, _TOP + vh * s)
+
+
 def _laid(sheet: _Sheet) -> list[_Page]:
     """A sheet on as many pages as its tables take."""
     pages = [_Page(sheet, False)]
@@ -515,19 +528,32 @@ def _laid(sheet: _Sheet) -> list[_Page]:
     if sheet.plan:
         under = pages[0].plan(sheet) + _GAP
         places = [(thirds[2], _TOP), (thirds[0], under), (thirds[1], under)]
-    todo = list(sheet.tables)
+    for n, there in enumerate(_placed(sheet.tables, places, [(x, _TOP) for x in thirds], _FOOT)):
+        if n:
+            pages.append(_Page(sheet, True))
+        for table, x, y in there:
+            pages[-1].d.add(*table.draw(x, y))
+    return pages
+
+
+def _placed(tables: Iterable[Table], first: Sequence[Point], more: Sequence[Point], foot: float
+            ) -> list[list[tuple[Table, float, float]]]:  # fmt: skip
+    """Tables put under each other from the places ``first`` on one page and ``more`` on every page
+    after it, down to ``foot``: each page's tables and where they go."""
+    pages: list[list[tuple[Table, float, float]]] = [[]]
+    places, todo = list(first), list(tables)
     while todo:
         if not places:
-            pages.append(_Page(sheet, True))
-            places = [(x, _TOP) for x in thirds]
+            pages.append([])
+            places = list(more)
         x, y = places[0]
-        now, rest = _first(todo[0], _FOOT - y)
-        if now is None and (x, y) == (_EDGE, _TOP):  # a row no page is tall enough for
+        now, rest = _first(todo[0], foot - y)
+        if now is None and (x, y) == more[0]:  # a row no page is tall enough for
             now, rest = todo[0], None
         if now is None:
             places.pop(0)
             continue
-        pages[-1].d.add(*now.draw(x, y))
+        pages[-1].append((now, x, y))
         if rest is None:
             todo.pop(0)
             places[0] = (x, y + now.height() + _GAP)
@@ -1032,6 +1058,18 @@ def handoff_pages(hall: HallFile, made: Finished, rules: RuleSet | None = None,
     """
     from ...refsheets.layout import notice
 
+    pages = [p for s in reader_sheets(hall, made, rules, every) for p in _laid(s)]
+    for i, page in enumerate(pages, 1):
+        page.text(_EDGE, PAGE_MM[1] - 7, notice(), 2.8, _MUTED)
+        page.text(PAGE_MM[0] - _EDGE, PAGE_MM[1] - 7, f"{hall.name}, page {i} of {len(pages)}",
+                  2.8, _MUTED, "end")  # fmt: skip
+    return [p.d for p in pages]
+
+
+def reader_sheets(hall: HallFile, made: Finished, rules: RuleSet | None = None,
+                  every: Register | None = None) -> list[_Sheet]:  # fmt: skip
+    """What goes on the sheets, before they are laid out on paper: ``handoff_pages`` puts it on A3,
+    and ``planning.floor.hall_set`` on the sheets of the hall's set."""
     rules = rules or hall.ruleset()
     loads = structural(hall, made)
     every = every or assumptions(hall, made, rules, loads)
@@ -1048,12 +1086,7 @@ def handoff_pages(hall: HallFile, made: Finished, rules: RuleSet | None = None,
                       f"What the plan assumes and the {who} can confirm. {_count(values)}",
                       tables=_asked(values))
                for who, values in asked.items() if who not in own]  # fmt: skip
-    pages = [p for s in sheets for p in _laid(s)]
-    for i, page in enumerate(pages, 1):
-        page.text(_EDGE, PAGE_MM[1] - 7, notice(), 2.8, _MUTED)
-        page.text(PAGE_MM[0] - _EDGE, PAGE_MM[1] - 7, f"{hall.name}, page {i} of {len(pages)}",
-                  2.8, _MUTED, "end")  # fmt: skip
-    return [p.d for p in pages]
+    return sheets
 
 
 def handoff_pdf(hall: HallFile, made: Finished, rules: RuleSet | None = None,
