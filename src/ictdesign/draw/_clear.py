@@ -6,7 +6,8 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from itertools import pairwise
 
-from .drawing import Drawing, shape_bounds
+from .drawing import Drawing, shape_bounds, text_box
+from .labels import _box, _overlap
 from .shapes import Dim, Group, Line, Polygon, Rect, Text
 
 Box = tuple[float, float, float, float]
@@ -14,6 +15,46 @@ Box = tuple[float, float, float, float]
 
 def hits(a: Box, boxes) -> bool:
     return any(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for b in boxes)
+
+
+class Texts:
+    """Outlines of the texts drawn so far, kept by place (in squares ``cell`` wide) so that a plan
+    with thousands of them is searched quickly. Text under ``smallest`` is measured at that size,
+    as a sheet prints it (``View.min_text_mm``)."""
+
+    def __init__(self, cell: float, d: Drawing | None = None, smallest: float = 0.0):
+        self.cell, self.smallest = cell, smallest
+        self._at: dict[tuple[int, int], list[list[tuple[float, float]]]] = {}
+        for it, t, _ in d.walk() if d else ():
+            if isinstance(it, Text):
+                self.add([t.apply(x, y) for x, y in self._ring(it)])
+
+    def _ring(self, it: Text) -> list[tuple[float, float]]:
+        a, b, c, e = text_box(replace(it, size=max(it.size, self.smallest)))
+        return [a, b, e, c]
+
+    def _squares(self, ring) -> Iterator[tuple[int, int]]:
+        x0, y0, x1, y1 = (math.floor(v / self.cell) for v in _box(ring))
+        return ((i, j) for i in range(x0, x1 + 1) for j in range(y0, y1 + 1))
+
+    def add(self, ring: list[tuple[float, float]]) -> None:
+        for square in self._squares(ring):
+            self._at.setdefault(square, []).append(ring)
+
+    def hits(self, ring) -> bool:
+        return any(_overlap(ring, r) for sq in self._squares(ring) for r in self._at.get(sq, ()))
+
+    def place(self, options: Sequence[Text], marks: "Texts | None" = None) -> Text:
+        """The first of ``options``, places for one label in the order they are liked, that is
+        clear of every text; a later one is better clear of ``marks`` too. The first option when
+        none is clear. The label chosen counts as drawn."""
+        rings = [self._ring(it) for it in options]
+        clear = [k for k, ring in enumerate(rings) if not self.hits(ring)]
+        k = clear[0] if clear else 0
+        if k and marks is not None:
+            k = next((c for c in clear if not marks.hits(rings[c])), k)
+        self.add(rings[k])
+        return options[k]
 
 
 def leader(near, box: Box) -> tuple[tuple[float, float], tuple[float, float]]:

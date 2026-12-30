@@ -28,7 +28,7 @@ temperature change of 25 °F, which is how makers publish it.
 
 ## `[[joint]]`
 
-5 rows.
+6 rows.
 
 | `slug` | `label` | `why` | `jumpers` | Source |
 |---|---|---|---|---|
@@ -37,6 +37,7 @@ temperature change of 25 °F, which is how makers publish it.
 | hinge | Hinged splice | The makers we read list theirs as bonded without a jumper. Check yours, and a… |  | [3] |
 | site-turn | Basket turned or joined on site | The wires that carried the current were cut to make the turn. | 1 | [4] |
 | gap | Gap in the tray | Two trays that stop short of each other, at a wall or between levels, are two… | 1 | [5] |
+| building | Expansion splice at a joint of the building | The two parts of the building move apart, so the tray has to slide there: its… | 2 | [6] |
 
 **Sources**
 
@@ -45,3 +46,4 @@ temperature change of 25 °F, which is how makers publish it.
 3. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN); Snake Tray, aluminum cable tray accessories (snaketray.com): no bonding jumper required (needs validation, pending)
 4. Panduit, Wyr-Grid overhead cable tray guide (FRAG01-SA-ENG): radius intersections must be bonded, by a listed splice or a split bolt and conductor (needs validation, pending)
 5. NEC 392.60 and NEMA BI 50016 (formerly VE 2): tray that is not continuous is bonded across the break (needs validation, pending)
+6. NEMA VE 2, expansion splices; ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28 (needs validation, pending)

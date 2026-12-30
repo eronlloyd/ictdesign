@@ -5,7 +5,7 @@ load rating, under a pathway; spaces, perforated tiles, power separation and row
 ``Layout.check`` runs them; the names are re-exported from ``spaces.floor``.
 """
 
-from ..geometry.plan import Box, bounding_box, box_inside, boxes_overlap, grow_box
+from ..geometry.plan import Box, bounding_box, box_inside, boxes_overlap, grow_box, polygons_overlap
 from ..precision import within
 from .floor import SERVED_BY, SPACE_KINDS, G, Layout, Pathway, PlacedRack, Problem, Structure
 
@@ -160,7 +160,7 @@ def _check_more(layout: Layout, names: list[str]) -> list[Problem]:
         for sb in layout.spaces[n + 1 :]:
             if sa.within(sb) or sb.within(sa):
                 continue
-            if boxes_overlap(bounding_box(sa.outline), bounding_box(sb.outline)):
+            if polygons_overlap(sa.outline, sb.outline):
                 out.append(Problem("space", f"{sa.name} and {sb.name} overlap."))
         if sa.min_area_m2 and sa.area_m2 < sa.min_area_m2:
             out.append(Problem("space", f"{sa.name} is {sa.area_m2:g} m², less than the "

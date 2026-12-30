@@ -152,3 +152,6 @@ same names, as long as the halls' columns take the same positions.
 Give `mirror` the first layout's name, as in `mirror(first, two, of="Hall 1, option A")`, and the layout
 placed on the second plan says so in `mirrored_from`. It names
 [its own hall in the building's file](building-changes.md) too.
+
+An [expansion joint of the building](building-expansion-joints.md) stays where it is and isn't mirrored:
+`misfits` names each line and row that would stand over the second hall's own.

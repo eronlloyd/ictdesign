@@ -28,7 +28,7 @@ import math
 from collections.abc import Iterable, Mapping
 
 from ..draw import Circle, Drawing, Line, Polygon, Rect, Style, Text
-from ..draw._clear import Box, hits, leader, obstacles, spot
+from ..draw._clear import Box, Texts, hits, leader, obstacles, spot
 from ..draw.chart import nice_ticks
 from ..draw.text import text_width, truncate
 from ..pathways.components import Component, components, fitting_outline, runs
@@ -958,6 +958,7 @@ def tray_node_plan(layout: Layout, nodes: Mapping[int, Node], *,
     dots = [(n.at[0], n.at[1]) for n in nodes.values()]
     marks = [(x - 0.4 * u, y - 0.4 * u, x + 0.4 * u, y + 0.4 * u) for x, y in dots]
     plan = obstacles(d, (x1 - x0) * (y1 - y0))
+    names = Texts(20 * u, d)
     key = [("dot", "Tray node: end of a section or fitting")]
     if any(n.kind == "drop" for n in nodes.values()):
         key.append(("fall", "Waterfall node: over a rack"))
@@ -970,9 +971,11 @@ def tray_node_plan(layout: Layout, nodes: Mapping[int, Node], *,
         w, h = text_width(str(n), 1.2 * u) + 0.3 * u, 1.4 * u
         near = [(x + dx * (w / 2 + 0.6 * u), y + dy * (h / 2 + 0.6 * u)) for dx, dy in sides]
         boxes = [(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2) for cx, cy in near]
-        # clear of everything, or else at least of the other nodes and their numbers
+        # clear of everything, or else of the other nodes, their numbers and the plan's text, or
+        # else at least of the nodes and their numbers
         clear = [i for i, box in enumerate(boxes) if not hits(box, marks)]
-        k = next((i for i in clear if not hits(boxes[i], plan)), clear[0] if clear else 0)
+        off = [i for i in clear if not names.hits(_corners(boxes[i]))] or clear
+        k = next((i for i in off if not hits(boxes[i], plan)), off[0] if off else 0)
         marks.append(boxes[k])
         d.add(Text(*near[k], str(n), 1.2 * u, style="branch-fall" if fall else "branch-label"))
     taken = plan + marks
@@ -988,6 +991,11 @@ def tray_node_plan(layout: Layout, nodes: Mapping[int, Node], *,
         symbols[kind](d, left + 220, top + 320 * k, u)
         d.add(Text(left + 600, top + 320 * k, text, 150, anchor="start", style="note"))
     return d.fit(margin=2 * u)
+
+
+def _corners(box: Box) -> list[tuple[float, float]]:
+    x0, y0, x1, y1 = box
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
 def _node_dot(d: Drawing, x: float, y: float, u: float) -> None:
