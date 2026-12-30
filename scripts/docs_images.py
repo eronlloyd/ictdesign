@@ -133,12 +133,13 @@ def files() -> dict[Path, bytes]:
             ("gb300-cluster", "gb300_cluster"),
             ("telecom-room", "telecom_room"),
             ("pon-neighborhood", "pon_neighborhood"),
-            ("cable-tray", "cable_tray"),
+            ("cable-pathways/tray", "cable_tray"),
             ("power-cooling", "power_cooling"),
         ):
             guide = ROOT / "docs/resources/design-guides" / folder / "images"
             for name, data in example(f"guides/{script}.py").files().items():
-                out[guide / name] = data
+                raceway = name == "fittings-raceway.svg"  # it has its own part of the guide
+                out[(guide.parents[1] / "raceway/images" if raceway else guide) / name] = data
         # the NVIDIA cable sheets, as a PDF and the two that their page shows
         sheets = example("sheets/su_cables.py")
         out[ROOT / "docs/resources/files/nvidia-su-cables.pdf"] = sheets.pdf()
