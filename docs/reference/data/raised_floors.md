@@ -80,7 +80,7 @@ check it against the document it names (#1140).
 
 ## `[[rule]]`
 
-21 rows.
+22 rows.
 
 | `slug` | `value` | `basis` | Source |
 |---|---|---|---|
@@ -98,13 +98,14 @@ check it against the document it names (#1140).
 | post-clear-mm | 10 | ours | [12] |
 | base-mm | 102 | published | [13] |
 | cutout-edge-mm | 103.5 | published | [14] |
-| plenum-pressure-pa | 12.5 | ours | [15] |
-| plenum-clear-mm | 609.6 | published | [16] |
-| joint-open-share | 0.004 | published | [17] |
-| sealed-open-share | 0.1 | published | [18] |
-| grid-spacing-mm | 2438.4 | published | [19] |
-| grid-most-mm | 3657.6 | published | [20] |
-| grid-ties | 2 | published | [21] |
+| open-panels-most | 6 | published | [15] |
+| plenum-pressure-pa | 12.5 | ours | [16] |
+| plenum-clear-mm | 609.6 | published | [17] |
+| joint-open-share | 0.004 | published | [18] |
+| sealed-open-share | 0.1 | published | [19] |
+| grid-spacing-mm | 2438.4 | published | [20] |
+| grid-most-mm | 3657.6 | published | [21] |
+| grid-ties | 2 | published | [22] |
 
 **Sources**
 
@@ -122,13 +123,14 @@ check it against the document it names (#1140).
 12. Our own: between the side of a tray and a pedestal's post
 13. Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 2.2.E: at least 16 in² of bearing, here as a plate 4 in square (needs validation, #1140)
 14. Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 2.4.A, option A: where it puts a cutout inside a panel, 4.075 in from the edge; used here as the least (needs validation, #1140)
-15. Our own: the pressure under a floor when none is given, about 0.05 in of water, in the middle of the 5 to 25 Pa of Tate's DirectPerf 25% cut sheet
-16. US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design (July 2024), Section 4.1: an effective clear height of at least 24 in under a raised floor (needs validation, #1140)
-17. US patent 10,102,313, Raised floor plenum tool: about 0.4 % open area through the joints of a typical floor, 0.02 % when bolted and gasketed and 0.5 % for a poor one (needs validation, #1140)
-18. US patent 10,102,313, Raised floor plenum tool: a well-sealed cable cutout leaks as if a tenth of it were open (needs validation, #1140)
-19. UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: every 8 ft, about 4 pedestals, in each direction, given there as what ANSI/TIA-607 recommends; to be checked against the standard (needs validation, #1140)
-20. UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: no further apart than 12 ft, about 6 pedestals, in each direction (needs validation, #1140)
-21. UFGS 27 05 26 (November 2025), Section 3.2.4.1.b: the room's busbar bonded to two or more of the grid's conductors (needs validation, #1140)
+15. Tate, ConCore and All Steel owner's manual, Removing floor panels: how many panels side by side may be out at once, or else only every other panel in a row (needs validation, #1140)
+16. Our own: the pressure under a floor when none is given, about 0.05 in of water, in the middle of the 5 to 25 Pa of Tate's DirectPerf 25% cut sheet
+17. US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design (July 2024), Section 4.1: an effective clear height of at least 24 in under a raised floor (needs validation, #1140)
+18. US patent 10,102,313, Raised floor plenum tool: about 0.4 % open area through the joints of a typical floor, 0.02 % when bolted and gasketed and 0.5 % for a poor one (needs validation, #1140)
+19. US patent 10,102,313, Raised floor plenum tool: a well-sealed cable cutout leaks as if a tenth of it were open (needs validation, #1140)
+20. UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: every 8 ft, about 4 pedestals, in each direction, given there as what ANSI/TIA-607 recommends; to be checked against the standard (needs validation, #1140)
+21. UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: no further apart than 12 ft, about 6 pedestals, in each direction (needs validation, #1140)
+22. UFGS 27 05 26 (November 2025), Section 3.2.4.1.b: the room's busbar bonded to two or more of the grid's conductors (needs validation, #1140)
 
 ## `[[bracket]]`
 

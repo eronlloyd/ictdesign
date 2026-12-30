@@ -202,6 +202,7 @@ Schema of each model.
 | Network | `topology` | switches, links between them, VLANs |
 | Planning | `graph` | any network of sources, paths and loads, such as power |
 | Types of your own | `rack-type`, `device-type`, `port-template`, `module-type`, `assembly-type` | a rack, device or cable that the library's catalog doesn't have |
+| An explanation | [`sequence`](#55-an-explanation-sequence) | the steps that explain a drawing of the design: a caption for each, the clauses behind it, and what the parts do |
 | Its history | [`version`](#6-versions) | a name, a date, a purpose, and what every file held then |
 | One of a thing | `rack`, `cable`, `assembly` | a rack with its types written out, one installed cable, one cable assembly |
 
@@ -418,6 +419,54 @@ given, so `2700` and `2700.0` both read back as they were.
   ]
 }
 ```
+
+### 5.5 An explanation: `sequence`
+
+The steps that explain a drawing of the design, for an animation, a set of stills or a printed
+list. It names the drawing's parts, and is never part of the design: deleting it changes nothing
+in any other file. A program MUST NOT drop a step because it names a part that the drawing doesn't
+have, and SHOULD tell the person which step it is.
+
+| Field | Holds | |
+| --- | --- | --- |
+| `name` | what it explains | |
+| `steps` | the steps in order, each a **step** | |
+| `hold_s` | how long the finished drawing stays before it starts again | |
+
+A **step**:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `name` | its name, which no other step has | required |
+| `caption` | what happens, in words | |
+| `actions` | what the parts do, each an **action** | |
+| `cites` | what the step rests on, each with the document's `reference` and the `clause` | |
+| `pause_s` | the time to read after its last action | |
+
+An **action**. Each kind takes only some of these fields, and a reader MUST refuse one that has
+another:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `do` | `show`, `hide`, `draw_in`, `slide_in`, `travel`, `flow`, `set_state`, `point_at`, `ring`, `label`, `spotlight`, `pulse` or `tour` | required |
+| `parts` | the ids of the parts, where `*` stands for any characters | |
+| `kind`, `style`, `layer` | pick parts by what the drawing says about them | |
+| `start` | `after` everything before it in the step, or `with` the action before it | |
+| `delay_s` | the wait before it starts | |
+| `for_s`, `each_s` | how long it takes, and the time from the start of one part to the next | |
+| `ease` | `linear`, `ease-in`, `ease-out` or `ease-in-out` | |
+| `stay`, `stay_s` | how long a callout stays: `step`, until its step ends, or a time | |
+| `text`, `side`, `color` | a callout's words, the side of the part it stands on, and its color | |
+| `state` | the state a part changes to, with `text` as the state in words | |
+| `path` | the way a part goes, as points with `x_mm`, `y_mm` and the `note` shown there | |
+| `into_place` | whether the path ends where the part is drawn | |
+| `stop_s` | how long a tour stops at a note | |
+| `dx_mm`, `dy_mm` | how far from its place a part slides in | |
+| `times` | how often a part pulses | |
+| `reverse` | the other way along a line | |
+
+An action needs `parts`, a `kind`, a `style` or a `layer`. A callout's `name` is an id that a later
+action can give in `parts`.
 
 ## 6. Versions
 

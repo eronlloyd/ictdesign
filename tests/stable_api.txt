@@ -3073,6 +3073,7 @@ ictdesign.pathways.assemblies.FIELD_TURNS
 ictdesign.pathways.assemblies.TURNS
 ictdesign.pathways.assemblies.assembly_lines(on, carrier, width_mm=, turn=)
 ictdesign.pathways.assemblies.assembly_type(c, field_turns=, *, framed=)
+ictdesign.pathways.assemblies.at_building_joints(layout, out)
 ictdesign.pathways.assemblies.bom(layout, parts=, *, field_turns=, levels=, share=, bonding=, hung=)
 ictdesign.pathways.assemblies.bom_drawing(layout, parts=, *, field_turns=, title=, share=, hung=)
 ictdesign.pathways.assemblies.bom_table(layout, parts=, *, field_turns=, title=, size=, share=, hung=)
@@ -5499,7 +5500,7 @@ ictdesign.spaces.floor.Candidate(facing, y_mm, x0_mm, x1_mm, count, width_mm=, d
 ictdesign.spaces.floor.Candidate.boxes()
 ictdesign.spaces.floor.Candidate.front
 ictdesign.spaces.floor.FACINGS
-ictdesign.spaces.floor.Floor(name, outline, keepouts=, structure=, ceiling_mm=, grids=, code=, elevation_mm=, level=)
+ictdesign.spaces.floor.Floor(name, outline, keepouts=, structure=, ceiling_mm=, grids=, code=, elevation_mm=, level=, joints=)
 ictdesign.spaces.floor.Floor.area_m2
 ictdesign.spaces.floor.Floor.bounds
 ictdesign.spaces.floor.Floor.free(b)
@@ -5575,6 +5576,7 @@ ictdesign.spaces.floor_capacity.pack(layout, rack, *, clearance=, step_mm=, spac
 ictdesign.spaces.floor_plan.DEVICE_MM
 ictdesign.spaces.floor_plan.FACINGS
 ictdesign.spaces.floor_plan.INK
+ictdesign.spaces.floor_plan.JOINT_COLOR
 ictdesign.spaces.floor_plan.MUTED
 ictdesign.spaces.floor_plan.OUTLET_MM
 ictdesign.spaces.floor_plan.ROUTE_COLORS

@@ -218,6 +218,9 @@ The air is what the hall's cooling units have to send to this bay, with the leak
 whether it is there, and at what pressure. The message is about the cable cutouts: each cabinet has two feet
 on a panel with one, so ask the floor's maker whether those need a pedestal more.
 
+In a hall that stays live, [the order of work](raised-floor-work.md) matters as much as the result: how many
+panels may be open at once, and which openings have to be cut before a cabinet stands on them.
+
 ## List what changes
 
 ```pycon
@@ -309,5 +312,6 @@ This recipe doesn't check:
 
 - [Frame a raised floor and check its loads](raised-floor.md).
 - [Bring racks in over a raised floor](raised-floor-access.md).
+- [Work on a raised floor in a live room](raised-floor-work.md): the same change, step by step.
 - [Cool a room through a raised floor](raised-floor-airflow.md).
 - [Model a telecom room in IFC](ifc.md): the rest of the model, and how to read it back.

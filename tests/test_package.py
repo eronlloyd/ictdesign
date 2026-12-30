@@ -313,7 +313,13 @@ def test_the_standard_names_every_model():
 
 @pytest.mark.parametrize(
     ("section", "model"),
-    [("5.1", "room-plan"), ("5.2", "design"), ("5.3", "markups"), ("6.", "version")],
+    [
+        ("5.1", "room-plan"),
+        ("5.2", "design"),
+        ("5.3", "markups"),
+        ("5.5", "sequence"),
+        ("6.", "version"),
+    ],
 )
 def test_the_standard_lists_every_field(section, model):
     """Its tables, and the sentences for the small ones, name each field of the schema, and mark

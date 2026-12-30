@@ -183,7 +183,8 @@ def misfits(plan: RowPlan) -> list[Problem]:
     Returns
     -------
     list[Problem]
-        One for each line in front of a door (``door``), line whose tray a column stands in
+        One for each line in front of a door (``door``), line or row over an expansion joint of the
+        building (``joint``), line whose tray a column stands in
         (``tray``), aisle (``aisle``) or corridor (``corridor``) too narrow, too wide or shut by a
         column, and row outside the lengths allowed (``row``). ``refs`` holds the numbers of the
         lines or rows, from 1 as the plan numbers them. Empty when the plan fits.
@@ -199,8 +200,10 @@ def misfits(plan: RowPlan) -> list[Problem]:
         kind, spans, numbers = ("Line", ys, line_no) if d.at_row_ends else ("Row", xs, row_no)
         for (a, b), n in zip(spans, numbers, strict=True):
             if (over := min(b, d.span_mm[1]) - max(a, d.span_mm[0])) > 0:
-                out.append(Problem("door", f"{kind} {n} stands {_m(over)} into the opening of "
-                                           f"door {d.name}.", (n,)))  # fmt: skip
+                into = f"over {d.name}, an expansion joint" if d.joint else (
+                    f"into the opening of door {d.name}")  # fmt: skip
+                out.append(Problem("joint" if d.joint else "door",
+                                   f"{kind} {n} stands {_m(over)} {into}.", (n,)))  # fmt: skip
     for line, (y0, y1), n in zip(plan.lines, ys, line_no, strict=True):
         near, far = s.tray_mm
         t0, t1 = (y0 + near, y0 + far) if line.front < 0 else (y1 - far, y1 - near)

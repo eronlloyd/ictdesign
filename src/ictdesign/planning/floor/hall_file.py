@@ -17,6 +17,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   (``format = "ictdesign.fabric-map"``), so that several halls can share them;
 * ``[[scenario]]``: a name for some fabrics turned on together. The search plans for all of them,
   or for the one ``scenario`` of ``[search]``;
+* ``[[joint]]``: an expansion joint of the building that goes across the hall, or what a joint found
+  in the building model leaves out (``planning.floor.hall_joints``);
 * ``[containment]``: whether the hot or the cold aisles are closed, and how
   (``spaces.containment``); leave it out and none are;
 * ``[doors]``: what each door is for, who may use it, and which walls should have none
@@ -97,7 +99,8 @@ from ...problems import Problem
 from ...routing.tray_records import StudyAssembly
 from ...routing.tray_study import TrayAssembly
 from ...serialize import SerializationError, decode
-from ...spaces.containment import check_containment, close_aisles
+from ...spaces.building_joints import sure_joints
+from ...spaces.containment import check_containment, close_aisles, closures
 from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
 from ...spaces.hall import check_heights
 from ...spaces.racks import Rack, rack_type
@@ -113,6 +116,7 @@ from .door_security import DoorSecurity, SecuredHall, secure
 from .doors import DoorLimits, DoorUse, Wall, check_doors, with_uses
 from .equipment import EquipmentRoutes, Load, equipment_routes
 from .fabrics import ALL, Scenario
+from .hall_joints import HallJoint, _over, with_joints
 from .hall_services import (
     KEPT,
     SPARE_POSITIONS,
@@ -393,6 +397,7 @@ class HallFile:
     power: HallPower | None = None
     service: tuple[HallService, ...] = ()
     way_in: HallWayIn | None = None
+    joint: tuple[HallJoint, ...] = ()
     search: HallSearch = field(default_factory=HallSearch)
     confirmed: tuple[Confirmed, ...] = ()
     folder: str = "."
@@ -568,8 +573,8 @@ class HallFile:
             raise RuleError(f"ceiling: {e}") from None
 
     def layout(self) -> Layout:
-        """The empty room, with its columns, its doors and their uses, and the areas reserved at a
-        place.
+        """The empty room, with its columns, its doors and their uses, the building's expansion
+        joints and the areas reserved at a place.
 
         Raises
         ------
@@ -577,7 +582,7 @@ class HallFile:
             The building model can't be read, or has no such space; an area can't be read or is not
             in the room; or a door's use can't be right.
         """
-        room = self._room()
+        room = with_joints(self._room(), self.joint) if self.joint else self._room()
         if self.doors:
             try:
                 choice = self.check_in_choice()
@@ -739,13 +744,43 @@ class HallFile:
         Returns
         -------
         Layout
-            It with its containments, or as it is when the file asks for none.
+            It with its containments, or as it is when the file asks for none. An aisle whose roof
+            would go over an expansion joint of the building stays open (``open_at_joints``).
         """
         c = self.containment
         if c is None:
             return layout
-        return close_aisles(layout, c.aisle, height_mm=c.height_mm, roof=c.roof, doors=c.doors,
-                            swing=c.swing, door_mm=c.door_mm)  # fmt: skip
+        closed = close_aisles(layout, c.aisle, height_mm=c.height_mm, roof=c.roof, doors=c.doors,
+                              swing=c.swing, door_mm=c.door_mm)  # fmt: skip
+        left = self._over_joints(closed)
+        if not left:
+            return closed
+        return replace(closed, containment=[x for x in closed.containment if x.label not in left])
+
+    @staticmethod
+    def _over_joints(layout: Layout) -> dict[str, tuple[str, str, str]]:
+        """The containments whose roof goes over a joint, by name: their two rows and the joint."""
+        return {x.label: (*x.rows, j.name) for j in sure_joints(layout) for x in closures(layout)
+                if x.containment.roof and _over(j, x.box_mm)}  # fmt: skip
+
+    def open_at_joints(self, layout: Layout) -> list[tuple[str, str, str]]:
+        """The aisles that ``close`` leaves open, as their roof would go over an expansion joint.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall, closed or not.
+
+        Returns
+        -------
+        list[tuple[str, str, str]]
+            The two rows of each aisle and the joint.
+        """
+        c = self.containment
+        if c is None or not sure_joints(layout):
+            return []
+        every = close_aisles(replace(layout, containment=[]), c.aisle, roof=c.roof)
+        return list(self._over_joints(every).values())
 
     def check_closed(self, layout: Layout, rules: RuleSet | None = None) -> list[Problem]:
         """What a closed layout's containments get in the way of, against the rules' narrowest

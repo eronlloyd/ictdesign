@@ -55,3 +55,10 @@ label = "Gap in the tray"
 jumpers = 1
 why = "Two trays that stop short of each other, at a wall or between levels, are two separate pieces of metal."
 source = "NEC 392.60 and NEMA BI 50016 (formerly VE 2): tray that is not continuous is bonded across the break (needs validation, pending)"
+
+[[joint]]
+slug = "building"
+label = "Expansion splice at a joint of the building"
+jumpers = 2
+why = "The two parts of the building move apart, so the tray has to slide there: its plates can't be counted on to conduct, and take one jumper on each side."
+source = "NEMA VE 2, expansion splices; ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28 (needs validation, pending)"

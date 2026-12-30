@@ -157,6 +157,8 @@ CHOICES = {
     "security.set[].items[].function", "security.set[].items[].grade",
     "security.set[].items[].height_mm", "security.set[].items[].note",
     "security.set[].items[].product", "security.set[].items[].quantity", "security.set[].note",
+    "joint[].cover_kn", "joint[].is_joint", "joint[].line", "joint[].moves_mm",
+    "joint[].splice_takes_mm", "joint[].width_mm", "joint[].x_mm", "joint[].y_mm",
     "equipment.load[].slope_pct", "way_in.avoid", "way_in.door[].height_mm",
     "way_in.door[].width_mm", "way_in.floor[].distributed_kn_m2", "way_in.floor[].rolling_kn",
     "way_in.lift[].car_depth_mm", "way_in.lift[].car_height_mm", "way_in.lift[].car_width_mm",

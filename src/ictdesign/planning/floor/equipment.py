@@ -52,6 +52,7 @@ from ...geometry.plan import Box, Point, bounding_box, boxes_overlap
 from ...precision import COINCIDENT_MM
 from ...problems import Problem
 from ...routing.core import Found, search
+from ...spaces.building_joints import BuildingJoint
 from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout, PlacedRack
 from ...spaces.keys import rack_name
@@ -225,6 +226,25 @@ class EquipmentRoutes:
         if not self._reached:
             return None
         return self._route(max(self._reached, key=lambda n: (self._reached[n][0], -n)))
+
+    def over(self, joint: BuildingJoint) -> Point | None:
+        """Where a route to some cabinet goes over an expansion joint of the building.
+
+        Parameters
+        ----------
+        joint
+            The joint.
+
+        Returns
+        -------
+        Point | None
+            Where the first one found does, in plan; None when no route goes over it.
+        """
+        for n in self._reached:
+            for a, b in pairwise(self._route(n).points):
+                if at := joint.crossed(a, b):
+                    return at
+        return None
 
     @cached_property
     def cut_off(self) -> tuple[Stop, ...]:
