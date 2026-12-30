@@ -93,7 +93,7 @@ from .keynotes import (
     refs_in,
 )
 from .labels import scale_label
-from .lengths import SHEET_UNITS, column_in_feet, dim_text, unitless
+from .lengths import SHEET_UNITS, column_in_feet, dim_text, text_in_units, unitless
 from .logos import ictdesign_logo
 from .marks import (
     MATCH_STYLE,
@@ -537,6 +537,8 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
         return names[name]
 
     out: list = []
+    bar = {(i.text, i.x, i.y) for i in src.page_parts.get("scale-bar", ())
+           if isinstance(i, Text)}  # its numbers say how long it is drawn  # fmt: skip
     run: list = []  # the shapes of the linked or clipped group being folded
     linked: Group | Use | None = None  # the linked group (or placed component)
     clipped: Box | None = None  # what shows of the clipped one, on the sheet
@@ -560,6 +562,8 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
             text = dim_text(it, units, src.units)
             both = text is not None and "+" in units
             it = replace(it, text=text or it.text)
+        elif units and isinstance(it, Text) and (it.text, it.x, it.y) not in bar:
+            it = replace(it, text=text_in_units(it.text, units))
         shapes = _fold_one(src, it, inner, layer, style_name, min_width, min_text, both)
         (out if link is None and shown is None else run).extend(shapes)
     close()
@@ -1123,7 +1127,12 @@ class View:
     ``keynotes`` tags keynotes of the set's register on the view (``draw.keynotes``), placed
     in the drawing's units; with ``model_keynotes`` (the default) every part of the drawing
     whose ``Meta`` data names a keynote is tagged too. ``match_lines`` mark where a plan cut
-    into views continues (``draw.marks.MatchLine``)."""
+    into views continues (``draw.marks.MatchLine``).
+
+    A view with a ``title`` leaves out what its drawing has for a page of its own
+    (``Drawing.page_parts``). The sheet draws the title, the graphic scale and a north arrow at the
+    right end of the view's title. It has a legend of its own, or lists the drawing's in its notes
+    column when that is free. ``as_drawn`` names the parts to keep on the drawing."""
 
     drawing: Drawing
     box: Box
@@ -1141,19 +1150,51 @@ class View:
     match_lines: tuple[
         MatchLine, ...
     ] = ()  # where the plan continues in other views  # tag parts whose Meta data names a keynote
+    as_drawn: tuple[str, ...] = ()  # the drawing's own page parts to keep: draw.drawing.PAGE_PARTS
 
     TITLE_MM = 12.0  # the room the view title takes under the view
+
+    def content(self) -> Drawing:
+        """The drawing as the sheet shows it: without its ``page_parts``, but those ``as_drawn``,
+        when the view has a title."""
+        return self.drawing.without_page_parts(self.as_drawn) if self.title else self.drawing
+
+    def left_to_sheet(self, part: str) -> tuple:
+        """The shapes of one of the drawing's ``page_parts`` that the sheet stands in for: none
+        when the view keeps them or its ``crop`` hides them."""
+        shapes = self.drawing.page_parts.get(part, ())
+        if part in self.as_drawn or not self.title or not shapes:
+            return ()
+        if self.crop:
+            x, y, w, h = self.crop
+            b = Drawing(items=list(shapes)).bounds()
+            if not b or b[0] >= x + w or b[2] <= x or b[1] >= y + h or b[3] <= y:
+                return ()
+        return shapes
+
+    def legend_entries(self, min_width: float = 0.0) -> list[tuple[list, str]]:
+        """The drawing's own legend, as entries for the sheet's (``Legend.entries``), with no line
+        thinner than ``min_width``."""
+        shapes = self.left_to_sheet("legend")
+        out = []
+        for sample, label in itertools.batched(shapes, 2):
+            k = 3.0 / sample.h
+            t = Transform(k, 0, 0, k, 2.0 - sample.x * k, 1.0 - sample.y * k)
+            one = replace(self.drawing, items=[sample], page_parts={})
+            out.append((fold(one, t, {}, min_width=min_width), label.text))
+        return out
 
     def frame(self) -> tuple[float, float, float, float]:
         """The part of the drawing shown (x, y, width, height in its units): the crop, else
         the drawing's ``view`` when it has framed itself, else everything drawn."""
         if self.crop:
             return self.crop
-        if self.drawing.view != (0.0, 0.0, 100.0, 100.0):
-            return self.drawing.view
-        b = self.drawing.bounds()
+        shown = self.content()
+        if shown.view != (0.0, 0.0, 100.0, 100.0):
+            return shown.view
+        b = shown.bounds()
         if not b:
-            return self.drawing.view
+            return shown.view
         return (b[0], b[1], b[2] - b[0], b[3] - b[1])
 
     def resolved(self, system: str) -> Scale:
@@ -1175,7 +1216,7 @@ class View:
         view's shapes reach past its box: draw them in a ``Group`` with ``clip=box`` (``clip``
         cuts them to it where there is no clip)."""
         t, s, placed = self.transform(system)
-        items = fold(self.drawing, t, styles, min_width=min_width, units=units,
+        items = fold(self.content(), t, styles, min_width=min_width, units=units,
                      min_text=self.min_text_mm)  # fmt: skip
         if self.min_text_mm:
             items = [_legible(it, self.min_text_mm) for it in items]
@@ -1743,6 +1784,30 @@ class SheetSet:
         x, y, w, h = self.area
         return (x + w - NOTES_MM, y, NOTES_MM, h)
 
+    def _views(self, sheet: Sheet) -> tuple[list[View], Legend | None]:
+        """A sheet's views and its legend: the one it was given, else what the views' drawings have
+        in theirs. Those keep their legends where something is in the notes column, and on the
+        cover, which has none."""
+        if sheet.legend:
+            return sheet.views, sheet.legend
+        own = [e for v in sheet.views for e in v.legend_entries(self.min_line_mm)]
+        if not own:
+            return sheet.views, None
+        legend = Legend("Legend", [(sample, text) for text, sample in
+                                   {text: sample for sample, text in own}.items()])  # fmt: skip
+        x, y, w, h = self.notes_box()
+        taken = [v.box for v in sheet.views]
+        taken += [(tx, ty, t.in_units(self.units).width, 1.0) for t, tx, ty in sheet.tables]
+        if b := Drawing(items=list(sheet.items)).bounds():
+            taken.append((b[0], b[1], b[2] - b[0], b[3] - b[1]))
+        notes = notes_block("", sheet.notes, x, y, w - 4)[1] + 6 if sheet.notes else 0.0
+        full = notes + legend.height() > h or any(bx < x + w and bx + bw > x + _VIEW_OVERLAP_MM
+                                                  for bx, _, bw, _ in taken)  # fmt: skip
+        if full or (self.cover and sheet.number == self.cover_number):
+            keep = [replace(v, as_drawn=(*v.as_drawn, "legend")) for v in sheet.views]
+            return keep, None
+        return sheet.views, legend
+
     # the set
     def ordered(self) -> list[Sheet]:
         """Every sheet in set order: the cover, the index, the general sheet, then by
@@ -1999,7 +2064,8 @@ class SheetSet:
                 x += part.width + 10
         if self.general_number and sheet.number == self.general_number:
             d.add(*self._general(abbreviations or {}, specs or {}))
-        for v in sheet.views:
+        views, legend = self._views(sheet)
+        for v in views:
             for name, lay in v.drawing.layers.items():  # the view's layers, as it declared them
                 d.layers.setdefault(name, lay)
             items, s, box = v.place(self.system, styles, min_width=self.min_line_mm,
@@ -2030,6 +2096,9 @@ class SheetSet:
             if v.north_deg is not None:
                 bx, by, bw, _ = v.box
                 d.add(*north_arrow(bx + bw - 10, by + 12, v.north_deg))
+            elif v.left_to_sheet("north-arrow"):  # clear of the plan, by the view's title
+                bx, by, bw, bh = v.box
+                d.add(*north_arrow(bx + bw - 5, by + bh - 4, 0.0, 6.0))
             if v.title:
                 bx, by, _, bh = v.box
                 d.add(*_view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
@@ -2045,8 +2114,8 @@ class SheetSet:
             shapes, h = _keynotes_block(used, nx, ny, nw - 4, shape=self.keynote_shape)
             d.add(*shapes)
             ny += h + 6
-        if sheet.legend:
-            d.add(*sheet.legend.draw(nx, ny, nw))
+        if legend:
+            d.add(*legend.draw(nx, ny, nw))
         for table, tx, ty in sheet.tables:
             d.add(*table.in_units(self.units).draw(tx, ty))
         d.add(*sheet.items)
@@ -2264,7 +2333,7 @@ class SheetSet:
                  anchor="start"),
             Text(x + 10, y + 95, pr.firm, 3.2, color=INK, anchor="start"),
         ]  # fmt: skip
-        for v in sheet.views:  # a rendering, a location map or a key plan
+        for v in self._views(sheet)[0]:  # a rendering, a location map or a key plan
             items, s, box = v.place(self.system, styles, min_width=self.min_line_mm,
                                     units=self.units)  # fmt: skip
             out.append(Group(tuple(items), title=v.title, clip=box if v.crop else None))
@@ -2324,7 +2393,7 @@ class SheetSet:
                 parse_number(s.number)
             except SheetError as e:
                 out.append(_on(s.number, "numbering", str(e)))
-            for v in s.views:
+            for v in self._views(s)[0]:
                 left = self._left_as_drawn(v)
                 if left:
                     out.append(_on(s.number, "units", f"{v.title or 'A view'}: no unit says what "

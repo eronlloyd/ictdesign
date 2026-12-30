@@ -1701,9 +1701,10 @@ def floor_plan(
     d.add(Dim(x0, y1, x1, y1, f"{x1 - x0:g}", -900, layer="spaces/dimensions"))
     d.add(Dim(x1, y0, x1, y1, f"{y1 - y0:g}", 900, vertical=True, layer="spaces/dimensions"))
     nx, ny = x1 + 1600, y0 + 300
-    d.add(Polygon(((nx, ny - 450), (nx + 220, ny + 250), (nx, ny + 120), (nx - 220, ny + 250)),
-                  style="north"))  # fmt: skip
-    d.add(Text(nx, ny + 500, "N", 260, style="title"))
+    d.add_page_part("north-arrow",
+                    Polygon(((nx, ny - 450), (nx + 220, ny + 250), (nx, ny + 120),
+                             (nx - 220, ny + 250)), style="north"),
+                    Text(nx, ny + 500, "N", 260, style="title"))  # fmt: skip
     # legend, under the north arrow
     keys: list[tuple[str, str]] = []
     seen = set()
@@ -1769,19 +1770,21 @@ def floor_plan(
         keys.append(("problem", "Problem (see check)"))
     ly = y0 + 1400
     for style, name in keys:
-        d.add(Rect(nx - 220, ly, 440, 260, style=style, layer="notes"))
-        d.add(Text(nx + 380, ly + 130, name, 150, anchor="start", style="note"))
+        d.add_page_part("legend", Rect(nx - 220, ly, 440, 260, style=style, layer="notes"),
+                        Text(nx + 380, ly + 130, name, 150, anchor="start",
+                             style="note"))  # fmt: skip
         ly += 420
     _reserved_names(d, layout)
     sx, sy = x0, y1 + 1700
     for i in range(5):
-        d.add(Rect(sx + i * 1000, sy, 1000, 120, style="scale-dark" if i % 2 == 0 else
-                   "scale-light"))  # fmt: skip
-        d.add(Text(sx + i * 1000, sy + 300, f"{i}", 140, style="note"))
-    d.add(Text(sx + 5000, sy + 300, "5 m", 140, style="note"))
+        d.add_page_part("scale-bar",
+                        Rect(sx + i * 1000, sy, 1000, 120,
+                             style="scale-dark" if i % 2 == 0 else "scale-light"),
+                        Text(sx + i * 1000, sy + 300, f"{i}", 140, style="note"))  # fmt: skip
+    d.add_page_part("scale-bar", Text(sx + 5000, sy + 300, "5 m", 140, style="note"))
     heading = title or layout.name or fl.name
-    d.add(Text(x0, y0 - 1900 if any(g.kind == "columns" for g in fl.grids) else y0 - 700,
-               heading, 320, anchor="start", style="title"))  # fmt: skip
+    top = y0 - 1900 if any(g.kind == "columns" for g in fl.grids) else y0 - 700
+    d.add_page_part("title", Text(x0, top, heading, 320, anchor="start", style="title"))
     st = fl.structure
     info = (f"Floor {fl.area_m2:g} m² gross, {fl.net_area_m2:g} m² net · rated "
             f"{st.distributed_kn_m2:g} kN/m²"

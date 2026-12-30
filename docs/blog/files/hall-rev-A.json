@@ -13494,6 +13494,323 @@
     "type": "Layer"
    }
   ],
+  "page_parts": {
+   "legend": [
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "rack-eda100",
+     "type": "Rect",
+     "w": 440,
+     "x": 20580,
+     "y": 1400
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Entrance",
+     "type": "Text",
+     "x": 21180,
+     "y": 1530
+    },
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "rack-1baf7a",
+     "type": "Rect",
+     "w": 440,
+     "x": 20580,
+     "y": 1820
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Network",
+     "type": "Text",
+     "x": 21180,
+     "y": 1950
+    },
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "rack-6250d6",
+     "type": "Rect",
+     "w": 440,
+     "x": 20580,
+     "y": 2240
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Server",
+     "type": "Text",
+     "x": 21180,
+     "y": 2370
+    },
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "clearance",
+     "type": "Rect",
+     "w": 440,
+     "x": 20580,
+     "y": 2660
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Clearance",
+     "type": "Text",
+     "x": 21180,
+     "y": 2790
+    },
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "overhead",
+     "type": "Rect",
+     "w": 440,
+     "x": 20580,
+     "y": 3080
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Overhead pathway",
+     "type": "Text",
+     "x": 21180,
+     "y": 3210
+    },
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "underfloor",
+     "type": "Rect",
+     "w": 440,
+     "x": 20580,
+     "y": 3500
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Underfloor pathway",
+     "type": "Text",
+     "x": 21180,
+     "y": 3630
+    },
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "keepout-working-space",
+     "type": "Rect",
+     "w": 440,
+     "x": 20580,
+     "y": 3920
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Electrical working space",
+     "type": "Text",
+     "x": 21180,
+     "y": 4050
+    },
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "keepout",
+     "type": "Rect",
+     "w": 440,
+     "x": 20580,
+     "y": 4340
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Keepout",
+     "type": "Text",
+     "x": 21180,
+     "y": 4470
+    },
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "perforated",
+     "type": "Rect",
+     "w": 440,
+     "x": 20580,
+     "y": 4760
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Perforated tile",
+     "type": "Text",
+     "x": 21180,
+     "y": 4890
+    },
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "power",
+     "type": "Rect",
+     "w": 440,
+     "x": 20580,
+     "y": 5180
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Power pathway",
+     "type": "Text",
+     "x": 21180,
+     "y": 5310
+    }
+   ],
+   "north-arrow": [
+    {
+     "points": [
+      [
+       20800,
+       -150
+      ],
+      [
+       21020,
+       550
+      ],
+      [
+       20800,
+       420
+      ],
+      [
+       20580,
+       550
+      ]
+     ],
+     "style": "north",
+     "type": "Polygon"
+    },
+    {
+     "size": 260,
+     "style": "title",
+     "text": "N",
+     "type": "Text",
+     "x": 20800,
+     "y": 800
+    }
+   ],
+   "scale-bar": [
+    {
+     "h": 120,
+     "style": "scale-dark",
+     "type": "Rect",
+     "w": 1000,
+     "x": 0,
+     "y": 14900
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "0",
+     "type": "Text",
+     "x": 0,
+     "y": 15200
+    },
+    {
+     "h": 120,
+     "style": "scale-light",
+     "type": "Rect",
+     "w": 1000,
+     "x": 1000,
+     "y": 14900
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "1",
+     "type": "Text",
+     "x": 1000,
+     "y": 15200
+    },
+    {
+     "h": 120,
+     "style": "scale-dark",
+     "type": "Rect",
+     "w": 1000,
+     "x": 2000,
+     "y": 14900
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "2",
+     "type": "Text",
+     "x": 2000,
+     "y": 15200
+    },
+    {
+     "h": 120,
+     "style": "scale-light",
+     "type": "Rect",
+     "w": 1000,
+     "x": 3000,
+     "y": 14900
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "3",
+     "type": "Text",
+     "x": 3000,
+     "y": 15200
+    },
+    {
+     "h": 120,
+     "style": "scale-dark",
+     "type": "Rect",
+     "w": 1000,
+     "x": 4000,
+     "y": 14900
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "4",
+     "type": "Text",
+     "x": 4000,
+     "y": 15200
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "5 m",
+     "type": "Text",
+     "x": 5000,
+     "y": 15200
+    }
+   ],
+   "title": [
+    {
+     "anchor": "start",
+     "size": 320,
+     "style": "title",
+     "text": "Data hall 1 · layout",
+     "type": "Text",
+     "x": 0,
+     "y": -1900
+    }
+   ]
+  },
   "stroke": 6,
   "styles": {
    "barrier": {
@@ -14092,7 +14409,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:cbdaf05b819de85392286755f8c6b9c4bd279701404399fb444cd5bed8231028",
+ "hash": "sha256:e83ecd0919b29a19e34275a74bfe3172811e97e37673ccdf99e671baa124fa6c",
  "library": "0.6.1",
  "revision": {
   "by": "EL",

@@ -40,7 +40,7 @@ from typing import TYPE_CHECKING, Any
 
 from ...draw import Dim, Drawing, Group, Rect, Text, text_width, wrap
 from ...draw.drawing import text_box
-from ...draw.sheets import Column, Project, Sheet, SheetError, SheetSet, Table, View, flow
+from ...draw.sheets import NOTES_MM, Column, Project, Sheet, SheetError, SheetSet, Table, View, flow
 from ...geometry.plan import Box, bounding_box, boxes_overlap
 from ...precision import fmt
 from .handoff import _GAP, _WIDE_MM, _natural, _Over, _placed, _Sheet, reader_sheets
@@ -290,9 +290,11 @@ def _tag_box(mid: tuple[float, float], at: float, long: float, deep: float, k: i
 
 def _drawn(out: SheetSet, number: str, title: str, d: Drawing, to_scale: bool,
            made: Finished) -> Sheet:  # fmt: skip
-    """A drawing on a sheet of its own. It has its own scale bar, so the view's title has none."""
-    view = View(d, out.area, "fit" if to_scale else "NTS", title, "1", graphic_scale=False,
-                min_text_mm=_LEAST_MM)  # fmt: skip
+    """A drawing on a sheet of its own, beside its legend when it has one."""
+    x, y, w, h = out.area
+    if "legend" in d.page_parts:
+        w -= NOTES_MM + _GAP
+    view = View(d, (x, y, w, h), "fit" if to_scale else "NTS", title, "1", min_text_mm=_LEAST_MM)
     if to_scale:
         _printable(d, view.resolved(out.system).ratio, made)
     return Sheet(number, title, [view])
@@ -322,7 +324,7 @@ def _reader(out: SheetSet, sheet: _Sheet, hall: str) -> None:
         assert plan.view is not None
         _, _, vw, vh = plan.view
         plan.fit(0.04 * max(vw, vh))  # the names, sizes and key go round it
-        view = View(plan, (x, y, w - _WIDE_MM - _GAP, h), "fit", title, "1", graphic_scale=False,
+        view = View(plan, (x, y, w - _WIDE_MM - _GAP, h), "fit", title, "1",
                     min_text_mm=_LEAST_MM)  # fmt: skip
         t, _, _ = view.transform(out.system)
         assert sheet.layout is not None

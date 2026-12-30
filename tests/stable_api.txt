@@ -987,8 +987,9 @@ ictdesign.draw.Component(name, items=, title=)
 ictdesign.draw.Curve(points, stroke=, width=, dash=, layer=, title=, style=, meta=)
 ictdesign.draw.DISCIPLINE_LAYERS
 ictdesign.draw.Dim(x1, y1, x2, y2, text, offset, vertical=, layer=, style=, title=, meta=, size=, stack=)
-ictdesign.draw.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=)
+ictdesign.draw.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=, page_parts=)
 ictdesign.draw.Drawing.add(*items)
+ictdesign.draw.Drawing.add_page_part(part, *items)
 ictdesign.draw.Drawing.bounds()
 ictdesign.draw.Drawing.components()
 ictdesign.draw.Drawing.fit(margin=)
@@ -998,6 +999,7 @@ ictdesign.draw.Drawing.layer_tree()
 ictdesign.draw.Drawing.save(path)
 ictdesign.draw.Drawing.style(it, theme=, *, state=)
 ictdesign.draw.Drawing.walk()
+ictdesign.draw.Drawing.without_page_parts(keep=)
 ictdesign.draw.Earth(x, y, w, h, holes=, tile=, layer=, style=, title=, meta=)
 ictdesign.draw.Group(items=, transform=, title=, layer=, meta=, clip=, opacity=)
 ictdesign.draw.Hatch(pattern=, scale=, color=, angle=, outline=)
@@ -1156,8 +1158,9 @@ ictdesign.draw.drawing.ACI
 ictdesign.draw.drawing.ANNOTATIONS
 ictdesign.draw.drawing.COINCIDENT_MM
 ictdesign.draw.drawing.DISCIPLINE_LAYERS
-ictdesign.draw.drawing.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=)
+ictdesign.draw.drawing.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=, page_parts=)
 ictdesign.draw.drawing.Drawing.add(*items)
+ictdesign.draw.drawing.Drawing.add_page_part(part, *items)
 ictdesign.draw.drawing.Drawing.bounds()
 ictdesign.draw.drawing.Drawing.components()
 ictdesign.draw.drawing.Drawing.fit(margin=)
@@ -1167,6 +1170,7 @@ ictdesign.draw.drawing.Drawing.layer_tree()
 ictdesign.draw.drawing.Drawing.save(path)
 ictdesign.draw.drawing.Drawing.style(it, theme=, *, state=)
 ictdesign.draw.drawing.Drawing.walk()
+ictdesign.draw.drawing.Drawing.without_page_parts(keep=)
 ictdesign.draw.drawing.DrawingError
 ictdesign.draw.drawing.INK
 ictdesign.draw.drawing.Layer(color=, linetype=, label=, visible=, printable=, locked=)
@@ -1175,6 +1179,7 @@ ictdesign.draw.drawing.LayerNode(name, layer, items=, sublayers=)
 ictdesign.draw.drawing.LayerNode.label
 ictdesign.draw.drawing.LayerNode.walk()
 ictdesign.draw.drawing.MUTED
+ictdesign.draw.drawing.PAGE_PARTS
 ictdesign.draw.drawing.PAPER
 ictdesign.draw.drawing.SEP
 ictdesign.draw.drawing.SOIL
@@ -1543,10 +1548,13 @@ ictdesign.draw.sheets.Table.split(height)
 ictdesign.draw.sheets.Table.width
 ictdesign.draw.sheets.TableDiff(table, changes)
 ictdesign.draw.sheets.TableDiff.counts()
-ictdesign.draw.sheets.View(drawing, box, scale=, title=, number=, crop=, graphic_scale=, min_text_mm=, ref=, marks=, north_deg=, keynotes=, model_keynotes=, match_lines=)
+ictdesign.draw.sheets.View(drawing, box, scale=, title=, number=, crop=, graphic_scale=, min_text_mm=, ref=, marks=, north_deg=, keynotes=, model_keynotes=, match_lines=, as_drawn=)
 ictdesign.draw.sheets.View.TITLE_MM
+ictdesign.draw.sheets.View.content()
 ictdesign.draw.sheets.View.frame()
 ictdesign.draw.sheets.View.keynote_refs()
+ictdesign.draw.sheets.View.left_to_sheet(part)
+ictdesign.draw.sheets.View.legend_entries(min_width=)
 ictdesign.draw.sheets.View.place(system, styles, *, min_width=, units=)
 ictdesign.draw.sheets.View.resolved(system)
 ictdesign.draw.sheets.View.transform(system)

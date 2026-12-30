@@ -336,15 +336,20 @@ def heat_map(
     xs, ys = [p[0] for p in outline], [p[1] for p in outline]
     x0, y1 = min(xs), max(ys)
     nx, ny = x0 - font * 3, min(ys) + font * 1.5
-    d.add(Polygon(((nx, ny - font * 1.4), (nx + font * 0.7, ny + font * 0.8), (nx, ny + font * 0.4),
-                   (nx - font * 0.7, ny + font * 0.8)), fill=INK, layer="notes"))  # fmt: skip
-    d.add(Text(nx, ny + font * 1.8, "N", font * 1.2, color=INK, layer="notes"))
+    d.add_page_part("north-arrow",
+                    Polygon(((nx, ny - font * 1.4), (nx + font * 0.7, ny + font * 0.8),
+                             (nx, ny + font * 0.4), (nx - font * 0.7, ny + font * 0.8)),
+                            fill=INK, layer="notes"),
+                    Text(nx, ny + font * 1.8, "N", font * 1.2, color=INK,
+                         layer="notes"))  # fmt: skip
     sy = y1 + font * 2
     for k in range(5):
-        d.add(Rect(x0 + k * 1000, sy, 1000, font * 0.4, fill=INK if k % 2 == 0 else
-                   "#ffffff", stroke=INK, width=font / 20, layer="notes"))  # fmt: skip
-    d.add(Text(x0 + 5000 + font * 0.5, sy + font * 0.2, "5 m", font, anchor="start",
-               color=INK, layer="notes"))  # fmt: skip
+        d.add_page_part("scale-bar",
+                        Rect(x0 + k * 1000, sy, 1000, font * 0.4,
+                             fill=INK if k % 2 == 0 else "#ffffff", stroke=INK, width=font / 20,
+                             layer="notes"))  # fmt: skip
+    d.add_page_part("scale-bar", Text(x0 + 5000 + font * 0.5, sy + font * 0.2, "5 m", font,
+                                      anchor="start", color=INK, layer="notes"))  # fmt: skip
     share = cov.share(threshold_dbm)
     invalid = sum(1 for c in cov.cells if not c.valid)
     level = f"{threshold_dbm:g}".replace("-", "\u2212")
