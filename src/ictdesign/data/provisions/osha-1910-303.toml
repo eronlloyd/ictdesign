@@ -164,6 +164,31 @@ value = 90
 stated = "90-degree"
 extracted_by = "agent"
 
+[[provision.case]]
+name = "narrow panel, too little space"
+given = { voltage_to_ground_v = 277, equipment_width_mm = 600, width_mm = 700, door_opening_deg = 90 }
+expect = "missed"
+
+[[provision.case]]
+name = "narrow panel, at the limit"
+given = { voltage_to_ground_v = 277, equipment_width_mm = 600, width_mm = 762, door_opening_deg = 90 }
+expect = "met"
+
+[[provision.case]]
+name = "wide panel, only the minimum given"
+given = { voltage_to_ground_v = 277, equipment_width_mm = 900, width_mm = 762, door_opening_deg = 90 }
+expect = "missed"
+
+[[provision.case]]
+name = "wide panel, more than its width"
+given = { voltage_to_ground_v = 277, equipment_width_mm = 900, width_mm = 1000, door_opening_deg = 90 }
+expect = "met"
+
+[[provision.case]]
+name = "over 600 V"
+given = { voltage_to_ground_v = 2400, equipment_width_mm = 900, width_mm = 762, door_opening_deg = 90 }
+expect = "not-applicable"
+
 [[provision]]
 point = "working-space/height"
 clause = "1910.303(g)(1)(i)(C)"

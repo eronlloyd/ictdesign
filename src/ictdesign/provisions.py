@@ -116,6 +116,24 @@ against a section's text and runs the review (#744):
 >>> v.value, v.stated, v.meets(950)
 (1000, '1.0 m (3.5 ft)', False)
 
+**Exceptions and clause types.** ``exceptions`` says in our own words what a clause leaves out,
+and ``except_when`` is the same as a condition, so a provision applies when ``applies_when``
+holds and ``except_when`` doesn't. ``clause_type`` sorts the clause by what can be done with it
+(``CLAUSE_TYPES``): ``checkable``, ``needs-data``, ``judgment``, ``outside-design`` or
+``not-a-rule``; ``distill.unchecked`` lists what no check decides, by type.
+
+**Cases.** A ``[[provision.case]]`` row (``Case``) is a design made up to try a provision on: its
+fields and measured quantities (``given``) and the outcome a person ``expect``s. ``judge`` works
+out the outcome from the provision's numbers, and ``distill.try_cases`` compares the two:
+
+>>> panel = {"voltage_to_ground_v": 277, "equipment_width_mm": 900, "door_opening_deg": 90}
+>>> j = judge(osha, "working-space/width", panel | {"width_mm": 762})
+>>> j.outcome, j.why
+('missed', 'width_mm is 762, and must be at least 900')
+>>> j = judge(osha, "working-space/width", panel)
+>>> j.outcome, j.why
+('unknown', 'width_mm is not given')
+
 **The record.** A provisions file is a profile of the ictdesign format: TOML with the header
 ``format = "ictdesign.provisions"`` and ``schema = 1`` (a file without it reads as schema 1),
 and as JSON ``Document.to_dict()`` gives the same tables under the same header, which
@@ -135,6 +153,7 @@ changes with any change to them, so a design can say which rows it was checked a
 
 import hashlib
 import json
+import re
 import tomllib
 from collections import Counter
 from collections.abc import Iterable, Mapping
@@ -157,6 +176,10 @@ AUTHORITIES = ("code", "standard", "owner", "practice")
 COMBINES = ("all", "any", "n_of")
 COVERAGES = ("covered", "partial", "not-covered", "out-of-scope")
 STATUSES = ("proposed", "approved", "validated")
+# What can be done with a clause: write a rule; write one and add the input it lacks; leave it to
+# an engineer; send it to the specification or an inspection; use it to define terms.
+CLAUSE_TYPES = ("checkable", "needs-data", "judgment", "outside-design", "not-a-rule")
+EXPECTS = ("met", "missed", "not-applicable", "unknown")  # what a case can expect
 _VERBS = {"requirement": "shall", "recommendation": "should", "permission": "may",
          "information": ""}  # fmt: skip
 SEVERITIES: dict[str, Literal["error", "warning"]] = {"requirement": "error",
@@ -166,7 +189,8 @@ _DOCUMENT_KEYS = {"slug", "name", "edition", "release", "authority", "source", "
                   "note"}  # fmt: skip
 _PROVISION_KEYS = {"point", "clause", "page", "kind", "summary", "source", "authority",
                    "applies_when", "combine", "n", "check", "coverage", "status",
-                   "validated_by", "extracted_by", "note", "value"}  # fmt: skip
+                   "validated_by", "extracted_by", "note", "value", "clause_type",
+                   "exceptions", "except_when", "case"}  # fmt: skip
 
 
 FORMAT = "ictdesign.provisions"  # the header a provisions file carries
@@ -186,6 +210,7 @@ UNITS: dict[str, tuple[str, float | None]] = {
     "count": ("count", 1.0), "u": ("rack-unit", 1.0), "deg": ("angle", 1.0),
 }  # fmt: skip
 
+_CASE_KEYS = {"name", "given", "expect", "note"}
 _VALUE_KEYS = {"name", "op", "value", "role", "when", "clause", "page", "stated",
                "status", "extracted_by", "validated_by", "note"}  # fmt: skip
 
@@ -354,6 +379,30 @@ def _value_faults(where: str, row: object) -> list[str]:
 
 
 @dataclass(frozen=True, slots=True)
+class Case:
+    """A design made up to try a provision on. ``given`` holds the fields its conditions read and
+    the quantities measured, by name (``{"raised_floor": True, "width_mm": 1200}``), and
+    ``expect`` the outcome a person says it should have: one of ``EXPECTS``."""
+
+    given: Mapping[str, object] = field(hash=False)
+    expect: str
+    name: str = ""
+    note: str = ""
+
+
+def _case_faults(where: str, row: object) -> list[str]:
+    if not isinstance(row, dict):
+        return [f"{where}: a case is a table."]
+    out = [f"{where}: unknown key “{k}”." for k in sorted(set(row) - _CASE_KEYS)]
+    out += _choice(where, "expect", row.get("expect"), EXPECTS)
+    given = row.get("given")
+    if not isinstance(given, dict) or not given:
+        return [*out, f"{where} has no given: the design's fields, by name."]
+    odd = {k: v for k, v in given.items() if not isinstance(v, bool | int | float | str)}
+    return out + [f"{where}: {k} is a number, text, true or false, not {odd[k]!r}." for k in odd]
+
+
+@dataclass(frozen=True, slots=True)
 class Provision:
     """One discrete point of a document: what kind it is, who stands behind it, a short summary
     in our own words, the clause it comes from, and whether the library checks it."""
@@ -377,6 +426,12 @@ class Provision:
     values: tuple[Value, ...] = ()  # the numbers it fixes, [[provision.value]] rows
     extracted_by: str = ""  # who drafted the row: a person, or "agent"
     page: str = ""  # the page the clause is printed on, "88" or "88-89"
+    clause_type: str = ""  # one of CLAUSE_TYPES, or "" when not sorted yet
+    exceptions: str = ""  # what the clause leaves out, in our own words
+    except_when: str = (
+        ""  # the exceptions as a condition: the provision doesn't apply when it holds
+    )
+    cases: tuple[Case, ...] = ()  # designs to try it on, [[provision.case]] rows
 
     @property
     def id(self) -> str:
@@ -809,6 +864,17 @@ def _build(data: dict, name: str) -> Document:
             faults += _choice(where, "coverage", row["coverage"], COVERAGES)
         if str(row.get("applies_when", "")).strip():
             faults += _condition(where, str(row["applies_when"]))
+        if str(row.get("except_when", "")).strip():
+            faults += _expression(where, "except_when", str(row["except_when"]))
+        if row.get("clause_type", "") != "":
+            faults += _choice(where, "clause_type", row["clause_type"], CLAUSE_TYPES)
+        cases = row.get("case", [])
+        if not isinstance(cases, list):
+            faults.append(f"{where}: case is a list of [[provision.case]] tables.")
+            cases = []
+        for j, c in enumerate(cases, 1):
+            label = c.get("name") or j if isinstance(c, dict) else j
+            faults += _case_faults(f"{where} case {label}", c)
         faults += _page_faults(where, row)
         values = row.get("value", [])
         if not isinstance(values, list):
@@ -833,8 +899,11 @@ def _build(data: dict, name: str) -> Document:
         raise DataError(f"{name} can't be read:\n" + "\n".join(f"- {f}" for f in faults))
     built = tuple(
         Provision(document=slug, edition=edition,
-                  **{"authority": authority, **{k: v for k, v in row.items() if k != "value"}},
-                  values=tuple(Value(**v) for v in row.get("value", [])))
+                  **{"authority": authority,
+                     **{k: v for k, v in row.items() if k not in ("value", "case")}},
+                  values=tuple(Value(**v) for v in row.get("value", [])),
+                  cases=tuple(Case(**{**c, "given": dict(c["given"])})
+                              for c in row.get("case", [])))
         for row in provisions
     )  # fmt: skip
     meta = {k: head[k] for k in ("url", "note", "release") if k in head}
@@ -865,11 +934,12 @@ def load(path: str | Path) -> Document:
 
 
 _PROVISION_DEFAULTS = {f.name: f.default for f in fields(Provision)
-                       if f.name not in ("document", "edition", "values")}  # fmt: skip
+                       if f.name not in ("document", "edition", "values", "cases")}  # fmt: skip
 _VALUE_DEFAULTS = {f.name: f.default for f in fields(Value)}
 _PROVISION_ORDER = ("point", "clause", "page", "kind", "authority", "summary", "applies_when",
-                    "combine", "n", "check", "coverage", "status", "extracted_by",
-                    "validated_by", "note", "source")  # fmt: skip
+                    "exceptions", "except_when", "clause_type", "combine", "n", "check",
+                    "coverage", "status", "extracted_by", "validated_by", "note",
+                    "source")  # fmt: skip
 
 
 def _provision_data(p: Provision, authority: str) -> dict:
@@ -884,6 +954,11 @@ def _provision_data(p: Provision, authority: str) -> dict:
         out["value"] = [{k: getattr(v, k) for k in _VALUE_DEFAULTS
                          if k in ("name", "op", "value") or getattr(v, k) != _VALUE_DEFAULTS[k]}
                         for v in p.values]  # fmt: skip
+    if p.cases:
+        out["case"] = [
+            {k: v for k in ("name", "given", "expect", "note") if (v := getattr(c, k)) != ""}
+            for c in p.cases
+        ]
     return out
 
 
@@ -915,13 +990,19 @@ def _toml(v: object) -> str:
         return json.dumps(v, ensure_ascii=False)
     if isinstance(v, bool):
         return "true" if v else "false"
+    if isinstance(v, dict):
+        return "{ " + ", ".join(f"{_key(k)} = {_toml(x)}" for k, x in v.items()) + " }"
     return repr(v)
+
+
+def _key(k: str) -> str:
+    return k if re.fullmatch(r"[A-Za-z0-9_-]+", k) else json.dumps(k, ensure_ascii=False)
 
 
 def dumps(doc: Document) -> str:
     """A document as TOML text, the form ``loads`` reads: the header, ``[document]``, then
-    each ``[[provision]]`` with its ``[[provision.value]]`` rows. Comments are not kept, so
-    write a reviewed document to a new file and compare.
+    each ``[[provision]]`` with its ``[[provision.value]]`` and ``[[provision.case]]`` rows.
+    Comments are not kept, so write a reviewed document to a new file and compare.
 
     Parameters
     ----------
@@ -938,9 +1019,11 @@ def dumps(doc: Document) -> str:
     lines += [f"{k} = {_toml(v)}" for k, v in data["document"].items()]
     for row in data["provision"]:
         lines += ["", "[[provision]]"]
-        lines += [f"{k} = {_toml(v)}" for k, v in row.items() if k != "value"]
+        lines += [f"{k} = {_toml(v)}" for k, v in row.items() if k not in ("value", "case")]
         for v in row.get("value", []):
             lines += ["", "[[provision.value]]"] + [f"{k} = {_toml(x)}" for k, x in v.items()]
+        for c in row.get("case", []):
+            lines += ["", "[[provision.case]]"] + [f"{k} = {_toml(x)}" for k, x in c.items()]
     return "\n".join(lines) + "\n"
 
 
@@ -1139,9 +1222,10 @@ class Deviation:
 
 
 def applies(provision: Provision, context: Mapping[str, object] | None = None) -> bool:
-    """Whether a provision applies to a design: its ``applies_when`` condition, read with the
-    style engine's expressions (``draw.expressions``) over the design's ``context``. A
-    provision with no condition always applies, and a field the context lacks is ``null``.
+    """Whether a provision applies to a design: its ``applies_when`` condition holds and its
+    ``except_when`` condition doesn't, read with the style engine's expressions
+    (``draw.expressions``) over the design's ``context``. A provision with no condition always
+    applies, and a field the context lacks is ``null``.
 
     Parameters
     ----------
@@ -1155,11 +1239,127 @@ def applies(provision: Provision, context: Mapping[str, object] | None = None) -
     bool
         True when it applies.
     """
-    if not provision.applies_when.strip():
-        return True
+    given = context or {}
+    if provision.applies_when.strip() and not _holds(provision.applies_when, given):
+        return False
+    return not (provision.except_when.strip() and _holds(provision.except_when, given))
+
+
+def _holds(condition: str, given: Mapping[str, object]) -> bool | None:
+    """Whether a condition holds: None when it turns on a field that isn't given."""
+    from .draw.expressions import parse, truthy
+
+    got = parse(condition).evaluate(given)
+    return None if got is None else truthy(got)
+
+
+@dataclass(frozen=True, slots=True)
+class Judgment:
+    """What a provision's own numbers say of one design: the ``outcome`` (one of ``EXPECTS``),
+    ``why``, and whether a measured quantity sits exactly ``at_limit``."""
+
+    outcome: str
+    why: str = ""
+    at_limit: bool = False
+
+
+_SAYS = {">=": "at least", "<=": "at most", ">": "more than", "<": "less than",
+         "==": "exactly"}  # fmt: skip
+
+
+def judge(doc: Document, point: str, given: Mapping[str, object]) -> Judgment:
+    """Try one provision on a design described by plain fields: whether it applies, and whether
+    each quantity measured meets the number that applies to it.
+
+    Nothing is assumed about a field that isn't given: when the answer turns on one, the outcome
+    is ``unknown``, never ``met``. Two rows of the same quantity and comparison that apply at once
+    with different limits are ``unknown`` too, since the rows then don't say which one governs.
+    The provisions above this one must apply as well; those below it are not looked at.
+
+    Parameters
+    ----------
+    doc
+        The document.
+    point
+        The provision's point or id.
+    given
+        The design: the fields the conditions read and the quantities measured, by name.
+
+    Returns
+    -------
+    Judgment
+        The outcome and why.
+
+    Raises
+    ------
+    DataError
+        The document has no such provision.
+    """
+    p = doc[point]
+    parts = p.point.split("/")
+    for i in range(1, len(parts) + 1):
+        above = doc["/".join(parts[:i])]
+        for text, stops in ((above.applies_when, False), (above.except_when, True)):
+            if not text.strip():
+                continue
+            holds = _holds(text, given)
+            if holds is None:
+                return Judgment("unknown", _lacks([text], given))
+            if holds is stops:
+                why = "excepted when" if stops else "applies only when"
+                return Judgment("not-applicable", f"{why} {text}")
+    limits = [v for v in p.values if v.role == "limit"]
+    if not limits:
+        return Judgment("unknown", "the row fixes no number to compare")
+    found = [_judged(name, [v for v in limits if v.name == name], given)
+             for name in dict.fromkeys(v.name for v in limits)]  # fmt: skip
+    for outcome in ("missed", "unknown", "met"):
+        if here := [j for j in found if j.outcome == outcome]:
+            return Judgment(outcome, "; ".join(j.why for j in here),
+                            any(j.at_limit for j in found))  # fmt: skip
+    return Judgment("not-applicable", "no number applies to it")
+
+
+def _lacks(texts: Iterable[str], given: Mapping[str, object]) -> str:
+    """Which fields of some expressions a design doesn't give."""
     from .draw.expressions import parse
 
-    return parse(provision.applies_when).test(context or {})
+    names = sorted({f for t in texts for f in parse(t).fields if given.get(f) is None})
+    if not names:
+        return "its condition can't be worked out from what is given"
+    return f"{' and '.join(names)} {'is' if len(names) == 1 else 'are'} not given"
+
+
+def _judged(name: str, rows: list[Value], given: Mapping[str, object]) -> Judgment:
+    """One quantity against the rows that apply to it."""
+    from .precision import close
+
+    holds = [(v, _holds(v.when, given) if v.when.strip() else True) for v in rows]
+    here = [v for v, h in holds if h]
+    unsure = [v.when for v, h in holds if h is None]
+    if not here:
+        return Judgment("unknown", _lacks(unsure, given)) if unsure else Judgment("not-applicable")
+    got = given.get(name)
+    if got is None:
+        return Judgment("unknown", f"{name} is not given")
+    if isinstance(got, bool) or not isinstance(got, int | float):
+        return Judgment("unknown", f"{name} is not a number")
+    limits = [(v, v.limit(given)) for v in here]
+    if lost := [str(v.value) for v, limit in limits if limit is None]:
+        return Judgment("unknown", _lacks(lost, given))
+    for op in OPS:
+        same = [x for v, x in limits if v.op == op and x is not None]
+        if any(not close(x, same[0]) for x in same):
+            return Judgment("unknown", f"{len(same)} different limits for {name} apply at once: "
+                            f"{', '.join(f'{x:g}' for x in same)}")  # fmt: skip
+    missed = [(v, x) for v, x in limits if not v.meets(got, given)]
+    at = any(x is not None and close(got, x) for _, x in limits)
+    must = " and ".join(dict.fromkeys(f"{_SAYS[v.op]} {x:.10g}" for v, x in missed or limits))
+    if missed:
+        return Judgment("missed", f"{name} is {got:.10g}, and must be {must}", at)
+    if unsure:
+        return Judgment("unknown", _lacks(unsure, given))
+    return Judgment("met", f"{name} is {got:.10g}, and must be {must}", at)
 
 
 def _combine(p: Provision, outs: list[str]) -> str:
@@ -1686,8 +1886,8 @@ def coverage_sheets(sheets: "SheetSet", doc: Document, number: str, *, title: st
     return out
 
 
-__all__ = ["AUTHORITIES", "COMBINES", "COVERAGES", "KINDS", "OUTCOMES", "RULE_PREFIX",
-           "STATUSES", "Assessment", "Coverage", "Deviation", "Document", "Provision", "applies",
-           "assess", "assessment_table", "check", "coverage_sheets", "coverage_table",
-           "covering", "document", "documents", "load", "loads", "provision", "resolves",
-           "results_from_findings"]  # fmt: skip
+__all__ = ["AUTHORITIES", "CLAUSE_TYPES", "COMBINES", "COVERAGES", "EXPECTS", "KINDS", "OUTCOMES",
+           "RULE_PREFIX", "STATUSES", "Assessment", "Case", "Coverage", "Deviation", "Document",
+           "Judgment", "Provision", "applies", "assess", "assessment_table", "check",
+           "coverage_sheets", "coverage_table", "covering", "document", "documents", "judge",
+           "load", "loads", "provision", "resolves", "results_from_findings"]  # fmt: skip

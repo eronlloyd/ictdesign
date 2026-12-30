@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from ictdesign import provisions
 from ictdesign.data import DataError
 from ictdesign.problems import errors, warnings
 from ictdesign.provisions import (
@@ -506,3 +507,126 @@ def test_release_and_page_round_trip_and_are_checked():
         loads(text.replace("release = 3", "release = -1"))
     with pytest.raises(DataError, match="page is text"):
         loads(text.replace('"88"', "88"))
+
+
+# --- exceptions, clause types and cases ----------------------------------------------------------
+
+RULE = """
+[document]
+slug = "inv"
+name = "An invented standard"
+edition = "1"
+source = "Written for this test"
+
+[[provision]]
+point = "room"
+kind = "requirement"
+summary = "Rooms"
+applies_when = "staffed"
+source = "1"
+
+[[provision]]
+point = "room/aisle"
+kind = "requirement"
+summary = "Aisles wide enough"
+exceptions = "Small rooms"
+except_when = "area_m2 < 10"
+clause_type = "checkable"
+source = "1.1"
+
+[[provision.value]]
+name = "width_mm"
+op = ">="
+value = 1200
+when = "not raised_floor"
+
+[[provision.value]]
+name = "width_mm"
+op = ">="
+value = 1500
+when = "raised_floor"
+
+[[provision.value]]
+name = "width_mm"
+op = "<"
+value = 3000
+
+[[provision.case]]
+name = "slab"
+given = { staffed = true, area_m2 = 40.5, raised_floor = false, width_mm = 1200, "a b" = "x" }
+expect = "met"
+"""
+ROOM = {"staffed": True, "area_m2": 40, "raised_floor": False, "width_mm": 1300}
+
+
+@pytest.mark.parametrize(
+    ("given", "outcome", "why", "at_limit"),
+    [
+        ({}, "met", "at least 1200 and less than 3000", False),
+        ({"width_mm": 1200}, "met", "1200", True),
+        ({"width_mm": 1199}, "missed", "at least 1200", False),
+        ({"width_mm": 3000}, "missed", "less than 3000", True),
+        ({"raised_floor": True}, "missed", "at least 1500", False),
+        ({"area_m2": 9}, "not-applicable", "excepted when area_m2 < 10", False),
+        ({"staffed": False}, "not-applicable", "applies only when staffed", False),
+        ({"staffed": None}, "unknown", "staffed is not given", False),
+        ({"area_m2": None}, "unknown", "area_m2 is not given", False),
+        ({"raised_floor": None}, "unknown", "raised_floor is not given", False),
+        ({"raised_floor": None, "width_mm": 3100}, "missed", "less than 3000", False),
+        ({"width_mm": None}, "unknown", "width_mm is not given", False),
+        ({"width_mm": "wide"}, "unknown", "not a number", False),
+    ],
+)
+def test_judge_works_out_an_outcome_and_never_passes_what_is_missing(given, outcome, why, at_limit):
+    fields = {k: v for k, v in (ROOM | given).items() if v is not None}
+    j = provisions.judge(loads(RULE), "room/aisle", fields)
+    assert (j.outcome, j.at_limit) == (outcome, at_limit)
+    assert why in j.why
+
+
+def test_two_limits_at_once_or_none_are_unknown():
+    doc = loads(RULE.replace('when = "not raised_floor"', 'when = "width_mm > 0"'))
+    j = provisions.judge(doc, "room/aisle", ROOM | {"raised_floor": True})
+    assert j.outcome == "unknown"
+    assert "1200, 1500" in j.why
+    assert provisions.judge(doc, "room", ROOM).outcome == "unknown"
+
+
+def test_a_number_for_other_cases_does_not_apply():
+    doc = loads(RULE.replace("value = 3000", 'value = 3000\nwhen = "raised_floor"'))
+    doc = loads(provisions.dumps(doc).replace('"not raised_floor"', '"raised_floor and false"'))
+    assert provisions.judge(doc, "room/aisle", ROOM).outcome == "not-applicable"
+
+
+def test_an_exception_takes_a_provision_out_of_an_assessment():
+    doc = loads(RULE)
+    a = provisions.assess(doc, {"room/aisle": False}, {"staffed": True, "area_m2": 9})
+    assert a.outcome("room/aisle") == "not-applicable"
+    a = provisions.assess(doc, {"room/aisle": False}, {"staffed": True})
+    assert a.outcome("room/aisle") == "missed"  # an exception nobody claimed doesn't excuse it
+
+
+def test_cases_and_exceptions_round_trip():
+    doc = loads(RULE)
+    assert loads(provisions.dumps(doc)) == doc
+    assert provisions.from_dict(json.loads(json.dumps(doc.to_dict()))) == doc
+    assert hash(doc["room/aisle"]) == hash(loads(RULE)["room/aisle"])
+    plain = loads(RULE.split("[[provision.case]]")[0])
+    assert plain.fingerprint != doc.fingerprint
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "fault"),
+    [
+        ('expect = "met"', 'expect = "pass"', "expect is one of met"),
+        ('expect = "met"', 'expect = "met"\nwhy = "x"', "unknown key “why”"),
+        ("area_m2 = 40.5", "area_m2 = [1]", "area_m2 is a number, text"),
+        ('"checkable"', '"easy"', "clause_type is one of"),
+        ('"area_m2 < 10"', '"area_m2 <"', "except_when can't be read"),
+    ],
+)
+def test_a_bad_case_or_exception_is_refused(old, new, fault):
+    with pytest.raises(DataError, match=fault):
+        loads(RULE.replace(old, new))
+    with pytest.raises(DataError, match="no given"):
+        loads(RULE.replace("given = {", "# {"))

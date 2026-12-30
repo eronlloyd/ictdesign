@@ -117,6 +117,29 @@ lists what is left to do, and ``release`` issues the rows once nothing is:
 >>> first = release(done)
 >>> first.release, unready(first)
 (1, [])
+
+**Trying the rows.** A person writes ``provisions.Case``s for a row: a design that meets it, one
+that misses it, one exactly at the limit and one it doesn't apply to. ``try_cases`` works each one
+out and compares it with what the person expected, ``unready`` holds a release back while one
+disagrees, and ``untried`` says which of the four a row still lacks:
+
+>>> tried = replace(done, provisions=tuple(
+...     replace(p, cases=(Case({"width_mm": 1200}, "met"), Case({"width_mm": 900}, "met")))
+...     if p.point == "aisle-width" else p for p in done))
+>>> for t in try_cases(tried):
+...     print(t.ok, "|", t.got.outcome, "|", t.got.why)
+True | met | width_mm is 1200, and must be at least 1200
+False | missed | width_mm is 900, and must be at least 1200
+>>> untried(tried)
+{'aisle-width': ('missed',), 'aisle-length': ('met', 'missed', 'at the limit')}
+
+**What was not checked.** A clean result only covers the rules it was given. ``unchecked`` lists
+every row that no check decides and why: a judgment for an engineer, something for the
+specification or an inspection, a missing input, an exception with no condition, or a rule that
+nothing in the library tests on a design yet:
+
+>>> [(u.point, u.group) for u in unchecked(done)]
+[('aisle-width', 'check'), ('aisle-length', 'check')]
 """
 
 import csv
@@ -128,11 +151,12 @@ from dataclasses import dataclass, field, replace
 from .data import DataError
 from .precision import EPS
 from .problems import Problem
-from .provisions import UNITS, Document, Provision, Value, unit_of
+from .provisions import UNITS, Case, Document, Judgment, Provision, Value, judge, unit_of
 from .provisions import check as check_rows
 
-__all__ = ["Review", "Source", "apply_review", "read_source", "release", "review_csv",
-           "review_rows", "stated_mm", "stated_value", "unready", "verify"]  # fmt: skip
+__all__ = ["UNCHECKED", "Review", "Source", "Tried", "Unchecked", "apply_review", "read_source",
+           "release", "review_csv", "review_rows", "stated_mm", "stated_value", "try_cases",
+           "unchecked", "unchecked_csv", "unready", "untried", "verify"]  # fmt: skip
 
 # A clause designation at the start of a line: dotted numbers (6.6.4.4), a section with
 # lettered or numbered paragraphs (1910.303(g)(1)(i)), or a table or figure (Table S-1).
@@ -370,7 +394,7 @@ def verify(doc: Document, source: Source | None = None, *, quote_words: int = 8,
         is checked: what is stated against the value, its unit and its second unit, and
         thresholds.
     quote_words
-        A summary or note that repeats this many of the text's words in a row quotes it.
+        A summary, exception or note that repeats this many of the text's words in a row quotes it.
     tolerance
         How far a stated value may sit from the row's value, or its two units from each
         other, as a fraction (dual units are rounded: 762 mm is written 30 in).
@@ -411,7 +435,8 @@ def verify(doc: Document, source: Source | None = None, *, quote_words: int = 8,
                          if c in [x.removesuffix("#1") for x in cites])  # fmt: skip
         if exact:
             out += _kind_cue(p, exact)
-        for label, said in (("summary", p.summary), ("note", p.note)):
+        for label, said in (("summary", p.summary), ("exceptions", p.exceptions),
+                            ("note", p.note)):  # fmt: skip
             run = _longest_run(_words(said), _words(own)) if said else 0
             if run >= quote_words:
                 out.append(Problem("quote", f"{p.id}: the {label} repeats {run} words of "
@@ -735,10 +760,178 @@ def _parse_value(text: str) -> float | str:
         return text
 
 
+@dataclass(frozen=True, slots=True)
+class Tried:
+    """One ``case`` of a ``provision`` worked out (``got``); ``number`` is its place, from 1."""
+
+    provision: Provision
+    case: Case
+    number: int
+    got: Judgment
+
+    @property
+    def ok(self) -> bool:
+        """Whether it came out as the person expected."""
+        return self.got.outcome == self.case.expect
+
+    @property
+    def label(self) -> str:
+        """The case's name, or its number."""
+        return f"case “{self.case.name}”" if self.case.name else f"case {self.number}"
+
+    @property
+    def says(self) -> str:
+        """The result in a sentence."""
+        got = f"{self.got.outcome.replace('-', ' ')}: {self.got.why}."
+        return got if self.ok else f"expected {self.case.expect.replace('-', ' ')}, but got {got}"
+
+
+def try_cases(doc: Document) -> list[Tried]:
+    """Work out every case of a document's provisions (``provisions.judge``).
+
+    Parameters
+    ----------
+    doc
+        The document.
+
+    Returns
+    -------
+    list[Tried]
+        The results, in walk order; each says whether it came out as expected (``ok``).
+    """
+    return [Tried(p, c, i, judge(doc, p.point, c.given))
+            for p in doc.walk() for i, c in enumerate(p.cases, 1)]  # fmt: skip
+
+
+def untried(doc: Document) -> dict[str, tuple[str, ...]]:
+    """Which kinds of case each row with a limit still lacks: one ``met``, one ``missed``, one
+    ``at the limit``, and one ``not applicable`` when the row, its only number or a row above
+    it has a condition. Only a case that comes out as expected counts.
+
+    Parameters
+    ----------
+    doc
+        The document.
+
+    Returns
+    -------
+    dict[str, tuple[str, ...]]
+        The kinds lacking, by point, in walk order; rows that lack none are left out.
+    """
+    tried: dict[str, set[str]] = {}
+    for t in try_cases(doc):
+        if t.ok:
+            kinds = tried.setdefault(t.provision.point, set())
+            kinds.add(t.got.outcome.replace("-", " "))
+            if t.got.at_limit:
+                kinds.add("at the limit")
+    out = {}
+    for p in doc.walk():
+        limits = [v for v in p.values if v.role == "limit"]
+        if not limits:
+            continue
+        parts = p.point.split("/")
+        above = [doc["/".join(parts[:i])] for i in range(1, len(parts) + 1)]
+        bound = any(a.applies_when or a.except_when for a in above) or (
+            len(limits) == 1 and bool(limits[0].when)
+        )
+        want = ("met", "missed", "at the limit", *(("not applicable",) if bound else ()))
+        if left := tuple(k for k in want if k not in tried.get(p.point, ())):
+            out[p.point] = left
+    return out
+
+
+UNCHECKED = {
+    "check": "No check in the library tests it on a design",
+    "part": "Checked only in part",
+    "input": "Needs an input the design doesn't hold",
+    "engineer": "For an engineer to judge",
+    "outside": "For the specification or an inspection",
+    "review": "Not yet compared with the document by a person",
+}  # the groups of ``unchecked``, in the order a report gives them
+
+
+@dataclass(frozen=True, slots=True)
+class Unchecked:
+    """One reason a provision isn't decided by a check: its ``group`` (a key of ``UNCHECKED``)
+    and ``why``."""
+
+    provision: Provision
+    group: str
+    why: str
+
+    @property
+    def point(self) -> str:
+        """The provision's point."""
+        return self.provision.point
+
+
+def unchecked(doc: Document) -> list[Unchecked]:
+    """What a check of a design against these rows doesn't decide, so that a clean result isn't
+    read as full compliance. A row is listed once for each reason. Permissions, information and
+    clauses that aren't rules are left out, and so is any clause of the document that no row
+    cites: only a person with the document can say what those are.
+
+    Parameters
+    ----------
+    doc
+        The document.
+
+    Returns
+    -------
+    list[Unchecked]
+        The reasons, by group in the order of ``UNCHECKED``, then in walk order.
+    """
+    out = []
+    for p in doc.walk():
+        if p.severity is None or p.clause_type == "not-a-rule":
+            continue
+        leaf = not doc.children(p.point)
+        coverage = doc.coverage_of(p.point) if leaf else ""
+        if p.clause_type == "judgment":
+            out.append(Unchecked(p, "engineer", p.note or "The clause calls for judgment."))
+        elif p.clause_type == "outside-design" or coverage == "out-of-scope":
+            out.append(Unchecked(p, "outside", p.note or "A design doesn't show it."))
+        elif p.clause_type == "needs-data":
+            out.append(Unchecked(p, "input", p.note or "The input it needs isn't named yet."))
+        elif (leaf or p.values) and (coverage == "not-covered" or not p.check):
+            out.append(Unchecked(p, "check", "Compare it by hand."))
+        elif coverage == "partial":
+            out.append(Unchecked(p, "part", p.note or "The part left out isn't named."))
+        if p.exceptions and not p.except_when:
+            out.append(Unchecked(p, "part", f"An exception no condition covers: {p.exceptions}"))
+        if p.status != "validated" or any(v.status != "validated" for v in p.values):
+            out.append(Unchecked(p, "review", "Its clause, meaning and numbers are a draft."))
+    order = list(UNCHECKED)
+    return sorted(out, key=lambda u: order.index(u.group))
+
+
+def unchecked_csv(doc: Document) -> str:
+    """The report of ``unchecked`` as CSV, with each row's id, clause, page, kind and summary.
+
+    Parameters
+    ----------
+    doc
+        The document.
+
+    Returns
+    -------
+    str
+        The CSV text.
+    """
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(("group", "id", "clause", "page", "kind", "summary", "why"))
+    for u in unchecked(doc):
+        p = u.provision
+        w.writerow((UNCHECKED[u.group], p.id, p.clause, p.page, p.kind, p.summary, u.why))
+    return out.getvalue()
+
+
 def unready(doc: Document) -> list[Problem]:
     """What keeps a draft from being released: rows no person has validated, clauses still
-    ``pending``, and every error ``verify`` finds without the text or ``provisions.check``
-    finds.
+    ``pending``, a case that comes out otherwise than expected (``try_cases``), and every error
+    ``verify`` finds without the text or ``provisions.check`` finds.
 
     Parameters
     ----------
@@ -761,6 +954,10 @@ def unready(doc: Document) -> list[Problem]:
             out.append(Problem("clause", f"{p.id} cites no clause.", (p.id,), "error", p.id))
     if not doc.provisions:
         out.append(Problem("empty", f"{doc.id} has no provisions.", (doc.id,), "error", doc.id))
+    for t in try_cases(doc):
+        if not t.ok:
+            out.append(Problem("case", f"{t.provision.id} {t.label}: {t.says}", (t.provision.id,),
+                               "error", t.provision.id))  # fmt: skip
     return out + [p for p in (*verify(doc), *check_rows(doc)) if p.severity == "error"]
 
 
