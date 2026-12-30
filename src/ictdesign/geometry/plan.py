@@ -29,7 +29,7 @@ from collections.abc import Iterable, Sequence
 from math import atan2, ceil, cos, degrees, inf, radians, sin
 
 from ..errors import ICTDesignError
-from ..precision import EPS
+from ..precision import COINCIDENT_MM, EPS
 
 __all__ = [
     "Box", "Point", "area_and_centroid", "bounding_box", "box_covered", "box_inside",
@@ -270,7 +270,7 @@ def line_spans(polygon: Sequence[Point], v: float, vertical: bool) -> list[tuple
     return list(zip(hits[::2], hits[1::2], strict=False))
 
 
-def polygons_overlap(a: Sequence[Point], b: Sequence[Point], *, tol: float = 1e-6) -> bool:
+def polygons_overlap(a: Sequence[Point], b: Sequence[Point], *, tol: float = COINCIDENT_MM) -> bool:
     """Whether two polygons, convex or not, share some area. Polygons that only touch, or whose
     shared part is no wider than ``tol`` (mm), don't: an L-shaped room and the room in its corner
     don't overlap, though their bounding boxes do.
