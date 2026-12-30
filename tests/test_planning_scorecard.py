@@ -230,7 +230,7 @@ def test_the_sheets_open_with_the_scorecard_and_end_with_the_assumptions(small):
     assert [s.number for s in alone.ordered()] == ["T-101", "T-601"]
     assert [s.number for s in both.ordered()] == ["T-001", "T-101", "T-102", "T-601"]
     assert not [p for p in both.check() if p.severity == "error"]
-    assert both.project.notice.endswith("ictdesign.dev · CC BY 4.0")
+    assert both.project.notice_text().endswith("ictdesign.dev · CC BY 4.0")
     (view,) = alone.ordered()[0].views
     words = {it.text for it, *_ in view.drawing.walk() if hasattr(it, "text")}
     assert {"Pod 1", "Pod 8", "MDA A", "MDA B", "Scalable unit"} <= words

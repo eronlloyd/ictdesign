@@ -481,7 +481,8 @@ def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), *, ma
              theme: dict[str, Style] | None = None, layers: bool = True,
              design: Any = None, compress: bool = True) -> bytes:  # fmt: skip
     """A one-page PDF (US letter unless ``page`` says otherwise, in points) with the drawing
-    fitted inside the margins, its layers as optional content unless ``layers`` is False.
+    fitted inside the margins, its layers as optional content unless ``layers`` is False. Its
+    author and keywords are the drawing's ``about``: its creator, and its rights and license.
 
     Parameters
     ----------
@@ -526,6 +527,10 @@ def _one_page(drawing: Drawing, page, margin: float, theme, layers: bool,
     canvas.setTitle(drawing.title or "Drawing")
     canvas.setCreator(CREDIT)
     canvas.setProducer(CREDIT)
+    if author := drawing.about.get("creator"):
+        canvas.setAuthor(author)
+    if rights := [drawing.about[k] for k in ("rights", "license") if k in drawing.about]:
+        canvas.setKeywords(rights)
     anchors = {drawing.anchor} if drawing.anchor else set()
     if anchors:
         canvas.bookmarkPage(drawing.anchor)

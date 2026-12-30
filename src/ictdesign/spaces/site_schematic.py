@@ -811,17 +811,15 @@ def sheet_set(site: Site, project: Project | None = None, *, paper: str = "ARCH 
         The site has no pathways, or ``root`` is not at the end of one.
     """
     from ..draw.sheets import Project, Sheet, SheetSet, View, flow
-    from ..refsheets.layout import YEAR, notice
+    from ..refsheets.layout import notice
     from .site_bom import bom_table
     from .site_bom import schedules as site_schedules
     from .site_plan import butterfly, duct_profile, pole_elevation, site_plan, straight_line
 
     schematic = pathway_schematic(site, root=root, pon=pon)  # raises before any sheet is drawn
-    text = notice(year or YEAR)
-    if project is None:
-        project = Project(f"{site.name} outside plant", notice=text)
-    elif not project.notice:
-        project = replace(project, notice=text)
+    project = project or Project(f"{site.name} outside plant")
+    if year and project.notice is None:
+        project = replace(project, notice=notice(year))
     ss = SheetSet(project, [], paper)
     area = ss.split(notes=True)[0]
     ss.sheets.append(Sheet("T-101", "Outside plant plan",
