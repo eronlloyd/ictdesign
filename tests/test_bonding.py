@@ -1,7 +1,10 @@
 """TIA-607 bonding: conductor sizes, the building check and the riser drawn from it."""
 
+import itertools
+
 import pytest
 
+from ictdesign.draw.legibility import check as legible
 from ictdesign.schematic import BondingGrid, BuildingSteel, Schematic
 from ictdesign.schematic.models import from_bonding
 from ictdesign.schematic.telecom import Bond
@@ -134,6 +137,21 @@ def test_riser():
     # Each TBB's run is labeled once with the size it needs, not on every floor.
     assert sum(e.rating_text() != "" for e in by["TBB"]) == 0
     assert d.drawing().layer_tree()
+
+
+def test_riser_draws_rooms_on_the_pbbs_floor_beside_it():
+    # The meet-me room and a hall on one floor, a second hall there on no TBB, a TR above.
+    names = [("MMR", 1, "PBB"), ("Hall", 1, "SBB"), ("Annex", 1, "SBB"), ("TR-2", 2, "SBB")]
+    b = Building("Colo", rooms=[BondedRoom(n, f, busbar=bar) for n, f, bar in names],
+                 backbones=[Backbone("TBB-1", ("MMR", "Hall", "TR-2"), length_m=30)])  # fmt: skip
+    d = from_bonding(b)
+    rooms = {e.id[5:]: e for e in d.elements if (e.id or "").startswith("room-")}
+    ground = sorted((rooms[n].west[0], rooms[n].east[0]) for n in ("MMR", "Hall", "Annex"))
+    assert all(a[1] < b[0] for a, b in itertools.pairwise(ground))
+    assert rooms["TR-2"].west[0] == rooms["Hall"].west[0]  # the TBB goes on up from the hall
+    across, up = [e for e in d.elements if isinstance(e, Bond) and e.conductor == "TBB"]
+    assert across.start[1] == across.end[1] and up.start[0] == up.end[0]
+    assert [p for p in legible(d.drawing()) if p.kind == "text-overlap"] == []
 
 
 def test_bonding_elements():

@@ -339,10 +339,14 @@ T-104 Level 3 telecommunications plan
 T-105 Level 4 telecommunications plan
 T-601 Backbone riser diagram
 T-602 Telecommunications schedules
->>> sheets.check()
-[]
+>>> for problem in sheets.check():
+...     print(*problem.refs, problem.message)
+T-103 Pairs of texts that overlap: “Column D3” and “205-2”; “211-1” and “212-2”; “Column B6” and “210-1”; and 2 more.
 >>> pages = sheets.pages()
 ```
+
+The [check](drawing-sets.md) finds one thing to tidy before issue: on Level 2 a few outlet tags
+fall on a column's name or on the tag of the outlet next door.
 
 <!-- output: pages[4] as mixed-use-sheet.svg -->
 ![Sheet T-103: the Level 2 plan with its outlets, demarcation points and riser sleeves, sheet notes, a legend and the title block](images/mixed-use-sheet.svg)

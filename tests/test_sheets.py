@@ -231,6 +231,84 @@ def test_check_finds_what_would_be_wrong_on_paper():
     assert not [p for p in ok.check() if p.kind in ("numbering", "scale")]
 
 
+def _found(ss: SheetSet, number: str = "T-102") -> dict[str, str]:
+    return {p.kind: p.message for p in ss.check() if p.refs[0] == number}
+
+
+def _with(**sheet) -> SheetSet:
+    ss = _set()
+    ss.sheets.append(Sheet("T-102", "Test", **sheet))
+    return ss
+
+
+def test_a_good_set_has_no_problems():
+    assert _set().check() == []
+
+
+def test_check_finds_content_off_the_page():
+    long = Table("Racks", [Column("Rack", 30)], [(f"R{n}",) for n in range(400)])
+    assert "past the bottom" in _found(_with(tables=[(long, 60, 30)]))["off-page"]
+    parts = long.split(500)
+    assert _found(_with(tables=[(t, 60 + 40 * i, 30) for i, t in enumerate(parts)])) == {}
+    assert (
+        "past the bottom" in _found(_with(notes=["A note that says something."] * 200))["off-page"]
+    )
+    assert "past the right" in _found(_with(items=[Rect(700, 50, 150, 20)]))["off-page"]
+    many = _set()
+    many.sheets += [Sheet(f"T-{200 + n}", "Details") for n in range(200)]
+    assert "past the bottom" in _found(many, "T-000")["off-page"]
+
+
+def test_check_finds_text_that_overlaps_on_a_page():
+    ss = _with(items=[Text(100, 100, "Rack 1", 3), Text(101, 101, "Tray 7", 3)])
+    assert _found(ss) == {"text-overlap": "Pairs of texts that overlap: “Rack 1” and “Tray 7”."}
+    assert [p.severity for p in ss.check()] == ["warning"]
+
+
+def test_check_ignores_what_a_crop_hides_and_finds_what_it_cuts():
+    d = _plan().add(Text(2000, 2000, "Store", 300), Text(2000, 2050, "Closet", 300))
+    box = (60, 40, 300, 200)
+    clear = View(d, box, "1:50", "Part", "1", crop=(8000, 4000, 8000, 6000))
+    assert _found(_with(views=[clear])) == {}
+    cut = View(d, box, "1:50", "Part", "1", crop=(10000, 4000, 8000, 6000))
+    assert "“Hall”" in _found(_with(views=[cut]))["text-clipped"]
+
+
+def test_check_finds_views_over_each_other_and_numbered_alike():
+    a = View(_plan(), (60, 40, 300, 200), "1:100", "North", "1")
+    b = View(_plan(), (160, 40, 300, 200), "1:100", "South", "1")
+    found = _found(_with(views=[a, b]))
+    assert "North and South" in found["view-overlap"] and "numbered 1" in found["view-number"]
+    apart = View(_plan(), (400, 40, 300, 200), "1:100", "South", "2")
+    assert _found(_with(views=[a, apart])) == {}
+
+
+def test_check_finds_a_revision_the_set_does_not_have():
+    assert "revision C" in _found(_with(revisions=("A", "C")))["revision"]
+    assert _found(_with(revisions=("A",))) == {}
+
+
+def test_check_finds_what_the_title_block_has_no_room_for():
+    ss = _set()
+    ss.sheets.append(Sheet("T-102", "A title that goes on and on " * 10))
+    assert "too long" in _found(ss)["title-block"]
+    note = _set()
+    note.revisions.append(Revision("1", "2026-12-20", note="Issued for construction again " * 4))
+    assert "cut short" in _found(note, "T-101")["title-block"]
+    many = _set()
+    many.revisions += [Revision(str(n), "2026-12-20", note="Again") for n in range(1, 140)]
+    assert "run past the title block" in _found(many, "T-101")["title-block"]
+
+
+def test_the_h100_example_passes_its_check():
+    from pathlib import Path
+    from runpy import run_path
+
+    example = Path(__file__).parents[1] / "examples/sheets/h100_su.py"
+    ss, _, _ = run_path(str(example))["build"]()
+    assert [(p.refs[0], p.message) for p in ss.check()] == []
+
+
 def test_annotative_text_and_crop():
     d = _plan()
     v = View(d, (0, 0, 300, 300), "1:100", crop=(0, 0, 10000, 6000), min_text_mm=3.5)
