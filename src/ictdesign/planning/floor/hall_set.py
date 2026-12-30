@@ -91,12 +91,10 @@ def hall_sheets(hall: HallFile, made: Finished, rules: RuleSet | None = None,
     RuleError
         ``[sheets]`` names a paper there is none of, or one too small for the tables.
     """
-    from ...refsheets.layout import notice
-
     said = hall.sheets
     project = Project(said.project or hall.name, said.number, said.client, said.address, said.firm,
                       said.firm_address, said.issue, said.date, said.drawn, said.checked,
-                      said.approved, stamps=(), notice=said.notice or notice())  # fmt: skip
+                      said.approved, stamps=(), notice=said.notice or None)  # fmt: skip
     try:
         out = SheetSet(project, [], said.paper, list(said.revision))
         for first, title, drawing, to_scale in _drawings(hall, made):

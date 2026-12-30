@@ -987,7 +987,7 @@ ictdesign.draw.Component(name, items=, title=)
 ictdesign.draw.Curve(points, stroke=, width=, dash=, layer=, title=, style=, meta=)
 ictdesign.draw.DISCIPLINE_LAYERS
 ictdesign.draw.Dim(x1, y1, x2, y2, text, offset, vertical=, layer=, style=, title=, meta=, size=, stack=)
-ictdesign.draw.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=, page_parts=)
+ictdesign.draw.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=, page_parts=, about=)
 ictdesign.draw.Drawing.add(*items)
 ictdesign.draw.Drawing.add_page_part(part, *items)
 ictdesign.draw.Drawing.bounds()
@@ -1158,7 +1158,7 @@ ictdesign.draw.drawing.ACI
 ictdesign.draw.drawing.ANNOTATIONS
 ictdesign.draw.drawing.COINCIDENT_MM
 ictdesign.draw.drawing.DISCIPLINE_LAYERS
-ictdesign.draw.drawing.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=, page_parts=)
+ictdesign.draw.drawing.Drawing(view=, items=, title=, desc=, units=, stroke=, font=, layers=, styles=, anchor=, page_parts=, about=)
 ictdesign.draw.drawing.Drawing.add(*items)
 ictdesign.draw.drawing.Drawing.add_page_part(part, *items)
 ictdesign.draw.drawing.Drawing.bounds()
@@ -1502,6 +1502,8 @@ ictdesign.draw.sheets.Paper(name, width_mm, height_mm, margins_mm, system=)
 ictdesign.draw.sheets.Paper.border
 ictdesign.draw.sheets.Problem(kind, message, refs=, severity=, source=)
 ictdesign.draw.sheets.Project(name, number=, client=, address=, firm=, firm_address=, issue=, date=, drawn=, checked=, approved=, stamps=, division=, notice=, url=, logo=)
+ictdesign.draw.sheets.Project.about(title)
+ictdesign.draw.sheets.Project.notice_text()
 ictdesign.draw.sheets.Project.title_logo()
 ictdesign.draw.sheets.RowChange(kind, key, columns=)
 ictdesign.draw.sheets.SHEET_UNITS

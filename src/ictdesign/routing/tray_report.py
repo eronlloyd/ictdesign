@@ -168,11 +168,9 @@ def tray_report(case: TrayCase, *, paper: str = "ANSI C", project: Project | Non
         The set; ``pages()`` draws it and ``pdf()`` writes it.
     """
     from ..draw.sheets import Project, Sheet, SheetSet, View, flow
-    from ..refsheets.layout import notice
 
     name = case.records.name
-    project = project or Project(f"{name}: cable tray study", issue="Tray study", notice=notice(),
-                                 stamps=())  # fmt: skip
+    project = project or Project(f"{name}: cable tray study", issue="Tray study", stamps=())
     ss = SheetSet(project, [], paper, cover=False, index_number="")
     area = ss.area
 

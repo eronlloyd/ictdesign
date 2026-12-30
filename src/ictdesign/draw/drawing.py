@@ -481,7 +481,10 @@ class Drawing:
     ``page_parts`` are the shapes among ``items`` that only a page of the drawing's own needs, by
     what they are (``PAGE_PARTS``): its title, scale bar, north arrow and legend, a sample and its
     label in turn. ``add_page_part`` adds them. A titled ``draw.sheets.View`` leaves them out, as
-    its sheet has its own."""
+    its sheet has its own.
+
+    ``about`` is what a file of the drawing says of it: Dublin Core terms and ``license``, as
+    ``draw.svg.svg_file``'s ``metadata`` has them. A page of a sheet set has its project's."""
 
     view: tuple[float, float, float, float] = (0.0, 0.0, 100.0, 100.0)
     items: list = field(default_factory=list)
@@ -494,6 +497,7 @@ class Drawing:
     styles: dict[str, Style] = field(default_factory=dict)
     anchor: str = ""
     page_parts: dict[str, tuple] = field(default_factory=dict)
+    about: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self):
         if self.units not in UNITS:

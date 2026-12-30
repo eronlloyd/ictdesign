@@ -175,6 +175,25 @@ The logo is drawn as shapes, so it stays sharp in SVG and PDF and is filled in i
 DXF. Export it with its text turned to outlines: `read_logo` raises an error for text, pictures and
 gradients instead of leaving them out. Pass `logo=False` for a title block with no logo.
 
+## Your copyright notice
+
+Every sheet carries a notice over its title, "© 2026 ictdesign.dev · CC BY 4.0" with the year of
+the library's release. A firm that issues a set gives its own with `notice`, and `notice=""` leaves
+it out. The page's SVG file and the set's PDF say the same: the firm is their author, or
+ictdesign.dev when the project names none, and the notice is in the PDF's keywords.
+
+```pycon
+>>> from ictdesign.draw.sheets import Project
+>>> ours = Project("Hall 1", firm="Example Co.", notice="© 2026 Example Co. All rights reserved.")
+>>> ours.notice_text()
+'© 2026 Example Co. All rights reserved.'
+>>> # What each file says of the set
+>>> ours.about("Hall 1")["creator"], Project("Hall 1").about("Hall 1")["creator"]
+('Example Co.', 'ictdesign.dev')
+```
+
+A set's PDF doesn't say when it was written, so the same set always gives the same file.
+
 ## Text on the sheets
 
 Every output sets text in IBM Plex Sans and [equations](equations.md) in IBM Plex Math, open
