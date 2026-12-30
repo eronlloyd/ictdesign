@@ -53,7 +53,8 @@
             "label",
             "spotlight",
             "pulse",
-            "tour"
+            "tour",
+            "zoom"
           ]
         },
         "parts": {

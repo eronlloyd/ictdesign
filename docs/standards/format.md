@@ -449,7 +449,7 @@ another:
 
 | Field | Holds | |
 | --- | --- | --- |
-| `do` | `show`, `hide`, `draw_in`, `slide_in`, `travel`, `flow`, `set_state`, `point_at`, `ring`, `label`, `spotlight`, `pulse` or `tour` | required |
+| `do` | `show`, `hide`, `draw_in`, `slide_in`, `travel`, `flow`, `set_state`, `point_at`, `ring`, `label`, `spotlight`, `pulse`, `tour` or `zoom` | required |
 | `parts` | the ids of the parts, where `*` stands for any characters | |
 | `kind`, `style`, `layer` | pick parts by what the drawing says about them | |
 | `start` | `after` everything before it in the step, or `with` the action before it | |
@@ -459,14 +459,16 @@ another:
 | `stay`, `stay_s` | how long a callout stays: `step`, until its step ends, or a time | |
 | `text`, `side`, `color` | a callout's words, the side of the part it stands on, and its color | |
 | `state` | the state a part changes to, with `text` as the state in words | |
-| `path` | the way a part goes, as points with `x_mm`, `y_mm` and the `note` shown there | |
+| `path` | the way a part goes, as points with `x_mm`, `y_mm` and the `note` shown there; for a `zoom`, two opposite corners of the area to show | |
 | `into_place` | whether the path ends where the part is drawn | |
 | `stop_s` | how long a tour stops at a note | |
 | `dx_mm`, `dy_mm` | how far from its place a part slides in | |
 | `times` | how often a part pulses | |
 | `reverse` | the other way along a line | |
 
-An action needs `parts`, a `kind`, a `style` or a `layer`. A callout's `name` is an id that a later
+An action needs `parts`, a `kind`, a `style` or a `layer`. Only a `zoom` can do without: it moves the
+view to its parts or to the area of its `path`, and with neither back to the whole drawing. The view
+stays there until the next `zoom`. A callout's `name` is an id that a later
 action can give in `parts`.
 
 ## 6. Versions

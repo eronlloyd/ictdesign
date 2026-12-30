@@ -37,7 +37,7 @@ from typing import Any
 from .. import serialize
 from ._callouts import SIDES, bounds, is_page, line_points
 from .drawing import Drawing
-from .sequence import Action, Sequence, SequenceError, Step, moments
+from .sequence import Action, Sequence, SequenceError, Step, Waypoint, moments
 from .shapes import Arc, Curve, Group, Line, Polyline
 from .transform import IDENTITY, Transform
 
@@ -47,13 +47,14 @@ Point = tuple[float, float]
 Box = tuple[float, float, float, float]
 
 # What a person draws, and the action it stands for
-MARKS = {"arrow": "point_at", "circle": "ring", "label": "label"}
+MARKS = {"arrow": "point_at", "circle": "ring", "label": "label", "box": "zoom"}
 _REACH = 0.01  # how near a line a mark must be to mean it, as a share of the drawing's size
 _LINES = (Line, Polyline, Curve, Arc)
 _SAID = {
     "show": "Show", "hide": "Hide", "draw_in": "Draw", "slide_in": "Slide in", "travel": "Move",
     "flow": "Light along", "set_state": "Change", "point_at": "Arrow to", "ring": "Ring around",
     "label": "Label on", "spotlight": "Light up", "pulse": "Pulse", "tour": "Follow",
+    "zoom": "Zoom to",
 }  # fmt: skip
 
 
@@ -61,15 +62,15 @@ def meant(kind: str, points: Items[Point], drawing: Drawing) -> tuple[str, ...]:
     """The parts that a mark could be about, by id, the likeliest first.
 
     An arrow and a label mean the smallest part at their point, then what holds it. A line counts
-    as being where it runs, and comes first. A circle means the part whose box it fits best.
+    as being where it runs, and comes first. A circle and a box mean the part they fit best.
 
     Parameters
     ----------
     kind
-        What was drawn: ``"arrow"``, ``"circle"`` or ``"label"``.
+        What was drawn: ``"arrow"``, ``"circle"``, ``"label"`` or ``"box"``.
     points
         Where, in the drawing's units: the tail and head of an arrow, two opposite corners of the
-        box around a circle, or the point of a label.
+        box or of that around a circle, or the point of a label.
     drawing
         The drawing it is on.
 
@@ -85,7 +86,7 @@ def meant(kind: str, points: Items[Point], drawing: Drawing) -> tuple[str, ...]:
     """
     _checked(kind, points)
     parts = list(_parts(drawing))
-    if kind == "circle":
+    if kind in ("circle", "box"):
         (ax, ay), (bx, by) = points[0], points[-1]
         around = min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)
         shared = [(_overlap(around, box), -n, name) for n, (name, box, _) in enumerate(parts)]
@@ -105,7 +106,8 @@ def meant(kind: str, points: Items[Point], drawing: Drawing) -> tuple[str, ...]:
 def mark(kind: str, points: Items[Point], drawing: Drawing, *, text: str = "",
          part: str = "") -> Action:  # fmt: skip
     """The action that a mark stands for: ``point_at`` for an arrow, ``ring`` for a circle and
-    ``label`` for a label. It stays until its step ends.
+    ``label`` for a label, which stay until their step ends, and ``zoom`` for a box, to the area
+    drawn unless a ``part`` is named.
 
     Parameters
     ----------
@@ -116,7 +118,7 @@ def mark(kind: str, points: Items[Point], drawing: Drawing, *, text: str = "",
     drawing
         The drawing it is on.
     text
-        Words for it. A label needs them, and a ring takes none.
+        Words for it. A label needs them, and a circle and a box take none.
     part
         The id of the part it is about, when that is not the likeliest one.
 
@@ -133,6 +135,12 @@ def mark(kind: str, points: Items[Point], drawing: Drawing, *, text: str = "",
     found = meant(kind, points, drawing)
     if part and part not in {name for name, _, _ in _parts(drawing)}:
         raise SequenceError(f"No part of the drawing has id {part!r}.")
+    if kind == "box":
+        if text:
+            raise SequenceError("zoom takes no text.")
+        if part:
+            return Action("zoom", (part,))
+        return Action("zoom", path=tuple(Waypoint(*p) for p in (points[0], points[-1])))
     if not (part or found):
         raise SequenceError("There is no part there. Mark one that the drawing names.")
     more: dict[str, Any] = {"text": text} if text else {}
@@ -197,7 +205,11 @@ def say(action: Action, names: Mapping[str, str] | None = None) -> str:
     'Ring around Rack A'
     >>> say(Action("show", kind="device"))
     'Show every device'
+    >>> say(Action("zoom"))
+    'Zoom to the whole drawing'
     """
+    if action.do == "zoom" and not (action.parts or action.kind or action.style or action.layer):
+        return f"Zoom to {'an area' if action.path else 'the whole drawing'}"
     named = [
         ", ".join((names or {}).get(part, part) for part in action.parts),
         action.kind and f"every {action.kind}",

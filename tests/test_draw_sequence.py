@@ -56,6 +56,9 @@ FULL = Sequence(
             Action("tour", ("b",), path=(Waypoint(53, 2, "Start"), Waypoint(53, 10)), stop_s=1),
             Action("flow", ("cord",), for_s=2, reverse=True),
             Action("set_state", ("b",), state="up", text="Link up"),
+            Action("zoom", ("b",), for_s=1, ease="linear"),
+            Action("zoom", path=(Waypoint(0, 0), Waypoint(30, 10))),
+            Action("zoom"),
         )),
     ),
     hold_s=1,
@@ -148,7 +151,7 @@ def test_taking_it_out_of_a_package_changes_no_other_file():
 @pytest.mark.parametrize(
     ("said", "why"),
     [
-        ({"do": "zoom", "parts": ("a",)}, "no action"),
+        ({"do": "explode", "parts": ("a",)}, "no action"),
         ({"do": "show"}, "needs its parts"),
         ({"do": "show", "parts": ("a",), "text": "x"}, "takes no text"),
         ({"do": "show", "parts": ("a",), "for_s": -1}, "negative"),
@@ -183,3 +186,35 @@ def test_steps_have_names_of_their_own():
 def test_an_empty_sequence_has_no_stills():
     assert stills(Sequence(), a_link()) == []
     assert script(Sequence()) == ""
+
+
+def test_the_camera_stays_between_steps_and_leaves_the_captions_alone():
+    close = Sequence(steps=(
+        Step("near", "Look here", (Action("zoom", ("b",), for_s=1),)),
+        Step("ring", "This one", (Action("ring", ("b",), stay="step"),)),
+        Step("far", "All of it", (Action("zoom", for_s=1),)),
+    ))  # fmt: skip
+    near, ring, far = (d for _, d in stills(close, a_link()))
+    for d in (near, ring):
+        camera, band, *said = d.items
+        assert camera.clip == (0, 0, 60, 20)
+        assert (band.x, band.y, band.w) == (0, 20, 60)  # under the drawing, not moved
+        assert [i.meta.kind for i in said if i.items] == ["callout"]
+    assert ids(far) >= {"a", "b", "cord"}
+
+
+@pytest.mark.parametrize("said", [
+    {"parts": ("a",), "path": (Waypoint(0, 0), Waypoint(1, 1))},
+    {"path": (Waypoint(0, 0),)},
+    {"path": (Waypoint(0, 0, "Here"), Waypoint(1, 1))},
+])  # fmt: skip
+def test_a_zoom_takes_parts_or_two_corners(said):
+    with pytest.raises(SequenceError, match="two corners"):
+        Action("zoom", **said)
+
+
+def test_a_zoom_to_a_missing_part_is_a_problem_and_one_to_the_drawing_is_not():
+    s = Sequence(steps=(Step("s", "", (Action("zoom"), Action("zoom", ("gone",)))),))
+    assert [p.message for p in check(s, a_link())] == [
+        "Step 's', zoom: No part of the drawing has id 'gone'."
+    ]

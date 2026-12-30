@@ -45,6 +45,7 @@ from typing import Any
 
 from ..errors import ICTDesignError
 from ..geometry.plan import line_length, point_along
+from ..precision import EPS
 from . import _callouts
 from .drawing import SEP, Drawing, arc_points, bezier, shape_bounds
 from .lower import leaves, lower_items
@@ -67,6 +68,7 @@ EASES: dict[str, tuple[float, float, float, float]] = {
 }
 _LINES = (Line, Polyline, Curve, Arc)
 CALLOUT = "#c2410c"  # an arrow's color unless a step gives one: dark orange, 5:1 on white
+_SHOT = Meta(kind="camera")  # so a page can find what the camera moves: the group inside
 _GONE_S = 0.3  # how long a callout takes to fade away
 
 
@@ -201,6 +203,9 @@ class Timeline:
     the next step starts as soon as it is there, and ``name`` gives it an id, so that ``hide``
     can take it away.
 
+    ``zoom`` moves the camera, and it stays there until the next one. Callouts that come while it
+    is close are drawn to suit what it shows, and a ``caption`` stays where it is on the screen.
+
     Parameters
     ----------
     drawing
@@ -223,6 +228,9 @@ class Timeline:
         self._end = 0.0
         self._parts: dict[Path, _Part] = {}
         self._own = len(self.drawing.items)  # the drawing's own parts; callouts come after them
+        self._camera: _Track | None = None  # (dx, dy, scale), of the drawing in the frame
+        self._frame = self.drawing.view  # where the camera shows it
+        self._still: set[int] = set()  # the items that the camera doesn't move
 
     @property
     def end_s(self) -> float:
@@ -616,10 +624,10 @@ class Timeline:
             raise TimelineError(f"side is one of {', '.join(_callouts.SIDES)}, not {side!r}.")
         if length is not None and length <= 0:
             raise TimelineError(f"length must be more than 0, not {length:g}.")
-        em = self._size(size)
         for place, t0, part in self._places(ids, to, kind, style, layer, at_s, each_s):
-            ride = self._ride(part, t0, for_s, stay_s)
-            shapes = _callouts.arrow(self.drawing, place, text, side=side, length=length, size=em,
+            ride, seen = self._ride(part, t0, for_s, stay_s), self._seen(t0 + for_s)
+            em = self._size(size, seen)
+            shapes = _callouts.arrow(seen, place, text, side=side, length=length, size=em,
                                      color=color, **ride)  # fmt: skip
             self._callout(shapes, name, t0, for_s, stay_s, part)
         return self
@@ -665,13 +673,13 @@ class Timeline:
         """
         if shape not in ("", "circle", "box"):
             raise TimelineError(f'shape is "circle" or "box", not {shape!r}.')
-        em = self._size(size)
-        left, top, wide, high = self.drawing.view
-        view = (left, top, left + wide, top + high)
         for place, t0, part in self._places(
             ids, None, kind, style, layer, at_s, each_s, whole=True
         ):
-            line = _callouts.ring(place, shape, em, color, view)
+            seen = self._seen(t0 + for_s)
+            left, top, wide, high = seen.view
+            view = (left, top, left + wide, top + high)
+            line = _callouts.ring(place, shape, self._size(size, seen), color, view)
             self._callout([line], name, t0, for_s, stay_s, part)
         return self
 
@@ -724,13 +732,14 @@ class Timeline:
         """
         if side and side not in _callouts.CORNERS:
             raise TimelineError(f"side is one of {', '.join(_callouts.CORNERS)}, not {side!r}.")
-        em = self._size(size)
         for place, t0, part in self._places(ids, None, kind, style, layer, at_s, each_s):
             if spot is not None:
                 dx, dy = self._moved(part, t0)
                 x, y = spot[0] + dx, spot[1] + dy
                 place = (x, y, x, y)
-            shapes = _callouts.label(self.drawing, place, text, side=side, size=em, color=color,
+            seen = self._seen(t0 + for_s)
+            em = self._size(size, seen)
+            shapes = _callouts.label(seen, place, text, side=side, size=em, color=color,
                                      **self._ride(part, t0, for_s, stay_s))  # fmt: skip
             self._callout(shapes, name, t0, for_s, stay_s, part)
         return self
@@ -861,7 +870,87 @@ class Timeline:
         px, py = at or (x + w / 2, y + h - 0.6 * em)
         start = self._start(at_s, 0.0)
         words = _callouts.words(text, px, py, em, color)
+        self._still.add(len(self.drawing.items))
         self._callout([words], name, start, for_s, stay_s)
+        return self
+
+    def zoom(self, *ids: str, to: tuple[Point, Point] | None = None, margin: float = 0.15,
+             kind: str = "", style: str = "", layer: str = "", at_s: float | None = None,
+             for_s: float = 1.2, ease: str = "ease-in-out") -> Timeline:  # fmt: skip
+        """The camera moves to show these parts as large as they fit, and stays there. With no
+        parts it goes back to the whole drawing.
+
+        It never shows more than the drawing, so near an edge a part is off the middle.
+
+        Parameters
+        ----------
+        *ids
+            The parts, by id.
+        to
+            Two opposite corners of an area to show instead.
+        margin
+            How much room to leave on each side of the parts, as a share of their size. An area
+            given by its corners gets none.
+        kind
+            The parts of this kind.
+        style
+            The shapes in this named style.
+        layer
+            What is on this layer.
+        at_s
+            When it starts; by default when the step before it ends.
+        for_s
+            How long it takes. 0 is a cut.
+        ease
+            How its speed changes on the way.
+
+        Returns
+        -------
+        Timeline
+            This timeline.
+
+        Raises
+        ------
+        TimelineError
+            If both parts and corners are given, the area is empty, or the camera is still moving.
+        """
+        start = self._start(at_s, for_s)
+        if ease not in EASES:
+            raise TimelineError(f"Unknown ease {ease!r}; use one of {', '.join(EASES)}.")
+        if margin < 0:
+            raise TimelineError(f"margin can't be negative, not {margin:g}.")
+        x, y, w, h = self._frame
+        box = (x, y, x + w, y + h)
+        if to is not None:
+            if ids or kind or style or layer:
+                raise TimelineError("Zoom to parts or to an area, not both.")
+            (ax, ay), (bx, by) = to
+            box, margin = (min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)), 0.0
+        elif ids or kind or style or layer:
+            boxes = []
+            for path in self._find(ids, kind, style, layer):
+                move = translate(*self._moved(path, start + for_s)) @ self._around(path)
+                boxes.append(_callouts.bounds(self.drawing, self._item(path), move))
+            seen = [b for b in boxes if b]
+            box = (
+                min((b[0] for b in seen), default=0.0),
+                min((b[1] for b in seen), default=0.0),
+                max((b[2] for b in seen), default=0.0),
+                max((b[3] for b in seen), default=0.0),
+            )
+        wide, high = box[2] - box[0], box[3] - box[1]
+        if max(wide / w, high / h) <= EPS:
+            raise TimelineError("There is nothing to zoom to: that area is empty.")
+        room = 1 + 2 * margin
+        scale = max(1.0, 1 / (room * max(wide / w, high / h)))
+        # What it shows stays within the frame
+        left = min(max((box[0] + box[2]) / 2 - w / scale / 2, x), x + w - w / scale)
+        top = min(max((box[1] + box[3]) / 2 - h / scale / 2, y), y + h - h / scale)
+        there = (x - scale * left, y - scale * top, scale)
+        self._camera = self._camera or _Track((0.0, 0.0, 1.0))
+        self._camera.add("zoom", start, [(start, self._camera.last, ease),
+                                         (start + for_s, there, "linear")])  # fmt: skip
+        self._until(start + for_s)
         return self
 
     def spotlight(self, *ids: str, dim: float = 0.15, kind: str = "", style: str = "",
@@ -1005,7 +1094,14 @@ class Timeline:
                 out = [Group(tuple(out), move, opacity=opacity if opacity < 1 else None)]
             return out
 
-        d = self._rebuilt(shown)
+        def seen(items: list[Any]) -> list[Any]:
+            dx, dy, scale = self._camera.at(t_s) if self._camera else (0.0, 0.0, 1.0)
+            if (dx, dy, scale) == (0.0, 0.0, 1.0):
+                return items
+            move = Transform(scale, 0.0, 0.0, scale, dx, dy)
+            return [Group((Group(tuple(items), move),), meta=_SHOT, clip=self._frame)]
+
+        d = self._rebuilt(shown, seen)
         if any(s.animation for s in d.styles.values()):
             d.items = _lit(d, d.items, "", t_s)
         return d
@@ -1058,7 +1154,7 @@ class Timeline:
         """
         from .states import state_css
 
-        if not self._parts or not self.duration_s:
+        if not (self._parts or self._camera) or not self.duration_s:
             raise TimelineError("The timeline has no steps yet: add one, such as show().")
         if loops is not None and loops < 1:
             raise TimelineError(f"loops must be 1 or more, or None for no end, not {loops}.")
@@ -1088,7 +1184,13 @@ class Timeline:
                 out = [_Motion(tuple(out), css=css.of({"opacity": part.light}))]
             return out
 
-        d = self._rebuilt(moving)
+        def seen(items: list[Any]) -> list[Any]:
+            if not self._camera:
+                return items
+            shot = _Motion(tuple(items), css=css.of({"camera": self._camera}))
+            return [Group((shot,), meta=_SHOT, clip=self._frame)]
+
+        d = self._rebuilt(moving, seen)
         pieces, r = _write(d, "", True, theme, "", True, "d-", False, True)
         words = font_css(r.used) if fonts else ""
         rules = "\n".join(filter(None, [state_css(d, theme), css.text()]))
@@ -1148,10 +1250,19 @@ class Timeline:
         self._cursor = t
         self._end = max(self._end, t)
 
-    def _size(self, size: float | None) -> float:
+    def _size(self, size: float | None, seen: Drawing | None = None) -> float:
         if size is not None and size <= 0:
             raise TimelineError(f"size must be more than 0, not {size:g}.")
-        return _callouts.text_size(self.drawing) if size is None else float(size)
+        return _callouts.text_size(seen or self.drawing) if size is None else float(size)
+
+    def _seen(self, t_s: float) -> Drawing:
+        """The drawing with the view that the camera has of it at a moment."""
+        if not self._camera:
+            return self.drawing
+        dx, dy, scale = self._camera.at(t_s)
+        x, y, w, h = self._frame
+        return replace(self.drawing, view=((x - dx) / scale, (y - dy) / scale,
+                                           w / scale, h / scale))  # fmt: skip
 
     def _callout(self, shapes: list[Any], name: str, t0: float, for_s: float,
                  stay_s: float | None, on: Path = ()) -> None:  # fmt: skip
@@ -1317,20 +1428,24 @@ class Timeline:
         (x0, y0), (x1, y1) = points[0], points[-1]
         part.offset = _Track((x0 - x1, y0 - y1))
 
-    def _rebuilt(self, change: Callable[[Path, Any, _Part, str], list[Any]]) -> Drawing:
-        """The drawing with ``change`` made to each part that a step names, inside out."""
+    def _rebuilt(self, change: Callable[[Path, Any, _Part, str], list[Any]],
+                 seen: Callable[[list[Any]], list[Any]]) -> Drawing:  # fmt: skip
+        """The drawing with ``change`` made to each part that a step names, inside out, and
+        ``seen`` to all that the camera moves."""
         around = {path[:i] for path in self._parts for i in range(1, len(path))}
         d = self.drawing
 
         def visit(items: Iterable[Any], path: Path, inherited: str) -> list[Any]:
             out: list[Any] = []
+            fixed: list[Any] = []
             for i, it in enumerate(items):
                 here = (*path, i)
                 if here in around:
                     it = replace(it, items=tuple(visit(it.items, here, d.layer_of(it, inherited))))
                 part = self._parts.get(here)
-                out += [it] if part is None else change(here, it, part, inherited)
-            return out
+                on = fixed if not path and i in self._still else out
+                on += [it] if part is None else change(here, it, part, inherited)
+            return out if path else [*seen(out), *fixed]
 
         return replace(d, items=visit(d.items, (), "0"))
 
@@ -1622,6 +1737,9 @@ def _value(what: str, v: Any, share: float) -> str:
         return f"opacity: {_n(v)};"
     if what == "visibility":
         return f"visibility: {'inherit' if v else 'hidden'};"
+    if what == "camera":
+        # The scale has more digits than _n gives: far from the origin a small error shows
+        return f"transform: translate({_n(v[0])}px, {_n(v[1])}px) scale({float(v[2]):.9g});"
     if what == "offset":
         return f"transform: translate({_n(v[0])}px, {_n(v[1])}px);"
     # A dash's offset is how far before the line's start it begins
