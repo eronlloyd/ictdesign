@@ -154,5 +154,7 @@ notes say which ones.
 
 - Center hangers are rated with up to 60 % of the load on one side of the rod. The check does not look at
   how the cables lie in the tray.
-- Rack-top, rooftop, wire rope and C-shaped supports are not included: no public load table was found for
-  them. For trays under a raised floor, see [`pathways.underfloor`](../reference/pathways/underfloor.md).
+- Fiber raceway has brackets of its own, for a rod, a ladder rack or a raised floor's pedestals: see
+  [Run patch cords in fiber raceway](fiber-raceway.md#hold-it-store-slack-and-reach-the-racks).
+- Rack-top, rooftop, wire rope and C-shaped supports for a tray are not included: no public load table was
+  found for them. For trays under a raised floor, see [`pathways.underfloor`](../reference/pathways/underfloor.md).

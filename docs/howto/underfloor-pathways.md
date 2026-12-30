@@ -175,10 +175,13 @@ overhead. A wireway has no rated load, so give its weight with its cables, here 
 >>> unknown
 []
 >>> max(loads, key=lambda b: b.load_kn)
-BracketLoad(pathway='Link', pedestal='P75', load_kn=0.594)
+BracketLoad(pathway='Link', pedestal='P75', load_kn=0.594, bracket='')
 >>> check_brackets(loads)
 []
 ```
+
+Fiber raceway can take one arm on the nearer pedestal instead: see
+[Run patch cords in fiber raceway](fiber-raceway.md#hold-it-store-slack-and-reach-the-racks).
 
 The bracket's rating is its maker's for one bracket. Whether the pedestals can take the trays as well
 as the cabinets is a question for the floor's maker.
