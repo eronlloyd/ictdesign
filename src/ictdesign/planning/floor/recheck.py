@@ -43,6 +43,7 @@ from ...precision import fmt, within
 from ...problems import Problem
 from ...serialize import SerializationError, loads
 from ...spaces import reissue
+from ...spaces.building_joints import BuildingJoint
 from ...spaces.floor import BuildingRoom, Keepout, Layout, Space
 from ...spaces.floor_move import moved
 from ...spaces.hall import top_mm
@@ -50,6 +51,7 @@ from ...spaces.keys import rack_name
 from ...spaces.reissue import FloorChange, compare
 from ..reference import PlanningError
 from .doors import door_ways
+from .hall_joints import _beside, check_building_joints
 from .overhead import Over, check_overhead, over_floor
 from .rules import RuleError
 
@@ -275,6 +277,25 @@ def _way(was: Layout, room: Layout) -> Point:
     return reissue._common(reissue._match(reissue._parts(was, ()), reissue._parts(room, ()))[0])
 
 
+def _joints(was: Layout, room: Layout) -> tuple[BuildingJoint, ...]:
+    """The expansion joints of a newer model with what was said of them before, and those given
+    without a model."""
+    before = {j.source_id: j for j in was.floor.joints if _read(j.source_id)}
+
+    def said(j: BuildingJoint) -> BuildingJoint:
+        old = before.get(j.source_id)
+        if old is None:
+            return j
+        return replace(j, status=old.status, moves_mm=old.moves_mm,
+                       cover_kn=old.cover_kn, splice_takes_mm=old.splice_takes_mm,
+                       width_mm=old.width_mm if j.width_mm is None else j.width_mm)  # fmt: skip
+
+    ours = [j for j in was.floor.joints if not _read(j.source_id)]
+    new = [said(j) for j in room.floor.joints]
+    return (*(j for j in new if j.status != "likely"
+              or not any(_beside(j, o) for o in ours)), *ours)  # fmt: skip
+
+
 def _in(layout: Layout, room: Layout) -> Layout:
     """A layout with the building around it as a newer model has it: its own racks, trays, areas
     and door uses and swings, with the newer walls, columns, doors, ceiling and rooms."""
@@ -291,7 +312,7 @@ def _in(layout: Layout, room: Layout) -> Layout:
 
     ours = [k for k in layout.floor.keepouts if not _read(k.source_id)]
     floor = replace(layout.floor, outline=room.floor.outline, ceiling_mm=room.floor.ceiling_mm,
-                    elevation_mm=room.floor.elevation_mm,
+                    elevation_mm=room.floor.elevation_mm, joints=_joints(layout, room),
                     keepouts=[*(used(k) for k in room.floor.keepouts), *ours])  # fmt: skip
     # A room of the building stands in for the one it was, and what was planned in that is in it.
     there = {s.source_id: s for s in room.spaces}
@@ -354,6 +375,8 @@ def _wrong(layout: Layout) -> Iterator[Problem]:
     for k in floor.keepouts:
         if k.on_floor and not _read(k.source_id):
             yield from blocked(k.name, bounding_box(k.outline), "is in the way of", (k.name,))
+    if floor.joints:
+        yield from check_building_joints(layout)
     over = over_floor(layout)
     yield from _outside(layout, over)
     yield from (p for p in check_overhead(layout, over) if p.is_error)

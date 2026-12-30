@@ -121,7 +121,8 @@ def test_fiberglass_has_nothing_to_bond():
 
 
 def test_every_joint_says_why():
-    assert set(joint_kinds()) == {"splice", "expansion", "hinge", "site-turn", "gap"}
+    assert set(joint_kinds()) == {"splice", "expansion", "hinge", "site-turn", "gap",
+                                  "building"}  # fmt: skip
     assert all(r["why"] and r["source"] for r in joint_kinds().values())
 
 

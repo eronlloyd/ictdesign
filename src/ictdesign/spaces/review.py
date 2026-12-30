@@ -152,6 +152,8 @@ _CHECKS = (
            lambda x: any(k.uses for k in x.floor.keepouts), _no("doors with a use")),
     _Check("areas", "planning.floor.areas.check_areas", _keepouts("reserved"),
            _no("reserved areas")),
+    _Check("building-joints", "planning.floor.hall_joints.check_building_joints",
+           lambda x: x.floor.joints, _no("expansion joints")),
     _Check("overhead", "planning.floor.overhead.check_overhead",
            lambda x: x.pathways or x.service_runs, _no("pathways or services")),
     _Check("supports", "pathways.components.check_supports", _pathways, _no("pathways")),

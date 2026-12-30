@@ -580,9 +580,9 @@ def count_limits(plan: PodPlan, *, spacing: Spacing | None = None,
     Returns
     -------
     tuple[CountLimit, ...]
-        The room as it is, then its columns, doors and the length of its rows, then the cables and
-        the limits of the search. Every number of pods is one that none can pass, not one that is
-        known to fit.
+        The room as it is, then its columns, doors, expansion joints and the length of its rows,
+        then the cables and the limits of the search. Every number of pods is one that none can
+        pass, not one that is known to fit.
     """
     s, room, pods = spacing or plan.rows.spacing, plan.rows.room, len(plan.pods)
     longest = max(room.length_mm // s.cabinet_mm[0], s.row_cabinets[1])
@@ -602,9 +602,12 @@ def count_limits(plan: PodPlan, *, spacing: Spacing | None = None,
         out = [CountLimit("Room", f"As it is, {_pods(fits)} fit before any cable is laid, and no "
                           f"more than {base} ever could. This layout has {pods}.", base,
                           fits=fits)]  # fmt: skip
+    doors, joints = ([d for d in room.doors if d.joint == is_joint] for is_joint in (False, True))
+    across = [("Expansion joints", True, "Without them", replace(room, doors=tuple(doors)), s)]
     tests = (
         ("Columns", bool(room.columns), "Without them", replace(room, columns=()), s),
-        ("Doors", bool(room.doors), "With none to keep clear", replace(room, doors=()), s),
+        ("Doors", bool(doors), "With none to keep clear", replace(room, doors=tuple(joints)), s),
+        *(across if joints else ()),
         ("Row length", True, f"With no limit in place of {s.row_cabinets[1]} cabinets",
          room, replace(s, row_cabinets=(s.row_cabinets[0], longest))),
     )  # fmt: skip

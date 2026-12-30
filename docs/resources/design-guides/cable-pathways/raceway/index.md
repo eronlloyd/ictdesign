@@ -33,11 +33,13 @@ It is plastic, so ask whether the space is an air-handling one. A raceway goes i
 | What sizes? | 2 x 2, 6 x 2, 4 x 4, 6 x 4, 12 x 4 and 24 x 4 in |
 | What angles? | 45° and 90°. No 90° elbow in 24 x 4 in |
 | How do cords get out? | By an exit over each rack, never over the bare edge |
+| What holds it? | A trapeze, or a bracket made for it on one rod, a ladder rack or a pedestal |
+| Where does extra cord go? | Round the spools of a slack section |
 
 ## Contents
 
 1. [Every part](parts.md): the gallery, and what each one is for.
-2. [Size and supports](sizing.md): cords, fill, exits, load and spacing.
+2. [Size and supports](sizing.md): cords, fill, exits, load, brackets, slack and the tubes to the racks.
 3. [Turns, level changes and branches](turns.md): what is made in each size.
 4. [Joints and penetrations](joints.md): junctions, walls and common mistakes.
 5. [A full route, with every move](full-route.md): the same route as the other parts, in raceway.

@@ -111,10 +111,11 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw import Drawing
     from ..draw.sheets import Table
     from ..spaces.floor import Layout
+    from .joints import Joint
     from .trapezes import Trapeze
 
 __all__ = ["FIELD_TURNS", "TURNS", "part_types", "assembly_lines", "assembly_type",
-           "occurrences", "bom", "bom_table", "bom_drawing"]  # fmt: skip
+           "occurrences", "at_building_joints", "bom", "bom_table", "bom_drawing"]  # fmt: skip
 
 FIELD_TURNS = ("basket",)  # carriers whose turns are cut and bent in the field by default
 TURNS = ("bend", "tee", "cross")  # the fittings a field-made turn replaces
@@ -670,16 +671,49 @@ def _bonding(layout: Layout, out: list[Occurrence]) -> list[Occurrence]:
     and then the jumpers each joint takes."""
     from .joints import joints
 
-    known = part_types()
     found = joints(layout)
-    slides = {j.refs[-1]: Line(known["generic:expansion-splice-kit"])
-              for j in found if j.kind == "expansion"}  # fmt: skip
+    return _sliding(out, found)
+
+
+def at_building_joints(layout: Layout, out: list[Occurrence]) -> list[Occurrence]:
+    """The parts of a layout with what its trays take where they go over the building's expansion
+    joints: an expansion splice in place of a rigid one, or one more where the tray is cut, and the
+    jumpers across it.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    out
+        Its parts, from ``occurrences``.
+
+    Returns
+    -------
+    list[Occurrence]
+        Them with those splices and jumpers; as they are when the building has no joint.
+    """
+    from .joints import BUILDING, joints
+
+    if not layout.floor.joints:
+        return out
+    return _sliding(out, [j for j in joints(layout) if j.kind == BUILDING])
+
+
+def _sliding(out: list[Occurrence], found: Sequence[Joint]) -> list[Occurrence]:
+    """Parts with the expansion splices and jumpers of some joints."""
+    known, kit = part_types(), part_types()["generic:expansion-splice-kit"]
+    slides = {j.refs[-1]: Line(kit) for j in found
+              if j.kind == "expansion" or (j.kind == "building" and not j.cut)}  # fmt: skip
     out = [replace(o, type=replace(o.type, slug=f"{o.type.slug}-expansion", lines=tuple(
                slides[o.key] if line.part.kind == "splice-kit" else line for line in o.type.lines)))
            if o.key in slides and isinstance(o.type, AssemblyType) else o for o in out]  # fmt: skip
     for joint in found:
+        x, y, z = joint.at
+        if joint.cut:
+            t = AssemblyType("generic:expansion-splice", "Expansion splice", "splice",
+                             (Line(kit),), level="accessory")  # fmt: skip
+            out.append(Occurrence(f"{joint.key}:splice", t, Placement(_q(x), _q(y), _q(z))))
         if joint.jumpers:
-            x, y, z = joint.at
             t = AssemblyType(f"generic:jumpers-{joint.jumpers}", "Bonding jumpers", "jumper",
                              (Line(known["generic:bonding-jumper"], joint.jumpers),),
                              level="accessory")  # fmt: skip
