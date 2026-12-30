@@ -701,7 +701,7 @@ def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
                    style="pathway-item-label"))  # fmt: skip
 
 
-def _rating(b: RatedBarrier, taken: Sequence[Box]) -> Text:
+def _rating(b: "RatedBarrier", taken: Sequence[Box]) -> Text:
     """A rated wall's rating, beside it: three quarters along, or at the first place where it
     prints over nothing in ``taken``."""
     (ax, ay), (bx, by) = b.points[0], b.points[1]
