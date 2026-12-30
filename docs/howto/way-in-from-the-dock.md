@@ -23,6 +23,7 @@ example:
 ```pycon
 >>> from ictdesign.planning.floor.building_ways import BuildingFloor, Lift, Ramp
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, Space, rect
+>>> # Two short helpers: a wall and a door are both things on the floor
 >>> def wall(name, *box):
 ...     return Keepout(name, rect(*box), "wall")
 >>> def door(name, high_mm, *box):
@@ -47,6 +48,7 @@ example:
 ...     door("Hall 1 west", 2400, 9000, 8000, 200, 1600),
 ...     door("L-1", 2500, 700, 11_000, 2000, 200),
 ... ]
+>>> # The rooms, by what they are for
 >>> rooms = [
 ...     Space("other", "Dock", rect(200, 200, 6800, 10_800)),
 ...     Space("other", "Corridor A", rect(7200, 200, 22_600, 2200)),
@@ -54,6 +56,7 @@ example:
 ...     Space("computer-room", "Hall 1", rect(9200, 2600, 20_600, 13_200)),
 ... ]
 >>> level_1 = Floor("Level 1", rect(0, 0, 30_000, 16_000), outside + inside + doors, ceiling_mm=3000)
+>>> # A lift: its shaft, its car and what it carries
 >>> lift = Lift("Freight lift", (500, 11_200, 2900, 14_200), 2100, 2800, 2500, 3000)
 >>> ground = BuildingFloor(Layout(level_1, rooms), lifts=(lift,))
 ```
@@ -69,9 +72,11 @@ for each [`Load`](equipment-routes.md#say-what-has-to-move):
 ```pycon
 >>> from ictdesign.planning.floor.equipment import Load
 >>> from ictdesign.planning.floor.way_in import HallWayIn, WayFloor, hall_ways
+>>> # What has to get in, with 100 mm to spare on each side
 >>> crate = Load("Crated cabinet", 1300, 1100, 2400, 1500, side_mm=100)
 >>> want = HallWayIn(("Dock door",), floor=(WayFloor("*", 12, 7),))
 >>> found = hall_ways([ground], "Hall 1", [crate], want, [["Hall 1 north", "Hall 1 west"]])
+>>> # The best way, and how many meters it is
 >>> way = found.ways[0]
 >>> way.best.doors, round(way.best.length_mm / 1000, 1)
 (('Dock door', 'D-1', 'Hall 1 west'), 19.6)
@@ -84,6 +89,7 @@ The best way is the shortest one that passes every check. The others are there t
 one:
 
 ```pycon
+>>> # The other ways, and what would have to change
 >>> for other in way.others:
 ...     print(other.doors, round(other.length_mm / 1000, 1), other.ok)
 ...     for change in other.changes:
@@ -114,6 +120,7 @@ way that wide:
 
 ```pycon
 >>> from ictdesign.planning.floor.building_ways import corner_mm
+>>> # How wide a corridor it can turn into, from three widths
 >>> long = Load("Lift truck", 2400, 900, 2000, 1200, side_mm=50)
 >>> [(wide, corner_mm(long, wide)) for wide in (1500, 1800, 2400)]
 [(1500, 1614), (1800, 1341), (2400, 1014)]
@@ -124,6 +131,7 @@ way that wide:
 When no way passes, the result names the way that needs the fewest changes, and each change:
 
 ```pycon
+>>> # A crate too tall for any of them
 >>> tall = Load("Tall crate", 1300, 1100, 2650, 1500, side_mm=100)
 >>> stuck = hall_ways([ground], "Hall 1", [tall], want, [["Hall 1 north", "Hall 1 west"]])
 >>> stuck.ways[0].best is None
@@ -139,6 +147,7 @@ Something hung from the ceiling counts as well. Here is a cable tray along Corri
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Hang a tray in the corridor, and ask again
 >>> tray = Pathway("Corridor tray", ((7200, 1300), (29_800, 1300)), elevation_mm=2350, width_mm=600)
 >>> hung = replace(ground, layout=replace(ground.layout, pathways=[tray]))
 >>> under = hall_ways([hung], "Hall 1", [crate], want, [["Hall 1 north"]])
@@ -152,6 +161,7 @@ Lifts join the floors of a building. A load rides with what moves it and with th
 their weight and length count too. On Level 2 the hall's floor is 300 mm higher, with a ramp up to it:
 
 ```pycon
+>>> # The floor above, where the lift comes out
 >>> up_there = [
 ...     *outside[:3],
 ...     wall("East wall", 29_800, 0, 200, 16_000),
@@ -165,6 +175,7 @@ their weight and length count too. On Level 2 the hall's floor is 300 mm higher,
 ...     Space("computer-room", "Hall 2", rect(9200, 200, 20_600, 15_600)),
 ... ]
 >>> level_2 = Floor("Level 2", rect(0, 0, 30_000, 16_000), up_there, ceiling_mm=3000)
+>>> # A ramp 300 mm high and 4 m long
 >>> ramp = Ramp("Ramp 2", (5000, 3500, 9000, 6200), 300, 4000)
 >>> upstairs = BuildingFloor(Layout(level_2, above), lifts=(lift,), ramps=(ramp,))
 >>> want = HallWayIn(
@@ -174,10 +185,12 @@ their weight and length count too. On Level 2 the hall's floor is 300 mm higher,
 ...     mover_length_mm=600,
 ... )
 >>> crate = replace(crate, slope_pct=8)
+>>> # Now find the way up to the second hall
 >>> second = hall_ways([ground, upstairs], "Hall 2", [crate], want, [["Hall 2 door"]])
 >>> best = second.ways[0].best
 >>> best.doors, best.lifts
 (('Dock door', 'L-1', 'L-2', 'Hall 2 door'), ('Freight lift',))
+>>> # The checks at the lift and the ramp
 >>> for place in best.places:
 ...     if place.kind in ("lift", "ramp"):
 ...         for check in place.checks:
