@@ -115,7 +115,8 @@ def arrow(d: Drawing, box: Box, text: str, *, side: str, length: float | None, s
           mine: int | None = None) -> list[Any]:  # fmt: skip
     """An arrow's shaft and head, and its words at its tail, pointing at ``box`` (a point is an
     empty one) from ``side``, or from the side with the most room all along its ``ride``:
-    how far it goes from here with its part, the drawing's item ``mine``."""
+    how far it goes from here with its part, the drawing's item ``mine``. Where its ``side`` has too
+    little room in the view, it goes in over the box, as far as the middle."""
     long = 3.5 * size if length is None else length
     middle = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
     boxes, points = ([], []) if side else obstacles(d, middle, mine)
@@ -123,11 +124,26 @@ def arrow(d: Drawing, box: Box, text: str, *, side: str, length: float | None, s
     for ux, uy in [SIDES[side]] if side else SIDES.values():
         tip = _edge(box, ux, uy, 0.25 * size)
         shapes = _arrow(tip, (ux, uy), text, long, size, color)
+        if side and (over := min(_outside(d, shapes, ux, uy), math.dist(tip, middle))) > 0:
+            shapes = _arrow((tip[0] - ux * over, tip[1] - uy * over), (ux, uy), text, long, size,
+                            color)  # fmt: skip
         cost = 0.0 if side else _cost(d, shapes, boxes, points, size, ride)
         if best is None or cost < best[0] - EPS:  # the first of equals wins
             best = cost, shapes
     assert best is not None
     return best[1]
+
+
+def _outside(d: Drawing, shapes: list[Any], ux: float, uy: float) -> float:
+    """How far shapes must go back along a direction to be in the view."""
+    vx, vy, vw, vh = d.view
+    far = 0.0
+    for own in filter(None, (bounds(d, it) for it in shapes)):
+        if abs(ux) > EPS:
+            far = max(far, (own[2] - vx - vw if ux > 0 else vx - own[0]) / abs(ux))
+        if abs(uy) > EPS:
+            far = max(far, (own[3] - vy - vh if uy > 0 else vy - own[1]) / abs(uy))
+    return far
 
 
 def _edge(box: Box, ux: float, uy: float, gap: float) -> Point:
