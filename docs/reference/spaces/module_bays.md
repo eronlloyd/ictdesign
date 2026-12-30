@@ -2,4 +2,6 @@
 
 # `ictdesign.spaces.module_bays`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.spaces.module_bays

@@ -513,11 +513,11 @@ def schedule_csv(plan: SplicePlan) -> str:
 # they go, never by the fiber color code (4.7).
 
 PITCH = 4.0  # mm: title block, header, fiber rows and the gaps between cables, all the same
-TUBE_W, FIBER_W, TRAY_COL_W = 16.0, 25.0, 12.0
-LEAD = 6.0  # level run where a splice leaves or meets a face
+_TUBE_W, _FIBER_W, _TRAY_COL_W = 16.0, 25.0, 12.0
+_LEAD = 6.0  # level run where a splice leaves or meets a face
 SPAN = 80.0  # room between the columns
 # Cable faces hold their data in black and white (4.7): neutral grays only, no tints.
-FACE_INK, FACE_GRAY, FACE_FILL = "#000000", "#555555", "#ebebeb"
+_FACE_INK, _FACE_GRAY, _FACE_FILL = "#000000", "#555555", "#ebebeb"
 SPLICE_COLORS = ("#1f4e79", "#9c2f2f", "#2f6b3a", "#6b3f8f", "#8a5a00", "#2f6f73", "#5a5a5a")
 
 
@@ -580,20 +580,20 @@ def splice_diagram(plan: SplicePlan, all_fibers: bool = False, *, id_prefix: str
     a_y = {(c.name, st.fiber): y for c, st, y in a_rows}
     b_y = {(c.name, st.fiber): y for c, st, y in b_rows}
 
-    face_a = TUBE_W + FIBER_W + TRAY_COL_W
-    face_b = TUBE_W + FIBER_W
+    face_a = _TUBE_W + _FIBER_W + _TRAY_COL_W
+    face_b = _TUBE_W + _FIBER_W
     xa = face_a  # inner edge of the A column
     xb = xa + SPAN  # inner edge of the B column
     width = xb + face_b
     height = max(a_end, b_end)
     trays = sorted({s.tray for s in plan.splices})
     styles = {
-        "title": Style(layer="frame", color=FACE_INK),
-        "face": Style(layer="cabling", fill="#ffffff", stroke=FACE_INK, width=0.3),
-        "header": Style(layer="cabling", fill=FACE_FILL, stroke=FACE_INK, width=0.3),
-        "label": Style(layer="cabling/labels", color=FACE_INK),
-        "spare": Style(layer="cabling/labels", color=FACE_GRAY),
-        "tube": Style(layer="cabling", fill="#ffffff", stroke=FACE_INK, width=0.3),
+        "title": Style(layer="frame", color=_FACE_INK),
+        "face": Style(layer="cabling", fill="#ffffff", stroke=_FACE_INK, width=0.3),
+        "header": Style(layer="cabling", fill=_FACE_FILL, stroke=_FACE_INK, width=0.3),
+        "label": Style(layer="cabling/labels", color=_FACE_INK),
+        "spare": Style(layer="cabling/labels", color=_FACE_GRAY),
+        "tube": Style(layer="cabling", fill="#ffffff", stroke=_FACE_INK, width=0.3),
     }
     # Color by where a splice goes: one color for each pair of cables or equipment joined.
     targets = list(dict.fromkeys((s.a_cable, s.b_cable) for s in sorted(plan.splices, key=_order)))
@@ -629,20 +629,20 @@ def splice_diagram(plan: SplicePlan, all_fibers: bool = False, *, id_prefix: str
         for cable, st, y in rows_:
             tubes.setdefault((cable.name, st.tube), []).append(y)
             items[cable.name] = cable
-        tube_x = x0 + w - TUBE_W if mirror else x0
+        tube_x = x0 + w - _TUBE_W if mirror else x0
         for (name, tube), ys in tubes.items():
             text = _group_text(items[name], tube)
-            d.add(Rect(tube_x, ys[0], TUBE_W, ys[-1] + PITCH - ys[0], style="tube",
+            d.add(Rect(tube_x, ys[0], _TUBE_W, ys[-1] + PITCH - ys[0], style="tube",
                        title=f"{name} {text}"))  # fmt: skip
-            d.add(Text(tube_x + TUBE_W / 2, (ys[0] + ys[-1] + PITCH) / 2,
-                       truncate(text, 2.2, TUBE_W - 2), 2.2, style="label"))  # fmt: skip
-        fiber_x = x0 + TUBE_W if not mirror else x0
+            d.add(Text(tube_x + _TUBE_W / 2, (ys[0] + ys[-1] + PITCH) / 2,
+                       truncate(text, 2.2, _TUBE_W - 2), 2.2, style="label"))  # fmt: skip
+        fiber_x = x0 + _TUBE_W if not mirror else x0
         for cable, st, y in rows_:
             spliced = (cable.name, st.fiber) in used
-            d.add(Rect(fiber_x, y, FIBER_W + (0 if mirror else TRAY_COL_W), PITCH, style="face"))
+            d.add(Rect(fiber_x, y, _FIBER_W + (0 if mirror else _TRAY_COL_W), PITCH, style="face"))
             label = st.label if spliced else f"{st.label} · spare"
-            d.add(Text(fiber_x + (FIBER_W - 1.5 if mirror else 1.5), y + PITCH / 2,
-                       truncate(label, 2.2, FIBER_W - 3), 2.2,
+            d.add(Text(fiber_x + (_FIBER_W - 1.5 if mirror else 1.5), y + PITCH / 2,
+                       truncate(label, 2.2, _FIBER_W - 3), 2.2,
                        anchor="end" if mirror else "start",
                        style="label" if spliced else "spare"))  # fmt: skip
             s = tray_of.get((cable.name, st.fiber)) if not mirror else None
@@ -659,7 +659,7 @@ def splice_diagram(plan: SplicePlan, all_fibers: bool = False, *, id_prefix: str
         b = strand(plan.cable(s.b_cable), s.b_fiber)
         ya = a_y[s.a_cable, s.a_fiber] + PITCH / 2
         yb = b_y[s.b_cable, s.b_fiber] + PITCH / 2
-        bend = () if ya == yb else ((xa + LEAD, ya), (xb - LEAD, yb))
+        bend = () if ya == yb else ((xa + _LEAD, ya), (xb - _LEAD, yb))
         pts = ((xa, ya), *bend, (xb, yb))
         tip = f"Tray {s.tray} slot {s.slot}: {s.a_cable} {a.label} ↔ {s.b_cable} {b.label}"
         ends = {"a": f"{s.a_cable}:{s.a_fiber}", "b": f"{s.b_cable}:{s.b_fiber}"}
@@ -715,9 +715,9 @@ def bedsheet(sheets: list[SplicePlan | Drawing], columns: int | None = None, *, 
     top = PITCH * 3 if title else 0.0
     width, height = cols * cw + (cols - 1) * gap, top + rows_ * ch + (rows_ - 1) * gap
     styles: dict[str, Style] = {
-        "page": Style(layer="frame", fill="#ffffff", stroke=FACE_GRAY, width=0.35),
-        "header": Style(layer="frame", fill=FACE_FILL, stroke=FACE_INK, width=0.3),
-        "title": Style(layer="frame", color=FACE_INK),
+        "page": Style(layer="frame", fill="#ffffff", stroke=_FACE_GRAY, width=0.35),
+        "header": Style(layer="frame", fill=_FACE_FILL, stroke=_FACE_INK, width=0.3),
+        "title": Style(layer="frame", color=_FACE_INK),
     }
     for d in drawings:
         styles.update(d.styles)

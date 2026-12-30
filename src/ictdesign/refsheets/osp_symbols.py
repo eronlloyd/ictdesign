@@ -14,7 +14,7 @@ from .data import DataTable, Field
 from .layout import ReferenceSheet
 
 FONT_MM = 4.0
-BUTTERFLY_FONT_MM = 185.0  # the butterfly's text, in the maintenance hole's mm
+_BUTTERFLY_FONT_MM = 185.0  # the butterfly's text, in the maintenance hole's mm
 HH = "handhole-30x48x36-t22"
 
 
@@ -43,10 +43,10 @@ def _butterfly_site() -> Site:
 def butterfly_drawing() -> Drawing:
     """MH-1's butterfly, as ``spaces.site_plan`` draws it, with text large enough to read at
     the sheet's scale."""
-    return butterfly(_butterfly_site(), "MH-1", font_mm=BUTTERFLY_FONT_MM)
+    return butterfly(_butterfly_site(), "MH-1", font_mm=_BUTTERFLY_FONT_MM)
 
 
-READING = (
+_READING = (
     "The floor in plan, each wall unfolded out",
     "from its edge, seen from inside. A route's",
     "ducts sit on the wall it comes in through, at",
@@ -58,14 +58,14 @@ READING = (
 )
 
 
-def osp_symbols_drawing() -> Drawing:
+def _osp_symbols_drawing() -> Drawing:
     """The legend over how to read a butterfly, beside the butterfly, each under a heading."""
     legend, fly = site_legend(font_mm=FONT_MM), butterfly_drawing()
     lx, ly, lw, lh = legend.view
     bx, by, _bw, bh = fly.view
     head = FONT_MM * 1.3
     reading_y = 14 + lh + 12
-    left_h = reading_y + 12 + len(READING) * FONT_MM * 1.5
+    left_h = reading_y + 12 + len(_READING) * FONT_MM * 1.5
     k = (left_h - 14) / bh  # the butterfly as tall as the left column
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, layers=legend.layers,
                 title="Outside plant symbols and the butterfly")  # fmt: skip
@@ -75,10 +75,10 @@ def osp_symbols_drawing() -> Drawing:
     d.add(Group(tuple(legend.items), translate(-lx, 14 - ly)))
     d.add(Text(0, reading_y, "Reading a butterfly", head, anchor="start", valign="top",
                color=INK))  # fmt: skip
-    for i, text in enumerate(READING):
+    for i, text in enumerate(_READING):
         d.add(Text(0, reading_y + 12 + i * FONT_MM * 1.5, text, FONT_MM, anchor="start",
                    color=MUTED))  # fmt: skip
-    left = max(lw, FONT_MM * 0.55 * max(len(t) for t in READING)) + 20
+    left = max(lw, FONT_MM * 0.55 * max(len(t) for t in _READING)) + 20
     d.add(Text(left, 2, "MH-1, a maintenance hole's butterfly", head, anchor="start",
                valign="top", color=INK))  # fmt: skip
     d.add(Group(tuple(fly.items), translate(left - bx * k, 14 - by * k) @ scale(k)))
@@ -138,7 +138,7 @@ def outside_plant_symbols() -> ReferenceSheet:
             "dashed between its poles; other utilities dashed in their uniform locate colors. A "
             "butterfly shows each wall of a maintenance hole as the splicer inside sees it."
         ),
-        body=osp_symbols_drawing(),
+        body=_osp_symbols_drawing(),
         alt=alt,
         notes=(
             "Maintenance holes and hand holes are drawn to scale where the plan is large "

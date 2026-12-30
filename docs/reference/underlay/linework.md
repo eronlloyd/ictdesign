@@ -2,4 +2,6 @@
 
 # `ictdesign.underlay.linework`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.underlay.linework

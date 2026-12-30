@@ -104,14 +104,14 @@ __all__ = [
 IN_MM = 25.4
 RACKED_KINDS = ("maintenance-hole",)  # structures ``rackings`` racks; a hand hole has no racks
 INSET_MM = 305.0  # from a corner of the wall to the first rack's centerline
-TOP_MM = 305.0  # from the ceiling to the top of a rack, under the neck and the cover's frame
+_TOP_MM = 305.0  # from the ceiling to the top of a rack, under the neck and the cover's frame
 FLOOR_MM = 305.0  # from the bottom of a rack to the floor, at least
-FIRST_SLOT = 2  # the first arm sits in the second slot from a rack's top
-ARM_ROOT_MM = 25.0  # from the rack's face to the edge of the first cable on its arm
-CABLE_GAP_MM = 13.0  # between cables side by side on an arm
-BRACKET_DEPTH_MM = 76.2  # a closure bracket holds the closure this far off the wall
+_FIRST_SLOT = 2  # the first arm sits in the second slot from a rack's top
+_ARM_ROOT_MM = 25.0  # from the rack's face to the edge of the first cable on its arm
+_CABLE_GAP_MM = 13.0  # between cables side by side on an arm
+_BRACKET_DEPTH_MM = 76.2  # a closure bracket holds the closure this far off the wall
 G_N_PER_KG = 9.80665
-LBF_N = 4.448222
+_LBF_N = 4.448222
 
 
 class VaultHardwareError(ICTDesignError):
@@ -213,7 +213,7 @@ class Arm:
     @property
     def rated_n(self) -> float:
         """Its rated load in N."""
-        return self.rated_lbf * LBF_N
+        return self.rated_lbf * _LBF_N
 
     @property
     def part(self) -> VaultPart:
@@ -516,7 +516,7 @@ class Level:
         if not self.cables:
             return 0.0
         ods = [c.diameter_mm for c in self.cables]
-        return ARM_ROOT_MM + sum(ods) + CABLE_GAP_MM * (len(ods) - 1)
+        return _ARM_ROOT_MM + sum(ods) + _CABLE_GAP_MM * (len(ods) - 1)
 
     @property
     def names(self) -> str:
@@ -582,7 +582,7 @@ class Racking:
     rack_in: float
     count: int
     spacing_mm: float
-    top_mm: float = TOP_MM
+    top_mm: float = _TOP_MM
     levels: tuple[Level, ...] = ()
     closures: tuple[ClosureMount, ...] = ()
     windows: tuple[Window, ...] = ()
@@ -855,7 +855,7 @@ def rack_wall(
     wall: str | None = None,
     *,
     per_arm: int = 2,
-    top_mm: float = TOP_MM,
+    top_mm: float = _TOP_MM,
     rule_slug: str = "typical",
 ) -> Racking:
     """Rack a wall of a site's structure for the cables placed through it and its closures.
@@ -909,7 +909,7 @@ def rack_wall(
     spacing = round(run / (count - 1), 1) if count > 1 else 0.0
     cables = _through(site, s.tag)
     levels: list[Level] = []
-    slot = FIRST_SLOT
+    slot = _FIRST_SLOT
     gap_slots = math.ceil(lim.min_arm_gap_in / rk.slot_pitch_in - EPS)
     for i in range(0, len(cables), max(per_arm, 1)):
         group = tuple(cables[i : i + max(per_arm, 1)])
@@ -1034,7 +1034,7 @@ def _read(text: str) -> tuple[Racking | None, list[LineError]]:
         "rack_in": float(m["len"]),
         "count": int(m["count"]),
         "spacing_mm": float(m["sp"] or 0.0),
-        "top_mm": float(m["top"]) if m["top"] else TOP_MM,
+        "top_mm": float(m["top"]) if m["top"] else _TOP_MM,
     }
     for key, span in (("wall", m.span("wall")), ("type", m.span("type")), ("len", m.span("len"))):
         try:
@@ -1132,7 +1132,7 @@ def describe(r: Racking) -> str:
     """
     out = [
         f"{r.structure} {r.wall} wall, {r.type}: {r.count} × {r.rack_in:g} in rack at "
-        f"{r.spacing_mm:g} mm" + (f", top {r.top_mm:g} mm" if r.top_mm != TOP_MM else "")
+        f"{r.spacing_mm:g} mm" + (f", top {r.top_mm:g} mm" if r.top_mm != _TOP_MM else "")
     ]
     for lv in r.levels:
         cables = ", ".join(
@@ -1167,7 +1167,7 @@ def bom(rs: list[Racking]) -> list[tuple[int, str, str]]:
 
 # Drawings ------------------------------------------------------------------------------
 STEEL = "#c9ccd1"
-DARK_STEEL = "#8f959d"
+_DARK_STEEL = "#8f959d"
 CONCRETE = "#ecebe6"
 CABLE = "#1f6fb2"
 CLOSURE = "#3b4450"
@@ -1181,7 +1181,7 @@ def _rack_side(d: Drawing, x: float, y: float, rk: Rack, *, slots: bool = True) 
     if slots:
         for k in range(1, rk.slots + 1):
             yy = y + k * rk.pitch_mm
-            d.add(Line(x - rk.width_mm / 4, yy, x + rk.width_mm / 4, yy, stroke=DARK_STEEL,
+            d.add(Line(x - rk.width_mm / 4, yy, x + rk.width_mm / 4, yy, stroke=_DARK_STEEL,
                        width=1.2))  # fmt: skip
     for k in range(rk.anchors):
         yy = y + rk.length_mm * (k + 0.5) / rk.anchors
@@ -1298,7 +1298,7 @@ def racking_drawing(r: Racking, *, title: str | None = None) -> Drawing:
             d.add(Rect(0, z - band - 4, span, band, fill=CABLE, stroke="none"))
             d.add(Text(12, z - band - 12, lv.names, small, anchor="start", color=CABLE))
         for u in pos:
-            d.add(Rect(u - rk.width_mm / 2 - 6, z - 4, rk.width_mm + 12, 14, fill=DARK_STEEL,
+            d.add(Rect(u - rk.width_mm / 2 - 6, z - 4, rk.width_mm + 12, 14, fill=_DARK_STEEL,
                        stroke=INK, width=0.8))  # fmt: skip
         callouts.append((pos[-1] + rk.width_mm / 2 + 6, z + 3, lv.arm.part.slug))
     for c in r.closures:
@@ -1345,7 +1345,7 @@ def racking_drawing(r: Racking, *, title: str | None = None) -> Drawing:
     for lv in r.levels:
         z = r.level_z_mm(lv)
         _arm_side(d, root, z, lv.arm)
-        x = root + ARM_ROOT_MM
+        x = root + _ARM_ROOT_MM
         for cb in lv.cables:
             od = cb.diameter_mm
             sad = vault_part("cable-saddle")
@@ -1353,7 +1353,7 @@ def racking_drawing(r: Racking, *, title: str | None = None) -> Drawing:
                        fill="#2b2b2b", stroke="none"))  # fmt: skip
             d.add(Circle(x + od / 2, z - 10 - sad.thickness_mm - od / 2, od / 2, fill=CABLE,
                          stroke=INK, width=0.6))  # fmt: skip
-            x += od + CABLE_GAP_MM
+            x += od + _CABLE_GAP_MM
         d.add(Text(root + lv.arm.length_mm + 24, z - 6, lv.names, small, anchor="start",
                    color=CABLE))  # fmt: skip
         d.add(Dim(root, z, root + lv.arm.length_mm, z, f"{lv.arm_in:g} in",
@@ -1361,11 +1361,11 @@ def racking_drawing(r: Racking, *, title: str | None = None) -> Drawing:
     if r.cables:
         lv0 = r.levels[0]
         z0 = r.level_z_mm(lv0)
-        callouts.append((root + ARM_ROOT_MM, z0 - 12, "cable-saddle"))
+        callouts.append((root + _ARM_ROOT_MM, z0 - 12, "cable-saddle"))
     for c in r.closures:
         w, h, off = c.size_mm
-        d.add(Rect(face, c.z_mm - 25, BRACKET_DEPTH_MM, 50, fill=STEEL, stroke=INK, width=0.8))
-        d.add(Rect(face + BRACKET_DEPTH_MM, c.z_mm - h / 2, off, h, fill=CLOSURE, stroke=INK,
+        d.add(Rect(face, c.z_mm - 25, _BRACKET_DEPTH_MM, 50, fill=STEEL, stroke=INK, width=0.8))
+        d.add(Rect(face + _BRACKET_DEPTH_MM, c.z_mm - h / 2, off, h, fill=CLOSURE, stroke=INK,
                    width=0.8, rx=off / 2))  # fmt: skip
     # balloons and parts list
     top = dim_top - FONT_MM * 5

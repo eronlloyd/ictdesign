@@ -2,4 +2,6 @@
 
 # `ictdesign.geometry.visible`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.geometry.visible

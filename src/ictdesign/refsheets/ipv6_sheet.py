@@ -20,15 +20,15 @@ EXAMPLE = "2001:db8:acad:10::42/64"
 #: The three parts of a /64 from a /48 site, by bit count, with their colors.
 PARTS = (("Routing prefix", 48, "#1f5fa8"), ("Subnet ID", 16, "#6cbf3c"),
          ("Interface ID", 64, "#d2691e"))  # fmt: skip
-SHORTEN = ("2001:0db8:0000:0000:0000:ff00:0042:8329", "2001:0db8:0000:0001:0000:0000:0000:0001",
+_SHORTEN = ("2001:0db8:0000:0000:0000:ff00:0042:8329", "2001:0db8:0000:0001:0000:0000:0000:0001",
            "fe80:0000:0000:0000:0000:0000:0000:0001", "0000:0000:0000:0000:0000:0000:0000:0001",
            "fd12:3456:789a:0001:0000:0000:0000:0000")  # fmt: skip
 PREFIXES = ((32, "An ISP's or a large enterprise's allocation"), (48, "A site or campus"),
             (56, "A building, or a small site"), (60, "A home or a small office"),
             (64, "One LAN or VLAN (SLAAC needs it)"), (127, "A point-to-point link"),
             (128, "One host or loopback"))  # fmt: skip
-HEXTET_W_MM = 22.0
-HEXTET_H_MM = 9.0
+_HEXTET_W_MM = 22.0
+_HEXTET_H_MM = 9.0
 
 
 def hextets(query: str = EXAMPLE) -> list[str]:
@@ -55,8 +55,8 @@ def anatomy() -> Drawing:
     start = 0
     for name, bits, color in PARTS:
         n = bits // 16
-        x0 = start * (HEXTET_W_MM + 1)
-        x1 = (start + n) * (HEXTET_W_MM + 1) - 1
+        x0 = start * (_HEXTET_W_MM + 1)
+        x1 = (start + n) * (_HEXTET_W_MM + 1) - 1
         y = top - sz * 1.2
         out.append(Text((x0 + x1) / 2, y - sz * 0.5, f"{name}, {bits} bits", sz * 0.9,
                         color=color, valign="baseline"))  # fmt: skip
@@ -64,16 +64,16 @@ def anatomy() -> Drawing:
         for xe in (x0, x1):
             out.append(Line(xe, y, xe, y + sz * 0.6, stroke=color, width=0.35))
         for i in range(start, start + n):
-            x = i * (HEXTET_W_MM + 1)
-            out.append(Rect(x, top, HEXTET_W_MM, HEXTET_H_MM, fill="#ffffff", stroke=color,
+            x = i * (_HEXTET_W_MM + 1)
+            out.append(Rect(x, top, _HEXTET_W_MM, _HEXTET_H_MM, fill="#ffffff", stroke=color,
                             width=0.5))  # fmt: skip
-            out.append(Text(x + HEXTET_W_MM / 2, top + HEXTET_H_MM / 2, groups[i], sz,
+            out.append(Text(x + _HEXTET_W_MM / 2, top + _HEXTET_H_MM / 2, groups[i], sz,
                             color=color))  # fmt: skip
-            out.append(Text(x + HEXTET_W_MM / 2, top + HEXTET_H_MM + sz * 1.2,
+            out.append(Text(x + _HEXTET_W_MM / 2, top + _HEXTET_H_MM + sz * 1.2,
                             f"{i * 16}–{i * 16 + 15}", sz * 0.75, color=MUTED))  # fmt: skip
         start += n
-    width = 8 * (HEXTET_W_MM + 1) - 1
-    y = top + HEXTET_H_MM + sz * 3.2
+    width = 8 * (_HEXTET_W_MM + 1) - 1
+    y = top + _HEXTET_H_MM + sz * 3.2
     lines = (
         f"Written short: {r.compressed}/{r.prefixlen}. Network {r.network}, "
         f"{r.total_addresses:,} addresses.",
@@ -101,7 +101,7 @@ def shorten_rows() -> list[tuple[str, str]]:
     '::1'
     """
     out = []
-    for full in SHORTEN:
+    for full in _SHORTEN:
         r = calculate(full)
         assert r.compressed is not None
         out.append((full, r.compressed))
@@ -126,12 +126,12 @@ def prefix_rows() -> list[tuple[str, str, str, str]]:
     return out
 
 
-def ranges_rows() -> list[tuple[str, str, str]]:
+def _ranges_rows() -> list[tuple[str, str, str]]:
     """The blocks and scopes, as the data file gives them."""
     return [(r.prefix, r.use, r.source) for r in ipv6_ranges()]
 
 
-def ipv6_drawing() -> Drawing:
+def _ipv6_drawing() -> Drawing:
     """The worked address on top, the short forms and prefixes side by side, the blocks under
     them and how to read it at the foot."""
     short = Table("Writing an address short", [Column("In full", 92), Column("Short", 46)],
@@ -141,7 +141,7 @@ def ipv6_drawing() -> Drawing:
                 prefix_rows(), size=FONT_MM)  # fmt: skip
     blocks = Table("Blocks and scopes", [Column("Block", 44), Column("Use", 84),
                                          Column("Set aside by", 68)],
-                   ranges_rows(), size=FONT_MM)  # fmt: skip
+                   _ranges_rows(), size=FONT_MM)  # fmt: skip
     how = paragraph(
         "Drop the leading zeros in each group and write the longest run of all-zero groups "
         "as :: (once only; the first run where two tie). Every LAN gets a /64, whatever its "
@@ -182,7 +182,7 @@ def _id(prefix: str) -> str:
     return "-".join([*parts, n])
 
 
-def ranges_data() -> DataTable:
+def _ranges_data() -> DataTable:
     """The blocks as data."""
     rows: tuple[Row, ...] = tuple(
         {"id": _id(r.prefix), "block": r.prefix, "use": r.use, "source": r.source}
@@ -208,7 +208,7 @@ def ipv6_addressing() -> ReferenceSheet:
         + ". Prefix sizes: "
         + "; ".join(", ".join(r) for r in prefix_rows())
         + ". Blocks: "
-        + "; ".join(f"{a} {b}" for a, b, _ in ranges_rows())
+        + "; ".join(f"{a} {b}" for a, b, _ in _ranges_rows())
         + "."
     )
     return ReferenceSheet(
@@ -219,7 +219,7 @@ def ipv6_addressing() -> ReferenceSheet:
             "interface ID, how to write it short, how many LANs each prefix holds, and the "
             "blocks a plan must know."
         ),
-        body=ipv6_drawing(),
+        body=_ipv6_drawing(),
         alt=alt,
         notes=(
             "Addresses in 2001:db8::/32 are for documentation only. Prefix uses are common "
@@ -234,7 +234,7 @@ def ipv6_addressing() -> ReferenceSheet:
             "IANA IPv6 Special-Purpose Address Registry",
         ),
         formats=("letter-portrait", "a4-portrait"),
-        data=(prefix_table(), ranges_data()),
+        data=(prefix_table(), _ranges_data()),
         category="Networking",
         revision=3,  # r3: IBM Plex and the new logo
     )

@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.door_hardware`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.door_hardware

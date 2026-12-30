@@ -232,7 +232,14 @@ These are how the library is already written. Reviewers check them.
   `DeprecationWarning` (`ictdesign._compat.renamed` and `alias`), and removes it in the next.
 - **NetBox names.** Racks, ports, cables and their fields follow the NetBox DCIM model.
 - **Public API.** A name without a leading underscore is public: give it type hints and a
-  docstring. Where a module has `__all__`, keep it grouped by topic.
+  docstring. Where a module has `__all__`, only what is in it is public; keep it grouped by
+  topic. Start a name with an underscore unless someone outside the module needs it: it is easy
+  to make a name public later, and slow to take one back.
+- **Stable and provisional.** Each public module is at one of two levels
+  ([API stability](topics/stability.md)), listed in `ictdesign.stability`. A new module starts as
+  provisional. `tests/stable_api.txt` holds every name of the stable ones and how it is called:
+  after adding to one, run `uv run python scripts/stable_api.py`. A line that goes or changes
+  there needs the old name to work for a release first.
 - **NumPy docstrings.** A one-line summary, then `Parameters`, `Returns`, `Raises` and
   `Examples` as they apply. Examples are `>>>` doctests, run in CI, so their output is exact.
   Ruff's `D` rules check the sections; the summary may wrap onto a second line and says what

@@ -15,10 +15,10 @@ from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
 FONT_MM = 3.6
-LINE_COLORS = ("#2f6db5", "#e8792b", "#3c9a4b")
+_LINE_COLORS = ("#2f6db5", "#e8792b", "#3c9a4b")
 
 
-def jack_face(s: telco.Six) -> Drawing:
+def _jack_face(s: telco.Six) -> Drawing:
     """A 6-position jack seen from the front, latch slot down, each line's two pins in its
     color and numbered 1 to 6 from the left."""
     pitch, w, h = 5.0, 34.0, 20.0
@@ -32,7 +32,7 @@ def jack_face(s: telco.Six) -> Drawing:
     for pin in range(1, 7):
         x = x0 + (pin - 1) * pitch
         k = used.get(pin)
-        fill = LINE_COLORS[k] if k is not None else "#ffffff"
+        fill = _LINE_COLORS[k] if k is not None else "#ffffff"
         d.add(Rect(x - 1.2, 2, 2.4, 9, fill=fill, stroke=INK, width=0.2, layer="data"))
         d.add(Text(x, h + 4, f"{pin}", FONT_MM * 0.8, color=MUTED, layer="labels"))
     d.add(Text(w / 2, h + 9.5, " · ".join(f"line {k + 1}: {a}-{b}" for k, (a, b) in
@@ -77,9 +77,9 @@ def console_table() -> DataTable:
                      rows)  # fmt: skip
 
 
-def telco_drawing() -> Drawing:
+def _telco_drawing() -> Drawing:
     """The three jacks, the console tables and a note."""
-    faces = [drawing(jack_face(s)) for s in telco.sixes()]
+    faces = [drawing(_jack_face(s)) for s in telco.sixes()]
     cons = Table("Rollover console cable and DE-9 adapter",
                  [Column("RJ45 pin", 22, "end"), Column("Far end", 20, "end"),
                   Column("Console signal", 30), Column("DE-9 pin", 22, "end")], console_rows(),
@@ -116,7 +116,7 @@ def telco_console() -> ReferenceSheet:
             "Telephone jacks use the center pins first: one line on 3 and 4, a second on 2 and "
             "5. A console cable rolls the eight pins over end to end."
         ),
-        body=telco_drawing(),
+        body=_telco_drawing(),
         alt=alt,
         notes=(
             "RJ21 (50-position) pins for each of 25 pairs are on the 25-pair color code sheet.",
@@ -194,7 +194,7 @@ def swatches() -> Drawing:
     return d
 
 
-def pairs_drawing() -> Drawing:
+def _pairs_drawing() -> Drawing:
     """The swatch grid beside the table of pairs and pins."""
     rows = pair_rows()
     cols = [
@@ -231,7 +231,7 @@ def pair_25_color_code() -> ReferenceSheet:
             "Five tip colors times five ring colors name 25 pairs: pair 1 is white-blue, "
             "pair 25 violet-slate."
         ),  # fmt: skip
-        body=pairs_drawing(),
+        body=_pairs_drawing(),
         alt=alt,
         notes=(
             "On an RJ21 (50-position) connector, pair n's ring is on pin n and its tip on "

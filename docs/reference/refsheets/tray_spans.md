@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.tray_spans`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.tray_spans

@@ -761,8 +761,8 @@ def from_channel(ch: Channel, *, wavelength_nm: int = 1310, link_mm: float = 34.
 
 # --- bonding --------------------------------------------------------------------------------------
 
-ROOM_W, ROOM_H, FLOOR_MM, COL_MM = 84.0, 34.0, 50.0, 112.0
-RISER_MM = ROOM_W - 6  # each TBB's riser, from its column's left edge
+_ROOM_W, _ROOM_H, FLOOR_MM, COL_MM = 84.0, 34.0, 50.0, 112.0
+_RISER_MM = _ROOM_W - 6  # each TBB's riser, from its column's left edge
 
 
 def _bonded_items(room) -> list[tuple[str, Element, str]]:
@@ -841,15 +841,15 @@ def from_bonding(building: Building, report: BondingReport | None = None) -> Sch
     bars: dict[str, Busbar] = {}
     for r in building.rooms:
         x = 0.0 if r is pbb else column[r.name] * COL_MM
-        w = (ncols - 1) * COL_MM + ROOM_W if r is pbb else ROOM_W
+        w = (ncols - 1) * COL_MM + _ROOM_W if r is pbb else _ROOM_W
         y = top_y[r.floor]
-        d += Room(r.name, w, ROOM_H, kind=r.kind if r.kind in _space_kinds() else "",
+        d += Room(r.name, w, _ROOM_H, kind=r.kind if r.kind in _space_kinds() else "",
                   id=f"room-{r.name}").anchor("nw").at((x, y))  # fmt: skip
         items = _bonded_items(r)
         if r.busbar:
             bar = Busbar(role=r.busbar, w_mm=w - 8, id=f"bus-{r.name}")
             bar._labels = [(f"{r.busbar} {r.name}", "bottom", 0.0)]
-            d += bar.right().anchor("nw").at((x + 4, y + ROOM_H - 10))
+            d += bar.right().anchor("nw").at((x + 4, y + _ROOM_H - 10))
             bars[r.name] = bar
         mark((x + w - 10, y + 4), report.about(r.name))
         bonded = {"panel": r.panel_bonded, "steel": r.steel_bonded, "grid": True,
@@ -864,14 +864,14 @@ def from_bonding(building: Building, report: BondingReport | None = None) -> Sch
     # TBBs: a riser at the right of each column, from the PBB up through its rooms, its
     # name and size written once, between the first two floors.
     for i, tbb in enumerate(building.backbones):
-        x = i * COL_MM + RISER_MM
+        x = i * COL_MM + _RISER_MM
         rooms = [building.room(n) for n in tbb.rooms if n in bars]
         size = tbb.size or report.tbb_sizes[tbb.name]
         for k, (a, b) in enumerate(itertools.pairwise(rooms)):
             d += Bond("TBB", rated=False, id=f"tbb-{tbb.name}" if k == 0 else "").up().at(
                 (x, bars[a.name].north[1])).toy(bars[b.name].south[1])  # fmt: skip
         if len(rooms) > 1:
-            gap = top_y[rooms[1].floor] + ROOM_H + (FLOOR_MM - ROOM_H) / 2
+            gap = top_y[rooms[1].floor] + _ROOM_H + (FLOOR_MM - _ROOM_H) / 2
             d += Label(f"{tbb.name}, {size}", align="start").at((x + 1.5, gap))
             mark((x - 1.5, gap), report.about(tbb.name))
 
@@ -898,8 +898,8 @@ def from_bonding(building: Building, report: BondingReport | None = None) -> Sch
 
     # Floors, and the problems listed.
     for f in floors:
-        d += Label(f"Floor {f}", align="end").at((-6, top_y[f] + ROOM_H / 2))
-    y = (top_y[low] if floors else 0.0) + ROOM_H + 40
+        d += Label(f"Floor {f}", align="end").at((-6, top_y[f] + _ROOM_H / 2))
+    y = (top_y[low] if floors else 0.0) + _ROOM_H + 40
     mark((0.0, y - 6), report.about(building.name), "start")
     marks.list((0.0, y))
     return d
@@ -913,7 +913,7 @@ def _space_kinds() -> dict:
 
 # --- backbone -------------------------------------------------------------------------------------
 
-BB_ROOM_W, BB_ROOM_GAP_MM, BB_LANE_MM, BB_TIE_MM = 70.0, 10.0, 3.0, 3.0
+_BB_ROOM_W, _BB_ROOM_GAP_MM, _BB_LANE_MM, _BB_TIE_MM = 70.0, 10.0, 3.0, 3.0
 
 
 def _short_media(media: str) -> str:
@@ -977,7 +977,7 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
             if end not in ties:
                 raise UnknownNameError(f"{c.name} ends at {end}, which is not in the building.")
             ties[end].append(c.name)
-    height = {s.name: max(26.0, 12.0 + BB_TIE_MM * len(ties[s.name])) for s in building.spaces}
+    height = {s.name: max(26.0, 12.0 + _BB_TIE_MM * len(ties[s.name])) for s in building.spaces}
     pitch = max(height.values(), default=26.0) + 24.0
 
     # Spaces on a floor one under another, so no cable crosses a room on its way out; then, right
@@ -988,7 +988,7 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
     base, below = 0.0, low
     for f in floors:
         mine = [s for s in building.spaces if s.floor == f]
-        drop = [sum(height[o.name] + BB_ROOM_GAP_MM for o in mine[:k]) for k in range(len(mine))]
+        drop = [sum(height[o.name] + _BB_ROOM_GAP_MM for o in mine[:k]) for k in range(len(mine))]
         top_y[f] = 0.0 if f == low else base - (f - below) * pitch - drop[-1]
         for s, dy in zip(mine, drop, strict=True):
             room_at[s.name] = (0.0, top_y[f] + dy)
@@ -999,16 +999,16 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
     groups.append(
         ("", [c for c in building.cables if not c.pathways or c.pathways[0] not in known])
     )
-    x = BB_ROOM_W + 22
+    x = _BB_ROOM_W + 22
     lane: dict[str, float] = {}
     shafts = []
     for name, cables in groups:
         if not cables:
             continue
-        w = BB_LANE_MM * len(cables) + 3
+        w = _BB_LANE_MM * len(cables) + 3
         shafts.append((name, cables, x, w))
         for k, c in enumerate(cables):
-            lane[c.name] = x + 3 + BB_LANE_MM * k
+            lane[c.name] = x + 3 + _BB_LANE_MM * k
         x += w + 10
 
     # Order each room's ties so that no cable crosses another's lane on its way in: at a
@@ -1024,21 +1024,21 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
     for s in building.spaces:
         x, y = room_at[s.name]
         kind = s.kind if s.kind in _space_kinds() else ""
-        d += Room(s.name, BB_ROOM_W, height[s.name], kind=kind).anchor("nw").at((x, y))
+        d += Room(s.name, _BB_ROOM_W, height[s.name], kind=kind).anchor("nw").at((x, y))
         fibers = any(c.family in ("smf", "mmf") for c in building.cables if s.name in (c.a, c.b))
         panel = PatchPanel("MC" if s is main else "HC", ports=12,
                            media="fiber" if fibers else "copper", id=f"xc-{s.name}")  # fmt: skip
         d += panel.right().anchor("center").at((x + 24, y + height[s.name] / 2 + 3))
-        marks.add((x + BB_ROOM_W - 2, y + 4), report.about(s.name))
+        marks.add((x + _BB_ROOM_W - 2, y + 4), report.about(s.name))
         if ties[s.name]:  # a bus at the room's edge gathers the cables into the panel
-            bus_x = x + BB_ROOM_W - 6
+            bus_x = x + _BB_ROOM_W - 6
             y0 = min(y + 9, panel.east[1])
-            y1 = max(y + 9 + BB_TIE_MM * (len(ties[s.name]) - 1), panel.east[1])
+            y1 = max(y + 9 + _BB_TIE_MM * (len(ties[s.name]) - 1), panel.east[1])
             d += Line().down().at((bus_x, y0)).toy(y1)
             d += Line().right().at(panel.east).tox(bus_x)
 
     for name, cables, x, w in shafts:
-        ys = [room_at[e][1] + 9 + BB_TIE_MM * ties[e].index(c.name)
+        ys = [room_at[e][1] + 9 + _BB_TIE_MM * ties[e].index(c.name)
               for c in cables for e in (c.a, c.b)]  # fmt: skip
         top, bottom = min(ys) - 6, max(ys) + 4
         if name:
@@ -1056,7 +1056,7 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
         ends = []
         for e in (c.a, c.b):
             rx, ry = room_at[e]
-            ends.append((rx + BB_ROOM_W - 6, ry + 9 + BB_TIE_MM * ties[e].index(c.name)))
+            ends.append((rx + _BB_ROOM_W - 6, ry + 9 + _BB_TIE_MM * ties[e].index(c.name)))
         (xa, ya), (xb, yb) = sorted(ends, key=lambda p: -p[1])  # lower end first
         d += Link(c.media, id=c.name, conductors=c.count, length_m=c.length_m).right().at(
             (xa, ya)).tox(lx)  # fmt: skip
@@ -1096,7 +1096,7 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
 
 # --- logical network ------------------------------------------------------------------------------
 
-NET_COL_MM, NET_ROW_MM, NET_SW_W, NET_SW_H = 48.0, 46.0, 38.0, 12.0
+_NET_COL_MM, _NET_ROW_MM, _NET_SW_W, _NET_SW_H = 48.0, 46.0, 38.0, 12.0
 
 
 def _rate(gbps: float) -> str:
@@ -1225,10 +1225,10 @@ def from_topology(topology: Topology, report: TopologyReport | None = None) -> S
                 return (sum(xs) / len(xs) if xs else 1e9, t.devices.index(dev))
 
             row.sort(key=under)
-        left = (widest - len(row)) * NET_COL_MM / 2
+        left = (widest - len(row)) * _NET_COL_MM / 2
         for k, dev in enumerate(row):
-            x_of[dev.name] = left + k * NET_COL_MM
-    y_of = {dev.name: i * NET_ROW_MM for i, row in enumerate(rows) for dev in row}
+            x_of[dev.name] = left + k * _NET_COL_MM
+    y_of = {dev.name: i * _NET_ROW_MM for i, row in enumerate(rows) for dev in row}
 
     for dev in t.devices:
         cap = report.capacity[dev.name]
@@ -1240,14 +1240,14 @@ def from_topology(topology: Topology, report: TopologyReport | None = None) -> S
         elif cap.up_gbps:
             lines.append(f"{_rate(cap.up_gbps)} to the fabric")
         kind = Box if dev.tier == "server" else Switch
-        sw = kind("\n".join(lines), w_mm=NET_SW_W, h_mm=NET_SW_H, id=dev.name, tier=dev.tier)
+        sw = kind("\n".join(lines), w_mm=_NET_SW_W, h_mm=_NET_SW_H, id=dev.name, tier=dev.tier)
         x, y = x_of[dev.name], y_of[dev.name]
         d += sw.anchor("nw").at((x, y))
-        marks.add((x + NET_SW_W + 1, y + 2), report.about(dev.name), "start")
+        marks.add((x + _NET_SW_W + 1, y + 2), report.about(dev.name), "start")
         if not any(t.upper(k) == dev.name for k in t.links if t._up(k)[1]):
             vlans = _vlan_list(report.carried.get(dev.name, ()))
-            for j, line in enumerate(wrap(vlans, 2.0, NET_SW_W)):
-                d += Label(line, size_mm=2.0).at((x + NET_SW_W / 2, y + NET_SW_H + 3.5 + 3 * j))
+            for j, line in enumerate(wrap(vlans, 2.0, _NET_SW_W)):
+                d += Label(line, size_mm=2.0).at((x + _NET_SW_W / 2, y + _NET_SW_H + 3.5 + 3 * j))
 
     # Where each link meets a switch: spread along its top (uplinks) or bottom (downlinks),
     # in the order of the switches at their other ends.
@@ -1262,8 +1262,8 @@ def from_topology(topology: Topology, report: TopologyReport | None = None) -> S
         links = ends[(dev, side)]
         links.sort(key=lambda ln: x_of[ln.a if ln.b == dev else ln.b])
         n = links.index(link)
-        x = x_of[dev] + NET_SW_W * (n + 1) / (len(links) + 1)
-        return x, y_of[dev] + (0.0 if side == "top" else NET_SW_H)
+        x = x_of[dev] + _NET_SW_W * (n + 1) / (len(links) + 1)
+        return x, y_of[dev] + (0.0 if side == "top" else _NET_SW_H)
 
     # Where every uplink from a row runs at one speed, the speed is written once, beside it.
     row_of = {dev.name: i for i, row in enumerate(rows) for dev in row}
@@ -1275,7 +1275,7 @@ def from_topology(topology: Topology, report: TopologyReport | None = None) -> S
     for i, found in speeds.items():
         optics = any(ln.optic for ln in t.links if t._up(ln)[1] and row_of[t._up(ln)[0]] == i)
         if len(found) == 1 and i and not optics:
-            y = i * NET_ROW_MM - (NET_ROW_MM - NET_SW_H) / 2
+            y = i * _NET_ROW_MM - (_NET_ROW_MM - _NET_SW_H) / 2
             d += Label(f"{next(iter(found))} links", align="end", size_mm=2.2).at((-6, y))
 
     for ln in t.links:
@@ -1296,19 +1296,19 @@ def from_topology(topology: Topology, report: TopologyReport | None = None) -> S
             marks.add((at[0] - 2, at[1]), report.about(ln.name))
         else:  # peers in a tier: side by side
             a, b = sorted((ln.a, ln.b), key=lambda n: x_of[n])
-            y = y_of[a] + NET_SW_H / 2
-            d += Link(ln.media, id=ln.name, speed=ln.speed).right().at((x_of[a] + NET_SW_W, y)).tox(
-                x_of[b])  # fmt: skip
-            mid = (x_of[a] + NET_SW_W + x_of[b]) / 2
+            y = y_of[a] + _NET_SW_H / 2
+            link = Link(ln.media, id=ln.name, speed=ln.speed).right()
+            d += link.at((x_of[a] + _NET_SW_W, y)).tox(x_of[b])
+            mid = (x_of[a] + _NET_SW_W + x_of[b]) / 2
             d += Label(f"{ln.speed}{_fiber(ln)}{vlans}", size_mm=2.0).at((mid, y - 2))
             marks.add((mid, y + 4), report.about(ln.name), "middle")
 
     for i in range(len(ranks)):
         names = sorted({dev.tier.capitalize() for dev in rows[i]})
-        d += Label(" / ".join(names), align="end").at((-6, i * NET_ROW_MM + NET_SW_H / 2))
+        d += Label(" / ".join(names), align="end").at((-6, i * _NET_ROW_MM + _NET_SW_H / 2))
 
     # The VLANs, the fiber between tiers, and the problems listed.
-    y = (len(rows) - 1) * NET_ROW_MM + NET_SW_H + 16 if rows else 0.0
+    y = (len(rows) - 1) * _NET_ROW_MM + _NET_SW_H + 16 if rows else 0.0
     runs = fiber_runs(t, by=lambda dev: dev.tier)
     if runs:
         runs = [r if tier_rank(r.a) >= tier_rank(r.b) else
@@ -1327,8 +1327,8 @@ def from_topology(topology: Topology, report: TopologyReport | None = None) -> S
 
 # --- cross-connect map ----------------------------------------------------------------------------
 
-XC_DEV_W, XC_SIDE_MM, XC_GAP_MM, XC_TIE_MM = 56.0, 24.0, 7.0, 4.0
-XC_LOOP_MM, XC_LANE_MM = 26.0, 3.0  # cables within a column loop out past their labels
+_XC_DEV_W, _XC_SIDE_MM, _XC_GAP_MM, _XC_TIE_MM = 56.0, 24.0, 7.0, 4.0
+_XC_LOOP_MM, _XC_LANE_MM = 26.0, 3.0  # cables within a column loop out past their labels
 
 
 def _ports(terms) -> str:
@@ -1432,7 +1432,7 @@ def from_plant(
 
     def height(dev: str) -> float:
         n = max(len(ends.get((dev, "east"), [])), len(ends.get((dev, "west"), [])))
-        return max(10.0, 4.0 + XC_TIE_MM * n)
+        return max(10.0, 4.0 + _XC_TIE_MM * n)
 
     # Each room is wide enough for the labels at its west side, and at its east side for the
     # lanes of the cables that stay in it.
@@ -1443,7 +1443,7 @@ def from_plant(
             within[col_of[a]] += 1
     edges, x0 = [], 0.0
     for k in range(len(columns)):
-        w = XC_SIDE_MM + XC_DEV_W + XC_LOOP_MM + XC_LANE_MM * within[k] + 4
+        w = _XC_SIDE_MM + _XC_DEV_W + _XC_LOOP_MM + _XC_LANE_MM * within[k] + 4
         edges.append((x0, x0 + w))
         x0 += w + 40
 
@@ -1454,15 +1454,15 @@ def from_plant(
         y = 8.0
         for rack_name, names in groups:
             if rack_name:
-                d += Label(rack_name, align="start", size_mm=2.2).at((x0 + XC_SIDE_MM, y + 2))
+                d += Label(rack_name, align="start", size_mm=2.2).at((x0 + _XC_SIDE_MM, y + 2))
                 y += 5
             for n in names:
                 h = height(n)
-                box[n] = (x0 + XC_SIDE_MM, y, h)
-                y += h + XC_GAP_MM
+                box[n] = (x0 + _XC_SIDE_MM, y, h)
+                y += h + _XC_GAP_MM
             y += 2
         if room:
-            d += Room(room, edges[k][1] - x0, y - XC_GAP_MM + 2).anchor("nw").at(
+            d += Room(room, edges[k][1] - x0, y - _XC_GAP_MM + 2).anchor("nw").at(
                 (x0, 0.0))  # fmt: skip
         bottom = max(bottom, y)
     for n, (x, y, h) in box.items():
@@ -1474,11 +1474,11 @@ def from_plant(
             media = "fiber" if dt and any(
                 p.type in ("lc", "sc", "mpo", "sn") for p in dt.front_ports) \
                 else "copper"  # fmt: skip
-            el: Element = PatchPanel(text, ports=12, media=media, id=n, w_mm=XC_DEV_W, h_mm=h)
+            el: Element = PatchPanel(text, ports=12, media=media, id=n, w_mm=_XC_DEV_W, h_mm=h)
         elif role == "network" or (dt and "switch" in dt.model.lower()):
-            el = Switch(text, w_mm=XC_DEV_W, h_mm=h, id=n)
+            el = Switch(text, w_mm=_XC_DEV_W, h_mm=h, id=n)
         else:
-            el = Box(text, w_mm=XC_DEV_W, h_mm=h, id=n)
+            el = Box(text, w_mm=_XC_DEV_W, h_mm=h, id=n)
         d += el.anchor("nw").at((x, y))
 
     # Each cable: from its A end to its B end, ends spread down the side in the order of the
@@ -1487,8 +1487,8 @@ def from_plant(
         x, y, h = box[dev]
         order = ends[(dev, s)]
         k = order.index(i)
-        return (x + XC_DEV_W if s == "east" else x), y + (h - XC_TIE_MM * (len(order) - 1)) / 2 \
-            + XC_TIE_MM * k  # fmt: skip
+        return (x + _XC_DEV_W if s == "east" else x), y + (h - _XC_TIE_MM * (len(order) - 1)) / 2 \
+            + _XC_TIE_MM * k  # fmt: skip
 
     def far(dev: str, i: int) -> float:
         c = plant.cables[i]
@@ -1512,7 +1512,7 @@ def from_plant(
         media, cid = c.cable_type, f"C{i + 1}"
         if col_of.get(a) == col_of.get(b):  # out past the labels, along a lane, and back
             k = lanes[col_of[a]] = lanes.get(col_of[a], -1) + 1
-            lane_x = pa[0] + XC_LOOP_MM + XC_LANE_MM * k
+            lane_x = pa[0] + _XC_LOOP_MM + _XC_LANE_MM * k
             d += Link(media, id=cid, cable=i + 1).right().at(pa).tox(lane_x)
             d += Link(media).down().toy(pb[1]) if pb[1] > pa[1] else Link(media).up().toy(pb[1])
             d += Link(media).left().tox(pb[0])

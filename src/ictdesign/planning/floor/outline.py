@@ -23,8 +23,8 @@ from .rules import RuleError
 
 __all__ = ["along_inner_walls", "check_walls", "inside_parts", "outside"]
 
-MOST_WALLS = 200
-SQUARE_MM = 1.0  # a wall may be this far off square, as a building model's rounding leaves it
+_MOST_WALLS = 200
+_SQUARE_MM = 1.0  # a wall may be this far off square, as a building model's rounding leaves it
 
 
 def _at(p: Point) -> str:
@@ -56,10 +56,10 @@ def check_walls(outline: Sequence[Point]) -> None:
     only = "Only rooms with square walls are planned"
     if len(walls) < 4:
         raise RuleError(f"The outline has {len(walls)} walls. {only}: give four corners or more.")
-    if len(walls) > MOST_WALLS:
-        raise RuleError(f"The outline has {len(walls):,} walls; {MOST_WALLS} is the most.")
+    if len(walls) > _MOST_WALLS:
+        raise RuleError(f"The outline has {len(walls):,} walls; {_MOST_WALLS} is the most.")
     for p, q in walls:
-        if min(abs(p[0] - q[0]), abs(p[1] - q[1])) > SQUARE_MM:
+        if min(abs(p[0] - q[0]), abs(p[1] - q[1])) > _SQUARE_MM:
             raise RuleError(f"The wall from {_at(p)} to {_at(q)} is slanted. {only}.")
     for (n, one), (m, two) in combinations(enumerate(walls), 2):
         if m == n + 1 or (n == 0 and m == len(walls) - 1):
@@ -85,7 +85,7 @@ def _lines(values: Sequence[float]) -> list[float]:
     """The values in order, those of one wall once."""
     out: list[float] = []
     for v in sorted(values):
-        if not out or v - out[-1] > SQUARE_MM:
+        if not out or v - out[-1] > _SQUARE_MM:
             out.append(v)
     return out
 

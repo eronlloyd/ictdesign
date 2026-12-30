@@ -2,4 +2,6 @@
 
 # `ictdesign.pathways.bridge_views`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.pathways.bridge_views

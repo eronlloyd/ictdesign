@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.speaker_lines`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.speaker_lines

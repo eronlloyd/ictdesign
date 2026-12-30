@@ -30,7 +30,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 CABINET = "generic-cabinet-42u-600x1070"
 LADDER = "generic:ladder-12x4"
-LIP_TO_CENTER_MM = 304.8 / 2 + 100  # a 12 in tray's half width and its waterfall's lip
+_LIP_TO_CENTER_MM = 304.8 / 2 + 100  # a 12 in tray's half width and its waterfall's lip
 
 
 @dataclass(frozen=True)
@@ -270,7 +270,7 @@ def _x(shuffled: bool, moved_mm: float = 0.0) -> Layout:
     ]
     names += [("B0" + str(i), 1000 + 600 * i, 6000) for i in range(1, 5)]
     names[0] = (names[0][0], names[0][1] + moved_mm, names[0][2])
-    ya, yb = 2070 - LIP_TO_CENTER_MM, 6000 + LIP_TO_CENTER_MM  # lips at the cabinet fronts
+    ya, yb = 2070 - _LIP_TO_CENTER_MM, 6000 + _LIP_TO_CENTER_MM  # lips at the cabinet fronts
     ways = [_tray("Row A", ((1300, ya), (4300, ya)), 2400),
             _tray("Row B", ((1300, yb), (4300, yb)), 2400),
             _tray("Spine", ((4300, ya), (4300, yb)), 2400),

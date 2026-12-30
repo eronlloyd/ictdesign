@@ -37,7 +37,7 @@ __all__ = ["tube_elements"]
 
 SIDES = 12  # of a microduct drawn round, and of a round corner of an oversheath
 LINE = "#d9480f"  # the color of a run drawn as a line
-STUB_MM = 40.0  # how much of a cut microduct shows at the far end of an opening: ours
+_STUB_MM = 40.0  # how much of a cut microduct shows at the far end of an opening: ours
 
 
 def tube_elements(runs: Iterable[TubeRun], schema: str = "IFC4", *,
@@ -100,7 +100,7 @@ def _cable(run: TubeRun, schema: str) -> list[Element]:
         if end - start < EPS:
             continue
         for n in places(run.product):
-            at = end - STUB_MM if n in gone else start
+            at = end - _STUB_MM if n in gone else start
             way = tube_line(run, n, between(line, at, end))
             out.append(_part(f"tube:{run.name}:{n}:bare:{i}", f"{run.name}, microduct {n}",
                              _pipe(way, run.product.microduct), tube_look(run.product, n)[0],

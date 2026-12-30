@@ -58,7 +58,7 @@ __all__ = [
 ]  # fmt: skip
 
 KINDS = ("omni", "ceiling-omni", "panel", "sector", "yagi", "dipole", "user")
-OMNI_KINDS = ("omni", "ceiling-omni", "dipole")
+_OMNI_KINDS = ("omni", "ceiling-omni", "dipole")
 
 
 class AntennaError(ICTDesignError):
@@ -167,7 +167,7 @@ class AntennaType:
         if self.measured is None:
             if self.v_beamwidth_deg <= 0 or self.front_to_back_db <= 0:
                 raise AntennaError(f"{self.slug}: give v_beamwidth_deg and front_to_back_db.")
-            directional = self.kind not in OMNI_KINDS
+            directional = self.kind not in _OMNI_KINDS
             if directional != (self.h_beamwidth_deg is not None):
                 raise AntennaError(f"{self.slug}: a directional antenna gives h_beamwidth_deg "
                                    "and an omni doesn't.")  # fmt: skip
@@ -189,7 +189,7 @@ class AntennaType:
 
     @property
     def is_omni(self) -> bool:
-        return self.kind in OMNI_KINDS
+        return self.kind in _OMNI_KINDS
 
     @property
     def pattern(self) -> Pattern:

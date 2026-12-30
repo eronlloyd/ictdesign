@@ -2,4 +2,6 @@
 
 # `ictdesign.spaces.site_plan`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.spaces.site_plan

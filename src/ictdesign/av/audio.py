@@ -89,8 +89,8 @@ __all__ = [
     "targets",
 ]
 
-EDGE_DB = -6.0  # the level at the edge of the coverage angle, under the axis
-FLOOR_DB = -24.0  # the planning model's least level off axis
+_EDGE_DB = -6.0  # the level at the edge of the coverage angle, under the axis
+_FLOOR_DB = -24.0  # the planning model's least level off axis
 Grid = Literal["square", "hexagonal"]
 
 
@@ -290,7 +290,7 @@ def off_axis_db(sp: Speaker, angle_deg: float) -> float:
     at the edge of the coverage angle, falling with the square of the angle, never under the
     planning floor of 24 dB down."""
     half = sp.coverage_deg / 2
-    return round(max(EDGE_DB * (angle_deg / half) ** 2, FLOOR_DB), 2)
+    return round(max(_EDGE_DB * (angle_deg / half) ** 2, _FLOOR_DB), 2)
 
 
 def spl_db(s: PlacedSpeaker, point: Point, ceiling_mm: float, *, ear_mm: float | None = None,

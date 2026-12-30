@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.fmp_sheet`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.fmp_sheet

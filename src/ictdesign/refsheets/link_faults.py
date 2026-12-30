@@ -17,9 +17,9 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 
 FONT_MM = 3.6
-SPEEDS_GBPS = (100, 200, 400, 800)
-RATES = (("InfiniBand limit", "infiniband"), ("Factory test", "factory"))
-WIDE_MM, SIDE_MM = 150.0, 126.0
+_SPEEDS_GBPS = (100, 200, 400, 800)
+_RATES = (("InfiniBand limit", "infiniband"), ("Factory test", "factory"))
+_WIDE_MM, SIDE_MM = 150.0, 126.0
 
 
 def cause_rows(state: str) -> list[tuple[str, str, str]]:
@@ -76,8 +76,8 @@ def proof_rows() -> list[tuple[str, ...]]:
     ('30.0 s', '15.0 s', '7.5 s', '3.7 s')
     """
     return [(name, f"{lh.max_ber(slug):.0e}",
-             *(duration(lh.clean_seconds(lh.max_ber(slug), g)) for g in SPEEDS_GBPS))
-            for name, slug in RATES]  # fmt: skip
+             *(duration(lh.clean_seconds(lh.max_ber(slug), g)) for g in _SPEEDS_GBPS))
+            for name, slug in _RATES]  # fmt: skip
 
 
 def causes_table() -> DataTable:
@@ -94,7 +94,7 @@ def causes_table() -> DataTable:
                       Field("action", "What to do")), rows)  # fmt: skip
 
 
-def faults_drawing() -> Drawing:
+def _faults_drawing() -> Drawing:
     """The two cause lists beside the readings, the codes and the test times."""
 
     def causes(title: str, state: str) -> Table:
@@ -108,13 +108,13 @@ def faults_drawing() -> Drawing:
                   fec_rows(), size=FONT_MM)  # fmt: skip
     proof = Table("Clean time that proves the rate, 95 % sure",
                   [Column("Rate", 34), Column("BER", 18, "end"),
-                   *(Column(f"{g}G", 18.5, "end") for g in SPEEDS_GBPS)], proof_rows(),
+                   *(Column(f"{g}G", 18.5, "end") for g in _SPEEDS_GBPS)], proof_rows(),
                   size=FONT_MM)  # fmt: skip
     how = paragraph(
         "Work down the list: the first checks cost nothing. Change one thing at a time, and "
         "clean before you swap. Both ends must agree on speed and on error correction. A link "
         "with correction makes errors all day and fixes them: count the ones it couldn't fix.",
-        WIDE_MM, FONT_MM, heading="How to use it")  # fmt: skip
+        _WIDE_MM, FONT_MM, heading="How to use it")  # fmt: skip
     return compose([[column([table(causes("The link is down", "down")),
                              table(causes("The link is up with errors", "errors")), how], GAP_MM),
                      column([table(readings), table(codes), table(proof)], GAP_MM)]],
@@ -145,7 +145,7 @@ def link_fault_guide() -> ReferenceSheet:
             "Most bad links are a port turned off, a setting that differs between the ends, or "
             "a dirty plug. Check those before you swap a cable."
         ),
-        body=faults_drawing(),
+        body=_faults_drawing(),
         alt=alt,
         notes=(
             "The readings are for short-range modules; a long-range one's limits are on its "

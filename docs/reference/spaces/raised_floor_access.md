@@ -2,4 +2,6 @@
 
 # `ictdesign.spaces.raised_floor_access`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.spaces.raised_floor_access

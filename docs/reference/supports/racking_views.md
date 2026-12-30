@@ -2,4 +2,6 @@
 
 # `ictdesign.supports.racking_views`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.supports.racking_views

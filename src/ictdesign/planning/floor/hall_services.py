@@ -82,8 +82,8 @@ __all__ = ["KEPT", "HallPower", "HallService", "RowFlow", "Served", "rack_loads"
 
 KEPT = "SERVICE"  # the kind of cabinet that keeps a place for a cooling unit or a power rack
 SPARE_POSITIONS = 4  # more than the units need, where other cabinets break up the open runs
-BUNDLE_FILL_RATIO = 0.5  # the cables' own area in a round bundle of them
-ALONG_RATIO = 0.999  # a tray this parallel to a row runs along it
+_BUNDLE_FILL_RATIO = 0.5  # the cables' own area in a round bundle of them
+_ALONG_RATIO = 0.999  # a tray this parallel to a row runs along it
 
 
 def rack_loads(rack_systems: Mapping[str, str], it_kw: Mapping[str, float],
@@ -417,7 +417,7 @@ class Served:
                 area[end] += x.quantity * a.cable.od_mm**2
                 bend[end] = max(bend[end], a.cable.min_bend_radius_mm or 0.0)
         least = link("telecom").bend_radius_mm
-        return {k: Link(round(math.sqrt(v / BUNDLE_FILL_RATIO), 1), max(least, bend[k]))
+        return {k: Link(round(math.sqrt(v / _BUNDLE_FILL_RATIO), 1), max(least, bend[k]))
                 for k, v in area.items()}  # fmt: skip
 
     def _feeds(self, layout: Layout, cabling: PodCabling | None) -> Any:
@@ -601,7 +601,7 @@ def _row_trays(layout: Layout) -> dict[str, str]:
         for w in trays:
             for a, b in zip(w.points, w.points[1:], strict=False):
                 lo, hi = sorted((a[k], b[k]))
-                if abs(a[1 - k] - b[1 - k]) > (1 - ALONG_RATIO) * max(hi - lo, 1) or not (
+                if abs(a[1 - k] - b[1 - k]) > (1 - _ALONG_RATIO) * max(hi - lo, 1) or not (
                         box[1 - k] <= a[1 - k] <= box[3 - k]):  # fmt: skip
                     continue
                 over = min(hi, box[k + 2]) - max(lo, box[k])

@@ -45,8 +45,8 @@ from ..errors import ICTDesignError
 from .clearances import Clearance, zones
 from .racks import Device, Rack, RackType, elevation, rack_height
 
-POST_MM = 45.0  # a frame's upright, in plan
-SHELL_MM = 20.0  # a cabinet's side panel and door, in plan
+_POST_MM = 45.0  # a frame's upright, in plan
+_SHELL_MM = 20.0  # a cabinet's side panel and door, in plan
 LABEL = 40.0  # view titles and labels, at full size
 GAP = 500.0  # between views on a sheet
 
@@ -236,11 +236,11 @@ def _plan_items(rack: Rack, c: Clearance | None) -> list:
     out.append(Rect(0, 0, f.width_mm, f.depth_mm, style="outline"))
     inner = (f.width_mm - RACK_WIDTH_MM) / 2
     if f.doors:
-        out += [Rect(0, 0, SHELL_MM, f.depth_mm, style="shell"),
-                Rect(f.width_mm - SHELL_MM, 0, SHELL_MM, f.depth_mm, style="shell"),
-                Rect(SHELL_MM, f.depth_mm - SHELL_MM, f.width_mm - 2 * SHELL_MM, SHELL_MM,
+        out += [Rect(0, 0, _SHELL_MM, f.depth_mm, style="shell"),
+                Rect(f.width_mm - _SHELL_MM, 0, _SHELL_MM, f.depth_mm, style="shell"),
+                Rect(_SHELL_MM, f.depth_mm - _SHELL_MM, f.width_mm - 2 * _SHELL_MM, _SHELL_MM,
                      style="shell", title="front door"),
-                Rect(SHELL_MM, 0, f.width_mm - 2 * SHELL_MM, SHELL_MM, style="shell",
+                Rect(_SHELL_MM, 0, f.width_mm - 2 * _SHELL_MM, _SHELL_MM, style="shell",
                      title="rear door")]  # fmt: skip
     rails = {f.front_rail_mm, f.rear_rail_mm}
     for r in sorted(rails):
@@ -248,8 +248,8 @@ def _plan_items(rack: Rack, c: Clearance | None) -> list:
         for x in (inner, f.width_mm - inner - 20):
             out.append(Rect(x, y - 10, 20, 20, style="rail"))
         if not f.doors:
-            for x in (inner - POST_MM, f.width_mm - inner):
-                out.append(Rect(max(x, 0), y - POST_MM / 2, POST_MM, POST_MM, style="post"))
+            for x in (inner - _POST_MM, f.width_mm - inner):
+                out.append(Rect(max(x, 0), y - _POST_MM / 2, _POST_MM, _POST_MM, style="post"))
     # devices: the deepest outline on each face, as hidden lines
     for dev in rack.devices:
         if dev.position is None:
@@ -341,8 +341,8 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
             )
     out.append(Rect(0, 0, f.depth_mm, f.height_mm, style="outline"))
     if f.doors:
-        out += [Rect(min(x(0), x(SHELL_MM)), 0, SHELL_MM, f.height_mm, style="shell"),
-                Rect(min(x(f.depth_mm), x(f.depth_mm - SHELL_MM)), 0, SHELL_MM, f.height_mm,
+        out += [Rect(min(x(0), x(_SHELL_MM)), 0, _SHELL_MM, f.height_mm, style="shell"),
+                Rect(min(x(f.depth_mm), x(f.depth_mm - _SHELL_MM)), 0, _SHELL_MM, f.height_mm,
                      style="shell")]  # fmt: skip
     top_of_units = f.height_mm - f.base_mm - rt.u_height * rt.unit_mm
     for r in sorted({f.front_rail_mm, f.rear_rail_mm}):
@@ -409,12 +409,12 @@ def _face_items(rack: Rack, face: str, ports: bool = False) -> tuple[list, dict]
     el = elevation(rack, faces=(face,), ports=ports)
     out: list = [Rect(0, 0, f.width_mm, f.height_mm, style="outline")]
     if f.doors:
-        out.append(Rect(0, 0, SHELL_MM * 2, f.height_mm, style="shell"))
-        out.append(Rect(f.width_mm - SHELL_MM * 2, 0, SHELL_MM * 2, f.height_mm, style="shell"))
+        out.append(Rect(0, 0, _SHELL_MM * 2, f.height_mm, style="shell"))
+        out.append(Rect(f.width_mm - _SHELL_MM * 2, 0, _SHELL_MM * 2, f.height_mm, style="shell"))
     if f.posts == 2 or not f.doors:
         inner = (f.width_mm - RACK_WIDTH_MM) / 2
-        out.append(Rect(inner - POST_MM, 0, POST_MM, f.height_mm, style="post"))
-        out.append(Rect(f.width_mm - inner, 0, POST_MM, f.height_mm, style="post"))
+        out.append(Rect(inner - _POST_MM, 0, _POST_MM, f.height_mm, style="post"))
+        out.append(Rect(f.width_mm - inner, 0, _POST_MM, f.height_mm, style="post"))
     if f.posts == 2:
         out.append(Rect(0, f.height_mm - 40, f.width_mm, 40, style="post", title="base"))
     top_of_units = f.height_mm - f.base_mm - rt.u_height * rt.unit_mm

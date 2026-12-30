@@ -288,7 +288,7 @@ def for_bend_radius(radius_mm: float) -> tuple[Fiber, ...]:
 
 # --- cabling design maxima -----------------------------------------------------------------
 
-CABLE_FAMILIES = ("mmf", "smf", "smf-osp")
+_CABLE_FAMILIES = ("mmf", "smf", "smf-osp")
 
 
 @cache
@@ -321,5 +321,5 @@ def cabling_attenuation_db_per_km(family: str, nm: float) -> float:
     table = _cabling()
     bands = [w for f, w in table if f == family]
     if not bands:
-        raise FiberError(f"“{family}” is not a cable family (use {', '.join(CABLE_FAMILIES)}).")
+        raise FiberError(f"“{family}” is not a cable family (use {', '.join(_CABLE_FAMILIES)}).")
     return table[(family, min(bands, key=lambda w: abs(w - nm)))]

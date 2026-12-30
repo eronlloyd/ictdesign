@@ -25,7 +25,7 @@ from .layout import ReferenceSheet
 
 FACE_SCALE = 2.6  # every face at this scale, so their sizes compare
 SIDE_SCALE = 1.3
-PROFILE_SCALE = 6.0  # the polish profiles
+_PROFILE_SCALE = 6.0  # the polish profiles
 CELL_W, CELL_H = 130.0, 116.0
 SMALL = 5.0  # the size of every fact on the sheet
 LINE = 5.7  # from one line of facts to the next
@@ -237,12 +237,12 @@ def polish_parts(x: float, y: float, w: float) -> list[list]:
     """
     out: list[list] = [[
         Text(x + PAD, y + 10, "End-face polish", 7.5, anchor="start", style="part-label"),
-        Text(x + PAD, y + 17, f"Ferrule tips in profile, ×{PROFILE_SCALE:g}; domes "
+        Text(x + PAD, y + 17, f"Ferrule tips in profile, ×{_PROFILE_SCALE:g}; domes "
              "exaggerated, angles to scale", SMALL, anchor="start", style="part-label"),
     ]]  # fmt: skip
     small = extent(Text(0, 0, "Ag", SMALL))
     rows = list(polishes().values())
-    profiles = [Use(polish_profile(po.slug), scale(PROFILE_SCALE)) for po in rows]
+    profiles = [Use(polish_profile(po.slug), scale(_PROFILE_SCALE)) for po in rows]
     boxes = [extent(u) for u in profiles]
     top = extent(*out[0])[3] + GAP
     mid = top - min(b[1] for b in boxes)
@@ -270,7 +270,7 @@ def _polish_panel(x: float, y: float, w: float) -> list:
     return out + [it for part in polish_parts(x, y, w) for it in part]
 
 
-def connector_types_drawing() -> Drawing:
+def _connector_types_drawing() -> Drawing:
     """Every plug of ``data/plugs.toml`` in a cell, family by family (faces ×2.4, UPC and APC
     for fiber, and sides ×1, the same for all), and a panel of the end-face polishes."""
     rows = ordered()
@@ -287,7 +287,7 @@ def connector_types_drawing() -> Drawing:
     return d
 
 
-TYPE_FIELDS = (
+_TYPE_FIELDS = (
     Field("name", "Connector"),
     Field("family", "Family"),
     Field("standard", "Standard or maker"),
@@ -305,7 +305,7 @@ TYPE_FIELDS = (
     Field("polishes", "Housing colors shown"),
     Field("variants", "Compatible variants drawn the same"),
 )
-POLISH_FIELDS = (
+_POLISH_FIELDS = (
     Field("name", "Polish"),
     Field("title", "Name"),
     Field("angle_deg", "End-face angle", "°"),
@@ -331,7 +331,7 @@ def type_table() -> DataTable:
                      "polishes": "UPC blue, APC green" if _fiber(p) else None,
                      "variants": "; ".join(f"{n}: {how}" for n, how in p.variants)
                      or None}  # fmt: skip
-        for f in TYPE_FIELDS:
+        for f in _TYPE_FIELDS:
             if f.name not in row:
                 row[f.name] = getattr(p, f.name, 0) or None
         if p.ferrule == "round" and p.ferrules > 1:
@@ -342,10 +342,10 @@ def type_table() -> DataTable:
             row["ferrules"] = row["ferrule_mm"] = None
         row["source"] = p.source
         rows.append(row)
-    return DataTable("types", "Connector types", "name", TYPE_FIELDS, tuple(rows))
+    return DataTable("types", "Connector types", "name", _TYPE_FIELDS, tuple(rows))
 
 
-def polish_table() -> DataTable:
+def _polish_table() -> DataTable:
     """A row for each end-face polish: its angle, least mated return loss and housing color."""
     rows: list[dict] = []
     src = join(RETURN_LOSS_JOIN).return_loss_source
@@ -353,7 +353,7 @@ def polish_table() -> DataTable:
         rows.append({"id": po.slug, "name": po.name, "title": po.title,
                      "angle_deg": po.angle_deg, "return_loss_db": return_loss_db(po),
                      "color": TONE_LABELS[po.tone], "source": f"{po.source}; {src}"})  # fmt: skip
-    return DataTable("polishes", "End-face polishes", "name", POLISH_FIELDS, tuple(rows))
+    return DataTable("polishes", "End-face polishes", "name", _POLISH_FIELDS, tuple(rows))
 
 
 def connector_types() -> ReferenceSheet:
@@ -406,7 +406,7 @@ def connector_types() -> ReferenceSheet:
             f"Faces ×{FACE_SCALE:g} and sides ×{SIDE_SCALE:g}, the same for every plug. Fiber "
             "faces are drawn in both singlemode housing colors: UPC blue and APC green."
         ),
-        body=connector_types_drawing(),
+        body=_connector_types_drawing(),
         alt=alt,
         notes=(
             " ".join(
@@ -427,7 +427,7 @@ def connector_types() -> ReferenceSheet:
             "ANSI/TIA-568.3-E colors and return loss (#77)",
         ),  # fmt: skip
         formats=("wide", "letter", "a4"),
-        data=(type_table(), polish_table()),
+        data=(type_table(), _polish_table()),
         category="Connectors and pluggables",
         revision=3,  # r3: IBM Plex and the new logo
     )

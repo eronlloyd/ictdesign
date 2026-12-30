@@ -82,7 +82,7 @@ DISCIPLINES = ("owner", "architectural", "structural", "mechanical", "electrical
                "telecom")  # fmt: skip
 STATUSES = ("assumed", "proposed", "confirmed")
 REDUNDANCY = ("N", "N+1", "N+2", "2N", "2N+1")
-PLAN_KINDS = ("computer-room", "electrical-room", "mechanical-room", "other")
+_PLAN_KINDS = ("computer-room", "electrical-room", "mechanical-room", "other")
 SERVING_KINDS = ("telecommunications-room", "hda", "mda", "equipment-room")
 CFM_PER_M3_S = 60 / ft_to_m(1.0) ** 3  # 1 m³/s in cubic feet per minute
 
@@ -305,7 +305,7 @@ class Space(_Params):
 
     def __post_init__(self):
         super().__post_init__()
-        if self.kind not in SPACE_KINDS and self.kind not in PLAN_KINDS:
+        if self.kind not in SPACE_KINDS and self.kind not in _PLAN_KINDS:
             raise CapacityError(f"{self.name}: unknown space kind “{self.kind}”.")
 
 

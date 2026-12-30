@@ -22,9 +22,9 @@ DISTRIBUTION_M = 1000.0
 DROP_M = 150.0
 PLANS = ((32,), (64,), (2, 16), (4, 8), (8, 4), (8, 8))
 CLASSES = ("gpon-b-plus", "gpon-c-plus", "xgs-pon-n1-up")
-CLASS_NAMES = {"gpon-b-plus": "GPON B+", "gpon-c-plus": "GPON C+",
+_CLASS_NAMES = {"gpon-b-plus": "GPON B+", "gpon-c-plus": "GPON C+",
                "xgs-pon-n1-up": "XGS-PON N1 (up)"}  # fmt: skip
-RATIOS = (2, 4, 8, 16, 32, 64)
+_RATIOS = (2, 4, 8, 16, 32, 64)
 
 
 def _name(splits: tuple[int, ...]) -> str:
@@ -82,7 +82,7 @@ def plan_table() -> DataTable:
     return DataTable("plans", "PON split plans and the worst ONT's margin", "plan",
                      (Field("plan", "Plan"), Field("onts", "ONTs"),
                       Field("worst_loss_db", "Worst loss", "dB"),
-                      *(Field(f"margin_{c.replace('-', '_')}_db", f"Margin, {CLASS_NAMES[c]}",
+                      *(Field(f"margin_{c.replace('-', '_')}_db", f"Margin, {_CLASS_NAMES[c]}",
                               "dB") for c in CLASSES)), tuple(rows))  # fmt: skip
 
 
@@ -92,23 +92,23 @@ def splitter_rows() -> list[tuple[str, str]]:
     >>> splitter_rows()[4]
     ('1:32', '17.5 dB')
     """
-    return [(f"1:{n}", f"{pon_splitter(n).il['normal']['wr1'][1]:g} dB") for n in RATIOS]
+    return [(f"1:{n}", f"{pon_splitter(n).il['normal']['wr1'][1]:g} dB") for n in _RATIOS]
 
 
-def margin_chart() -> BarChart:
+def _margin_chart() -> BarChart:
     """The margin each plan leaves in each class."""
     return BarChart(tuple(_name(sp) for sp in PLANS),
-                    tuple(Series(CLASS_NAMES[c], tuple(round(worst(sp, c).margin_db, 1)
+                    tuple(Series(_CLASS_NAMES[c], tuple(round(worst(sp, c).margin_db, 1)
                                                       for sp in PLANS)) for c in CLASSES),
                     value_axis=Axis("Margin left (dB)"), across=True, bar_mm=3.6,
                     width_mm=140.0, height_mm=95.0, font_mm=FONT_MM)  # fmt: skip
 
 
-def plans_drawing() -> "Drawing":
+def _plans_drawing() -> "Drawing":
     """The plans table and splitter table beside the margin chart."""
     plans = Table("Split plans: the worst ONT",
                   [Column("Plan", 28), Column("ONTs", 14, "end"), Column("Loss", 20, "end"),
-                   *(Column(CLASS_NAMES[c].removesuffix(" (up)"), 26, "end") for c in CLASSES)],
+                   *(Column(_CLASS_NAMES[c].removesuffix(" (up)"), 26, "end") for c in CLASSES)],
                   plan_rows(), size=FONT_MM)  # fmt: skip
     split = Table("Splitter loss, largest", [Column("Ratio", 18), Column("Loss", 20, "end")],
                   splitter_rows(), size=FONT_MM)  # fmt: skip
@@ -119,7 +119,7 @@ def plans_drawing() -> "Drawing":
         "and splices of a cascade cost a little more. A negative margin fails the class: "
         "1:8 then 1:8 needs C+ optics, or a shorter feeder.", plans.width, FONT_MM,
         heading="How to read it")  # fmt: skip
-    return compose([[column([table(plans), how, table(split)], GAP_MM), chart(margin_chart())]],
+    return compose([[column([table(plans), how, table(split)], GAP_MM), chart(_margin_chart())]],
                    "PON split plans and loss")  # fmt: skip
 
 
@@ -131,7 +131,7 @@ def split_plans() -> ReferenceSheet:
     ('split-plans', 'PON and FTTx')
     """
     alt = ("Table of PON split plans with the worst ONT's loss and its margin against "
-           + ", ".join(CLASS_NAMES[c] for c in CLASSES) + ": "
+           + ", ".join(_CLASS_NAMES[c] for c in CLASSES) + ": "
            + "; ".join(f"{r[0]}, {r[1]} ONTs, {r[2]}, margins {', '.join(r[3:])}"
                        for r in plan_rows())
            + ". Bar chart of the margins. Table of splitter loss: "
@@ -144,14 +144,14 @@ def split_plans() -> ReferenceSheet:
             "cascade. The splits cost nearly the same either way; what decides the plan is the "
             "margin the farthest home has left in the optics' class."
         ),
-        body=plans_drawing(),
+        body=_plans_drawing(),
         alt=alt,
         notes=(
             "Losses are network.pon.tree's worst case: the splitters' largest insertion loss, "
             "fiber at the budget's attenuation, and its default connectors, splices and cable "
             "margin. GPON downstream; XGS-PON N1 upstream.",
         ),
-        sources=tuple(dict.fromkeys(pon_splitter(n).source for n in RATIOS)),
+        sources=tuple(dict.fromkeys(pon_splitter(n).source for n in _RATIOS)),
         verify=("ITU-T G.984.2, G.9807.1 classes and G.671 splitter limits (#374)",),
         formats=("wide", "letter", "a4"),
         data=(plan_table(),),

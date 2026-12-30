@@ -2,4 +2,6 @@
 
 # `ictdesign.pathways.osp_bonding`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.pathways.osp_bonding

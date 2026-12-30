@@ -330,9 +330,9 @@ def _tail(way: Sequence[_Run], s: float) -> tuple[tuple[float, float], ...]:
     return tuple(dict.fromkeys((float(x), float(y)) for x, y in out))
 
 
-LEG_COLORS = ("#0b5cad", "#b35c00", "#2b7a3d", "#8a3fa0", "#a3262e", "#0f7c86", "#6b5b00",
+_LEG_COLORS = ("#0b5cad", "#b35c00", "#2b7a3d", "#8a3fa0", "#a3262e", "#0f7c86", "#6b5b00",
               "#444f9e")  # fmt: skip
-LEG_GAP_MM = 45.0  # between two legs drawn side by side in a tray
+_LEG_GAP_MM = 45.0  # between two legs drawn side by side in a tray
 
 
 def breakout_plan(layout: Layout, placed: PlacedBreakout, *, title: str | None = None) -> Drawing:
@@ -375,11 +375,11 @@ def breakout_plan(layout: Layout, placed: PlacedBreakout, *, title: str | None =
                        meta=Meta(kind="trunk")))  # fmt: skip
     n = len(placed.legs)
     for i, leg in enumerate(placed.legs):
-        color = LEG_COLORS[i % len(LEG_COLORS)]
+        color = _LEG_COLORS[i % len(_LEG_COLORS)]
         d.styles[f"leg-{i}"] = Style(stroke=color, width=30.0, layer="cabling")
         d.styles[f"leg-{i}-mark"] = Style(fill=color, stroke=color, width=10.0, layer="cabling")
         if len(leg.points) > 1:
-            pts = offset_curve(swept(leg.points, radius), (i - (n - 1) / 2) * LEG_GAP_MM)
+            pts = offset_curve(swept(leg.points, radius), (i - (n - 1) / 2) * _LEG_GAP_MM)
             d.add(Polyline(tuple(pts), style=f"leg-{i}", title=f"Leg to {leg.name}, needs "
                            f"{fmt(leg.needs_m, 'm')}", meta=Meta(kind="leg")))  # fmt: skip
             d.add(Circle(*pts[-1], 40, style=f"leg-{i}-mark"))

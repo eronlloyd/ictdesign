@@ -20,7 +20,7 @@ FONT_MM = 3.6
 TYPES = ("Type 1", "Type 2", "Type 3", "Type 4")
 AWGS = (22, 23, 24, 26)
 PLACES = ("air", "conduit")
-AMBIENT_C = 30.0
+_AMBIENT_C = 30.0
 
 
 def most(t: str, awg: int, place: str) -> int:
@@ -30,7 +30,7 @@ def most(t: str, awg: int, place: str) -> int:
     (80, 48)
     """
     p = cpoe.pse_type(t)
-    return poe.max_bundle(p.max_current_a, awg=awg, installed_in=place, ambient_c=AMBIENT_C,
+    return poe.max_bundle(p.max_current_a, awg=awg, installed_in=place, ambient_c=_AMBIENT_C,
                           powered_pairs=4 if p.pairs == 4 else 2)  # fmt: skip
 
 
@@ -66,7 +66,7 @@ def bundle_table() -> DataTable:
                      rows)  # fmt: skip
 
 
-def bundle_chart() -> BarChart:
+def _bundle_chart() -> BarChart:
     """Type 3 and 4 limits by gauge, in air and in conduit."""
     labels = tuple(f"{a} AWG" for a in AWGS)
     series = tuple(Series(f"{t}, {place}", tuple(most(t, a, place) for a in AWGS))
@@ -82,17 +82,17 @@ def worked() -> str:
     >>> worked()[:44]
     '96 cables of 23 AWG at Type 4 in 30 °C air: '
     """
-    hot = poe.bundle(96, 0.96, awg=23, ambient_c=AMBIENT_C)
-    return (f"96 cables of 23 AWG at Type 4 in {AMBIENT_C:g} °C air: the center rises "
+    hot = poe.bundle(96, 0.96, awg=23, ambient_c=_AMBIENT_C)
+    return (f"96 cables of 23 AWG at Type 4 in {_AMBIENT_C:g} °C air: the center rises "
             f"{hot.rise_c:.1f} °C to {hot.conductor_c:.1f} °C, past the 15 °C TSB-184-A "
             f"advises, and NEC allows {hot.nec_limit_a:g} A per conductor against the "
             f"{hot.current_per_conductor_a:g} A it carries. At that temperature a horizontal "
             f"link shortens to {poe.derated_horizontal_m(hot.conductor_c):.1f} m.")  # fmt: skip
 
 
-def bundles_drawing() -> "Drawing":
+def _bundles_drawing() -> "Drawing":
     """The limits table beside the chart and the worked example."""
-    tbl = Table(f"Most cables per bundle at {AMBIENT_C:g} °C",
+    tbl = Table(f"Most cables per bundle at {_AMBIENT_C:g} °C",
                 [Column("PSE type", 22), Column("In", 20),
                  *(Column(f"{a} AWG", 20, "end") for a in AWGS)], bundle_rows(),
                 size=FONT_MM)  # fmt: skip
@@ -102,7 +102,7 @@ def bundles_drawing() -> "Drawing":
         "is the most cables that keep the rise within 15 °C, the cable's temperature rating "
         "and NEC Table 725.144. Thicker conductors carry more; fewer powered pairs carry "
         "less current. " + worked(), 150.0, FONT_MM, heading="How to read it")  # fmt: skip
-    return compose([[column([table(tbl)], GAP_MM), column([chart(bundle_chart()), how],
+    return compose([[column([table(tbl)], GAP_MM), column([chart(_bundle_chart()), how],
                                                           GAP_MM)]],
                    "PoE bundle limits")  # fmt: skip
 
@@ -115,7 +115,7 @@ def poe_bundle_limits() -> ReferenceSheet:
     ('poe-bundle-limits', 'Copper')
     """
     alt = ("Table of the most cables a PoE bundle may hold with every cable at full current "
-           f"in {AMBIENT_C:g} °C ambient, by PSE type and in air or conduit, at "
+           f"in {_AMBIENT_C:g} °C ambient, by PSE type and in air or conduit, at "
            + ", ".join(f"{a} AWG" for a in AWGS) + ": "
            + "; ".join(f"{r[0]} in {r[1]} {', '.join(r[2:])}" for r in bundle_rows())
            + ". Bar chart of Type 3 and Type 4 limits by gauge. " + worked())  # fmt: skip
@@ -127,7 +127,7 @@ def poe_bundle_limits() -> ReferenceSheet:
             "current, a bundle of 23 AWG cable holds about 80 cables in open tray and about "
             "50 in conduit before it runs too hot."
         ),
-        body=bundles_drawing(),
+        body=_bundles_drawing(),
         alt=alt,
         notes=(
             "The bundle model is a simple one calibrated to the rises TSB-184-A reports; its "

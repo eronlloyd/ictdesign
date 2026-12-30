@@ -45,17 +45,17 @@ __all__ = ["LogoError", "ictdesign_logo", "read_logo"]
 Point = tuple[float, float]
 Ring = list[Point]
 
-ENDINGS = ("dev", "tools", "training", "")  # the three sites' logos, and the name alone
-ON_DARK = {"#0e2a47": "#ffffff", "#1b64be": "#6aaef5"}  # the logo's colors on a dark ground
-FLATNESS = 0.0003  # how far a curve's chords may stray, as a share of the logo's longer side
+_ENDINGS = ("dev", "tools", "training", "")  # the three sites' logos, and the name alone
+_ON_DARK = {"#0e2a47": "#ffffff", "#1b64be": "#6aaef5"}  # the logo's colors on a dark ground
+_FLATNESS = 0.0003  # how far a curve's chords may stray, as a share of the logo's longer side
 
 NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 TOKEN = re.compile(rf"[MmLlHhVvCcSsQqTtAaZz]|{NUMBER.pattern}")
-ARITY = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
+_ARITY = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
 COLORS = {"black": "#000000", "white": "#ffffff", "currentcolor": INK}
-PASSED = frozenset(("title", "desc", "metadata", "defs", "namedview"))  # nothing to draw
+_PASSED = frozenset(("title", "desc", "metadata", "defs", "namedview"))  # nothing to draw
 SHAPES = frozenset(("path", "rect", "circle", "ellipse", "polygon", "polyline"))
-REFUSED = ("clip-path", "mask", "filter", "opacity", "fill-opacity", "stroke-opacity")
+_REFUSED = ("clip-path", "mask", "filter", "opacity", "fill-opacity", "stroke-opacity")
 
 
 class LogoError(ICTDesignError):
@@ -92,12 +92,12 @@ def ictdesign_logo(ending: str = "dev", *, dark: bool = False) -> Drawing:
     LogoError
         For any other ending.
     """
-    if ending not in ENDINGS:
+    if ending not in _ENDINGS:
         raise LogoError(f"no ictdesign logo ends in {ending!r}: use one of "
-                        f"{', '.join(repr(e) for e in ENDINGS)}")  # fmt: skip
+                        f"{', '.join(repr(e) for e in _ENDINGS)}")  # fmt: skip
     svg = _packaged(ending)
     if dark:
-        for ink, light in ON_DARK.items():
+        for ink, light in _ON_DARK.items():
             svg = svg.replace(ink, light)
     return read_logo(svg)
 
@@ -133,7 +133,7 @@ def read_logo(source: str | Path) -> Drawing:
     if _tag(root) != "svg":
         raise LogoError(f"the logo is not an SVG file: it holds <{_tag(root)}>")
     view = _view(root)
-    tolerance = max(view[2], view[3]) * FLATNESS
+    tolerance = max(view[2], view[3]) * _FLATNESS
     try:
         items = list(_shapes(root, IDENTITY, _Look(), tolerance))
     except RecursionError:
@@ -220,7 +220,7 @@ def _shapes(
     """The polygons and lines of an element and those in it, bottom to top."""
     for child in el:
         tag = _tag(child)
-        if tag in PASSED:
+        if tag in _PASSED:
             continue
         if tag != "g" and tag not in SHAPES:
             hint = ": turn its text into outlines first" if tag == "text" else ""
@@ -232,7 +232,7 @@ def _shapes(
                 props[key.strip()] = value.strip()
         if props.get("display") == "none":
             continue
-        for key in REFUSED:
+        for key in _REFUSED:
             if props.get(key, "1").strip() not in ("1", "1.0", "none"):
                 raise LogoError(f"can't draw the logo's {key}")
         inner = t @ _transform(props.get("transform", ""))
@@ -339,7 +339,7 @@ def _commands(d: str) -> Iterator[tuple[str, list[float]]]:
             i += 1
         elif not cmd or cmd in "Zz":
             raise LogoError("the logo's path is damaged: it has numbers with no command")
-        n = ARITY[cmd.upper()]
+        n = _ARITY[cmd.upper()]
         if cmd.upper() == "A" and i + 4 < len(tokens):
             i = _split_flags(tokens, i)
         args = tokens[i : i + n]

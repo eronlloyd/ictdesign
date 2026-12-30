@@ -32,9 +32,9 @@ ROW_H_MM = 8.0
 DOWN, UP, BOTH = "#257de0", "#d2691e", "#7f7f7f"
 SERVICES = (("public-safety", "Public safety"), ("cellular", "Cellular (LTE and NR)"),
             ("cbrs", "CBRS"), ("wifi", "Wi-Fi"))  # fmt: skip
-TICKS = (100, 200, 500, 1000, 2000, 5000)
+_TICKS = (100, 200, 500, 1000, 2000, 5000)
 #: Where wavelength and free-space loss are read: one frequency in each family of bands.
-SPOTS = (("VHF", 160.0), ("UHF", 460.0), ("700", 750.0), ("850", 860.0), ("PCS", 1950.0),
+_SPOTS = (("VHF", 160.0), ("UHF", 460.0), ("700", 750.0), ("850", 860.0), ("PCS", 1950.0),
          ("Wi-Fi 2.4", 2450.0), ("CBRS", 3600.0), ("Wi-Fi 5", 5500.0),
          ("Wi-Fi 6", 6500.0))  # fmt: skip
 DISTANCES_M = (1.0, 10.0, 30.0)
@@ -126,7 +126,7 @@ def strip() -> Block:
             y += ROW_H_MM * 0.3
         base = y + 1
         out.append(Line(ox + x(AXIS_LO), base, ox + x(AXIS_HI), base, stroke=INK, width=0.25))
-        for f in TICKS:
+        for f in _TICKS:
             out.append(Line(ox + x(f), oy + ROW_H_MM, ox + x(f), base, stroke="#e0e0e0",
                             width=0.15))  # fmt: skip
             out.append(Line(ox + x(f), base, ox + x(f), base + 1.5, stroke=INK, width=0.25))
@@ -155,7 +155,7 @@ def spot_rows() -> list[tuple[str, ...]]:
     """
     return [(name, f"{mhz:g} MHz", f"{wavelength_m(mhz) * 1000:.0f} mm",
              *(f"{free_space_db(d, mhz):.1f} dB" for d in DISTANCES_M))
-            for name, mhz in SPOTS]  # fmt: skip
+            for name, mhz in _SPOTS]  # fmt: skip
 
 
 def band_table() -> DataTable:
@@ -179,12 +179,12 @@ def bands_drawing() -> "Drawing":
                   [Column("Band", 22), Column("At", 26, "end"), Column("Wave", 20, "end"),
                    *(Column(f"At {d:g} m", 22, "end") for d in DISTANCES_M)],
                   spot_rows(), size=FONT_MM)  # fmt: skip
-    lo, hi = SPOTS[0][1], SPOTS[-1][1]
+    lo, hi = _SPOTS[0][1], _SPOTS[-1][1]
     more = free_space_db(10, hi) - free_space_db(10, lo)
     how = paragraph(
         "Loss in free space grows 6 dB for each doubling of distance and 6 dB for each "
-        f"doubling of frequency: at 10 m, {SPOTS[-1][0]} loses {more:.0f} dB more than "
-        f"{SPOTS[0][0]}. Walls and floors take more again at higher frequencies, so a DAS "
+        f"doubling of frequency: at 10 m, {_SPOTS[-1][0]} loses {more:.0f} dB more than "
+        f"{_SPOTS[0][0]}. Walls and floors take more again at higher frequencies, so a DAS "
         "antenna's 700 MHz coverage reaches farther than its PCS, and Wi-Fi 6 needs closer "
         "access points than 2.4 GHz. A paired band's downlink and uplink are separate ranges; "
         "a DAS carries the downlink out to its antennas and the uplink back.",

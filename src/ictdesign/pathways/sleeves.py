@@ -57,7 +57,7 @@ __all__ = ["Choice", "Device", "Plate", "SleeveError", "assembly", "choose", "co
            "place", "problems"]  # fmt: skip
 
 PAST_MM = 75.0  # how far a conduit sleeve stands out of each face, usual practice
-BETWEEN_MM = 50.0  # the least room between two sleeves' openings, usual practice
+_BETWEEN_MM = 50.0  # the least room between two sleeves' openings, usual practice
 MARGIN_MM = 38.0  # how far a plate whose size isn't published is taken to go past its devices
 KINDS = ("wall", "floor")
 
@@ -349,16 +349,16 @@ def place(choice: Choice, tag: str, at: tuple[float, float], *, lines: Sequence[
 
     ways = [p.ways for p in choice.plates] or [1] * choice.ways
     # Neither the openings nor the plates over them may run into each other.
-    wide = [max(w, cover_mm(choice.product, k, choice.barrier)[0] - BETWEEN_MM)
+    wide = [max(w, cover_mm(choice.product, k, choice.barrier)[0] - _BETWEEN_MM)
             for (w, _), k in zip(choice.openings_mm, ways, strict=True)]  # fmt: skip
-    run = sum(wide) + BETWEEN_MM * (len(wide) - 1)
+    run = sum(wide) + _BETWEEN_MM * (len(wide) - 1)
     a = math.radians(facing_deg)
     ux, uy = math.sin(a), math.cos(a)  # along the wall; the plan's y runs south
     loads = _deal(lines, ways)
     out, start = [], -run / 2
     for n, (w, k) in enumerate(zip(wide, ways, strict=True), 1):
         off = start + w / 2
-        start += w + BETWEEN_MM
+        start += w + _BETWEEN_MM
         out.append(Sleeve(
             tag if len(wide) == 1 else f"{tag}-{n}", round(at[0] + off * ux, 1),
             round(at[1] + off * uy, 1), "sleeve" if not choice.plates else "device",

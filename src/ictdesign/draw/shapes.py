@@ -86,7 +86,7 @@ class Hatch:
     outline: bool = False  # also draw the boundary, e.g. so CAD can snap to a bar's center
 
 
-BACKGROUNDS = ("rect", "round", "ellipse")
+_BACKGROUNDS = ("rect", "round", "ellipse")
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,8 +104,8 @@ class TextBackground:
     opacity: float | None = None
 
     def __post_init__(self):
-        if self.shape not in BACKGROUNDS:
-            raise ICTDesignError(f"A text background is one of {', '.join(BACKGROUNDS)}, "
+        if self.shape not in _BACKGROUNDS:
+            raise ICTDesignError(f"A text background is one of {', '.join(_BACKGROUNDS)}, "
                              f"not {self.shape!r}.")  # fmt: skip
         if self.padding is not None and self.padding < 0:
             raise ICTDesignError(f"A text background's padding can't be negative, not "

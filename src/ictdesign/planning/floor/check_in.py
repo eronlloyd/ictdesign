@@ -59,7 +59,7 @@ if TYPE_CHECKING:
 
 __all__ = ["CheckInChoice", "HallCheckIn", "TriedDoor", "corridor_ends"]
 
-WALKS = ("walk_m", "check_in_walk_m")
+_WALKS = ("walk_m", "check_in_walk_m")
 WALL_MM = 100.0  # how deep a new door's opening is drawn, inside the room
 
 
@@ -218,13 +218,13 @@ class CheckInChoice:
             return made()
         try:
             for x in rules.limits:
-                if x.measure in WALKS and not x.met(got := _take(x, layout)):
+                if x.measure in _WALKS and not x.met(got := _take(x, layout)):
                     wrong.append(f"{x.name}: {fmt(got, 'walk_m', places=1)} with {door}.")
                     if quick:
                         return made()
             inside = pod_walks(layout)
             mean, longest = inside.mean_m, inside.longest[1].length_m
-            goals = [_less(g, _take(g, layout)) for g in rules.goals if g.measure in WALKS]
+            goals = [_less(g, _take(g, layout)) for g in rules.goals if g.measure in _WALKS]
         except RuleError as e:
             wrong += str(e).splitlines()
         if EQUIPMENT in self.want.use:

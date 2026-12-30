@@ -29,7 +29,7 @@ __all__ = ["moved"]
 PLACES = ("points", "outline", "openings", "origin_mm", "start", "end", "without", "broken",
           "perforated")  # fmt: skip
 ALONG = (("x_mm", 0), ("y_mm", 1), ("xs_mm", 0), ("ys_mm", 1))
-INSIDE = ("keepouts", "grids", "joists")  # the fields that hold more things with places
+_INSIDE = ("keepouts", "grids", "joists")  # the fields that hold more things with places
 
 
 def moved(layout: Layout, by: Point) -> Layout:
@@ -64,7 +64,7 @@ def _move(thing: Any, by: Point) -> None:
     points to it, as a rack does to its space."""
     for f in fields(thing):
         value = getattr(thing, f.name)
-        if f.name in INSIDE:
+        if f.name in _INSIDE:
             for x in value:
                 _move(x, by)
         elif f.name in PLACES:

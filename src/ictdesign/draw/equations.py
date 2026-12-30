@@ -50,14 +50,14 @@ SUP_RISE = 0.477  # a superscript's baseline, above its base's: SuperscriptShift
 SUP_DROP = 0.221  # how far below its base's top it may start: SuperscriptBaselineDropMax
 AFTER_SCRIPT = 0.042  # space after a script: SpaceAfterScript
 GAP = 0.178  # space between a fraction's bar and its parts
-NUM_RISE = 0.66  # the least a numerator's baseline rises
-DEN_DROP = 0.72  # the least a denominator's baseline drops
-ROOT_GAP = 0.131  # space between a radical's bar and what is under it
-THIN = 3 / 18  # a thin space: before a unit, and round a function's name
-BINARY = 4 / 18  # each side of an operator such as + and ×
-RELATION = 5 / 18  # each side of a relation such as =
-RELATIONS = frozenset("=≈≤≥<>≠≡∝→")
-FUNCTIONS = frozenset({"log", "ln", "exp", "sin", "cos", "tan", "min", "max"})
+_NUM_RISE = 0.66  # the least a numerator's baseline rises
+_DEN_DROP = 0.72  # the least a denominator's baseline drops
+_ROOT_GAP = 0.131  # space between a radical's bar and what is under it
+_THIN = 3 / 18  # a thin space: before a unit, and round a function's name
+_BINARY = 4 / 18  # each side of an operator such as + and ×
+_RELATION = 5 / 18  # each side of a relation such as =
+_RELATIONS = frozenset("=≈≤≥<>≠≡∝→")
+_FUNCTIONS = frozenset({"log", "ln", "exp", "sin", "cos", "tan", "min", "max"})
 # The glyph numbers of the taller radicals and parentheses, shortest first: MathVariants.
 RADICALS = (5222, *range(5898, 5910))
 LEFT_PARENS = (3539, *range(3650, 4300, 59))
@@ -70,7 +70,7 @@ LEAN = {"C": 0.078, "E": 0.069, "F": 0.093, "H": 0.087, "I": 0.087, "J": 0.097, 
         "τ": 0.06, "χ": 0.056}  # fmt: skip
 
 # How each operator reads aloud.
-SPOKEN = {"=": "equals", "+": "plus", "−": "minus", "-": "minus", "×": "times", "·": "times",
+_SPOKEN = {"=": "equals", "+": "plus", "−": "minus", "-": "minus", "×": "times", "·": "times",
           "/": "divided by", "≈": "is about", "≤": "is at most", "≥": "is at least",
           "<": "is less than", ">": "is more than", "±": "plus or minus"}  # fmt: skip
 
@@ -205,7 +205,7 @@ class Op(Node):
 
     @property
     def _space(self) -> float:
-        return (RELATION if self.text in RELATIONS else BINARY) * (0.5 if self.tight else 1.0)
+        return (_RELATION if self.text in _RELATIONS else _BINARY) * (0.5 if self.tight else 1.0)
 
     def box(self, size: float) -> Box:
         b = _box(self.text, size)
@@ -215,12 +215,12 @@ class Op(Node):
         return [_text(x + self._space * size, y, self.text, size, color)]
 
     def spoken(self) -> str:
-        return SPOKEN.get(self.text, self.text)
+        return _SPOKEN.get(self.text, self.text)
 
 
 def _is_function(n: Node) -> bool:
     n = n.base if isinstance(n, (Sub, Sup)) else n
-    return isinstance(n, Sym) and n.text in FUNCTIONS
+    return isinstance(n, Sym) and n.text in _FUNCTIONS
 
 
 def _script(n: Node, label: bool = False) -> Node:
@@ -252,7 +252,7 @@ class Row(Node):
             if (_is_function(a) and not isinstance(b, (Op, Paren))) or (
                 _is_function(b) and not isinstance(a, Op)
             ):
-                out[i] = THIN
+                out[i] = _THIN
         return out
 
     def box(self, size: float) -> Box:
@@ -286,8 +286,8 @@ class Frac(Node):
     def _shifts(self, n: Box, d: Box, size: float) -> tuple[float, float]:
         """How far the numerator's baseline rises and the denominator's drops."""
         clear = (RULE / 2 + GAP) * size
-        return (max(NUM_RISE * size, AXIS * size + clear + n.descent),
-                max(DEN_DROP * size, -AXIS * size + clear + d.ascent))  # fmt: skip
+        return (max(_NUM_RISE * size, AXIS * size + clear + n.descent),
+                max(_DEN_DROP * size, -AXIS * size + clear + d.ascent))  # fmt: skip
 
     def box(self, size: float) -> Box:
         n, d = self.num.box(size), self.den.box(size)
@@ -431,7 +431,7 @@ class Sqrt(Node):
     def _parts(self, size: float) -> tuple[Box, _Tall, float]:
         """What is under the bar, the radical, and how far the bar's top is above the baseline."""
         c = self.content.box(size)
-        up = max(c.ascent, 0.72 * size) + (ROOT_GAP + RULE) * size
+        up = max(c.ascent, 0.72 * size) + (_ROOT_GAP + RULE) * size
         return c, _Tall.of(RADICALS, up + c.descent, size), up
 
     def box(self, size: float) -> Box:
@@ -503,13 +503,13 @@ class Unit(Node):
 
     def box(self, size: float) -> Box:
         v, u = _box(self.value, size), _box(self.unit, size)
-        w = v.width + (THIN * size + u.width if self.unit else 0.0)
+        w = v.width + (_THIN * size + u.width if self.unit else 0.0)
         return Box(w, max(v.ascent, u.ascent), max(v.descent, u.descent))
 
     def place(self, x: float, y: float, size: float, color: str) -> list:
         out = [_text(x, y, self.value, size, color)]
         if self.unit:
-            at = x + text_width(self.value, size, face="math") + THIN * size
+            at = x + text_width(self.value, size, face="math") + _THIN * size
             out.append(_text(at, y, self.unit, size, color))
         return out
 
