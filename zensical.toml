@@ -419,6 +419,7 @@ nav = [
       { "spaces.containment" = "reference/spaces/containment.md" },
       { "spaces.cooling" = "reference/spaces/cooling.md" },
       { "spaces.device_faces" = "reference/spaces/device_faces.md" },
+      { "spaces.door_swings" = "reference/spaces/door_swings.md" },
       { "spaces.entrance" = "reference/spaces/entrance.md" },
       { "spaces.fitted_racks" = "reference/spaces/fitted_racks.md" },
       { "spaces.floor" = "reference/spaces/floor.md" },
