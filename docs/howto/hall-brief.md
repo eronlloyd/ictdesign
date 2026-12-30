@@ -25,6 +25,8 @@ This is a work in progress, and it is for the first look at a hall:
 Most of what it leaves out can be added to the files afterward, as
 [the planner's guide](plan-a-hall.md#start-from-the-example) lists.
 
+If the room has no size yet, [size it for your pods](size-a-hall.md) first.
+
 ## Write the brief
 
 Here is a hall of 50 by 26 m, with one row of columns down its middle and a door at each end:

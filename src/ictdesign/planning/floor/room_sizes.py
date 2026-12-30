@@ -10,6 +10,8 @@ and before any cable is laid. Use them to choose a size, then plan the real room
 * ``study_rooms``: many rooms side by side, and how much of the difference between them comes from
   their length, their width and their shape (length over width). It draws the answer as a chart.
 
+For a number of pods you have already, ``planning.floor.hall_size`` compares rooms.
+
 All three hold the floor under cabinets against ``planning.floor.floor_use.most_cabinet_share``, the
 most that the sizes allow. The how-to guide
 [Choose a room size for your pods](https://www.ictdesign.dev/howto/choose-a-room-size/) uses them.

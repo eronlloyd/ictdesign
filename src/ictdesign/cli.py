@@ -1080,6 +1080,127 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
     return data, "\n".join([text, *(f"Note: {n}" for n in data["notes"])])
 
 
+# --- hall-size ----------------------------------------------------------------------------------
+
+
+def _cmd_hall_size(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from .errors import ICTDesignError
+    from .planning.floor.columns import HallColumnGrid
+    from .planning.floor.hall_brief import HallBrief
+    from .planning.floor.hall_file import load
+    from .planning.floor.hall_size import LEAVES_OUT, hall_sizes
+    from .planning.floor.search import sizes
+    from .planning.scorecard import SuLoad
+    from .units import length_mm
+
+    named = {"system": args.system, "pod_sus": args.pod_sus, "mda_cabinets": args.mda,
+             "cooling": args.cooling, "rules": _rule_values(args.rule)}  # fmt: skip
+    named = {k: v for k, v in named.items() if v}
+    if args.hall and named:
+        raise InputError("the hall's file has the pod and the rules: leave out --system, "
+                         "--pod-sus, --mda, --cooling and --rule, or leave out --hall")  # fmt: skip
+    try:
+        if args.hall:
+            hall, su = load(args.hall), None
+            ask = hall.request()
+        else:
+            # the room is what we are after: any will do to say what a pod is
+            brief = HallBrief(50_000, 26_000, **named)
+            ask, su = brief.hall().request(brief.ruleset()), SuLoad.of(brief.system)
+        columns = None
+        if args.column_span:
+            columns = HallColumnGrid(length_mm(args.column_span), length_mm(args.column_size))
+            err.write("Planning every room around its columns: this can take a few minutes\n")
+        racks = ask["racks"]
+        found = hall_sizes(
+            sizes(ask["rules"], ask.get("post_gap_mm", 0), ask.get("bay_cabinets", (4,)))[0],
+            racks, args.pods, ask["trays"], columns=columns, keep=args.keep,
+            step_mm=round(length_mm(args.step)), most_length_mm=round(length_mm(args.longest)),
+            most_width_mm=round(length_mm(args.widest)), mda_lines=ask["mda_lines"],
+        )  # fmt: skip
+        if args.out:
+            found.drawing().save(args.out)
+    except (ICTDesignError, ValueError, OSError, ImportError) as e:
+        raise InputError(str(e)) from None
+    data: dict[str, Any] = {
+        "pods": args.pods, "pod_cabinets": racks.racks, "found": found.found,
+        "options": [{"length_mm": o.length_mm, "width_mm": o.width_mm, "area_m2": o.area_m2,
+                     "ratio": round(o.ratio, 2), "pods": o.pods,
+                     "cabinets_pct": round(o.cabinets_pct, 1), "open": o.open,
+                     "more_mm": o.more_mm, "more_pods": o.more_pods} for o in found.options],
+        "leaves_out": list(LEAVES_OUT), "files": [args.out] if args.out else [],
+    }  # fmt: skip
+    text = f"{_count(args.pods, 'pod')} of {_count(racks.racks, 'cabinet')}"
+    if su:
+        data["gpus"] = args.pods * racks.sus * su.gpus
+        data["it_mw"] = args.pods * racks.sus * su.it_kw / 1000
+        text += f": {data['gpus']:,} GPUs, "
+        text += f"{fmt(data['it_mw'], 'it_mw', places=1)} MW in the compute racks"
+    rows = [(n, f"{o.length_mm / 1000:g} x {o.width_mm / 1000:g} m",
+             f"{fmt(o.area_m2, 'area_m2', False, commas=True, places=0)} m²",
+             f"{o.ratio:.1f}", o.pods, fmt(o.cabinets_pct, 'cabinets_pct', places=0), o.open,
+             f"{o.more_mm / 1000:g} m longer: {o.more_pods}" if o.more_mm else "none near")
+            for n, o in enumerate(found.options, 1)]  # fmt: skip
+    text += "\n\n" + _table(rows, ("", "Along the rows x across", "Floor", "Shape", "Pods",
+                                   "Cabinets", "Left over", "More pods"))  # fmt: skip
+    text += f"\n\nThe least floor first, {len(rows)} of {_count(found.found, 'size')} that hold "
+    text += f"{_count(args.pods, 'pod')}."
+    text += "\nShape: the longer side over the shorter one. Cabinets: the share of the floor under "
+    text += "them.\nLeft over: places in the rows that no pod uses."
+    if columns:
+        text += "\nThe columns are assumed, and a room no wider than the span has none: the "
+        text += "structural engineer has to confirm them."
+    text += "\nNot counted:\n" + "\n".join(f"- {x}" for x in LEAVES_OUT)
+    if args.out:
+        text += f"\nWritten: {args.out}"
+    if not args.hall:
+        data["next"] = _brief_for(found.options[0], columns, args)
+        text += f"\nNext, with a door at each end corridor: {data['next']}"
+    _emit(out, data, args.json, text)
+    return PASS
+
+
+def _brief_for(o, columns, args) -> str:
+    """The command that starts the hall's file for a size, with a door in line with its first
+    corridor and one with its last."""
+    import shlex
+
+    from .planning.floor.columns import column_grid
+    from .planning.floor.hall_brief import DOOR_MM
+
+    def m(mm: float) -> str:
+        return f"{mm / 1000:.6g} m"
+
+    words = ["ictutils", "hall-brief", "hall-1", "--length", m(o.length_mm), "--width",
+             m(o.width_mm)]  # fmt: skip
+    ends = [(a + b - DOOR_MM) / 2 for a, b in (o.corridors_mm[0], o.corridors_mm[-1])]
+    for wall, at in zip(("north", "south"), ends, strict=True):
+        words += ["--door", f"{wall} {m(at)}"]
+    if columns:
+        grid = column_grid(columns, o.room.floor.outline)
+        if o.plan.rows.room.columns:
+            words += ["--column-rows", str(len(grid.spans_y_mm) - 1), "--column-bay",
+                      m(grid.spans_x_mm[0]), "--column-size", m(columns.size_mm)]  # fmt: skip
+    for option in ("system", "pod_sus", "mda", "cooling"):
+        if value := getattr(args, option):
+            words += [f"--{option.replace('_', '-')}", str(value)]
+    for rule in args.rule:
+        words += ["--rule", rule]
+    return shlex.join(words)
+
+
+def _rule_values(given: list[str]) -> dict[str, float]:
+    """Values for rules, from ``ID=VALUE``."""
+    rules = {}
+    for text in given:
+        rule, _, value = text.partition("=")
+        try:
+            rules[rule.strip()] = float(value)
+        except ValueError:
+            raise InputError(f"--rule {text}: give a rule's id and a number: walk=60") from None
+    return rules
+
+
 # --- hall-brief ---------------------------------------------------------------------------------
 
 
@@ -1092,13 +1213,7 @@ def _cmd_hall_brief(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
 
     sizes = {"length_mm": args.length, "width_mm": args.width, "ceiling_mm": args.ceiling,
              "column_bay_mm": args.column_bay, "column_mm": args.column_size}  # fmt: skip
-    rules = {}
-    for text in args.rule:
-        rule, _, value = text.partition("=")
-        try:
-            rules[rule.strip()] = float(value)
-        except ValueError:
-            raise InputError(f"--rule {text}: give a rule's id and a number: walk=60") from None
+    rules = _rule_values(args.rule)
     try:
         brief = HallBrief(
             **{k: length_mm(v) for k, v in sizes.items()},
@@ -2276,6 +2391,37 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--example", metavar="FOLDER",
                    help="write an example hall and its rules there, to start from")  # fmt: skip
     p.set_defaults(run=_cmd_hall_plan)
+
+    p = command("hall-size", "Say how big a data hall must be for a number of pods.")
+    p.add_argument("pods", type=int, help="how many pods it must hold")
+    p.add_argument("--system", metavar="NAME",
+                   help="the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 "
+                   "(default: dgx-gb200)")  # fmt: skip
+    p.add_argument("--pod-sus", type=int, metavar="N",
+                   help="the scalable units in a pod (default: 4)")  # fmt: skip
+    p.add_argument("--mda", type=int, metavar="N",
+                   help="the cabinets in each of two distribution areas (default: 8)")  # fmt: skip
+    p.add_argument("--cooling", choices=("rows", "outside"),
+                   help="where the cooling units stand (default: rows)")  # fmt: skip
+    p.add_argument("--rule", action="append", default=[], metavar="ID=VALUE",
+                   help="your own value for a rule, such as aisle-min=2400; repeat it")  # fmt: skip
+    p.add_argument("--hall", metavar="FILE",
+                   help="take the pod, the trays and the rules from a hall's file")  # fmt: skip
+    p.add_argument("--column-span", metavar="SIZE",
+                   help="the longest span between columns, '12 m' (default: none)")  # fmt: skip
+    p.add_argument("--column-size", default="600 mm", metavar="SIZE",
+                   help="a column's side, with its finish (default: 600 mm)")  # fmt: skip
+    p.add_argument("--longest", default="100 m", metavar="SIZE",
+                   help="the longest hall, along its rows (default: 100 m)")  # fmt: skip
+    p.add_argument("--widest", default="60 m", metavar="SIZE",
+                   help="the widest hall, across its rows (default: 60 m)")  # fmt: skip
+    p.add_argument("--step", default="1 m", metavar="SIZE",
+                   help="how far apart the sizes tried are (default: 1 m)")  # fmt: skip
+    p.add_argument("--keep", type=int, default=6, metavar="N",
+                   help="how many sizes to show (default: 6)")  # fmt: skip
+    p.add_argument("-o", "--out", metavar="FILE",
+                   help="draw their plans side by side, SVG, PDF, PNG or DXF")  # fmt: skip
+    p.set_defaults(run=_cmd_hall_size)
 
     p = command("hall-brief", "Write a data hall's file from a short brief.")
     p.add_argument("folder", help="where to write hall.toml and rules.toml")

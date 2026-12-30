@@ -144,6 +144,8 @@ Start from a best length, add a few meters, and let [`fit_pods`](pods-and-trays.
 
 ## Learn more
 
+- [Size a hall for a number of pods](size-a-hall.md): rooms side by side when you know how many pods you need,
+  around a column grid if you like.
 - [Compare two hall layouts](compare-hall-layouts.md): where the floor of one hall goes, and how far it is from
   the next pod.
 - [Fit rows of cabinets around a room's columns](rows-around-columns.md).

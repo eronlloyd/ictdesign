@@ -336,6 +336,9 @@ package covers.
 - [Choose a room size for your pods](choose-a-room-size.md): find the room lengths that suit a pod,
   the least floor for each number of pods, and what matters more: a room's length, its width or its
   shape.
+- [Size a hall for a number of pods](size-a-hall.md): how big a data hall must be for a number of
+  pods: room sizes side by side, the least floor first, with what each leaves over and how much
+  longer it must be for one more pod.
 
 ## :ict-power: Power and bonding
 
