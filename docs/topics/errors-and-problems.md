@@ -49,6 +49,49 @@ whole design and returns each thing it found as a [`Problem`](../reference/probl
 A problem is an *error* for a mistake or a *warning* for advice, and `errors` and `warnings` split
 them. An empty list means the check found nothing.
 
+## Check a whole layout at once
+
+Each check sits beside what it checks, so there are dozens. `Layout.review()` runs every one that
+the layout has something for ([`spaces.review`](../reference/spaces/review.md)):
+
+```python
+from ictdesign.spaces.floor import Floor, Layout, Pathway, PlacedRack, rect
+from ictdesign.spaces.racks import Rack, rack_type
+
+layout = Layout(Floor("L1", rect(0, 0, 9000, 6000)))
+rack = Rack(rack_type("generic-4-post-42u"), name="R1")
+layout.racks.append(PlacedRack(rack, x_mm=8800, y_mm=2500))
+layout.pathways.append(Pathway("Tray 1", ((500, 2800), (8900, 2800))))
+found = layout.review()
+
+print(found.ok)
+print(found.problems[0])
+print([r.name for r in found.ran])
+```
+
+```text
+False
+error (floor): R1 is not wholly on the floor.
+['floor', 'overhead', 'supports', 'fittings', 'tray-widths', 'waterfalls', 'moves', 'joints']
+```
+
+A check that didn't run is in `found.skipped` with the reason. Either the layout has none of what
+it checks, or it needs something a layout doesn't hold, such as the weight of the cables, and the
+reason names the function to call.
+
+```python
+why = {s.name: s.why for s in found.skipped}
+print(why["outlets"])
+print(why["trapezes"])
+```
+
+```text
+The layout has no outlets.
+It needs the weight of the cables on each pathway: call ictdesign.pathways.trapezes.check_trapezes.
+```
+
+`Layout.check()` is the quicker one: it covers only racks, spaces and how pathways lie over them.
+
 ## A calculation says whether it passes
 
 A calculation gives its numbers either way. An overfilled conduit still has a fill, and you
