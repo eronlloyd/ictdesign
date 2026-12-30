@@ -34,6 +34,10 @@ the room with the shortest link, ties by name; the link's length is the run, the
 drops, sag on open supports and the slack of ``cabling.horizontal.link_rules``, held to the
 longest permanent link.
 
+A route takes no account of fire-rated walls when it picks its way. Where cables would go through
+one of the layout's ``barriers`` with no sleeve or slot there (``pathways.firestop``), the result
+has a ``rated-wall`` problem that names the wall, the place and the outlets.
+
 >>> from ictdesign.cabling.horizontal import Jack, Outlet
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, Space, rect
 >>> lay = Layout(Floor("Level 2", rect(0, 0, 30000, 12000)),
@@ -236,8 +240,8 @@ class HorizontalLink:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong with the horizontal routes: its ``kind`` (``no-route``,
-    ``link-length``, ``hook-capacity``, ``hook-load``, ``lighting-clearance``), a ``message``
-    and what it concerns (``refs``: outlets, runs, zones)."""
+    ``link-length``, ``hook-capacity``, ``hook-load``, ``lighting-clearance``, ``rated-wall``), a
+    ``message`` and what it concerns (``refs``: outlets, runs, zones, walls)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -720,6 +724,7 @@ def route(layout: Layout, zones: Sequence[CeilingZone], runs: Sequence[HookRun] 
         problems += [Problem(p.kind, p.message, p.refs, p.severity, p.source)
                      for p in found.problems
                      if p.kind in ("hook-load", "load-unknown")]  # fmt: skip
+    problems += _rated_walls(layout, links)
     assumed = tuple(z.assumption(slug) for z in grid.zones if z.name in used_zones
                     for slug in sorted(assumption_rows()))  # fmt: skip
     stamp = digest({
@@ -734,6 +739,23 @@ def route(layout: Layout, zones: Sequence[CeilingZone], runs: Sequence[HookRun] 
     })  # fmt: skip
     return Horizontal(tuple(runs_out), tuple(links), tuple(problems), assumed, stamp,
                       tuple(grid.zones))  # fmt: skip
+
+
+def _rated_walls(layout: Layout, links: Sequence[HorizontalLink]) -> list[Problem]:
+    """A problem for each place where cables go through a rated wall with no opening there."""
+    from ..pathways.firestop import unsleeved
+    from .density_report import _listed
+
+    found: dict[tuple[str, float, tuple[float, float]], list[str]] = {}
+    for lk in links:
+        for wall, at in unsleeved(layout, [(x, y) for x, y, _ in lk.points]):
+            found.setdefault((wall.name, wall.rating_h, at), []).append(lk.outlet)
+    return [Problem("rated-wall",
+                    f"The cables of outlet{'s' if len(tags) > 1 else ''} {_listed(tags)} go "
+                    f"through the {rating:g} h {name} at ({x:g}, {y:g}) with no sleeve or opening "
+                    "there.",
+                    (name, *tags))
+            for (name, rating, (x, y)), tags in found.items()]  # fmt: skip
 
 
 def _radius_mm(lines) -> int:

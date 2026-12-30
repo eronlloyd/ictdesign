@@ -5,9 +5,12 @@ import math
 
 import pytest
 
+from ictdesign.cabling.horizontal import Jack, Outlet
+from ictdesign.pathways.drops import Sleeve
+from ictdesign.pathways.firestop import RatedBarrier, _through
 from ictdesign.routing.catalog import _h8, fixture
 from ictdesign.routing.graph import RoutingError
-from ictdesign.routing.horizontal import CeilingZone, assumption_rows
+from ictdesign.routing.horizontal import CeilingZone, HookRun, assumption_rows, route
 from ictdesign.spaces.floor import rect
 
 
@@ -231,3 +234,70 @@ def test_frames_draw_each_cable_out_and_end_on_the_annotated_plan():
     assert any(t.startswith("1. ") for t in _texts(frames[-1]))  # the annotated plan, problems
     assert not any(t == "No problems." for d in frames[:-1] for t in _texts(d))
     assert svg_frames(frames).count(b'class="ictdraw-frame ictdraw-frame-') == len(frames)
+
+
+def _walled(*walls, sleeves=(), at=((20000, 11900),)):
+    """The floor of H1 with rated walls, its hook run along y = 6000, and outlets."""
+    lay = fixture("H1").layout
+    lay.barriers = [RatedBarrier(f"Wall {n}", w) for n, w in enumerate(walls, 1)]
+    lay.pathway_items = list(sleeves)
+    lay.outlets = [
+        Outlet(f"O{n}", x, y, served_from="TR-2", jacks=(Jack(link=f"2TR.A01-35:{n:02d}"),))
+        for n, (x, y) in enumerate(at, 1)
+    ]
+    zone = CeilingZone("Ceiling", rect(0, 0, 30000, 12000))
+    return route(lay, [zone], [HookRun("JH-1", (1500, 6000), (20000, 6000))])
+
+
+def rated(h):
+    return [p for p in h.problems if p.kind == "rated-wall"]
+
+
+def test_cables_through_a_rated_wall_with_no_sleeve_are_a_problem():
+    h = _walled(((10000, 0), (10000, 12000)), at=((20000, 11900), (19000, 11900)))
+    [p] = rated(h)
+    assert p.message == (
+        "The cables of outlets O1 and O2 go through the 1 h Wall 1 at (10000, 6000) with no "
+        "sleeve or opening there."
+    )
+    assert p.refs == ("Wall 1", "O1", "O2") and p.severity == "error"
+
+
+def test_a_sleeve_near_the_place_answers_it():
+    wall = ((10000, 0), (10000, 12000))
+    assert not rated(_walled(wall, sleeves=[Sleeve("S-1", 10000, 6200, rated=True)]))
+    assert rated(_walled(wall, sleeves=[Sleeve("S-1", 10000, 7000, rated=True)]))
+    # One through the floor is no way through a wall.
+    floor = Sleeve("S-1", 10000, 6000, barrier="floor", rated=True)
+    assert rated(_walled(wall, sleeves=[floor]))
+
+
+def test_the_way_and_the_lengths_are_the_same_with_the_wall():
+    with_wall, without = _walled(((10000, 0), (10000, 12000))), _walled()
+    assert with_wall.links == without.links and with_wall.runs == without.runs
+
+
+@pytest.mark.parametrize(
+    ("wall", "path", "crossed"),
+    [
+        (((5000, 0), (5000, 4000)), [(0, 2000), (9000, 2000)], [(5000, 2000)]),
+        # A corner of the path on the wall, and out the other side
+        (((5000, 0), (5000, 4000)), [(0, 2000), (5000, 2000), (9000, 2000)], [(5000, 2000)]),
+        (((5000, 0), (5000, 4000)), [(0, 1000), (5000, 1000), (5000, 3000), (9000, 3000)],
+         [(5000, 3000)]),
+        # There and back again, or ending on it
+        (((5000, 0), (5000, 4000)), [(0, 1000), (5000, 1000), (5000, 3000), (0, 3000)], []),
+        (((5000, 0), (5000, 4000)), [(0, 2000), (5000, 2000)], []),
+        # Past its end, and along its line
+        (((5000, 0), (5000, 4000)), [(0, 4000), (9000, 4000)], []),
+        (((5000, 0), (5000, 4000)), [(5000, 0), (5000, 9000)], []),
+        # Twice through a wall with a bend, and once through the bend itself
+        (((5000, 0), (5000, 4000), (9000, 4000)), [(0, 2000), (7000, 2000), (7000, 6000)],
+         [(5000, 2000), (7000, 4000)]),
+        (((5000, 0), (5000, 4000), (9000, 4000)), [(3000, 6000), (7000, 2000)], [(5000, 4000)]),
+        # A path of one point repeated, as a drop is on the plan
+        (((5000, 0), (5000, 4000)), [(0, 2000), (0, 2000), (9000, 2000)], [(5000, 2000)]),
+    ],
+)  # fmt: skip
+def test_where_a_path_goes_through_a_wall(wall, path, crossed):
+    assert _through(path, wall) == crossed

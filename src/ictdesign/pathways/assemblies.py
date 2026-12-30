@@ -216,6 +216,8 @@ def _angle(c: Component) -> int:
 
 def _piece(c: Component) -> PartType:
     """The piece itself, sized by its product."""
+    if c.spools:
+        return _sized(c, "slack-section", "Slack section")
     if c.kind in ("segment", "riser"):
         return _sized(c, "straight", "Straight section")
     if c.kind in END_PIECES or (c.kind == "waterfall" and c.fitted):
@@ -293,6 +295,25 @@ def _arms(c: Component) -> int:
     return len(c.arms) or fitting_kinds().get(c.kind, {}).get("arms", 2)
 
 
+def _tube_lines(c: Component) -> tuple[list[Line], str]:
+    """The tubes from a raceway's exit to its rack, with the adapter they fit into, and their length
+    for the slug of its assembly."""
+    from .raceways import tube_fit, tube_length_ft
+
+    fit = tube_fit(c.fitted[0], c.product.width_mm, c.product.depth_mm) if c.tubes else None
+    if fit is None:
+        return [], ""
+    ft = max(tube_length_ft(sum(map(math.dist, t, t[1:]))) for t in c.tubes)
+    source = data.load("raceways")["tube"]["source"]
+    opening, n = fit.slug.replace("x", " x "), len(c.tubes)
+    to = "a 2 in tube" if n == 1 else f"2 in tubes, {n} of them"
+    return [Line(PartType(f"generic:raceway-{fit.slug}-tube-adapter-{n}",
+                          f"Adapter from a {opening} in opening to {to}", "tube-adapter",
+                          "accessory", source=fit.source)),
+            Line(PartType(f"generic:raceway-tube-2in-{ft}ft", f"Flexible tube, 2 in, {ft} ft long",
+                          "tube", "accessory", source=source), n)], f"-tube-{ft}ft"  # fmt: skip
+
+
 def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
                   framed: bool = True) -> AssemblyType:  # fmt: skip
     """One component as an assembly type: the piece and what ``data/tray_assemblies.toml``
@@ -323,7 +344,9 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
                             ifc_class="IfcElementAssembly",
                             ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
     if kind == "support" and c.mount in {s.slug for s in supports()}:
-        lines = support_lines(c) + _lines("trapeze", c) + sized
+        lines = support_lines(c) + sized
+        if c.carrier != "raceway":  # its bracket holds it with no clamps
+            lines += _lines("trapeze", c)
         drop_mm = abs(c.points[0][2] - c.points[1][2])
         what = f"{carrier}-{c.product.slug}" if sized else carrier
         size = f"{_q(c.width_mm)}{f'x{_q(drop_mm)}' if drop_mm else ''}mm"
@@ -357,7 +380,9 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
         section = accessories()[c.fitted[0]].get("junctions", 0) if c.fitted else 0
         if section:  # a downspout is a section of its own, joined at each end
             lines += _lines("fitting-arm", c, section)
-        return AssemblyType(f"{_piece(c).slug}-assembly", _piece(c).name, kind, tuple(lines))
+        tubes, long = _tube_lines(c)
+        return AssemblyType(f"{_piece(c).slug}{long}-assembly", _piece(c).name, kind,
+                            tuple(lines + tubes))  # fmt: skip
     if kind in END_PIECES:
         lines = [Line(_piece(c))]
         if kind == "end-elbow":

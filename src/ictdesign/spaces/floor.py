@@ -32,7 +32,8 @@ north up. Racks face north, south, east or west.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import KW_ONLY, dataclass, field, fields, replace
+from copy import deepcopy
+from dataclasses import KW_ONLY, dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 from .._compat import renamed_args
@@ -486,7 +487,9 @@ class Pathway:
     (30, 45, 60 or 90, straight up). With ``foot_mm`` it starts lower down: at its first point it
     comes straight up from an open end at that height, as a ladder rises from sleeves in the floor,
     and turns onto its level. ``upper`` gives the width and depth of the trays stacked over
-    it along the same way, from tray tier 2 up; a tray tier not in it is as large as this one."""
+    it along the same way, from tray tier 2 up; a tray tier not in it is as large as this one.
+    ``slack_at`` puts a section with spools in a fiber raceway at each of its points, to hold the
+    slack of cords."""
 
     name: str
     points: tuple[Point, ...]
@@ -509,6 +512,7 @@ class Pathway:
     # they differ (pathways.arrays); () for bend_radius_mm at them all
     foot_mm: float | None = None  # the height it rises from at its first point; None: level there
     upper: tuple[tuple[float, float], ...] = ()  # width and depth of tray tier 2 and up, in mm
+    slack_at: tuple[Point, ...] = ()  # where a fiber raceway has a section that holds slack
 
     def reversed(self) -> Pathway:
         """This pathway drawn the other way: from its last point to its first.
@@ -661,9 +665,8 @@ class Layout:
         return self.floor.ceiling_mm
 
     def copy(self) -> Layout:
-        """The layout with lists of its own: a rack or an outlet added to one is not added to the
-        other. What is in the lists is shared, as in ``list.copy``; ``copy.deepcopy`` copies that
-        too, for changing a rack's devices in one alone.
+        """The layout again, sharing nothing that can change: add a rack to one, or move a
+        device in it, and the other stays as it was.
 
         ``dataclasses.replace(layout, name="B")`` keeps the same lists, so take a copy first:
         ``replace(layout.copy(), name="B")``.
@@ -681,9 +684,7 @@ class Layout:
         >>> len(a.perforated), len(b.perforated)
         (0, 1)
         """
-        held = {f.name: getattr(self, f.name) for f in fields(self)}
-        own: dict[str, Any] = {k: list(v) for k, v in held.items() if isinstance(v, list)}
-        return replace(self, **own)
+        return deepcopy(self)
 
     def unstacked(self) -> Layout:
         """The layout with every tray tier that has a size of its own (``Pathway.upper``) as a
