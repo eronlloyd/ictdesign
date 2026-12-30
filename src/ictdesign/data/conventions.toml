@@ -914,6 +914,57 @@ data = []
 source = "ictdesign design convention"
 captured = "2026-12-27"
 
+[[convention]]
+slug = "anchor-suits-structure"
+area = "pathways"
+rule = "A hanger rod's anchor suits what is over it: a clamp on the flange of a steel beam, and an insert cast in a concrete slab or a metal deck."
+basis = "convention"
+severity = "error"
+kinds = ["anchor-structure"]
+applies_to = []
+exceptions = "In a slab that stands already the structural engineer chooses the anchor."
+enforced_by = [
+  "ictdesign.supports.checks.check_anchors",
+  "tests/test_trapezes.py::test_the_anchors_suit_what_is_overhead",
+]
+data = []
+captured = "2026-12-29"
+source = "ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)"
+
+[[convention]]
+slug = "support-load-in-full"
+area = "pathways"
+rule = "A support is checked for the tray's own weight as well as its full rated load, and one with supports on both sides for the more of its halfway share and its share of a tray that runs on over it."
+basis = "convention"
+severity = "error"
+kinds = []
+applies_to = []
+exceptions = "With a cable plan or a weight for each meter given, the cables count at that."
+enforced_by = [
+  "ictdesign.supports.checks.most_mm",
+  "tests/test_trapezes.py::test_what_an_anchor_passed_without_the_trays_weight",
+]
+data = []
+captured = "2026-12-29"
+source = "ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)"
+
+[[convention]]
+slug = "racking-base-plate"
+area = "pathways"
+rule = "A racking post's base plate fits the gap between cabinets, with room for its anchors and for the drill that sets them."
+basis = "convention"
+severity = "error"
+kinds = ["racking-plate"]
+applies_to = []
+exceptions = ""
+enforced_by = [
+  "ictdesign.pathways.racking.in_the_way",
+  "tests/test_racking.py::test_base_plates_have_to_fit_beside_the_cabinets",
+]
+data = []
+captured = "2026-12-29"
+source = "ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)"
+
 [[profile]]
 slug = "default"
 label = "As each check reports"

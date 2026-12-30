@@ -81,8 +81,11 @@ At a 14 °C rise a pod needs two units and a spare, in nine positions. Ten are e
 >>> [(pod.cdus, pod.cdus_needed) for pod in six.pods if pod.cdus_needed]
 [(3, 2), (3, 2), (3, 2), (3, 2), (3, 2), (3, 2)]
 >>> [problem.kind for problem in six.check()]
-['air']
+['air', 'support']
 ```
+
+Both findings are for other trades. The room's air still has to take the rest of the heat, and some hangers under the
+busways need inserts cast in the slab in place of clamps.
 
 ```pycon
 >>> six_pods = add_heat(floor_plan(six.layout, clearances=False, problems=False), six)

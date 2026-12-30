@@ -68,8 +68,8 @@ in:
 - raised floor, 600 mm: 3,696 tiles, 2,296 of “Steel panel filled with concrete, 2,500 lb”, 1,400 of “Steel panel filled with concrete, 1,250 lb”. The heaviest pedestal puts 7.34 kN (1,650 lb) on the slab, at Q34, for the structural engineer to check.
 - A stronger panel is laid at 2,296 tiles (E4, E5, E6, E7 and 2,292 more).
 - More pedestals are needed under 188 tiles (E3, E8, E13, E16 and 184 more): a cabinet stands on a cut panel, or a corner has no pedestal.
-- 21 racking posts stand where a pedestal's base is (Corridor 1 racking post 1-6 first): the floor's maker has to frame around them.
-- 44 racking posts stand where a stringer is (Corridor 1 racking post 2-9 first): the floor's maker has to frame around them.
+- 42 racking posts stand where a pedestal's base is (Corridor 1 racking post 1-1 first): the floor's maker has to frame around them.
+- 33 racking posts stand where a stringer is (Corridor 1 racking post 2-9 first): the floor's maker has to frame around them.
 - Crated cabinet rolls over 302 cut panels (E2, E3, E8, E13 and 298 more), which no rating covers. Ask the floor's maker how to support them.
 ```
 
@@ -135,7 +135,7 @@ puts the posts on the panels:
 >>> for note in results(legacy, legacy.request()["rules"], found, [on_panels])["notes"]:
 ...     if "racking post" in note:
 ...         print("-", note)
-- 200 racking posts on the panels, each a load on them, 6.15 kN (1,383 lb) at most (Corridor 1 racking post 4-5). Ask the floor's maker how to fix them, and what the floor takes sideways.
+- 200 racking posts on the panels, each a load on them, 6.85 kN (1,541 lb) at most (Corridor 1 racking post 4-5). Ask the floor's maker how to fix them, and what the floor takes sideways.
 ```
 
 In the file that is `footing = "panels"` under `[racking]`. Each post is then one load on one panel, with

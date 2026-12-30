@@ -943,7 +943,7 @@ def _held(a: float, b: float, spreads: Sequence[Spread]) -> list[float]:
 
 def lightest(racking: Racking, carried: Sequence[Carried]) -> tuple[Racking, RackingResult] | None:
     """The racking with the lightest posts and beams that carry the load, or None when no listed
-    tube does.
+    tube does. A post is no wider than the base plates given.
 
     Parameters
     ----------
@@ -959,8 +959,9 @@ def lightest(racking: Racking, carried: Sequence[Carried]) -> tuple[Racking, Rac
     """
     from dataclasses import replace
 
+    widest = min(racking.plate_mm or (math.inf,)) + 0.1
     tries = [replace(racking, post=p, beam=b) for p in tubes() for b in tubes()
-             if tube(b).side_mm <= tube(p).side_mm]  # fmt: skip
+             if tube(b).side_mm <= tube(p).side_mm <= widest]  # fmt: skip
     for r in sorted(tries, key=lambda r: r.weight_kg):
         found = analyze_racking(r, carried)
         if not found.problems:

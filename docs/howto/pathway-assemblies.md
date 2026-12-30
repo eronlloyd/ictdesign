@@ -151,14 +151,14 @@ Where only the lower tray has a support, a rod could still go up through whateve
 [busway over a row's tray](overhead-section.md#check-what-runs-into-what) is the usual case.
 
 Fewer anchors each hold more. `check_trapezes` loads every tray to its full rating, the most
-anyone may put in it, and checks each strut, rod and anchor
+anyone may put in it, adds the weight of the tray, and checks each strut, rod and anchor
 ([`supports.checks`](../reference/supports/checks.md)). The clamps here are too light, and a 1/2 in
 rod in a channel cast into the slab holds:
 
 ```pycon
 >>> # Together they are too heavy for one clamp
 >>> print(check_trapezes(hall, share=True)[1][1].problems[0])
-error (anchor-load): rod-1: the beam clamp holds 185.3 kg, over its 149.7 kg rating.
+error (anchor-load): rod-1: the beam clamp holds 222.5 kg, over its 149.7 kg rating.
 >>> # Thicker rods and stronger anchors
 >>> stronger = TrapezeParts(size="1/2", anchor="channel-insert")
 >>> [p for _, r in check_trapezes(hall, share=True, made_of=stronger) for p in r.problems]
@@ -173,11 +173,12 @@ rods unless you give it the trapezes as `hung=`:
 >>> # Or let the library choose for each trapeze
 >>> held = [trapeze for trapeze, _ in fit_trapezes(hall, share=True)]
 >>> [(q, slug) for q, _, slug, *_ in bom(hall, hung=held) if "clamp" in slug]
-[(4, 'generic:beam-clamp-3-8'), (4, 'generic:beam-clamp-5-8')]
+[(4, 'generic:beam-clamp-3-8'), (4, 'generic:beam-clamp-3-4')]
 ```
 
 `plan=` takes a cable plan and loads the trapezes with the cables it routes instead. The trays' own
-weight is not in the library: add it with `kg_per_m`. The ratings need validation, and the
+weight is taken as 25 kg for each square meter of tray: give your maker's with `kg_per_m`. `rated_kg_per_m` is for their
+rating, where the maker's is higher than the typical one. The ratings need validation, and the
 building's structure and any seismic bracing stay with the structural engineer.
 
 [A ceiling grid](ceiling-grid.md) carries trays, lights and equipment together, and a bridge between two

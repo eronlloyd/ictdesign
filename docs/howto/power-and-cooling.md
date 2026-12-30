@@ -86,6 +86,7 @@ planner deals it like the others, and `open_places(..., kept="SERVICE")` gives t
 >>> for problem in plan.check():
 ...     print(problem)
 warning (air): 236 racks leave more than 15 kW each to the room's air, up to 18 kW: give them rear doors or in-row coolers.
+error (support): 5 trapezes are over their ratings on the largest rods and clamps, such as one under Row 6 tray: hang them from inserts in the slab, or closer together.
 ```
 
 Five pods, each with its spare CDU. That is the price of cooling in this room: three pods. In a file for
@@ -94,7 +95,8 @@ positions side by side, and the network racks between them break up some runs, s
 `places_needed` says.
 
 The warning is about the other 15 % of the heat. A GB200 rack leaves 18 kW to the room's air. Air
-handlers and rear doors are not placed: the plan only says how much they have to take.
+handlers and rear doors are not placed: the plan only says how much they have to take. The error is about what
+hangs over the fullest rows: [see what holds the busways](#see-what-holds-the-busways).
 
 ## Check each row's power
 
@@ -120,7 +122,7 @@ in the same way.
 A busway of the plan names its row in `busway.toml`, so the library knows its weight and how far apart its maker
 lets the supports stand. `supports()` hangs every tray and busway of the hall and gives each
 [trapeze](pathway-assemblies.md#trays-that-share-a-trapeze) the lightest rods and beam clamps that carry it, with
-the trays at their full rated load:
+the trays at their own weight and full rated load:
 
 ```pycon
 >>> from collections import Counter
@@ -132,16 +134,16 @@ the trays at their full rated load:
 >>> for (busways, size), trapezes in sorted(rods.items()):
 ...     print(f"{busways} busways on {size} in rods: {trapezes} trapezes")
 4 busways on 3/8 in rods: 111 trapezes
-8 busways on 1/2 in rods: 34 trapezes
-8 busways on 3/4 in rods: 2 trapezes
+8 busways on 1/2 in rods: 29 trapezes
+8 busways on 3/4 in rods: 7 trapezes
 8 busways on 3/8 in rods: 10 trapezes
 8 busways on 5/8 in rods: 5 trapezes
 >>> # The most one anchor carries
 >>> max(a.load_kg for _, result in held for a in result.anchors)
-205.6
+239.2
 ```
 
-That is 206 kg on the fullest clamp. The usual 3/8 in rod in a beam clamp is not enough for most trapezes
+That is 239 kg on the fullest clamp, and more than any clamp listed here is rated for. The usual 3/8 in rod in a beam clamp is not enough for most trapezes
 under eight busways. `check()` says so when even the largest rods don't hold. For a slab, name the insert cast
 into it:
 
@@ -163,8 +165,8 @@ The hall's [list of parts](hall-netbox.md) counts what `supports()` picks:
 ...     return sorted((x.part, x.quantity) for x in parts if "clamp" in x.part or "insert" in x.part)
 >>> for part, quantity in clamps(held):
 ...     print(quantity, part)
-68 generic:beam-clamp-1-2
-4 generic:beam-clamp-3-4
+58 generic:beam-clamp-1-2
+14 generic:beam-clamp-3-4
 706 generic:beam-clamp-3-8
 10 generic:beam-clamp-5-8
 >>> clamps(slab)
@@ -183,13 +185,13 @@ Without `hung=` it draws a separate 3/8 in trapeze for each tray and busway:
 >>> model = ifc_model(plan.layout, hung=[t for t, _ in held])
 >>> for rod, n in sorted(Counter(e.name for e in model.elements if "rod" in e.name).items()):
 ...     print(n, rod)
-68 Threaded rod, 1/2 in
-4 Threaded rod, 3/4 in
+58 Threaded rod, 1/2 in
+14 Threaded rod, 3/4 in
 706 Threaded rod, 3/8 in
 10 Threaded rod, 5/8 in
 ```
 
-The weights leave out the tap boxes and the trays themselves, and the ratings need validation: use those of
+The weights leave out the tap boxes, the trays' own is an estimate, and the ratings need validation: use those of
 the busway, clamps and inserts you buy, and have the structural engineer confirm what hangs from the building.
 
 ## Racks fed with DC

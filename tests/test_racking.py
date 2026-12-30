@@ -570,3 +570,10 @@ def test_ifc_there_and_back(tmp_path):
     back = back[0] if isinstance(back, tuple) else back
     assert back.racking == room.racking
     assert back.floor.keepouts == room.floor.keepouts
+
+
+def test_the_lightest_posts_fit_the_plates_given():
+    loads = [Carried("Tray", (1000, 0), (1000, 2000), 2600, 100, 300)]
+    frame = Racking("Pod", (0, 2000), (0, 2000), (2600,), plate_mm=(76.2, 250))
+    found = lightest(frame, loads)
+    assert found is not None and tube(found[0].post).side_mm <= 76.3

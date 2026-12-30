@@ -52,7 +52,7 @@ So size the opening first where a tray must go through, or let the cables spread
 ```pycon
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> from ictdesign.pathways.firestop import RatedBarrier, penetrations
->>> from ictdesign.pathways.review import mark, route
+>>> from ictdesign.pathways.review import Carried, mark, route
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> # A tray through a wall with a 2-hour fire rating, and no opening yet
 >>> level = Layout(Floor("Level 2", rect(0, 0, 12000, 5000), ceiling_mm=3600))
@@ -60,7 +60,8 @@ So size the opening first where a tray must go through, or let the cables spread
 ...     Pathway("T-1", ((500, 2500), (11500, 2500)), 304.8, 2700, product="generic:ladder-12x4")
 ... )
 >>> level.barriers.append(RatedBarrier("Corridor wall", ((7000, 0), (7000, 5000)), rating_h=2))
->>> issues = route(level, "T-1").review()
+>>> planned = Carried(kg_per_m={"T-1": 40})  # the cables it is to hold
+>>> issues = route(level, "T-1").review(planned)
 >>> for issue in issues:
 ...     print(issue.problem.message)
 T-1 crosses the 2 h Corridor wall at (7000, 2500) with no sleeve or opening there.
@@ -79,7 +80,7 @@ Give the wall an opening that is marked as rated. The schedule then names the ca
 >>> level.pathway_items.append(
 ...     Sleeve("S-1", 7000, 2500, kind="slot", width_mm=450, depth_mm=250, rated=True)
 ... )
->>> route(level, "T-1").review()
+>>> route(level, "T-1").review(planned)
 []
 >>> # The schedule of openings: what goes through each one, and the rating it needs
 >>> for p in penetrations(level):

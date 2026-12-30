@@ -61,7 +61,7 @@ beyond it:
 ```pycon
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> from ictdesign.pathways.joints import joints
->>> from ictdesign.pathways.review import mark, route
+>>> from ictdesign.pathways.review import Carried, mark, route
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> # A tray 99 m long, and two short ones with a gap between them
 >>> hall = Layout(Floor("Hall", rect(0, 0, 100000, 6000), ceiling_mm=3600))
@@ -76,7 +76,9 @@ beyond it:
 >>> found = joints(hall)
 >>> sum(joint.jumpers for joint in found)
 4
->>> for issue in route(hall, ["Long", "Room", "Hallway"]).review():
+>>> # Review them for the 30 kg/m of cable planned in each
+>>> planned = Carried(kg_per_m={"Long": 30, "Room": 30, "Hallway": 30})
+>>> for issue in route(hall, ["Long", "Room", "Hallway"]).review(planned):
 ...     print(issue.problem.message)
 Long runs straight for 99 m and moves 32 mm over 14 °C: put in 1 expansion splice, each with two bonding jumpers.
 Room and Hallway stop short of each other: bond across the gap with a jumper.
