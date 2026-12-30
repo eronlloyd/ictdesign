@@ -31,9 +31,10 @@ laying them over. A sheet's ``colors`` filter,
 ``apply_style(drawing, sheet)`` gives the drawing restyled: the sheet's styles laid over its
 own, and each part a renderer applies to given the style it chooses, under a name of the
 renderer's (``"fill.Over 50 %"``). A part with no ``Meta`` of its own takes the one of the
-group it is in. A part's own colors and widths still win over a style's, as they always do;
-a style with a ``symbol`` replaces them. ``legend(sheet, x, y)`` draws a legend from the same
-renderers, so a legend can't disagree with the drawing.
+group it is in. A component placed with ``Use`` is styled by each placement's own ``Meta``, in a
+copy that placements with the same look share. A part's own colors and widths still win over a
+style's, as they always do; a style with a ``symbol`` replaces them. ``legend(sheet, x, y)`` draws
+a legend from the same renderers, so a legend can't disagree with the drawing.
 
 Style files are TOML (``load_style``, ``loads_style``, ``dumps_style``, ``save_style``), with
 the header every ictdesign file carries (``format = "ictdesign.style"`` and a ``schema``), so a
@@ -95,6 +96,7 @@ from .labels import scale_label
 from .shapes import (
     Arc,
     Circle,
+    Component,
     Curve,
     Group,
     Hatch,
@@ -108,6 +110,7 @@ from .shapes import (
     Text,
     TextBackground,
     TextShadow,
+    Use,
 )
 from .symbols import (
     ArrowLine,
@@ -497,6 +500,9 @@ def apply_style(drawing: Drawing, sheet: StyleSheet,
     """A copy of ``drawing`` in the look of ``sheet``: its styles laid over the drawing's, and
     each part a renderer applies to given the style that renderer chooses.
 
+    A component placed with ``Use`` is styled by the data of each placement, as a group is:
+    placements that come out alike share one copy of it, named ``"<component>-look-<n>"``.
+
     Parameters
     ----------
     drawing
@@ -547,6 +553,8 @@ def apply_style(drawing: Drawing, sheet: StyleSheet,
             entries.append((rule, parse(rule.when) if rule.when else None, name))
         plans.append((parse(r.applies) if r.applies else None, entries))
     computed: dict[Style, str] = {}
+    names = {c.name for c in drawing.components()}
+    looks: dict[Component, Component] = {}  # each look of a component, by what it holds
     laid = sheet.renderers_merge == "over"
 
     def restyle(it, record) -> list:
@@ -582,6 +590,21 @@ def apply_style(drawing: Drawing, sheet: StyleSheet,
             return out
         return [it]
 
+    def in_look(c: Component, record) -> Component:
+        """A component as the rules draw it for one placement: itself when none applies, else a
+        copy that every placement with the same look shares."""
+        items = tuple(walk(c.items, record))
+        if items == c.items:
+            return c
+        look = Component(c.name, items, c.title)
+        if look not in looks:
+            n = 1
+            while f"{c.name}-look-{n}" in names:
+                n += 1
+            names.add(f"{c.name}-look-{n}")
+            looks[look] = replace(look, name=f"{c.name}-look-{n}")
+        return looks[look]
+
     def walk(items, record) -> list:
         out: list = []
         for it in items:
@@ -589,6 +612,9 @@ def apply_style(drawing: Drawing, sheet: StyleSheet,
             mine = joined(meta, data) if isinstance(meta, Meta) and meta else record
             if isinstance(it, Group):
                 out.append(replace(it, items=tuple(walk(it.items, mine))))
+            elif isinstance(it, Use):
+                c = in_look(it.component, mine)
+                out.append(it if c is it.component else replace(it, component=c))
             elif isinstance(it, _SHAPES) and mine is not None:
                 out.extend(restyle(it, mine))
             else:
