@@ -10,7 +10,7 @@ from ictdesign.spaces.bonding import (
     BondedRoom,
     Building,
     area_kcmil,
-    check,
+    bonding_report,
     conductor_size,
     minimum_size,
     tbb_size,
@@ -30,7 +30,7 @@ def tower(floors=4, sides="AB", length_m=14.0, **kw) -> Building:
 
 
 def kinds(b: Building) -> list[str]:
-    return [p.kind for p in check(b).problems]
+    return [p.kind for p in bonding_report(b).problems]
 
 
 def test_sizes():
@@ -48,7 +48,7 @@ def test_sizes():
 
 def test_a_sound_building_has_no_problems():
     b = tower(bbc_floors=(2, 4))
-    r = check(b)
+    r = bonding_report(b)
     assert r.problems == ()
     assert r.tbb_sizes == {"TBB-A": "1/0 AWG", "TBB-B": "1/0 AWG"}
     assert r.tbc_size == r.bbc_size == "1/0 AWG"
@@ -61,11 +61,11 @@ def test_busbars():
     assert "busbar" in kinds(b)  # no PBB
     b.rooms[0].busbar = "PBB"
     b.rooms.append(BondedRoom("ER-2", 1, busbar="PBB"))
-    assert any("2 PBBs" in p.message for p in check(b).problems)
+    assert any("2 PBBs" in p.message for p in bonding_report(b).problems)
     b = tower(floors=2, sides="A")
     b.rooms.append(BondedRoom("TR-X", 2, busbar=""))
     b.rooms.append(BondedRoom("TR-Y", 2))
-    found = {p.refs[0]: p.kind for p in check(b).problems}
+    found = {p.refs[0]: p.kind for p in bonding_report(b).problems}
     assert found == {"TR-X": "busbar", "TR-Y": "tbb"}
     with pytest.raises(ValueError):
         BondedRoom("Z", 1, busbar="TMGB")
@@ -74,19 +74,19 @@ def test_busbars():
 def test_conductors_smaller_than_needed():
     b = tower(floors=2, sides="A", tbc_size="6 AWG")
     b.backbones[0].size = "4 AWG"
-    found = {p.refs[0]: p.kind for p in check(b).problems}
+    found = {p.refs[0]: p.kind for p in bonding_report(b).problems}
     assert found == {"TBB-A": "tbb", "TBC": "tbc"}
     # A TBB larger than its table size raises the TBC it needs.
     b = tower(floors=2, sides="A")
     b.backbones[0].size = "3/0 AWG"
-    assert check(b).tbc_size == "3/0 AWG"
+    assert bonding_report(b).tbc_size == "3/0 AWG"
     # A TBB that does not start at the PBB.
     b = tower(floors=3, sides="A")
     b.backbones[0].rooms = b.backbones[0].rooms[1:]
     assert "tbb" in kinds(b)
     b.backbones[0].rooms = ("ER", "TR-9")
     with pytest.raises(KeyError, match="TR-9"):
-        check(b)
+        bonding_report(b)
 
 
 def test_bbcs():
@@ -94,11 +94,11 @@ def test_bbcs():
     assert "bbc" in kinds(tower(floors=4, bbc_floors=(2,)))  # not on the top floor
     assert "bbc" not in kinds(tower(floors=4, bbc_floors=(4,)))  # 1 to 4 is three floors
     assert "bbc" in kinds(tower(floors=6, bbc_floors=(6,)))  # 1 to 6 is five
-    assert check(tower(floors=8)).bbc_floors == (2, 5, 8)
+    assert bonding_report(tower(floors=8)).bbc_floors == (2, 5, 8)
     assert "bbc" not in kinds(tower(floors=8, bbc_floors=(2, 5, 8)))
     small = tower(floors=4, bbc_floors=(4,), bbc_size="6 AWG")
-    assert [p.refs for p in check(small).problems] == [("BBC",)]
-    assert check(tower(floors=4, sides="A")).bbc_floors == ()  # one TBB needs none
+    assert [p.refs for p in bonding_report(small).problems] == [("BBC",)]
+    assert bonding_report(tower(floors=4, sides="A")).bbc_floors == ()  # one TBB needs none
 
 
 def test_room_bonds():
@@ -108,7 +108,7 @@ def test_room_bonds():
     room.steel, room.steel_bonded = True, False
     room.pathways_bonded = False
     room.racks, room.racks_bonded = 3, 1
-    report = check(b)
+    report = bonding_report(b)
     assert [p.kind for p in report.about("TR-2A")] == ["bond", "bond", "bond", "rack"]
     assert "2 of 3 racks" in report.about("TR-2A")[-1].message
 

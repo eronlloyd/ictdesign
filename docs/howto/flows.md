@@ -19,10 +19,10 @@ the efficiency curve are samples:
 
 ```pycon
 >>> from ictdesign.draw.sankey import Flow, SankeyChart, differences
->>> from ictdesign.power.ups import Ups, check
+>>> from ictdesign.power.ups import Ups, calculate
 >>> curve = ((0.25, 0.92), (0.5, 0.945), (0.75, 0.95), (1.0, 0.95))
 >>> ups = Ups("UPS A", module_kw=250, module_kva=250, modules=3, redundancy="N+1", efficiency=curve)
->>> r = check(ups, [375_000])
+>>> r = calculate(ups, [375_000])
 >>> drawn_kw = round(r.input_w / 1000)
 >>> power = [
 ...     Flow("Utility", "Switchgear", drawn_kw + 90),

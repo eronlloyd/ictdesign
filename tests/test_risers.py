@@ -10,8 +10,13 @@ from ictdesign.cabling.horizontal import Outlet
 from ictdesign.cabling.risers import RiserError, demands, place, propose, rule
 from ictdesign.draw.svg import to_svg
 from ictdesign.schematic.models import from_backbone
-from ictdesign.spaces.backbone import BackboneCable, BackboneSpace, BuildingBackbone, plan_check
-from ictdesign.spaces.backbone import check as check_backbone
+from ictdesign.spaces.backbone import (
+    BackboneCable,
+    BackboneSpace,
+    BuildingBackbone,
+    backbone_report,
+    plan_check,
+)
 from ictdesign.spaces.floor import Floor, Keepout, Layout, PlacedRack, Space, floor_plan, rect
 from ictdesign.spaces.racks import Rack, rack_type
 
@@ -51,7 +56,7 @@ def test_a_cable_goes_to_every_room_and_the_backbone_checks():
     assert not floors[1].risers  # only proposed
     backbone = place("Tower", floors, found)
     assert backbone.main_space.name == "1E1"
-    assert check_backbone(backbone).problems == ()
+    assert backbone_report(backbone).problems == ()
     assert [p.kind for p in plan_check(floors)] == ["space"] * 3  # through the ceiling of Level 1
     place("Tower", floors, found)
     assert [len(f.risers) for f in floors] == [3, 3, 3]  # not twice
@@ -100,7 +105,7 @@ def test_more_strands_than_a_cable_has_take_several_and_another_sleeve():
     small = propose(floors, rule=replace(many, size=53))
     assert len({p for c in small.cables for p in c.pathways}) > len(used)
     assert len(small.risers[0]) == len({p for c in small.cables for p in c.pathways}) + 1
-    assert not check_backbone(place("Tower", floors, small)).problems
+    assert not backbone_report(place("Tower", floors, small)).problems
 
 
 def test_sleeves_are_in_every_room_and_clear_of_doors_and_columns():

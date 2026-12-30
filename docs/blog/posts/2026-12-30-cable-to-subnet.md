@@ -37,7 +37,7 @@ each with its own uplinks to both cores. Each access switch says how many ports 
 VLANs it carries, and where it stands:
 
 ```pycon
->>> from ictdesign.network.topology import Device, NetLink, Topology, Vlan, check
+>>> from ictdesign.network.topology import Device, NetLink, Topology, Vlan, topology_report
 >>> t = Topology(
 ...     "Clinic",
 ...     redundant=True,
@@ -53,7 +53,7 @@ VLANs it carries, and where it stands:
 >>> t.links.append(NetLink("CORE-1", "CORE-2", 40))
 >>> for acc in t.devices[2:]:
 ...     t.links += [NetLink(acc.name, core, 10, vlans=acc.vlans) for core in ("CORE-1", "CORE-2")]
->>> check(t).problems
+>>> topology_report(t).problems
 ()
 
 ```

@@ -7,7 +7,14 @@ from typing import TYPE_CHECKING
 
 from ..draw.sheets import Column, Table
 from ..schematic.models import from_bonding
-from ..spaces.bonding import Backbone, BondedRoom, BondingReport, Building, check, minimum_size
+from ..spaces.bonding import (
+    Backbone,
+    BondedRoom,
+    BondingReport,
+    Building,
+    bonding_report,
+    minimum_size,
+)
 from .blocks import GAP_MM, column, compose, drawing, paragraph, table
 from .data import DataTable, Field
 from .data import Row as DataRow
@@ -66,7 +73,7 @@ def report() -> BondingReport:
     >>> r.tbb_sizes, r.tbc_size, r.bbc_size, r.problems
     ({'TBB-A': '1 AWG', 'TBB-B': '3/0 AWG'}, '3/0 AWG', '3/0 AWG', ())
     """
-    return check(building())
+    return bonding_report(building())
 
 
 def size_rows() -> list[tuple[str, str, str]]:
