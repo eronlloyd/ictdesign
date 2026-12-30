@@ -106,6 +106,8 @@ nav = [
       { "Spaces and data halls" = [
         { "Lay out a data hall" = "howto/floor-plan.md" },
         { "Model a telecom room in IFC" = "howto/ifc.md" },
+        { "Check an IFC model against an owner's requirements" = "howto/ids.md" },
+        { "Exchange issues about a building model" = "howto/bcf.md" },
         { "Coordinate a data hall in height" = "howto/hall-views.md" },
         { "Lay out an OCP ML hall and check it" = "howto/ocp-ml-hall.md" },
         { "Estimate where a data hall's columns stand" = "howto/column-grid.md" },
@@ -740,11 +742,14 @@ nav = [
     ] },
     { "IFC models" = [
       "reference/ifc/index.md",
+      { "ifc.bcf" = "reference/ifc/bcf.md" },
       { "ifc.beside" = "reference/ifc/beside.md" },
       { "ifc.fire" = "reference/ifc/fire.md" },
       { "ifc.framing" = "reference/ifc/framing.md" },
       { "ifc.furniture" = "reference/ifc/furniture.md" },
       { "ifc.guid" = "reference/ifc/guid.md" },
+      { "ifc.ids" = "reference/ifc/ids.md" },
+      { "ifc.ids_check" = "reference/ifc/ids_check.md" },
       { "ifc.igz" = "reference/ifc/igz.md" },
       { "ifc.igz_library" = "reference/ifc/igz_library.md" },
       { "ifc.mapping" = "reference/ifc/mapping.md" },

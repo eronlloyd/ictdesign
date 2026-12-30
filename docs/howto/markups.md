@@ -539,7 +539,7 @@ new:
 ```
 
 Both sides have to look at the same model: the elements are found by the ids in the IFC file it was exported
-to.
+to. For issues that aren't markups on a floor plan, see [Exchange issues about a building model](bcf.md).
 
 ## Make synthetic marked-up sheets
 

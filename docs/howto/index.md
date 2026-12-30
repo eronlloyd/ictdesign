@@ -157,6 +157,11 @@ package covers.
   cabinets with their clearances checked, and a cabinet's plan, side and front views.
 - [Model a telecom room in IFC](ifc.md): cabinets, panels, a cable runway with its supports and
   cords connected port to port, written as an IFC4X3 file that validates, and read back.
+- [Check an IFC model against an owner's requirements](ids.md): ask for what an IFC model must hold
+  in buildingSMART's IDS format, check a model against it, and send what is missing back as BCF
+  issues.
+- [Exchange issues about a building model](bcf.md): write issues about a building model as a BCF
+  file, with the elements and a camera, and read the answers from Revit and other programs.
 - [Coordinate a data hall in height](hall-views.md): stacked pathways, lights and sprinklers, aisle
   containment, coordination zones that follow their spaces, height checks, row elevations and
   sections.
