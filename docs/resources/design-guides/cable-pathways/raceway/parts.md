@@ -78,6 +78,9 @@ of each:
 | Expandable section | Close a short gap with no cutting | How short and long it goes |
 | Side exit | Let one rack's cords out over the wall | Cords it takes, by size |
 | Downspout | Let cords out through the floor | It is a section of its own, with two junctions |
+| Slack section | Take up the extra length of the cords, round spools | Made in 6 x 4 and 12 x 4 in |
+| Exit tube | Lead cords from an exit to the top of a rack | One on a 2 in exit, two on a 4 in one |
+| Support bracket | Hold the run on one rod, a ladder rack or a pedestal | No load is published: ask the maker |
 | Trumpet flare | Finish an open end | Never leave a sawn edge |
 | End cap | Close an end nothing leaves by | |
 | Cover | Keep dust and hands out | One on each fitting too |
