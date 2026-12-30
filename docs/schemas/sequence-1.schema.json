@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/sequence-1.schema.json",
+  "title": "ictdesign sequence, schema 1",
+  "description": "An explanation of a drawing, by its ``name``: its ``steps`` in order, and ``hold_s``, how long the finished drawing stays before it starts again.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.sequence",
+        "ictdesigntools.sequence"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Step"
+      }
+    },
+    "hold_s": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "format",
+    "schema"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Action": {
+      "type": "object",
+      "title": "Action",
+      "description": "What some parts do in a step: one step of a ``Timeline``, whose method of the same name says what it does.",
+      "properties": {
+        "do": {
+          "type": "string",
+          "enum": [
+            "show",
+            "hide",
+            "draw_in",
+            "slide_in",
+            "travel",
+            "flow",
+            "set_state",
+            "point_at",
+            "ring",
+            "label",
+            "spotlight",
+            "pulse",
+            "tour"
+          ]
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind": {
+          "type": "string"
+        },
+        "style": {
+          "type": "string"
+        },
+        "layer": {
+          "type": "string"
+        },
+        "start": {
+          "type": "string",
+          "enum": [
+            "after",
+            "with"
+          ]
+        },
+        "delay_s": {
+          "type": "number"
+        },
+        "for_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "each_s": {
+          "type": "number"
+        },
+        "ease": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "linear",
+                "ease-in",
+                "ease-out",
+                "ease-in-out"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stay": {
+          "type": "string",
+          "enum": [
+            "",
+            "step"
+          ]
+        },
+        "stay_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "side": {
+          "type": "string",
+          "enum": [
+            "",
+            "top",
+            "bottom",
+            "left",
+            "right",
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right"
+          ]
+        },
+        "color": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Waypoint"
+          }
+        },
+        "into_place": {
+          "type": "boolean"
+        },
+        "stop_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dx_mm": {
+          "type": "number"
+        },
+        "dy_mm": {
+          "type": "number"
+        },
+        "times": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reverse": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "do"
+      ],
+      "additionalProperties": false
+    },
+    "Cite": {
+      "type": "object",
+      "title": "Cite",
+      "description": "A clause that a step rests on: the document's ``reference`` (``\"ANSI/TIA-569-E\"``) and the ``clause`` in it.",
+      "properties": {
+        "reference": {
+          "type": "string"
+        },
+        "clause": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference"
+      ],
+      "additionalProperties": false
+    },
+    "Step": {
+      "type": "object",
+      "title": "Step",
+      "description": "One step of a sequence, by its ``name`` in it: a ``caption`` that says what happens, the ``cites`` it rests on, and the ``actions`` that show it. Its caption stays until the step ends, ``pause_s`` after its last action, for time to read.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Action"
+          }
+        },
+        "cites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cite"
+          }
+        },
+        "pause_s": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Waypoint": {
+      "type": "object",
+      "title": "Waypoint",
+      "description": "A point of a path in the drawing, x to the right and y down, with the ``note`` that a ``tour`` shows there.",
+      "properties": {
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

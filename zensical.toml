@@ -227,6 +227,7 @@ nav = [
         { "Draw equipment for a live page" = "howto/live-equipment.md" },
         { "Color and label a layout by rules" = "howto/style-rules.md" },
         { "Animate a drawing" = "howto/animate.md" },
+        { "Explain a design step by step" = "howto/explain-in-steps.md" },
       ] },
       { "Automation and agents" = [
         { "Check designs in a pipeline with ictutils" = "howto/command-line.md" },
@@ -701,6 +702,7 @@ nav = [
       { "draw.sankey" = "reference/draw/sankey.md" },
       { "draw.screens" = "reference/draw/screens.md" },
       { "draw.section" = "reference/draw/section.md" },
+      { "draw.sequence" = "reference/draw/sequence.md" },
       { "draw.shapes" = "reference/draw/shapes.md" },
       { "draw.sheets" = "reference/draw/sheets.md" },
       { "draw.specs" = "reference/draw/specs.md" },

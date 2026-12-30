@@ -487,6 +487,8 @@ package covers.
   select by an expression, and use the same rules on plans, in 3D and in a style file.
 - [Animate a drawing](animate.md): parts that appear, slide in, draw themselves and change state in
   one SVG file that plays by itself, and the same animation as a GIF or a video.
+- [Explain a design step by step](explain-in-steps.md): an explanation of a design in steps, kept as
+  data beside it: one animation, a still for each step and a list of the steps to print.
 
 ## :ict-terminal: Automation and agents
 
