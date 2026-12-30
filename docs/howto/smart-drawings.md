@@ -336,7 +336,7 @@ $ ictutils design to-share.pdf --known designs
   Part map      found    101 parts
   Design stamp  found    ict-d24a-5070-8992
   Layers        found    6 layers
-  Words         found    67 texts
+  Words         found    68 texts
 The design is not in the file, but you have it: level-1.json.
 ```
 
