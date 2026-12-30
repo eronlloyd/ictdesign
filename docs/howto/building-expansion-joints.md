@@ -70,6 +70,7 @@ Here is a small made-up hall with a joint across its rows:
 >>> from ictdesign.planning.floor.hall_results import crossed, finish, plan
 >>> from ictdesign.planning.floor.rules import loads as loads_rules
 >>> from ictdesign.planning.floor.search import search
+>>> # A small hall, 22 by 17 m, with an expansion joint 11.3 m from its west wall
 >>> TEXT = """
 ... format = "ictdesign.hall-layout"
 ... schema = 1
@@ -112,11 +113,13 @@ Here is a small made-up hall with a joint across its rows:
 ... weight_kg = 1200
 ... side_mm = 100
 ... """
+>>> # Find the best layout, and compare its pods with the most that could ever fit
 >>> hall, rules = loads(TEXT), loads_rules(example_texts()[1])
 >>> found = search(**hall.request(rules))
 >>> made = finish(hall, found.designs[:1], rules)[0]
 >>> len(made.design.plan.pods), found.at_most
 (4, 4)
+>>> # Draw it, with the joint and the crate's route
 >>> d = plan(hall, found.best, made)
 ```
 
@@ -132,6 +135,7 @@ worked out with the joint in the room, so it shows what the joint costs.
 `crossed` lists everything that goes over a joint, with where it does and what it takes there:
 
 ```pycon
+>>> # What goes over the joint, and what the first tray needs there
 >>> over = crossed(hall, made)
 >>> for c in over:
 ...     print(c.label, "|", c.name, "|", c.at_mm)
@@ -158,6 +162,7 @@ an expansion splice at the joint, a bonding jumper on each side of the tray, and
 
 ```pycon
 >>> from ictdesign.planning.floor.hall_joints import check_building_joints
+>>> # The routes are given too, so that the joint's cover is checked
 >>> for problem in check_building_joints(made.layout, hall.equipment_routes(made.layout)):
 ...     print(problem.severity, problem.kind)
 ...     print(problem.message)
@@ -169,6 +174,7 @@ A joint that moves more than the splice takes is an error for every tray over it
 its joint along the rows, in an aisle, and it moves 30 mm:
 
 ```pycon
+>>> # Turn the joint to run along the rows, plan again and check the best layout
 >>> along = loads(TEXT.replace("x_mm = 11300\nmoves_mm = 20", "y_mm = 8000\nmoves_mm = 30"))
 >>> best = finish(along, search(**along.request(rules)).designs[:1], rules)[0]
 >>> print(check_building_joints(best.layout)[0].message)
@@ -184,6 +190,7 @@ a joint that runs along them.
 
 ```pycon
 >>> from ictdesign.planning.floor.overhead import overhead_section, section_across
+>>> # Cut across Row 3 and the rows beside it
 >>> d = overhead_section(best.layout, section_across(best.layout, "Row 3"))
 ```
 
