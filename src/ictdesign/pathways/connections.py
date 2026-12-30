@@ -1,4 +1,5 @@
-"""The last stretch of every service: from what runs over a cabinet to an opening in its roof.
+"""The last stretch of every service: from what runs over a cabinet to an opening in its roof, or
+from under a raised floor to its bottom.
 
 A rack type says where cables and hoses can go in (``spaces.racks.Opening``) and which vertical
 cable managers it has (``spaces.racks.VerticalManager``), and a layout says
@@ -43,6 +44,12 @@ A bundle too big for its way in is split into smaller ones of the same area toge
 V3 (``ocp-orv3-44ou``) has a manager at each side of its front, and power and coolant go in at the
 rear.
 
+Power and coolant under a raised floor (an elevation below 0) come up instead, round the pedestals,
+the stringers and the trays, through a panel and into an opening in the cabinet's floor. A cabinet
+whose type lists none there is taken as open at the bottom, but for a rim (``base-rim-mm``). Give
+``connect`` the ``floor``, and each one passes far enough inside its panel's edges. The panel's
+opening for cables is its own: bundles from trays under the floor aren't drawn.
+
 The sizes of whips, hoses and bundles in ``data/row_services.toml`` are stand-ins: replace them
 with those of the products chosen.
 """
@@ -50,29 +57,34 @@ with those of the products chosen.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from ..data import by_slug
-from ..geometry.plan import boxes_overlap, grow_box
+from ..geometry.plan import bounding_box, boxes_overlap, grow_box
 from ..precision import EPS, at_least, fmt
 from ..problems import Problem
 from ..routing.core import search
+from ..units import in_to_mm
 from .managers import PANEL_WIDTH_MM
-from .services import ServiceError
+from .services import ServiceError, service_rule
 
 if TYPE_CHECKING:
+    from ..geometry.plan import Box
     from ..spaces.floor import Layout, PlacedRack
     from ..spaces.racks import Opening, VerticalManager
+    from ..spaces.raised_floor import RaisedFloor
     from .components import Component
 
-__all__ = ["Link", "Connection", "Feeds", "OVER_FRONT", "link", "connect", "check_connections"]
+__all__ = ["Link", "Connection", "Feeds", "OPEN_BASE", "OVER_FRONT", "link", "connect",
+           "check_connections"]  # fmt: skip
 
 Feeds = Callable[[str, str], "Link | None"]
-"""What joins a cabinet, by its name, to a run overhead, by its name; None when nothing does."""
+"""What joins a cabinet, by its name, to a run over or under it, by its name; None when
+nothing does."""
 
 Point3 = tuple[float, float, float]
 Box3 = tuple[float, float, float, float, float, float]
@@ -80,15 +92,17 @@ Box3 = tuple[float, float, float, float, float, float]
 CLEAR_MM = 10.0  # between a connection and anything it passes
 NEAR_MM = 700.0  # how far round a cabinet to look for what is in the way
 REACH_MM = 150.0  # how far beside a cabinet a service may run and still feed it
-SHARED_MM = 2000.0  # how much longer a route may be to stay out of another service's opening
-INSIDE_MM = 60.0  # how far a connection is drawn into the cabinet
+_SHARED_MM = 2000.0  # how much longer a route may be to stay out of another service's opening
+_INSIDE_MM = 60.0  # how far a connection is drawn into the cabinet
 FRONT_MM = 300.0  # how far down the front cables are drawn with no horizontal manager to go to
-FRONT_DEEP_MM = 150.0  # the room in front of a cabinet for the bundles that come down it
-MOST_BUNDLES = 12  # a run's cables are split into no more bundles than this at one cabinet
-LEAST_SIDE_MM = 55.0  # the least width beside the equipment for bundles down the front
+_FRONT_DEEP_MM = 150.0  # the room in front of a cabinet for the bundles that come down it
+_MOST_BUNDLES = 12  # a run's cables are split into no more bundles than this at one cabinet
+_LEAST_SIDE_MM = 55.0  # the least width beside the equipment for bundles down the front
 OVER_FRONT = "over the front"  # the way into a cabinet with no vertical managers
+OPEN_BASE = "open base"  # the way up into a cabinet with no opening listed in its floor
 BESIDE_MM = 1000.0  # how much longer one may be to stay out of the way of cables over the front
 SIDE_MM = 1000.0  # how much longer a route may be to keep a cabinet's two sides even
+NEAREST = 24  # how many places in an open base to try first, the nearest to the run
 _ARC_STEPS = 6
 _ORDER = {"coolant": 0, "power": 1, "telecom": 2}
 
@@ -105,9 +119,9 @@ class Link:
 class Connection:
     """One whip, hose or bundle from a service to a cabinet: the ``run`` it leaves (a tray's or a
     ``ServiceRun``'s name), the ``rack`` and the ``opening`` it goes in by (a vertical manager's
-    name where there is no roof over it, or ``OVER_FRONT``), and the line of its middle in plan and
-    height, bends and all. ``bundle`` is its number among the ``bundles`` of one run into one
-    cabinet."""
+    name where there is no roof over it, ``OVER_FRONT`` or ``OPEN_BASE``), and the line of its
+    middle in plan and height, bends and all. ``bundle`` is its number among the ``bundles`` of one
+    run into one cabinet."""
 
     run: str
     rack: str
@@ -160,6 +174,8 @@ class _Source:
 def _sources(layout: Layout, parts: Sequence[Component]) -> list[_Source]:
     out = []
     for r in layout.service_runs:
+        if r.elevation_mm < 0:
+            continue
         (ax, ay), (bx, by) = r.points
         k = 0 if ay == by else 1
         ends = sorted((ax, bx) if k == 0 else (ay, by))
@@ -183,6 +199,74 @@ def _sources(layout: Layout, parts: Sequence[Component]) -> list[_Source]:
         out.append(_Source(c.pathway, c.service, "tray", k, at, (lo, hi), z, z + c.depth_mm,
                            c.width_mm / 2, True))  # fmt: skip
     return out
+
+
+def _below(layout: Layout) -> tuple[list[_Source], list[tuple[str, Box3]]]:
+    """What runs under a raised floor, upside down: heights are depths, so that a way up from it is
+    found as one down from what runs overhead. First what feeds a cabinet, then all of it to go
+    round."""
+    from .components import components
+    from .services import as_pathways
+
+    ways = [w for w in [*layout.pathways, *as_pathways(layout)] if w.kind == "underfloor"]
+    if not ways:
+        return [], []
+    kinds = {r.name: r.kind for r in layout.service_runs}
+    parts = components(replace(layout, pathways=ways, service_runs=[], racks=[]))
+    size = {c.pathway: (c.width_mm, c.depth_mm) for c in parts if c.kind == "segment"}
+    feeds, solids = [], []
+    for w in ways:
+        wide, deep = size.get(w.name, (w.width_mm, w.depth_mm))
+        low, high = -(w.elevation_mm + deep), -w.elevation_mm
+        for x0, y0, x1, y1 in replace(w, width_mm=wide).boxes():
+            solids.append((w.name, (x0, y0, low, x1, y1, high)))
+        if w.service in ("power", "coolant") and len(w.points) == 2:
+            (ax, ay), (bx, by) = w.points
+            if ax != bx and ay != by:
+                continue
+            k = 0 if ay == by else 1
+            lo, hi = sorted((ax, bx) if k == 0 else (ay, by))
+            feeds.append(_Source(w.name, w.service, kinds.get(w.name, "tray"), k,
+                                 ay if k == 0 else ax, (lo, hi), low, high, wide / 2,
+                                 w.name not in kinds))  # fmt: skip
+    return feeds, solids
+
+
+def _framing(floor: RaisedFloor) -> list[tuple[str, Box3]]:
+    """The pedestals and stringers of a raised floor, upside down as ``_below`` has things."""
+    from ..spaces.raised_floor import floor_rule
+
+    half = in_to_mm(floor.under.post_in) / 2
+    out = [("", (p.x_mm - half, p.y_mm - half, 0.0, p.x_mm + half, p.y_mm + half,
+                 float(floor.height_mm))) for p in floor.pedestals]  # fmt: skip
+    deep = floor_rule("framing-depth-mm")
+    for a, b in floor.stringers:
+        x0, y0, x1, y1 = bounding_box((a, b))
+        out.append(("", (x0 - half, y0 - half, 0.0, x1 + half, y1 + half, deep)))
+    return out
+
+
+def _by(taken: Sequence[Box], box: Box) -> list[Box]:
+    """The openings that are near a cabinet."""
+    return [b for b in taken if boxes_overlap(b, grow_box(box, CLEAR_MM))]
+
+
+def _through(floor: RaisedFloor | None, taken: Sequence[Box], x: float, y: float,
+             od_mm: float) -> bool:  # fmt: skip
+    """Whether something this thick can come up through the floor at a place: far enough inside
+    its panel, and clear of the openings that are ``taken``."""
+    from ..spaces.raised_floor import floor_rule
+
+    r = od_mm / 2 + CLEAR_MM
+    if any(boxes_overlap((x - r, y - r, x + r, y + r), b) for b in taken):
+        return False
+    if floor is None:
+        return True
+    t = floor.tile_at((x, y))
+    if t is None:
+        return False
+    edge = floor_rule("cutout-edge-mm") + r
+    return bool(t.box[0] + edge <= x <= t.box[2] - edge and t.box[1] + edge <= y <= t.box[3] - edge)
 
 
 def _solids(layout: Layout, sources: Sequence[_Source]) -> list[tuple[str, Box3]]:
@@ -245,14 +329,28 @@ def _front(p: PlacedRack, top: float) -> list[list[_Entry]]:
                       if d.position is not None and d.face == "front" and d.device_type.role
                       and d.device_type.role.slug == "cable-management"),
                      reverse=True) or [top - FRONT_MM]  # fmt: skip
-    wide = max(side_width_mm(f.width_mm) if f.width_mm > PANEL_WIDTH_MM else 0.0, LEAST_SIDE_MM)
-    back = -(CLEAR_MM + FRONT_DEEP_MM / 2)
+    wide = max(side_width_mm(f.width_mm) if f.width_mm > PANEL_WIDTH_MM else 0.0, _LEAST_SIDE_MM)
+    back = -(CLEAR_MM + _FRONT_DEEP_MM / 2)
     out = []
     for n, z in enumerate(heights):
-        ways = [_Entry(OVER_FRONT, left, back, wide, FRONT_DEEP_MM, z, True)
+        ways = [_Entry(OVER_FRONT, left, back, wide, _FRONT_DEEP_MM, z, True)
                 for left in (wide / 2, f.width_mm - wide / 2)]  # fmt: skip
         out.append(ways if n % 2 == 0 else ways[::-1])
     return out
+
+
+def _up(p: PlacedRack, service: str) -> list[_Entry]:
+    """The ways into a cabinet from under the floor for a service."""
+    kind = p.rack.rack_type
+    holes = [o for o in kind.openings if o.face == "floor"]
+    if holes:
+        return [_Entry(o.name, o.left_mm, o.back_mm, o.width_mm, o.depth_mm, -_INSIDE_MM)
+                for o in holes if service in o.takes]  # fmt: skip
+    wide, deep = kind.outer_width_mm or 0.0, kind.outer_depth_mm or 0.0
+    rim = 2 * service_rule("base-rim-mm")
+    if min(wide, deep) <= rim:
+        return []
+    return [_Entry(OPEN_BASE, wide / 2, deep / 2, wide - rim, deep - rim, -_INSIDE_MM)]
 
 
 def _entries(p: PlacedRack, service: str, top: float) -> list[list[_Entry]]:
@@ -261,7 +359,7 @@ def _entries(p: PlacedRack, service: str, top: float) -> list[list[_Entry]]:
     kind = p.rack.rack_type
     holes = [o for o in kind.openings if o.face == "roof" and service in o.takes]
     managers = [m for m in kind.managers if service in m.takes]
-    end = top - INSIDE_MM
+    end = top - _INSIDE_MM
     if not managers:
         if service == "telecom":
             return _front(p, top)
@@ -463,7 +561,7 @@ def _bundles(what: Link, s: _Source, ways: list[list[_Entry]]
     manager over the front, else one for each vertical manager, and more if those are too big."""
     count = max(len(ways), sum(e.managed for w in ways for e in w))
     room = max((min(e.width_mm, e.depth_mm) for w in ways for e in w), default=0.0)
-    while count < MOST_BUNDLES and what.od_mm / math.sqrt(count) > room:
+    while count < _MOST_BUNDLES and what.od_mm / math.sqrt(count) > room:
         count += 1
     small = replace(what, od_mm=round(what.od_mm / math.sqrt(count), 1))
     return [(small, s, ways[n % len(ways)], n + 1, count) for n in range(count)]
@@ -514,14 +612,110 @@ def _joins(sources: Sequence[_Source], links: Mapping[str, Link] | None,
         return lambda rack, s: feeds(rack, s.name)
     given = dict(links or {})
     if unknown := sorted(set(given) - {s.name for s in sources} - set(_ORDER)):
-        raise ServiceError(f"Nothing called {', '.join(unknown)} runs overhead.")
+        raise ServiceError(f"Nothing called {', '.join(unknown)} runs over or under a cabinet.")
     usual = {"telecom": link("telecom"), "power": link("power"), "coolant": link("dn25")}
     return lambda _, s: given.get(s.name) or given.get(s.service) or usual[s.service]
 
 
+_Known = dict[Any, "tuple[int, list[tuple[float, float]], float] | None"]
+_Job = tuple[Link, _Source, list[_Entry], int, int]
+
+
+def _others(done: Sequence[tuple[Box, list[Box3]]], room: Box) -> list[Box3]:
+    """What joins the cabinets done already, near one."""
+    g = CLEAR_MM  # a neighbor's bundle may come right beside, in a manager of its own
+    return [(b[0] + g, b[1] + g, b[2], b[3] - g, b[4] - g, b[5])
+            for around, there in done if boxes_overlap(room, around) for b in there]  # fmt: skip
+
+
+def _at(p: PlacedRack, name: str, top: float, jobs: list[_Job], near: Sequence[tuple[str, Box3]],
+        others: list[Box3], known: _Known, cables: Collection[str] = (),
+        fits: Callable[[float, float, float], bool] = lambda x, y, od_mm: True
+        ) -> tuple[list[Connection], list[Box3]]:  # fmt: skip
+    """The connections of one cabinet, down to ``top`` from what runs over it, and the room they
+    take. ``near`` is what to go round, ``others`` its neighbors' connections, ``cables`` the
+    openings kept for telecom, and ``fits`` says whether one can end at a place."""
+    box = p.box_mm
+    jobs.sort(key=lambda j: (-j[0].bend_radius_mm, _ORDER[j[1].service],
+                             j[1].kind != "coolant-supply", j[1].name, j[3]))  # fmt: skip
+    in_front = any(e.name == OVER_FRONT for _, s, into, *_ in jobs for e in into)
+    middle = (p.rack.rack_type.outer_depth_mm or 0.0) / 2
+    tries = []
+    for aside in (BESIDE_MM, 0.0) if in_front else (0.0,):
+        got: list[Connection] = []
+        used: list[tuple[str, str, float, float, float]] = []  # opening, service, x, y, od
+        made: list[Box3] = []
+        for what, s, into, bundle, bundles in jobs:
+            goals, ends = [], []
+            for turn, e in enumerate(into):
+                shared = e.name != OPEN_BASE and any(
+                    u[0] == e.name and u[1] != s.service for u in used
+                )
+                shared |= s.service != "telecom" and e.name in cables
+                extra = _SHARED_MM if shared else 0.0
+                if in_front and s.service != "telecom" and e.back_mm < middle:
+                    extra += aside
+                if s.service == "telecom":  # keep the sides even
+                    extra += SIDE_MM * (turn if e.name == OVER_FRONT else
+                                        sum(u[0] == e.name for u in used))  # fmt: skip
+                for du, dv in _places(e, what.od_mm):
+                    x, y = p.local(e.left_mm + du, e.back_mm + dv)
+                    if fits(x, y, what.od_mm) and all(
+                        at_least(math.hypot(x - ux, y - uy), (od + what.od_mm) / 2 + CLEAR_MM)
+                        for _, _, ux, uy, od in used
+                    ):
+                        a, c = (x, y) if s.along == 0 else (y, x)
+                        # the outer of two down one side goes first, or it shuts the other out
+                        outer = 2 * dv if e.name == OVER_FRONT and bundles > len(into) else 0.0
+                        goals.append((e.name, a, c, extra + outer))
+                        ends.append(e)
+            solids = [b for n, b in near if n != s.name] + others + made
+            if into and into[0].outside:
+                solids.append((box[0], box[1], 0.0, box[2], box[3], top))
+            k, r = 1 - s.along, what.od_mm / 2
+            across = [s.at_mm, *(g[2] for g in goals)]
+            sides = min(box[k] + r, *across), max(box[k + 2] - r, *across)
+            stop = min((e.end_mm for e in ends), default=0.0)
+            inside = 0.0 if ends and ends[0].name == OVER_FRONT else _INSIDE_MM
+            found = None
+            if into and into[0].name == OPEN_BASE:  # many places: the nearest are mostly enough
+                goals.sort(key=lambda g: (abs(g[2] - s.at_mm), g))
+                found = _found(_Way(s, stop + inside, goals[:NEAREST], solids, what, sides),
+                               box, known) if goals else None  # fmt: skip
+            if found is None and goals:
+                found = _found(_Way(s, stop + inside, goals, solids, what, sides), box, known)
+            if found is None:
+                continue
+            n, corners, bend = found
+            hole, a, _, _ = goals[n]
+            line = _bent(corners, bend, what.bend_radius_mm, what.od_mm)
+            line.append((line[-1][0], stop))
+            pts: list[Point3] = []
+            for c, z in line:
+                q = (a, c) if s.along == 0 else (c, a)
+                at = (round(q[0], 1), round(q[1], 1), round(z, 1))
+                if not pts or math.dist(at, pts[-1]) > 0.2:
+                    pts.append(at)
+            got.append(Connection(s.name, name, hole, s.service, tuple(pts), what.od_mm,
+                                  what.bend_radius_mm, bundle, bundles))  # fmt: skip
+            used.append((hole, s.service, pts[-1][0], pts[-1][1], what.od_mm))
+            made += [(min(q[0], w[0]) - r, min(q[1], w[1]) - r, min(q[2], w[2]),
+                      max(q[0], w[0]) + r, max(q[1], w[1]) + r, max(q[2], w[2]))
+                     for q, w in pairwise(pts)]  # fmt: skip
+        holes = {(c.opening, c.service) for c in got}
+        crowded = len(holes) - len({hole for hole, _ in holes})
+        tries.append((got, made, crowded))
+        if len(got) == len(jobs) and not crowded:
+            break  # else see if they do better in front of the cabinet's middle
+    got, made, _ = max(tries, key=lambda t: (len(t[0]), -t[2]))
+    return got, made
+
+
 def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
-            reach_mm: float = REACH_MM, feeds: Feeds | None = None) -> Layout:  # fmt: skip
-    """The layout with every service over a cabinet joined to an opening in its roof.
+            reach_mm: float = REACH_MM, feeds: Feeds | None = None,
+            floor: RaisedFloor | None = None, taken: Sequence[Box] = ()) -> Layout:  # fmt: skip
+    """The layout with every service over a cabinet joined to an opening in its roof, and power and
+    coolant under it to its bottom.
 
     Parameters
     ----------
@@ -535,6 +729,10 @@ def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
     feeds
         What joins each cabinet to each run, in place of ``links``, when not every cabinet takes
         every service: no hose goes to one that is cooled by air.
+    floor
+        The raised floor, to come up inside its panels, round its pedestals and stringers.
+    taken
+        Openings in its panels that are for something else.
 
     Returns
     -------
@@ -546,13 +744,16 @@ def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
     from .components import components
 
     sources = _sources(layout, components(layout))
-    joins = _joins(sources, links, feeds)
+    below, under = _below(layout)
+    joins = _joins([*sources, *below], links, feeds)
     fixed = _solids(layout, sources)
+    if below and floor:
+        under += _framing(floor)
     out: list[Connection] = []
-    known: dict[Any, tuple[int, list[tuple[float, float]], float] | None] = {}
-    beside: list[
-        tuple[tuple[float, float, float, float], list[Box3]]
-    ] = []  # each cabinet done, and what joins it
+    known: _Known = {}
+    # each cabinet done, and what joins it: from above, and from below
+    beside: list[tuple[Box, list[Box3]]] = []
+    beneath: list[tuple[Box, list[Box3]]] = []
     for p in layout.racks:
         top, name = top_mm(p), rack_name(layout, p)
         box = p.box_mm
@@ -571,77 +772,20 @@ def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
                 jobs += _bundles(what, s, ways)
             else:
                 jobs.append((what, s, ways[0], 1, 1))
-        jobs.sort(key=lambda j: (-j[0].bend_radius_mm, _ORDER[j[1].service],
-                                 j[1].kind != "coolant-supply", j[1].name, j[3]))  # fmt: skip
-        g = CLEAR_MM  # a neighbor's bundle may come right beside, in a manager of its own
-        others = [(b[0] + g, b[1] + g, b[2], b[3] - g, b[4] - g, b[5])
-                  for around, there in beside if boxes_overlap(room, around)
-                  for b in there]  # fmt: skip
-        in_front = any(e.name == OVER_FRONT for _, s, into, *_ in jobs for e in into)
-        middle = (p.rack.rack_type.outer_depth_mm or 0.0) / 2
-        tries = []
-        for aside in (BESIDE_MM, 0.0) if in_front else (0.0,):
-            got: list[Connection] = []
-            used: list[tuple[str, str, float, float, float]] = []  # opening, service, x, y, od
-            made: list[Box3] = []
-            for what, s, into, bundle, bundles in jobs:
-                goals, ends = [], []
-                for turn, e in enumerate(into):
-                    shared = any(u[0] == e.name and u[1] != s.service for u in used)
-                    shared |= s.service != "telecom" and e.name in cables
-                    extra = SHARED_MM if shared else 0.0
-                    if in_front and s.service != "telecom" and e.back_mm < middle:
-                        extra += aside
-                    if s.service == "telecom":  # keep the sides even
-                        extra += SIDE_MM * (turn if e.name == OVER_FRONT else
-                                            sum(u[0] == e.name for u in used))  # fmt: skip
-                    for du, dv in _places(e, what.od_mm):
-                        x, y = p.local(e.left_mm + du, e.back_mm + dv)
-                        if all(
-                            at_least(math.hypot(x - ux, y - uy), (od + what.od_mm) / 2 + CLEAR_MM)
-                            for _, _, ux, uy, od in used
-                        ):
-                            a, c = (x, y) if s.along == 0 else (y, x)
-                            # the outer of two down one side goes first, or it shuts the other out
-                            outer = 2 * dv if e.name == OVER_FRONT and bundles > len(into) else 0.0
-                            goals.append((e.name, a, c, extra + outer))
-                            ends.append(e)
-                solids = [b for n, b in near if n != s.name] + others + made
-                if into and into[0].outside:
-                    solids.append((box[0], box[1], 0.0, box[2], box[3], top))
-                k, r = 1 - s.along, what.od_mm / 2
-                across = [s.at_mm, *(g[2] for g in goals)]
-                sides = min(box[k] + r, *across), max(box[k + 2] - r, *across)
-                stop = min((e.end_mm for e in ends), default=0.0)
-                inside = 0.0 if ends and ends[0].name == OVER_FRONT else INSIDE_MM
-                found = (_found(_Way(s, stop + inside, goals, solids, what, sides), box, known)
-                         if goals else None)  # fmt: skip
-                if found is None:
-                    continue
-                n, corners, bend = found
-                hole, a, _, _ = goals[n]
-                line = _bent(corners, bend, what.bend_radius_mm, what.od_mm)
-                line.append((line[-1][0], stop))
-                pts: list[Point3] = []
-                for c, z in line:
-                    q = (a, c) if s.along == 0 else (c, a)
-                    at = (round(q[0], 1), round(q[1], 1), round(z, 1))
-                    if not pts or math.dist(at, pts[-1]) > 0.2:
-                        pts.append(at)
-                got.append(Connection(s.name, name, hole, s.service, tuple(pts), what.od_mm,
-                                      what.bend_radius_mm, bundle, bundles))  # fmt: skip
-                used.append((hole, s.service, pts[-1][0], pts[-1][1], what.od_mm))
-                made += [(min(q[0], w[0]) - r, min(q[1], w[1]) - r, min(q[2], w[2]),
-                          max(q[0], w[0]) + r, max(q[1], w[1]) + r, max(q[2], w[2]))
-                         for q, w in pairwise(pts)]  # fmt: skip
-            holes = {(c.opening, c.service) for c in got}
-            crowded = len(holes) - len({hole for hole, _ in holes})
-            tries.append((got, made, crowded))
-            if len(got) == len(jobs) and not crowded:
-                break  # else see if they do better in front of the cabinet's middle
-        got, made, _ = max(tries, key=lambda t: (len(t[0]), -t[2]))
+        got, made = _at(p, name, top, jobs, near, _others(beside, room), known, cables)
         out += got
         beside.append((box, made))
+        rising = [
+            (what, s, _up(p, s.service), 1, 1)
+            for s in below
+            if s.low_mm > 0 and _over(s, p, reach_mm) and (what := joins(name, s))
+        ]
+        if rising:
+            near = [(n, b) for n, b in under if boxes_overlap(room, (b[0], b[1], b[3], b[4]))]
+            got, made = _at(p, name, 0.0, rising, near, _others(beneath, room), known,
+                            fits=partial(_through, floor, _by(taken, box)))  # fmt: skip
+            out += [replace(c, points=tuple((x, y, -z) for x, y, z in c.points)) for c in got]
+            beneath.append((box, made))
     return replace(layout, connections=out)
 
 
@@ -665,12 +809,18 @@ def _ends_in(p: PlacedRack, e: _Entry, c: Connection) -> bool:
 
 
 def _no_room(p: PlacedRack, ways: Sequence[_Entry], what: Link,
-             there: Sequence[Connection]) -> tuple[str, str] | None:  # fmt: skip
+             there: Sequence[Connection],
+             fits: Callable[[float, float, float], bool] = lambda x, y, od_mm: True
+             ) -> tuple[str, str] | None:  # fmt: skip
     """Why a cabinet's openings don't take one more of these: they are too small, or too full."""
     size = fmt(what.od_mm, "od_mm", places=0)
     spots = [p.local(e.left_mm + u, e.back_mm + v) for e in ways for u, v in _places(e, what.od_mm)]
     if not spots:
         return "no-opening", f"its openings for it are too small for {size}."
+    spots = [v for v in spots if fits(*v, what.od_mm)]
+    if not spots:
+        return "panel-edge", (f"no panel under it has room for {size} far enough from its edges "
+                              "and its other openings.")  # fmt: skip
     ends = [(c.points[-1][0], c.points[-1][1], c.od_mm) for c in there]
     if any(all(at_least(math.hypot(x - u, y - v), (od + what.od_mm) / 2 + CLEAR_MM)
                for u, v, od in ends) for x, y in spots):  # fmt: skip
@@ -682,22 +832,24 @@ def _no_room(p: PlacedRack, ways: Sequence[_Entry], what: Link,
 
 def check_connections(layout: Layout, *, reach_mm: float = REACH_MM,
                       links: Mapping[str, Link] | None = None,
-                      feeds: Feeds | None = None) -> list[Problem]:  # fmt: skip
-    """Services that do not reach a cabinet under them, and openings that power, telecom or
+                      feeds: Feeds | None = None, floor: RaisedFloor | None = None,
+                      taken: Sequence[Box] = ()) -> list[Problem]:  # fmt: skip
+    """Services that do not reach a cabinet under or over them, and openings that power, telecom or
     coolant share.
 
     Parameters
     ----------
     layout
         The layout, after ``connect``.
-    reach_mm, links, feeds
+    reach_mm, links, feeds, floor, taken
         As ``connect`` was given them.
 
     Returns
     -------
     list[Problem]
         ``no-opening`` (the cabinet has none for the service, or none large enough),
-        ``opening-full`` (what is there leaves no room), ``no-connection`` (something is in the
+        ``opening-full`` (what is there leaves no room), ``panel-edge`` (the panels under the
+        cabinet leave none), ``no-connection`` (something is in the
         way), ``connection-moved`` (it no longer ends in its cabinet's opening) and
         ``opening-shared``, a warning, and ``manager-clash`` (a vertical manager at a cabinet's
         side stands in the next one).
@@ -710,8 +862,8 @@ def check_connections(layout: Layout, *, reach_mm: float = REACH_MM,
     for c in layout.connections:
         made.setdefault((c.run, c.rack), []).append(c)
     out: list[Problem] = []
-    sources = _sources(layout, components(layout))
-    joins = _joins(sources, links, feeds)
+    sources, below = _sources(layout, components(layout)), _below(layout)[0]
+    joins = _joins([*sources, *below], links, feeds)
     by_rack: dict[str, list[Connection]] = {}
     for c in layout.connections:
         by_rack.setdefault(c.rack, []).append(c)
@@ -752,6 +904,28 @@ def check_connections(layout: Layout, *, reach_mm: float = REACH_MM,
                 if not any(_ends_in(p, e, c) for e in ways):
                     out.append(Problem("connection-moved", f"{c.name} no longer ends in an opening "
                                        "of its cabinet: connect the layout again.",
+                                       (name, s.name)))  # fmt: skip
+        for s in below:
+            if s.low_mm <= 0 or not _over(s, p, reach_mm) or not (what := joins(name, s)):
+                continue
+            ways, mine = _up(p, s.service), made.get((s.name, name), [])
+            if not ways:
+                out.append(Problem("no-opening", f"{name} has no opening in its floor for "
+                                   f"{s.service}, which {s.name} brings.", (name, s.name),
+                                   "warning"))  # fmt: skip
+            elif not mine:
+                there = [c for c in by_rack.get(name, ()) if c.points[0][2] < 0]
+                kind, why = _no_room(p, ways, what, there,
+                                     partial(_through, floor, _by(taken, p.box_mm))) or (
+                    "no-connection", _NO_WAY)  # fmt: skip
+                out.append(Problem(kind, f"No way was found from {s.name} up into {name}: {why}",
+                                   (name, s.name)))  # fmt: skip
+            for c in mine if ways else ():
+                if c.opening != OPEN_BASE:
+                    inside.setdefault(c.opening, set()).add(s.service)
+                if not any(_ends_in(p, e, c) for e in ways):
+                    out.append(Problem("connection-moved", f"{c.name} no longer ends in its "
+                                       "cabinet: connect the layout again.",
                                        (name, s.name)))  # fmt: skip
         for hole, services in inside.items():
             if len(services) > 1:

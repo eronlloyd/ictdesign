@@ -51,7 +51,7 @@ __all__ = ["EntranceError", "Rules", "rules", "Media", "media", "media_kinds",
            "conduit_fill", "Problem", "check", "SCHEDULE_HEADER", "schedule", "schedule_csv",
            "schedule_table"]  # fmt: skip
 
-ENTRANCE_SPACES = ("entrance-room", "equipment-room", "telecommunications-room", "mda")
+_ENTRANCE_SPACES = ("entrance-room", "equipment-room", "telecommunications-room", "mda")
 
 
 class EntranceError(ICTDesignError):
@@ -376,7 +376,7 @@ def check(layout: "Layout", rule: str = "tia-569") -> list[Problem]:
                                tuple(k.tag for k in cables if k.provider == p)))  # fmt: skip
     for d in demarcs:
         pt = (d.x_mm, d.y_mm, d.x_mm, d.y_mm)
-        if not any(s.kind in ENTRANCE_SPACES and s.holds(pt) for s in layout.spaces):
+        if not any(s.kind in _ENTRANCE_SPACES and s.holds(pt) for s in layout.spaces):
             out.append(Problem("demarc", f"Demarcation point {d.tag} is in no entrance, equipment "
                                "or telecommunications room.", (d.tag,), "warning"))  # fmt: skip
     from .bonding import bond_length_m, bonds

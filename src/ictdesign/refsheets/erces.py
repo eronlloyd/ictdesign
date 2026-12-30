@@ -37,7 +37,7 @@ def _or(v, fmt: str = "{}", missing: str = "not set") -> str:
     return missing if v is None else fmt.format(v)
 
 
-def band_strip() -> list:
+def _band_strip() -> list:
     """Each public safety band on one frequency axis: paired bands as a downlink and an
     uplink bar, the others as one bar where both directions share the channels."""
     sz = FONT_MM * 0.85
@@ -134,11 +134,11 @@ def profile_rows() -> list[tuple[str, ...]]:
     ]  # fmt: skip
 
 
-def erces_drawing() -> Drawing:
+def _erces_drawing() -> Drawing:
     """The band strip on the left and the code table on the right, placed from their
     measured extents."""
     sz = FONT_MM
-    strip = band_strip()
+    strip = _band_strip()
     box = Drawing(view=(0, 0, 1, 1)).add(*strip).bounds()
     assert box is not None
     sx0, _, sx1, sy1 = box
@@ -226,7 +226,7 @@ def erces_at_a_glance() -> ReferenceSheet:
             f"of each floor and {ifc.critical_pct:g} % of its critical areas, tested on a grid "
             "and kept running on battery."
         ),
-        body=erces_drawing(),
+        body=_erces_drawing(),
         alt=alt,
         notes=(
             "The AHJ sets which bands a building carries and may amend any value; NFPA 1225 "

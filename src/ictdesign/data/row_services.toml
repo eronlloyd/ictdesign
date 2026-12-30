@@ -85,6 +85,12 @@ basis = "ours"
 source = "ictdesign.dev design choice: room for a hand between two services; take the makers' access clearances where they give them"
 
 [[rule]]
+slug = "base-rim-mm"
+value = 50
+basis = "ours"
+source = "ictdesign.dev design choice: the rim of a cabinet that is open at the bottom, for its frame and feet; take the opening from the maker's drawing (needs validation, pending)"
+
+[[rule]]
 slug = "steel-kg-m3"
 value = 8000
 basis = "published"

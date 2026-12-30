@@ -912,7 +912,7 @@ def _busways(layout: Layout, draws: list[_Draw], gear: list[Gear], trays: list[P
 
 GEAR_COLORS = {"cdu": ("#1f6fb5", "CDU"), "power-rack": ("#6b3fa0", "Power rack")}
 TAGS = "pathways/labels"  # the layer of a floor plan's pathway tags
-HEAT_COLORS = ("#fdeecb", "#f9c97c", "#f0975a", "#d9574a", "#a02a4c")  # light to dark: more heat
+_HEAT_COLORS = ("#fdeecb", "#f9c97c", "#f0975a", "#d9574a", "#a02a4c")  # light to dark: more heat
 
 
 def add_heat(d: Drawing, plan: PowerCooling, *, layer: str = "heat") -> Drawing:
@@ -936,19 +936,19 @@ def add_heat(d: Drawing, plan: PowerCooling, *, layer: str = "heat") -> Drawing:
     d.layers.setdefault(layer, Layer(label="Heat density"))
     # eight busways' tags over one row hide the row; each busway keeps its name as its title
     d.layers[TAGS] = replace(d.layers.get(TAGS, Layer()), visible=False)
-    d.styles |= {f"heat-{n}": Style(fill=c, opacity=0.45) for n, c in enumerate(HEAT_COLORS, 1)}
+    d.styles |= {f"heat-{n}": Style(fill=c, opacity=0.45) for n, c in enumerate(_HEAT_COLORS, 1)}
     d.styles |= {f"heat-{k}": Style(fill=c, stroke="#ffffff", width=20.0)
                  for k, (c, _) in GEAR_COLORS.items()}  # fmt: skip
     bounds, pods = d.bounds(), [p for p in plan.pods if p.heat_kw]
     if bounds is None or not pods:
         return d
     most = max(p.heat_kw_per_m2 for p in pods)
-    step = _round_up(most / len(HEAT_COLORS))
+    step = _round_up(most / len(_HEAT_COLORS))
     size = max((bounds[2] - bounds[0]) / 140, 150)
     told: list[tuple[list[str], Box, list[Box]]] = []
     for p in pods:
         x0, y0, x1, y1 = p.outline_mm
-        n = min(max(math.ceil(p.heat_kw_per_m2 / step - EPS), 1), len(HEAT_COLORS))
+        n = min(max(math.ceil(p.heat_kw_per_m2 / step - EPS), 1), len(_HEAT_COLORS))
         lines = [f"{p.name}: {p.heat_kw_per_m2:g} kW/m²", f"{p.heat_kw / 1000:.2f} MW of heat, "
                  f"{p.air_kw / 1000:.2f} MW to air"]  # fmt: skip
         if p.cdus_needed:
@@ -973,7 +973,7 @@ def add_heat(d: Drawing, plan: PowerCooling, *, layer: str = "heat") -> Drawing:
     says = "IT load over the pod's rows and half of each aisle beside them:"
     d.add(Text(x, y + size / 2, says, size, anchor="start", layer=layer))
     x += text_width(says, size) + size
-    for i, color in enumerate(HEAT_COLORS):
+    for i, color in enumerate(_HEAT_COLORS):
         says = f"{step * i:g} to {step * (i + 1):g} kW/m²"
         d.add(Rect(x, y, size * 1.5, size, fill=color, layer=layer))
         d.add(Text(x + size * 2, y + size / 2, says, size, anchor="start", layer=layer))

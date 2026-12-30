@@ -35,7 +35,7 @@ from itertools import pairwise
 from typing import Any
 
 from ..data import by_slug
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, pick
 from ..precision import EPS, fmt
 from ..problems import Problem
 from ..units import in_to_mm
@@ -73,7 +73,7 @@ def framing_rule(slug: str) -> float:
     float
         Its value: in mm for one given in inches.
     """
-    row = by_slug("framing", "rule")[slug]
+    row = pick(by_slug("framing", "rule"), slug, "framing rule")
     value = float(row["value"])
     return in_to_mm(value) if row["unit"] == "in" else value
 

@@ -55,7 +55,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["Band", "Mounting", "camera_section", "door_elevation", "hardware_band", "mounting"]
 
-FRAME_MM = 50.0  # the frame's face width drawn round the opening
+_FRAME_MM = 50.0  # the frame's face width drawn round the opening
 WALL_MM = 700.0  # wall drawn each side of the frame
 CEILING_MM = 2700.0
 PLACES = ("hinge", "latch", "leaf", "head", "head-hinge", "frame", "wall")
@@ -175,17 +175,17 @@ def door_elevation(opening: Opening, hardware: HardwareSet | None = None, *,
         raise DoorError(f"{opening.tag}: door elevations draw single leaves for now.")
     e = Section()
     w, h = opening.width_mm, opening.height_mm
-    x0 = WALL_MM + FRAME_MM
+    x0 = WALL_MM + _FRAME_MM
     hinge_left = opening.hinge == "left"
     hinge_x, latch_x = (x0, x0 + w) if hinge_left else (x0 + w, x0)
     inward = 1.0 if hinge_left else -1.0  # from the hinge edge toward the latch
-    length = w + 2 * (WALL_MM + FRAME_MM)
+    length = w + 2 * (WALL_MM + _FRAME_MM)
     layers = standard_layers("spaces", "security", "dimensions", "labels")
     d = Drawing(units="mm", title=title or f"Door {opening.tag}: elevation from outside",
                 stroke=8, font=70, styles=dict(STYLES), layers=layers)  # fmt: skip
     d.add(*wall(e, length, ceiling_mm))
-    fx, fy = e.page(WALL_MM, h + FRAME_MM)
-    d.add(Rect(fx, fy, w + 2 * FRAME_MM, h + FRAME_MM, style="frame", layer="spaces"))
+    fx, fy = e.page(WALL_MM, h + _FRAME_MM)
+    d.add(Rect(fx, fy, w + 2 * _FRAME_MM, h + _FRAME_MM, style="frame", layer="spaces"))
     lx, ly = e.page(x0, h)
     d.add(Rect(lx, ly, w, h, style="leaf", layer="spaces"))
     b = hardware_band()
@@ -212,11 +212,11 @@ def door_elevation(opening: Opening, hardware: HardwareSet | None = None, *,
             elif m.on == "head-hinge":
                 x, iw = hinge_x + inward * 280, 420.0
             elif m.on == "frame":
-                x, iw = latch_x + inward * FRAME_MM / 2, FRAME_MM * 0.8
+                x, iw = latch_x + inward * _FRAME_MM / 2, _FRAME_MM * 0.8
             elif m.from_top_mm is not None:  # wall, above the head
                 x, iw = x0 + w / 2, 260.0
             else:  # wall, beside the latch jamb
-                x, iw = latch_x + inward * (FRAME_MM + 250), 90.0
+                x, iw = latch_x + inward * (_FRAME_MM + 250), 90.0
             box, label = mounted(e, x, z, iw, m.height_mm, m.code, style="hardware",
                                  layer="security/doors", text_mm=55)  # fmt: skip
             d.add(box, label)
@@ -224,16 +224,16 @@ def door_elevation(opening: Opening, hardware: HardwareSet | None = None, *,
             if b.low_mm - 300 <= z <= b.high_mm + 300 and m.on != "hinge":
                 dims.append(z)
     for code, z, *named in wall_devices:
-        x = latch_x + inward * (FRAME_MM + 250)
+        x = latch_x + inward * (_FRAME_MM + 250)
         box, label = mounted(e, x, z, 90.0, 130.0, code, style="device", layer="security/access",
                              text_mm=55)  # fmt: skip
         d.add(box, label)
         key.setdefault(code, named[0] if named else "Wall device")
         dims.append(z)
-    edge = latch_x + inward * (FRAME_MM + 450)  # heights off the floor, out past the latch
+    edge = latch_x + inward * (_FRAME_MM + 450)  # heights off the floor, out past the latch
     for i, z in enumerate(sorted(set(dims))):
         d.add(height(e, edge, z, offset=inward * 170.0 * (i + 1)))
-    d.add(e.level(hinge_x - inward * FRAME_MM, 0, h, offset=-inward * 250))
+    d.add(e.level(hinge_x - inward * _FRAME_MM, 0, h, offset=-inward * 250))
     (ax, _), (bx, _) = e.page(x0, 0), e.page(x0 + w, 0)
     d.add(_width(ax, bx, 250.0, w))
     hx, hy = e.page(hinge_x, 0)

@@ -36,6 +36,7 @@ from pathlib import Path as FilePath
 from typing import Any
 
 from .. import data
+from .._reading import toml
 from ..errors import ICTDesignError
 from ..geometry.plan import inside
 from .calibrate import Calibration
@@ -45,8 +46,8 @@ __all__ = ["FeatureError", "Rule", "Rules", "Feature", "SiteWord", "Civil", "rul
            "read_civil", "distance_to_line"]  # fmt: skip
 
 Point = tuple[float, float]
-LABEL_REACH_MM = 6000.0  # how far a utility's label may be from its line
-CHAR_WIDTH_FACTOR = 0.55  # a character's mean width, in multiples of the text size
+_LABEL_REACH_MM = 6000.0  # how far a utility's label may be from its line
+_CHAR_WIDTH_FACTOR = 0.55  # a character's mean width, in multiples of the text size
 
 
 class FeatureError(ICTDesignError):
@@ -104,10 +105,9 @@ class Rules:
         Rules
             The rules.
         """
-        import tomllib
-
-        with open(path, "rb") as f:
-            found = tomllib.load(f).get("feature", [])
+        name = FilePath(path).name
+        text = FilePath(path).read_text(encoding="utf-8")
+        found = toml(text, f"{name} can't be read as TOML", FeatureError).get("feature", [])
         own = tuple(_rule(r) for r in found)
         return cls(own + (rules().rows if then_library else ()))
 
@@ -246,7 +246,7 @@ class Civil:
         return out
 
     def label_near(self, points: Sequence[Point], pattern: str | re.Pattern = r".",
-                   reach_mm: float = LABEL_REACH_MM) -> SiteWord | None:  # fmt: skip
+                   reach_mm: float = _LABEL_REACH_MM) -> SiteWord | None:  # fmt: skip
         """The word matching ``pattern`` nearest a line, within ``reach_mm``, or None."""
         rx = re.compile(pattern) if isinstance(pattern, str) else pattern
         best, best_d = None, reach_mm
@@ -304,7 +304,7 @@ def read_civil(pdf: Any, calibration: Calibration, page: int = 0, *,
     feats = classify(paths, calibration, rule_set)
     site_words = []
     for w in words:
-        half = CHAR_WIDTH_FACTOR * w.size_pt * len(w.text) / 2
+        half = _CHAR_WIDTH_FACTOR * w.size_pt * len(w.text) / 2
         a = math.radians(w.angle_deg)
         mid = (w.x_pt + half * math.cos(a), w.y_pt + half * math.sin(a))
         site_words.append(SiteWord(w.text, calibration.to_site((w.x_pt, w.y_pt)),

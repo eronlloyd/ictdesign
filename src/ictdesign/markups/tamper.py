@@ -34,7 +34,7 @@ __all__ = ["EDITS", "FORMAT", "VERSION", "Edit", "Tampered", "tamper"]
 
 VERSION = 3  # bump whenever the same seed would give a different file or edits
 FORMAT = "ictdesign-tampered-sheet"
-CONTENT = (
+_CONTENT = (
     "redaction-pending",
     "redaction-leak",
     "redaction-applied",
@@ -47,7 +47,7 @@ CONTENT = (
     "pasted-raster",
     "pasted-stamp",
 )
-EDITS = (*CONTENT, "edited-after-signing", "backdated", "redaction-residue")
+EDITS = (*_CONTENT, "edited-after-signing", "backdated", "redaction-residue")
 PT_TO_MM = 25.4 / 72
 Box = tuple[float, float, float, float]
 
@@ -553,7 +553,7 @@ def tamper(seed: int, *, kinds: tuple[str, ...] | None = None) -> Tampered:
 
     rng = random.Random(seed)
     if kinds is None:
-        kinds = tuple(rng.sample(CONTENT, rng.randint(1, 2)))
+        kinds = tuple(rng.sample(_CONTENT, rng.randint(1, 2)))
         roll = rng.random()
         kinds += ("edited-after-signing",) if roll < 0.17 else ("backdated",) if roll < 0.33 else ()
     for k in kinds:

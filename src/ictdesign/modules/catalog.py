@@ -25,7 +25,6 @@ True
 from __future__ import annotations
 
 import json
-import tomllib
 from collections.abc import Iterable, Mapping
 from dataclasses import fields
 from functools import cache
@@ -33,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import data
+from .._reading import toml
 from ..spaces.capacity import Parameter, RackProfile
 from ..spaces.floor import Keepout, Space, rect
 from ..spaces.racks import Rack, RackError, rack_type
@@ -282,7 +282,7 @@ def dumps(modules: Iterable[Module]) -> str:
 def loads(text: str) -> dict[str, Module]:
     """Modules from TOML text, by slug, in the order written."""
     out: dict[str, Module] = {}
-    for rec in tomllib.loads(text).get("module", ()):
+    for rec in toml(text, "The modules can't be read as TOML", ModuleError).get("module", ()):
         m = from_record(rec, out)
         out[m.slug] = m
     return out

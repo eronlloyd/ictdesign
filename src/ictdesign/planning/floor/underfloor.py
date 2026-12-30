@@ -32,8 +32,10 @@ from fnmatch import fnmatchcase
 
 from ...data import by_slug
 from ...draw import Drawing, Layer, Line, Rect, Text, text_width
-from ...geometry.plan import Box, Point, boxes_overlap
+from ...geometry.plan import Box, Point, bounding_box, boxes_overlap, grow_box
 from ...pathways.components import components
+from ...pathways.connections import CLEAR_MM
+from ...pathways.services import as_pathways
 from ...pathways.underfloor import (
     BracketLoad,
     bracket_loads,
@@ -65,10 +67,18 @@ from .pods import IN, FloorTrays, PodTrays
 from .raised import HallRaisedFloor, RaisedHall, _floor, _holes, _posts, check_raised
 from .rules import RuleError
 
-__all__ = ["HallUnderfloor", "UnderfloorHall", "add_underfloor", "check_under", "notes", "said"]
+__all__ = [
+    "HallUnderfloor",
+    "UnderfloorHall",
+    "add_underfloor",
+    "cable_openings",
+    "check_under",
+    "notes",
+    "said",
+]
 
 FRONT_MM = 1200.0  # in front of a row that faces no other: two tiles for airflow panels
-GRID_COLOR, AIR_COLOR, OPEN_COLOR = "#0f766e", "#2a78d6", "#1a202c"  # the marks on a plan
+_GRID_COLOR, _AIR_COLOR, _OPEN_COLOR = "#0f766e", "#2a78d6", "#1a202c"  # the marks on a plan
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,8 +216,9 @@ class UnderfloorHall:
     """What ``check_under`` found. ``raised`` is the floor to lay, with its openings and airflow
     panels, checked under all that stands on it. ``trays`` are the trays under it, one for each tray
     tier, and ``bracket`` the heaviest load on a bracket if they are held by the pedestals.
-    ``cutouts`` are the openings for cables. ``airflow`` is the air each aisle gets, ``plenum``
-    where trays leave the air the least room, each way it can flow, and ``grid`` the bonding grid;
+    ``services`` are the pipes, busways and busbars under it. ``cutouts`` are the openings for
+    cables, hoses and whips. ``airflow`` is the air each aisle gets, ``plenum`` where trays and
+    services leave the air the least room, each way it can flow, and ``grid`` the bonding grid;
     each is None when the hall asks for none. ``layout`` is the layout with the grid's bonds.
     ``problems`` are what is wrong down there; those of the floor itself are ``raised.problems``."""
 
@@ -220,6 +231,7 @@ class UnderfloorHall:
     plenum: tuple[PlenumCut, PlenumCut] | None = None
     grid: BondingGrid | None = None
     problems: tuple[Problem, ...] = ()
+    services: tuple[Pathway, ...] = ()
 
     @property
     def floor(self) -> RaisedFloor:
@@ -234,7 +246,11 @@ class UnderfloorHall:
     @property
     def tray_m(self) -> float:
         """The length of all the trays, every tray tier counted."""
-        return round(sum(math.dist(*w.points) for w in self.trays) / 1000, 1)
+        return _long_m(self.trays)
+
+
+def _long_m(ways: Iterable[Pathway]) -> float:
+    return round(sum(math.dist(*w.points) for w in ways) / 1000, 1)
 
 
 def _is(cable: PodCable, who: str) -> bool:
@@ -257,9 +273,24 @@ def _tiers(layout: Layout, cabling: PodCabling | None) -> list[Pathway]:
     return out
 
 
-def _openings(floor: RaisedFloor, layout: Layout, cabling: PodCabling | None) -> list[Box]:
+def cable_openings(floor: RaisedFloor, layout: Layout, cabling: PodCabling | None) -> list[Box]:
     """An opening at each cabinet with cables below, in the panel over its row's tray and as near
-    the cabinet's middle as the panel's edge lets it be."""
+    the cabinet's middle as the panel's edge lets it be.
+
+    Parameters
+    ----------
+    floor
+        The raised floor.
+    layout
+        The hall.
+    cabling
+        Its cables.
+
+    Returns
+    -------
+    list[Box]
+        The openings, in the order of the cabinets.
+    """
     if cabling is None:
         return []
     ends = {e for r in cabling.routes.values() if r.under for e in (r.a, r.b)}
@@ -286,6 +317,19 @@ def _openings(floor: RaisedFloor, layout: Layout, cabling: PodCabling | None) ->
                 for k in (0, 1))  # fmt: skip
         out.append((x - half[0], y - half[1], x + half[0], y + half[1]))
     return out
+
+
+def _service_openings(floor: RaisedFloor, layout: Layout) -> list[Box]:
+    """An opening round the hoses and whips that come up to each cabinet through one panel."""
+    through: dict[tuple[str, str], list[Box]] = {}
+    for c in layout.connections:
+        if c.points[0][2] >= 0:
+            continue
+        x, y, _ = c.points[-1]
+        if t := floor.tile_at((x, y)):
+            box = grow_box((x, y, x, y), c.od_mm / 2 + CLEAR_MM)
+            through.setdefault((c.rack, t.name), []).append(box)
+    return [bounding_box([p for b in every for p in (b[:2], b[2:])]) for every in through.values()]
 
 
 def _over(floor: RaisedFloor, trays: Iterable[Pathway]) -> set[str]:
@@ -348,7 +392,8 @@ def check_under(layout: Layout, grid: FloorGrid, floor: HallRaisedFloor, want: H
     trays = _tiers(layout, cabling)
     below = replace(layout, pathways=trays)
     bare = _floor(layout, grid, floor, ())
-    cut = _openings(bare, layout, cabling)
+    services = [w for w in as_pathways(layout) if w.kind == "underfloor"]
+    cut = [*cable_openings(bare, layout, cabling), *_service_openings(bare, layout)]
     names = [rack_name(layout, r) for r in layout.racks]
     heat = {n: kw for n in names
             if (kw := _first(want.heat_kw, n, kinds.get(n, n))) is not None}  # fmt: skip
@@ -357,22 +402,22 @@ def check_under(layout: Layout, grid: FloorGrid, floor: HallRaisedFloor, want: H
         holed = _floor(layout, grid, floor, [*_holes(_posts(layout)), *cut])
         cool = lay_airflow(holed, layout, heat, slug=want.airflow_panel,
                            pressure_pa=want.pressure_pa, rise_c=want.rise_c, front_mm=FRONT_MM,
-                           skip=_over(bare, trays))  # fmt: skip
+                           skip=_over(bare, [*trays, *services]))  # fmt: skip
         laid = dict(cool.changed)
     raised = check_raised(layout, grid, floor, kinds=kinds, areas=areas, routes=routes,
                           cutouts=cut, airflow=laid)  # fmt: skip
     on = raised.floor
     parts = components(below)
     held, _ = bracket_loads(on, below, brackets(on, parts)) if trays else ([], [])
-    problems = [*check_underfloor(on, trays), *check_fittings(on, parts),
-                *_by_racking(layout, trays), *check_brackets(held),
+    problems = [*check_underfloor(on, [*trays, *services]), *check_fittings(on, parts),
+                *_by_racking(layout, [*trays, *services]), *check_brackets(held),
                 *(p for p in check_cutouts(replace(on, cutouts=tuple(cut))))]  # fmt: skip
     air, plenum = None, None
     if heat:
         air = check_airflow(on, layout, heat, pressure_pa=want.pressure_pa, rise_c=want.rise_c,
                             front_mm=FRONT_MM)  # fmt: skip
-        plenum = plenum_cuts(on, trays)
-        problems += [*air.problems, *check_plenum(on, trays)]
+        plenum = plenum_cuts(on, [*trays, *services])
+        problems += [*air.problems, *check_plenum(on, [*trays, *services])]
     mesh, bonded = None, below
     if want.bond_every:
         mesh = bonding_grid(on, every=want.bond_every)
@@ -381,7 +426,7 @@ def check_under(layout: Layout, grid: FloorGrid, floor: HallRaisedFloor, want: H
     problems.sort(key=lambda p: p.severity != "error")
     return UnderfloorHall(raised, bonded if mesh else layout, tuple(trays), tuple(cut),
                           max(held, key=lambda b: b.load_kn, default=None), air, plenum, mesh,
-                          tuple(problems))  # fmt: skip
+                          tuple(problems), tuple(services))  # fmt: skip
 
 
 def _bonded(mesh: BondingGrid, layout: Layout, want: HallUnderfloor
@@ -433,33 +478,33 @@ def add_underfloor(d: Drawing, found: UnderfloorHall, *, layer: str = "underfloo
         name = f"{layer}/bonding-grid"
         d.layers.setdefault(name, Layer(label="Bonding grid"))
         for (x0, y0), (x1, y1) in _straight(found.grid.conductors):
-            d.add(Line(x0, y0, x1, y1, stroke=GRID_COLOR, width=line, layer=name))
+            d.add(Line(x0, y0, x1, y1, stroke=_GRID_COLOR, width=line, layer=name))
         ties = [b for b in found.layout.bonding if isinstance(b, Bond) and b.kind == "grid"]
         keys.append(
             (
                 f"Bonding grid, {found.grid.size}"
                 + (f", {len(ties)} ties to the busbar" if ties else ""),
-                GRID_COLOR,
+                _GRID_COLOR,
             )
         )
         for bar in found.layout.bonding:
             if isinstance(bar, Busbar):
                 d.add(Rect(bar.x_mm - pitch / 2, bar.y_mm - pitch / 6, pitch, pitch / 3,
-                           fill=GRID_COLOR, layer=name, title=bar.tag))  # fmt: skip
+                           fill=_GRID_COLOR, layer=name, title=bar.tag))  # fmt: skip
     air = [t for t in found.floor.tiles if t.panel.kind == "airflow"]
     if air:
         name = f"{layer}/airflow"
         d.layers.setdefault(name, Layer(label="Airflow panels"))
         for t in air:
             d.add(*_slots(t, name))
-        keys.append((f"{len(air):,} airflow panels", AIR_COLOR))
+        keys.append((f"{len(air):,} airflow panels", _AIR_COLOR))
     if found.cutouts:
         name = f"{layer}/openings"
         d.layers.setdefault(name, Layer(label="Openings for cables"))
         for a, b, c, e in found.cutouts:
-            d.add(Rect(a, b, c - a, e - b, fill=OPEN_COLOR, layer=name,
-                       title="Opening for cables"))  # fmt: skip
-        keys.append((f"{len(found.cutouts):,} openings for cables", OPEN_COLOR))
+            d.add(Rect(a, b, c - a, e - b, fill=_OPEN_COLOR, layer=name,
+                       title=f"Opening for {_what(found)}"))  # fmt: skip
+        keys.append((f"{len(found.cutouts):,} openings for {_what(found)}", _OPEN_COLOR))
     bounds = d.bounds()
     if bounds is None or not keys:
         return d
@@ -471,6 +516,13 @@ def add_underfloor(d: Drawing, found: UnderfloorHall, *, layer: str = "underfloo
               Text(x + 1.6 * size, y, says, size, anchor="start", layer=layer))  # fmt: skip
         x += 4 * size + text_width(says, size)
     return d.fit(size * 1.5) if d.view else d
+
+
+def _what(found: UnderfloorHall) -> str:
+    """What comes up through the openings."""
+    risen = any(c.points[0][2] < 0 for c in found.layout.connections)
+    cables = any(w.service != "power" for w in found.trays)
+    return ("cables, hoses and whips" if cables else "hoses and whips") if risen else "cables"
 
 
 def _straight(pieces: Iterable[tuple[Point, Point]]) -> list[tuple[Point, Point]]:
@@ -493,7 +545,7 @@ def _slots(t: Tile, layer: str) -> list[Rect]:
     a, b, c, e = t.box
     in_ = (c - a) / 6
     return [Rect(a + in_, b + (e - b) * n / 4 - in_ / 4, c - a - 2 * in_, in_ / 2,
-                 fill=AIR_COLOR, layer=layer, title=f"{t.name}: {t.panel.label}")
+                 fill=_AIR_COLOR, layer=layer, title=f"{t.name}: {t.panel.label}")
             for n in (1, 2, 3)]  # fmt: skip
 
 
@@ -508,7 +560,8 @@ def said(found: UnderfloorHall) -> dict[str, object]:
     Returns
     -------
     dict[str, object]
-        ``trays``, ``tray_m``, ``openings``, the heaviest load on a bracket (``bracket_kn``);
+        ``trays``, ``tray_m``, ``services`` (its pipes, busways and busbars), ``service_m``,
+        ``openings``, the heaviest load on a bracket (``bracket_kn``);
         ``airflow`` with its ``panels``, the air to ``supply_m3_per_h``, and how many aisles are
         ``short``; ``bonding_grid`` with its ``size``, ``length_m`` and ``clamps``; and whether it
         is ``ok``. What the hall doesn't ask for is left out.
@@ -516,6 +569,9 @@ def said(found: UnderfloorHall) -> dict[str, object]:
     out: dict[str, object] = {}
     if found.trays:
         out |= {"trays": len(found.trays), "tray_m": found.tray_m, "openings": len(found.cutouts)}
+    if found.services:
+        out |= {"services": len(found.services), "service_m": _long_m(found.services),
+                "openings": len(found.cutouts)}  # fmt: skip
     if found.bracket:
         out["bracket_kn"] = found.bracket.load_kn
     if air := found.airflow:
@@ -548,7 +604,12 @@ def notes(found: UnderfloorHall) -> list[str]:
                 "each, with every tray at its rated load." if found.bracket else "")  # fmt: skip
         long = fmt(found.tray_m, "tray_m", commas=True, places=0)
         out.append(f"under the floor, {long} of tray between the pedestals{tiers}, "
-                   f"and {len(found.cutouts):,} openings for cables.{held}")  # fmt: skip
+                   f"and {len(found.cutouts):,} openings for {_what(found)}.{held}")  # fmt: skip
+    if found.services:
+        long = fmt(_long_m(found.services), "length_m", commas=True, places=0)
+        opened = "" if found.trays else f", and {len(found.cutouts):,} openings for {_what(found)}"
+        out.append(f"under the floor, {long} of pipe, busway and busbar{opened}. They stand on the "
+                   "slab, on supports that are not placed or counted.")  # fmt: skip
     if air := found.airflow:
         kinds = {t.panel.label: 0 for t in found.floor.tiles if t.panel.kind == "airflow"}
         for t in found.floor.tiles:

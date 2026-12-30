@@ -23,7 +23,7 @@ from .layout import ReferenceSheet
 
 FONT_MM = 3.6
 EXAMPLE = "400GBASE-DR4"
-PART_COLORS = {"rate": "#2166ac", "base": "#636363", "code": "#d6604d", "lanes": "#1b7837",
+_PART_COLORS = {"rate": "#2166ac", "base": "#636363", "code": "#d6604d", "lanes": "#1b7837",
                "reach": "#762a83"}  # fmt: skip
 
 
@@ -40,7 +40,7 @@ def code_rows() -> list[tuple[str, str, str, str]]:
     return out
 
 
-def ieee_pmds() -> list:
+def _ieee_pmds() -> list:
     """The PMDs named in the IEEE 802.3 notation: MSA PMDs such as 100G-CWDM4 have names of
     their own, which ``optical.ethernet.decode`` doesn't read."""
     return [p for p in ethernet.pmds() if "BASE-" in p.name]
@@ -53,7 +53,7 @@ def decoded_rows() -> list[tuple[str, ...]]:
     ('800GBASE-DR8', '800G', 'DR', '8 × 100G', '16, MPO-16')
     """
     out: list[tuple[str, ...]] = []
-    for p in ieee_pmds():
+    for p in _ieee_pmds():
         n = ethernet.decode(p.name)
         lanes = f"{n.lanes} × {n.lane_gbps:g}G" if n.lanes > 1 else "1"
         if n.wavelengths > 1:
@@ -69,7 +69,7 @@ def decoded_table() -> DataTable:
     1
     """
     rows: list[Row] = []
-    for p in ieee_pmds():
+    for p in _ieee_pmds():
         n = ethernet.decode(p.name)
         rows.append({"id": p.slug, "name": p.name, "gbps": n.gbps, "code": n.code,
                      "meaning": n.meaning, "lanes": n.lanes, "wavelengths": n.wavelengths,
@@ -96,10 +96,10 @@ def anatomy() -> Drawing:
 
     for k, (text, key, label) in enumerate(parts):
         w = text_width(text, size)
-        d.add(Text(x, size, text, size, color=PART_COLORS[key], anchor="start", layer="labels"))
+        d.add(Text(x, size, text, size, color=_PART_COLORS[key], anchor="start", layer="labels"))
         cx = x + w / 2
         y1 = size * 1.9 + k * 7
-        d.add(Line(cx, size * 1.35, cx, y1, stroke=PART_COLORS[key], width=0.3, layer="notes"))
+        d.add(Line(cx, size * 1.35, cx, y1, stroke=_PART_COLORS[key], width=0.3, layer="notes"))
         d.add(Text(cx + 1.5, y1, label, FONT_MM, color=INK, anchor="start", layer="notes"))
         x += w
         right = max(right, x, cx + 1.5 + text_width(label, FONT_MM))
@@ -107,7 +107,7 @@ def anatomy() -> Drawing:
     return d
 
 
-def names_drawing() -> Drawing:
+def _names_drawing() -> Drawing:
     """The anatomy, the codes and the PMDs decoded."""
     codes = Table("Reach codes after BASE-",
                   [Column("Code", 16), Column("Meaning", 70), Column("Medium", 36),
@@ -150,7 +150,7 @@ def transceiver_names() -> ReferenceSheet:
             "for the medium and reach, then the number of lanes. 400GBASE-DR4 is 400 Gb/s over "
             "four lanes of single-mode fiber, 500 m."
         ),
-        body=names_drawing(),
+        body=_names_drawing(),
         alt=alt,
         notes=(
             "A code's reach is nominal; the PMD's clause gives the true operating range "
@@ -176,9 +176,9 @@ def transceiver_names() -> ReferenceSheet:
 # Lane positions on the MPO of a parallel PMD's module: transmit and receive, by connector. An
 # MPO-12 parallel module (SR4, DR4) transmits on positions 1-4 and receives on 9-12, leaving
 # 5-8 dark; an MPO-16 one (SR8, DR8) transmits on 1-8 and receives on 9-16.
-LANES = {"MPO-12": ((1, 2, 3, 4), (9, 10, 11, 12)),
+_LANES = {"MPO-12": ((1, 2, 3, 4), (9, 10, 11, 12)),
          "MPO-16": ((1, 2, 3, 4, 5, 6, 7, 8), (9, 10, 11, 12, 13, 14, 15, 16))}  # fmt: skip
-LANE_SOURCE = ("IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel "
+_LANE_SOURCE = ("IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel "
                "PMDs (Clauses 86, 95, 124, 138, 167), by reference "
                "(needs validation, #82)")  # fmt: skip
 
@@ -208,7 +208,7 @@ def breakout_table() -> DataTable:
         for k, c in ethernet.breakouts(p.name):
             rows.append({"id": f"{p.slug}-to-{k}x-{c.slug}", "parent": p.name, "pieces": k,
                          "piece": c.name, "parent_connector": p.connector,
-                         "piece_connector": c.connector, "source": LANE_SOURCE})  # fmt: skip
+                         "piece_connector": c.connector, "source": _LANE_SOURCE})  # fmt: skip
     return DataTable("breakouts", "Ethernet breakouts", "parent",
                      (Field("parent", "Parallel PMD"), Field("pieces", "Pieces"),
                       Field("piece", "Each piece"), Field("parent_connector", "Trunk end"),
@@ -218,7 +218,7 @@ def breakout_table() -> DataTable:
 def lane_map(connector: str, pieces: int, title: str) -> Drawing:
     """An MPO's positions, transmit and receive colored, split into ``pieces`` groups, each
     group drawn to the duplex or MPO end it reaches."""
-    tx, rx = LANES[connector]
+    tx, rx = _LANES[connector]
     n = int(connector.split("-")[1])
     pitch, r = 7.0, 2.4
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, title=title)
@@ -249,7 +249,7 @@ def lane_map(connector: str, pieces: int, title: str) -> Drawing:
     return d
 
 
-def breakouts_drawing() -> Drawing:
+def _breakouts_drawing() -> Drawing:
     """The breakout table, the lane maps and the rules."""
     bt = Table("Parallel PMDs and what they split into",
                [Column("Parallel PMD", 36), Column("Splits into", 44), Column("Trunk end", 24),
@@ -293,13 +293,13 @@ def breakouts() -> ReferenceSheet:
             "split one port into several: 400G into four 100G ports, 800G into eight 100G or "
             "two 400G."
         ),
-        body=breakouts_drawing(),
+        body=_breakouts_drawing(),
         alt=alt,
         notes=(
             "Both ends must be the same PMD family at the lane rate; the switch port must "
             "be configured for breakout.",
         ),  # fmt: skip
-        sources=(LANE_SOURCE, *(p.source for p in ethernet.pmds() if ethernet.breakouts(p.name))),
+        sources=(_LANE_SOURCE, *(p.source for p in ethernet.pmds() if ethernet.breakouts(p.name))),
         verify=("IEEE 802.3 MDI lane assignments (#82); ANSI/TIA-568.3-E polarity (#77)",),
         formats=("wide", "letter", "a4"),
         data=(breakout_table(),),
@@ -310,8 +310,8 @@ def breakouts() -> ReferenceSheet:
 
 # --- plug ID card ----------------------------------------------------------------------------
 
-CARD_COLS = 3
-CARD_W, CARD_H = 60.0, 50.0
+_CARD_COLS = 3
+_CARD_W, _CARD_H = 60.0, 50.0
 
 
 def id_rows() -> list[tuple[str, str, str]]:
@@ -334,33 +334,33 @@ def id_rows() -> list[tuple[str, str, str]]:
     return out
 
 
-def card_drawing() -> Drawing:
+def _card_drawing() -> Drawing:
     """Every plug, face on at one scale, in a grid of cards."""
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, styles=dict(PART_STYLES),
                 layers=dict(DATA_LAYERS), title="Plug ID card")  # fmt: skip
     rows = id_rows()
     for k, p in enumerate(plugs().values()):
-        x = (k % CARD_COLS) * (CARD_W + GAP_MM / 2)
-        y = (k // CARD_COLS) * (CARD_H + GAP_MM / 2)
-        d.add(Rect(x, y, CARD_W, CARD_H, rx=2.0, fill="#f3f2ee", stroke="#d8d6cf", width=0.3,
+        x = (k % _CARD_COLS) * (_CARD_W + GAP_MM / 2)
+        y = (k // _CARD_COLS) * (_CARD_H + GAP_MM / 2)
+        d.add(Rect(x, y, _CARD_W, _CARD_H, rx=2.0, fill="#f3f2ee", stroke="#d8d6cf", width=0.3,
                    layer="data"))  # fmt: skip
         d.add(Text(x + 3, y + 3, p.name, FONT_MM * 1.3, color=INK, anchor="start",
                    valign="top", layer="labels"))  # fmt: skip
         face = _face(p)
         fx0, fy0, fx1, fy1 = extent(face)
-        k_fit = min(1.0, (CARD_W - 8) / (fx1 - fx0), 22.0 / (fy1 - fy0))
+        k_fit = min(1.0, (_CARD_W - 8) / (fx1 - fx0), 22.0 / (fy1 - fy0))
         from ..draw import scale
 
-        t = translate(x + CARD_W / 2 - (fx0 + fx1) / 2 * k_fit, y + 25 - (fy0 + fy1) / 2 * k_fit)
+        t = translate(x + _CARD_W / 2 - (fx0 + fx1) / 2 * k_fit, y + 25 - (fy0 + fy1) / 2 * k_fit)
         d.add(Use(face.component, t @ scale(k_fit) @ face.transform, layer="data"))
         _, latch, what = rows[k]
-        d.add(Text(x + 3, y + CARD_H - 8, latch, FONT_MM * 0.8, color=MUTED, anchor="start",
+        d.add(Text(x + 3, y + _CARD_H - 8, latch, FONT_MM * 0.8, color=MUTED, anchor="start",
                    layer="labels"))  # fmt: skip
-        d.add(Text(x + 3, y + CARD_H - 3.5, what, FONT_MM * 0.8, color=MUTED, anchor="start",
+        d.add(Text(x + 3, y + _CARD_H - 3.5, what, FONT_MM * 0.8, color=MUTED, anchor="start",
                    layer="labels"))  # fmt: skip
     n = len(rows)
-    d.view = (0, 0, CARD_COLS * (CARD_W + GAP_MM / 2) - GAP_MM / 2,
-              -(-n // CARD_COLS) * (CARD_H + GAP_MM / 2) - GAP_MM / 2)  # fmt: skip
+    d.view = (0, 0, _CARD_COLS * (_CARD_W + GAP_MM / 2) - GAP_MM / 2,
+              -(-n // _CARD_COLS) * (_CARD_H + GAP_MM / 2) - GAP_MM / 2)  # fmt: skip
     return d
 
 
@@ -391,7 +391,7 @@ def plug_id_card() -> ReferenceSheet:
         slug="plug-id-card",
         title="Plug ID card: what plug is that?",
         lede="Every plug the library draws, face on, with how it latches and what it carries.",
-        body=card_drawing(),
+        body=_card_drawing(),
         alt=alt,
         notes=(
             "Faces are drawn at one scale except where a large plug is shrunk to fit its "
@@ -408,11 +408,11 @@ def plug_id_card() -> ReferenceSheet:
 
 # --- RF connectors ---------------------------------------------------------------------------
 
-RF_SCALE = 1.6
-RF_COUPLING = {"thread": "Threaded nut", "bayonet": "Bayonet, quarter turn", "snap": "Snap-on"}
+_RF_SCALE = 1.6
+_RF_COUPLING = {"thread": "Threaded nut", "bayonet": "Bayonet, quarter turn", "snap": "Snap-on"}
 
 
-def rf_list() -> list:
+def _rf_list() -> list:
     """The RF plugs, smallest thread first, with F among them."""
     return sorted([*rf_plugs().values(), plug("f")], key=lambda p: (p.thread_mm, p.name))
 
@@ -424,9 +424,9 @@ def rf_rows() -> list[tuple[str, str, str, str]]:
     ('QMA', 'Snap-on', '6.35 mm', 'IEC 61169-31')
     """
     out = []
-    for p in rf_list():
+    for p in _rf_list():
         center = ", socket center" if p.center == "socket" else ""
-        out.append((p.name, RF_COUPLING.get(p.latch, p.latch) + center, f"{p.thread_mm:g} mm",
+        out.append((p.name, _RF_COUPLING.get(p.latch, p.latch) + center, f"{p.thread_mm:g} mm",
                     p.standard))  # fmt: skip
     return out
 
@@ -438,9 +438,9 @@ def rf_table() -> DataTable:
     20.0
     """
     rows: tuple[Row, ...] = tuple(
-        {"id": p.slug, "name": p.name, "coupling": RF_COUPLING.get(p.latch, p.latch),
+        {"id": p.slug, "name": p.name, "coupling": _RF_COUPLING.get(p.latch, p.latch),
          "center": p.center, "thread_mm": p.thread_mm, "standard": p.standard,
-         "source": p.source} for p in rf_list())  # fmt: skip
+         "source": p.source} for p in _rf_list())  # fmt: skip
     return DataTable("plugs", "RF coaxial plugs", "name",
                      (Field("name", "Plug"), Field("coupling", "Coupling"),
                       Field("center", "Center contact"), Field("thread_mm", "Thread", "mm"),
@@ -454,9 +454,9 @@ def rf_drawing() -> Drawing:
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, styles=dict(PART_STYLES),
                 title="RF connectors")  # fmt: skip
     views = []
-    for p in rf_list():
-        face = Use(plug_face(p.slug, tone="copper", numbers=False), scale(RF_SCALE))
-        side = Use(plug_side(p.slug, "copper"), scale(RF_SCALE * 0.6))
+    for p in _rf_list():
+        face = Use(plug_face(p.slug, tone="copper", numbers=False), scale(_RF_SCALE))
+        side = Use(plug_side(p.slug, "copper"), scale(_RF_SCALE * 0.6))
         views.append((p, face, extent(face), side, extent(side)))
     inner_w = max(f[2] - f[0] + GAP_MM + s_[2] - s_[0] for _, _, f, _, s_ in views)
     inner_h = max(max(f[3] - f[1], s_[3] - s_[1]) for _, _, f, _, s_ in views)
@@ -481,7 +481,7 @@ def rf_drawing() -> Drawing:
                    anchor="start", layer="labels"))  # fmt: skip
         d.add(Text(x + 3, y + h - 3.5, std, FONT_MM * 0.8, color=MUTED, anchor="start",
                    layer="labels"))  # fmt: skip
-    n = len(rf_list())
+    n = len(_rf_list())
     d.view = (0, 0, 2 * w + GAP_MM / 2, -(-n // 2) * (h + GAP_MM / 2) - GAP_MM / 2)
     return d
 
@@ -518,7 +518,7 @@ def rf_connectors() -> ReferenceSheet:
             "Thread sizes are from each interface standard; nut sizes, center contacts and "
             "bodies are drawn proportions.",
         ),  # fmt: skip
-        sources=tuple(p.source for p in rf_list()),
+        sources=tuple(p.source for p in _rf_list()),
         verify=("IEC 61169 parts 8, 15, 16, 17, 31, 54 and MIL-STD-348 (#417)",),
         formats=("letter", "a4"),
         data=(rf_table(),),

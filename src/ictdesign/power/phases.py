@@ -50,7 +50,7 @@ __all__ = ["WYE", "DELTA", "PhaseError", "Outlet", "Supply", "PhaseResult", "Fai
 LINES = ("A", "B", "C")
 WYE = ("A", "B", "C")
 DELTA = ("AB", "BC", "CA")
-MAX_IMBALANCE_PCT = 10.0  # this library's advice; no code sets one for a rack PDU
+_MAX_IMBALANCE_PCT = 10.0  # this library's advice; no code sets one for a rack PDU
 
 
 class PhaseError(CircuitError):
@@ -147,7 +147,7 @@ def _lines(amps: dict[str, float], delta: bool) -> tuple[dict[str, float], float
 
 
 def balance(feed: Feed, outlets: Sequence[Outlet], *,
-            max_imbalance_pct: float = MAX_IMBALANCE_PCT) -> PhaseResult:  # fmt: skip
+            max_imbalance_pct: float = _MAX_IMBALANCE_PCT) -> PhaseResult:  # fmt: skip
     """The line currents of the PDU on ``feed`` with ``outlets``.
 
     Parameters
@@ -308,7 +308,7 @@ def assign(supplies: Sequence[Supply], legs: tuple[str, ...] = WYE, *,
 
 
 def failover(a: Feed, b: Feed, supplies: Sequence[Supply], *,
-             max_imbalance_pct: float = MAX_IMBALANCE_PCT) -> Failover:  # fmt: skip
+             max_imbalance_pct: float = _MAX_IMBALANCE_PCT) -> Failover:  # fmt: skip
     """A rack's two PDUs with both feeds up and with either one down.
 
     Parameters

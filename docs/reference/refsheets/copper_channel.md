@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.copper_channel`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.copper_channel

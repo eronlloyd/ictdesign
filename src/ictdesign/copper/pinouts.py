@@ -22,7 +22,6 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 
@@ -83,7 +82,6 @@ def schemes() -> tuple[str, ...]:
     return tuple(r["name"] for r in _table("scheme").values())
 
 
-@keywords("poe")
 def pinout(scheme: str = "T568B", signal: str = "", *, poe: str = "") -> tuple[Pin, ...]:
     """Pins 1 to 8 under ``scheme`` (T568A or T568B), with what they carry for a ``signal``
     (``100base-tx`` or ``1000base-t``) and for a ``poe`` alternative (``alternative-a``,
@@ -118,7 +116,6 @@ def pinout(scheme: str = "T568B", signal: str = "", *, poe: str = "") -> tuple[P
     return tuple(out)
 
 
-@keywords("poe")
 def sources(wiring: tuple[str, ...] = ("T568A", "T568B"), signal: tuple[str, ...] = (),
             *, poe: tuple[str, ...] = ()) -> tuple[str, ...]:  # fmt: skip
     """The ``source`` of each data row behind a pinout of ``wiring``, ``signal`` and ``poe``
@@ -173,8 +170,8 @@ def crossover(a: str, b: str) -> tuple[int, ...]:
 # --- drawing ----------------------------------------------------------------------------------
 
 FACE_SCALE = 4.0
-WIRE_W_MM = 3.0
-WIRE_H_MM = 16.0
+_WIRE_W_MM = 3.0
+_WIRE_H_MM = 16.0
 ROW_MM = 6.0
 
 
@@ -197,7 +194,6 @@ def _wire(x: float, y: float, w: float, h: float, pin: Pin) -> list:
     return out
 
 
-@keywords("poe", "title")
 def pinout_drawing(
     wiring: tuple[str, ...] = ("T568A", "T568B"),
     signal: str | tuple[str, ...] = "1000base-t",
@@ -258,11 +254,11 @@ def pinout_drawing(
         top = y_face + face_h / 2 + 6
         for pin in pins_by[s]:
             x = cx + (pin.pin - (PINS + 1) / 2) * pitch
-            d.add(*_wire(x - WIRE_W_MM / 2, top, WIRE_W_MM, WIRE_H_MM, pin))
-            d.add(Text(x, top + WIRE_H_MM + 4, str(pin.pin), 2.4, style="quiet"))
-        d.add(Text(cx, top + WIRE_H_MM + 9, "tab down, cable towards you", 2.2, style="quiet"))
+            d.add(*_wire(x - _WIRE_W_MM / 2, top, _WIRE_W_MM, _WIRE_H_MM, pin))
+            d.add(Text(x, top + _WIRE_H_MM + 4, str(pin.pin), 2.4, style="quiet"))
+        d.add(Text(cx, top + _WIRE_H_MM + 9, "tab down, cable towards you", 2.2, style="quiet"))
     # The table: pin, then each scheme's wire and pair, then each signal and PoE alternative.
-    y = y_face + face_h / 2 + WIRE_H_MM + 24
+    y = y_face + face_h / 2 + _WIRE_H_MM + 24
     cols = ["Pin"] + [_find("scheme", s, "wiring scheme")["name"] for s in wiring]
     extra: list[list[str]] = []
     for sig in signals:

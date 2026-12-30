@@ -68,12 +68,12 @@ KINDS = ("slots", "feeder", "distribution", "parking")
 
 COLUMNS = 24  # ports per row on the elevation
 CELL_MM = 6.0
-PORT_MM = 4.6
+_PORT_MM = 4.6
 PAD_MM = 6.0
-HEAD_MM = 7.0
-SLOT_MM = 9.0
-MODULE_H_MM = 34.0
-USED, SPARE, PARKED = "#1c7ed6", "#ffffff", "#f08c00"
+_HEAD_MM = 7.0
+_SLOT_MM = 9.0
+_MODULE_H_MM = 34.0
+_USED, SPARE, _PARKED = "#1c7ed6", "#ffffff", "#f08c00"
 
 
 @dataclass(frozen=True, slots=True)
@@ -266,9 +266,9 @@ def _grid(d: Drawing, top: float, ports: int, fills: list[tuple[str, str]], x0: 
     for k in range(ports):
         r, c = divmod(k, COLUMNS)
         style, tip = fills[k] if k < len(fills) else ("port-spare", f"Port {k + 1}: spare")
-        x = x0 + c * CELL_MM + (CELL_MM - PORT_MM) / 2
-        y = top + r * CELL_MM + (CELL_MM - PORT_MM) / 2
-        d.add(Rect(x, y, PORT_MM, PORT_MM, style=style, title=tip))
+        x = x0 + c * CELL_MM + (CELL_MM - _PORT_MM) / 2
+        y = top + r * CELL_MM + (CELL_MM - _PORT_MM) / 2
+        d.add(Rect(x, y, _PORT_MM, _PORT_MM, style=style, title=tip))
     return top + rows_ * CELL_MM
 
 
@@ -298,9 +298,9 @@ def elevation(cabinet: Fdh) -> Drawing:
         "field": Style(layer="equipment", fill="#ffffff", stroke=MUTED, width=0.3),
         "head": Style(layer="equipment/labels", color=INK),
         "note": Style(layer="notes", color=MUTED),
-        "port-used": Style(layer="equipment", fill=USED, stroke="#1864ab", width=0.25),
+        "port-used": Style(layer="equipment", fill=_USED, stroke="#1864ab", width=0.25),
         "port-spare": Style(layer="equipment", fill=SPARE, stroke=MUTED, width=0.25),
-        "port-parked": Style(layer="equipment", fill=PARKED, stroke="#d9480f", width=0.25),
+        "port-parked": Style(layer="equipment", fill=_PARKED, stroke="#d9480f", width=0.25),
         "module": Style(layer="equipment", fill="#dbe9f8", stroke="#1864ab", width=0.35),
         "slot-empty": Style(
             layer="equipment", fill="#efeeea", stroke="#b5b4ad", width=0.3, dash=True
@@ -315,14 +315,14 @@ def elevation(cabinet: Fdh) -> Drawing:
                       f"{cabinet.distribution_used} of {t.distribution_ports} distribution "
                       f"ports and {cabinet.parked} of {t.parking_ports} parking ports used."),
                 styles=styles, layers=standard_layers())  # fmt: skip
-    y = HEAD_MM + 2
+    y = _HEAD_MM + 2
 
     def header(text: str, note: str = "") -> None:
         nonlocal y
         d.add(Text(PAD_MM, y + 3.2, text, 2.6, anchor="start", style="head"))
         if note:
             d.add(Text(width - PAD_MM, y + 3.2, note, 2.2, anchor="end", style="note"))
-        y += HEAD_MM
+        y += _HEAD_MM
 
     # Feeder panel.
     header("Feeder", f"{cabinet.feeder_used} of {t.feeder_ports} in use")
@@ -335,22 +335,22 @@ def elevation(cabinet: Fdh) -> Drawing:
 
     # Splitter modules.
     header("Splitter modules", f"{len(cabinet.modules)} of {t.splitter_slots} slots")
-    pitch = min(inner / max(t.splitter_slots, 1), 2 * SLOT_MM)
+    pitch = min(inner / max(t.splitter_slots, 1), 2 * _SLOT_MM)
     for s in range(max(t.splitter_slots, len(cabinet.modules))):
         x = PAD_MM + s * pitch
         if s < len(cabinet.modules):
             m = cabinet.modules[s]
-            d.add(Rect(x + 0.5, y, pitch - 1, MODULE_H_MM, style="module",
+            d.add(Rect(x + 0.5, y, pitch - 1, _MODULE_H_MM, style="module",
                        title=f"Slot {s + 1}: {m.name}, {m.split}, {m.used} of {m.outputs} "
                        "outputs in use"))  # fmt: skip
             for i, line in enumerate((m.split, truncate(m.name, 1.8, pitch - 2),
                                       f"{m.used}/{m.outputs}")):  # fmt: skip
                 d.add(Text(x + pitch / 2, y + 5 + 4 * i, line, 1.8, style="module-label"))
         else:
-            d.add(Rect(x + 0.5, y, pitch - 1, MODULE_H_MM, style="slot-empty",
+            d.add(Rect(x + 0.5, y, pitch - 1, _MODULE_H_MM, style="slot-empty",
                        title=f"Slot {s + 1}: empty"))  # fmt: skip
-        d.add(Text(x + pitch / 2, y + MODULE_H_MM + 3, str(s + 1), 1.8, style="note"))
-    y += MODULE_H_MM + 5 + PAD_MM / 2
+        d.add(Text(x + pitch / 2, y + _MODULE_H_MM + 3, str(s + 1), 1.8, style="note"))
+    y += _MODULE_H_MM + 5 + PAD_MM / 2
 
     # Distribution ports and the parking lot.
     header("Distribution", f"{cabinet.distribution_used} of {t.distribution_ports} in use")
@@ -370,10 +370,10 @@ def elevation(cabinet: Fdh) -> Drawing:
     for i, (style, text) in enumerate((("port-used", "in use"), ("port-parked", "parked"),
                                        ("port-spare", "spare"))):  # fmt: skip
         x = PAD_MM + i * 32
-        d.add(Rect(x, y, PORT_MM, PORT_MM, style=style))
-        d.add(Text(x + PORT_MM + 1.5, y + PORT_MM / 2, text, 2.2, anchor="start",
+        d.add(Rect(x, y, _PORT_MM, _PORT_MM, style=style))
+        d.add(Text(x + _PORT_MM + 1.5, y + _PORT_MM / 2, text, 2.2, anchor="start",
                    style="legend"))  # fmt: skip
-    y += PORT_MM + PAD_MM / 2
+    y += _PORT_MM + PAD_MM / 2
     d.add(Text(width - PAD_MM, y, f"Cabinet {t.width_mm:g} × {t.height_mm:g} mm; ports not to "
                "scale", 2.0, anchor="end", style="note"))  # fmt: skip
     y += 3
@@ -381,8 +381,8 @@ def elevation(cabinet: Fdh) -> Drawing:
     # The cabinet and the title, under everything else.
     body = [
         Rect(0, 0, width, y, style="cabinet"),
-        Rect(0, 0, width, HEAD_MM, style="field"),
-        Text(width / 2, HEAD_MM / 2, truncate(title, 2.6, width - 4), 2.6, style="head"),
+        Rect(0, 0, width, _HEAD_MM, style="field"),
+        Text(width / 2, _HEAD_MM / 2, truncate(title, 2.6, width - 4), 2.6, style="head"),
     ]
     d.items[:0] = body
     d.view = (-2, -2, width + 4, y + 4)

@@ -39,8 +39,7 @@ import itertools
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from .._compat import alias
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, UnknownNameError
 from ..problems import Problem as BaseProblem
 from ..units import m_to_ft
 
@@ -57,7 +56,7 @@ __all__ = [
     "schedule", "schedule_csv", "schedule_table",
 ]  # fmt: skip
 
-BUSBAR_ROLES = ("PBB", "SBB", "")
+_BUSBAR_ROLES = ("PBB", "SBB", "")
 
 
 @dataclass
@@ -100,7 +99,7 @@ class BondedRoom:
     grid: bool = False
 
     def __post_init__(self):
-        if self.busbar not in BUSBAR_ROLES:
+        if self.busbar not in _BUSBAR_ROLES:
             raise ICTDesignError(f"busbar is PBB, SBB or empty, not {self.busbar!r}.")
 
 
@@ -135,7 +134,7 @@ class Building:
         for r in self.rooms:
             if r.name == name:
                 return r
-        raise KeyError(f"No room {name!r} in {self.name}.")
+        raise UnknownNameError(f"No room {name!r} in {self.name}.")
 
     @property
     def pbb_room(self) -> BondedRoom | None:
@@ -147,10 +146,7 @@ class Building:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something missing or undersized: its ``kind`` ("busbar", "tbb", "tbc", "bbc",
-    "bond" or "rack"), a ``message``, and the room or conductor it concerns (``refs``, its name).
-    ``concerns`` is the deprecated name of that name."""
-
-    concerns = alias("Problem", "concerns", "refs", lambda p: p.refs[0] if p.refs else "")
+    "bond" or "rack"), a ``message``, and the room or conductor it concerns (``refs``, its name)."""
 
 
 def _problem(kind: str, message: str, concerns: str = "") -> Problem:
@@ -329,7 +325,7 @@ def check(building: Building) -> BondingReport:
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         A TBB joins rooms that are not in the building.
     """
     problems: list[Problem] = []
@@ -348,7 +344,7 @@ def check(building: Building) -> BondingReport:
     for tbb in building.backbones:
         unknown = [n for n in tbb.rooms if n not in names]
         if unknown:
-            raise KeyError(f"{tbb.name} joins rooms that are not in the building: "
+            raise UnknownNameError(f"{tbb.name} joins rooms that are not in the building: "
                            f"{', '.join(unknown)}.")  # fmt: skip
         on_tbb.update(tbb.rooms)
         need = _largest(tbb_size(tbb.length_m), minimum_size("tbb"))
@@ -759,7 +755,7 @@ def plan_check(layout: "Layout") -> list[Problem]:
 
 
 SCHEDULE_HEADER = ("Tag", "Kind", "From", "To", "Size", "Length (m)")
-KIND_NAMES = {"tbb": "TBB", "tbc": "TBC", "bbc": "BBC", "rbc": "Rack bonding conductor",
+_KIND_NAMES = {"tbb": "TBB", "tbc": "TBC", "bbc": "BBC", "rbc": "Rack bonding conductor",
               "panel": "Panelboard ACEG", "steel": "Building steel", "pathway": "Pathway bond",
               "grid": "Bonding grid", "equipment": "Equipment bond"}  # fmt: skip
 
@@ -789,7 +785,7 @@ def schedule(layout: "Layout") -> list[tuple]:
             size = f"{minimum_size(b.kind)} min"
         else:
             size = ""
-        out.append((b.tag, KIND_NAMES[b.kind], b.busbar, b.to, size,
+        out.append((b.tag, _KIND_NAMES[b.kind], b.busbar, b.to, size,
                     f"{bond_length_m(layout, b):g}"))  # fmt: skip
     return out
 

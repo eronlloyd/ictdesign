@@ -2,4 +2,6 @@
 
 # `ictdesign.pathways.vault_hardware`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.pathways.vault_hardware

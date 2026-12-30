@@ -48,15 +48,14 @@ from __future__ import annotations
 
 import itertools
 import json
-import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
-from .._compat import keywords
-from ..data import rows as data_rows
-from ..errors import ICTDesignError
+from .._reading import toml
+from ..data import by_slug
+from ..errors import ICTDesignError, pick
 from ..precision import round_up, within
 from ..problems import Problem as BaseProblem
 from ..units import ft_to_m
@@ -82,7 +81,7 @@ DISCIPLINES = ("owner", "architectural", "structural", "mechanical", "electrical
                "telecom")  # fmt: skip
 STATUSES = ("assumed", "proposed", "confirmed")
 REDUNDANCY = ("N", "N+1", "N+2", "2N", "2N+1")
-PLAN_KINDS = ("computer-room", "electrical-room", "mechanical-room", "other")
+_PLAN_KINDS = ("computer-room", "electrical-room", "mechanical-room", "other")
 SERVING_KINDS = ("telecommunications-room", "hda", "mda", "equipment-room")
 CFM_PER_M3_S = 60 / ft_to_m(1.0) ** 3  # 1 m³/s in cubic feet per minute
 
@@ -305,7 +304,7 @@ class Space(_Params):
 
     def __post_init__(self):
         super().__post_init__()
-        if self.kind not in SPACE_KINDS and self.kind not in PLAN_KINDS:
+        if self.kind not in SPACE_KINDS and self.kind not in _PLAN_KINDS:
             raise CapacityError(f"{self.name}: unknown space kind “{self.kind}”.")
 
 
@@ -369,7 +368,7 @@ class CapacityPlan:
     @classmethod
     def loads(cls, text: str) -> CapacityPlan:
         """A plan from TOML text."""
-        return cls.from_dict(tomllib.loads(text))
+        return cls.from_dict(toml(text, "The plan can't be read as TOML", CapacityError))
 
     @classmethod
     def load(cls, path: str | Path) -> CapacityPlan:
@@ -482,17 +481,15 @@ def fluid(slug: str) -> tuple[float, float]:
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         The table has no such medium.
     """
-    for row in data_rows("capacity", "fluid"):
-        if row["slug"] == slug:
-            return row["density_kg_per_m3"], row["specific_heat_kj_per_kg_k"]
-    raise KeyError(f"No fluid “{slug}” in data/capacity.toml.")
+    row = pick(by_slug("capacity", "fluid"), slug, "fluid")
+    return row["density_kg_per_m3"], row["specific_heat_kj_per_kg_k"]
 
 
 def _rule(slug: str) -> float:
-    return next(r["value"] for r in data_rows("capacity", "rule") if r["slug"] == slug)
+    return by_slug("capacity", "rule")[slug]["value"]
 
 
 def known_profile(plan: CapacityPlan, slug: str) -> RackProfile:
@@ -530,7 +527,6 @@ def _flow_m3_s(heat_kw: float, medium: str, delta_t_k: float | None) -> float | 
     return heat_kw / (density * cp * delta_t_k)
 
 
-@keywords("redundancy")
 def modules(load_kw: float, module_kw: float, *, redundancy: str = "N") -> int:
     """The modules of ``module_kw`` (UPS modules, CDUs) a load needs under a redundancy
     scheme: N carries the load, N+1 and N+2 add spares, 2N doubles it, 2N+1 doubles it and
@@ -970,7 +966,6 @@ def view(r: CapacityReport, discipline: str) -> list[Line]:
     return out
 
 
-@keywords("status")
 def register(plan: CapacityPlan, owner: str | None = None,
              *, status: str | None = None) -> list[tuple[str, Parameter]]:  # fmt: skip
     """The plan's parameters by path, optionally only one discipline's or one status: the

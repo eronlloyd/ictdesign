@@ -31,9 +31,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cache
 
-from .._compat import alias, keywords
 from ..draw.graph import Graph
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, UnknownNameError, pick
 from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
@@ -135,7 +134,7 @@ class Topology:
         for d in self.devices:
             if d.name == name:
                 return d
-        raise KeyError(f"No device {name!r} in {self.name}.")
+        raise UnknownNameError(f"No device {name!r} in {self.name}.")
 
     def rank(self, name: str) -> int:
         """The rank of a device's tier: 0 at the top."""
@@ -202,10 +201,7 @@ def optic(slug: str) -> dict:
     >>> o["connector"], o["lit_fibers"], o["fibers_per_connector"]
     ('mpo', 8, 12)
     """
-    found = _optics().get(slug)
-    if found is None:
-        raise KeyError(f"No optic {slug!r}; use one of {', '.join(sorted(_optics()))}.")
-    return found
+    return pick(_optics(), slug, "optic")
 
 
 def tier_rank(tier: str) -> int:
@@ -224,7 +220,7 @@ def tier_rank(tier: str) -> int:
     """
     found = _tiers().get(tier)
     if found is None:
-        raise KeyError(f"No tier {tier!r}; use one of {', '.join(sorted(_tiers()))}.")
+        raise UnknownNameError(f"No tier {tier!r}; use one of {', '.join(sorted(_tiers()))}.")
     return int(found["level"]) - 2
 
 
@@ -261,10 +257,7 @@ class Capacity:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong: its ``kind`` ("oversubscription", "connect", "redundancy" or
-    "vlan"), a ``message``, and the device or link it concerns (``refs``, its name).
-    ``concerns`` is the deprecated name of that name."""
-
-    concerns = alias("Problem", "concerns", "refs", lambda p: p.refs[0] if p.refs else "")
+    "vlan"), a ``message``, and the device or link it concerns (``refs``, its name)."""
 
 
 def _problem(kind: str, message: str, concerns: str = "") -> Problem:
@@ -306,7 +299,9 @@ def check(topology: Topology) -> TopologyReport:
     for k in t.links:
         missing = [n for n in (k.a, k.b) if n not in names]
         if missing:
-            raise KeyError(f"{k.name} ends at devices not in {t.name}: {', '.join(missing)}.")
+            raise UnknownNameError(
+                f"{k.name} ends at devices not in {t.name}: {', '.join(missing)}."
+            )
         if k.count < 1 or k.gbps <= 0:
             raise ICTDesignError(f"{k.name} needs at least one link of some speed.")
     problems: list[Problem] = []
@@ -411,7 +406,6 @@ def from_graph(g: Graph, name: str = "Fabric", *, media: str = "") -> Topology:
     return t
 
 
-@keywords("name")
 def group(
     topology: Topology, key: Callable[[Device], str] | None = None, *, name: str = ""
 ) -> Topology:

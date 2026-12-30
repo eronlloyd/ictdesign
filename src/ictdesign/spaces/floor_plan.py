@@ -7,10 +7,10 @@ from itertools import combinations, pairwise
 from math import cos, dist, hypot, radians, sin
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..draw import (
     INK,
     MUTED,
+    Arc,
     Circle,
     Dim,
     Drawing,
@@ -40,6 +40,7 @@ from ..geometry.plan import (
     line_spans,
 )
 from ..precision import fmt
+from .door_swings import leaves
 from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack, Space
 from .floor_capacity import Candidate
 
@@ -48,7 +49,7 @@ if TYPE_CHECKING:
     from .containment import Closure
     from .floor import Pathway
 
-PLAN_STYLES = {
+_PLAN_STYLES = {
     "floor": Style(layer="spaces", fill="#ffffff", stroke=INK, width=60.0),
     "keepout": Style(layer="spaces/keepouts", fill="#c3c2b7", stroke="#52514e", width=8.0),
     "keepout-label": Style(layer="spaces/keepouts/labels", color="#52514e"),
@@ -66,6 +67,8 @@ PLAN_STYLES = {
     "keepout-door": Style(layer="spaces/keepouts", fill="#ffffff"),
     "door-jamb": Style(layer="spaces/keepouts", stroke=INK, width=40.0),
     "door-line": Style(layer="spaces/keepouts", stroke="#1c5aa3", width=20.0, dash=True),
+    "door-swing-leaf": Style(layer="spaces/doors", stroke=INK, width=45.0),
+    "door-swing": Style(layer="spaces/doors", stroke=INK, width=12.0),
     "door-mark": Style(layer="spaces/keepouts", fill="#1c5aa3"),
     "door-tag": Style(layer="spaces/keepouts", fill="#ffffff", stroke="#1c5aa3", width=10.0),
     "door-label": Style(layer="spaces/keepouts/labels", color="#1c5aa3"),
@@ -281,19 +284,32 @@ def _backboards(d: Drawing, layout: Layout) -> None:
             d.add(Line(ax + ux * at, ay + uy * at, dx + ux * at, dy + uy * at, style="backboard"))
 
 
+def _runs(d: Drawing, layout: Layout, below: bool) -> None:
+    """Busways, busbars and pipes over the rows, or those ``below`` a raised floor, dashed."""
+    end = "-below" if below else ""
+    for r in layout.service_runs:
+        if (r.elevation_mm < 0) != below:
+            continue
+        color = _SERVICE_LOOKS[r.kind][0]
+        d.styles.setdefault(f"service-{r.kind}{end}", Style(
+            fill=color, stroke=color, width=8.0, opacity=0.45, dash=below,
+            layer="underfloor/services" if below else "pathways/services"))  # fmt: skip
+        x0, y0, x1, y1 = r.box_mm
+        d.add(Rect(x0, y0, x1 - x0, y1 - y0, style=f"service-{r.kind}{end}",
+                   title=f"{r.name} · {r.elevation_mm:g} AFF"))  # fmt: skip
+
+
+def _roof_openings(layout: Layout) -> set[tuple[str, str]]:
+    """The cabinets and openings that something comes down into."""
+    return {(c.rack, c.opening) for c in layout.connections if c.points[0][2] >= 0}
+
+
 def _services(d: Drawing, layout: Layout) -> None:
     """Busways, busbars and pipes over the rows, and the openings they are connected to."""
     from .keys import rack_name
 
-    for kind in dict.fromkeys(r.kind for r in layout.service_runs):
-        color = _SERVICE_LOOKS[kind][0]
-        d.styles[f"service-{kind}"] = Style(fill=color, stroke=color, width=8.0, opacity=0.45,
-                                            layer="pathways/services")  # fmt: skip
-    for r in layout.service_runs:
-        x0, y0, x1, y1 = r.box_mm
-        d.add(Rect(x0, y0, x1 - x0, y1 - y0, style=f"service-{r.kind}",
-                   title=f"{r.name} · {r.elevation_mm:g} AFF"))  # fmt: skip
-    used = {(c.rack, c.opening) for c in layout.connections}
+    _runs(d, layout, below=False)
+    used = _roof_openings(layout)
     if not used:
         return
     d.styles["rack-opening"] = Style(fill="#212529", stroke=INK, width=4.0,
@@ -529,7 +545,7 @@ def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
 
 
 DEVICE_MM = 420.0  # a served device's symbol width on the plan
-DEVICE_LETTERS = {"phone": "T", "camera": "C", "access-control": "R", "display": "D",
+_DEVICE_LETTERS = {"phone": "T", "camera": "C", "access-control": "R", "display": "D",
                   "computer": "W", "printer": "P", "building": "B", "other": "X"}  # fmt: skip
 
 
@@ -556,7 +572,7 @@ def _devices(d: Drawing, layout: Layout, problems: bool) -> None:
             d.add(Text(x, y, "AP", 150, style="device-label"))
         else:
             d.add(Rect(x - w / 2, y - w / 2, w, w, style="device", title=title))
-            d.add(Text(x, y, DEVICE_LETTERS.get(dv.kind, "X"), 170, style="device-label"))
+            d.add(Text(x, y, _DEVICE_LETTERS.get(dv.kind, "X"), 170, style="device-label"))
         if dv.tag in flagged:
             d.add(Circle(x, y, w * 0.95, style="outlet-problem"))
         d.add(Text(x, y + w * 0.95, dv.tag, 140, style="device-label"))
@@ -574,7 +590,7 @@ def _size_label(w: "Pathway") -> str:
     return f"{TRADE_SIZES[prod.size].trade} in {CONDUIT_TYPES[prod.conduit].label}"
 
 
-ITEM_MM = 300.0  # a horizontal pathway element's symbol size on the plan
+_ITEM_MM = 300.0  # a horizontal pathway element's symbol size on the plan
 
 
 def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
@@ -587,7 +603,7 @@ def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
     flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
     sleeves = [(it.x_mm, it.y_mm) for it in layout.pathway_items if isinstance(it, Sleeve)]
     for it in layout.pathway_items:
-        w = ITEM_MM
+        w = _ITEM_MM
         if isinstance(it, Sleeve):  # side by side, each as small as it takes to stand apart
             w = min([w, *(0.95 * dist(p, (it.x_mm, it.y_mm)) for p in sleeves
                           if p != (it.x_mm, it.y_mm))])  # fmt: skip
@@ -639,7 +655,7 @@ def _barriers(d: Drawing, layout: Layout, problems: bool) -> None:
         else:
             d.add(Polygon(tuple(b.points), style="barrier-floor",
                           title=f"{b.name} · {b.rating_h:g} h floor"))  # fmt: skip
-    w = ITEM_MM
+    w = _ITEM_MM
     for p in penetrations(layout):
         x, y = p.x_mm, p.y_mm
         diamond = ((x, y - w * 0.7), (x + w * 0.7, y), (x, y + w * 0.7), (x - w * 0.7, y))
@@ -911,9 +927,9 @@ _DOOR_COLORS = {"check-in": "#1c5aa3", "emergency": "#15803d", "equipment": "#b4
 def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     """A door known only by its opening: a gap in the wall between two jambs. In an outside wall
     it also gets a mark pointing in, or out of an exit, and a tag with its name or number;
-    between two rooms, a tag alone, when its name is as short as a door number. Which way it
-    swings is not known. The tag of a door with ``uses`` says them too, with its access, and the
-    mark has their color."""
+    between two rooms, a tag alone, when its name is as short as a door number. A door whose
+    swing is known (``door_swings``) also has its leaf, standing open, and its arc. The tag
+    of a door with ``uses`` says them too, with its access, and the mark has their color."""
     x0, y0, x1, y1 = bounding_box(k.outline)
     upright = y1 - y0 > x1 - x0  # in a wall that runs north and south
     near, far, a, b = (x0, x1, y0, y1) if upright else (y0, y1, x0, x1)
@@ -930,11 +946,21 @@ def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     for v in (a, b):
         d.add(Line(*at(near, v), *at(far, v), style="door-jamb"))
     mid = (a + b) / 2
-    d.add(Line(*at((near + far) / 2, a), *at((near + far) / 2, b), style="door-line"))
+    swung = leaves(k)
+    for leaf in swung:
+        d.add(Line(*leaf.hinge, *leaf.open, style="door-swing-leaf"),
+              Arc(*leaf.hinge, leaf.width_mm, *leaf.arc_degrees(), style="door-swing"))  # fmt: skip
+    if not swung:
+        d.add(Line(*at((near + far) / 2, a), *at((near + far) / 2, b), style="door-line"))
     if wall is None and len(k.name) > _DOOR_NUMBER and not k.uses:
         return
     way = 1 if wall in (None, walls[0]) else -1
+    toward = k.opens in ("east", "south")
+    if wall is None and swung:  # the tag goes on the side the door doesn't swing to
+        way = -1 if toward else 1
     tip = far if way > 0 else near
+    if wall is not None and swung and toward == (way > 0):  # it swings in: clear of its leaf
+        tip += way * max(leaf.width_mm for leaf in swung)
     if wall is not None:
         tip += way * 420
         point, back = (tip - way * 300, tip) if k.leads_out else (tip, tip - way * 300)
@@ -973,30 +999,6 @@ def _door_keys(doors: Sequence[Keepout]) -> list[tuple[str, str]]:
             (f"door-mark-{k.uses[0]}", said.get(k.uses[0], k.uses[0])) for k in doors]  # fmt: skip
 
 
-@keywords(
-    "clearances",
-    "candidates",
-    "show",
-    "problems",
-    "routes",
-    "drops",
-    "dimensions",
-    "hierarchy",
-    "labels",
-    "title",
-    "sections",
-    "elevations",
-    "outlets",
-    "links",
-    "devices",
-    "pathway_items",
-    "barriers",
-    "bonding",
-    "entrance",
-    "enclosures",
-    "sizing",
-    "risers",
-)
 def _space_looks(layout: Layout, spaces_by: str) -> list[tuple[str, str, str]]:
     """Each space's style name, color and what is said of it: its use's name, or its tenant."""
     from .uses import groups, use_of
@@ -1265,7 +1267,7 @@ def floor_plan(
     fl = layout.floor
     x0, y0, x1, y1 = fl.bounds
     font = 180.0
-    d = Drawing(units="mm", font=font, stroke=6.0, styles=dict(PLAN_STYLES),
+    d = Drawing(units="mm", font=font, stroke=6.0, styles=dict(_PLAN_STYLES),
                 layers=standard_layers(), title=title or layout.name or fl.name,
                 desc=f"Floor plan of {fl.name}: {len(layout.racks)} racks.")  # fmt: skip
     d.add(Polygon(fl.outline, style="floor"))
@@ -1339,6 +1341,7 @@ def floor_plan(
                 d.add(Rect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1], style=style, title=w.name,
                            meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
             ways[w.name] = d.items[at:]
+    _runs(d, layout, below=True)
     if layout.racking:
         d.styles["keepout-racking-post"] = Style(layer="spaces/racking", fill="#495057",
                                                  stroke=INK, width=8.0)  # fmt: skip
@@ -1644,11 +1647,13 @@ def floor_plan(
         keys.append(("keepout-reserved", "Reserved area"))
     if layout.racking:
         keys += [("keepout-racking-post", "Racking post"), ("racking-beam", "Racking beam")]
-    keys += [(f"service-{k}", _SERVICE_LOOKS[k][1])
-             for k in dict.fromkeys(r.kind for r in layout.service_runs)]  # fmt: skip
+    keys += [(f"service-{k}-below", f"{_SERVICE_LOOKS[k][1]} under the floor") if low else
+             (f"service-{k}", _SERVICE_LOOKS[k][1])
+             for k, low in dict.fromkeys((r.kind, r.elevation_mm < 0)
+                                         for r in layout.service_runs)]  # fmt: skip
     if layout.backboards:
         keys.append(("backboard", "Plywood backboard"))
-    if layout.connections:
+    if _roof_openings(layout):
         keys.append(("rack-opening", "Opening in a cabinet's roof"))
     if any(not k.on_floor for k in fl.keepouts):
         keys.append(("keepout-overhead", "Overhead keepout"))

@@ -65,11 +65,11 @@ __all__ = ["to_site_pon", "HAND_HOLE", "PEDESTAL"]
 
 HAND_HOLE = "handhole-30x48x36-t22"  # a street node where the design's cables meet or part
 PEDESTAL = "pedestal-10x10x36"  # a FAT
-CO_SIZE_MM = (20000.0, 14000.0)  # the central office's footprint over its node
-CABINET_SIZE_MM = (1200.0, 600.0)  # a hub's cabinet over its node
-DUCT_ELEVATION_MM = -610.0  # 24 in of cover, inside a hand hole's walls
-SWEEP_MM = 1219.2  # 48 in sweeps: ten times a 4 in duct's inside diameter
-MIN_DUCT_FIBERS = 72  # feeders and distribution cables in duct are no smaller
+_CO_SIZE_MM = (20000.0, 14000.0)  # the central office's footprint over its node
+_CABINET_SIZE_MM = (1200.0, 600.0)  # a hub's cabinet over its node
+_DUCT_ELEVATION_MM = -610.0  # 24 in of cover, inside a hand hole's walls
+_SWEEP_MM = 1219.2  # 48 in sweeps: ten times a 4 in duct's inside diameter
+_MIN_DUCT_FIBERS = 72  # feeders and distribution cables in duct are no smaller
 
 
 def _point(graph, node: str) -> tuple[float, float]:
@@ -86,7 +86,7 @@ def _box(x: float, y: float, w: float, h: float):
 def _cable_type(fibers: int, *placements: str) -> str:
     from ...cabling.osp import osp_cables
 
-    least = MIN_DUCT_FIBERS if placements == ("duct",) else 1
+    least = _MIN_DUCT_FIBERS if placements == ("duct",) else 1
     fit = [c for c in osp_cables(placement=placements[0])
            if c.fibers >= max(fibers, least) and set(placements) <= set(c.placements)
            and not c.slug.startswith("drop")]  # fmt: skip
@@ -149,9 +149,9 @@ def to_site_pon(d: FtthDesign) -> tuple[Site, SitePon]:
         x, y = _point(g, n)
         if name == "CO":
             if not any(b.name == "CO" for b in site.buildings):
-                site.buildings.append(SiteBuilding("CO", _box(x, y, *CO_SIZE_MM)))
+                site.buildings.append(SiteBuilding("CO", _box(x, y, *_CO_SIZE_MM)))
         elif name in {h.name for h in d.fdhs}:
-            site.spaces.append(SiteSpace("outdoor-cabinet", name, _box(x, y, *CABINET_SIZE_MM)))
+            site.spaces.append(SiteSpace("outdoor-cabinet", name, _box(x, y, *_CABINET_SIZE_MM)))
         else:
             kind = PEDESTAL if name in {f.name for f in d.fats} else HAND_HOLE
             site.structures.append(Structure(name, x, y, kind))
@@ -177,8 +177,8 @@ def to_site_pon(d: FtthDesign) -> tuple[Site, SitePon]:
                 line = pts if key == tuple(run) else pts[::-1]
                 ends = (a, b) if key == tuple(run) else (b, a)
                 site.pathways.append(DuctRoute(name, tuple(line), a=ends[0], b=ends[1],
-                                               elevation_mm=DUCT_ELEVATION_MM,
-                                               sweep_radius_mm=SWEEP_MM))  # fmt: skip
+                                               elevation_mm=_DUCT_ELEVATION_MM,
+                                               sweep_radius_mm=_SWEEP_MM))  # fmt: skip
             out.append(ways[key])
             run, pts = [nxt], [pts[-1]]
         return tuple(out)
@@ -260,7 +260,7 @@ def _aerial(d: FtthDesign) -> tuple[Site, SitePon]:
 
     if co is not None and not any(b.name == "CO" for b in site.buildings):
         x, y = _point(g, co)
-        site.buildings.append(SiteBuilding("CO", _box(x, y, *CO_SIZE_MM)))
+        site.buildings.append(SiteBuilding("CO", _box(x, y, *_CO_SIZE_MM)))
     risers: dict[str, str] = {}  # pole -> the duct route from the CO to it
     cables = [c for c in d.cables if c.level != "drop"]
     where: dict[str, str] = {}  # cable -> the place it starts
@@ -280,8 +280,8 @@ def _aerial(d: FtthDesign) -> tuple[Site, SitePon]:
                 p = next(q for q in site.poles if q.tag == first)
                 site.pathways.append(DuctRoute(risers[first], ((x, y), (p.x_mm, p.y_mm)),
                                                a="CO", b=first,
-                                               elevation_mm=DUCT_ELEVATION_MM,
-                                               sweep_radius_mm=SWEEP_MM))  # fmt: skip
+                                               elevation_mm=_DUCT_ELEVATION_MM,
+                                               sweep_radius_mm=_SWEEP_MM))  # fmt: skip
             path.append(risers[first])
             where[c.name] = "CO"
         else:

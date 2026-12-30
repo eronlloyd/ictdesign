@@ -2,4 +2,6 @@
 
 # `ictdesign.planning.floor.hall_file`
 
+**Provisional**: its names may still change in any release ([API stability](../../../topics/stability.md)).
+
 ::: ictdesign.planning.floor.hall_file

@@ -218,6 +218,12 @@ These are how the library is already written. Reviewers check them.
   (`FiberError`, `GridError`), with a message that says what is wrong and how to fix it.
   A design that breaks a rule is not an error: see
   [errors and problems](topics/errors-and-problems.md).
+  Read someone else's JSON or TOML with `ictdesign._reading`, and look up a slug with
+  `ictdesign.errors.pick`, so that bad input always raises one of the library's own errors.
+- **Shared tables.** A cached function that returns a `dict` or `list` is also `@read_only`
+  (`ictdesign._frozen`), since every caller gets the same one.
+- **New fields.** A field added to a public dataclass goes at the end or is keyword-only, so that
+  a call by position keeps its meaning.
 - **One problem shape.** A check reports what it finds as
   [`ictdesign.problems.Problem`](reference/problems.md)s (or a module's subclass naming its
   kinds): a `kind`, a `message` that says what to change, `refs` to what was checked, a
@@ -226,7 +232,14 @@ These are how the library is already written. Reviewers check them.
   `DeprecationWarning` (`ictdesign._compat.renamed` and `alias`), and removes it in the next.
 - **NetBox names.** Racks, ports, cables and their fields follow the NetBox DCIM model.
 - **Public API.** A name without a leading underscore is public: give it type hints and a
-  docstring. Where a module has `__all__`, keep it grouped by topic.
+  docstring. Where a module has `__all__`, only what is in it is public; keep it grouped by
+  topic. Start a name with an underscore unless someone outside the module needs it: it is easy
+  to make a name public later, and slow to take one back.
+- **Stable and provisional.** Each public module is at one of two levels
+  ([API stability](topics/stability.md)), listed in `ictdesign.stability`. A new module starts as
+  provisional. `tests/stable_api.txt` holds every name of the stable ones and how it is called:
+  after adding to one, run `uv run python scripts/stable_api.py`. A line that goes or changes
+  there needs the old name to work for a release first.
 - **NumPy docstrings.** A one-line summary, then `Parameters`, `Returns`, `Raises` and
   `Examples` as they apply. Examples are `>>>` doctests, run in CI, so their output is exact.
   Ruff's `D` rules check the sections; the summary may wrap onto a second line and says what
@@ -430,6 +443,9 @@ uv run zensical serve
   imports, including around a `--8<--` snippet. Show output exactly as Python prints it.
   The site hides the `>>>` of a `pycon` block and leaves its output out when a reader copies it, so
   keep both in the source.
+- Comment the examples where it teaches something: what a step is for, why a number was chosen, what
+  an empty result means. Keep a comment short, ideally one line, on a line of its own above the code
+  (`>>> # An empty list means no findings`), and don't repeat what the code already says.
 - The tests run them: `pycon` sessions page by page, and `python` blocks one at a time (with
   their snippets filled in), each in an empty folder holding the files in
   `docs/blog/files/`. A block that shows another library (schemdraw, on its topic page) is

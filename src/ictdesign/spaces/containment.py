@@ -48,7 +48,7 @@ if TYPE_CHECKING:
 __all__ = ["Blank", "Closure", "check_containment", "close_aisles", "closures", "open_rows"]
 
 KINDS = ("cold", "hot")
-SEAM_MM = 1.0  # racks this near stand side by side
+_SEAM_MM = 1.0  # racks this near stand side by side
 
 
 @dataclass(frozen=True, slots=True)
@@ -273,8 +273,8 @@ def _open_places(row: Iterable[PlacedRack], along: int, lo: float,
     for p, q in pairwise(row):
         at, wide = p.box_mm[along + 2], p.box_mm[along + 2] - p.box_mm[along]
         end = q.box_mm[along]
-        while end - at > SEAM_MM:
-            to = at + wide if end - at >= wide - SEAM_MM else end
+        while end - at > _SEAM_MM:
+            to = at + wide if end - at >= wide - _SEAM_MM else end
             to = min(to, end)
             if at < hi - EPS and to > lo + EPS:
                 out.append((max(at, lo), min(to, hi)))
@@ -351,8 +351,8 @@ def check_containment(layout: Layout, *, corridor_mm: float = 0.0, beside_column
 def _wider(box: Box, across: int) -> Box:
     """A box a little wider one way, so that it overlaps what it only touched."""
     out = list(box)
-    out[across] -= SEAM_MM
-    out[across + 2] += SEAM_MM
+    out[across] -= _SEAM_MM
+    out[across + 2] += _SEAM_MM
     return out[0], out[1], out[2], out[3]
 
 

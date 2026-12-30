@@ -1,4 +1,5 @@
-"""Everything that runs over a row of cabinets: trays, busways, DC busbars and coolant pipes.
+"""Everything that runs over or under a row of cabinets: trays, busways, DC busbars and coolant
+pipes.
 
 Where each one goes is the design's to say. A ``RowService`` names what runs over a row, how far
 behind the cabinets' front it is and how high, and ``over_row`` puts it there. Trays become
@@ -35,7 +36,10 @@ the trays, or racking holds them:
 >>> [[h.pathway for h in t.holds] for t in trapezes(lay, share=True)][2]
 ['Row 1 DC busbar', 'Row 1 coolant supply', 'Row 1 coolant return']
 
-``pathways.connections`` joins each one to the cabinets under it. Sizes are in
+On a raised floor, a service with an elevation below 0 runs under the row instead
+(``pathways.underfloor.services_between_posts`` keeps it off the pedestals).
+
+``pathways.connections`` joins each one to the cabinets under or over it. Sizes are in
 ``data/row_services.toml`` and ``data/busway.toml``; the DC busbar's is a stand-in, since no
 data sheet with sizes for one was found.
 """
@@ -50,7 +54,7 @@ from itertools import combinations
 from typing import TYPE_CHECKING
 
 from ..data import LENGTH_MM, WEIGHT_KG_PER_M, by_slug, required
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, pick
 from ..geometry.plan import Point, boxes_overlap, grow_box
 from ..precision import fmt
 from ..problems import Problem
@@ -80,16 +84,17 @@ class ServiceError(ICTDesignError):
 @cache
 def service_rule(slug: str) -> float:
     """A number of ``data/row_services.toml``, by its slug."""
-    return float(by_slug("row_services", "rule")[slug]["value"])
+    return float(pick(by_slug("row_services", "rule"), slug, "row service rule")["value"])
 
 
 @dataclass(frozen=True, slots=True)
 class RowService:
     """One service over a row: its ``kind`` (``SERVICES``), how far its center is behind the
     front of the cabinets (``back_mm``, less than 0 for in front of them), the height of its
-    underside above the floor, and its ``size``: a tray's product, or a slug of
-    ``data/busway.toml`` or ``data/row_services.toml``; "" for a usual one. ``name`` is its
-    name, by default the row's and what it is. ``drip_pan`` says that a pipe has one."""
+    underside above the floor, below 0 for one under a raised floor, and its ``size``: a
+    tray's product, or a slug of ``data/busway.toml`` or ``data/row_services.toml``; "" for a
+    usual one. ``name`` is its name, by default the row's and what it is. ``drip_pan`` says that a
+    pipe has one."""
 
     kind: str
     back_mm: float
@@ -105,8 +110,9 @@ class RowService:
 
 @dataclass(frozen=True, slots=True)
 class ServiceRun:
-    """A busway, busbar or pipe overhead: its centerline in plan, along x or y, the height of its
-    underside, and its size across, up and per meter, full of coolant for a pipe."""
+    """A busway, busbar or pipe, overhead or under a raised floor: its centerline in plan, along x
+    or y, the height of its underside, and its size across, up and per meter, full of coolant for a
+    pipe."""
 
     name: str
     kind: str
@@ -245,6 +251,7 @@ def over_row(layout: Layout, row: str, services: Sequence[RowService], *,
                     name,
                     ends,
                     product=s.size or _USUAL[s.kind],
+                    kind="overhead" if s.elevation_mm >= 0 else "underfloor",
                     elevation_mm=s.elevation_mm,
                     service=SERVICES[s.kind],
                 )
@@ -272,7 +279,8 @@ def as_pathways(layout: Layout) -> list[Pathway]:
     from ..spaces.floor import Pathway
 
     catalog = {"ac-busway": "busway", "dc-busbar": "busbar"}
-    return [Pathway(r.name, r.points, r.width_mm, r.elevation_mm, service=r.service,
+    return [Pathway(r.name, r.points, r.width_mm, r.elevation_mm,
+                    "overhead" if r.elevation_mm >= 0 else "underfloor", service=r.service,
                     product=f"{catalog.get(r.kind, 'pipe')}:{r.size or _USUAL[r.kind]}",
                     depth_mm=r.height_mm) for r in layout.service_runs]  # fmt: skip
 
@@ -305,16 +313,17 @@ def service_parts(layout: Layout) -> list[tuple[float, str, str, str, str]]:
         name = by_slug(*table)[slug]["name"]
         m = sum(v for (k, _), v in length.items() if k == product)
         out.append((round(m, 3), "m", product, name, "element"))
-    joins: dict[tuple[str, float], list[float]] = {}
+    joins: dict[tuple[str, float, bool], list[float]] = {}
     for c in layout.connections:
         if c.service != "telecom":
-            joins.setdefault((c.service, c.od_mm), []).append(c.length_mm)
-    for (service, od), each in sorted(joins.items()):
+            joins.setdefault((c.service, c.od_mm, c.points[0][2] < 0), []).append(c.length_mm)
+    for (service, od, below), each in sorted(joins.items()):
         what = "Coolant hose" if service == "coolant" else "Power whip"
         size = fmt(od, "od_mm", places=0)
         long = fmt(max(each) / 1000, "length_m", places=1)
-        out.append((len(each), "each", f"generic:{what.lower().replace(' ', '-')}-{od:.0f}",
-                    f"{what} to a cabinet, {size} outside, up to {long} overhead",
+        slug = f"generic:{what.lower().replace(' ', '-')}-{od:.0f}{'-underfloor' * below}"
+        out.append((len(each), "each", slug, f"{what} to a cabinet, {size} outside, up to {long} "
+                    f"{'under the floor' if below else 'overhead'}",
                     "accessory"))  # fmt: skip
     return out
 
@@ -356,7 +365,7 @@ def check_services(layout: Layout, *, gap_mm: float | None = None) -> list[Probl
              (r.name, r.service, [r.box_mm], r.elevation_mm, r.elevation_mm + r.height_mm, r)
               for r in layout.service_runs]  # fmt: skip
     for w in layout.pathways:
-        if w.kind == "overhead":
+        if w.kind in ("overhead", "underfloor"):
             c = carriers.get(w.name)
             wide, deep = (c.width_mm, c.depth_mm) if c else (w.width_mm, w.depth_mm)
             boxes = replace(w, width_mm=wide).boxes()
@@ -387,7 +396,7 @@ def check_services(layout: Layout, *, gap_mm: float | None = None) -> list[Probl
             out.append(Problem("service-clash", f"{name} reaches {high:g} mm, over the ceiling at "
                                f"{layout.floor.ceiling_mm:g} mm.", (name,)))  # fmt: skip
         for p in layout.racks:
-            if top_mm(p) > bottom and boxes_overlap(run.box_mm, p.box_mm):
+            if high > 0 and top_mm(p) > bottom and boxes_overlap(run.box_mm, p.box_mm):
                 rack = rack_name(layout, p)
                 out.append(Problem("service-clash", f"{name} runs into {rack}.", (name, rack)))
     return out

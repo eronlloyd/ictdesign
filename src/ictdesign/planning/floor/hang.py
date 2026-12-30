@@ -64,10 +64,10 @@ DEVICE_MM = 250.0  # a device whose size its type does not give
 STRUT_MM = 41.3  # the strut a device is fixed under
 ROOF_MM = 50.0  # how thick a closed aisle's roof is taken to be
 BESIDE_MM = 200.0  # a person's middle comes no nearer than this to a cabinet
-ALONG_MM = 9000.0  # how far apart the places tried along a corridor are
-NUDGES = [(0.0, 0.0), *((x * m, y * m) for m in (300.0, 600.0, 900.0)
+_ALONG_MM = 9000.0  # how far apart the places tried along a corridor are
+_NUDGES = [(0.0, 0.0), *((x * m, y * m) for m in (300.0, 600.0, 900.0)
                         for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1)))]  # fmt: skip
-ON_THE_FLOOR = ("door", "working-space", "reserved")  # kept clear for people, up to a height
+_ON_THE_FLOOR = ("door", "working-space", "reserved")  # kept clear for people, up to a height
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,7 +226,7 @@ class Overhead:
             The place, or None when there is none.
         """
         tries = (self.place(body, (round(at[0] + i, 1), round(at[1] + j, 1)), z_mm)
-                 for i, j in NUDGES)  # fmt: skip
+                 for i, j in _NUDGES)  # fmt: skip
         return next((s for s in tries if s), None)
 
     def under_roof(self, body: Body, at: Point, z_mm: float) -> float:
@@ -332,7 +332,7 @@ def stations(layout: Layout) -> list[Point]:
         k = 0 if x1 - x0 >= y1 - y0 else 1
         lo, hi = box[k], box[k + 2]
         mid = (box[1 - k] + box[3 - k]) / 2
-        n = max(1, math.ceil((hi - lo) / ALONG_MM))
+        n = max(1, math.ceil((hi - lo) / _ALONG_MM))
         for v in [lo + e for e in ends] + [hi - e for e in ends] + [
                 lo + (hi - lo) * i / n for i in range(1, n)]:  # fmt: skip
             out.append((v, mid) if k == 0 else (mid, v))
@@ -491,7 +491,7 @@ def _solids(layout: Layout) -> list[Solid]:
                 for name, a, b, z in lines]  # fmt: skip
     keep = (layout.heights or Heights()).below_sprinkler_mm
     return out + [_keepout(k, float(layout.floor.ceiling_mm), keep) for k in layout.floor.keepouts
-                  if k.kind not in ON_THE_FLOOR or k.z_max_mm is not None]  # fmt: skip
+                  if k.kind not in _ON_THE_FLOOR or k.z_max_mm is not None]  # fmt: skip
 
 
 def _keepout(k: Keepout, ceiling_mm: float, sprinkler_mm: float) -> Solid:

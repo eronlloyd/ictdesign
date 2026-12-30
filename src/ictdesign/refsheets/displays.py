@@ -10,11 +10,11 @@ from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
 FONT_MM = 4.0
-ELEMENT_PCTS = (3, 4)  # element heights shown for basic decision making, % of image height
-ROWS_PX = (1080, 2160)  # pixel rows shown for analytical decision making
-EXAMPLE_IN = 86  # the ruler's panel
+_ELEMENT_PCTS = (3, 4)  # element heights shown for basic decision making, % of image height
+_ROWS_PX = (1080, 2160)  # pixel rows shown for analytical decision making
+_EXAMPLE_IN = 86  # the ruler's panel
 SCALE_MM_PER_M = 26.0  # the ruler, on paper
-SIZING = {"bdm": "200 element heights", "adm": "1 arcminute a pixel row", "none": "not sized"}
+_SIZING = {"bdm": "200 element heights", "adm": "1 arcminute a pixel row", "none": "not sized"}
 COLORS = ("#2166ac", "#67a9cf", "#ef8a62", "#b2182b")
 SOURCE = (
     "AVIXA V202.01:2016 DISCAS and ANSI/AVIXA V201.01:2021, by reference; generic flat panel "
@@ -26,8 +26,8 @@ def _methods() -> list[tuple[str, str, dict]]:
     """Each sizing shown: its column label, its id and the ``farthest_viewer_mm`` arguments."""
     return [
         *((f"BDM {p} %", f"bdm_{p}pct_m", {"method": "bdm", "element_height_pct": p})
-          for p in ELEMENT_PCTS),
-        *((f"ADM {r}", f"adm_{r}_m", {"method": "adm", "vertical_px": r}) for r in ROWS_PX),
+          for p in _ELEMENT_PCTS),
+        *((f"ADM {r}", f"adm_{r}_m", {"method": "adm", "vertical_px": r}) for r in _ROWS_PX),
     ]  # fmt: skip
 
 
@@ -55,7 +55,7 @@ def category_rows() -> list[tuple[str, str, str]]:
     >>> category_rows()[1]
     ('Basic decision making', '200 element heights', '15:1')
     """
-    return [(c.name, SIZING[c.sizing], f"{c.min_contrast:g}:1") for c in categories()]
+    return [(c.name, _SIZING[c.sizing], f"{c.min_contrast:g}:1") for c in categories()]
 
 
 def panel_table() -> DataTable:
@@ -83,8 +83,8 @@ def panel_table() -> DataTable:
 
 def ruler(x: float, y: float) -> list:
     """The example panel's farthest viewer by each method along the floor, to scale."""
-    img = next(p for p in panels() if p.nominal_in == EXAMPLE_IN)
-    out: list = [Text(x, y + 4, f"A {EXAMPLE_IN} in panel ({img.height_mm:.0f} mm high): "
+    img = next(p for p in panels() if p.nominal_in == _EXAMPLE_IN)
+    out: list = [Text(x, y + 4, f"A {_EXAMPLE_IN} in panel ({img.height_mm:.0f} mm high): "
                       "the farthest viewer by each method", FONT_MM, color=INK,
                       anchor="start", layer="notes")]  # fmt: skip
     top = y + 10
@@ -106,7 +106,7 @@ def ruler(x: float, y: float) -> list:
     return out
 
 
-def display_drawing() -> Drawing:
+def _display_drawing() -> Drawing:
     """The panel table, the category table and the example ruler."""
     method_cols = [Column(label, 22, "end") for label, _, _ in _methods()]
     distances = Table(
@@ -150,7 +150,7 @@ def display_size() -> ReferenceSheet:
         + "; ".join(f"{r[0]} in ({r[1]} x {r[2]} mm): {', '.join(r[3:])}" for r in rows)
         + ". Table of viewing categories, how each is sized and its least contrast: "
         + "; ".join(f"{n}, {s}, {c}" for n, s, c in category_rows())
-        + f". A ruler along the floor marks the farthest viewer of an {EXAMPLE_IN} in panel "
+        + f". A ruler along the floor marks the farthest viewer of an {_EXAMPLE_IN} in panel "
         "by each method."
     )
     biggest = panels()[-1]
@@ -164,7 +164,7 @@ def display_size() -> ReferenceSheet:
             "every detail (analytical decision making) each pixel row must subtend at least "
             "one arcminute, 3438 rows to the radian."
         ),
-        body=display_drawing(),
+        body=_display_drawing(),
         alt=alt,
         notes=(
             "An element is the smallest detail a viewer must read, such as a line of text, as "

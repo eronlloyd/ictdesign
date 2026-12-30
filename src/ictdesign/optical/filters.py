@@ -34,7 +34,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import at_least, fmt
 
@@ -42,7 +41,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw import Drawing
 
 
-FILTER_REFLECTANCE_DB = -40.0  # G.671 clause 6.10: maximum, for an optical filter
+_FILTER_REFLECTANCE_DB = -40.0  # G.671 clause 6.10: maximum, for an optical filter
 KINDS = ("mux", "demux", "oadm", "wss", "filter")
 _DB_AT_EDGE = 10 * math.log10(2)  # the loss, 3.01 dB, at the edge of a 3 dB passband
 
@@ -64,7 +63,7 @@ class Filter:
     order: float = 2.0
     adjacent_isolation_db: float | None = None
     nonadjacent_isolation_db: float | None = None
-    reflectance_db: float = FILTER_REFLECTANCE_DB
+    reflectance_db: float = _FILTER_REFLECTANCE_DB
     pdl_db: float | None = None
     name: str = ""
 
@@ -172,7 +171,6 @@ def check_passband(filters: Iterable[Filter], signal_ghz: float) -> PassbandChec
     return PassbandCheck(width, signal_ghz, width - signal_ghz)
 
 
-@keywords("adjacent")
 def crosstalk_db(demux: Filter, channels: int, *, adjacent: int = 2) -> float:
     """The total crosstalk into one dropped channel from all the others, relative to it, when
     all arrive at equal power: ``adjacent`` channels at the adjacent isolation and the rest at

@@ -87,6 +87,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
+from .._reading import toml
 from ..errors import ICTDesignError
 from .drawing import Drawing
 from .expressions import ExpressionError, joined, parse, truthy
@@ -140,7 +141,7 @@ FORMAT = "ictdesign.style"  # the header a style file carries, with its schema (
 SCHEMA = 1  # the style file format this library writes and reads
 UNITS = ("drawing", "stroke")  # what a style's lengths are in: see StyleSheet
 COLORS = ("", "grayscale")  # color filters a sheet can apply: see StyleSheet
-MERGES = ("over", "replace")  # how a sheet's styles meet the drawing's: see StyleSheet
+_MERGES = ("over", "replace")  # how a sheet's styles meet the drawing's: see StyleSheet
 _PATTERN = re.compile(r"[*?\[]")
 SEP = "."  # between a renderer's name and its rule's, in the style names it adds
 _NO_STYLE = Style()
@@ -414,9 +415,9 @@ class StyleSheet:
     renderers_merge: str = "replace"  # how a rule's style meets the part's own
 
     def __post_init__(self):
-        if self.merge not in MERGES:
+        if self.merge not in _MERGES:
             raise StyleFileError(f"merge is over or replace, not {self.merge!r}.")
-        if self.renderers_merge not in MERGES:
+        if self.renderers_merge not in _MERGES:
             raise StyleFileError(
                 f"renderers_merge is over or replace, not {self.renderers_merge!r}."
             )
@@ -1024,7 +1025,7 @@ def loads_style(text: str) -> StyleSheet:
         If it isn't a style file this library can read, saying where and why.
     """
     try:
-        data = tomllib.loads(text)
+        data = toml(text)
     except tomllib.TOMLDecodeError as e:
         raise StyleFileError(f"Not TOML: {e}") from None
     _check_keys(data, {"style", "styles", "renderers", "labels"}, "The file")

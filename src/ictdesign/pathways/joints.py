@@ -53,7 +53,7 @@ __all__ = ["CHANGE_C", "GAP_MM", "Joint", "JointError", "check_joints", "growth_
            "joints", "longest_run_m"]  # fmt: skip
 
 CHANGE_C = 14.0  # an indoor space's warmest day less its coldest, about 25 °F: a design default
-MOVE_MM = 25.4  # the most one expansion splice takes: 1 in
+_MOVE_MM = 25.4  # the most one expansion splice takes: 1 in
 FACING = math.cos(math.radians(45))
 GAP_MM = 1500.0  # two trays that stop this close, facing each other, are one route with a gap in it
 
@@ -91,7 +91,7 @@ def _growth(material: str) -> float:
     """How much a material grows, in mm for each meter and °C."""
     for row in by_slug("tray_joints", "growth").values():
         if material in row["materials"]:
-            return MOVE_MM / (ft_to_m(row["max_run_ft"]) * 25 * 5 / 9)
+            return _MOVE_MM / (ft_to_m(row["max_run_ft"]) * 25 * 5 / 9)
     raise JointError(f"No growth with heat is known for a tray of {material}.")
 
 
@@ -123,7 +123,7 @@ def longest_run_m(material: str, change_c: float = CHANGE_C) -> float:
     """
     if change_c <= 0:
         raise JointError("The change of temperature must be more than 0 °C.")
-    return MOVE_MM / (_growth(material) * change_c)
+    return _MOVE_MM / (_growth(material) * change_c)
 
 
 def _out(end: Point, near: Point) -> Point:

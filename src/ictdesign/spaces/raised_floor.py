@@ -5,12 +5,13 @@ panels over the slab and the panel it is laid with. From those come its ``tiles`
 and around columns, a pedestal under every corner, the stringers between them, a parts list and a
 plan (``framing_plan``).
 
-``check_loads`` puts the feet of every cabinet on the tiles they stand on. It adds up the feet that
-share a tile, also those of two cabinets side by side, then passes each foot on to the tile's four
-pedestals. One foot over the panel's design load is an error. ``check_move`` compares the heaviest
-wheel of something rolled over the floor with the panel's rolling load. For many heavy cabinets the
-way in decides the panel: a wheel can carry half the cabinet, and a panel's rolling load is less
-than its design load.
+``check_loads`` puts the feet of every cabinet on the tiles they stand on. A cabinet rarely stands
+evenly, so any one of its feet may carry a third of it, unless its center of gravity is given. The
+feet that share a tile are added up, also those of two cabinets side by side, and each foot is
+passed on to the tile's four pedestals. One foot over the panel's design load is an error.
+``check_move`` compares the heaviest wheel of something rolled over the floor with the panel's
+rolling load. For many heavy cabinets the way in decides the panel: a wheel can carry half the
+cabinet, and a panel's rolling load is less than its design load.
 
 Design loads are measured on one small spot at the panel's weakest place, and makers don't say what
 a panel carries on several. So feet that stand apart on one tile and add up to more than its design
@@ -25,10 +26,10 @@ are the structural engineer's.
 >>> cabinets = [FloorLoad(n, (x, 600, x + 600, 1800), 1470) for n, x in (("R1", 300), ("R2", 900))]
 >>> result = check_loads(floor, cabinets)
 >>> [(t.tile, t.names, t.load_kn) for t in result.tiles if len(t.names) > 1]
-[('AB02', ('R1', 'R2'), 7.21), ('AB03', ('R1', 'R2'), 7.21)]
+[('AB02', ('R1', 'R2'), 9.61), ('AB03', ('R1', 'R2'), 9.61)]
 >>> print(result.problems[0].message)  # doctest: +NORMALIZE_WHITESPACE
-AB02: the feet of R1 and R2 add up to 7.21 kN (1,620 lb); the panel is rated for 5.56 kN (1,250 lb)
-on one spot. Ask its maker, or lay a stronger one.
+AB02: the feet of R1 and R2 may add up to 9.61 kN (2,160 lb); the panel is rated for 5.56 kN
+(1,250 lb) on one spot. Ask its maker, or lay a stronger one.
 >>> print(check_move(floor, "R1", 1470)[0].message)
 R1: one wheel may carry 7.21 kN (1,620 lb), over the 4.45 kN (1,000 lb) a panel takes for 10 passes.
 >>> [p.slug for p in panels_for(rolling_kn=7.21)]
@@ -45,9 +46,9 @@ from functools import cache, cached_property
 from typing import TYPE_CHECKING, Any
 
 from ..data import by_slug
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, pick
 from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, clip_to_box, polygon_area
-from ..precision import COINCIDENT_MM, snap, within
+from ..precision import COINCIDENT_MM, EPS, fmt, snap, within
 from ..problems import Problem
 from ..units import STANDARD_GRAVITY, cfm_to_m3_per_h, in_to_mm, lbf_to_n, n_to_lbf, psf_to_pa
 from .floor import Grid, Layout, PlacedRack, Structure, _letters
@@ -60,7 +61,7 @@ __all__ = ["RaisedFloorError", "Panel", "panel", "panels", "panels_for", "Unders
            "RaisedFloor", "TileLoad", "PedestalLoad", "FloorResult", "check_loads", "check_move",
            "framing_plan", "floor_rule", "load_text"]  # fmt: skip
 
-POST_IN = 0.875  # a pedestal's post, where its maker gives no size
+_POST_IN = 0.875  # a pedestal's post, where its maker gives no size
 FEW_PASSES = 10  # up to this many, the higher of a panel's two rolling loads holds
 _SOURCE = "data/raised_floors.toml: the makers' ratings (needs validation, #1140)"
 _FILE = "raised_floors"
@@ -72,7 +73,7 @@ class RaisedFloorError(ICTDesignError):
 
 def floor_rule(slug: str) -> float:
     """The value of a rule for raised floors, from ``data/raised_floors.toml``."""
-    return float(by_slug(_FILE, "rule")[slug]["value"])
+    return float(pick(by_slug(_FILE, "rule"), slug, "raised floor rule")["value"])
 
 
 def _kn(row: Mapping[str, Any], key: str) -> float | None:
@@ -229,7 +230,7 @@ class Understructure:
     stringer_mm: float
     least_height_mm: float
     source: str
-    post_in: float = POST_IN
+    post_in: float = _POST_IN
 
 
 def understructure(slug: str = "bolted-stringer") -> Understructure:
@@ -258,7 +259,7 @@ def understructure(slug: str = "bolted-stringer") -> Understructure:
                           lbf_to_n(r["overturning_in_lb"]) * in_to_mm(1) / 1000,
                           lbf_to_n(r["stringer_lb"]) / 1000, in_to_mm(r["stringer_in"]),
                           in_to_mm(r.get("least_height_in", 0)), r["source"],
-                          r.get("post_in", POST_IN))  # fmt: skip
+                          r.get("post_in", _POST_IN))  # fmt: skip
 
 
 # --- the floor -----------------------------------------------------------------------------
@@ -543,22 +544,71 @@ class RaisedFloor:
 @dataclass(frozen=True, slots=True)
 class FloorLoad:
     """Something that stands on the floor: its ``name``, its footprint and its weight. It stands
-    on ``feet``, places in the plan that share its weight evenly; left empty, on four, set in
-    from the corners of its footprint by the ``foot-inset-mm`` rule."""
+    on ``feet``, places in the plan; left empty, on four, set in from the corners of its footprint
+    by the ``foot-inset-mm`` rule.
+
+    The feet share the weight as its ``center`` of gravity in the plan says. Left out, any one of
+    them may carry the ``uneven-foot-share`` of it, a third, and the others the rest evenly.
+    ``sideways_kg`` is a push along the floor, such as a racking post's."""
 
     name: str
     box: Box
     weight_kg: float
     feet: tuple[Point, ...] = ()
+    center: Point | None = None
+    sideways_kg: float = 0.0
 
     def __post_init__(self) -> None:
         if not 0 <= self.weight_kg < math.inf:
             raise RaisedFloorError(f"{self.name}: {self.weight_kg} kg is not a weight.")
+        if not 0 <= self.sideways_kg < math.inf:
+            raise RaisedFloorError(f"{self.name}: {self.sideways_kg} kg is not a push.")
         if not self.feet:
             x0, y0, x1, y1 = self.box
             d = min(floor_rule("foot-inset-mm"), (x1 - x0) / 2, (y1 - y0) / 2)
             feet = ((x0 + d, y0 + d), (x1 - d, y0 + d), (x1 - d, y1 - d), (x0 + d, y1 - d))
             object.__setattr__(self, "feet", feet)
+        if self.center and min(self._by_center(self.center)) < -EPS:
+            raise RaisedFloorError(f"{self.name}: its center of gravity is where it would tip.")
+
+    def _by_center(self, center: Point) -> list[float]:
+        """The share of each foot of something stiff, for its center of gravity."""
+        n = len(self.feet)
+        mx, my = (sum(f[k] for f in self.feet) / n for k in (0, 1))
+        at = [(x - mx, y - my) for x, y in self.feet]
+        sxx, syy = sum(x * x for x, _ in at), sum(y * y for _, y in at)
+        sxy = sum(x * y for x, y in at)
+        det = sxx * syy - sxy * sxy
+        dx, dy = center[0] - mx, center[1] - my
+        if det <= EPS * max(sxx, syy) ** 2:  # one foot, or all of them in a line
+            long = math.sqrt(sxx + syy)
+            aside = math.hypot(*(x * dy - y * dx for x, y in at)) / long if long else math.hypot(
+                dx, dy)  # fmt: skip
+            if aside > COINCIDENT_MM:
+                raise RaisedFloorError(f"{self.name}: its center of gravity isn't over its feet.")
+            return [1 / n + ((x * dx + y * dy) / long**2 if long else 0.0) for x, y in at]
+        a, b = (dx * syy - dy * sxy) / det, (dy * sxx - dx * sxy) / det
+        return [1 / n + a * x + b * y for x, y in at]
+
+    def foot_cases(self) -> list[tuple[float, ...]]:
+        """What each foot may carry at once.
+
+        Returns
+        -------
+        list[tuple[float, ...]]
+            A load in kN for each of ``feet``: once when the ``center`` is known, else once for
+            each foot that may carry the most.
+        """
+        n, kn = len(self.feet), self.weight_kn
+        if self.center:
+            return [tuple(max(0.0, s) * kn for s in self._by_center(self.center))]
+        most = floor_rule("uneven-foot-share")
+        if n * most <= 1:
+            most = 1 / n
+        if n * most <= 1 + EPS:
+            return [(kn / n,) * n]
+        rest = (1 - most) / (n - 1)
+        return [tuple((most if i == j else rest) * kn for i in range(n)) for j in range(n)]
 
     @property
     def weight_kn(self) -> float:
@@ -567,8 +617,8 @@ class FloorLoad:
 
     @property
     def foot_kn(self) -> float:
-        """What one foot carries."""
-        return self.weight_kn / len(self.feet)
+        """The most that one foot may carry."""
+        return max(max(case) for case in self.foot_cases())
 
 
 def rack_load(placed: PlacedRack, name: str, weight_kg: float | None = None) -> FloorLoad:
@@ -593,8 +643,8 @@ def rack_load(placed: PlacedRack, name: str, weight_kg: float | None = None) -> 
 
 @dataclass(frozen=True, slots=True)
 class TileLoad:
-    """What stands on one tile: whose feet, what they add up to, the panel's ``limit_kn``, and
-    the load spread over the tile (``spread_kn_m2``)."""
+    """What stands on one tile: whose feet, the most they may add up to, the panel's ``limit_kn``,
+    and the load spread over the tile (``spread_kn_m2``)."""
 
     tile: str
     names: tuple[str, ...]
@@ -610,7 +660,9 @@ class TileLoad:
 
 @dataclass(frozen=True, slots=True)
 class PedestalLoad:
-    """What one pedestal hands to the slab, its share of the panels over it included."""
+    """The most that one pedestal may hand to the slab, its share of the panels over it included.
+    Not every pedestal has its most at once, so all of them add up to more than what stands on the
+    floor, unless the center of gravity of all of it is known."""
 
     name: str
     x_mm: float
@@ -662,7 +714,9 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
     it are over the load it may fail at), ``uniform`` (weight spread over a tile is more than
     the panel's uniform load, where the maker gives one), ``pedestal`` (a pedestal carries more
     than it may), ``off-floor`` (a foot is on no tile), and as warnings ``shared-panel`` (no
-    foot is over the design load, but the feet on the tile add up to more), ``cut-panel`` (a
+    foot is over the design load, but the feet on the tile add up to more), ``overturning`` (a push
+    along the floor turns a pedestal's base more than it is made for, if one pedestal takes it
+    all), ``cut-panel`` (a
     foot on a cut panel, which has no rating) and ``corner`` (a loaded tile has a corner in a
     column or past a wall, where the floor's maker has to frame it: its share of the load is in
     no pedestal here) and ``understructure`` (a panel has its ratings only on something else than
@@ -684,15 +738,23 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
     problems = [Problem("understructure", f"{p.label}: it has this rating only on {p.needs}.",
                         (p.slug,), "warning", _SOURCE)
                 for p in dict.fromkeys(t.panel for t in floor.tiles) if p.needs]  # fmt: skip
-    on: dict[str, list[tuple[FloorLoad, Point]]] = {}
-    for f in found:
+    on: dict[str, dict[int, list[int]]] = {}  # on each tile, by load, which of its feet
+    down = {(p.x_mm, p.y_mm): 0.0 for p in floor.pedestals}
+    cases = [f.foot_cases() for f in found]
+    for n, f in enumerate(found):
         off = 0
-        for foot in f.feet:
+        share: dict[Point, list[float]] = {}  # of each foot, by pedestal
+        for i, foot in enumerate(f.feet):
             t = floor.tile_at(foot)
             if t is None:
                 off += 1
-            else:
-                on.setdefault(t.name, []).append((f, foot))
+                continue
+            on.setdefault(t.name, {}).setdefault(n, []).append(i)
+            for corner, s in _shares(t.box, foot):
+                if corner in down:
+                    share.setdefault(corner, [0.0] * len(f.feet))[i] += s
+        for corner, each in share.items():
+            down[corner] += max(math.sumprod(each, case) for case in cases[n])
         if off:
             what = "1 foot is" if off == 1 else f"{off} feet are"
             problems.append(Problem("off-floor", f"{f.name}: {what} on no tile.", (f.name,)))
@@ -700,24 +762,21 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
     for f in found:
         for cell in _cells(floor.grid, f.box):
             near.setdefault(cell, []).append(f)
-    down = {(p.x_mm, p.y_mm): 0.0 for p in floor.pedestals}
     out = []
     for t in floor.tiles:
         area_m2 = (t.box[2] - t.box[0]) * (t.box[3] - t.box[1]) / 1e6
         dead = t.panel.weight_kn_m2 or psf_to_pa(floor_rule("dead-load-psf")) / 1000
-        carried = [((x, y), dead * area_m2 / 4) for x in t.box[::2] for y in t.box[1::2]]
-        here = on.get(t.name, [])
-        for f, foot in here:
-            carried += [(c, s * f.foot_kn) for c, s in _shares(t.box, foot)]
-        for corner, kn in carried:
+        for corner in [(x, y) for x in t.box[::2] for y in t.box[1::2]]:
             if corner in down:
-                down[corner] += kn
+                down[corner] += dead * area_m2 / 4
+        here = on.get(t.name, {})
         middle = floor.grid.cell((t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2)
         over = [f for f in near.get(middle, ()) if _overlap_mm2(f.box, t.box) > 1]
         if not (here or over):
             continue
-        names = tuple(dict.fromkeys(f.name for f, _ in here))
-        load = sum(f.foot_kn for f, _ in here)
+        names = tuple(dict.fromkeys(found[n].name for n in here))
+        load = sum(max(sum(case[i] for i in feet) for case in cases[n])
+                   for n, feet in here.items())  # fmt: skip
         spread = (
             sum(
                 f.weight_kn
@@ -729,21 +788,22 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
         )
         out.append(TileLoad(t.name, names, round(load, 2), round(t.panel.design_kn, 2),
                             round(spread, 2)))  # fmt: skip
-        one_kn = max((f.foot_kn for f, _ in here), default=0.0)
+        one_kn, worst = max(((case[i], found[n].name) for n, feet in here.items()
+                             for case in cases[n] for i in feet), default=(0.0, ""),
+                            key=lambda x: x[0])  # fmt: skip
         design, ultimate = t.panel.design_kn, t.panel.ultimate_kn
         if not within(one_kn, design):
-            worst = next(f.name for f, _ in here if f.foot_kn == one_kn)
-            problems.append(Problem("panel", f"{t.name}: one foot of {worst} puts "
+            problems.append(Problem("panel", f"{t.name}: one foot of {worst} may put "
                                     f"{load_text(one_kn)} on a panel made for {load_text(design)}.",
                                     (t.name, worst), "error", _SOURCE))  # fmt: skip
         elif not within(load, ultimate):
-            problems.append(Problem("panel", f"{t.name}: the feet of {_names(names)} put "
+            problems.append(Problem("panel", f"{t.name}: the feet of {_names(names)} may put "
                                     f"{load_text(load)} on a panel that may fail at "
                                     f"{load_text(ultimate)}.", (t.name, *names), "error",
                                     _SOURCE))  # fmt: skip
         elif not within(load, design):
-            problems.append(Problem("shared-panel", f"{t.name}: the feet of {_names(names)} add up "
-                                    f"to {load_text(load)}; the panel is rated for "
+            problems.append(Problem("shared-panel", f"{t.name}: the feet of {_names(names)} may "
+                                    f"add up to {load_text(load)}; the panel is rated for "
                                     f"{load_text(design)} on one spot. "
                                     "Ask its maker, or lay a stronger one.",
                                     (t.name, *names), "warning", _SOURCE))  # fmt: skip
@@ -768,6 +828,19 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
     problems += [Problem("pedestal", f"{p.name}: {load_text(p.load_kn)} on a pedestal made for "
                          f"{load_text(most)}.", (p.name,), "error", _SOURCE)
                  for p in stands if not within(p.load_kn, most)]  # fmt: skip
+    base = floor.under.overturning_n_m
+    for f in found:
+        push_kn = f.sideways_kg * STANDARD_GRAVITY / 1000
+        turn_n_m = push_kn * floor.height_mm  # kN times mm
+        if not within(turn_n_m, base):
+            turns, most_n_m = (f"{fmt(v, 'turn_n_m', unit=False, places=0)} N·m"
+                               for v in (turn_n_m, base))  # fmt: skip
+            problems.append(Problem("overturning", f"{f.name}: a push of {load_text(push_kn)} at "
+                                    f"the top of a {floor.height_mm:g} mm pedestal turns its base "
+                                    f"with {turns}, over the {most_n_m} it "
+                                    "is made for, if one pedestal takes it all. Ask the floor's "
+                                    "maker, or stand it on the slab.", (f.name,), "warning",
+                                    _SOURCE))  # fmt: skip
     return FloorResult(tuple(out), stands, tuple(problems))
 
 

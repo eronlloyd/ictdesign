@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import functools
 import math
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from operator import attrgetter
+from pathlib import Path
 from typing import Any
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM
 from .shapes import (
@@ -401,7 +401,9 @@ def dash_pattern(s: Style, width: float, stroke: float) -> tuple[float, ...]:
     return ()
 
 
-DEFAULT_STYLE = Style(dash=False, color=INK, cad_color=False)  # closed shapes: no stroke unless set
+_DEFAULT_STYLE = Style(
+    dash=False, color=INK, cad_color=False
+)  # closed shapes: no stroke unless set
 
 
 @functools.lru_cache(maxsize=4096)
@@ -412,7 +414,7 @@ def _resolve(own: Style, named: Style | None, themed: Style | None, line: bool) 
     base = named or Style()
     if themed is not None:
         base = themed.over(base)
-    s = own.over(base).over(DEFAULT_STYLE)
+    s = own.over(base).over(_DEFAULT_STYLE)
     if s.stroke is None and line:  # lines are always inked
         s = Style(stroke=INK).over(s)
     return s
@@ -475,11 +477,16 @@ class Drawing:
 
             check_anchor(self.anchor)
 
+    def _repr_svg_(self) -> str:
+        """The drawing as SVG, which is how a notebook shows it."""
+        from .svg import to_svg
+
+        return to_svg(self)
+
     def add(self, *items: Any) -> Drawing:
         self.items.extend(items)
         return self
 
-    @keywords("state")
     def style(self, it: Any, theme: dict[str, Style] | None = None, *, state: str = "") -> Style:
         """The look of a shape: its own values, then its named style (from ``theme`` first,
         then the drawing's), then the defaults.
@@ -624,6 +631,39 @@ class Drawing:
                          b[3] - b[1] + 2 * margin)  # fmt: skip
         return self
 
+    def save(self, path: str | Path) -> None:
+        """Write the drawing to a file. The name's ending says which kind: ``.svg``, ``.pdf``,
+        ``.png`` or ``.dxf``, each as ``svg_file``, ``pdf_file``, ``png_file`` or ``to_dxf`` writes
+        it by default; call those for their options. A file already there is replaced.
+
+        Parameters
+        ----------
+        path
+            Where to write it, such as ``"plan.svg"``.
+
+        Raises
+        ------
+        DrawingError
+            When the name ends in anything else.
+
+        >>> Drawing().save("room.jpg")
+        Traceback (most recent call last):
+            ...
+        ictdesign.draw.drawing.DrawingError: Can't save “room.jpg”: use .svg, .pdf, .png or .dxf.
+        """
+        from .dxf import to_dxf
+        from .pdf import pdf_file
+        from .png import png_file
+        from .svg import svg_file
+
+        writers: dict[str, Callable[[Drawing], bytes]]
+        writers = {".svg": svg_file, ".pdf": pdf_file, ".png": png_file, ".dxf": to_dxf}
+        path = Path(path)
+        write = writers.get(path.suffix.lower())
+        if write is None:
+            raise DrawingError(f"Can't save “{path.name}”: use .svg, .pdf, .png or .dxf.")
+        path.write_bytes(write(self))
+
 
 def _boxes(d: Drawing, items, t: Transform):
     """The bounding box of each shape in ``items`` after ``t``, a clipped group's cut to its
@@ -649,7 +689,6 @@ def _boxes(d: Drawing, items, t: Transform):
             yield b
 
 
-@keywords("layer", "drawing")
 def walk(
     items: Iterable[Any],
     transform: Transform = IDENTITY,
@@ -977,7 +1016,6 @@ def dim_geometry(
     return line, ext, ticks, text
 
 
-@keywords("size", "fit")
 def dim_texts(d: Dim, font: float, *, size: float | None = None,
               fit: bool = False) -> list[tuple[str, float, float, float]]:  # fmt: skip
     """A dimension's text, in one row or, with a second unit that doesn't fit along its line
@@ -1144,7 +1182,7 @@ def shape_bounds(it: Any, t: Transform, font: float) -> tuple[float, float, floa
 
 # --- hatches -------------------------------------------------------------------------------------
 
-MAX_HATCH_STROKES = 200_000  # in one shape: past it the scale is surely wrong for the drawing
+_MAX_HATCH_STROKES = 200_000  # in one shape: past it the scale is surely wrong for the drawing
 # The AutoCAD Color Index's standard colors, for a hatch that names one; others take the line's.
 ACI = {1: "#ff0000", 2: "#ffff00", 3: "#00ff00", 4: "#00ffff", 5: "#0000ff", 6: "#ff00ff",
        7: INK, 8: "#808080", 9: "#c0c0c0"}  # fmt: skip
@@ -1192,7 +1230,6 @@ def hatch_outline(it: Any) -> list[tuple[float, float]]:
     return []
 
 
-@keywords("units", "dot")
 def hatch_segments(
     points: Sequence[tuple[float, float]], h: Hatch, *, units: str = "mm", dot: float = 0.1
 ) -> list[tuple[float, float, float, float]]:
@@ -1230,7 +1267,7 @@ def hatch_segments(
     Raises
     ------
     ValueError
-        The pattern would take more than ``MAX_HATCH_STROKES`` strokes in this outline.
+        The pattern would take more than ``_MAX_HATCH_STROKES`` strokes in this outline.
     """
     families = _hatches().get(h.pattern.upper())
     if not families or len(points) < 3 or h.scale <= 0:
@@ -1271,9 +1308,9 @@ def hatch_segments(
             for t0, t1 in zip(hits[::2], hits[1::2], strict=False):
                 for p, q in _dashed(t0, t1, dashes, lengths, period, dot):
                     out.append((qx + p * ux, qy + p * uy, qx + q * ux, qy + q * uy))
-            if len(out) > MAX_HATCH_STROKES:
+            if len(out) > _MAX_HATCH_STROKES:
                 raise DrawingError(f"Hatch {h.pattern} at scale {h.scale:g} takes over "
-                                 f"{MAX_HATCH_STROKES:,} strokes in one shape; raise its "
+                                 f"{_MAX_HATCH_STROKES:,} strokes in one shape; raise its "
                                  "scale.")  # fmt: skip
     return out
 

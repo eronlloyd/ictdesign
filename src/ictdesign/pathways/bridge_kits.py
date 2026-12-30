@@ -23,7 +23,7 @@ from .. import data
 
 __all__ = ["BridgeKit", "kits", "kits_for"]
 
-NOMINAL_PCT = 2.0  # a 24 in tray is 610 mm to one maker and 600 mm to another
+_NOMINAL_PCT = 2.0  # a 24 in tray is 610 mm to one maker and 600 mm to another
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,7 +67,7 @@ class BridgeKit:
             True when both are its nominal widths, within 2 %.
         """
         pairs = zip(sorted((one_mm, other_mm)), sorted(self.widths_mm), strict=True)
-        return all(abs(got - own) <= NOMINAL_PCT / 100 * own for got, own in pairs)
+        return all(abs(got - own) <= _NOMINAL_PCT / 100 * own for got, own in pairs)
 
     def last_hole_mm(self, width_mm: float) -> float:
         """How far from the plate's center its last hole is, across a tray.
@@ -82,7 +82,7 @@ class BridgeKit:
         float
             The distance: the holes reach the tray's sides, or as near as their spacing allows.
         """
-        side = width_mm / 2 * (1 + NOMINAL_PCT / 100)
+        side = width_mm / 2 * (1 + _NOMINAL_PCT / 100)
         return self.hole_pitch_mm * math.floor(side / self.hole_pitch_mm)
 
 

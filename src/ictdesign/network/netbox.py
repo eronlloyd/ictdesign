@@ -44,8 +44,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
-from .._compat import keywords
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, pick
 from ..problems import Problem
 from ..spaces.netbox import slugify
 from ..spaces.racks import DeviceType, InterfaceTemplate, device_type
@@ -56,11 +55,11 @@ if TYPE_CHECKING:
 
 __all__ = ["Cable", "Build", "build", "to_netbox", "counts", "superpod_build"]
 
-RACK_U = 48  # the racks the export creates
+_RACK_U = 48  # the racks the export creates
 
-MGMT_TYPE = "nvidia-sn2201"
+_MGMT_TYPE = "nvidia-sn2201"
 ETH_TYPE = "nvidia-sn5600"
-OOB_SPINE_TYPE = "nvidia-sn5600"
+_OOB_SPINE_TYPE = "nvidia-sn5600"
 MEDIA = {"mmf-om4": "mmf-om4", "mmf-om3": "mmf-om3", "smf": "smf", "cat6a": "cat6a", "": ""}
 
 
@@ -93,7 +92,7 @@ class Build:
     modules: dict[tuple[str, str], str] = field(default_factory=dict)
     positions: dict[str, tuple[float, str]] = field(default_factory=dict)  # (lowest U, face)
 
-    def stack(self, u_height: int = RACK_U) -> None:
+    def stack(self, u_height: int = _RACK_U) -> None:
         """Give every racked device a position: in each rack, servers from U1 up and the
         other devices (switches, appliances) from the top down, in the order they were
         added, all on the front face. A rack whose devices don't fit in ``u_height`` units
@@ -204,7 +203,6 @@ def _down(topology: Topology, k: NetLink) -> tuple[str, str]:
     return (k.b if up == k.a else k.a), up
 
 
-@keywords("name", "oob")
 def build(fabrics: list[tuple[str, Topology]], types: Callable[[Device], DeviceType | None],
           *, name: str = "GPU cluster", oob: bool = True) -> Build:  # fmt: skip
     """Every link of ``fabrics`` (``(fabric name, topology)`` pairs: "compute" puts servers'
@@ -284,8 +282,8 @@ def build(fabrics: list[tuple[str, Topology]], types: Callable[[Device], DeviceT
 def _oob(b: Build, ports: int = 48, spines: int = 2) -> None:
     """Each device's management port to an SN2201 in its rack, each SN2201's first uplinks
     to the OOB spines."""
-    mgmt = device_type(MGMT_TYPE)
-    spine = device_type(OOB_SPINE_TYPE)
+    mgmt = device_type(_MGMT_TYPE)
+    spine = device_type(_OOB_SPINE_TYPE)
     by_rack: dict[str, list[tuple[str, str]]] = {}
     for d, dt in list(b.devices.items()):
         port = next((n for tpl in dt.interfaces if tpl.mgmt_only for n in tpl.names()), None)
@@ -362,7 +360,7 @@ def to_netbox(b: Build, site: str = "AI factory") -> dict[str, list[dict[str, An
             if rows.get(key):
                 out.setdefault(key, []).extend(rows[key])
     racks = sorted({r for r in b.racks.values() if r})
-    out["racks"] = [{"name": r, "site": site_slug, "u_height": RACK_U} for r in racks]
+    out["racks"] = [{"name": r, "site": site_slug, "u_height": _RACK_U} for r in racks]
     for d, dt in b.devices.items():
         row: dict[str, Any] = {"name": d, "device_type": dt.slug or slugify(dt.model),
                "role": dt.role.slug if dt.role else "customer", "site": site_slug}  # fmt: skip
@@ -449,7 +447,7 @@ def superpod_build(slug: str, sus: int = 1, *, ethernet: bool = True, oob: bool 
     from .frontend import superpod_ethernet
     from .rail import superpod, superpods
 
-    row = superpods()[slug]
+    row = pick(superpods(), slug, "SuperPOD")
     node = device_type(row["node_type"])
     switch = device_type(row["switch_type"])
     eth = device_type(ETH_TYPE)

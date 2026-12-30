@@ -8,6 +8,8 @@ pieces fit together. For the details of a function, see the [reference](../refer
 - [Precision](precision.md): how numbers are held, compared, written and reported.
 - [Errors and problems](errors-and-problems.md): when a function raises, and when a design that
   breaks a rule comes back as an answer.
+- [API stability](stability.md): which modules are stable, which may still change, and what is
+  public.
 - [Reference data and citations](data.md): where the numbers come from, and how to add more.
 - [The `.sor` trace file format](sor-format.md): how an OTDR trace file is laid out, how each
   fact about it was learned without the standard, and how sure it is.

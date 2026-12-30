@@ -16,19 +16,19 @@ from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
 FONT_MM = 3.6
-NM_MM = 0.62  # the spectrum's scale, mm per nm
+_NM_MM = 0.62  # the spectrum's scale, mm per nm
 BAND_COLORS = {"O": "#d1e5f0", "E": "#e5f5e0", "S": "#fff7bc", "C": "#fdd0a2", "L": "#fcbba1",
                "U": "#e7d4e8"}  # fmt: skip
 NAMES = {"O": "Original", "E": "Extended", "S": "Short", "C": "Conventional", "L": "Long",
          "U": "Ultra-long"}  # fmt: skip
-GRID_SOURCE = "ITU-T G.694.1 (10/2020) DWDM grids, by reference (optical.grid)"
-CWDM_SOURCE = "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
-BAND_SOURCE = "ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+_GRID_SOURCE = "ITU-T G.694.1 (10/2020) DWDM grids, by reference (optical.grid)"
+_CWDM_SOURCE = "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+_BAND_SOURCE = "ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
 # An illustrative wavelength selective switch for the ROADM chain: a typical data sheet shape,
 # not a standard's value.
 WSS = Filter("wss", 6.0, passband_ghz=75.0, order=3, name="WSS, 75 GHz passband")
-SIGNAL_GHZ = 60.0
-PASSES = (1, 2, 4, 6, 8, 12, 16)
+_SIGNAL_GHZ = 60.0
+_PASSES = (1, 2, 4, 6, 8, 12, 16)
 
 
 def band_rows() -> list[tuple[str, ...]]:
@@ -62,7 +62,7 @@ def band_table() -> DataTable:
     rows: tuple[Row, ...] = tuple(
         {"id": f"band-{b.lower()}", "band": b, "name": NAMES[b], "lower_nm": lo, "upper_nm": hi,
          "cwdm_channels": sum(1 for nm in grid.cwdm_channels() if grid.band(nm) == b),
-         "source": BAND_SOURCE} for b, (lo, hi) in grid.BANDS.items())  # fmt: skip
+         "source": _BAND_SOURCE} for b, (lo, hi) in grid.BANDS.items())  # fmt: skip
     return DataTable("bands", "Spectral bands", "band",
                      (Field("band", "Band"), Field("name", "Name"),
                       Field("lower_nm", "From", "nm"), Field("upper_nm", "To", "nm"),
@@ -77,7 +77,7 @@ def cwdm_table() -> DataTable:
     """
     rows: tuple[Row, ...] = tuple(
         {"id": f"cwdm-{nm}", "channel": i, "wavelength_nm": nm, "band": grid.band(nm),
-         "source": CWDM_SOURCE} for i, nm in enumerate(grid.cwdm_channels(), 1))  # fmt: skip
+         "source": _CWDM_SOURCE} for i, nm in enumerate(grid.cwdm_channels(), 1))  # fmt: skip
     return DataTable("cwdm", "CWDM channels", "wavelength_nm",
                      (Field("channel", "Channel"), Field("wavelength_nm", "Wavelength", "nm"),
                       Field("band", "Band")), rows)  # fmt: skip
@@ -87,14 +87,14 @@ def spectrum() -> Drawing:
     """The bands as blocks along a wavelength axis, to scale, with each CWDM channel's 20 nm
     window above them and the usual single-mode windows marked below."""
     first, last = grid.BANDS["O"][0], grid.BANDS["U"][1]
-    x = lambda nm: (nm - first) * NM_MM  # noqa: E731 (a scale, read once per mark)
+    x = lambda nm: (nm - first) * _NM_MM  # noqa: E731 (a scale, read once per mark)
     w = x(last)
     top, band_h = 26.0, 16.0
     out: list = [Text(0, 0, "Spectral bands and the CWDM grid, to scale", FONT_MM * 1.1,
                       color=INK, anchor="start", valign="top", layer="notes")]  # fmt: skip
     for nm in grid.cwdm_channels():
         x0 = x(nm - grid.CWDM_SPACING_NM / 2 + 3)
-        out.append(Rect(x0, 9, (grid.CWDM_SPACING_NM - 6) * NM_MM, 7, fill="#2b8cbe",
+        out.append(Rect(x0, 9, (grid.CWDM_SPACING_NM - 6) * _NM_MM, 7, fill="#2b8cbe",
                         stroke=None, layer="data"))  # fmt: skip
         out.append(Text(x(nm), 20, f"{nm}", FONT_MM * 0.75, color=INK,
                         layer="labels"))  # fmt: skip
@@ -171,7 +171,7 @@ def wavelength_bands() -> ReferenceSheet:
             "Wavelengths are in vacuum. A band edge belongs to the band above it. Frequencies "
             "are c / wavelength, c = 299 792 458 m/s.",
         ),
-        sources=(BAND_SOURCE, CWDM_SOURCE),
+        sources=(_BAND_SOURCE, _CWDM_SOURCE),
         verify=("ITU-T G.694.2 and G-series Supplement 39",),
         formats=("wide", "letter", "a4"),
         data=(band_table(), cwdm_table()),
@@ -204,7 +204,7 @@ def grid_table() -> DataTable:
         {"id": f"grid-{s:g}-ghz".replace(".", "-"), "spacing_ghz": s,
          "spacing_nm": round(grid.spacing_nm(s), 3),
          "c_band_channels": len(grid.fixed_grid(s, "C")),
-         "l_band_channels": len(grid.fixed_grid(s, "L")), "source": GRID_SOURCE}
+         "l_band_channels": len(grid.fixed_grid(s, "L")), "source": _GRID_SOURCE}
         for s in grid.FIXED_SPACINGS_GHZ)  # fmt: skip
     return DataTable("grids", "Fixed DWDM grids", "spacing_ghz",
                      (Field("spacing_ghz", "Spacing", "GHz"), Field("spacing_nm", "At 1550 nm",
@@ -225,7 +225,7 @@ def plan_slots() -> list[grid.Slot]:
     return out
 
 
-PLAN_NAMES = ("100G", "100G", "400G", "400G", "800G")
+_PLAN_NAMES = ("100G", "100G", "400G", "400G", "800G")
 
 
 def passband_rows() -> list[tuple[str, str, str]]:
@@ -236,9 +236,9 @@ def passband_rows() -> list[tuple[str, str, str]]:
     ('1', '75.0 GHz', 'yes')
     """
     out = []
-    for n in PASSES:
+    for n in _PASSES:
         bw = cascade_passband_ghz([WSS] * n)
-        out.append((f"{n}", f"{bw:.1f} GHz", "yes" if bw >= SIGNAL_GHZ else "no"))
+        out.append((f"{n}", f"{bw:.1f} GHz", "yes" if bw >= _SIGNAL_GHZ else "no"))
     return out
 
 
@@ -251,27 +251,27 @@ def passband_table() -> DataTable:
     rows: tuple[Row, ...] = tuple(
         {"id": f"passes-{n}", "passes": n,
          "passband_ghz": round(cascade_passband_ghz([WSS] * n), 1),
-         "fits": cascade_passband_ghz([WSS] * n) >= SIGNAL_GHZ,
+         "fits": cascade_passband_ghz([WSS] * n) >= _SIGNAL_GHZ,
          "source": "optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS "
-                   "(order 3), not a measured shape"} for n in PASSES)  # fmt: skip
+                   "(order 3), not a measured shape"} for n in _PASSES)  # fmt: skip
     return DataTable("passband", "ROADM passband narrowing", "passes",
                      (Field("passes", "WSS passes"), Field("passband_ghz", "3 dB passband", "GHz"),
-                      Field("fits", f"A {SIGNAL_GHZ:g} GHz signal fits")), rows)  # fmt: skip
+                      Field("fits", f"A {_SIGNAL_GHZ:g} GHz signal fits")), rows)  # fmt: skip
 
 
-def dwdm_drawing() -> Drawing:
+def _dwdm_drawing() -> Drawing:
     """The grids table, the flexible-grid plan and the ROADM passband."""
     grids = Table("Fixed grids (anchor 193.1 THz)",
                   [Column("Spacing", 26), Column("At 1550 nm", 26, "end"),
                    Column("C band", 22, "end"), Column("L band", 22, "end")],
                   grid_rows(), size=FONT_MM)  # fmt: skip
-    plan = grid.plan_drawing(plan_slots(), names=PLAN_NAMES, width_mm=170.0,
+    plan = grid.plan_drawing(plan_slots(), names=_PLAN_NAMES, width_mm=170.0,
                              title="A flexible-grid plan: 100G, 400G and 800G")  # fmt: skip
-    cascade = passband_drawing([WSS] * 8, signal_ghz=SIGNAL_GHZ, width_mm=150.0, height_mm=70.0,
+    cascade = passband_drawing([WSS] * 8, signal_ghz=_SIGNAL_GHZ, width_mm=150.0, height_mm=70.0,
                                title="Eight WSS passes through ROADMs")  # fmt: skip
     narrowing = Table("Passband after N WSS passes",
                       [Column("Passes", 18, "end"), Column("3 dB width", 28, "end"),
-                       Column(f"{SIGNAL_GHZ:g} GHz fits", 26, "middle")],
+                       Column(f"{_SIGNAL_GHZ:g} GHz fits", 26, "middle")],
                       passband_rows(), size=FONT_MM)  # fmt: skip
     flex = paragraph(
         "The flexible grid centers a slot on 193.1 THz + n × 6.25 GHz and makes it m × 12.5 GHz "
@@ -297,7 +297,7 @@ def dwdm_grids() -> ReferenceSheet:
         + "; ".join(f"{r[0]} ({r[1]}), {r[2]} channels in C, {r[3]} in L" for r in grid_rows())
         + ". A spectrum chart of a flexible-grid plan of two 100G 50 GHz, two 400G 75 GHz and "
         "one 800G 112.5 GHz slots edge to edge. A passband chart of eight passes through a "
-        f"75 GHz WSS, {eight:.1f} GHz wide at 3 dB against a {SIGNAL_GHZ:g} GHz signal. Table "
+        f"75 GHz WSS, {eight:.1f} GHz wide at 3 dB against a {_SIGNAL_GHZ:g} GHz signal. Table "
         "of the passband after N passes: "
         + "; ".join(f"{r[0]} passes {r[1]}" for r in passband_rows())
         + "."
@@ -310,7 +310,7 @@ def dwdm_grids() -> ReferenceSheet:
             "100 GHz apart; the flexible grid sizes each slot to its signal. Each ROADM a "
             "channel passes narrows its passband, so a long chain needs wider slots."
         ),
-        body=dwdm_drawing(),
+        body=_dwdm_drawing(),
         revision=5,  # r5: lines end inside their arrowheads
         alt=alt,
         notes=(
@@ -318,7 +318,7 @@ def dwdm_grids() -> ReferenceSheet:
             "The WSS shape is illustrative (a super-Gaussian of order 3, 75 GHz at 3 dB): take "
             "the passband and order from the data sheet of the ROADMs on the route.",
         ),
-        sources=(GRID_SOURCE, BAND_SOURCE, str(passband_table().rows[0]["source"])),
+        sources=(_GRID_SOURCE, _BAND_SOURCE, str(passband_table().rows[0]["source"])),
         verify=("ITU-T G.694.1 (10/2020)",),
         formats=("wide", "letter", "a4"),
         data=(grid_table(), passband_table()),

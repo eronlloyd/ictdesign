@@ -57,9 +57,9 @@ from pathlib import Path
 from typing import Any, cast
 
 from .. import identifiers as ids
-from .._compat import alias, keywords
+from .._reading import json_data
 from ..draw import INK, MUTED, Drawing, Line, Meta, Rect, Text, standard_layers
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, UnknownNameError
 from ..optical.components import TIA_568_3_MAX_CONNECTION_DB, TIA_568_3_MAX_SPLICE_DB
 from ..optical.media import cabling_attenuation_db_per_km
 from ..power.circuits import Feed
@@ -184,9 +184,7 @@ class Connection:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something the record breaks: the TRACE rule (its ``kind``, such as ``"R-2"``) and what
-    is wrong. ``rule`` is the deprecated name of ``kind``."""
-
-    rule = alias("Problem", "rule", "kind")
+    is wrong."""
 
     def __str__(self) -> str:
         return f"{self.kind}: {self.message}"
@@ -237,7 +235,7 @@ class Trace:
             return self.device_types[slug]
         library = device_types()
         if slug not in library:
-            raise KeyError(f"No device type “{slug}” in the record or the library.")
+            raise UnknownNameError(f"No device type “{slug}” in the record or the library.")
         return library[slug]
 
     def rack_list(self) -> list[Rack]:
@@ -521,7 +519,6 @@ class Trace:
             w.writerow({k: "" if v is None else v for k, v in row.items()})
         return out.getvalue()
 
-    @keywords("wavelength_nm")
     def path(self, start: Termination | str, position: int = 1,
              *, wavelength_nm: float | None = None) -> list[Hop]:  # fmt: skip
         """One channel from a port (rules V-4 and P-5): each hop's identifier and position, the
@@ -671,7 +668,7 @@ class Trace:
     @classmethod
     def from_dict(cls, d: dict) -> Trace:
         """A record from plain data, as ``loads`` reads it."""
-        if "trace" not in d:
+        if not isinstance(d, dict) or "trace" not in d:
             raise ICTDesignError('A TRACE record starts with its version: trace = "0.1".')
         unknown = set(d) - {"trace", "title", "admin_class", "gutters", "planes", "device_types",
                             "racks", "connections", "feeds"}  # fmt: skip
@@ -733,7 +730,7 @@ def loads(text: str) -> Trace:
     Trace
         The record.
     """
-    return Trace.from_dict(json.loads(text))
+    return Trace.from_dict(json_data(text, "Not a TRACE record", ICTDesignError))
 
 
 def dumps(doc: Trace) -> str:

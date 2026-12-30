@@ -26,7 +26,6 @@ from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from .._compat import keywords
 from ..geometry.plan import line_length, point_along
 from ..precision import round_up
 from .drawing import (
@@ -71,8 +70,8 @@ from .symbols import Pieces, layer_style, shape_points, symbol_parts
 from .text import CAP_HEIGHT, DESCENT, LINE_SPACING, baselines, text_width
 from .transform import IDENTITY, Transform
 
-HALO_FRACTION = 0.125  # a text halo's default width, as a fraction of the text size
-PADDING_FRACTION = 0.25  # a text background's default padding, as a fraction of the size
+_HALO_FRACTION = 0.125  # a text halo's default width, as a fraction of the text size
+_PADDING_FRACTION = 0.25  # a text background's default padding, as a fraction of the size
 SHADOW_FRACTION = 0.1  # how far a text shadow falls by default, as a fraction of the size
 
 # A segment of a path: ("M", x, y) moves the pen, ("L", x, y) draws a line to a point,
@@ -181,7 +180,6 @@ class GroupOp:
     opacity: float | None = None
 
 
-@keywords("layers", "tree", "hidden")
 def lower(drawing: Drawing, theme: dict[str, Style] | None = None, *, layers: bool = True,
           tree: tuple[LayerNode, ...] | None = None, hidden: bool = False) -> tuple:  # fmt: skip
     """The drawing as primitives, in drawing order: a ``GroupOp`` for each layer, bottom to
@@ -220,7 +218,6 @@ def lower(drawing: Drawing, theme: dict[str, Style] | None = None, *, layers: bo
     return tuple(lowering.layer(node) for node in tree)
 
 
-@keywords("theme", "layer", "hidden", "state")
 def lower_items(
     drawing: Drawing,
     items: Iterable[Any],
@@ -286,7 +283,6 @@ def leaves(
             yield op, transform
 
 
-@keywords("tolerance")
 def flatten(
     segments: Sequence[Segment], steps_per_turn: int = 72, *, tolerance: float = 0.0
 ) -> list[tuple[list[tuple[float, float]], bool]]:
@@ -517,7 +513,7 @@ def label_box(op: TextOp, background: TextBackground) -> list[tuple[float, float
     x0 = {"start": 0.0, "middle": -w / 2, "end": -w}[op.anchor]
     top = op.rows[0][1] - op.size * CAP_HEIGHT
     bottom = op.rows[-1][1] + op.size * DESCENT
-    pad = op.size * PADDING_FRACTION if background.padding is None else background.padding
+    pad = op.size * _PADDING_FRACTION if background.padding is None else background.padding
     left, right, top, bottom = x0 - pad, x0 + w + pad, top - pad, bottom + pad
     if background.shape == "ellipse":  # through the padded box's corners
         cx, cy = (left + right) / 2, (top + bottom) / 2
@@ -580,7 +576,6 @@ def circle(cx: float, cy: float, r: float) -> tuple[Segment, ...]:
     return (("M", cx + r, cy), ("A", cx, cy, r, 0.0, -360.0), CLOSE)
 
 
-@keywords("rx")
 def rect(x: float, y: float, w: float, h: float, *, rx: float = 0.0) -> tuple[Segment, ...]:
     """A rectangle, its corners rounded to ``rx`` (at most half its width or height), drawn
     from the top right counter-clockwise as seen on the page, as ``rect_points``.
@@ -774,7 +769,7 @@ class _Lowering:
         halo = it.halo or s.halo  # the label's own halo first, then its style's
         if halo:
             width = it.halo_width if it.halo else s.halo_width
-            op = replace(op, halo=halo, halo_width=width or it.size * HALO_FRACTION)
+            op = replace(op, halo=halo, halo_width=width or it.size * _HALO_FRACTION)
         bg, shadow = s.background, s.shadow
         box = label_box(op, bg) if bg is not None else None
         if shadow is not None:  # under the background, or under the letters with none

@@ -1,11 +1,13 @@
-"""Power, coolant and busways over the rows of a planned hall, from ``[power]`` and ``[[service]]``
-of its file (#980, #1139).
+"""Power, coolant and busways over or under the rows of a planned hall, from ``[power]``
+and ``[[service]]`` of its file (#980, #1139).
 
 ``HallPower`` says what the cabinets draw and how the hall is fed. The search keeps places in every
 pod for its cooling units, and each layout then has them on its floor and its busways over the rows
 (``planning.power_cooling``). ``HallService`` runs one more thing over rows of the hall: a busway, a
 DC busbar, a power tray or a coolant pipe, as far behind the cabinets' front and as high as the
-designer says (``pathways.services``). ``serve`` does both, and ``Served`` answers what the planner
+designer says (``pathways.services``). On a raised floor its height can be below 0, and then it
+runs under the row, as near the place asked for as the pedestals and the cable trays leave room.
+``serve`` does both, and ``Served`` answers what the planner
 asks next:
 
 * ``flows``: the coolant each row takes against what its pipes carry;
@@ -48,11 +50,13 @@ from ...data import by_slug
 from ...geometry.plan import bounding_box
 from ...pathways.connections import Link, check_connections, connect, link
 from ...pathways.services import SERVICES, RowService, ServiceError, over_row, run_of
+from ...pathways.underfloor import services_between_posts
 from ...precision import fmt, within
 from ...problems import Problem
 from ...spaces.cooling import CoolingError, branch_line_for, flow_lpm, fluid
 from ...spaces.hall import top_mm
 from ...spaces.rack_equipment import equipment
+from ...spaces.raised_floor import RaisedFloor, RaisedFloorError
 from ..power_cooling import (
     Gear,
     PowerCooling,
@@ -67,7 +71,8 @@ from ..reference import PlanningError
 from .rules import RuleError
 
 if TYPE_CHECKING:
-    from ...spaces.floor import Layout, PlacedRack
+    from ...geometry.plan import Box
+    from ...spaces.floor import Layout, Pathway, PlacedRack
     from ...spaces.racks import Rack
     from .hall_file import HallPods
     from .pod_cables import PodCabling
@@ -77,8 +82,8 @@ __all__ = ["KEPT", "HallPower", "HallService", "RowFlow", "Served", "rack_loads"
 
 KEPT = "SERVICE"  # the kind of cabinet that keeps a place for a cooling unit or a power rack
 SPARE_POSITIONS = 4  # more than the units need, where other cabinets break up the open runs
-BUNDLE_FILL_RATIO = 0.5  # the cables' own area in a round bundle of them
-ALONG_RATIO = 0.999  # a tray this parallel to a row runs along it
+_BUNDLE_FILL_RATIO = 0.5  # the cables' own area in a round bundle of them
+_ALONG_RATIO = 0.999  # a tray this parallel to a row runs along it
 
 
 def rack_loads(rack_systems: Mapping[str, str], it_kw: Mapping[str, float],
@@ -213,10 +218,11 @@ class HallPower:
 
 @dataclass(frozen=True, slots=True)
 class HallService:
-    """One more thing over rows of the hall: its ``kind``, how far its middle is behind the
-    cabinets' front (``back_mm``) and how high its underside is, its ``size``, and the ``rows``
-    it runs over, by number (``"1-4, 9"``). Left out, those are the rows with a cabinet that uses
-    it. ``name`` is said after the row's, and ``drip_pan`` says that a pipe has one under it."""
+    """One more thing over or under rows of the hall: its ``kind``, how far its middle is behind
+    the cabinets' front (``back_mm``) and how high its underside is, below 0 for one ``under`` a
+    raised floor, its ``size``, and the ``rows`` it runs over, by number (``"1-4, 9"``). Left out,
+    those are the rows with a cabinet that uses it. ``name`` is said after the row's, and
+    ``drip_pan`` says that a pipe has one under it."""
 
     kind: str
     back_mm: float
@@ -249,6 +255,11 @@ class HallService:
         except ServiceError as e:
             says = str(e).removeprefix(": ")
             raise RuleError(f"service {self.kind}: {says}") from None
+
+    @property
+    def under(self) -> bool:
+        """It runs under the raised floor."""
+        return self.elevation_mm < 0
 
     def of_row(self, name: str = "") -> RowService:
         """It over one row, by its name there.
@@ -325,7 +336,8 @@ class Served:
     """A hall's ``layout`` with its cooling units, power racks and services in place. ``power`` is
     what ``planning.power_cooling`` made of ``[power]``, None without one. ``row_of`` has the row
     of each busway, pipe, busbar and power tray, by its name, and ``kinds`` the kind of each
-    cabinet. ``missing`` are the services that could not be placed. Made by ``serve``."""
+    cabinet. ``missing`` are the services that could not be placed. ``floor`` is the raised floor,
+    when some of them run under it. Made by ``serve``."""
 
     layout: Layout
     power: PowerCooling | None
@@ -333,6 +345,7 @@ class Served:
     kinds: Mapping[str, str]
     missing: tuple[Problem, ...] = ()
     loads: tuple[RackLoad, ...] = ()
+    floor: RaisedFloor | None = None
 
     def load(self, cabinet: str) -> RackLoad | None:
         """What a cabinet draws, by its name; None when the file doesn't say."""
@@ -404,7 +417,7 @@ class Served:
                 area[end] += x.quantity * a.cable.od_mm**2
                 bend[end] = max(bend[end], a.cable.min_bend_radius_mm or 0.0)
         least = link("telecom").bend_radius_mm
-        return {k: Link(round(math.sqrt(v / BUNDLE_FILL_RATIO), 1), max(least, bend[k]))
+        return {k: Link(round(math.sqrt(v / _BUNDLE_FILL_RATIO), 1), max(least, bend[k]))
                 for k, v in area.items()}  # fmt: skip
 
     def _feeds(self, layout: Layout, cabling: PodCabling | None) -> Any:
@@ -459,7 +472,14 @@ class Served:
         Layout
             A copy with its ``connections``.
         """
-        return connect(layout, feeds=self._feeds(layout, cabling))
+        return connect(layout, feeds=self._feeds(layout, cabling), floor=self.floor,
+                       taken=self._taken(layout, cabling))  # fmt: skip
+
+    def _taken(self, layout: Layout, cabling: PodCabling | None) -> list[Box]:
+        """The openings in the floor's panels for cables, which no hose or whip goes through."""
+        from .underfloor import cable_openings
+
+        return cable_openings(self.floor, layout, cabling) if self.floor else []
 
     # --- the check ------------------------------------------------------------------------------
 
@@ -500,6 +520,8 @@ class Served:
                 continue
             top = max(top_mm(p) for p in racks)
             at = fmt(low, "elevation_mm", commas=True, places=0)
+            if low < 0:
+                continue  # ``underfloor.check_under`` has those under the floor
             if low < top:
                 out.append(Problem("service-low", f"{name} is {at} high, lower than the "
                                    f"{fmt(top, 'height_mm', commas=True, places=0)} cabinets of "
@@ -512,7 +534,8 @@ class Served:
         out += [p for f in self.flows() if (p := f.problem())]
         out += self._paths(rows) + self._hoses(layout)
         if joins:
-            out += check_connections(layout, feeds=self._feeds(layout, cabling))
+            out += check_connections(layout, feeds=self._feeds(layout, cabling), floor=self.floor,
+                                     taken=self._taken(layout, cabling))  # fmt: skip
         return out
 
     def _paths(self, rows: Mapping[str, list[PlacedRack]]) -> list[Problem]:
@@ -578,7 +601,7 @@ def _row_trays(layout: Layout) -> dict[str, str]:
         for w in trays:
             for a, b in zip(w.points, w.points[1:], strict=False):
                 lo, hi = sorted((a[k], b[k]))
-                if abs(a[1 - k] - b[1 - k]) > (1 - ALONG_RATIO) * max(hi - lo, 1) or not (
+                if abs(a[1 - k] - b[1 - k]) > (1 - _ALONG_RATIO) * max(hi - lo, 1) or not (
                         box[1 - k] <= a[1 - k] <= box[3 - k]):  # fmt: skip
                     continue
                 over = min(hi, box[k + 2]) - max(lo, box[k])
@@ -596,7 +619,8 @@ def pod_cabinets(pods: HallPods) -> dict[str, str]:
 
 
 def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
-          services: Sequence[HallService] = ()) -> Served:  # fmt: skip
+          services: Sequence[HallService] = (), *, floor: RaisedFloor | None = None,
+          trays: Sequence[Pathway] = ()) -> Served:  # fmt: skip
     """Put a hall's cooling units, power racks and services in place.
 
     A row with a busway or a power tray of ``services`` gets no other busway: its load is checked
@@ -613,6 +637,11 @@ def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
     services
         What else runs over the rows, in order. Two of a kind over one row belong to one power path
         after another.
+    floor
+        The raised floor that some of ``services`` run under. Those move sideways, to the nearest
+        place between the pedestals that is clear of the trays.
+    trays
+        The trays under that floor, every tray tier.
 
     Returns
     -------
@@ -624,6 +653,9 @@ def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
     RuleError
         Something in ``power`` or ``services`` can't be used.
     """
+    if floor is None and (s := next((s for s in services if s.under), None)):
+        raise RuleError(f"service {s.kind}: its elevation_mm is below 0, and there is no raised "
+                        "floor to run it under.")  # fmt: skip
     kinds = {c.name: c.kind for c in plan.cabinets()}
     loads = power.loads() if power else ()
     rows = _rows(layout)
@@ -655,7 +687,10 @@ def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
                                       max(s.elevation_mm + high[s.name] for s in ways))  # fmt: skip
             elif any(s.kind == "power-tray" for s in every):
                 own[row] = RowBusways("", 0, 0.0)
-    except ServiceError as e:
+        if floor:
+            low = [s.name for every in wanted.values() for s in every if s.elevation_mm < 0]
+            layout = services_between_posts(floor, layout, low, trays)
+    except (ServiceError, RaisedFloorError) as e:
         raise RuleError(f"service: {e}") from None
     made = None
     if power:
@@ -667,7 +702,7 @@ def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
         layout = made.layout
         row_of |= {w.name: w.name.partition(" busway ")[0] for w in layout.pathways
                    if w.product.startswith("busway:")}  # fmt: skip
-    return Served(layout, made, row_of, kinds, tuple(missing), loads)
+    return Served(layout, made, row_of, kinds, tuple(missing), loads, floor)
 
 
 def _amps(slug: str) -> float:

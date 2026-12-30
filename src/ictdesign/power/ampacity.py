@@ -50,7 +50,6 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
-from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from ..precision import at_least
@@ -181,7 +180,6 @@ def adjustment_factor(current_carrying: int) -> float:
     return 1.0
 
 
-@keywords("marked_75")
 def termination_c(c: Conductor, rating_a: float | None = None, *, marked_75: bool = False) -> int:
     """The column a circuit's terminations hold its conductor to (NEC 110.14(C)(1)): 60 °C
     for a circuit of 100 A or less or a conductor of 14 to 1 AWG, unless ``marked_75``; 75 °C
@@ -253,7 +251,6 @@ class Ampacity:
         return min(self.corrected_a, self.termination_a)
 
 
-@keywords("ambient_c", "current_carrying", "rating_a", "marked_75", "edition")
 def ampacity(c: Conductor | str, insulation_c: int = 90, *, ambient_c: float = 30.0,
              current_carrying: int = 3, rating_a: float | None = None,
              marked_75: bool = False, edition: str = "2023") -> Ampacity:  # fmt: skip
@@ -295,9 +292,6 @@ def ampacity(c: Conductor | str, insulation_c: int = 90, *, ambient_c: float = 3
                     term, int(term_a), protection_max_a(c, edition), edition)  # fmt: skip
 
 
-@keywords(
-    "material", "insulation_c", "ambient_c", "current_carrying", "rating_a", "marked_75", "edition"
-)
 def size_for(load_a: float, continuous: bool = False, *, material: str = "cu",
              insulation_c: int = 90, ambient_c: float = 30.0, current_carrying: int = 3,
              rating_a: float | None = None, marked_75: bool = False,

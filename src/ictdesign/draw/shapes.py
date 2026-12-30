@@ -11,7 +11,6 @@ import math
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from .._compat import renamed as _renamed
 from ..errors import ICTDesignError
 from .transform import IDENTITY, Transform
 
@@ -86,7 +85,7 @@ class Hatch:
     outline: bool = False  # also draw the boundary, e.g. so CAD can snap to a bar's center
 
 
-BACKGROUNDS = ("rect", "round", "ellipse")
+_BACKGROUNDS = ("rect", "round", "ellipse")
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,8 +103,8 @@ class TextBackground:
     opacity: float | None = None
 
     def __post_init__(self):
-        if self.shape not in BACKGROUNDS:
-            raise ICTDesignError(f"A text background is one of {', '.join(BACKGROUNDS)}, "
+        if self.shape not in _BACKGROUNDS:
+            raise ICTDesignError(f"A text background is one of {', '.join(_BACKGROUNDS)}, "
                              f"not {self.shape!r}.")  # fmt: skip
         if self.padding is not None and self.padding < 0:
             raise ICTDesignError(f"A text background's padding can't be negative, not "
@@ -278,7 +277,6 @@ class Circle:
     meta: Meta = Meta()
 
 
-@_renamed(color="stroke")
 @dataclass(frozen=True, slots=True)
 class Ring:
     """A tube wall between two radii, with its bore filled: a conduit, duct or tube in
@@ -377,7 +375,6 @@ class Arc:
         return (self.end - self.start) % 360 or 360.0
 
 
-@_renamed(color="stroke")
 @dataclass(frozen=True, slots=True)
 class Line:
     """A straight line; ``stroke`` is its color (``color`` is its old name)."""

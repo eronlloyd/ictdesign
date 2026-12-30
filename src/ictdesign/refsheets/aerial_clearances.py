@@ -10,11 +10,11 @@ from .layout import ReferenceSheet
 
 FONT_MM = 4.2
 W_MM, H_MM = 420.0, 190.0  # the diagram
-GRADE_Y = 170.0
-POLE_X = (40.0, 330.0)
-TOP_Y = 18.0
-SUPPLY_Y, NEUTRAL_Y, STRAND_Y, SECOND_Y = 30.0, 48.0, 78.0, 90.0
-SAG_MM = 46.0  # how far the strand hangs at mid-span, as drawn
+_GRADE_Y = 170.0
+_POLE_X = (40.0, 330.0)
+_TOP_Y = 18.0
+_SUPPLY_Y, _NEUTRAL_Y, _STRAND_Y, _SECOND_Y = 30.0, 48.0, 78.0, 90.0
+_SAG_MM = 46.0  # how far the strand hangs at mid-span, as drawn
 SUPPLY = "#e4002b"
 COMMUNICATION = "#ff8200"
 
@@ -78,42 +78,42 @@ def clearances_drawing() -> Drawing:
     between them over a road, and each clearance marked with the rule it comes from."""
     d = Drawing(view=(0, 0, W_MM, H_MM), units="mm", stroke=0.3, font=FONT_MM,
                 title="Aerial communication clearances")  # fmt: skip
-    d.add(Line(0, GRADE_Y, W_MM - 80, GRADE_Y, stroke=INK, width=0.5))
-    d.add(Rect(110, GRADE_Y - 1.5, 150, 3, fill="#bdbab2", stroke="none"))
-    d.add(Text(185, GRADE_Y + 7, "Road", FONT_MM, color=MUTED))
-    for x in POLE_X:
-        d.add(Rect(x - 2.5, TOP_Y, 5, GRADE_Y - TOP_Y, fill="#8a6d4b", stroke=INK, width=0.3))
-        d.add(Line(x - 14, SUPPLY_Y, x + 14, SUPPLY_Y, stroke=SUPPLY, width=0.6))
-        d.add(Line(x - 9, NEUTRAL_Y, x + 9, NEUTRAL_Y, stroke=SUPPLY, width=0.6))
-        d.add(Line(x - 6, SECOND_Y, x + 6, SECOND_Y, stroke=COMMUNICATION, width=0.6))
-    mid = (POLE_X[0] + POLE_X[1]) / 2
+    d.add(Line(0, _GRADE_Y, W_MM - 80, _GRADE_Y, stroke=INK, width=0.5))
+    d.add(Rect(110, _GRADE_Y - 1.5, 150, 3, fill="#bdbab2", stroke="none"))
+    d.add(Text(185, _GRADE_Y + 7, "Road", FONT_MM, color=MUTED))
+    for x in _POLE_X:
+        d.add(Rect(x - 2.5, _TOP_Y, 5, _GRADE_Y - _TOP_Y, fill="#8a6d4b", stroke=INK, width=0.3))
+        d.add(Line(x - 14, _SUPPLY_Y, x + 14, _SUPPLY_Y, stroke=SUPPLY, width=0.6))
+        d.add(Line(x - 9, _NEUTRAL_Y, x + 9, _NEUTRAL_Y, stroke=SUPPLY, width=0.6))
+        d.add(Line(x - 6, _SECOND_Y, x + 6, _SECOND_Y, stroke=COMMUNICATION, width=0.6))
+    mid = (_POLE_X[0] + _POLE_X[1]) / 2
     n = 24
     pts = []
     for k in range(n + 1):  # a parabola between the attachments
         t = k / n
-        x = POLE_X[0] + t * (POLE_X[1] - POLE_X[0])
-        pts.append((x, STRAND_Y + 4 * SAG_MM * t * (1 - t)))
+        x = _POLE_X[0] + t * (_POLE_X[1] - _POLE_X[0])
+        pts.append((x, _STRAND_Y + 4 * _SAG_MM * t * (1 - t)))
     d.add(Polyline(tuple(pts), stroke=COMMUNICATION, width=0.8))
-    span = POLE_X[1] - POLE_X[0]
-    supply = [(POLE_X[0] + k / n * span, SUPPLY_Y + 0.6 * 4 * SAG_MM * (k / n) * (1 - k / n))
+    span = _POLE_X[1] - _POLE_X[0]
+    supply = [(_POLE_X[0] + k / n * span, _SUPPLY_Y + 0.6 * 4 * _SAG_MM * (k / n) * (1 - k / n))
               for k in range(n + 1)]  # fmt: skip
     d.add(Polyline(tuple(supply), stroke=SUPPLY, width=0.6))
-    d.add(Text(POLE_X[0] - 16, SUPPLY_Y, "Supply", FONT_MM * 0.9, anchor="end", color=SUPPLY))
-    d.add(Text(POLE_X[0] - 11, NEUTRAL_Y, "Neutral", FONT_MM * 0.9, anchor="end", color=SUPPLY))
-    d.add(Text(POLE_X[0] - 8, SECOND_Y, "Communication", FONT_MM * 0.9, anchor="end",
+    d.add(Text(_POLE_X[0] - 16, _SUPPLY_Y, "Supply", FONT_MM * 0.9, anchor="end", color=SUPPLY))
+    d.add(Text(_POLE_X[0] - 11, _NEUTRAL_Y, "Neutral", FONT_MM * 0.9, anchor="end", color=SUPPLY))
+    d.add(Text(_POLE_X[0] - 8, _SECOND_Y, "Communication", FONT_MM * 0.9, anchor="end",
                color=COMMUNICATION))  # fmt: skip
-    d.add(Text(POLE_X[0] - 8, STRAND_Y, "Strand", FONT_MM * 0.9, anchor="end",
+    d.add(Text(_POLE_X[0] - 8, _STRAND_Y, "Strand", FONT_MM * 0.9, anchor="end",
                color=COMMUNICATION))  # fmt: skip
     rows = citations()
-    x = POLE_X[1] + 10
-    _arrow(d, x, SUPPLY_Y, STRAND_Y)
-    _note(d, x + 9, SUPPLY_Y + 5, *rows[0])
-    _arrow(d, x + 4, NEUTRAL_Y, STRAND_Y)
-    _note(d, x + 9, NEUTRAL_Y + 9, *rows[1])
-    _arrow(d, x, STRAND_Y, SECOND_Y)
-    _note(d, x + 9, SECOND_Y + 2, *rows[2])
-    low = STRAND_Y + SAG_MM
-    _arrow(d, mid, low, GRADE_Y)
+    x = _POLE_X[1] + 10
+    _arrow(d, x, _SUPPLY_Y, _STRAND_Y)
+    _note(d, x + 9, _SUPPLY_Y + 5, *rows[0])
+    _arrow(d, x + 4, _NEUTRAL_Y, _STRAND_Y)
+    _note(d, x + 9, _NEUTRAL_Y + 9, *rows[1])
+    _arrow(d, x, _STRAND_Y, _SECOND_Y)
+    _note(d, x + 9, _SECOND_Y + 2, *rows[2])
+    low = _STRAND_Y + _SAG_MM
+    _arrow(d, mid, low, _GRADE_Y)
     _note(d, mid + 6, low + 12, *rows[3])
     _note(d, mid - 6, low + 12, *rows[4], anchor="end")
     return d

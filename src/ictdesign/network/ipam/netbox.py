@@ -42,7 +42,7 @@ from .sites import SitePlan
 __all__ = ["to_netbox", "counts"]
 
 type Status = Literal["active", "reserved", "deprecated"]
-SITE_TYPE = "dcim.site"
+_SITE_TYPE = "dcim.site"
 
 
 def _group(site: str, parent: str) -> tuple[str, str]:
@@ -94,7 +94,7 @@ def to_netbox(
             groups[s.site] = slug
             row: dict[str, Any] = {"name": name, "slug": slug}
             if s.site:
-                row |= {"scope_type": SITE_TYPE, "scope": slugify(s.site)}
+                row |= {"scope_type": _SITE_TYPE, "scope": slugify(s.site)}
             out["vlan_groups"].append(row)
         key = (s.site, s.vlan)
         if key in seen:
@@ -115,12 +115,12 @@ def to_netbox(
     for b in blocks:
         out["prefixes"].append({
             "prefix": b.network, "status": "container", "description": f"{b.name} block",
-            "scope_type": SITE_TYPE, "scope": slugify(b.name),
+            "scope_type": _SITE_TYPE, "scope": slugify(b.name),
         })  # fmt: skip
     for s in subnets:
         row = {"prefix": s.network, "status": status, "description": s.name}
         if s.site:
-            row |= {"scope_type": SITE_TYPE, "scope": slugify(s.site)}
+            row |= {"scope_type": _SITE_TYPE, "scope": slugify(s.site)}
         if s.vlan is not None:
             row["vlan"] = {"group": groups[s.site], "vid": s.vlan}
         out["prefixes"].append(row)

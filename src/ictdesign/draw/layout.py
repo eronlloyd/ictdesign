@@ -5,7 +5,6 @@ import math
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -20,7 +19,6 @@ RACK_UNIT_MM = 44.45  # one rack unit (U), EIA/ECA-310
 RACK_WIDTH_MM = 482.6  # 19 in panel width, EIA/ECA-310
 
 
-@keywords("x", "y")
 def grid(count: int, columns: int, pitch_x: float, pitch_y: float, *, x: float = 0.0,
          y: float = 0.0) -> list[tuple[float, float]]:  # fmt: skip
     """``count`` positions filling rows of ``columns`` left to right, then top to bottom.
@@ -50,7 +48,6 @@ def grid(count: int, columns: int, pitch_x: float, pitch_y: float, *, x: float =
     return [(x + (i % columns) * pitch_x, y + (i // columns) * pitch_y) for i in range(count)]
 
 
-@keywords("start")
 def stack(sizes: list[float], gap: float = 0.0, *, start: float = 0.0) -> list[float]:
     """Where each of a run of sizes starts when laid end to end with ``gap`` between them.
 
@@ -75,7 +72,6 @@ def stack(sizes: list[float], gap: float = 0.0, *, start: float = 0.0) -> list[f
     return out
 
 
-@keywords("start")
 def centered(sizes: list[float], gap: float, span: float, *, start: float = 0.0) -> list[float]:
     """Like ``stack``, with the run centered in ``span``.
 
@@ -99,7 +95,6 @@ def centered(sizes: list[float], gap: float, span: float, *, start: float = 0.0)
     return stack(sizes, gap, start=start + (span - used) / 2)
 
 
-@keywords("top")
 def rack_y(u: float, height_u: float, rack_u: int, *, top: float = 0.0) -> float:
     """The top edge of equipment ``height_u`` high whose lowest unit is ``u`` (numbered 1 from
     the bottom, as on the rails) in a rack ``rack_u`` high drawn from ``top`` down.
@@ -184,7 +179,7 @@ def circle_hull(
 
 
 CORNERS = ("bottom-right", "top-right", "bottom-left", "top-left")
-LEGEND_GAP_MM = 6.0  # the clear space a legend keeps from everything else on the page
+_LEGEND_GAP_MM = 6.0  # the clear space a legend keeps from everything else on the page
 
 
 def _apart(items) -> list:
@@ -207,7 +202,7 @@ def open_corner(
     w: float,
     h: float,
     *,
-    gap: float = LEGEND_GAP_MM,
+    gap: float = _LEGEND_GAP_MM,
     corner: str = "bottom-right",
     margin: float | None = None,
     ignore: tuple[str, ...] = (),

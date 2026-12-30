@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from .. import data
+from .._frozen import read_only
 from ..errors import ICTDesignError
 from ..spaces.floor import Layout
 from .assign import Assignment, Request, assign
@@ -46,6 +47,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 
 @functools.cache
+@read_only
 def parts() -> dict[str, dict]:
     """The rows of ``data/stock_lengths.toml``, by slug."""
     return {r["slug"]: r for r in data.rows("stock_lengths", "part")}

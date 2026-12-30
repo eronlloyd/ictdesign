@@ -37,10 +37,10 @@ import json
 import math
 import re
 import textwrap
-import tomllib
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 
+from .._reading import toml
 from ..errors import ICTDesignError
 from ..problems import Problem
 from .drawing import INK, Drawing, annotation
@@ -50,11 +50,11 @@ from .tags import Placed, Tag, _half, place
 Point = tuple[float, float]
 
 KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9.\-]{0,11}")
-META_KEY = "keynote"  # the Meta data key a model part names its keynote by
+_META_KEY = "keynote"  # the Meta data key a model part names its keynote by
 TAG_MM = 2.5  # tag text height on paper
-LEADER_MM = 0.18  # leader width on paper
+_LEADER_MM = 0.18  # leader width on paper
 LAYER = "notes"
-TEXT_CHARS = 36  # a note written beside its tag wraps at this many characters
+_TEXT_CHARS = 36  # a note written beside its tag wraps at this many characters
 
 
 class KeynoteError(ICTDesignError, ValueError):
@@ -240,7 +240,7 @@ class KeynoteRegister:
     def loads(cls, text: str) -> KeynoteRegister:
         """A register from the TOML ``dumps`` writes. It is read as written: ``check`` finds
         what is wrong in it."""
-        rows = tomllib.loads(text).get("keynote", [])
+        rows = toml(text, "The keynotes can't be read as TOML", KeynoteError).get("keynote", [])
         return cls(tuple(Keynote(str(r["key"]), str(r.get("text", "")), str(r.get("spec", "")))
                          for r in rows))  # fmt: skip
 
@@ -259,7 +259,7 @@ def refs_in(drawing: Drawing) -> list[KeynoteRef]:
 
     def walk(items) -> None:
         for it in items:
-            keys = dict(getattr(it, "meta", Meta()).data).get(META_KEY, "")
+            keys = dict(getattr(it, "meta", Meta()).data).get(_META_KEY, "")
             if keys:
                 b = Drawing(items=[it]).bounds()
                 if b:
@@ -285,7 +285,7 @@ def draw_tags(
     """The tags of ``refs`` on paper, framed in ``shape`` (a ``draw.tags.SHAPES`` name), clear
     of each other; ``apply`` maps a point of the view's drawing to the sheet. A ref with
     ``text`` has its note from ``notes`` (key to text) written to the right of its tag,
-    wrapped at ``TEXT_CHARS``."""
+    wrapped at ``_TEXT_CHARS``."""
     refs = list(refs)
     placed: list[Placed] = []
     free: list[Tag] = []
@@ -306,13 +306,13 @@ def draw_tags(
         note = (notes or {}).get(r.key, "") if r.text else ""
         if note:
             shapes.append(Text(p.box[2] + size * 0.5, p.center[1],
-                               "\n".join(textwrap.wrap(note, TEXT_CHARS)), size * 0.8,
+                               "\n".join(textwrap.wrap(note, _TEXT_CHARS)), size * 0.8,
                                color=INK, anchor="start", layer=annotation(LAYER),
                                title=f"{r.key}: {note}"))  # fmt: skip
     return printable(shapes)
 
 
-def printable(shapes: list, width_mm: float = LEADER_MM) -> list:
+def printable(shapes: list, width_mm: float = _LEADER_MM) -> list:
     """``shapes`` with frames and leaders no thinner than ``width_mm``, so a small tag still
     prints (``SheetSet.min_line_mm``)."""
     thin = (Circle, Line, Polygon)

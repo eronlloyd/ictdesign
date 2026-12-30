@@ -82,6 +82,7 @@ from functools import cache
 from typing import TYPE_CHECKING, cast
 
 from .. import data
+from .._frozen import read_only
 from ..parts.assembly import AssemblyType, Line, Occurrence, PartType, Placement
 from ..parts.assembly import bom as _bom
 from ..precision import EPS
@@ -114,11 +115,12 @@ __all__ = ["FIELD_TURNS", "TURNS", "part_types", "assembly_lines", "assembly_typ
 
 FIELD_TURNS = ("basket",)  # carriers whose turns are cut and bent in the field by default
 TURNS = ("bend", "tee", "cross")  # the fittings a field-made turn replaces
-USUAL_WIDTH_MM = in_to_mm(12.0)  # the tray width assembly_lines counts for when not given
+_USUAL_WIDTH_MM = in_to_mm(12.0)  # the tray width assembly_lines counts for when not given
 _SECTION = re.compile(r":s(\d+)$")
 
 
 @cache
+@read_only
 def part_types() -> dict[str, PartType]:
     """The unsized parts of ``data/tray_assemblies.toml`` (splice kits, rods, clips, anchors),
     by slug (``generic:splice-plate-kit``)."""
@@ -133,7 +135,7 @@ def _carriers() -> dict[str, tuple[str, ...]]:
             for r in data.rows("tray_assemblies", "part")}  # fmt: skip
 
 
-def assembly_lines(on: str, carrier: str, width_mm: float = USUAL_WIDTH_MM,
+def assembly_lines(on: str, carrier: str, width_mm: float = _USUAL_WIDTH_MM,
                    turn: str = "bend") -> list[tuple[PartType, float]]:  # fmt: skip
     """The (part, quantity) lines ``data/tray_assemblies.toml`` puts on each piece of one sort
     (``section-joint``, ``fitting-arm``, ``trapeze``…) for a carrier, in file order. Some counts
@@ -223,9 +225,9 @@ def _piece(c: Component) -> PartType:
     label = fitting_kinds().get(c.kind, {}).get("label", c.kind.replace("-", " ").capitalize())
     if c.carrier == "raceway" and c.kind in ("tee", "cross", "reducer"):
         return _duct_piece(c, label)
-    if c.carrier == "conduit" and c.kind in ("bend", *VERTICAL_BENDS) and c.radius_mm:
+    if c.carrier == "conduit" and c.kind in ("bend", *_VERTICAL_BENDS) and c.radius_mm:
         return _elbow(c)
-    if c.kind in ("bend", *VERTICAL_BENDS):
+    if c.kind in ("bend", *_VERTICAL_BENDS):
         a = _angle(c)
         return _sized(c, f"{c.kind}-{a}", f"{label} {a}°")
     if c.carrier == "conduit" and c.kind in ("tee", "cross"):  # conduits branch in a box
@@ -279,7 +281,7 @@ def _elbow(c: Component) -> PartType:
                     source=listed.source if listed else prod.source)  # fmt: skip
 
 
-VERTICAL_BENDS = ("vertical-outside-bend", "vertical-inside-bend")
+_VERTICAL_BENDS = ("vertical-outside-bend", "vertical-inside-bend")
 
 
 def _arms(c: Component) -> int:
@@ -413,7 +415,7 @@ def _conduit_lines(c: Component) -> list[Line]:
     on = {"segment": "section-joint", "support": "support", "connector": "connector",
           "bend": "elbow", "tee": "end", "cross": "end", "riser": "section-joint",
           "riser-support": "support",
-          **dict.fromkeys(VERTICAL_BENDS, "elbow")}.get(c.kind)  # fmt: skip
+          **dict.fromkeys(_VERTICAL_BENDS, "elbow")}.get(c.kind)  # fmt: skip
     times = _arms(c) if on == "end" else 1
     if c.kind == "riser":  # a coupling where one stick of conduit ends and the next begins
         times = _riser_joints(c)
@@ -428,7 +430,7 @@ def _conduit_ends(layout: Layout, parts: Sequence[Component]) -> list[Occurrence
 
     drawn = {c.pathway for c in parts if c.carrier == "conduit" and c.kind == "segment"}
     joints = [c for c in parts if c.carrier == "conduit" and c.kind in ("connector", *TURNS)]
-    climbs = [c for c in parts if c.carrier == "conduit" and c.kind in VERTICAL_BENDS]
+    climbs = [c for c in parts if c.carrier == "conduit" and c.kind in _VERTICAL_BENDS]
     out: list[Occurrence] = []
     for w in layout.pathways:
         if w.name not in drawn:

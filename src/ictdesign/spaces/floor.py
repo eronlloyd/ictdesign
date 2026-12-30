@@ -32,10 +32,10 @@ north up. Racks face north, south, east or west.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import KW_ONLY, dataclass, field, fields, replace
 from typing import TYPE_CHECKING, Any
 
-from .._compat import alias, keywords, renamed, renamed_args
+from .._compat import renamed_args
 from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, bounding_box, box_inside, boxes_overlap, polygon_area, rect
 from ..precision import COINCIDENT_MM, round_down
@@ -83,7 +83,6 @@ def _letters(n: int) -> str:
     return chr(65 + n // 26) + chr(65 + n % 26)
 
 
-@renamed(origin="origin_mm", pitch="pitch_mm", pitch_y="pitch_y_mm")
 @dataclass(frozen=True, slots=True)
 class Grid:
     """A rectangular grid on the floor from ``origin_mm``, ``pitch_mm`` apart (``pitch_y_mm``
@@ -148,7 +147,6 @@ class Grid:
         o, p = (self.origin_mm[0], self.pitch_mm) if axis == 0 else (self.origin_mm[1], self.py)
         return o + round((v - o) / p) * p
 
-    @keywords("tol")
     def on_line(self, v: float, axis: int = 0, *, tol: float = 1.0) -> bool:
         return abs(self.snap(v, axis) - v) <= tol
 
@@ -184,6 +182,9 @@ class Keepout:
     openings: tuple[tuple[Point, ...], ...] = ()  # the outlines of the holes through it
     uses: tuple[str, ...] = ()  # what a door is for, such as "check-in" (planning.floor.doors)
     access: str = ""  # who may use a door, such as "restricted"
+    # which way a door swings (spaces.door_swings.hang_doors); empty when it isn't known
+    hinge: str = field(default="", kw_only=True)  # the side its hinge is on, or "both"
+    opens: str = field(default="", kw_only=True)  # the way it opens, such as "south"
 
     @property
     def leads_out(self) -> bool:
@@ -371,7 +372,6 @@ class RackRole:
     color: str = "#898781"
 
 
-@renamed(x="x_mm", y="y_mm")
 @dataclass
 class PlacedRack:
     """A rack on the floor: the north-west corner of its footprint at (``x_mm``, ``y_mm``),
@@ -409,9 +409,6 @@ class PlacedRack:
         """The footprint, (x0, y0, x1, y1) in mm."""
         w, h = self.size_mm
         return self.x_mm, self.y_mm, self.x_mm + w, self.y_mm + h
-
-    size = alias("PlacedRack", "size", "size_mm")
-    box = alias("PlacedRack", "box", "box_mm")
 
     def _axes(self) -> tuple[Point, Point, Point]:
         """Front-left corner, the direction to the rack's right and to its rear, as seen
@@ -578,7 +575,6 @@ class Pathway:
         return out
 
 
-@renamed(racks="refs")
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something in a layout that does not fit or line up: its ``kind``, a ``message`` and the
@@ -635,9 +631,7 @@ class Layout:
     switches: list[AccessSwitch] = field(default_factory=list)
     pathway_items: list[Drop | Sleeve | SurfaceRaceway | PullBox] = field(default_factory=list)
     barriers: list[RatedBarrier] = field(default_factory=list)
-    plenums: list[Plenum] = field(default_factory=list)  # air-handling spaces
     systems: list[PathwaySystem] = field(default_factory=list)
-    guide_lines: list[GuideLine] = field(default_factory=list)  # pathways.guide_lines.draw
     bonding: list[Busbar | Bond] = field(default_factory=list)
     entrance: list[EntranceConduit | EntranceCable | Protector | Demarc] = field(
         default_factory=list
@@ -645,6 +639,10 @@ class Layout:
     enclosures: list[Enclosure] = field(default_factory=list)  # closures, TEs, ZDAs
     risers: list[Riser] = field(default_factory=list)
     profile: str = ""  # a spaces.hall aisle profile, such as "ocp-ml"; "" checks none
+    # by keyword only from here on, so that a new field never moves another
+    _: KW_ONLY
+    plenums: list[Plenum] = field(default_factory=list)  # air-handling spaces
+    guide_lines: list[GuideLine] = field(default_factory=list)  # pathways.guide_lines.draw
     racking: list[Racking] = field(default_factory=list)  # put up with pathways.racking.put_up
     service_runs: list[ServiceRun] = field(default_factory=list)  # busbars, pipes: over_row
     connections: list[Connection] = field(default_factory=list)  # pathways.connections.connect
@@ -659,6 +657,31 @@ class Layout:
             return space.ceiling_mm
         return self.floor.ceiling_mm
 
+    def copy(self) -> Layout:
+        """The layout with lists of its own: a rack or an outlet added to one is not added to the
+        other. What is in the lists is shared, as in ``list.copy``; ``copy.deepcopy`` copies that
+        too, for changing a rack's devices in one alone.
+
+        ``dataclasses.replace(layout, name="B")`` keeps the same lists, so take a copy first:
+        ``replace(layout.copy(), name="B")``.
+
+        Returns
+        -------
+        Layout
+            The copy.
+
+        Examples
+        --------
+        >>> a = Layout(Floor("Level 1", rect(0, 0, 9000, 6000)), name="A")
+        >>> b = a.copy()
+        >>> b.perforated.append((300, 300))
+        >>> len(a.perforated), len(b.perforated)
+        (0, 1)
+        """
+        held = {f.name: getattr(self, f.name) for f in fields(self)}
+        own: dict[str, Any] = {k: list(v) for k, v in held.items() if isinstance(v, list)}
+        return replace(self, **own)
+
     def unstacked(self) -> Layout:
         """The layout with every tray tier that has a size of its own (``Pathway.upper``) as a
         pathway of its own, for what counts trays or looks for clashes.
@@ -672,13 +695,28 @@ class Layout:
             return self
         return replace(self, pathways=[t for w in self.pathways for t in w.tray_tiers()])
 
-    def place(self, rack: Rack, x: float, y: float, **kw: Any) -> PlacedRack:
-        p = PlacedRack(rack, x, y, **kw)
+    @renamed_args(x="x_mm", y="y_mm")
+    def place(self, rack: Rack, x_mm: float, y_mm: float, **kw: Any) -> PlacedRack:
+        """Put a rack on the floor.
+
+        Parameters
+        ----------
+        rack
+            The rack.
+        x_mm, y_mm
+            The north-west corner of its footprint, in mm from the floor's origin.
+        **kw
+            The other fields of ``PlacedRack``: ``facing``, ``group``, ``role`` and so on.
+
+        Returns
+        -------
+        PlacedRack
+            The placed rack, which is now in ``racks`` too.
+        """
+        p = PlacedRack(rack, x_mm, y_mm, **kw)
         self.racks.append(p)
         return p
 
-    @renamed_args(gap="gap_mm")
-    @keywords("facing", "group", "gap_mm")
     def row(
         self,
         racks: list[Rack],
@@ -704,7 +742,6 @@ class Layout:
             out.append(p)
         return out
 
-    @keywords("status", "tag", "space")
     def select(
         self,
         group: str | None = None,

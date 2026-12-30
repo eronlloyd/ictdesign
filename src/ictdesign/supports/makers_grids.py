@@ -46,7 +46,7 @@ from .strut import SupportError
 __all__ = ["GridSystem", "Rating", "Hung", "GridCheck", "systems", "ratings", "check_grid",
            "choose"]  # fmt: skip
 
-SAFETY_FACTOR = 2.0  # what ratings are brought to unless asked otherwise: two of the makers' own
+_SAFETY_FACTOR = 2.0  # what ratings are brought to unless asked otherwise: two of the makers' own
 Box = tuple[float, float, float, float]
 
 
@@ -151,7 +151,7 @@ def _system(row: dict[str, Any]) -> GridSystem:
                       row["safety_factor"], row["safety_on"], row["source"])  # fmt: skip
 
 
-def ratings(slug: str | None = None, safety_factor: float | None = SAFETY_FACTOR
+def ratings(slug: str | None = None, safety_factor: float | None = _SAFETY_FACTOR
             ) -> tuple[Rating, ...]:  # fmt: skip
     """What the systems hold at each spacing of their hangers, at one safety factor.
 
@@ -285,7 +285,7 @@ def check_grid(rating: Rating, loads: Iterable[Hung], room: Box) -> GridCheck:
 
 
 def choose(loads: Iterable[Hung], room: Box, *, only: Sequence[str] = (),
-           safety_factor: float | None = SAFETY_FACTOR) -> list[GridCheck]:  # fmt: skip
+           safety_factor: float | None = _SAFETY_FACTOR) -> list[GridCheck]:  # fmt: skip
     """The systems and spacings that hold these loads, the fewest hangers first and then the least
     used. An empty list means that none does: hang the loads from more places, or stand
     them on racking (``supports.racking``).

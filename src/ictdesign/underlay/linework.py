@@ -35,7 +35,7 @@ __all__ = ["LineworkError", "Path", "Word", "read_linework", "read_words", "page
 Point = tuple[float, float]
 Matrix = tuple[float, float, float, float, float, float]
 IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
-CURVE_STEPS = 8  # straight pieces each Bézier curve is flattened into
+_CURVE_STEPS = 8  # straight pieces each Bézier curve is flattened into
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,8 +108,8 @@ def _hex(values, space: str) -> str:
 
 def _bezier(p0: Point, p1: Point, p2: Point, p3: Point) -> list[Point]:
     out = []
-    for i in range(1, CURVE_STEPS + 1):
-        t = i / CURVE_STEPS
+    for i in range(1, _CURVE_STEPS + 1):
+        t = i / _CURVE_STEPS
         u = 1 - t
         out.append(
             (

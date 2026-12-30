@@ -69,12 +69,12 @@ __all__ = [
     "quantities",
 ]
 
-CABINETS, EQUIPMENT, TRAYS, FITTED, HARDWARE, CABLES = SECTIONS = (
+CABINETS, EQUIPMENT, TRAYS, _FITTED, _HARDWARE, CABLES = SECTIONS = (
     "Cabinets", "Equipment", "Pathway pieces", "Accessories", "Hardware", "Cables"
 )  # fmt: skip
-LEVELS = {"element": TRAYS, "accessory": FITTED, "hardware": HARDWARE}
+LEVELS = {"element": TRAYS, "accessory": _FITTED, "hardware": _HARDWARE}
 COLUMNS = ("section", "part", "description", "for", "quantity", "unit")
-NOT_COUNTED = {"containment": "aisle containment",
+_NOT_COUNTED = {"containment": "aisle containment",
                "devices": "cameras, access points and lights", "outlets": "outlets",
                "perforated": "perforated tiles", "bonding": "bonding"}  # fmt: skip
 
@@ -166,7 +166,7 @@ class Quantities:
                      for x in held]  # fmt: skip
         columns = [Column("Qty", 18, "end"), Column("Unit", 12), Column("Part", 66),
                    Column("Description", 104), Column("For", 30)]  # fmt: skip
-        return Table(title, columns, rows, size_mm, [TYPICAL, *self.notes])
+        return Table(title, columns, rows, size_mm, [_TYPICAL, *self.notes])
 
     def drawing(self, *, title: str = "Quantities") -> Drawing:
         """``table`` drawn on its own, to place on a sheet or show in a page.
@@ -188,7 +188,7 @@ class Quantities:
                        title=title).add(*t.draw(0, 0))  # fmt: skip
 
 
-TYPICAL = ("Nothing is added for spares or waste. The parts of a tray are typical counts: confirm "
+_TYPICAL = ("Nothing is added for spares or waste. The parts of a tray are typical counts: confirm "
            "them against the product bought (needs validation, pending).")  # fmt: skip
 
 
@@ -229,7 +229,7 @@ def quantities(layout: Layout, cables: CableBill | None = None, *, share: bool =
         lines += _cables(cables)
         notes += cables.notes()
     lines += _backboards(layout)
-    left = [what for name, what in NOT_COUNTED.items() if getattr(layout, name)]
+    left = [what for name, what in _NOT_COUNTED.items() if getattr(layout, name)]
     if any(k.kind in ("equipment", "electrical") for k in layout.floor.keepouts):
         left.append("the equipment on the floor, such as cooling units")
     if layout.floor.structure.raised_floor_mm:
@@ -319,7 +319,7 @@ def _backboards(layout: Layout) -> list[Quantity]:
         treated = "-fr" if b.fire_retardant else ""
         words = by_slug("backboards", "sheet")[b.sheet]["name"]
         sheets[f"{b.sheet}{treated}", words + (", fire-retardant" if treated else "")] += b.sheets
-    return [Quantity(HARDWARE, part, name, n) for (part, name), n in sorted(sheets.items())]
+    return [Quantity(_HARDWARE, part, name, n) for (part, name), n in sorted(sheets.items())]
 
 
 def _cables(bill: CableBill) -> list[Quantity]:

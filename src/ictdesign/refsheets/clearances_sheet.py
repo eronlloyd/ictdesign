@@ -12,10 +12,10 @@ from .layout import ReferenceSheet
 
 FONT_MM = 3.6
 RACK_W_MM, RACK_D_MM = 600.0, 1070.0
-PANEL_W_MM, PANEL_D_MM = 508.0, 150.0
+PANEL_W_MM, _PANEL_D_MM = 508.0, 150.0
 SCALE = 1 / 40  # drawing mm per real mm
-VOLTS = (120, 277, 480)
-ZONE_FILL = {"front": "#cfe3c8", "rear": "#f4d9a8", "left": "#d6e2f0", "right": "#d6e2f0"}
+_VOLTS = (120, 277, 480)
+_ZONE_FILL = {"front": "#cfe3c8", "rear": "#f4d9a8", "left": "#d6e2f0", "right": "#d6e2f0"}
 
 
 def ws_rows() -> list[tuple[str, ...]]:
@@ -26,7 +26,7 @@ def ws_rows() -> list[tuple[str, ...]]:
     ('277 V', '900 mm', '1000 mm', '1200 mm', '762 mm', '2000 mm')
     """
     out = []
-    for v in VOLTS:
+    for v in _VOLTS:
         c = [cl.working_space(v, condition=n) for n in (1, 2, 3)]
         out.append((f"{v} V", *(f"{x.front_mm:g} mm" for x in c), f"{c[0].width_mm:g} mm",
                     f"{c[0].height_mm:g} mm"))  # fmt: skip
@@ -70,7 +70,7 @@ def plan(name: str, w_mm: float, d_mm: float, c: cl.Clearance, label: str) -> Dr
                 units="mm", stroke=0.25, font=FONT_MM, layers=dict(DATA_LAYERS),
                 title=name)  # fmt: skip
     for z in zs:
-        d.add(Rect(z.x * k, z.y * k, z.w * k, z.h * k, fill=ZONE_FILL[z.side], stroke=MUTED,
+        d.add(Rect(z.x * k, z.y * k, z.w * k, z.h * k, fill=_ZONE_FILL[z.side], stroke=MUTED,
                    width=0.2, dash=True, layer="data"))  # fmt: skip
         depth = z.h if z.side in ("front", "rear") else z.w
         tx, ty = (z.x + z.w / 2) * k, (z.y + z.h / 2) * k
@@ -90,7 +90,7 @@ def clearances_drawing() -> Drawing:
              cl.clearance("tia-569-rack-access"), "rack 600 × 1070 mm"),
         plan("Rack in a 1.2 m cold aisle", RACK_W_MM, RACK_D_MM,
              cl.clearance("generic-cold-aisle"), "rack 600 × 1070 mm"),
-        plan("Panel, 277 V, NEC condition 2", PANEL_W_MM, PANEL_D_MM,
+        plan("Panel, 277 V, NEC condition 2", PANEL_W_MM, _PANEL_D_MM,
              cl.working_space(277, condition=2), "panel 508 mm wide"),
     ]  # fmt: skip
     ws = Table("NEC 110.26(A) working space",
@@ -102,7 +102,7 @@ def clearances_drawing() -> Drawing:
                                         Column("Rear", 20, "end"), Column("Left", 18, "end"),
                                         Column("Right", 18, "end")], preset_rows(),
                     size=FONT_MM)  # fmt: skip
-    ws_min = cl.working_space(VOLTS[0])
+    ws_min = cl.working_space(_VOLTS[0])
     how = paragraph(
         "Plans are to scale, front at the top. NEC conditions: 1, live parts on one side only "
         "or none opposite; 2, grounded surfaces such as a concrete wall opposite; 3, live "
@@ -149,7 +149,7 @@ def working_clearances() -> ReferenceSheet:
             dict.fromkeys(
                 [
                     *(c.source for c in cl.clearances().values()),
-                    *(cl.working_space(v).source for v in VOLTS),
+                    *(cl.working_space(v).source for v in _VOLTS),
                 ]
             )
         ),  # fmt: skip

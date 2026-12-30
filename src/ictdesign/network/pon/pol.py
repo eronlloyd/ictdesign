@@ -127,7 +127,7 @@ __all__ = [
 
 KINDS = ("optical", "poe", "ports", "copper", "reach")
 MOUNTINGS = ("desk", "wall", "ceiling", "enclosure")
-ROOM_KINDS = ("telecommunications-room", "equipment-room", "telecommunications-enclosure",
+_ROOM_KINDS = ("telecommunications-room", "equipment-room", "telecommunications-enclosure",
               "mda", "hda", "zda", "entrance-room")  # fmt: skip
 CORD_M = 3.0  # the equipment cord from an ONT or a switch port to its device or panel
 
@@ -415,7 +415,7 @@ def _room(layout: Layout, room: str | None) -> Space:
         if found is None:
             raise PonError(f"The layout has no space named {room!r}.")
         return found
-    for kind in ROOM_KINDS:
+    for kind in _ROOM_KINDS:
         found = next((s for s in layout.spaces if s.kind == kind), None)
         if found is not None:
             return found

@@ -35,6 +35,7 @@ from functools import cache
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from .._frozen import read_only
 from ..data import rows
 from ..errors import ICTDesignError
 from ..problems import Problem
@@ -45,7 +46,7 @@ if TYPE_CHECKING:
 
 MEDIA = ("mmf", "smf")
 POLISHES = ("upc", "apc")
-CONNECTORS = ("lc", "sn", "cs", "mdc", "mpo", "mmc")
+_CONNECTORS = ("lc", "sn", "cs", "mdc", "mpo", "mmc")
 
 __all__ = ["MEDIA", "POLISHES", "Transceiver", "TransceiverError", "bom", "cage_drawing",
            "fits_cage", "from_part_number", "port_connector", "transceiver",
@@ -290,7 +291,7 @@ def _row(r: dict) -> Transceiver:
     else:
         reaches = {"om4" if r["media"] == "mmf" else "smf": r["reach_m"]}
         nm = r["nm"]
-    if r["media"] not in MEDIA or r["polish"] not in POLISHES or r["connector"] not in CONNECTORS:
+    if r["media"] not in MEDIA or r["polish"] not in POLISHES or r["connector"] not in _CONNECTORS:
         raise TransceiverError(f"transceivers.toml: {slug} has an unknown media, polish or "
                                "connector.")  # fmt: skip
     connectors = r.get("connectors", 1)
@@ -318,6 +319,7 @@ def _row(r: dict) -> Transceiver:
 
 
 @cache
+@read_only
 def transceivers() -> dict[str, Transceiver]:
     """Every transceiver in ``data/transceivers.toml``, by slug.
 
@@ -408,7 +410,7 @@ def bom(items: list[Transceiver]) -> list[tuple[int, str, str]]:
 
 # --- drawings (#364, step 3) -------------------------------------------------------------
 
-DIM_MM = 2.2  # dimension text
+_DIM_MM = 2.2  # dimension text
 LABEL_MM = 3.0
 
 
@@ -500,22 +502,22 @@ def transceiver_drawing(t: Transceiver | str) -> object:
                style="part-label"))  # fmt: skip
     d.add(Use(top, translate(x0, y0), title=t.describe(), meta=meta))
     d.add(Dim(x0 - front, y0 - w / 2 - 1, x0 + body, y0 - w / 2 - 1, f"{f.length_mm:g}", 2.5,
-              size=DIM_MM))  # fmt: skip
+              size=_DIM_MM))  # fmt: skip
     d.add(Dim(x0 + body + 6, y0 - w / 2, x0 + body + 6, y0 + w / 2, f"{w:g}", 2.5,
-              vertical=True, size=DIM_MM))  # fmt: skip
+              vertical=True, size=_DIM_MM))  # fmt: skip
     ys = y0 + max(w, f.front_w_mm) / 2 + 8 + h / 2
     d.add(Use(module_side(f.slug, tab=t.tab_color), translate(x0, ys)))
     d.add(Dim(x0 + body + 6, ys - h / 2, x0 + body + 6, ys + h / 2, f"{h:g}", 2.5,
-              vertical=True, size=DIM_MM))  # fmt: skip
+              vertical=True, size=_DIM_MM))  # fmt: skip
     xe = x0 + body + 22 + max(w, f.front_w_mm) / 2
     d.add(Use(module_end(f.slug, port=False), translate(xe, y0)))
     for face, at in _openings(t, w, h):
         d.add(Use(face, at.then(translate(xe, y0))))
-    d.add(Text(xe, y0 + max(w, f.front_w_mm) / 2 + 4, "Optical face", DIM_MM,
+    d.add(Text(xe, y0 + max(w, f.front_w_mm) / 2 + 4, "Optical face", _DIM_MM,
                style="part-label"))  # fmt: skip
-    d.add(Text(x0 + body / 2, y0 + max(w, f.front_w_mm) / 2 + 4, "Top", DIM_MM,
+    d.add(Text(x0 + body / 2, y0 + max(w, f.front_w_mm) / 2 + 4, "Top", _DIM_MM,
                style="part-label"))  # fmt: skip
-    d.add(Text(x0 + body / 2, ys + h / 2 + 5, "Side", DIM_MM, style="part-label"))
+    d.add(Text(x0 + body / 2, ys + h / 2 + 5, "Side", _DIM_MM, style="part-label"))
     d.view = (-2, -2, xe + max(w, f.front_w_mm) / 2 + 20, ys + h / 2 + 10)
     return d
 
@@ -558,7 +560,7 @@ def cage_drawing(form_factor_slug: str, ports: int = 1, *, pitch_mm: float | Non
         d.add(Rect(x - 1.2, -1.2, cw + 2.4, ch + 2.4, rx=0.6, style="module-front"))
         d.add(Rect(x, 0, cw, ch, rx=0.4, style="module-port"))
         d.add(Slot(f"cage {k + 1}", x, 0, cw, ch, accepts=takes))
-        d.add(Text(x + cw / 2, ch + 4, str(k + 1), DIM_MM, style="part-label"))
+        d.add(Text(x + cw / 2, ch + 4, str(k + 1), _DIM_MM, style="part-label"))
     d.view = (-3, -4, (ports - 1) * pitch + cw + 6, ch + 10)
     return d
 

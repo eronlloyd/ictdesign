@@ -40,9 +40,9 @@ from .read import Markup, MarkupError, _Frame, _numbers, _open, _pdfium, _pypdf
 __all__ = ["find_flattened", "flatten"]
 
 # What a highlighter leaves on white paper, found by its color
-HIGHLIGHT_HUE_DEG = (50, 70)  # yellow
-HIGHLIGHT_SATURATION = 0.3  # a room tinted for its use on a plan is paler
-HIGHLIGHT_FILLED = 0.6  # of its box: the drawing under it takes some away
+_HIGHLIGHT_HUE_DEG = (50, 70)  # yellow
+_HIGHLIGHT_SATURATION = 0.3  # a room tinted for its use on a plan is paler
+_HIGHLIGHT_FILLED = 0.6  # of its box: the drawing under it takes some away
 
 
 def _matrix_mul(a, b):
@@ -155,16 +155,16 @@ def _highlighted(image, cell_px: int):
     from PIL import Image, ImageChops
 
     h, s, v = image.convert("RGB").convert("HSV").split()
-    low, high = (round(d / 360 * 255) for d in HIGHLIGHT_HUE_DEG)
+    low, high = (round(d / 360 * 255) for d in _HIGHLIGHT_HUE_DEG)
     pale = ImageChops.multiply(
         h.point(lambda x: 255 if low <= x <= high else 0),
-        ImageChops.multiply(s.point(lambda x: 255 if x >= HIGHLIGHT_SATURATION * 255 else 0),
+        ImageChops.multiply(s.point(lambda x: 255 if x >= _HIGHLIGHT_SATURATION * 255 else 0),
                             v.point(lambda x: 255 if x >= 230 else 0)))  # fmt: skip
     out = Image.new("L", image.size, 0)
     for box in _regions(pale.convert("1"), cell_px, 1):
         patch = pale.crop(box)
         if min(patch.size) >= 2 * cell_px and (
-            patch.histogram()[255] >= HIGHLIGHT_FILLED * patch.width * patch.height
+            patch.histogram()[255] >= _HIGHLIGHT_FILLED * patch.width * patch.height
         ):
             out.paste(patch, box[:2])
     return out.convert("1")

@@ -17,7 +17,6 @@ import itertools
 import math
 from typing import TYPE_CHECKING, Any
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import SEP, Drawing, hex6
 from .lower import ClipOp, GroupOp, PathOp, TextOp, flatten, lower
@@ -34,7 +33,7 @@ class PngError(ICTDesignError):
 
 
 MAX_PIXELS = 40_000_000  # of the supersampled canvas, about 160 MB as RGBA
-ARC_TOLERANCE = 0.1  # pixels an arc's flattened segments may stray from the curve
+_ARC_TOLERANCE = 0.1  # pixels an arc's flattened segments may stray from the curve
 
 
 def _pillow():
@@ -44,7 +43,6 @@ def _pillow():
         raise ImportError("PNG output needs Pillow: pip install ictdesign[png]") from e
 
 
-@keywords("theme", "background", "supersample", "font", "width_px")
 def to_image(
     drawing: Drawing,
     dpi: float = 200.0,
@@ -164,7 +162,7 @@ def to_image(
                     px_per_unit = k * t.scale_factor
                     key = (id(op), round(px_per_unit, 3))
                     if key not in flat:
-                        flat[key] = flatten(op.segments, tolerance=ARC_TOLERANCE / px_per_unit)
+                        flat[key] = flatten(op.segments, tolerance=_ARC_TOLERANCE / px_per_unit)
                     out.append((op, t, flat[key]))
                 else:
                     out.append((op, t, ()))

@@ -93,7 +93,7 @@ def class_table() -> DataTable:
                       Field("max_db", "Most loss", "dB")), tuple(rows))  # fmt: skip
 
 
-def bends_to_scale() -> Drawing:
+def _bends_to_scale() -> Drawing:
     """The example cable's least bends, installed and while pulling, side by side, in mm."""
     r = next(x for x in bend_rules() if x.slug == EXAMPLE)
     radii = bend_radii(EXAMPLE, r.example_od_mm)
@@ -106,7 +106,7 @@ def bends_to_scale() -> Drawing:
     return d.add(head, Group(tuple(bends.items), translate(0, top)))
 
 
-def bends_drawing() -> Drawing:
+def _bends_drawing() -> Drawing:
     """The rules table, the bends to scale, and the fiber classes."""
     rules = Table("Least bend radius (inside of the bend)",
                   [Column("Cable", 74), Column("Example OD", 24, "end"),
@@ -116,7 +116,7 @@ def bends_drawing() -> Drawing:
                     [Column("Fiber", 26), Column("Radius", 20, "end"), Column("Turns", 16, "end"),
                      Column("1550 nm", 22, "end"), Column("1625 nm", 22, "end")],
                     class_rows(), size=FONT_MM)  # fmt: skip
-    scaled = bends_to_scale()
+    scaled = _bends_to_scale()
     classes_note = paragraph(
         "The cable's radius protects the jacket and the fibers' strain; the fiber class sets "
         "how much light leaks at a tight bend inside a closure or a patch panel. G.657.A "
@@ -156,7 +156,7 @@ def bend_radius() -> ReferenceSheet:
             "radius than it rests at, because tension presses it into the bend: twice as large "
             "for fiber."
         ),
-        body=bends_drawing(),
+        body=_bends_drawing(),
         alt=alt,
         notes=(
             "Where no value is published while pulling, the cable maker's data sheet gives it. "

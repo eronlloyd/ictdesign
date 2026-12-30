@@ -115,12 +115,12 @@ from .rf import (
 )
 
 ELECTRON_CHARGE_C = 1.602176634 * 10.0**-19  # exact, SI 2019
-PHOTON_NM_V = 1239.841984  # h·c/q, the photon energy in eV times the wavelength in nm
-KT_W_PER_HZ = BOLTZMANN_J_PER_K * REFERENCE_TEMPERATURE_K  # thermal noise, 290 K
-IMPEDANCE_OHM = 50.0
+_PHOTON_NM_V = 1239.841984  # h·c/q, the photon energy in eV times the wavelength in nm
+_KT_W_PER_HZ = BOLTZMANN_J_PER_K * REFERENCE_TEMPERATURE_K  # thermal noise, 290 K
+_IMPEDANCE_OHM = 50.0
 DEFAULT_MAX_OMI_FRACTION = 0.25  # a planning clipping limit for the composite load
 DEFAULT_BACKSCATTER_DB = -32.0  # long single-mode fiber, as in network.pon.orl; needs validation
-ANGLED_GRADE = "1"  # IEC 61753-1 return loss grade 1, angled physical contact
+_ANGLED_GRADE = "1"  # IEC 61753-1 return loss grade 1, angled physical contact
 MAX_LENGTH_KM = 100.0  # the longest fiber max_length_km searches
 PLACES = 2
 
@@ -201,14 +201,14 @@ class Transmitter:
         π·P·R/Vπ."""
         if self.kind == "direct":
             return float(self.slope_w_per_a or 0.0)
-        return math.pi * self.mean_power_w * IMPEDANCE_OHM / float(self.v_pi_v or 1.0)
+        return math.pi * self.mean_power_w * _IMPEDANCE_OHM / float(self.v_pi_v or 1.0)
 
     @property
     def input_iip3_dbm(self) -> float | None:
         """The input third-order intercept: a laser's row, or a modulator's 4·Vπ²/(π²·R)."""
         if self.kind == "external":
             v = float(self.v_pi_v or 0.0)
-            return mw_to_dbm(4 * v * v / (math.pi**2 * IMPEDANCE_OHM) * 1000)
+            return mw_to_dbm(4 * v * v / (math.pi**2 * _IMPEDANCE_OHM) * 1000)
         return self.iip3_dbm
 
 
@@ -227,7 +227,7 @@ class Receiver:
 
     def responsivity_a_per_w(self, wavelength_nm: float) -> float:
         """The photodiode's responsivity at ``wavelength_nm``: η·λ/1239.84 A/W."""
-        return self.quantum_efficiency * wavelength_nm / PHOTON_NM_V
+        return self.quantum_efficiency * wavelength_nm / _PHOTON_NM_V
 
 
 def _transmitter(row: dict) -> Transmitter:
@@ -440,9 +440,9 @@ class Link:
         """The link's output noise by source, dBm/Hz into its load: ``thermal`` (the input's,
         through the gain, and the output's), ``shot`` and ``rin``."""
         i_d = self._photocurrent_a
-        shot = 2 * ELECTRON_CHARGE_C * i_d * IMPEDANCE_OHM / 4
-        rin = 10 ** (self.transmitter.rin_db_per_hz / 10) * i_d**2 * IMPEDANCE_OHM / 4
-        thermal = KT_W_PER_HZ * (1 + self._gain)
+        shot = 2 * ELECTRON_CHARGE_C * i_d * _IMPEDANCE_OHM / 4
+        rin = 10 ** (self.transmitter.rin_db_per_hz / 10) * i_d**2 * _IMPEDANCE_OHM / 4
+        thermal = _KT_W_PER_HZ * (1 + self._gain)
         return {k: _r(_db(v * 1000)) for k, v in
                 (("thermal", thermal), ("shot", shot), ("rin", rin))}  # fmt: skip
 
@@ -451,11 +451,11 @@ class Link:
         """The optical link's own noise figure: its output noise over the input's thermal
         noise through its gain."""
         i_d = self._photocurrent_a
-        n_out = (KT_W_PER_HZ * (1 + self._gain)
+        n_out = (_KT_W_PER_HZ * (1 + self._gain)
                  + (2 * ELECTRON_CHARGE_C * i_d
                     + 10 ** (self.transmitter.rin_db_per_hz / 10) * i_d**2)
-                 * IMPEDANCE_OHM / 4)  # fmt: skip
-        return _r(_db(n_out / (KT_W_PER_HZ * self._gain)))
+                 * _IMPEDANCE_OHM / 4)  # fmt: skip
+        return _r(_db(n_out / (_KT_W_PER_HZ * self._gain)))
 
     def as_stage(self, name: str = "RFoF link") -> Stage:
         """The optical link alone (without its amplifiers) as one ``rf.Stage``."""
@@ -503,7 +503,7 @@ class Link:
         m = []
         for p in carriers_dbm:
             watts = dbm_to_mw(p + pre) / 1000
-            i_peak = math.sqrt(2 * watts / IMPEDANCE_OHM)
+            i_peak = math.sqrt(2 * watts / _IMPEDANCE_OHM)
             m.append(self.transmitter.slope * i_peak / self.transmitter.mean_power_w)
         rms = math.sqrt(sum(x * x for x in m) / 2)
         return Modulation(tuple(_r(x) for x in m), _r(rms), max_omi_fraction)
@@ -659,7 +659,7 @@ def level_chart(k: Link, *, carrier_dbm: float, bandwidth_hz: float,
     """
     from ...draw.chart import Axis, LineChart, Series
 
-    ktb = mw_to_dbm(KT_W_PER_HZ * bandwidth_hz * 1000)
+    ktb = mw_to_dbm(_KT_W_PER_HZ * bandwidth_hz * 1000)
     points: list[tuple[str, float | None, float | None, float | None]] = []
     chain: list[Stage] = []
 
@@ -805,7 +805,7 @@ def check(k: Link, *, carriers_dbm: Sequence[float] = (),
         out.append(Problem("reflection", f"The laser sees {k.orl_db:g} dB of return loss, under "
                            f"the {t.min_orl_db:g} dB it wants: use angled (APC) connectors.",
                            ref))  # fmt: skip
-    elif k.connectors and k.rl_grade != ANGLED_GRADE:
+    elif k.connectors and k.rl_grade != _ANGLED_GRADE:
         out.append(Problem("reflection", f"Grade {k.rl_grade} connectors are not angled: "
                            "reflections between them add interferometric noise to an analog "
                            "link; use angled (APC) connectors.", ref,

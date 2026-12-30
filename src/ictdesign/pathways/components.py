@@ -84,7 +84,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, Literal
 
 from .. import data
-from .._compat import keywords
+from .._frozen import read_only
 from ..errors import ICTDesignError
 from ..precision import PARALLEL, at_least, close, coincident, fmt, round_up
 from ..supports.frames import INSET_MM, OVERHANG_MM
@@ -121,8 +121,8 @@ DROPS_OUT = (*OPEN_TRAYS, "raceway")  # cables leave these over a rack, by a wat
 _TRAY_FILL = {"ladder": "ladder", "ventilated": "ladder", "runway": "ladder", "channel": "ladder",
               "basket": "basket", "solid": "solid",
               "raceway": "raceway"}  # fmt: skip  # pathways.tray types
-CONDUIT_SPAN_M = 3.0  # a conduit with no product: as EMT and RMC, NEC 358.30(A) and 344.30(B)
-CONDUIT_WALL_MM = 1.5  # a nominal wall for a conduit with no product, for drawing only
+_CONDUIT_SPAN_M = 3.0  # a conduit with no product: as EMT and RMC, NEC 358.30(A) and 344.30(B)
+_CONDUIT_WALL_MM = 1.5  # a nominal wall for a conduit with no product, for drawing only
 _THREADED = {f"{k}-threaded": k for k in ("rmc", "imc")}  # straight runs, threaded couplings
 SNAP_MM = 1.0  # points this close are the same point, heights this close the same level
 _EPS = SNAP_MM
@@ -171,7 +171,7 @@ class Product:
             return self.width_mm
         if self.conduit:
             return _conduit_od_mm(self.conduit, self.size)[0]
-        return self.width_mm + 2 * CONDUIT_WALL_MM
+        return self.width_mm + 2 * _CONDUIT_WALL_MM
 
 
 @dataclass(frozen=True, slots=True)
@@ -198,7 +198,7 @@ MATERIALS = {
 }
 # The finish a carrier is usually bought in, when neither the pathway nor its product names one:
 # aluminum, or black for basket and runway (the design convention ``tray-finish``).
-USUAL_MATERIAL = {"ladder": "aluminum", "ventilated": "aluminum", "solid": "aluminum",
+_USUAL_MATERIAL = {"ladder": "aluminum", "ventilated": "aluminum", "solid": "aluminum",
                   "channel": "aluminum", "basket": "black-steel", "runway": "black-steel",
                   "wireway": "painted-steel", "raceway": "yellow-plastic"}  # fmt: skip
 
@@ -213,7 +213,7 @@ def material_key(prod: Product) -> str:
     """The key in ``MATERIALS`` of what a product is made of."""
     if prod.conduit.startswith("pvc") or prod.conduit == "ent":
         return "pvc"
-    return prod.material or USUAL_MATERIAL.get(prod.carrier, "pregalvanized-steel")
+    return prod.material or _USUAL_MATERIAL.get(prod.carrier, "pregalvanized-steel")
 
 
 @cache
@@ -281,6 +281,7 @@ def sweep_radius(w: Pathway, carrier: str | None = None, prod: Product | None = 
 
 
 @cache
+@read_only
 def accessories() -> dict[str, dict]:
     """What can be fitted to a tray (``Pathway.fitted``), by slug, from
     ``data/tray_accessories.toml``: its ``label``, where it goes (``on``) and the carriers it is
@@ -339,6 +340,7 @@ def _fitted(w: Pathway, carrier: str) -> tuple[str, ...]:
 
 
 @cache
+@read_only
 def fitting_kinds() -> dict[str, dict]:
     """Every kind of fitting and accessory a pathway is cut into, by its slug (the ``kind`` of
     a ``Component``), from ``data/tray_fittings.toml``: its ``label``, the ``plane`` it turns
@@ -393,6 +395,7 @@ def stock_length(carrier: str, prod: Product) -> tuple[float | None, str]:
 
 
 @cache
+@read_only
 def products() -> dict[str, Product]:
     """Every product of every catalog in ``data/pathway_components.toml``, by name."""
     out: dict[str, Product] = {}
@@ -543,7 +546,7 @@ def _generic(w: Pathway, carrier: str) -> Product:
         "wireway": 1.524,
         "raceway": 1.524,
         "jhook": 1.2192,
-        "conduit": CONDUIT_SPAN_M,
+        "conduit": _CONDUIT_SPAN_M,
         "channel": 2.4384,
     }.get(carrier, ft_to_m(12.0))
     spacing = span if carrier == "jhook" else None
@@ -616,11 +619,14 @@ class Component:
     radius_mm: float | None = None  # a fitting's inside radius (0 for square); None otherwise
     reach_mm: float = 0.0  # a fitting's length from its center to the end of each arm
     arm_widths_mm: tuple[float, ...] = ()  # a fitting's width at each arm's mouth, as arms
-    arm_depths_mm: tuple[float, ...] = ()  # its depth there too, where a raceway's size changes
-    arm_reaches_mm: tuple[float, ...] = ()  # each arm's own reach, where they differ
+    # its depth there too, where a raceway's size changes
+    arm_depths_mm: tuple[float, ...] = field(default=(), kw_only=True)
+    arm_reaches_mm: tuple[float, ...] = field(
+        default=(), kw_only=True
+    )  # each arm's own reach, where they differ
     # how far each arm's mouth lies off the centerline, along (-y, x) of the first arm, for an
     # adapter that keeps one side in line or takes two raceways side by side
-    arm_offsets_mm: tuple[float, ...] = ()
+    arm_offsets_mm: tuple[float, ...] = field(default=(), kw_only=True)
     vertical: str = ""  # a vertical fitting's vertical arm: up or down
     fitted: tuple[str, ...] = ()  # what is fitted to it (``accessories``): a cover, a divider
 
@@ -1633,7 +1639,7 @@ def flare_mm(width_mm: float, depth_mm: float) -> tuple[float, float]:
     return float(long), float(out)
 
 
-OFFSET_MM = 10.0  # how far off its place a raceway's end may be for an offset adapter to take it
+_OFFSET_MM = 10.0  # how far off its place a raceway's end may be for an offset adapter to take it
 
 
 def _offset_part(big: Product, small: Product, off: float) -> RacewayPart | None:
@@ -1644,9 +1650,9 @@ def _offset_part(big: Product, small: Product, off: float) -> RacewayPart | None
 
     a, b = (size_slug(p.width_mm, p.depth_mm) for p in (big, small))
     dual = part(f"{a}-reducer-{b}-dual")
-    if dual is not None and dual.apart_mm and abs(abs(off) - dual.apart_mm / 2) <= OFFSET_MM:
+    if dual is not None and dual.apart_mm and abs(abs(off) - dual.apart_mm / 2) <= _OFFSET_MM:
         return dual
-    if abs(abs(off) - (big.width_mm - small.width_mm) / 2) <= OFFSET_MM:
+    if abs(abs(off) - (big.width_mm - small.width_mm) / 2) <= _OFFSET_MM:
         return part(f"{a}-reducer-{b}-{'right' if off > 0 else 'left'}")
     return None
 
@@ -2443,8 +2449,8 @@ def _sections(run: Component, section: float | None, a, u, s0: float, s1: float,
 
 TRAPEZE_OVERHANG_MM = OVERHANG_MM  # how far a trapeze bar reaches past the tray each side, typical
 ROD_INSET_MM = INSET_MM  # a hanger rod's distance in from the bar's end, typical
-FITTING_SUPPORT_MM = 609.6  # a support within 2 ft of each side of a fitting (pending)
-FITTING_SUPPORT_SOURCE = ("NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: "
+_FITTING_SUPPORT_MM = 609.6  # a support within 2 ft of each side of a fitting (pending)
+_FITTING_SUPPORT_SOURCE = ("NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: "
                           "supports within 2 ft of each side of a fitting (needs validation, "
                           "pending)")  # fmt: skip
 
@@ -2482,7 +2488,7 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
       edge (supports are moved off waterfalls where the run has room, so this flags one that has
       none);
     * ``support-fitting``: an overhead bend, tee or cross with no support within
-      ``FITTING_SUPPORT_MM`` of the fitting on one of its runs;
+      ``_FITTING_SUPPORT_MM`` of the fitting on one of its runs;
     * ``support-span``: supports further apart than the run's support span;
     * ``support-end``: a run's free end with no support within reach of it (2 ft for tray,
       3 ft for conduit);
@@ -2579,16 +2585,16 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
                 q = s.points[0][:2]
                 t = (q[0] - p[0]) * ax + (q[1] - p[1]) * ay
                 off = abs(-(q[0] - p[0]) * ay + (q[1] - p[1]) * ax)
-                if off <= _EPS + 1 and 0 < t <= here + FITTING_SUPPORT_MM + _EPS:
+                if off <= _EPS + 1 and 0 < t <= here + _FITTING_SUPPORT_MM + _EPS:
                     near = True
                     break
             if not near:
                 bare.append(_compass(ax, ay))
         if bare:
             out.append(Problem("support-fitting", f"{c.key} ({c.kind}) has no support within "
-                               f"{fmt(FITTING_SUPPORT_MM, 'mm')} on its {', '.join(bare)} run"
+                               f"{fmt(_FITTING_SUPPORT_MM, 'mm')} on its {', '.join(bare)} run"
                                f"{'s' if len(bare) > 1 else ''}: add one on each side.",
-                               (c.key,), "warning", FITTING_SUPPORT_SOURCE))  # fmt: skip
+                               (c.key,), "warning", _FITTING_SUPPORT_SOURCE))  # fmt: skip
     out += _check_stands(layout, parts)
     return out + _check_runs(parts)
 
@@ -2642,7 +2648,7 @@ class SupportLoad:
         return None if not self.rated_kg else self.cable_kg / self.rated_kg * 100
 
 
-LOAD_SOURCE = ("The tray's working load at its support span, from pathways.tray: a NEMA BI 50015 "
+_LOAD_SOURCE = ("The tray's working load at its support span, from pathways.tray: a NEMA BI 50015 "
                "(formerly VE 1) class or a maker's rating (needs validation, pending)")  # fmt: skip
 
 
@@ -2712,7 +2718,7 @@ def support_loads(
                                    f"cable over {fmt(rec.tributary_m, 'm')} of {c.pathway}, over "
                                    f"the {fmt(rec.rated_kg, 'kg')} its tray is rated for at its "
                                    "span: add supports or use a heavier load class.",
-                                   (key, c.pathway), "warning", LOAD_SOURCE))  # fmt: skip
+                                   (key, c.pathway), "warning", _LOAD_SOURCE))  # fmt: skip
     return sorted(loads, key=lambda r: r.key), out
 
 
@@ -2777,7 +2783,7 @@ def _check_runs(parts: Sequence[Component]) -> list:
 
 
 FRONT_TOLERANCE_MM = 25.0  # a waterfall lip this close to the cabinet face is on it
-FRONT_SOURCE = (
+_FRONT_SOURCE = (
     "Design practice: a row's tray runs over its cabinets with the waterfall's curved lip on "
     "the cabinet face, the patching side, so cables spill over it where they are patched "
     "(needs validation, pending)"
@@ -2823,11 +2829,11 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
                                    f"the front of {name}: "
                                    f"{'extend' if move < 0 else 'shorten'} the tray "
                                    f"{fmt(abs(move), 'mm')} so the lip meets the cabinet face.",
-                                   (c.key, c.mount), "warning", FRONT_SOURCE))  # fmt: skip
+                                   (c.key, c.mount), "warning", _FRONT_SOURCE))  # fmt: skip
             if abs(off) > FRONT_TOLERANCE_MM + _EPS:
                 out.append(Problem("waterfall-front", f"{c.key}: {name} is {fmt(abs(off), 'mm')} "
                                    "off the tray's centerline: center the cabinet on the tray "
-                                   "end.", (c.key, c.mount), "warning", FRONT_SOURCE))  # fmt: skip
+                                   "end.", (c.key, c.mount), "warning", _FRONT_SOURCE))  # fmt: skip
             continue
         if abs(move) > FRONT_TOLERANCE_MM + _EPS:
             way = "forward" if move > 0 else "back"
@@ -2836,11 +2842,11 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
                                f"the front of {c.mount.removeprefix('rack:')}: move the tray "
                                f"{fmt(abs(move), 'mm')} {way}, so the waterfall's lip meets the "
                                "cabinet face.", (c.key, c.mount),
-                               "warning", FRONT_SOURCE))  # fmt: skip
+                               "warning", _FRONT_SOURCE))  # fmt: skip
     return out
 
 
-POWER_TRAY_SOURCE = (
+_POWER_TRAY_SOURCE = (
     "Design practice: a row's power tray runs below its telecom tray and over the rear of the "
     "cabinets, where their power inlets are (needs validation, pending)"
 )
@@ -2927,14 +2933,14 @@ def check_power_trays(layout: Layout, *, tier: Literal["below", "above", "any"] 
                                f"{fmt(w.elevation_mm, 'mm', places=0)} and the telecom tray {name} "
                                f"at {fmt(elevation, 'mm', places=0)}: put the power tray {tier} "
                                "the telecom tray.",
-                               (w.name, name), "warning", POWER_TRAY_SOURCE))  # fmt: skip
+                               (w.name, name), "warning", _POWER_TRAY_SOURCE))  # fmt: skip
         if short:
             names = ", ".join(k.removeprefix("rack:") for k in short)
             wrong = "front" if side == "rear" else "rear"
             out.append(Problem("power-tray-side", f"{w.name} runs over the {wrong} half of "
                                f"{names}: move it at least "
                                f"{fmt(max(short.values()), 'mm', places=0)} toward the {side}.",
-                               (w.name, *short), "warning", POWER_TRAY_SOURCE))  # fmt: skip
+                               (w.name, *short), "warning", _POWER_TRAY_SOURCE))  # fmt: skip
     return out
 
 
@@ -3040,7 +3046,6 @@ def tray_load(c: Component) -> LoadInput:
     return LoadInput(span_m=c.product.span_m)
 
 
-@keywords("standard")
 def fill(
     c: Component, lines: Sequence[CableLine], *, standard: str = "tia"
 ) -> TrayFillResult | ConduitFillResult | None:

@@ -41,6 +41,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Literal
 
+from .._frozen import read_only
 from ..data import by_slug
 from ..errors import ICTDesignError
 
@@ -54,8 +55,8 @@ __all__ = ["By", "Group", "Use", "UseError", "groups", "uses", "use", "guess", "
 
 By = Literal["use", "group", "tenant"]
 """What ``areas`` adds rooms up by."""
-NO_USE = "Use not known"
-NO_TENANT = "No tenant"
+_NO_USE = "Use not known"
+_NO_TENANT = "No tenant"
 
 
 class UseError(ICTDesignError):
@@ -89,6 +90,7 @@ class Use:
 
 
 @cache
+@read_only
 def groups() -> dict[str, Group]:
     """The groups of ``data/room_uses.toml``, by slug.
 
@@ -101,6 +103,7 @@ def groups() -> dict[str, Group]:
 
 
 @cache
+@read_only
 def uses() -> dict[str, Use]:
     """The uses of ``data/room_uses.toml``, by slug.
 
@@ -240,10 +243,10 @@ class Area:
 def _line(s: Space, by: By) -> tuple[str, str, int]:
     """The slug and name of the line a room is counted on, and the line's place in the list."""
     if by == "tenant":
-        return "", s.tenant or NO_TENANT, 0 if s.tenant else 1
+        return "", s.tenant or _NO_TENANT, 0 if s.tenant else 1
     u = use_of(s)
     if u is None:
-        return "", NO_USE, len(uses())
+        return "", _NO_USE, len(uses())
     if by == "group":
         g = groups()[u.group]
         return g.slug, g.name, list(groups()).index(g.slug)

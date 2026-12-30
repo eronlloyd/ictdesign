@@ -51,11 +51,10 @@ drawings and, with ``pdf``, ``review.pdf``, and the power graph as ``power-graph
 [('ats:A',), ('dist:A',)]
 """
 
-import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
-from .._compat import keywords
+from .._reading import toml
 from ..spaces.capacity import report, view
 from .graphs import Failure, n_minus_1, power_graph
 from .modules import DEFAULT_MODULES, Requirement, Step
@@ -152,7 +151,7 @@ def loads(text: str) -> Case:
     Case
         The case.
     """
-    return case(tomllib.loads(text))
+    return case(toml(text, "The case can't be read as TOML", PlanningError))
 
 
 def load(path: str | Path) -> Case:
@@ -260,7 +259,6 @@ def summary(study: Study) -> str:
     return "\n".join(lines) + "\n"
 
 
-@keywords("pdf")
 def write(study: Study, folder: str | Path, *, pdf: bool = False) -> list[Path]:
     """Write the study to ``folder``: ``options.csv``, ``summary.md`` and, for the chosen
     option, ``plan.toml``, ``power-graph.json``, the review set's SVGs and with ``pdf``

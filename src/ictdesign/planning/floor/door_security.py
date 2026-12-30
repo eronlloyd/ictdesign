@@ -72,7 +72,7 @@ __all__ = ["AccessController", "DoorSecurity", "HallDoor", "SecuredDoor", "Secur
            "secure"]  # fmt: skip
 
 OPEN = "open"
-SWINGS_OUT = 50  # people: from here an egress door swings the way they leave (egress door-swing)
+_SWINGS_OUT = 50  # people: from here an egress door swings the way they leave (egress door-swing)
 IN_THE_DOORWAY_MM = 300.0  # where a face is seen, inside the wall
 _MADE_TO_SWING = ("hinge", "continuous-hinge", "power-transfer", "flush-bolt", "exit-device",
                   "closer")  # fmt: skip
@@ -479,7 +479,7 @@ def _ways_out(found: SecuredHall) -> list[Problem]:
     swing = egress.rule("door-swing")
     for d in found.doors:
         out += [_said(p) for p in egress.check(d.opening, d.hardware, use)]
-        if d.swing == "in" and (found.people >= SWINGS_OUT or want.occupancy == "H"):
+        if d.swing == "in" and (found.people >= _SWINGS_OUT or want.occupancy == "H"):
             out.append(Problem("door-swing", f"Door {d.name} swings into the hall; with "
                                f"{found.people} people it has to swing the way they leave "
                                f"({swing.cite}).", (d.name,), source=swing.cite))  # fmt: skip

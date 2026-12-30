@@ -78,8 +78,8 @@ __all__ = [
     "wheelchair_spaces_required",
 ]
 
-SEAT_KINDS = ("seat", "companion", "wheelchair")
-WHEELCHAIR_WIDTH_MM = 915.0  # one space, 36 in (2010 ADA Standards 802.1.2); needs validation
+_SEAT_KINDS = ("seat", "companion", "wheelchair")
+_WHEELCHAIR_WIDTH_MM = 915.0  # one space, 36 in (2010 ADA Standards 802.1.2); needs validation
 
 
 class SeatingError(ICTDesignError):
@@ -381,7 +381,7 @@ def _rows(f: _Frame, lay: SeatLayout, aisles: int, tables: bool):
 
 def _wheelchairs(rows, lay: SeatLayout, needed, f: _Frame):
     """Turn aisle-end seats of the rear rows into wheelchair spaces with companions."""
-    take = max(ceil(WHEELCHAIR_WIDTH_MM / lay.seat_width_mm - EPS), 1)
+    take = max(ceil(_WHEELCHAIR_WIDTH_MM / lay.seat_width_mm - EPS), 1)
     marks: dict[tuple[int, int, int], str] = {}
     removed: set[tuple[int, int, int]] = set()
     placed = 0
@@ -404,7 +404,7 @@ def _wheelchairs(rows, lay: SeatLayout, needed, f: _Frame):
 
 def _arrange_rows(room, f, lay, aisles, tables, fixed, target):
     rows = _rows(f, lay, aisles, tables)
-    take = max(ceil(WHEELCHAIR_WIDTH_MM / lay.seat_width_mm - EPS), 1)
+    take = max(ceil(_WHEELCHAIR_WIDTH_MM / lay.seat_width_mm - EPS), 1)
     if target is not None:
         keep = target + (take - 1) * wheelchair_spaces_required(target) if fixed else target
         trimmed, left = [], keep

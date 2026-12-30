@@ -287,6 +287,10 @@ def test_the_gallery_draws_every_fitting():
     with pytest.raises(ValueError, match="cross"):
         figures.gallery("ladder")
     figures.MOVES = kept
+    assert figures.raceway_gallery().items
+    figures.DUCTS = figures.DUCTS[:-1]
+    with pytest.raises(ValueError, match="island-tee"):
+        figures.raceway_gallery()
 
 
 # --- a splice and the supports beside it ----------------------------------------------------------

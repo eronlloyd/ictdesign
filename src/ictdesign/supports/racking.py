@@ -38,7 +38,9 @@ from functools import cache
 from itertools import pairwise
 from typing import Any, Literal
 
+from .._frozen import read_only
 from ..data import by_slug
+from ..errors import pick
 from ..parts.assembly import Line, PartType
 from ..precision import within
 from ..problems import Problem
@@ -78,6 +80,7 @@ class Tube:
 
 
 @cache
+@read_only
 def tubes() -> dict[str, Tube]:
     """Every tube, by slug, lightest first."""
     found = [
@@ -100,7 +103,7 @@ def tube(slug: str) -> Tube:
 
 def rule(slug: str) -> float:
     """A factor the checks use, from ``data/racking.toml``."""
-    return by_slug("racking", "rule")[slug]["value"]
+    return pick(by_slug("racking", "rule"), slug, "racking rule")["value"]
 
 
 def _yield_mpa() -> float:

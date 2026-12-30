@@ -87,7 +87,7 @@ from ..draw.sheets import METRIC, Column, Project, Scale, Sheet, SheetSet, Table
 from ..draw.sheets import scale as standard_scale
 from ..draw.text import text_width
 from ..draw.transform import Transform
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, UnknownNameError
 from ..spaces.racks import DeviceType, PortTemplate, rack_types
 from . import details
 from .assemblies import assemblies
@@ -101,14 +101,14 @@ class RackSheetError(ICTDesignError):
 
 Point = tuple[float, float]
 
-PITCH_MM = 1.5  # G-2: track pitch on the printed sheet
+_PITCH_MM = 1.5  # G-2: track pitch on the printed sheet
 TEXT_MM = 2.5  # S-2: the smallest text on the printed sheet
 RAIL_MM = 15.875  # EIA/ECA-310 rail flange
-CASING_MM = 0.4  # G-4: the white each side of a line where it crosses over another
-WEIGHTS_MM = {"duplex": 0.35, "array": 0.6, "bundle": 0.9}  # K-4, on paper
-DOT_MM = 0.5  # the dot where a line leaves its port, on paper
+_CASING_MM = 0.4  # G-4: the white each side of a line where it crosses over another
+_WEIGHTS_MM = {"duplex": 0.35, "array": 0.6, "bundle": 0.9}  # K-4, on paper
+_DOT_MM = 0.5  # the dot where a line leaves its port, on paper
 EQUIPMENT = {"fill": "#e6e6e3", "stroke": "#7a7a75"}  # E-1: neutral gray
-TURN_BUDGET = {"rack": 2, "row": 4}  # G-1
+_TURN_BUDGET = {"rack": 2, "row": 4}  # G-1
 _INF = math.inf
 _EPS = 1e-6
 
@@ -323,7 +323,7 @@ class _Zone:
 
 def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
                faces: tuple[str, ...] = ("front", "rear"), scale: str | Scale = "1:10",
-               pitch_mm: float = PITCH_MM, text_mm: float = TEXT_MM, bus: str = "top",
+               pitch_mm: float = _PITCH_MM, text_mm: float = TEXT_MM, bus: str = "top",
                crossings: str = "case", title: str = "") -> RackSheet:  # fmt: skip
     """The rack sheet of ``racks`` (identifiers, as the record writes them or without their
     space: ``"AD02"`` for ``1DC.AD02``, when no other rack has that name; all the record's
@@ -363,7 +363,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     ------
     RackSheetError
         An option is not one it takes, or the scale is NTS.
-    KeyError
+    UnknownNameError
         A rack is not in the record, or its name matches several.
     """
     if bus not in ("top", "bottom"):
@@ -669,7 +669,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
         if over_equipment(pts, own):
             problems.append(Problem("C-1", f"Connection {i + 1} ({rows[i]['id']}) crosses "
                                     "equipment it doesn't end on."))  # fmt: skip
-        budget = TURN_BUDGET["row" if kinds[i] == "row" else "rack"]
+        budget = _TURN_BUDGET["row" if kinds[i] == "row" else "rack"]
         if turns(pts) > budget:
             problems.append(Problem("G-1", f"Connection {i + 1} ({rows[i]['id']}) makes "
                                     f"{turns(pts)} turns; the budget is {budget}."))  # fmt: skip
@@ -694,14 +694,14 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
         bend = zx + pitch / 2 if e.side == "right" else zx - pitch / 2
         lead = simplify([(gx, attach), (bend, attach), (bend, slot), (lead_to, slot)])
         items.append(Polyline(tuple(lead), MUTED, 0.13 * k, dash=True, layer="cabling/labels"))
-        items.append(Circle(gx, attach, DOT_MM * k / 2, fill=MUTED, stroke=None,
+        items.append(Circle(gx, attach, _DOT_MM * k / 2, fill=MUTED, stroke=None,
                             layer="cabling/labels"))  # fmt: skip
         items += _badge(bx, slot, w, item_h, lines, text, e.conn)
     for i, cx, r, lines, w in placed_bus:
         by, yb = bus_y(bus_track[i]), band_y(r)
         edge = yb + item_h / 2 if bus == "top" else yb - item_h / 2
         items.append(Line(cx, by, cx, edge, MUTED, 0.13 * k, dash=True, layer="cabling/labels"))
-        items.append(Circle(cx, by, DOT_MM * k / 2, fill=MUTED, stroke=None,
+        items.append(Circle(cx, by, _DOT_MM * k / 2, fill=MUTED, stroke=None,
                             layer="cabling/labels"))  # fmt: skip
         items += _badge(cx - w / 2, yb, w, item_h, lines, text, i)
     paths = list(routes.items())
@@ -713,7 +713,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     for i, pts in paths:
         x0, y0 = pts[0]
         x1, y1 = pts[-1]
-        dot = DOT_MM * k / 2
+        dot = _DOT_MM * k / 2
         stroke = styles[style_of[i]].stroke
         items.append(Circle(x0, y0, dot, fill=stroke, stroke=None, layer="cabling"))
         if i in routes:
@@ -740,8 +740,8 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     desc = (f"{_count(len(routes), 'routed connection')} and "
             f"{_count(len(flag_routes), 'net flag')} on {_count(len(entries), 'rack')}, "
             f"{' and '.join(faces)}, at {s.label}.")  # fmt: skip
-    drawing = Drawing(view=view, units="mm", stroke=WEIGHTS_MM["duplex"] * k, font=text, title=head,
-                      desc=desc, styles=styles, layers=standard_layers())  # fmt: skip
+    drawing = Drawing(view=view, units="mm", stroke=_WEIGHTS_MM["duplex"] * k, font=text,
+                      title=head, desc=desc, styles=styles, layers=standard_layers())  # fmt: skip
     drawing.add(*items)
     sheet_rows = [rows[i] for i in sorted(ends)]
     return RackSheet(drawing, s, {i: tuple(p) for i, p in routes.items()}, flags, sheet_rows,
@@ -763,9 +763,9 @@ def _racks(doc: Trace, racks) -> list:
     for w in wanted:
         found = [r for r in doc.racks if r.id == w or r.id.rpartition(".")[2] == w]
         if not found:
-            raise KeyError(f"No rack “{w}” in the record.")
+            raise UnknownNameError(f"No rack “{w}” in the record.")
         if len(found) > 1:
-            raise KeyError(f"“{w}” matches {', '.join(r.id for r in found)}; give the full "
+            raise UnknownNameError(f"“{w}” matches {', '.join(r.id for r in found)}; give the full "
                            "identifier.")  # fmt: skip
         out.append(found[0])
     return out
@@ -881,7 +881,7 @@ def _styles(doc: Trace, rows, plant, colors, k: float) -> tuple[dict[str, Style]
         strand, media = _strand(doc, plant, i), _media_key(row["media"])
         name = f"trace-{_plane_key(row['plane'])}-{media}-{strand}"
         names[i] = name
-        out[name] = Style(stroke=colors.get(row["plane"], INK), width=WEIGHTS_MM[strand] * k,
+        out[name] = Style(stroke=colors.get(row["plane"], INK), width=_WEIGHTS_MM[strand] * k,
                           linetype="DASHED" if media == "mmf" else None,
                           dash=media == "cu", layer="cabling")  # fmt: skip
     return out, names
@@ -1029,7 +1029,7 @@ def _lines(paths, rows, styles, style_of, k: float, crossings: str) -> list:
                     at = _cross(seg, oseg)
                     if at is None:
                         continue
-                    gap = CASING_MM * k + style.width / 2
+                    gap = _CASING_MM * k + style.width / 2
                     if crossings == "break":
                         cuts[m].append((t, at, gap))
                         continue
@@ -1039,7 +1039,7 @@ def _lines(paths, rows, styles, style_of, k: float, crossings: str) -> list:
                         line = (at[0] - half, at[1], at[0] + half, at[1])
                     else:
                         line = (at[0], at[1] - half, at[0], at[1] + half)
-                    casings[n].append(Line(*line, "#ffffff", style.width + 2 * CASING_MM * k,
+                    casings[n].append(Line(*line, "#ffffff", style.width + 2 * _CASING_MM * k,
                                            layer="cabling"))  # fmt: skip
     out: list = []
     for n, (i, pts) in enumerate(paths):
@@ -1078,7 +1078,7 @@ def _notes(doc: Trace, s: Scale, pitch_mm: float, bus: str, details, entries, ty
     """S-5: what departs from the defaults, and the key to the sheet."""
     out = [
         f"Scale {s.label}. Tracks {pitch_mm:g} mm apart on the printed sheet."
-        + ("" if pitch_mm == PITCH_MM else f" (TRACE default {PITCH_MM:g} mm.)")
+        + ("" if pitch_mm == _PITCH_MM else f" (TRACE default {_PITCH_MM:g} mm.)")
     ]
     out.append("Gutters by plane (C-5)." if doc.gutters == "plane"
                else "Gutters on the side of each connection's far end (C-5).")  # fmt: skip
@@ -1096,7 +1096,7 @@ def _notes(doc: Trace, s: Scale, pitch_mm: float, bus: str, details, entries, ty
 
 # --- the drawing set -----------------------------------------------------------------------
 
-SET_SCALES = tuple(x for x in METRIC if 5 <= x.ratio <= 100)  # the rack sheet's, largest first
+_SET_SCALES = tuple(x for x in METRIC if 5 <= x.ratio <= 100)  # the rack sheet's, largest first
 
 
 def rack_set(
@@ -1145,7 +1145,7 @@ def rack_set(
     ss = SheetSet(project, [], paper=paper)
     box = ss.area
     room_w, room_h = box[2], box[3] - View.TITLE_MM
-    tries = [standard_scale(scale)] if scale is not None else list(SET_SCALES)
+    tries = [standard_scale(scale)] if scale is not None else list(_SET_SCALES)
     sheet = None
     for s in tries:
         sheet = rack_sheet(doc, racks, scale=s, **options)

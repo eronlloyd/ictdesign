@@ -17,7 +17,7 @@ racking, so they put nothing on the floor of their own.
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> gpu = Rack(rack_type("generic-cabinet-42u-600x1070"), name="GPU1")
 >>> hall = Layout(Floor("Hall", rect(0, 0, 6000, 4800)), racks=[PlacedRack(gpu, 1200, 1200)])
->>> want = HallRaisedFloor(weight_kg={"GPU*": 2200})
+>>> want = HallRaisedFloor(weight_kg={"GPU*": 2000})
 >>> found = check_raised(hall, FloorGrid.of(hall), want)
 >>> dict(found.stronger)
 {'C3': 'concrete-2500', 'D3': 'concrete-2500'}
@@ -196,7 +196,7 @@ def _on_panels(layout: Layout) -> list[FloorLoad]:
         for p in result.posts if r.footing == "panels" else ():
             x, y = p.x_mm, p.y_mm
             out.append(FloorLoad(r.label((x, y)), (x - half, y - half, x + half, y + half),
-                                 p.down_kg, ((x, y),)))  # fmt: skip
+                                 p.down_kg, ((x, y),), sideways_kg=p.sideways_kg))  # fmt: skip
     return out
 
 

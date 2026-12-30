@@ -62,6 +62,7 @@ from functools import cache
 from importlib import resources
 from typing import Any
 
+from ..._reading import toml
 from ._model import OtdrError
 
 SCHEMA = 1
@@ -230,7 +231,7 @@ class Layout:
     def from_toml(cls, text: str, *, name: str = "field table") -> Layout:
         """A layout from the text of a field table; ``OtdrError`` names the row at fault."""
         try:
-            data = tomllib.loads(text)
+            data = toml(text)
         except tomllib.TOMLDecodeError as exc:
             raise OtdrError(f"{name} is not valid TOML: {exc}") from None
         return _build(data, name)

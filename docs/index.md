@@ -202,7 +202,7 @@ The documentation has four kinds of page, each with its own job:
 - :ict-cabling: **Cabling:** [channels](reference/cabling/channels.md) ·
   [assemblies](reference/cabling/assemblies.md) · [polarity](reference/cabling/polarity.md) ·
   [splices](reference/cabling/splices.md) · [connectors](reference/cabling/connectors.md) ·
-  [catalogs](reference/cabling/catalog.md) · [hybrid cables](reference/cabling/hybrids.md)
+  [catalogs](reference/cabling/catalog.md) · [hybrid cables](howto/text.md#a-hybrid-cable)
 - :ict-optical: **Optical links:** [fiber categories](reference/optical/media.md) ·
   [loss budgets](reference/optical/budget.md) · [dispersion](reference/optical/dispersion.md) ·
   [transceivers](reference/optical/interfaces.md) · [OSNR](reference/optical/osnr.md) ·

@@ -48,15 +48,15 @@ from .read import Box, MarkupError, _Frame, _open, _pdfium, _pypdf, _sheet_names
 __all__ = ["Difference", "SetDiff", "SheetDiff", "diff_sets"]
 
 SAME = "#a3a19b"  # what both sheets have, light enough for the changes to stand out
-SHAPE_TOL = 0.01  # how far the width and height of two pages may scale apart: 1 percent
-SAME_WORDS = 0.3  # the share of their words two unnamed pages have in common to be one sheet
+_SHAPE_TOL = 0.01  # how far the width and height of two pages may scale apart: 1 percent
+_SAME_WORDS = 0.3  # the share of their words two unnamed pages have in common to be one sheet
 BOTH = 0.05  # the share of a region's ink from each side that makes it a change, not a loss or gain
 FAR = 50.0  # how many times the size of a change another may be and still take it in
-LARGE_MM2 = 10_000.0  # a change larger than this is split where that leaves out empty paper
-LESS = 0.8  # the most of its area that the two halves of a change may take, to split it
-PLOT_MM = 3.0  # how far a whole drawing may move on its sheet and not be a change
-CLOSE_MM = 0.02  # how near words must move together to say how far that is
-FEW_WORDS = 5  # the fewest words that can say it
+_LARGE_MM2 = 10_000.0  # a change larger than this is split where that leaves out empty paper
+_LESS = 0.8  # the most of its area that the two halves of a change may take, to split it
+_PLOT_MM = 3.0  # how far a whole drawing may move on its sheet and not be a change
+_CLOSE_MM = 0.02  # how near words must move together to say how far that is
+_FEW_WORDS = 5  # the fewest words that can say it
 MAX_PIXELS = 60_000_000  # the largest page drawn: a wall-size sheet is drawn coarser
 # A sheet number as offices write them: T-101, T1.01, TA-101A, E101.2
 _NUMBER = re.compile(r"[A-Z]{1,3}[-. ]?\d{1,3}(?:[.-]\d{1,3})?[A-Z]?")
@@ -234,9 +234,9 @@ def _pairs(old: Sequence[str], new: Sequence[str], by: str, sheets: Mapping[str,
             return 0.0  # two sheets with different numbers
         a, b = words(0, i), words(1, j)
         if not a and not b:
-            return SAME_WORDS  # nothing to go by, as on a scan: the order they come in
+            return _SAME_WORDS  # nothing to go by, as on a scan: the order they come in
         share = len(a & b) / len(a | b)
-        return share if share >= SAME_WORDS else 0.0
+        return share if share >= _SAME_WORDS else 0.0
 
     out |= _aligned(*rest, alike)
     # what is left between two pairs, if it is as many pages in both sets, is those pages redrawn
@@ -378,7 +378,7 @@ def _fitted(old: _Page, new: _Page) -> bool:
     def fits() -> bool:
         (aw, ah), (bw, bh) = old.size_mm, new.size_mm
         old.scale = (bw / aw, bh / ah)
-        return abs(old.scale[0] / old.scale[1] - 1) <= SHAPE_TOL
+        return abs(old.scale[0] / old.scale[1] - 1) <= _SHAPE_TOL
 
     if not fits():
         old.turn = (new.frame.rot - old.frame.rot) % 360  # as one turned in a viewer is
@@ -399,12 +399,12 @@ def _offset(was: list[Line], now: list[Line]) -> tuple[float, float]:
 
     a, b = once(was), once(now)
     moves = [(b[said][0] - a[said][0], b[said][1] - a[said][1]) for said in a if said in b]
-    if len(moves) < FEW_WORDS:
+    if len(moves) < _FEW_WORDS:
         return 0.0, 0.0
     dx, dy = (median(m[axis] for m in moves) for axis in (0, 1))
-    agree = sum(abs(x - dx) < CLOSE_MM and abs(y - dy) < CLOSE_MM for x, y in moves)
+    agree = sum(abs(x - dx) < _CLOSE_MM and abs(y - dy) < _CLOSE_MM for x, y in moves)
     far = math.hypot(dx, dy)
-    return (dx, dy) if CLOSE_MM / 2 < far <= PLOT_MM and agree > len(moves) / 2 else (0.0, 0.0)
+    return (dx, dy) if _CLOSE_MM / 2 < far <= _PLOT_MM and agree > len(moves) / 2 else (0.0, 0.0)
 
 
 def _around(image: Any, pick: Callable[[Any, Any], Any]) -> Any:
@@ -512,7 +512,7 @@ def _changes(old: _Page, new: _Page, dpi: float, threshold: int, gap_mm: float, 
     found = []
     mask = whole.convert("1")
     groups = _groups(mask, cell, max(1, round(gap_mm * px / cell)))
-    for part in (p for cells in groups for p in _split(cells, LARGE_MM2 * (px / cell) ** 2)):
+    for part in (p for cells in groups for p in _split(cells, _LARGE_MM2 * (px / cell) ** 2)):
         box_px = _box_px(mask, part, cell)
         if not box_px:
             continue
@@ -546,8 +546,8 @@ def _split(cells: list[tuple[int, int]], large: float) -> list[list[tuple[int, i
             out.append((r1 - r0 + 1) * (c1 - c0 + 1))
         return out
 
-    best = (LESS * boxes(cells)[-1], 0, cells)
-    if best[0] <= LESS * large:
+    best = (_LESS * boxes(cells)[-1], 0, cells)
+    if best[0] <= _LESS * large:
         return [cells]
     for axis in (0, 1):
         along = sorted(cells, key=lambda cell: cell[axis])
@@ -571,7 +571,7 @@ def _merged(found: list[tuple[str, Box]]) -> list[tuple[str, Box]]:
             h = max(box[1] + box[3], big[1] + big[3]) - y
             small, large = box[2] * box[3], big[2] * big[3]
             if other == status and _touch(box, big) and large <= FAR * small and (
-                    w * h <= LARGE_MM2 or w * h <= small + large):  # fmt: skip
+                    w * h <= _LARGE_MM2 or w * h <= small + large):  # fmt: skip
                 todo[n] = (status, (x, y, w, h))
                 break
         else:

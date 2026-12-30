@@ -68,6 +68,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from xml.etree import ElementTree as ET
 
+from .._reading import json_data
 from ..errors import ICTDesignError
 
 if TYPE_CHECKING:
@@ -81,12 +82,12 @@ SCHEMA = 1
 FILE_NAME = "ictdesign-design.json"  # the PDF attachment's name
 PIECE = "ictdesign-design"  # the page's PieceInfo key
 SVG_ID = "ictdesign-design"  # the id of the SVG's <metadata>
-PACKED = "gzip+base64"  # its data-encoding when packed
-SVG_METHOD = "ictdesign-svg-1"  # changes whenever the same SVG would give another fingerprint
+_PACKED = "gzip+base64"  # its data-encoding when packed
+_SVG_METHOD = "ictdesign-svg-1"  # changes whenever the same SVG would give another fingerprint
 DXF_KEY = "ICTDESIGN_DESIGN"  # the DXF's entry in its root dictionary
-DXF_METHOD = "ictdesign-dxf-1"
+_DXF_METHOD = "ictdesign-dxf-1"
 PNG_KEY = "ictdesign-design"  # the keyword of the PNG's text field
-PNG_METHOD = "ictdesign-png-1"
+_PNG_METHOD = "ictdesign-png-1"
 _CHUNK = 252  # characters in one string of an XRECORD; older CAD programs take 255
 _PNG = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 256 * 1024 * 1024  # unpacked; a file that unpacks to more is refused
@@ -200,7 +201,7 @@ def document(design: Any, drawing: dict | None = None) -> str:
     design
         A model ``ictdesign.serialize`` writes, or a list or tuple of them.
     drawing
-        The drawing's fingerprint, as ``pdf_fingerprint`` or ``svg_fingerprint`` gives it.
+        The drawing's fingerprint, as ``pdf_fingerprint`` or ``_svg_fingerprint`` gives it.
 
     Returns
     -------
@@ -226,10 +227,7 @@ def document(design: Any, drawing: dict | None = None) -> str:
 
 
 def _parse(text: str | bytes) -> dict:
-    try:
-        doc = json.loads(text)
-    except ValueError as e:
-        raise EmbedError(f"The embedded design is damaged: {e}") from e
+    doc = json_data(text, "The embedded design is damaged", EmbedError)
     if not isinstance(doc, dict) or doc.get("format") != FORMAT:
         raise EmbedError(f"The embedded design's format is not {FORMAT!r}.")
     schema = doc.get("schema")
@@ -427,7 +425,7 @@ def _tree(svg: str) -> ET.Element:
         raise EmbedError(f"Not an SVG that can be read: {e}") from e
 
 
-def svg_fingerprint(svg: str) -> dict:
+def _svg_fingerprint(svg: str) -> dict:
     """The fingerprint of what an SVG draws: its elements in order with their attributes and
     text, without ids, metadata, editors' own elements and attributes, comments or spacing, so
     Inkscape opening the file and saving it again keeps it.
@@ -442,7 +440,7 @@ def svg_fingerprint(svg: str) -> dict:
     dict
         The method and the fingerprint.
     """
-    h = hashlib.sha256(SVG_METHOD.encode())
+    h = hashlib.sha256(_SVG_METHOD.encode())
 
     def walk(e: ET.Element) -> None:
         if not isinstance(e.tag, str) or not e.tag.startswith(_SVG) or e.tag == _SVG + "metadata":
@@ -458,7 +456,7 @@ def svg_fingerprint(svg: str) -> dict:
         h.update(b"/")
 
     walk(_tree(svg))
-    return {"method": SVG_METHOD, "sha256": h.hexdigest()}
+    return {"method": _SVG_METHOD, "sha256": h.hexdigest()}
 
 
 def into_svg(svg: str, design: Any, *, packed: bool = False) -> str:
@@ -478,9 +476,9 @@ def into_svg(svg: str, design: Any, *, packed: bool = False) -> str:
     str
         The SVG text.
     """
-    text = document(design, svg_fingerprint(svg))
+    text = document(design, _svg_fingerprint(svg))
     if packed:
-        body, kind = _pack(text), PACKED
+        body, kind = _pack(text), _PACKED
     else:
         # JSON's own escapes for the characters XML reserves: still JSON, and no name in the
         # design can end the element early.
@@ -523,9 +521,9 @@ def _from_svg(svg: str, cap: int) -> list[Embedded]:
         if e.get("id") == SVG_ID:
             # A program that signs the file (C2PA content credentials) adds its own element in here.
             text = (e.text or "") + "".join(child.tail or "" for child in e)
-            doc = _parse(_unpack(text, cap) if e.get("data-encoding") == PACKED else text)
-            was = _drawn(doc, SVG_METHOD)
-            out.append(_embedded(doc, was == svg_fingerprint(svg) if was else None))
+            doc = _parse(_unpack(text, cap) if e.get("data-encoding") == _PACKED else text)
+            was = _drawn(doc, _SVG_METHOD)
+            out.append(_embedded(doc, was == _svg_fingerprint(svg) if was else None))
     return out
 
 
@@ -625,7 +623,7 @@ def _entity(e) -> list:
     return out
 
 
-def dxf_fingerprint(doc: Any) -> dict:
+def _dxf_fingerprint(doc: Any) -> dict:
     """The fingerprint of what a DXF draws: the model's entities and those of the blocks it
     places, each with its layer, geometry and text. Their order, handles and colors, the
     layers' settings and the paper layouts are left out, so a CAD program saving the file
@@ -653,8 +651,8 @@ def dxf_fingerprint(doc: Any) -> dict:
                 seen.add(e.dxf.name)
                 todo.append((e.dxf.name, doc.blocks.get(e.dxf.name)))
         parts.append(json.dumps([name, sorted(drawn)]))
-    text = "\n".join([DXF_METHOD, *sorted(parts)])
-    return {"method": DXF_METHOD, "sha256": hashlib.sha256(text.encode()).hexdigest()}
+    text = "\n".join([_DXF_METHOD, *sorted(parts)])
+    return {"method": _DXF_METHOD, "sha256": hashlib.sha256(text.encode()).hexdigest()}
 
 
 def into_dxf(doc: Any, design: Any) -> None:
@@ -668,7 +666,7 @@ def into_dxf(doc: Any, design: Any) -> None:
     design
         A model, or several.
     """
-    body = _pack(document(design, dxf_fingerprint(doc)))
+    body = _pack(document(design, _dxf_fingerprint(doc)))
     record = doc.rootdict.add_xrecord(DXF_KEY)
     record.reset([(1, body[i : i + _CHUNK]) for i in range(0, len(body), _CHUNK)])
 
@@ -720,12 +718,12 @@ def _from_dxf(data: bytes, cap: int) -> list[Embedded]:
     if not docs:
         return []
     try:
-        now = dxf_fingerprint(load_dxf(data))
+        now = _dxf_fingerprint(load_dxf(data))
     except ImportError:
         now = None
     out = []
     for doc in docs:
-        was = _drawn(doc, DXF_METHOD)
+        was = _drawn(doc, _DXF_METHOD)
         out.append(_embedded(doc, was == now if was and now else None))
     return out
 
@@ -776,7 +774,7 @@ def _is_design(data: bytes, chunk: tuple[bytes, int, int]) -> bool:
     return chunk[0] == b"iTXt" and data.startswith(PNG_KEY.encode() + b"\0", chunk[1] + 8)
 
 
-def png_fingerprint(png: bytes) -> dict | None:
+def _png_fingerprint(png: bytes) -> dict | None:
     """The fingerprint of a PNG's pixels, or None without ``ictdesign[png]``. A program that
     makes the file smaller without changing the picture keeps it.
 
@@ -797,13 +795,13 @@ def png_fingerprint(png: bytes) -> dict | None:
     rows = 256  # converted a band at a time: a big sheet as RGBA takes hundreds of megabytes
     try:
         with Image.open(io.BytesIO(png), formats=["PNG"]) as img:
-            h = hashlib.sha256(f"{PNG_METHOD} {img.width}x{img.height}".encode())
+            h = hashlib.sha256(f"{_PNG_METHOD} {img.width}x{img.height}".encode())
             for y in range(0, img.height, rows):
                 band = img.crop((0, y, img.width, min(y + rows, img.height)))
                 h.update(band.convert("RGBA").tobytes())
     except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
         raise EmbedError(f"Not a PNG that can be read: {e}") from e
-    return {"method": PNG_METHOD, "sha256": h.hexdigest()}
+    return {"method": _PNG_METHOD, "sha256": h.hexdigest()}
 
 
 def into_png(png: bytes, design: Any) -> bytes:
@@ -821,7 +819,7 @@ def into_png(png: bytes, design: Any) -> bytes:
     bytes
         The PNG's bytes.
     """
-    text = document(design, png_fingerprint(png)).encode("utf-8")
+    text = document(design, _png_fingerprint(png)).encode("utf-8")
     # keyword, 0, compressed, by zlib, no language, no translated keyword, the text
     body = PNG_KEY.encode() + b"\0\1\0\0\0" + zlib.compress(text, 9)
     chunk = b"iTXt" + body
@@ -842,10 +840,10 @@ def _from_png(data: bytes, cap: int) -> list[Embedded]:
         docs.append(_parse(_inflate(rest[2], 15, cap) if packed else rest[2]))
     if not docs:
         return []
-    now = png_fingerprint(data)
+    now = _png_fingerprint(data)
     out = []
     for doc in docs:
-        was = _drawn(doc, PNG_METHOD)
+        was = _drawn(doc, _PNG_METHOD)
         out.append(_embedded(doc, was == now if was and now else None))
     return out
 

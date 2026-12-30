@@ -35,8 +35,7 @@ from dataclasses import dataclass
 from math import ceil
 from typing import Any, NamedTuple
 
-from .._compat import keywords
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, pick
 from .topology import Device, NetLink, Topology, fiber_runs
 
 
@@ -320,9 +319,7 @@ def superpod(slug: str, sus: int = 1, *, nodes: int | None = None, extend: bool 
     >>> fabric_counts(superpod("dgx-gb200", 2)).cores
     18
     """
-    row = superpods().get(slug)
-    if row is None:
-        raise KeyError(f"No SuperPOD {slug!r}; use one of {', '.join(sorted(superpods()))}.")
+    row = pick(superpods(), slug, "SuperPOD")
     keys = ("nodes_per_su", "nodes_per_rack", "rails", "leaves_per_rail", "planes", "gbps",
             "tiers", "optic")  # fmt: skip
     args = {k: row[k] for k in keys}
@@ -370,7 +367,6 @@ class FabricCounts:
     strands: int
 
 
-@keywords("node_ports_per_module")
 def fabric_counts(t: Topology, ports_per_module: int = 2,
                   *, node_ports_per_module: int | None = None) -> FabricCounts:  # fmt: skip
     """Switches, cables, transceivers and fiber of a fabric from ``rail_optimized`` (or any

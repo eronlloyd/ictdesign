@@ -30,7 +30,6 @@ import json
 from dataclasses import dataclass, field, replace
 
 from .. import __release_date__, __version__
-from .._compat import alias, keywords
 from ..draw import (
     INK,
     MUTED,
@@ -54,7 +53,7 @@ from .data import DataSheetError, DataTable, Row
 
 CREDIT = "ictdesign.dev"  # how the library is credited wherever a sheet goes
 CREDIT_URL = "https://www.ictdesign.dev/"  # where the footer's credit links to
-LOGO_UNITS = 34.0  # the footer logo's width in layout units: 27 mm on a letter page
+_LOGO_UNITS = 34.0  # the footer logo's width in layout units: 27 mm on a letter page
 LICENSE = "CC BY 4.0"  # generated sheet content; the code is Apache-2.0 (LICENSE-sheets.md)
 LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
 YEAR = __release_date__[:4]  # the release's year, so a sheet doesn't change with the clock
@@ -83,7 +82,6 @@ def credit(version: str = __version__) -> str:
     return f"Drawn with {CREDIT} {version}"
 
 
-@keywords("license")
 def notice(year: str = YEAR, holder: str = CREDIT, *, license: str = LICENSE) -> str:
     """The copyright and license notice a sheet carries by default.
 
@@ -217,11 +215,7 @@ def format_of(fmt: str | Format) -> Format:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something that would be wrong with a sheet on its page (``kind`` ``"text"``: text too
-    small to read), with the sheet's slug and the format (``refs``). ``sheet`` and ``format``
-    are the deprecated names of those two."""
-
-    sheet = alias("Problem", "sheet", "refs", lambda p: p.refs[0])
-    format = alias("Problem", "format", "refs", lambda p: p.refs[1])
+    small to read), with the sheet's slug and the format (``refs``)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -368,9 +362,9 @@ class ReferenceSheet:
         foot = h - m + 3 * u
         d.add(Line(m, foot - 5.5 * u, w - m, foot - 5.5 * u, stroke="#d6d5cf", width=0.3 * u,
                    layer="frame"))  # fmt: skip
-        place_logo(d, m, foot + 0.95 * u, LOGO_UNITS * u, styles)
+        place_logo(d, m, foot + 0.95 * u, _LOGO_UNITS * u, styles)
         said = foot + 2.4 * u  # the footer's text stands on the logo's baseline
-        d.add(Text(m + (LOGO_UNITS + 4) * u, said, f"{version}  ·  {self.notice_text(year)}",
+        d.add(Text(m + (_LOGO_UNITS + 4) * u, said, f"{version}  ·  {self.notice_text(year)}",
                    3.2 * u, color=MUTED, anchor="start", valign="bottom",
                    layer="frame"))  # fmt: skip
         label = f"{self.kind}: {self.slug} · r{self.revision}"

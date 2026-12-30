@@ -36,7 +36,6 @@ ictdesign.cabling.details.PITCH
 ictdesign.cabling.details.SPAN
 ictdesign.cabling.details.TEXT
 ictdesign.cabling.racksheet.RackSheet.table(size)
-ictdesign.cabling.splices.LEAD
 ictdesign.cabling.splices.PITCH
 ictdesign.cabling.splices.SPAN
 ictdesign.cabling.splices.bedsheet(gap)
@@ -64,10 +63,8 @@ ictdesign.network.wireless.materials.Material.b
 ictdesign.network.wireless.materials.Material.d
 ictdesign.network.wireless.propagation.SiteGeneral.beta
 ictdesign.network.wireless.rf.noise_figure_db(noise_temperature)
-ictdesign.optical.components.SPLITTER_UNIFORMITY_DB_PER_LOG2
 ictdesign.optical.grid.LIGHT
 ictdesign.optical.osnr.LIGHT
-ictdesign.optical.osnr.PLANCK
 ictdesign.pathways.assemblies.bom_table(size)
 ictdesign.pathways.components.BEND_MULTIPLIER
 ictdesign.pathways.detail.REVIT_WIDTH
@@ -76,8 +73,6 @@ ictdesign.pathways.tray.Standard.target
 ictdesign.planning.modules.Hall.circulation
 ictdesign.planning.modules.Support.gross
 ictdesign.planning.review.review_pdf(margin)
-ictdesign.power.circuits.SQRT3_NETBOX
-ictdesign.power.conductors.STRANDING_INCREMENT
 ictdesign.power.poe.NEC_HALF_CONDUCTORS
 ictdesign.precision.EPS
 ictdesign.precision.IFC_CONTEXT_PRECISION
@@ -108,8 +103,6 @@ ictdesign.spaces.floor.Grid.cell(x)
 ictdesign.spaces.floor.Grid.cell(y)
 ictdesign.spaces.floor.Grid.location(x)
 ictdesign.spaces.floor.Grid.location(y)
-ictdesign.spaces.floor.Layout.place(x)
-ictdesign.spaces.floor.Layout.place(y)
 ictdesign.spaces.floor.PlacedRack.local(t)
 ictdesign.spaces.frame.plan(x)
 ictdesign.spaces.frame.plan(y)

@@ -38,8 +38,8 @@ FORMAT = "ictdesign-synthetic-markups"
 INTENTS = ("move", "add", "remove", "relabel", "resize", "question", "approve", "info")
 
 RACK_W_MM, RACK_D_MM = 600.0, 1070.0  # a 19 in cabinet's footprint, plan mm
-AISLE_MM = 1200.0
-TRAY_W_MM = 300.0
+_AISLE_MM = 1200.0
+_TRAY_W_MM = 300.0
 
 # kind -> weight, for markups about a part
 _KINDS = {"cloud": 3, "rectangle": 2, "ellipse": 1, "highlight": 1, "callout": 2, "text": 1,
@@ -121,27 +121,27 @@ def _plan(rng: random.Random):
 
     rows = rng.randint(1, 3)
     width = rng.choice(range(6000, 12001, 600))
-    depth = AISLE_MM + rows * (RACK_D_MM + AISLE_MM) + rng.choice((0, 600, 1200))
+    depth = _AISLE_MM + rows * (RACK_D_MM + _AISLE_MM) + rng.choice((0, 600, 1200))
     d = Drawing(stroke=10.0, font=200.0, title="Telecom room plan")
     d.add(Rect(0, 0, width, depth, stroke="#000000", width=150.0))
-    most = int((width - 2 * AISLE_MM) // RACK_W_MM)
-    y = AISLE_MM
+    most = int((width - 2 * _AISLE_MM) // RACK_W_MM)
+    y = _AISLE_MM
     for r in range(rows):
         letter = "ABC"[r]
         n = rng.randint(min(3, most), min(10, most))
-        x0 = AISLE_MM + RACK_W_MM * rng.randint(0, most - n)
+        x0 = _AISLE_MM + RACK_W_MM * rng.randint(0, most - n)
         for i in range(n):
             x = x0 + i * RACK_W_MM
             tag = f"{letter}{i + 1:02d}"
             d.add(Rect(x, y, RACK_W_MM, RACK_D_MM, stroke="#000000", width=20.0,
                        title=f"Rack {tag}", meta=Meta(id=f"rack-{tag}", kind="rack")),
                   Text(x + RACK_W_MM / 2, y + RACK_D_MM / 2, tag, 150.0))  # fmt: skip
-        ty = y - 150.0 - TRAY_W_MM
-        d.add(Rect(x0 - 300, ty, n * RACK_W_MM + 600, TRAY_W_MM, stroke="#000000",
+        ty = y - 150.0 - _TRAY_W_MM
+        d.add(Rect(x0 - 300, ty, n * RACK_W_MM + 600, _TRAY_W_MM, stroke="#000000",
                    width=15.0, dash=True, title=f"Tray T{r + 1}",
                    meta=Meta(id=f"tray-T{r + 1}", kind="tray")),
               Text(x0 - 300 + 200, ty - 120, f"T{r + 1}", 150.0))  # fmt: skip
-        y += RACK_D_MM + AISLE_MM
+        y += RACK_D_MM + _AISLE_MM
     bx = rng.choice(range(600, int(width) - 3000, 300))
     d.add(Rect(bx, 75, 2400, 20, stroke="#000000", width=15.0, title="Backboard BB1",
                meta=Meta(id="backboard-BB1", kind="backboard")),

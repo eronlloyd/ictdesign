@@ -28,6 +28,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 
+from .._reading import json_data
 from ..errors import ICTDesignError
 from .drawing import Drawing
 from .lower import ClipOp, GroupOp, lower
@@ -42,7 +43,7 @@ VERSION = 1  # the part map's schema
 FILE_NAME = "ictdesign-parts.json"  # the embedded file's name
 PIECE = "ictdesign"  # the page's PieceInfo key
 Box = tuple[float, float, float, float]
-IN_TO_MM = 25.4
+_IN_TO_MM = 25.4
 
 
 class PartMapError(ICTDesignError):
@@ -162,6 +163,8 @@ class PartMap:
     @classmethod
     def from_dict(cls, data: dict) -> PartMap:
         """A map from ``to_dict``'s data. Raises ``PartMapError`` for anything else."""
+        if not isinstance(data, dict):
+            raise PartMapError("Not a part map: it isn't an object.")
         if data.get("format") not in (FORMAT, OLD_FORMAT):
             raise PartMapError(f"Not a part map: format is {data.get('format')!r}.")
         schema = data.get("schema", data.get("version", VERSION))
@@ -175,7 +178,7 @@ class PartMap:
     @classmethod
     def from_json(cls, text: str | bytes) -> PartMap:
         """A map from ``to_json``'s text."""
-        return cls.from_dict(json.loads(text))
+        return cls.from_dict(json_data(text, "Not a part map", PartMapError))
 
 
 def _part_dict(q: Part) -> dict:
@@ -201,7 +204,7 @@ def _page_dict(p: Page) -> dict:
 
 def _page_from(d: dict) -> Page:
     views = tuple(View(v["number"], tuple(v["box_mm"]), v.get("scale", ""),
-                       float(v.get("ratio", 0.0)), tuple(v.get("transform", IDENTITY_T)),
+                       float(v.get("ratio", 0.0)), tuple(v.get("transform", _IDENTITY_T)),
                        v.get("title", ""), v.get("units", "mm"), v.get("ref", ""))
                   for v in d.get("views", ()))  # fmt: skip
     parts = tuple(Part(q["id"], q.get("kind", ""), tuple(q["box_mm"]), q.get("title", ""),
@@ -212,7 +215,7 @@ def _page_from(d: dict) -> Page:
                 views, parts, sealed.get("sha256", ""), int(sealed.get("objects", 0)))  # fmt: skip
 
 
-IDENTITY_T = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+_IDENTITY_T = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 
 
 def _parts(ops, to_sheet: Transform) -> dict[str, list]:
@@ -276,7 +279,7 @@ def page_map(drawing: Drawing, index: int = 0, *, sheet: str = "",
     Page
         The page's map.
     """
-    k = IN_TO_MM if drawing.units == "in" else 1.0
+    k = _IN_TO_MM if drawing.units == "in" else 1.0
     vx, vy, vw, vh = drawing.view
     to_sheet = Transform(k, 0, 0, k, -vx * k, -vy * k)
     views = tuple(views)

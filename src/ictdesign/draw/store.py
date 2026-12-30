@@ -39,7 +39,7 @@ from dataclasses import MISSING, dataclass, fields, is_dataclass
 from pathlib import Path
 from typing import Any
 
-from .._compat import keywords
+from .._reading import json_data
 from ..errors import ICTDesignError
 from ..precision import STORE_DIGITS
 from .drawing import Drawing, Layer
@@ -275,7 +275,6 @@ def dumps(drawing: Drawing, revision: Revision | None = None, *, indent: int | N
     return json.dumps(doc, sort_keys=True, ensure_ascii=False, indent=indent)
 
 
-@keywords("revision")
 def save(drawing: Drawing, path: str | Path, *, revision: Revision | None = None) -> Path:
     """Write the drawing to ``path`` as stored JSON (``.json``), or, for ``.svg``, as an SVG
     file that carries its model (``svg_with_model``). Returns the path.
@@ -415,10 +414,7 @@ def loads(text: str) -> Stored:
     """
     if text.lstrip().startswith("<"):
         text = _model_in_svg(text)
-    try:
-        doc = json.loads(text)
-    except json.JSONDecodeError as e:
-        raise StoreError(f"Not a stored drawing: {e}") from e
+    doc = json_data(text, "Not a stored drawing", StoreError)
     if not isinstance(doc, dict) or doc.get("format") not in (FORMAT, OLD_FORMAT):
         raise StoreError(f"Not a stored drawing: its format is not {FORMAT!r}.")
     schema = doc.get("schema")

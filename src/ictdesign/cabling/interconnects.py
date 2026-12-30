@@ -30,6 +30,7 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
+from .._frozen import read_only
 from ..data import by_slug
 from ..errors import ICTDesignError
 from ..precision import within
@@ -38,7 +39,7 @@ from .cables import CableLine
 __all__ = ["InterconnectError", "Interconnect", "Cord", "interconnects", "interconnect",
            "options", "cords", "cord"]  # fmt: skip
 
-PORTS_PER_MODULE = 2
+_PORTS_PER_MODULE = 2
 
 
 class InterconnectError(ICTDesignError):
@@ -66,7 +67,7 @@ class Interconnect:
     @property
     def link_w(self) -> float:
         """One link's share of its two modules: half of each."""
-        return 2 * self.end_w / PORTS_PER_MODULE
+        return 2 * self.end_w / _PORTS_PER_MODULE
 
     @property
     def planned_m(self) -> float:
@@ -104,6 +105,7 @@ class Cord:
 
 
 @cache
+@read_only
 def interconnects() -> dict[str, Interconnect]:
     """Every kind, by slug."""
     return {k: Interconnect(**r) for k, r in by_slug("interconnects", "interconnect").items()}
@@ -154,6 +156,7 @@ def options(length_m: float, gbps: int) -> list[Interconnect]:
 
 
 @cache
+@read_only
 def cords() -> dict[str, Cord]:
     """The cords NVIDIA's data center guides give, by slug."""
     return {k: Cord(**r) for k, r in by_slug("fabric_cords", "cord").items()}

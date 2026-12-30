@@ -88,8 +88,8 @@ DEFAULT_COVER_MM = in_to_mm(3.0)  # concrete outside the outer conduits
 DEFAULT_BAR, DEFAULT_BAR_SPACING_MM, DEFAULT_BAR_COVER_MM = "13", in_to_mm(12.0), in_to_mm(2.0)
 DEFAULT_TIE, DEFAULT_TIE_SPACING_MM = "10", in_to_mm(24.0)
 MAX_ROWS = MAX_COLUMNS = 8
-TIE_HOOKS_MM = in_to_mm(2 * 6)  # tie length for the two hooks of a closed tie (about 6 in each)
-MIN_BAR_CLEARANCE_MM = in_to_mm(1.0)  # concrete between a bar and a conduit
+_TIE_HOOKS_MM = in_to_mm(2 * 6)  # tie length for the two hooks of a closed tie (about 6 in each)
+_MIN_BAR_CLEARANCE_MM = in_to_mm(1.0)  # concrete between a bar and a conduit
 DEFAULT_MIN_DEPTH_MM = in_to_mm(24.0)  # grade to the top of the envelope; owner's standard
 
 
@@ -110,10 +110,10 @@ DEPTH_REQUIREMENTS = {
     for row in data.rows("depth", "requirement")
 }
 MAX_DEPTH_MM = in_to_mm(240.0)
-SPACING_RANGE_MM = (in_to_mm(1), in_to_mm(24))  # spacing and cover
-BAR_SPACING_RANGE_MM = (in_to_mm(4), in_to_mm(48))
-BAR_COVER_RANGE_MM = (in_to_mm(0.75), in_to_mm(12))
-TIE_SPACING_RANGE_MM = (in_to_mm(4), in_to_mm(120))
+_SPACING_RANGE_MM = (in_to_mm(1), in_to_mm(24))  # spacing and cover
+_BAR_SPACING_RANGE_MM = (in_to_mm(4), in_to_mm(48))
+_BAR_COVER_RANGE_MM = (in_to_mm(0.75), in_to_mm(12))
+_TIE_SPACING_RANGE_MM = (in_to_mm(4), in_to_mm(120))
 
 
 def _check(value: float, what: str, low: float, high: float) -> None:
@@ -141,9 +141,9 @@ class Rebar:
         for size, what in ((self.bar, "bar size"), (self.tie, "tie size")):
             if size is not None and size not in BARS:
                 raise FillError(f"“{size}” is not a supported {what}; use {', '.join(BARS)}.")
-        _check(self.max_spacing_mm, "maximum bar spacing", *BAR_SPACING_RANGE_MM)
-        _check(self.clear_cover_mm, "rebar clear cover", *BAR_COVER_RANGE_MM)
-        _check(self.tie_spacing_mm, "tie spacing", *TIE_SPACING_RANGE_MM)
+        _check(self.max_spacing_mm, "maximum bar spacing", *_BAR_SPACING_RANGE_MM)
+        _check(self.clear_cover_mm, "rebar clear cover", *_BAR_COVER_RANGE_MM)
+        _check(self.tie_spacing_mm, "tie spacing", *_TIE_SPACING_RANGE_MM)
         if self.tie and self.layout == "none":
             raise FillError("Ties need longitudinal bars to tie; choose a rebar layout.")
 
@@ -215,8 +215,8 @@ class DuctBankInput:
                     raise FillError(f"“{size}” is not a supported metric designator.")
         if all(size is None for row in self.rows for size in row):
             raise FillError("Add at least one conduit.")
-        _check(self.spacing_mm, "spacing between conduits", *SPACING_RANGE_MM)
-        _check(self.cover_mm, "concrete cover", *SPACING_RANGE_MM)
+        _check(self.spacing_mm, "spacing between conduits", *_SPACING_RANGE_MM)
+        _check(self.cover_mm, "concrete cover", *_SPACING_RANGE_MM)
         if self.depth_mm is not None:
             _check(self.depth_mm, "burial depth", 0, MAX_DEPTH_MM)
         _check(self.min_depth_mm, "minimum burial depth", 0, MAX_DEPTH_MM)
@@ -371,7 +371,7 @@ class DuctBankResult:
         ys = [b.y_mm for b in self.bars]
         # the tie wraps the outside of the bars
         span = self.bar.diameter_mm + self.tie.diameter_mm  # type: ignore[union-attr]
-        return 2 * ((max(xs) - min(xs) + span) + (max(ys) - min(ys) + span)) + TIE_HOOKS_MM
+        return 2 * ((max(xs) - min(xs) + span) + (max(ys) - min(ys) + span)) + _TIE_HOOKS_MM
 
     def tie_kg(self, length_m: float) -> float:
         if not self.tie:
@@ -526,7 +526,7 @@ def calculate(inp: DuctBankInput) -> DuctBankResult:
             for b in bars:
                 gap = (math.hypot(b.x_mm - d.cx_mm, b.y_mm - d.cy_mm) - d.outer_mm / 2
                        - bar.diameter_mm / 2)  # fmt: skip
-                if not at_least(gap, MIN_BAR_CLEARANCE_MM):
+                if not at_least(gap, _MIN_BAR_CLEARANCE_MM):
                     clashes.append(d.name)
                     break
     widest = 0.0

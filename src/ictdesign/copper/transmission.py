@@ -46,7 +46,6 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 
-from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from ..precision import at_least
@@ -55,8 +54,8 @@ from .media import CableError, TwistedPair, cable
 LINKS = ("channel", "permanent-link")
 MAX_HORIZONTAL_M = 90.0  # TIA-568.0-D: horizontal cable, whatever the cords
 MAX_CORDS_M = 10.0  # patch, equipment and work area cords together in a 100 m channel
-CONNECTION_DELAY_NS = 2.5  # each mated connection, as the TIA channel model assumes
-CONNECTION_SKEW_NS = 1.25
+_CONNECTION_DELAY_NS = 2.5  # each mated connection, as the TIA channel model assumes
+_CONNECTION_SKEW_NS = 1.25
 TIA_CORDS_M = 7.0  # cords in the telecommunications room, in the MUTOA length formula
 
 
@@ -360,7 +359,6 @@ def _ordered() -> tuple[TwistedPair, ...]:
     return tuple(c for c in cables("twisted-pair") if isinstance(c, TwistedPair))
 
 
-@keywords("connections", "target")
 def check(
     spans: Sequence[Span],
     link: str = "channel",
@@ -418,7 +416,7 @@ def check(
 
     def delay(mhz):
         cable_ns = sum(s.category.delay_ns(mhz, s.length_m) for s in spans)
-        return round(cable_ns + n * CONNECTION_DELAY_NS, 2)
+        return round(cable_ns + n * _CONNECTION_DELAY_NS, 2)
 
     top = min(s.category.max_mhz for s in spans)  # a lower category isn't specified higher
     freqs = [f for f in lim.mhz if f <= top]
@@ -434,7 +432,7 @@ def check(
             worst("delay", "Propagation delay", "ns", delay, lim.delay_ns),
             Item("skew", "Delay skew",
                  round(sum(s.category.max_skew_ns(s.length_m) for s in spans)
-                       + n * CONNECTION_SKEW_NS, 2), lim.max_skew_ns, "ns"),
+                       + n * _CONNECTION_SKEW_NS, 2), lim.max_skew_ns, "ns"),
         )  # fmt: skip
     except CableError as e:
         raise TransmissionError(str(e)) from None

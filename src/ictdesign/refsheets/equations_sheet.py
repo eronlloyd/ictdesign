@@ -30,14 +30,14 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 FONT_MM = 3.6
 EQ_MM = 4.2
-CARD_W_MM = 120.0
+_CARD_W_MM = 120.0
 G = 9.80665  # standard gravity, m/s² (CGPM 1901)
 
 POWER_MW = 200.0
 FSPL = {"distance_m": 10.0, "mhz": 2442.0}
-DROP_SPEC, DROP_A, DROP_M = "10 AWG", 10.0, 30.0
+_DROP_SPEC, _DROP_A, DROP_M = "10 AWG", 10.0, 30.0
 POE = {"pd_w": 25.5, "voltage_v": 50.0, "channel_ohm": 12.5}
-FILL_CONDUIT, FILL_SIZE, FILL_CABLE, FILL_COUNT = "emt", 27, "cat6a", 4
+_FILL_CONDUIT, _FILL_SIZE, _FILL_CABLE, FILL_COUNT = "emt", 27, "cat6a", 4
 PULL = {"weight_kg_per_m": 1.0, "friction": 0.35, "straight_m": 30.0, "bend_deg": 90.0}
 
 
@@ -55,16 +55,16 @@ def results() -> dict[str, float]:
     >>> round(r["fill_pct"], 1), round(r["straight_n"]), round(r["bend_n"])
     (32.7, 103, 178)
     """
-    c = conductors.conductor(DROP_SPEC)
-    fill = conduit.calculate(FILL_CONDUIT, FILL_SIZE,
-                             [CableLine.of(FILL_CABLE, FILL_COUNT)])  # fmt: skip
+    c = conductors.conductor(_DROP_SPEC)
+    fill = conduit.calculate(_FILL_CONDUIT, _FILL_SIZE,
+                             [CableLine.of(_FILL_CABLE, FILL_COUNT)])  # fmt: skip
     steps = tensions([Section("straight", PULL["straight_m"]),
                       Section("bend", angle_deg=PULL["bend_deg"], radius_m=0.3)],
                      PULL["weight_kg_per_m"], PULL["friction"], 1.0)  # fmt: skip
     return {
         "dbm": rf.mw_to_dbm(POWER_MW),
         "fspl_db": free_space_db(**FSPL),
-        "drop_v": conductors.voltage_drop_v(c, DROP_A, DROP_M),
+        "drop_v": conductors.voltage_drop_v(c, _DROP_A, DROP_M),
         "loop_ohm": conductors.loop_ohm(c, DROP_M),
         "pse_w": round(poe.pse_power_w(**POE), 2),
         "conduit_mm2": fill.conduit_area_mm2,
@@ -101,7 +101,7 @@ def equations() -> list[tuple[str, Aligned, str]]:
         Unit(_n(r["fspl_db"]), "dB"), size=EQ_MM)  # fmt: skip
     drop = worked(
         Sub("V", "drop"), Row(Sym("I"), times, Sym("2"), Sym("ℓ"), Sym("r")),
-        Row(Unit(_n(DROP_A), "A"), times, Unit(_n(r["loop_ohm"], 3), "Ω")),
+        Row(Unit(_n(_DROP_A), "A"), times, Unit(_n(r["loop_ohm"], 3), "Ω")),
         Unit(_n(r["drop_v"]), "V"), size=EQ_MM)  # fmt: skip
     v, rr, pd = POE["voltage_v"], POE["channel_ohm"], POE["pd_w"]
     pse = worked(
@@ -141,7 +141,7 @@ def equations() -> list[tuple[str, Aligned, str]]:
         ("Free-space path loss", fspl, "Distance in meters, frequency in MHz: a Wi-Fi radio "
          "10 m away at 2442 MHz, before any wall."),
         ("DC voltage drop, out and back", drop,
-         f"r is the conductor's resistance per meter; {DROP_SPEC} solid copper at 20 °C, "
+         f"r is the conductor's resistance per meter; {_DROP_SPEC} solid copper at 20 °C, "
          f"{_n(DROP_M)} m one way."),
         ("Ohm's law for PoE", pse, "The current that brings the device its power over a channel "
          "of loop resistance R; the PSE sends that current at V. Type 2: 25.5 W over 12.5 Ω "
@@ -159,7 +159,7 @@ def equations() -> list[tuple[str, Aligned, str]]:
 def card(title: str, eq: Aligned, note: str) -> Block:
     """One equation: its heading, the worked lines and the note under them."""
     sz = FONT_MM
-    lines = wrap(note, sz * 0.9, CARD_W_MM)
+    lines = wrap(note, sz * 0.9, _CARD_W_MM)
     height = sz * 2.4 + eq.height + sz * 1.6 + len(lines) * sz * 0.9 * 1.35
 
     def parts(x: float, y: float) -> list:
@@ -172,10 +172,10 @@ def card(title: str, eq: Aligned, note: str) -> Block:
                             anchor="start", valign="top", layer="notes"))  # fmt: skip
         return out
 
-    return Block(max(CARD_W_MM, eq.width), height, parts)
+    return Block(max(_CARD_W_MM, eq.width), height, parts)
 
 
-def equations_drawing() -> "Drawing":
+def _equations_drawing() -> "Drawing":
     """The cards in two columns."""
     cards = [card(*e) for e in equations()]
     half = (len(cards) + 1) // 2
@@ -183,7 +183,7 @@ def equations_drawing() -> "Drawing":
                    "Common ICT equations")  # fmt: skip
 
 
-def results_table() -> DataTable:
+def _results_table() -> DataTable:
     """The worked results as data."""
     names = {"dbm": ("Power in dBm", "dBm"), "fspl_db": ("Free-space path loss", "dB"),
              "drop_v": ("DC voltage drop", "V"), "pse_w": ("PoE power at the PSE", "W"),
@@ -215,7 +215,7 @@ def common_equations() -> ReferenceSheet:
             "result: power in dBm, free-space path loss, DC voltage drop, the power a PoE port "
             "sends, conduit fill and pulling tension."
         ),
-        body=equations_drawing(),
+        body=_equations_drawing(),
         alt=alt,
         notes=(
             "Results come from network.wireless.rf, network.wireless.propagation, "
@@ -231,7 +231,7 @@ def common_equations() -> ReferenceSheet:
         ),
         verify=("NEC Chapter 9 fill limits and IEEE 1185 equations",),
         formats=("letter-portrait", "a4-portrait"),
-        data=(results_table(),),
+        data=(_results_table(),),
         category="Standards and units",
         revision=3,  # r3: IBM Plex and the new logo
     )
