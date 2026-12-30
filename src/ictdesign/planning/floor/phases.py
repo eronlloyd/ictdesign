@@ -12,6 +12,7 @@ and the tray tier it keeps. ``buildout`` then says of each phase:
 * the cabinets' power, their heat and what they put on the structure;
 * the way in for its cabinets and which live pods it passes. The way is found with every cabinet of
   the finished hall in place, so it keeps to the corridors and aisles;
+* the order of work on its raised floor while the earlier pods run (``Buildout.floor_work``);
 * what is wrong: an MDA or a door it needs that opens later, or a way in that something closes off.
 
 A cable goes in with the later of the two pods it joins; one to an MDA goes in with its pod. A tray
@@ -40,7 +41,7 @@ from fnmatch import fnmatchcase
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal
 
-from ...geometry.plan import Point, bounding_box, boxes_overlap
+from ...geometry.plan import Box, Point, bounding_box, boxes_overlap
 from ...precision import fmt
 from ...problems import Problem
 from ...spaces.floor import Keepout, rect
@@ -55,6 +56,8 @@ from .rules import RuleError, RuleSet, _take
 if TYPE_CHECKING:
     from ...routing.tray_study import TierFill
     from ...spaces.floor import Layout, PlacedRack
+    from ...spaces.raised_floor import RaisedFloor
+    from ...spaces.raised_floor_work import FloorWork
     from ..structural_loads import HallLoads
     from .hall_file import HallFile
     from .hall_results import Finished
@@ -490,6 +493,82 @@ class Buildout:
         """The ways of ``[equipment]`` through the finished hall, with every door open."""
         return self.hall.equipment_routes(self.made.layout)
 
+    def floor_work(self, phase: int, *, spare_m3_per_h: float = 0.0,
+                   open_most: int | None = None) -> FloorWork:  # fmt: skip
+        """The order of work on the raised floor for a phase, while the pods of the phases before
+        it run (``spaces.raised_floor_work``): the panels to lift for its trays and services, the
+        openings to cut for its cabinets and when, and its airflow panels. The stronger panels and
+        the bonding grid went in with phase 1, with the rest of the floor.
+
+        Parameters
+        ----------
+        phase
+            The phase, 2 the first: before it nothing is live.
+        spare_m3_per_h
+            What the cooling units can blow on top of what the live pods get now.
+        open_most
+            How many panels may be open at once by the rules of the site.
+
+        Returns
+        -------
+        FloorWork
+            The steps, and what is in their way.
+
+        Raises
+        ------
+        RuleError
+            There is no such phase, it is the first, or the hall has nothing under a raised floor.
+        """
+        from ...spaces.raised_floor_access import Way
+        from ...spaces.raised_floor_airflow import check_airflow
+        from ...spaces.raised_floor_work import LiveAir, floor_work
+        from .underfloor import FRONT_MM
+
+        under, want = self.made.under, self.hall.underfloor
+        if self._checked(phase) == 1:
+            raise RuleError("Phase 1 has no live floor to work on: the whole floor is laid then.")
+        if under is None or want is None:
+            raise RuleError("The hall's file has no [underfloor], so later phases lift no panels.")
+        racks = {r.rack.name: r.box_mm for r in self.made.layout.racks}
+        air = under.airflow
+        blows = {t: min((self.of_cabinet.get(r, 1) for r in a.racks), default=1)
+                 for a in (air.aisles if air else ()) for t in a.panels}  # fmt: skip
+        of_hole = {c: self.of_cabinet.get(min(racks, key=lambda r: _apart(racks[r], c)), 1)
+                   for c in under.cutouts} if racks else {}  # fmt: skip
+
+        def floor(last: int) -> RaisedFloor:
+            """The floor at the end of a phase."""
+            whole = under.floor
+            return replace(whole, changed={t: s for t, s in whole.changed.items()
+                                           if blows.get(t, 1) <= last},
+                           cutouts=tuple(c for c in whole.cutouts
+                                         if of_hole.get(c, 1) <= last))  # fmt: skip
+
+        live = None
+        if air:
+            kinds = {n: c.kind for n, c in self._cabinets.items()}
+            heat = {n: next((kw for who, kw in want.heat_kw.items()
+                             if fnmatchcase(n, who) or fnmatchcase(kinds.get(n, n), who)), 0.0)
+                    for n in racks if self.of_cabinet.get(n, 1) < phase}  # fmt: skip
+            now = check_airflow(floor(phase - 1), self.layout(phase - 1), heat,
+                                pressure_pa=want.pressure_pa, rise_c=want.rise_c,
+                                front_mm=FRONT_MM)  # fmt: skip
+            if any(a.need_m3_per_h for a in now.aisles):
+                live = LiveAir.of(now, spare_m3_per_h=spare_m3_per_h)
+        laid = {**self.of_tray, **self.of_service}
+        runs = [w for w in (*under.trays, *under.services)
+                if laid.get(w.name.partition(", tray tier ")[0], 1) == phase]  # fmt: skip
+        widest = max(self.routes, key=lambda r: (r.load.width_mm, r.load.length_mm), default=None)
+        ways = {}
+        if widest:
+            stopped = {x.rack for x in widest.cut_off}
+            ways = {n: Way(widest.to_rack(n).points, box) for n, box in racks.items()
+                    if self.of_cabinet.get(n, 1) == phase and n not in stopped}  # fmt: skip
+        return floor_work(floor(phase - 1), floor(phase), runs=runs, ways=ways,
+                          load=widest.load if widest else None, air=live, open_most=open_most,
+                          standing={n: box for n, box in racks.items()
+                                    if self.of_cabinet.get(n, 1) < phase})  # fmt: skip
+
     def _ways(self, phase: int) -> tuple[list[WayIn], list[Problem]]:
         """How equipment gets to a phase's cabinets while it is built, and what closes it off."""
         whole, made, wrong = self.made.layout, [], []
@@ -667,6 +746,11 @@ class Buildout:
 def _letter(c: PodCabinet) -> str:
     """The letter of the MDA a cabinet is in."""
     return c.name.split("-")[1]
+
+
+def _apart(a: Box, b: Box) -> float:
+    """How far apart two boxes are, squared; 0 where they meet."""
+    return sum(max(0.0, a[k] - b[k + 2], b[k] - a[k + 2]) ** 2 for k in (0, 1))
 
 
 def _open_part(a: float, z: float, hidden: Iterable[tuple[float, float]]) -> bool:

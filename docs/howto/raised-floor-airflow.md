@@ -172,6 +172,7 @@ panels.
 
 ## Learn more
 
+- [Work on a raised floor in a live room](raised-floor-work.md): how much air an open panel takes.
 - [Plan what runs under a hall's raised floor](plan-underfloor.md): these panels laid by the hall planner.
 - [Power and cool a hall from under its floor](power-and-cool-from-below.md): coolant pipes in the same space.
 - [Run trays under a raised floor](underfloor-pathways.md).

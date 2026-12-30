@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 
 from ictdesign.cabling.osp import Closure, Placement, Slack
+from ictdesign.draw import legibility
 from ictdesign.draw.svg import to_svg
 from ictdesign.pathways.aerial import Span
 from ictdesign.pathways.locates import Utility
@@ -168,6 +169,25 @@ def test_pole_elevation_lists_attachments_strand_and_guys_by_height():
     assert any(t.startswith("guy 7 m") for t in _texts(pole_elevation(site, "P-1")))
     with pytest.raises(SitePlanError, match="no pole 'P-9'"):
         pole_elevation(site, "P-9")
+
+
+def test_pole_elevation_labels_never_lie_over_each_other():
+    site = _site()
+    site.pathways[2] = Span(
+        "S-1", ((250000, 0), (300000, 0)), a="P-1", b="P-2", heights_m=(7.0, 7.2)
+    )
+    site.pathways.append(Span("S-2", ((300000, 0), (350000, 0)), a="P-2", b="", heights_m=(7.2, 7)))
+    site.poles[1] = replace(site.poles[1], attachments=(Attachment(7.21, "supply"),))
+    d = pole_elevation(site, "P-2")
+    assert "7.20 m  strand 6M (S-1, S-2)" in _texts(d) and "7.21 m  supply" in _texts(d)
+    assert "text-overlap" not in [p.kind for p in legibility.check(d)]
+
+
+def test_a_short_ducts_label_keeps_clear_of_the_names_at_its_ends():
+    site = _site()
+    site.structures.append(Structure("HH-3", 210000, 0, "handhole-30x48x36-t22"))
+    site.pathways.append(DuctRoute("D-9", ((200000, 0), (210000, 0)), a="MH-2", b="HH-3"))
+    assert "text-overlap" not in [p.kind for p in legibility.check(site_plan(site))]
 
 
 def test_straight_line_names_each_kind_of_slack():

@@ -16,6 +16,8 @@ the rooms with a capacity plan:
 * columns, walls, doors, beams, ducts, pipes, lights, sprinklers, electrical and cooling
   equipment as ``Keepout``\\s of their kind, with their height range above the floor (so a
   duct is overhead), and spaces or openings named as shafts as ``shaft`` keepouts;
+* the building's expansion joints (``Floor.joints``): an element named as one is a joint, and a gap
+  in the slab or two lines of columns close together is a likely one (``ifc.building_joints``);
 * each existing ``IfcCableCarrierSegment`` as a ``Pathway`` along its long side, with its
   width, depth, underside elevation, carrier (from its predefined and object type) and service
   (power when it is in an electrical system). Trays stacked over each other stay apart, each at
@@ -59,6 +61,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..precision import PARALLEL
+from .building_joints import Footprint, find_joints, named, named_gap
 from .model import Element, Geometry, IfcModel
 from .read import IfcReadError
 
@@ -273,6 +276,9 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
         keepouts.append(Keepout(e.name or e.description or "Shaft", s.outline, "shaft",
                                 source_id=e.key))  # fmt: skip
     slabs = []
+    floors: list[Footprint] = []
+    columns: list[Footprint] = []
+    jointed: list[Footprint] = []
     pathways: list[tuple[str, Pathway]] = []  # each with its mark
     sleeves: list[Sleeve] = []
     segments = [e for e in model.elements if e.ifc_class == "IfcCableCarrierSegment"
@@ -284,10 +290,17 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
     pattern = re.compile(racks if isinstance(racks, str) else RACK_WORDS, re.IGNORECASE)
     for e in model.elements:
         cls = e.ifc_class
+        if named(e):
+            if s := shape(e):
+                jointed.append(Footprint(e, s.outline, s.top))
+            continue
+        if named_gap(e) and (s := shape(e)):  # only likely, so it stays what it is as well
+            jointed.append(Footprint(e, s.outline, s.top))
         if cls == "IfcSlab" and e.predefined in ("FLOOR", "BASESLAB", ""):
             s = shape(e)
             if s:
                 slabs.append(s)
+                floors.append(Footprint(e, s.outline, s.top))
             continue
         if cls == "IfcOpeningElement" and "shaft" in f"{e.name} {e.object_type}".lower():
             s = shape(e)
@@ -320,6 +333,8 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
         s = shape(e)
         if not s:
             continue
+        if kind == "column":
+            columns.append(Footprint(e, s.outline, s.top))
         bottom = s.bottom if s.bottom > 1.0 else 0.0
         top = None if s.top >= ceiling - 1.0 else s.top
         tag = _mark(e) if kind == "door" else ""
@@ -335,7 +350,8 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
         x1, y1 = max(p[0] for p in pts), max(p[1] for p in pts)
         outline = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
     floor = Floor(model.story or "Floor", outline, keepouts=keepouts, ceiling_mm=ceiling,
-                  elevation_mm=model.elevation_mm)  # fmt: skip
+                  elevation_mm=model.elevation_mm,
+                  joints=find_joints(jointed, floors, columns))  # fmt: skip
     lay = Layout(floor, spaces, pathways=_joined(pathways, fittings), name=name or model.project)
     lay.pathway_items += sleeves
     names = _unlike([r.rack.name for r in placed])

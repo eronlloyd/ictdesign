@@ -838,6 +838,7 @@ def _hall_files(hall, made, args) -> list[str]:
         "layout-1-phases.svg",
         "layout-1-phases-bom.csv",
         "layout-1-phases-parts.csv",
+        "layout-1-floor-work.csv",
         "layout-1-power.svg",
         "layout-1-doors.svg",
         "layout-1-way-in.svg",
@@ -871,6 +872,11 @@ def _hall_files(hall, made, args) -> list[str]:
             bills = [phased.bill(end.number).rows() for end in phased.ends]
             if hall.cables():
                 tables["layout-1-phases-bom.csv"] = _by_phase(bills[0][0], [b[1:] for b in bills])
+            if made[0].under and len(phased.phases) > 1:
+                orders = [phased.floor_work(n) for n in range(2, len(phased.phases) + 1)]
+                tables["layout-1-floor-work.csv"] = _by_phase(
+                    ("step", "what", "tile", "panel", "cut"), [[], *(w.rows() for w in orders)]
+                )
             if args.model:
                 tables["layout-1-phases-parts.csv"] = _by_phase(BOM_HEADER, phased.materials)
         for name, rows in tables.items():

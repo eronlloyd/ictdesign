@@ -31,6 +31,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`basket_loads.toml`](basket_loads.md) | rating | 7 |  |
 | [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 16 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
+| [`building_joints.toml`](building_joints.md) | assumed, crossing | 14 |  |
 | [`busway.toml`](busway.md) | support, busway | 6 |  |
 | [`cable_functions.toml`](cable_functions.md) | function | 7 |  |
 | [`cable_listings.toml`](cable_listings.md) | listing | 25 |  |
@@ -127,7 +128,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racking.toml`](racking.md) | tube, steel, rule | 22 |  |
 | [`racks.toml`](racks.md) | role, openings, managers, rack_type, device_type, module_type | 52 |  |
-| [`raised_floors.toml`](raised_floors.md) | panel, understructure, rule, bracket, cutout, conductor | 41 | provisional |
+| [`raised_floors.toml`](raised_floors.md) | panel, understructure, rule, bracket, cutout, conductor | 42 | provisional |
 | [`references.toml`](references.md) | reference | 6 |  |
 | [`rf_bands.toml`](rf_bands.md) | band, wifi_channels | 27 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |
@@ -169,7 +170,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 48 |  |
 | [`tray_bridges.toml`](tray_bridges.md) | series, kit | 16 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
-| [`tray_joints.toml`](tray_joints.md) | growth, joint | 8 |  |
+| [`tray_joints.toml`](tray_joints.md) | growth, joint | 9 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 7 |  |
 | [`tray_sizes.toml`](tray_sizes.md) | family | 3 |  |
 | [`tray_supports.toml`](tray_supports.md) | support | 10 |  |

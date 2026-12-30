@@ -30,6 +30,7 @@ load, and takes the lightest posts and beams that pass everywhere, one size of e
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
+from copy import copy
 from dataclasses import dataclass, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Literal
@@ -66,6 +67,7 @@ from .rules import RuleError
 if TYPE_CHECKING:
     from ...geometry.plan import Box, Point
     from ...spaces.floor import Layout
+    from .rows import Door
 
 __all__ = ["HallRacking", "RackingFit", "rackings", "fit_racking", "best_racking"]
 
@@ -216,6 +218,26 @@ class _Group:
         self.lines.sort()
         self.half = half
 
+    def apart(self, joint: Door) -> list[_Group]:
+        """This racking on the two sides of a joint, or itself when the joint isn't in it. A side
+        with too few posts for a frame has none: its trays hang."""
+        middle = sum(joint.span_mm) / 2
+        if joint.at_row_ends:
+            sides = [(self.xs, [y for y in self.lines if (y[0] < middle) == near])
+                     for near in (True, False)]  # fmt: skip
+        else:
+            sides = [([x for x in self.xs if (x < middle) == near], self.lines)
+                     for near in (True, False)]  # fmt: skip
+        if not all(xs and lines for xs, lines in sides):
+            return [self]
+        out = []
+        for n, (xs, lines) in enumerate(sides, 1):
+            if len(xs) > 1:
+                part = copy(self)
+                part.name, part.xs, part.lines = f"{self.name}, side {n}", xs, lines
+                out.append(part)
+        return out
+
     def racking(self, levels_mm: Sequence[float], post: str, beam: str) -> Racking:
         """Its posts and beams, with the building's columns left clear."""
         columns, half = self.plan.rows.room.columns, self.half
@@ -290,7 +312,15 @@ def _pairs(stand: set[Point], xs: Sequence[float], ys: Sequence[float]
 
 
 def _groups(plan: PodPlan, frame: str) -> list[_Group]:
-    """The rackings to stand: the lines of each pod and MDA, or all along a main corridor."""
+    """The rackings to stand: the lines of each pod and MDA, or all along a main corridor. One that
+    an expansion joint of the building goes through is one on each side of it."""
+    out = _whole_groups(plan, frame)
+    for joint in (d for d in plan.rows.room.doors if d.joint):
+        out = [part for g in out for part in g.apart(joint)]
+    return out
+
+
+def _whole_groups(plan: PodPlan, frame: str) -> list[_Group]:
     if frame == "pod":
         areas = [(f"Pod {p.number}", p.corridor, p.lines) for p in plan.pods]
         areas += [(f"MDA {m.letter}", m.corridor, m.lines) for m in plan.mdas]

@@ -46,6 +46,7 @@ from ..geometry.plan import (
     inside,
     polygon_area,
 )
+from .building_joints import clip_joints
 from .floor import Keepout, Layout, LayoutError, PlacedRack, Space
 
 __all__ = ["DOOR_GAP_MM", "WALL_GAP_MM", "crop_layout"]
@@ -158,7 +159,8 @@ def crop_layout(layout: Layout, space: str | Space | Sequence[Point], *,
 
     keepouts = [k for k in layout.floor.keepouts if _touches(outline, k)]
     floor = replace(layout.floor, name=title, outline=outline, keepouts=keepouts,
-                    ceiling_mm=ceiling)  # fmt: skip
+                    ceiling_mm=ceiling, joints=clip_joints(layout.floor.joints, outline)
+                    )  # fmt: skip
     building = layout.building
     if building and isinstance(room, Space):
         building = replace(building, room=room.name, room_id=room.source_id.removeprefix("ifc:"))

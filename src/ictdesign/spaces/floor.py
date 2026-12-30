@@ -41,6 +41,7 @@ from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, bounding_box, box_inside, boxes_overlap, polygon_area, rect
 from ..precision import COINCIDENT_MM, round_down
 from ..problems import Problem as BaseProblem
+from .building_joints import BuildingJoint
 from .clearances import Clearance, zones
 from .rack_views import frame
 from .racks import Rack, rack_report
@@ -231,7 +232,8 @@ class Floor:
     ``ceiling_mm`` above the finished floor, and its ``grids`` (the first is the tile grid).
     ``elevation_mm`` puts the finished floor above the project datum and ``level`` numbers it
     (1 for the ground floor, as ``spaces.capacity.Floor.level``), for 3D models such as IFC
-    (``spaces.frame``)."""
+    (``spaces.frame``). ``joints`` are the building's expansion joints across it
+    (``spaces.building_joints``)."""
 
     name: str
     outline: tuple[Point, ...]
@@ -242,6 +244,7 @@ class Floor:
     code: str = ""  # TIA-606 floor and space, such as 1DC: racks are named 1DC.AJ06
     elevation_mm: float = 0.0  # finished floor above the project datum
     level: int | None = None
+    joints: tuple[BuildingJoint, ...] = ()
 
     @property
     def area_m2(self) -> float:

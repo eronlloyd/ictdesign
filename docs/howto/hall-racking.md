@@ -122,3 +122,6 @@ which. They also say what no check of the racking covers.
 On a raised floor the posts stand on the slab, so they are longer: see
 [Put a hall plan on a raised floor](raised-floor-hall.md).
 [Check a hall's structural loads](structural-loads.md) checks what each post puts on the slab.
+
+Where [an expansion joint of the building](building-expansion-joints.md) goes through the hall, the racking
+is split in two, so that no beam goes over it.
