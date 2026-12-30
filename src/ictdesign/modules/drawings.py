@@ -46,9 +46,10 @@ from __future__ import annotations
 
 import copy as _copy
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from ..draw import INK, Circle, Dim, Drawing, Line, Meta, Polygon, Text
+from ..draw import INK, Circle, Dim, Drawing, Group, Line, Meta, Polygon, Text
 from ..draw.sheets import NOTES_MM, Column, Sheet, SheetSet, Table, View
 from ..draw.text import text_width
 from ..parts.assembly import BOM_HEADER, Occurrence
@@ -356,6 +357,20 @@ def _stack(tables: Sequence[Table], x: float, y: float, gap: float = 8.0):
     return out
 
 
+def _every_fifth_unit(items: Iterable) -> list:
+    """A row's shapes with the rack units numbered 1, 5, 10 and so on: at a size to read, a
+    number at every unit would lie over the next."""
+    out: list = []
+    for it in items:
+        if isinstance(it, Group):
+            it = replace(it, items=tuple(_every_fifth_unit(it.items)))
+        elif (isinstance(it, Text) and it.style == "unit-label" and it.text.isdigit()
+                and int(it.text) != 1 and int(it.text) % 5):  # fmt: skip
+            continue
+        out.append(it)
+    return out
+
+
 def module_sheet(sheets: SheetSet, module: Module, number: str, *, title: str | None = None,
                  basis: Basis | None = None, elevations: bool = True) -> Sheet:  # fmt: skip
     """A module type on one sheet, to review and submit once: its plan, an elevation of each
@@ -400,6 +415,7 @@ def module_sheet(sheets: SheetSet, module: Module, number: str, *, title: str | 
             slug = next(p.group.slug for p in layout.racks
                         if p.group and p.group.name == f"{module.slug} {g}")  # fmt: skip
             d = row_elevation(layout, slug, title=f"{module.name}: row {g}")
+            d.items = _every_fifth_unit(d.items)
             views.append(View(d, box, "fit", f"{module.name}: row {g}, front", str(n),
                               min_text_mm=1.8))  # fmt: skip
     return Sheet(number, title or f"{module.name}: module type", views,
