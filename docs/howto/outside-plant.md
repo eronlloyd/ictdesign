@@ -458,10 +458,17 @@ with the bill of materials. Each sheet has its title block, with the notice
  'T-501 Outside plant details', 'T-502 Outside plant details', 'T-503 Outside plant details',
  'T-504 Outside plant details', 'T-601 Outside plant pathway schematic',
  'T-602 Cable straight-line diagrams', 'T-603 Outside plant schedules']
->>> # The notice on each sheet, and no problems
->>> ss.project.notice, ss.check(pages)
-('© 2026 ictdesign.dev · CC BY 4.0', [])
+>>> # The notice on each sheet, and what is wrong with the set
+>>> ss.project.notice
+'© 2026 ictdesign.dev · CC BY 4.0'
+>>> for problem in ss.check(pages):
+...     print(*problem.refs, problem.message)
+T-101 Pairs of texts that overlap: “CAB FDH-1” and “D-5 · 1 × 103 mm”; “MH-1” and “D-5 · 1 × 103 mm”.
+T-503 Pairs of texts that overlap: “6.50 m  strand 6M (S-2)” and “6.50 m  strand 6M (S-1)”.
 ```
+
+The [check](drawing-sets.md) names the labels that crowd each other: the short duct D-5's on the
+plan, and the two spans that meet at one height on pole P-2.
 
 <!-- output: pages[7] as osp-sheet-t601.svg -->
 ![Sheet T-601: the pathway schematic on an ARCH D sheet with its view title, the sheet note that it is not to scale, and the title block with the notice © 2026 ictdesign.dev · CC BY 4.0](images/osp-sheet-t601.svg)

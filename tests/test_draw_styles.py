@@ -5,8 +5,20 @@ from pathlib import Path
 
 import pytest
 
-from ictdesign.draw import Drawing, Group, Meta, Polyline, Rect, Style, Text, to_svg
+from ictdesign.draw import (
+    Component,
+    Drawing,
+    Group,
+    Meta,
+    Polyline,
+    Rect,
+    Style,
+    Text,
+    Use,
+    to_svg,
+)
 from ictdesign.draw import styles as st
+from ictdesign.draw.dxf import to_dxf
 from ictdesign.draw.styles import (
     Categorized,
     Graduated,
@@ -18,6 +30,7 @@ from ictdesign.draw.styles import (
     StyleSheet,
     apply_style,
     dumps_style,
+    highlight,
     legend,
     legend_entries,
     load_style,
@@ -26,6 +39,7 @@ from ictdesign.draw.styles import (
     save_style,
 )
 from ictdesign.draw.symbols import SimpleFill, SimpleLine
+from ictdesign.draw.transform import translate
 
 TRAY_FILL = Path(__file__).parent / "data" / "tray-fill-style.toml"
 
@@ -268,3 +282,59 @@ def test_a_style_file_carries_the_shared_header_and_one_without_it_reads():
     assert st.loads_style(text) == sheet
     with pytest.raises(st.StyleFileError, match=r"format is 'ictdesign\.layout'"):
         st.loads_style(text.replace('"ictdesign.style"', '"ictdesign.layout"'))
+
+
+LOADED = {
+    "single": Single("load", "over"),
+    "categorized": Categorized("load", "fill_pct", (Rule("45", "over"), Rule("50", "over"))),
+    "graduated": Graduated("load", "fill_pct", (Range(40, None, "over", "over"),)),
+    "rule-based": RuleBased("load", (Rule("over", "over", "fill_pct > 40"),)),
+}
+
+
+def cabinets(kind=Use, fills=(30, 45, 50)) -> Drawing:
+    box = Component("cabinet", (Rect(0, 0, 6, 10, style="cabinet"),))
+    styles = {"cabinet": Style(fill="#cccccc"), "over": Style(fill="#c53030")}
+    return Drawing(view=(0, 0, 100, 20), styles=styles).add(
+        *(
+            Use(box, translate(10 * i, 0), meta=Meta.of(f"A{i}", "rack", fill_pct=f))
+            if kind is Use
+            else Group(box.items, translate(10 * i, 0), meta=Meta.of(f"A{i}", "rack", fill_pct=f))
+            for i, f in enumerate(fills)
+        )
+    )
+
+
+def fills_of(d: Drawing) -> list[str]:
+    return [d.style(it).fill for it, _, _ in d.walk()]
+
+
+@pytest.mark.parametrize("renderer", LOADED.values(), ids=LOADED)
+def test_a_placed_component_looks_as_a_group_does(renderer):
+    sheet = StyleSheet("Load", renderers=(renderer,))
+    placed = apply_style(cabinets(Use), sheet)
+    assert fills_of(placed) == fills_of(apply_style(cabinets(Group), sheet))
+    assert "#c53030" in fills_of(placed)
+
+
+def test_placements_with_one_look_share_a_copy_and_the_drawing_is_unchanged():
+    d = cabinets()
+    red = highlight(d, "fill_pct > 40", Style(fill="#c53030"))
+    assert fills_of(red) == ["#cccccc", "#c53030", "#c53030"]
+    assert [c.name for c in red.components()] == ["cabinet", "cabinet-look-1"]
+    assert d == cabinets()
+    assert highlight(d, "fill_pct > 90", Style(fill="#c53030")).components() == d.components()
+    assert to_svg(red).count("<use") == 3
+    assert to_svg(red).count('fill="#c53030"') == 1  # drawn once
+    assert "cabinet-look-1" in str(to_dxf(red))
+
+
+def test_a_component_in_a_component_is_styled_and_names_stay_apart():
+    led = Component("led", (Rect(0, 0, 1, 1),))
+    taken = Component("rack-look-1", (Rect(0, 0, 2, 2),))
+    own = Rect(2, 0, 1, 1, meta=Meta.of("P1", "port", fill_pct=10))  # keeps to its own data
+    rack = Component("rack", (Use(led), own))
+    d = Drawing().add(Use(taken), Use(rack, meta=Meta.of("A", "rack", fill_pct=60)))
+    red = highlight(d, "fill_pct > 40", Style(fill="#c53030"))
+    assert fills_of(red) == [None, "#c53030", None]
+    assert {c.name for c in red.components()} == {"rack-look-1", "led-look-1", "rack-look-2"}
