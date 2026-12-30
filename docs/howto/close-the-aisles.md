@@ -128,3 +128,6 @@ fit through them and under the roof.
 
 The search is the same with and without it. The notes under the results count the aisles closed and the
 panels they need, and name the first corridor, tray or column in the way.
+
+An aisle whose roof would go over [an expansion joint of the building](building-expansion-joints.md) stays
+open, and the notes name it.

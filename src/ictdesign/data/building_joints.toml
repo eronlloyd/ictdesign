@@ -1,0 +1,107 @@
+# Expansion joints of the building: what the plan takes for one until somebody gives the value, and
+# what each thing that crosses it needs (#994). Read by ictdesign.spaces.building_joints and
+# ictdesign.planning.floor.hall_joints.
+#
+# [[assumed]]: a value of a joint, by the field of [[joint]] in a hall's file that takes its place
+#   (slug).
+# - owner: who gives it: a discipline of spaces.capacity.
+# - the value, with its unit in the key.
+# [[crossing]]: a kind of thing that crosses a joint (slug).
+# - label: what it is called in a table.
+# - may: whether it may cross at all.
+# - needs: what it takes there, or what to do instead.
+
+[[assumed]]
+slug = "width_mm"
+owner = "structural"
+width_mm = 50
+source = "Our own assumption: a common width for a joint through a slab. The structural drawings have the real one"
+
+[[assumed]]
+slug = "moves_mm"
+owner = "structural"
+moves_mm = 25
+source = "Our own assumption: about 1 in. The structural engineer gives how far the joint opens and closes"
+
+[[assumed]]
+slug = "splice_takes_mm"
+owner = "telecom"
+takes_mm = 25.4
+source = "ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28: 1 in of movement for one expansion splice (needs validation, pending)"
+
+[[crossing]]
+slug = "tray"
+label = "Cable tray"
+may = true
+needs = "an expansion splice at the joint, a bonding jumper on each side of the tray, and a support on each side, none across it"
+source = "NEMA VE 2, expansion splices and their supports; NEC 392.60 for the bond (needs validation, pending)"
+
+[[crossing]]
+slug = "power-tray"
+label = "Power tray"
+may = true
+needs = "an expansion splice at the joint, a bonding jumper on each side of the tray, a support on each side, and slack in its cables"
+source = "NEMA VE 2, expansion splices and their supports; NEC 392.60 for the bond (needs validation, pending)"
+
+[[crossing]]
+slug = "busway"
+label = "Busway"
+may = true
+needs = "the maker's expansion section at the joint, with a hanger on each side"
+source = "Our own practice; ask the busway's maker for its expansion section (needs validation, pending)"
+
+[[crossing]]
+slug = "busbar"
+label = "DC busbar"
+may = true
+needs = "a flexible link at the joint, with a hanger on each side"
+source = "Our own practice; ask the busbar's maker for its flexible link (needs validation, pending)"
+
+[[crossing]]
+slug = "pipe"
+label = "Coolant pipe"
+may = true
+needs = "a flexible connector or an expansion loop at the joint, with an anchor on each side"
+source = "Our own practice; the mechanical engineer sizes it for the joint's movement (needs validation, pending)"
+
+[[crossing]]
+slug = "conduit"
+label = "Conduit or raceway"
+may = true
+needs = "a listed expansion and deflection fitting at the joint, with its bonding jumper"
+source = "NEC 300.4(H): raceways that cross a structural joint (needs validation, pending)"
+
+[[crossing]]
+slug = "raised-floor"
+label = "Raised floor"
+may = true
+needs = "a break in the stringers over the joint, pedestals on each side, and a bonding jumper across the break"
+source = "Our own practice; ask the floor's maker for its joint detail (needs validation, pending)"
+
+[[crossing]]
+slug = "racking"
+label = "Racking"
+may = false
+needs = "racking of its own on each side: no beam goes across"
+source = "Our own rule: a stiff frame fixed on both sides of a joint would take the building's movement"
+
+[[crossing]]
+slug = "aisle"
+label = "Closed aisle"
+may = false
+needs = "an end on each side: no roof goes across"
+source = "Our own rule: a roof fixed to cabinets on both sides of a joint would take the building's movement"
+
+[[crossing]]
+slug = "route"
+label = "Equipment route"
+may = true
+needs = "a cover over the joint rated for the load on one wheel"
+source = "Our own rule: the joint's cover carries every load that rolls over it. Its maker gives the rating"
+
+[[crossing]]
+slug = "walk"
+label = "Walk"
+may = true
+needs = "a cover over the joint, level with the floor on both sides"
+source = "Our own rule: people walk over it, and out over it in an emergency"

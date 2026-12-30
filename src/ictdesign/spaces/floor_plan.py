@@ -40,6 +40,7 @@ from ..geometry.plan import (
     line_spans,
 )
 from ..precision import fmt
+from .building_joints import JOINT_COLOR
 from .door_swings import leaves
 from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack, Space
 from .floor_capacity import Candidate
@@ -255,6 +256,40 @@ def _reserved_names(d: Drawing, layout: Layout) -> None:
         right = (a + c) / 2 > (x0 + x1) / 2
         d.add(Text(c - 40 if right else a + 40, y, said, size, anchor="end" if right else "start",
                    halo="#ffffff", style="reserved-label"))  # fmt: skip
+
+
+def _joints(d: Drawing, layout: Layout) -> list[tuple[str, str]]:
+    """The building's expansion joints across the floor, each with its name past the wall it ends
+    at, and the likely ones as a line. Gives what the legend says of them."""
+    keys = []
+    for status, style, said in (("sure", "joint", "Expansion joint"),
+                                ("likely", "joint-likely", "Likely expansion joint")):  # fmt: skip
+        here = [j for j in layout.floor.joints if j.status == status]
+        if not here:
+            continue
+        keys.append((style, said))
+        d.layers.setdefault("spaces/joints", Layer(label="Expansion joints"))
+        sure = status == "sure"
+        d.styles[style] = Style(layer="spaces/joints", fill="#c5f6fa" if sure else "none",
+                                stroke=JOINT_COLOR, width=20.0 if sure else 14.0,
+                                dash=not sure)  # fmt: skip
+        d.styles["joint-label"] = Style(layer="spaces/joints", color=JOINT_COLOR)
+        for j in here:
+            title = f"{j.name}: {said.lower()}, moves {fmt(j.movement_mm, 'moves_mm')}"
+            if sure:
+                d.add(*(Rect(a, b, c - a, e - b, style=style, title=title)
+                        for a, b, c, e in j.strips()))  # fmt: skip
+            else:
+                d.add(Polyline(j.points, style=style, title=title))
+            (ax, ay), (bx, by) = j.points[0], j.points[-1]
+            if abs(bx - ax) > abs(by - ay):  # along x: past its east end
+                x, y = max((ax, ay), (bx, by))
+                d.add(Text(x + 220, y, j.name, 170, rotate=-90.0, halo="#ffffff",
+                           style="joint-label"))  # fmt: skip
+            else:  # past its north end
+                y, x = min((ay, ax), (by, bx))
+                d.add(Text(x, y - 330, j.name, 170, halo="#ffffff", style="joint-label"))
+    return keys
 
 
 def _racking(d: Drawing, layout: Layout) -> None:
@@ -1370,6 +1405,7 @@ def floor_plan(
             d.add(Text((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2, k.name, size,
                        rotate=90.0 if kh > kw else 0.0, style="keepout-label"))  # fmt: skip
             parts[-1][2].append(d.items[-1])
+    drawn_joints = _joints(d, layout)
     for g in fl.grids:
         if g.kind != "columns":
             continue
@@ -1643,6 +1679,7 @@ def floor_plan(
                                           if k.on_floor and k.kind == "door"]))  # fmt: skip
     if any(k.on_floor and k.kind not in ("door", "racking-post", "reserved") for k in fl.keepouts):
         keys.append(("keepout", "Keepout"))
+    keys += drawn_joints
     if reserved:
         keys.append(("keepout-reserved", "Reserved area"))
     if layout.racking:

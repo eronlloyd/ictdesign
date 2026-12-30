@@ -43,8 +43,9 @@ from difflib import get_close_matches
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal
 
-from ...data import rows
+from ...data import by_slug, rows
 from ...precision import close
+from ...spaces.building_joints import joint_defaults, sure_joints
 from .doors import door_ways
 from .rules import FIXED, RuleError
 
@@ -451,6 +452,27 @@ def _of_columns(hall: HallFile, made: Finished) -> Iterator[HallValue]:
                     "Estimated from the longest span the hall's file gives")  # fmt: skip
 
 
+def _of_joints(made: Finished) -> Iterator[HallValue]:
+    """How wide the building's expansion joints are, how far they move and what a splice takes."""
+    from ...pathways.joints import BUILDING, joints
+
+    sure = sure_joints(made.layout)
+    every = by_slug("building_joints", "assumed")
+    sliding = {j.refs[0] for j in joints(made.layout) if j.kind == BUILDING} if sure else set()
+    said = {"width_mm": ("Width", "Where rows stand beside it"),
+            "moves_mm": ("Movement", "The splices of what goes over it"),
+            "splice_takes_mm": ("Movement one expansion splice takes, at",
+                                "The splices of the trays that go over it")}  # fmt: skip
+    for j in sure:
+        for field in j.assumed:
+            if field == "splice_takes_mm" and j.name not in sliding:
+                continue
+            row, (name, used) = every[field], said[field]
+            name = f"{name} {j.name}" if name.endswith("at") else f"{name} of {j.name}"
+            yield HallValue(f"joint.{j.name}.{field}", name, joint_defaults()[field], "mm", used,
+                            PEOPLE[row["owner"]], row["source"])  # fmt: skip
+
+
 def _of_doors(hall: HallFile, made: Finished) -> Iterator[HallValue]:
     """Where a new check-in door goes, how each door swings, and the hardware we gave it."""
     want = hall.doors.check_in if hall.doors else None
@@ -555,6 +577,7 @@ def assumptions(hall: HallFile, made: Finished, rules: RuleSet | None = None,
     power = made.served.power if made.served else None
     more = [
         _of_columns(hall, made),
+        _of_joints(made),
         _of_doors(hall, made),
         _of_cables(hall, made),
         _of_air(hall, made),

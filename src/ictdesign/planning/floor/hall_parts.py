@@ -207,9 +207,10 @@ def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
                        cabinets: Mapping[str, int] | None = None
                        ) -> list[list[tuple[Any, ...]]]:  # fmt: skip
     """The bill of ``materials`` of each phase of a hall that opens in phases. A fitting or a
-    support that several trays share goes in with the first of them, so that nothing is opened up
-    again for a later one. Everything but the trays and what holds them goes in with phase 1, with
-    all the doors' hardware.
+    support that several trays share goes in with the first of them, so that nothing is opened
+    up again for a later one. A tray over an expansion joint of the building takes its splice
+    and jumpers in the phase it is laid. Everything but the trays and what holds them goes in
+    with phase 1, with all the doors' hardware.
 
     Parameters
     ----------
@@ -232,8 +233,9 @@ def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
     list[list[tuple]]
         The lines of each phase, as ``materials`` gives them. They add up to the whole hall's.
     """
-    from ...pathways.assemblies import occurrences
+    from ...pathways.assemblies import at_building_joints, occurrences
     from ...pathways.components import components
+    from ...pathways.joints import BUILDING, joints
     from ...pathways.trapezes import fit_trapezes
 
     built = _built(made)
@@ -247,8 +249,13 @@ def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
         goes_in(c.key, c.pathways or (c.pathway,))
     for t in held:
         goes_in(t.frame.name, [h.pathway for h in t.holds])
+    if built.floor.joints:
+        for j in joints(built):
+            if j.kind == BUILDING:
+                goes_in(j.key, [j.refs[1]])
+                goes_in(f"{j.key}:splice", [j.refs[1]])
     counted: list[list[Occurrence]] = [[] for _ in range(phases)]
-    for o in occurrences(built, hung=held):
+    for o in at_building_joints(built, occurrences(built, hung=held)):
         counted[when.get(o.key, 1) - 1].append(o)
     counted[0] += _occurrences(hung(made))
     out = [_by_size(built, each) for each in counted]

@@ -205,3 +205,6 @@ With `--study`, each cable in the file has its phase, so [the density report](tr
 the trays at the end of each one. Only what a phase itself pulls in needs room for its pulling heads, over
 the cables that already lie there. [Check a hall's structural loads](structural-loads.md) explains the
 ratings behind the load checks, which here are assumed.
+
+A tray that goes over [an expansion joint of the building](building-expansion-joints.md) gets its splice and
+jumpers in the phase it is laid in.

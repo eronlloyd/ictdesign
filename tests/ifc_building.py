@@ -10,7 +10,10 @@ Storage, with a door in the wall between those. Level 2, 5 m up, has one hall ov
 from __future__ import annotations
 
 
-def building(schema: str = "IFC4", spaces: bool = True):
+def building(schema: str = "IFC4", spaces: bool = True, *,
+             slabs=(("Slab 1", -0.3, -6.6, 40.6, 12.3),), more=()):  # fmt: skip
+    """``slabs`` are those of level 1, by name and corners; ``more`` holds other boxes on it, each
+    with its class first and its height last."""
     import ifcopenshell
     import ifcopenshell.api as api
     import numpy as np
@@ -61,7 +64,10 @@ def building(schema: str = "IFC4", spaces: bool = True):
         return box
 
     one = level("Level 1", 0.0)
-    one("IfcSlab", "Slab 1", -0.3, -6.6, 40.6, 12.3, 0.2, bottom=-0.2)
+    for slab in slabs:
+        one("IfcSlab", *slab, 0.2, bottom=-0.2)
+    for box in more:
+        one(*box)
     if spaces:
         one("IfcSpace", "101", 0.0, 0.0, 20.0, 12.0, 4.0, long="Data hall 1")
         one("IfcSpace", "102", 20.3, 0.0, 40.3, 12.0, 4.0, long="Data hall 2")

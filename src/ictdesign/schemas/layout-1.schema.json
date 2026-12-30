@@ -592,6 +592,91 @@
       ],
       "additionalProperties": false
     },
+    "BuildingJoint": {
+      "type": "object",
+      "title": "BuildingJoint",
+      "description": "An expansion joint of the building: its ``name``, the ``points`` of its middle line in plan, its ``width_mm``, how far it moves (``moves_mm``) and the load its cover is rated for on one wheel (``cover_kn``). ``splice_takes_mm`` is the movement that one expansion splice of a tray takes. A size left at None is the usual one of ``joint_defaults``, and in ``assumed``. ``found`` says what it was found from.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "width_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "moves_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cover_kn": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "splice_takes_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "sure",
+            "likely",
+            "not a joint"
+          ]
+        },
+        "found": {
+          "type": "string"
+        },
+        "source_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "points"
+      ],
+      "additionalProperties": false
+    },
     "BuildingRoom": {
       "type": "object",
       "title": "BuildingRoom",
@@ -1396,7 +1481,7 @@
     "Floor": {
       "type": "object",
       "title": "Floor",
-      "description": "A floor (a NetBox location): its ``outline``, ``keepouts``, ``structure``, the clear ``ceiling_mm`` above the finished floor, and its ``grids`` (the first is the tile grid). ``elevation_mm`` puts the finished floor above the project datum and ``level`` numbers it (1 for the ground floor, as ``spaces.capacity.Floor.level``), for 3D models such as IFC (``spaces.frame``).",
+      "description": "A floor (a NetBox location): its ``outline``, ``keepouts``, ``structure``, the clear ``ceiling_mm`` above the finished floor, and its ``grids`` (the first is the tile grid). ``elevation_mm`` puts the finished floor above the project datum and ``level`` numbers it (1 for the ground floor, as ``spaces.capacity.Floor.level``), for 3D models such as IFC (``spaces.frame``). ``joints`` are the building's expansion joints across it (``spaces.building_joints``).",
       "properties": {
         "name": {
           "type": "string"
@@ -1450,6 +1535,12 @@
               "type": "null"
             }
           ]
+        },
+        "joints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BuildingJoint"
+          }
         }
       },
       "required": [

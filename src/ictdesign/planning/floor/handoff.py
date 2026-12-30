@@ -47,6 +47,7 @@ from ...draw.sheets import Column, Table, fold
 from ...draw.transform import Transform
 from ...geometry.plan import bounding_box
 from ...precision import fmt
+from ...spaces.building_joints import sure_joints
 from ...spaces.containment import closures
 from ...spaces.floor import floor_plan
 from ..power_cooling import add_heat
@@ -760,6 +761,42 @@ _RATINGS = (("distributed_kn_m2", "Spread evenly over the floor", "kN/m²", "roo
             ("hanging_kn_m2", "Hung from the structure above", "kN/m²", "structure"))  # fmt: skip
 
 
+def _building_joints(hall: HallFile, made: Finished) -> list[Table]:
+    """The building's expansion joints, and everything that goes over one."""
+    from .hall_results import crossed
+
+    layout = made.layout
+    if not (sure := sure_joints(layout)):
+        return []
+    x0, y0, *_ = layout.floor.bounds
+    own = [(j.name, " to ".join(f"{fmt((x - x0) / 1000, 'x_m', False)}, "
+                                f"{fmt((y - y0) / 1000, 'y_m', False)}"
+                                for x, y in (j.points[0], j.points[-1])),
+            _mm(j.wide_mm) + (" *" if "width_mm" in j.assumed else ""),
+            _mm(j.movement_mm) + (" *" if "moves_mm" in j.assumed else ""),
+            f"{j.cover_kn:g} kN" if j.cover_kn else _BLANK, j.found or "the layout")
+           for j in sure]  # fmt: skip
+    each: dict[tuple[str, str, str, bool], list[str]] = {}
+    for c in crossed(hall, made):
+        each.setdefault((c.joint, c.label, c.needs, not c.wrong), []).append(c.name)
+    over = [(joint, f"{label}: {_together(names)}", f"{len(names):,}", needs,
+             "yes" if ok else "NO") for (joint, label, needs, ok), names in each.items()
+            ]  # fmt: skip
+    return [_table("Expansion joints of the building", (
+                ("Joint", 18), ("From, to: east, south (m)", 40), ("Width", 14, "end"),
+                ("Moves", 14, "end"), ("Cover, one wheel", 18), ("Found from", 24)), own,
+                *(["* assumed until you give it."] if any(j.assumed for j in sure) else [])),
+            _table("What goes over the joints", (
+                ("Joint", 16), ("What", 42), ("How many", 12, "end"), ("Needs there", 48),
+                ("OK", 10)), over)]  # fmt: skip
+
+
+def _together(names: Sequence[str]) -> str:
+    """The first few of some names, and how many more there are."""
+    more = f" and {len(names) - 3} more" if len(names) > 3 else ""
+    return ", ".join(names[:3]) + more
+
+
 def _structural(hall: HallFile, made: Finished, loads: HallLoads,
                 asked: Sequence[HallValue]) -> _Sheet:  # fmt: skip
     checks = [(f"{c.name}, {c.of}", f"{c.load_value:g} {c.unit}",
@@ -790,7 +827,7 @@ def _structural(hall: HallFile, made: Finished, loads: HallLoads,
               _table("Cabinets, cooling units and power racks", (
                   ("What", 52), ("How many", 20, "end"), ("Each, full", 25, "end"),
                   ("On one of its feet", 31, "end")), stands),
-              *_asked(asked),
+              *_building_joints(hall, made), *_asked(asked),
               _table("Loads on the building, by type", (
                   ("Type", 22), ("In a data hall", 52), ("Who gives it", 24), ("Value", 30)),
                   kinds)]  # fmt: skip

@@ -215,6 +215,16 @@ tray_tier = 2
 # length_mm = 1200
 # height_mm = 2600                          # its underside, under the trays
 
+# If an expansion joint of the building goes through the room, take the marks off these lines, and
+# repeat them for each. No row then runs over it, and each tray gets an expansion splice there.
+# [[joint]]
+# name = "EJ1"                              # or the name of one the building's model has
+# x_mm = 9000                               # it runs north to south here; or y_mm, west to east
+# width_mm = 50
+# moves_mm = 25                             # how far it opens and closes: the structural engineer's
+# cover_kn = 9                              # what its cover carries on one wheel: its maker's
+# # is_joint = false                        # for a likely joint of the model that isn't one: name only
+
 # Which distribution area each kind of rack is in, and which rows an area may stand in. This gives the
 # MDA the first four rows where pod 1 would start; the pod takes the rows that follow.
 # [distribution]

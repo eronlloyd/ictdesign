@@ -140,5 +140,6 @@ says in its notes what runs into what. With `--json`, `overhead` is the row with
   layout.
 - Lights, sprinklers, ducts and beams are there only when the hall has them, as its keepouts or from its
   building model.
+- [An expansion joint of the building](building-expansion-joints.md) is shown where the cut goes over it.
 - It is a check of a plan. The trades still settle the overhead space in a shared model:
   [export the hall to IFC](ifc.md) for that.
