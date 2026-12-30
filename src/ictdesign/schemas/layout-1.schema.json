@@ -142,22 +142,10 @@
         "$ref": "#/$defs/RatedBarrier"
       }
     },
-    "plenums": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/Plenum"
-      }
-    },
     "systems": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/PathwaySystem"
-      }
-    },
-    "guide_lines": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/GuideLine"
       }
     },
     "bonding": {
@@ -206,6 +194,18 @@
     },
     "profile": {
       "type": "string"
+    },
+    "plenums": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Plenum"
+      }
+    },
+    "guide_lines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/GuideLine"
+      }
     },
     "racking": {
       "type": "array",

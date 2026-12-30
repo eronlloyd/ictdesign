@@ -470,6 +470,8 @@ def model(
         kw = {"raised_floor": made.raised.floor,
               "bonding_grid": made.under.grid if made.under else None, **kw}  # fmt: skip
     built = replace(_built(made), floor=clear)
+    # the devices that hang are written below, so ifc_model has none of them to leave out
+    built = replace(built, devices=[d for d in built.devices if d.tag not in names])
     if share:
         kw = {"hung": [t for t, _ in fit_trapezes(built, share=True)], **kw}
     m = ifc_model(built, schema=schema, **kw)

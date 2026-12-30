@@ -32,6 +32,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
 
+from .._frozen import read_only
 from ..data import by_slug
 from ..errors import ICTDesignError
 from ..precision import within
@@ -142,6 +143,7 @@ def _find(kind: str, table: dict, slug):
 
 
 @cache
+@read_only
 def profiles() -> dict[str, Profile]:
     """Every channel profile, by slug."""
     return {
@@ -164,6 +166,7 @@ def profile(slug: str) -> Profile:
 
 
 @cache
+@read_only
 def rods() -> dict[str, Rod]:
     """Every threaded rod, by nominal size."""
     return {
@@ -199,6 +202,7 @@ def nut(size: str, gauge: int) -> Nut:
 
 
 @cache
+@read_only
 def anchors() -> dict[str, AnchorType]:
     """Every anchor type, by slug."""
     return {

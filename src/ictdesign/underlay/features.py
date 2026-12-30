@@ -36,6 +36,7 @@ from pathlib import Path as FilePath
 from typing import Any
 
 from .. import data
+from .._reading import toml
 from ..errors import ICTDesignError
 from ..geometry.plan import inside
 from .calibrate import Calibration
@@ -104,10 +105,9 @@ class Rules:
         Rules
             The rules.
         """
-        import tomllib
-
-        with open(path, "rb") as f:
-            found = tomllib.load(f).get("feature", [])
+        name = FilePath(path).name
+        text = FilePath(path).read_text(encoding="utf-8")
+        found = toml(text, f"{name} can't be read as TOML", FeatureError).get("feature", [])
         own = tuple(_rule(r) for r in found)
         return cls(own + (rules().rows if then_library else ()))
 

@@ -48,6 +48,7 @@ from dataclasses import KW_ONLY, dataclass, field
 from functools import cache
 from typing import Literal
 
+from .._frozen import read_only
 from ..data import rows
 from ..errors import ICTDesignError
 
@@ -166,6 +167,7 @@ def _fields(row: dict, cls) -> dict:
 
 
 @cache
+@read_only
 def categories() -> dict[str, Category]:
     """Every hardware category, by slug, in schedule order."""
     found = [Category(**_fields(r, Category)) for r in rows("security_hardware", "category")]
@@ -187,6 +189,7 @@ def category(slug: str) -> Category:
 
 
 @cache
+@read_only
 def lock_functions() -> dict[str, LockFunction]:
     """Every lock function, by slug."""
     found = {}
@@ -209,6 +212,7 @@ def lock_function(slug: str) -> LockFunction:
 
 
 @cache
+@read_only
 def finishes() -> dict[str, Finish]:
     """Every finish, by BHMA code."""
     return {r["slug"]: Finish(**_fields(r, Finish)) for r in rows("security_hardware", "finish")}

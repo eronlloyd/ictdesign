@@ -69,6 +69,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from ..._reading import toml
 from ...precision import at_least, within
 from ...problems import Problem
 from ...spaces.keys import rack_name
@@ -719,7 +720,7 @@ def loads(text: str) -> RuleSet:
 
 def _parse(text: str, what: str) -> dict:
     try:
-        return tomllib.loads(text)
+        return toml(text)
     except tomllib.TOMLDecodeError as e:
         raise RuleError(f"{what} can't be read as TOML: {e}") from None
 

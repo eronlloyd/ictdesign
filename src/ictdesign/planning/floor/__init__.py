@@ -78,11 +78,11 @@ from __future__ import annotations
 import dataclasses
 import itertools
 import math
-import tomllib
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..._reading import toml
 from ...problems import Problem
 from ..reference import PlanningError
 
@@ -247,7 +247,8 @@ class HallTemplate:
     @classmethod
     def from_toml(cls, path: str | Path) -> HallTemplate:
         """A template from a TOML file of its fields."""
-        return cls.from_record(tomllib.loads(Path(path).read_text()))
+        what = f"{Path(path).name} can't be read as TOML"
+        return cls.from_record(toml(Path(path).read_text(encoding="utf-8"), what, HallError))
 
     def to_record(self) -> dict:
         """The template's fields as plain data, the inverse of ``from_record`` (a field left

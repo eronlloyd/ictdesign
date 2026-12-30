@@ -14,7 +14,7 @@ availability classes, the compute systems a rack holds, and planning defaults.
 from dataclasses import dataclass
 
 from ..data import rows
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, pick
 from ..precision import fmt
 
 __all__ = ["CLASSES", "PlanningError", "AvailabilityClass", "System", "Default",
@@ -158,10 +158,7 @@ def default(slug: str) -> Default:
     Default
         The planning default.
     """
-    found = defaults().get(slug)
-    if found is None:
-        raise KeyError(f"No planning default “{slug}” in data/planning.toml.")
-    return found
+    return pick(defaults(), slug, "planning default")
 
 
 def _kw(load_kw: float) -> str:

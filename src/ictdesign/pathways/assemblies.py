@@ -82,6 +82,7 @@ from functools import cache
 from typing import TYPE_CHECKING, cast
 
 from .. import data
+from .._frozen import read_only
 from ..parts.assembly import AssemblyType, Line, Occurrence, PartType, Placement
 from ..parts.assembly import bom as _bom
 from ..precision import EPS
@@ -122,6 +123,7 @@ _SECTION = re.compile(r":s(\d+)$")
 
 
 @cache
+@read_only
 def part_types() -> dict[str, PartType]:
     """The unsized parts of ``data/tray_assemblies.toml`` (splice kits, rods, clips, anchors),
     by slug (``generic:splice-plate-kit``)."""

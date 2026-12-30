@@ -50,7 +50,7 @@ from itertools import combinations
 from typing import TYPE_CHECKING
 
 from ..data import LENGTH_MM, WEIGHT_KG_PER_M, by_slug, required
-from ..errors import ICTDesignError
+from ..errors import ICTDesignError, pick
 from ..geometry.plan import Point, boxes_overlap, grow_box
 from ..precision import fmt
 from ..problems import Problem
@@ -80,7 +80,7 @@ class ServiceError(ICTDesignError):
 @cache
 def service_rule(slug: str) -> float:
     """A number of ``data/row_services.toml``, by its slug."""
-    return float(by_slug("row_services", "rule")[slug]["value"])
+    return float(pick(by_slug("row_services", "rule"), slug, "row service rule")["value"])
 
 
 @dataclass(frozen=True, slots=True)

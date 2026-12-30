@@ -16,6 +16,7 @@ from functools import cache
 from importlib import resources
 from typing import Any
 
+from .._frozen import read_only
 from ..errors import ICTDesignError
 from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m, lbf_to_n
 
@@ -31,6 +32,7 @@ class DataError(ICTDesignError):
 
 
 @cache
+@read_only
 def load(name: str) -> dict[str, Any]:
     """The parsed contents of ``<name>.toml``; read once per process."""
     text = resources.files(__package__).joinpath(f"{name}.toml").read_text(encoding="utf-8")

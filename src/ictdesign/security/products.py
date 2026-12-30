@@ -54,6 +54,7 @@ ictdesign.security.doors.DoorError: Example Hardware ML-100 mortise lock comes i
 import tomllib
 from dataclasses import KW_ONLY, dataclass, field
 
+from .._reading import toml
 from .doors import Category, DoorError, Hardware, category, lock_function
 from .doors import finish as find_finish
 
@@ -134,7 +135,7 @@ class Product:
 def products(text: str) -> dict[str, Product]:
     """Your products, by slug, from the ``[[product]]`` rows of a TOML document."""
     try:
-        data = tomllib.loads(text)
+        data = toml(text)
     except tomllib.TOMLDecodeError as e:
         raise DoorError(f"The product rows aren't valid TOML: {e}") from None
     keys = set(Product.__dataclass_fields__) - {"_"}

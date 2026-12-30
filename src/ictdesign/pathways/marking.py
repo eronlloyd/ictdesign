@@ -10,6 +10,7 @@ color that marks, flags, warning tape and often conduit carry for each kind of f
 from dataclasses import dataclass
 from functools import cache
 
+from .._frozen import read_only
 from ..data import rows
 from ..errors import ICTDesignError
 
@@ -39,6 +40,7 @@ class UtilityColor:
 
 
 @cache
+@read_only
 def utility_colors() -> dict[str, UtilityColor]:
     """Every color of the code, by slug, in the file's order.
 

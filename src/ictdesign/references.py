@@ -55,6 +55,7 @@ from functools import cache
 from importlib import resources
 from pathlib import Path
 
+from ._reading import toml
 from .data import DataError
 from .problems import Problem
 from .provisions import Document, documents, editions
@@ -245,7 +246,7 @@ def loads(text: str, name: str = "the references file") -> ReferenceList:
         The text is not a list of references: every fault is listed at once.
     """
     try:
-        data = tomllib.loads(text)
+        data = toml(text)
     except tomllib.TOMLDecodeError as e:
         raise DataError(f"{name} is not TOML: {e}.") from None
     rows = data.get("reference")

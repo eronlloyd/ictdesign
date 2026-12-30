@@ -20,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import cache
 
+from .._frozen import read_only
 from ..data import LENGTH_MM, rows, value
 from ..errors import ICTDesignError
 
@@ -118,6 +119,7 @@ def _mm(row, key) -> float:
 
 
 @cache
+@read_only
 def clearances() -> dict[str, Clearance]:
     """The published and generic clearances in ``data/clearances.toml``, by slug."""
     return {
