@@ -99,6 +99,7 @@ from .components import (
     stock_length,
 )
 from .jhooks import open_supports
+from .racking import from_slab
 from .trapezes import trapeze_of, trapezes
 from .tray_supports import lines as support_lines
 from .tray_supports import support, supports
@@ -559,7 +560,10 @@ def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
                       _placement(c)) for c in parts if not _is_body(layout, c)]  # fmt: skip
     out = _in_boxes(layout, parts, out)
     out += [Occurrence(t.frame.name, cast("AssemblyType", t.frame), t.at) for t in hung or ()]
-    out += [Occurrence(f"racking:{r.name}", cast("AssemblyType", r)) for r in layout.racking]
+    out += [
+        Occurrence(f"racking:{r.name}", cast("AssemblyType", from_slab(layout, r)[0]))
+        for r in layout.racking
+    ]  # its posts reach through a raised floor
     if bonding:
         out = _bonding(layout, out)
     return out + _conduit_ends(layout, parts) + _sleeves(layout)

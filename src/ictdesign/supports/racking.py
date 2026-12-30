@@ -51,8 +51,8 @@ from .checks import Check, _beam, _solve
 from .strut import G_N_PER_KG, SupportError
 
 __all__ = ["NOT_CHECKED", "Tube", "tubes", "tube", "rule", "allowable_compression_kg", "Joist",
-           "Racking", "Carried", "Resting", "PostLoad", "RackingResult", "analyze_racking",
-           "allowable_joint_n_m", "lightest"]  # fmt: skip
+           "Racking", "Carried", "Resting", "PostLoad", "Rating", "RackingResult",
+           "analyze_racking", "allowable_joint_n_m", "joint_notes", "lightest"]  # fmt: skip
 
 POST_KIND = "racking-post"  # the kind of ``spaces.floor.Keepout`` a post of a racking is
 _ON_MM = 1.0  # a load this near a level rests on it
@@ -191,7 +191,7 @@ def allowable_compression_kg(t: str | Tube, length_mm: float) -> float:
 class Joist:
     """A piece between two beams, along x or y from ``start`` to ``end``, for what spans less than a
     bay: trays of wire basket need a support about every 1.5 m. It is the beams' tube, level with
-    them, and rests on them without holding them against turning."""
+    them, held at each end in a hung seat that doesn't keep it from turning."""
 
     start: Point
     end: Point
@@ -224,7 +224,9 @@ class Racking:
     ``joists`` lie between the beams at every level. A pair of posts in ``broken`` has no beam
     between them: a column of the building stands there. A post left with no beam along one way
     leans on those the other way. Under a raised floor its posts go through to the ``"slab"``; where
-    a site doesn't allow that, ``footing`` is ``"panels"`` and they stand on the floor's panels."""
+    a site doesn't allow that, ``footing`` is ``"panels"`` and they stand on the floor's panels.
+    ``plate_mm`` is the size of each base plate along x and along y; with none chosen, a square one
+    twice as wide as the post is drawn."""
 
     name: str
     xs_mm: tuple[float, ...]
@@ -236,6 +238,7 @@ class Racking:
     joists: tuple[Joist, ...] = ()
     broken: tuple[tuple[Point, Point], ...] = ()
     footing: Literal["slab", "panels"] = "slab"
+    plate_mm: tuple[float, float] | None = None
     kind: str = field(default="racking", init=False)
 
     def __post_init__(self):
@@ -243,6 +246,9 @@ class Racking:
         if self.footing not in ("slab", "panels"):
             raise SupportError(f"{self.name}: posts stand on the slab or the panels, not "
                                f"“{self.footing}”.")  # fmt: skip
+        if self.plate_mm and min(self.plate_mm) < tube(self.post).side_mm - 0.1:
+            raise SupportError(f"{self.name}: its base plate, {self.plate_mm[0]:g} by "
+                               f"{self.plate_mm[1]:g} mm, is smaller than its post.")  # fmt: skip
         for what, vs in (("xs_mm", self.xs_mm), ("ys_mm", self.ys_mm)):
             if len(vs) < 2 or any(b <= a for a, b in pairwise(vs)):
                 raise SupportError(f"{self.name}: {what} needs two or more places, in order.")
@@ -274,6 +280,20 @@ class Racking:
         """Where its posts stand."""
         gone = set(self.without)
         return [(x, y) for x in self.xs_mm for y in self.ys_mm if (x, y) not in gone]
+
+    @property
+    def plate(self) -> tuple[float, float]:
+        """A base plate's size along x and along y: ``plate_mm``, or a square one twice as wide as
+        the post where none is chosen."""
+        side = 2 * tube(self.post).side_mm
+        return self.plate_mm or (side, side)
+
+    @property
+    def crowded(self) -> int:
+        """How many posts have beams on all four sides at one height."""
+        sides = Counter(p for a, b in self._pairs() if (a, b) not in set(self.broken)
+                        for p in (a, b))  # fmt: skip
+        return sum(n == 4 for n in sides.values())
 
     def label(self, post: Point) -> str:
         """A post's name: its place along x and along y on the grid, both from 1.
@@ -375,8 +395,8 @@ class Racking:
 
     def parts(self) -> tuple[Line, ...]:
         """Its posts and beams by length (joists count as beams), base plates, joints and floor
-        anchors, for
-        ``parts.assembly.bom``. Four anchors a base plate is typical (needs validation, pending)."""
+        anchors, for ``parts.assembly.bom``. Four anchors a base plate is typical (needs validation,
+        pending). Bolts, end plates and shims are not in it."""
         out = []
         for t, role, (length, _) in zip((tube(self.post), tube(self.beam)), ("post", "beam"),
                                         self._steel(), strict=True):  # fmt: skip
@@ -384,13 +404,16 @@ class Racking:
                                      f"{t.name}, {role}", role, "element", "m", source=t.source),
                             round(length, 3)))  # fmt: skip
         n = len(self.posts)
-        out.append(Line(PartType("generic:racking-base-plate", "Base plate for a racking post",
-                                 "base-plate", "accessory"), n))  # fmt: skip
+        size = f", {self.plate[0]:g} x {self.plate[1]:g} mm" if self.plate_mm else ""
+        out.append(Line(PartType("generic:racking-base-plate",
+                                 f"Base plate for a racking post{size}", "base-plate",
+                                 "accessory"), n))  # fmt: skip
         out.append(Line(PartType("generic:racking-beam-joint", "Rigid beam to post joint",
                                  "beam-joint", "accessory"), 2 * len(self.beams)))  # fmt: skip
         if self.joists:
-            out.append(Line(PartType("generic:racking-joist-seat", "Seat for the end of a joist",
-                                     "joist-seat", "accessory"),
+            out.append(Line(PartType("generic:racking-joist-seat",
+                                     "Hung seat for the end of a joist", "joist-seat",
+                                     "accessory"),
                             2 * len(self.joists) * len(self.levels_mm)))  # fmt: skip
         out.append(Line(PartType("generic:racking-floor-anchor", "Floor anchor for a base plate",
                                  "floor-anchor", "hardware"), 4 * n))  # fmt: skip
@@ -398,13 +421,37 @@ class Racking:
 
     def cut_list(self) -> list[tuple[int, str, int]]:
         """What to cut: (quantity, part, length in mm), posts first, then beams and joists, the
-        longest of each first."""
+        longest of each first. Beams are from post face to post face and posts from the floor to
+        the top of their highest beam, before any end plate or base plate (``joint_notes``). Over a
+        raised floor use ``pathways.racking.cut_list``, which measures from the slab."""
         post, beam = tube(self.post), tube(self.beam)
         cuts = Counter(round(math.dist(a, b) - post.side_mm) for a, b, _ in self.beams)
         return [(len(self.posts), f"{post.name}, post", round(self.levels_mm[-1])),
                 *((n, f"{beam.name}, {what}", mm)
                   for what, of in (("beam", cuts), ("joist", self._joist_cuts()))
                   for mm, n in sorted(of.items(), reverse=True))]  # fmt: skip
+
+
+def joint_notes(rackings: Iterable[Racking]) -> tuple[str, ...]:
+    """What the lengths and parts of some rackings leave to whoever draws their joints.
+
+    >>> for note in joint_notes([Racking("Pod 1", (0, 2400), (0, 1200), (2700,))]):
+    ...     print(note)
+    Lengths are from face to face: take off what end plates, base plates and leveling need.
+    """
+    some = list(rackings)
+    out = ["Lengths are from face to face: take off what end plates, base plates and leveling "
+           "need."]  # fmt: skip
+    if any(tube(r.beam).side_mm >= tube(r.post).side_mm - 0.1 for r in some):
+        out.append("The beams are as wide as the posts, so there is no room for bolts beside a "
+                   "beam: weld them in the shop, or choose a wider post.")  # fmt: skip
+    if full := sum(r.crowded for r in some):
+        out.append(f"Four beams meet at one height at {full} of {sum(len(r.posts) for r in some)} "
+                   "posts: that joint has to be drawn.")  # fmt: skip
+    if any(r.joists for r in some):
+        out.append("The joists are level with the beams, so each end needs a hung seat or has to "
+                   "be cut to fit.")  # fmt: skip
+    return tuple(out)
 
 
 @dataclass(frozen=True, slots=True)
@@ -457,10 +504,21 @@ class PostLoad:
 
 
 @dataclass(frozen=True, slots=True)
+class Rating:
+    """The load in each meter of a pathway that a racking was checked for, without the pathway's
+    own weight: ``given`` from its maker, or typical of its kind."""
+
+    pathway: str
+    kg_per_m: float
+    given: bool
+
+
+@dataclass(frozen=True, slots=True)
 class RackingResult:
     """The racking worked out: the hardest-worked ``checks`` of each kind, the load under every
     post, the most moment a beam's joint takes, the problems, and what was left ``unchecked``. No
-    problems doesn't mean that it is safe to build: that is the structural engineer's to say."""
+    problems doesn't mean that it is safe to build: that is the structural engineer's to say.
+    ``ratings`` has the load each tray in a layout counted at (``pathways.racking``)."""
 
     racking: str
     checks: tuple[Check, ...]
@@ -468,6 +526,7 @@ class RackingResult:
     joint_moment_n_m: float
     problems: tuple[Problem, ...]
     unchecked: tuple[str, ...] = NOT_CHECKED
+    ratings: tuple[Rating, ...] = ()
 
 
 Spread = tuple[float, float, float]  # start, end, N per mm

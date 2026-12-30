@@ -805,6 +805,18 @@ def _racking(made: Finished) -> dict[str, Any] | None:
             "hung": fit.hung}  # fmt: skip
 
 
+def _rating(fit: RackingFit) -> str:
+    """The load each tray counts at, and where that comes from."""
+    kg = sorted({r.kg_per_m for x in fit.results for r in x.ratings})
+    if not kg:
+        return "its full rated load"
+    each = " or ".join(f"{v:g}" for v in kg)
+    if all(r.given for x in fit.results for r in x.ratings):
+        return f"the {each} kg/m given for it"
+    return (f"{each} kg/m, typical of its kind (give its maker's as racking.tray_rating_kg_per_m; "
+            "closer supports raise it)")  # fmt: skip
+
+
 def _racked(made: Sequence[Finished]) -> list[str]:
     """What holds the best layout's trays up, and which layouts no racking works for."""
     notes = []
@@ -812,14 +824,17 @@ def _racked(made: Sequence[Finished]) -> list[str]:
         steel = fit.layout.racking[0]
         post, beam = (tube(t).name.partition(", ")[2] for t in (steel.post, steel.beam))
         n = len(fit.layout.racking)
-        notes.append(f"racking in {_count(n, 'frame')} on {_count(len(fit.posts), 'post')} carries "
-                     f"every tray at its full rated load: {post} posts and {beam} "
+        notes += [f"racking in {_count(n, 'frame')} on {_count(len(fit.posts), 'post')} carries "
+                     f"every tray at {_rating(fit)}: {post} posts and {beam} "
                      f"beams, square steel tube; {fit.steel_kg:,.0f} kg of steel, "
                      f"{fit.heaviest_kg:,.0f} kg under the heaviest post. "
-                     "A structural engineer has to approve it.")  # fmt: skip
+                     "A structural engineer has to approve it.",
+                     f"not checked in the racking: {'; '.join(fit.unchecked)}.",
+                     f"for whoever draws the racking's joints: {' '.join(fit.notes)}"]  # fmt: skip
         if fit.hung:
             notes.append(f"{_count(fit.hung, 'tray support')} still to hang from the building, "
                          "where no beam reaches.")  # fmt: skip
+        notes += _first(p for p in fit.problems if p.severity == "warning")
     return notes + [f"layout {n}: {m.why}" for n, m in enumerate(made, 1) if m.why]
 
 

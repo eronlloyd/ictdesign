@@ -180,6 +180,16 @@ def _posts(layout: Layout) -> dict[str, Box]:
     return out
 
 
+def _plates(layout: Layout) -> dict[str, Box]:
+    """The base plate on the slab under each racking post that goes through the floor."""
+    out: dict[str, Box] = {}
+    for r in layout.racking:
+        if r.footing != "panels":
+            a, b = (v / 2 for v in r.plate)
+            out |= {r.label((x, y)): (x - a, y - b, x + a, y + b) for x, y in r.posts}
+    return out
+
+
 def _holes(posts: Mapping[str, Box]) -> list[Box]:
     """The hole each post needs in the panels."""
     clear = floor_rule("post-clear-mm")
@@ -200,8 +210,9 @@ def _on_panels(layout: Layout) -> list[FloorLoad]:
     return out
 
 
-def _by_posts(floor: RaisedFloor, posts: Mapping[str, Box]) -> tuple[list[str], list[str]]:
-    """The posts that stand on a pedestal's base, and the others that cut a stringer."""
+def _by_posts(floor: RaisedFloor, posts: Mapping[str, Box],
+              plates: Mapping[str, Box]) -> tuple[list[str], list[str]]:  # fmt: skip
+    """The posts whose base plate lies on a pedestal's base, and the others that cut a stringer."""
     half = floor_rule("base-mm") / 2
     on_base, on_line = [], []
     pitch, (ox, oy) = floor.grid.pitch_mm, floor.grid.origin_mm
@@ -212,7 +223,7 @@ def _by_posts(floor: RaisedFloor, posts: Mapping[str, Box]) -> tuple[list[str], 
                 for o, a, b in ((ox, box[0], box[2]), (oy, box[1], box[3])))  # fmt: skip
         crosses = box[0] < x < box[2], box[1] < y < box[3]
         base = (x - half, y - half, x + half, y + half)
-        if any(math.dist((x, y), p) < 1 for p in stands) and boxes_overlap(base, box):
+        if any(math.dist((x, y), p) < 1 for p in stands) and boxes_overlap(base, plates[name]):
             on_base.append(name)
         elif any(crosses):
             on_line.append(name)
@@ -327,7 +338,7 @@ def check_raised(layout: Layout, grid: FloorGrid, want: HallRaisedFloor, *,
         result, ways = check(floor)
     support = dict.fromkeys(str(p.refs[0]) for p in result.problems
                             if p.kind in ("cut-panel", "corner"))  # fmt: skip
-    on_base, on_line = _by_posts(floor, posts)
+    on_base, on_line = _by_posts(floor, posts, _plates(layout))
     wrong = [p for p in result.problems if p.kind not in ("cut-panel", "corner")]
     wrong += [p for w in ways for p in w.problems]
     wrong.sort(key=lambda p: p.severity != "error")

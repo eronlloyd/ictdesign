@@ -167,6 +167,18 @@ basis = "ours"
 source = "Our own assumption: a tray and its fittings weigh 25 kg per square meter of plan area, about 10 lb/ft for a 24 in tray. Give the maker's weight where it is known (needs validation, pending)"
 
 [[rule]]
+slug = "anchor-edge-mm"
+value = 30
+basis = "ours"
+source = "Our own assumption: a floor anchor's center is 30 mm in from the edge of its base plate (needs validation, pending)"
+
+[[rule]]
+slug = "drill-room-mm"
+value = 35
+basis = "ours"
+source = "Our own assumption: a hammer drill's chuck needs 35 mm from the anchor's center to a cabinet beside it (needs validation, pending)"
+
+[[rule]]
 slug = "roof-weight-kg-m2"
 value = 15.0
 basis = "ours"

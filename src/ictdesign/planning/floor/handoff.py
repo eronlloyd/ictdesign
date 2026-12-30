@@ -749,6 +749,29 @@ _RATINGS = (("distributed_kn_m2", "Spread evenly over the floor", "kN/m²", "roo
             ("hanging_kn_m2", "Hung from the structure above", "kN/m²", "structure"))  # fmt: skip
 
 
+def _steel(made: Finished) -> list[Table]:
+    """The racking's own checks, and what they leave out."""
+    fit = made.racking
+    if fit is None:
+        return []
+    worst: dict[str, tuple[str, str, str]] = {}
+    for c in (c for r in fit.results for c in r.checks):
+        used = c.value / c.limit
+        if c.kind not in worst or used > float(worst[c.kind][2]):
+            worst[c.kind] = f"{c.value:g} {c.unit}", f"{c.limit:g}", f"{used:.4f}"
+    rows = [(_STEEL[k], a, b, f"{float(u) * 100:.0f} %") for k, (a, b, u) in worst.items()]
+    sideways = max((p.sideways_kg for p in fit.posts), default=0.0)
+    return [_table("Racking", (("The hardest worked", 56), ("Is", 28, "end"), ("Limit", 24, "end"),
+                               ("Used", 20, "end")), rows,
+                   f"One post puts {fit.heaviest_kg:,.0f} kg down and {sideways:,.0f} kg sideways "
+                   "at most, under a push of 2 % of the load.",
+                   f"Not checked: {'; '.join(fit.unchecked)}.")]  # fmt: skip
+
+
+_STEEL = {"bending": "Bending of a beam", "sag": "Sag of a beam", "post": "A post",
+          "sway": "Sideways movement", "joint": "Moment of a beam on its post"}  # fmt: skip
+
+
 def _structural(hall: HallFile, made: Finished, loads: HallLoads,
                 asked: Sequence[HallValue]) -> _Sheet:  # fmt: skip
     checks = [(f"{c.name}, {c.of}", f"{c.load_value:g} {c.unit}",
@@ -779,6 +802,7 @@ def _structural(hall: HallFile, made: Finished, loads: HallLoads,
               _table("Cabinets, cooling units and power racks", (
                   ("What", 52), ("How many", 20, "end"), ("Each, full", 25, "end"),
                   ("On one of its feet", 31, "end")), stands),
+              *_steel(made),
               *_asked(asked),
               _table("Loads on the building, by type", (
                   ("Type", 22), ("In a data hall", 52), ("Who gives it", 24), ("Value", 30)),

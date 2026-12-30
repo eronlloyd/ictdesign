@@ -48,11 +48,19 @@ from .strut import (
     sag_ratio_default,
 )
 
-__all__ = ["Load", "Check", "AnchorLoad", "FrameResult", "SCHEDULE_HEADER", "analyze",
-           "anchor_schedule"]  # fmt: skip
+__all__ = ["NOT_CHECKED", "Load", "Check", "AnchorLoad", "FrameResult", "SCHEDULE_HEADER",
+           "analyze", "anchor_schedule"]  # fmt: skip
 
 SCHEDULE_HEADER = ("Frame", "Anchor", "Type", "X (mm)", "Y (mm)", "Z (mm)", "Load (kg)",
                    "Rated (kg)")  # fmt: skip
+
+NOT_CHECKED = (
+    "earthquakes, and any other push from the side",
+    "bracing",
+    "channel nuts slipping along the strut, and the strut twisting",
+    "the building the anchors hold to",
+)
+"""What no check of a frame covers, for the structural engineer."""
 _PIECES = 8  # beam elements between one support or load and the next
 
 
@@ -107,12 +115,14 @@ class AnchorLoad:
 
 @dataclass(frozen=True, slots=True)
 class FrameResult:
-    """A frame's loads worked out: every ``Check``, every ``AnchorLoad`` and the problems."""
+    """A frame's loads worked out: every ``Check``, every ``AnchorLoad``, the problems, and what was
+    left ``unchecked``. No problems doesn't mean that it is safe to build."""
 
     frame: str
     checks: tuple[Check, ...]
     anchors: tuple[AnchorLoad, ...]
     problems: tuple[Problem, ...]
+    unchecked: tuple[str, ...] = NOT_CHECKED
 
 
 @dataclass(frozen=True, slots=True)
