@@ -171,3 +171,12 @@ def test_rooms_that_share_a_name_each_get_theirs():
     assert len({o.tag for o in propose(layout)}) == 4
     layout.outlets += propose(level(room("office", 5000, 4000)))
     assert {o.x_mm for o in propose(layout)} == {22500}
+
+
+def test_an_outlet_that_names_no_room_counts_where_it_stands():
+    layout = level(room("office", 5000, 4000), Space("work-area", "202", rect(5000, 0, 5000, 4000)))
+    layout.outlets = [Outlet("A", 1000, 100), Outlet("B", 4000, 100), Outlet("C", 7000, 100)]
+    assert [w.has for w in wanted(layout)] == [2] and check(layout) == []
+    # One that names its room is in that one, wherever it stands.
+    layout.outlets[0].space = "202"
+    assert [w.has for w in wanted(layout)] == [1]
