@@ -494,29 +494,37 @@ class _IfcIds:
         return self._systems
 
 
+def _said(**data: str) -> dict[str, str]:
+    """A part's data without the fields that say nothing."""
+    return {k: v for k, v in data.items() if v}
+
+
 OUTLET_MM = 360.0  # an outlet symbol's width on the plan
 
 
 def draw_outlets(d: Drawing, layout: Layout, style: str = "") -> None:
     """Draw ``layout.outlets``: the TIA triangle, point down, at each outlet's point, boxed for
     a floor box and ringed at a ceiling, with its tag beside it. The styles are ``outlet``,
-    ``outlet-box`` and ``outlet-label``, with ``style`` in front of each."""
+    ``outlet-box`` and ``outlet-label``, with ``style`` in front of each. The symbol carries what
+    the outlet is as ``Meta`` data (``tag``, ``use``, ``space``, ``served_from``), so a style can
+    pick outlets by it (``draw.styles.highlight``)."""
     from ..cabling.horizontal import jack_summary
+    from .keys import outlet_key
 
     w = OUTLET_MM
     h = w * 0.866
     for o in layout.outlets:
         x, y = o.x_mm, o.y_mm
         tri = ((x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x, y + h / 2))
+        about = _said(tag=o.tag, use=o.use, space=o.space, served_from=o.served_from)
+        box = Meta.of("", "outlet", **about)  # the triangle has the outlet's id
         if o.mounting == "floor":
-            d.add(Rect(x - w * 0.7, y - w * 0.7, w * 1.4, w * 1.4, style=f"{style}outlet-box"))
+            d.add(Rect(x - w * 0.7, y - w * 0.7, w * 1.4, w * 1.4, style=f"{style}outlet-box",
+                       meta=box))  # fmt: skip
         elif o.mounting == "ceiling":
-            d.add(Circle(x, y, w * 0.75, style=f"{style}outlet-box"))
-        d.add(
-            Polygon(
-                tri, style=f"{style}outlet", title=f"{o.tag} · {o.type.name} · {jack_summary(o)}"
-            )
-        )
+            d.add(Circle(x, y, w * 0.75, style=f"{style}outlet-box", meta=box))
+        d.add(Polygon(tri, style=f"{style}outlet", meta=Meta.of(outlet_key(o), "outlet", **about),
+                      title=f"{o.tag} · {o.type.name} · {jack_summary(o)}"))  # fmt: skip
         d.add(Text(x + w * 0.85, y, o.tag, 140, anchor="start", style=f"{style}outlet-label"))
 
 
@@ -552,8 +560,10 @@ _DEVICE_LETTERS = {"phone": "T", "camera": "C", "access-control": "R", "display"
 def _devices(d: Drawing, layout: Layout, problems: bool) -> None:
     """Draw ``layout.devices``: an access point as a ring marked AP, any other device as a
     square marked with its kind's letter, each tethered to its outlet when apart from it and
-    ringed in red when ``cabling.devices.check`` flags it."""
+    ringed in red when ``cabling.devices.check`` flags it. The symbol and the tether carry what
+    the device is as ``Meta`` data (``tag``, ``type``, ``outlet``, ``switch``)."""
     from ..cabling.devices import check
+    from .keys import served_device_key
 
     flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
     outlets = {o.tag: o for o in layout.outlets}
@@ -561,17 +571,20 @@ def _devices(d: Drawing, layout: Layout, problems: bool) -> None:
     for dv in layout.devices:
         x, y = dv.x_mm, dv.y_mm
         o = outlets.get(dv.outlet)
-        if o is not None and hypot(o.x_mm - x, o.y_mm - y) > w:
-            d.add(Line(x, y, o.x_mm, o.y_mm, style="device-tether"))
         t = dv.device_type
+        about = _said(tag=dv.tag, type=t.name, outlet=dv.outlet, switch=dv.switch)
+        meta = Meta.of(served_device_key(dv), "device", **about)
+        if o is not None and hypot(o.x_mm - x, o.y_mm - y) > w:
+            d.add(Line(x, y, o.x_mm, o.y_mm, style="device-tether",
+                       meta=Meta.of("", "device", **about)))  # fmt: skip
         title = f"{dv.tag} · {t.name}" + (
             f" · class {t.pd_class}" if t.pd_class is not None else ""
         )
         if dv.kind == "ap":
-            d.add(Circle(x, y, w * 0.6, style="device-ap", title=title))
+            d.add(Circle(x, y, w * 0.6, style="device-ap", title=title, meta=meta))
             d.add(Text(x, y, "AP", 150, style="device-label"))
         else:
-            d.add(Rect(x - w / 2, y - w / 2, w, w, style="device", title=title))
+            d.add(Rect(x - w / 2, y - w / 2, w, w, style="device", title=title, meta=meta))
             d.add(Text(x, y, _DEVICE_LETTERS.get(dv.kind, "X"), 170, style="device-label"))
         if dv.tag in flagged:
             d.add(Circle(x, y, w * 0.95, style="outlet-problem"))

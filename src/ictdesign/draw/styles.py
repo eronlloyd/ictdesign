@@ -544,12 +544,22 @@ def apply_style(drawing: Drawing, sheet: StyleSheet,
             if fnmatch.fnmatchcase(name, pattern):
                 styles[name] = s.over(styles[name]) if over else s
                 break
+
+    def named(name: str, look: Style) -> str:
+        """The name ``look`` is kept under: another when an earlier sheet's rule took this one."""
+        n, free = 1, name
+        while free in styles and styles[free] != look:
+            n += 1
+            free = f"{name}~{n}"
+        styles[free] = look
+        return free
+
     plans = []  # (renderer, applies, [(rule, test, style name, style)])
     for r in sheet.renderers:
         entries = []
         for rule in r.as_rules():
             name = f"{r.name}{SEP}{rule.name}"
-            styles[name] = _style_of(rule.style, sheet, drawing, f"Rule {name!r}")
+            name = named(name, _style_of(rule.style, sheet, drawing, f"Rule {name!r}"))
             entries.append((rule, parse(rule.when) if rule.when else None, name))
         plans.append((parse(r.applies) if r.applies else None, entries))
     computed: dict[Style, str] = {}
@@ -577,14 +587,12 @@ def apply_style(drawing: Drawing, sheet: StyleSheet,
                     look = _with_data(styles[name], rule.data, record, k)
                     if look != styles[name]:
                         if look not in computed:
-                            computed[look] = f"{name}#{len(computed) + 1}"
-                            styles[computed[look]] = look
+                            computed[look] = named(f"{name}#{len(computed) + 1}", look)
                         name = computed[look]
                 if laid and worn is not None:
                     look = styles[name].over(worn)
                     if look not in computed:
-                        computed[look] = f"{name}#{len(computed) + 1}"
-                        styles[computed[look]] = look
+                        computed[look] = named(f"{name}#{len(computed) + 1}", look)
                     name = computed[look]
                 out.append(replace(it, style=name))
             return out
