@@ -61,10 +61,10 @@ from typing import TYPE_CHECKING, Any
 from ..parts.assembly import Placement
 from ..problems import Problem
 from ..spaces.floor import TIER_MM
-from ..supports.checks import FrameResult, Load, Rating, analyze, most_mm
+from ..supports.checks import FrameResult, Load, Rating, analyze, check_anchors, most_mm
 from ..supports.frames import INSET_MM, OVERHANG_MM, ROD_TAIL_MM, Frame, Tier, trapeze
 from ..supports.racking import rule
-from ..supports.strut import SupportError, anchor, nut, profile, profiles, rods
+from ..supports.strut import SupportError, anchor, anchor_for, nut, profile, profiles, rods
 from .components import (
     _TRAY_FILL,
     SNAP_MM,
@@ -93,7 +93,7 @@ __all__ = ["TrapezeParts", "Held", "Trapeze", "trapeze_of", "trapezes",
 LINE_UP_MM = 50.0  # supports this close along the run hang from one trapeze, about a strut's width
 GAP_MM = 300.0  # the widest gap between two pathways side by side on one trapeze
 ROD_GAP_MM = 40.0  # the least gap between two trays that a rod with its nuts and washers fits in
-NEXT_TO_END = 1.25  # what the middle support of three takes, over its halfway share
+_NEXT_TO_END = 1.25  # what the middle support of three takes, over its halfway share
 _PARALLEL_COS = 0.9999  # runs within about a degree of each other are parallel
 _LEVEL_MM = 1.0  # undersides this close share a strut
 
@@ -101,7 +101,8 @@ _LEVEL_MM = 1.0  # undersides this close share a strut
 @dataclass(frozen=True, slots=True)
 class TrapezeParts:
     """What trapezes are made of: the strut's ``profile`` and ``hole`` pattern, the rods'
-    ``size`` and the ``anchor`` type that holds them (``supports.strut``).
+    ``size`` and the ``anchor`` type that holds them (``supports.strut``): with none given, the
+    usual one for what is over the floor (``Structure.above``).
 
     ``tiers`` gives the strut of each tier from the top where they differ: two back to back under
     a heavy tray, or fiberglass (``41x41-frp-polyester``), which doesn't conduct, where a tray must
@@ -112,7 +113,7 @@ class TrapezeParts:
     profile: str = "41x41-12ga"
     hole: str = "slotted"
     size: str = "3/8"
-    anchor: str = "beam-clamp"
+    anchor: str = ""
     tiers: tuple[str, ...] = ()
     gap_rods: bool = False
 
@@ -283,7 +284,8 @@ def trapeze_of(group: Sequence[Component], made_of: TrapezeParts | None = None,
     inner = [x for x in _gaps(spans, mid) if not _in_a(others, x + mid)] if made_of.gap_rods else ()
     frame = trapeze(f"trapeze:{first.key}", [Tier(z, hi - lo) for z in levels], top,
                     profile=made_of.profile, hole=made_of.hole, size=made_of.size,
-                    anchor=made_of.anchor, tier_profiles=made_of.tiers[:len(levels)],
+                    anchor=made_of.anchor or anchor_for(),
+                    tier_profiles=made_of.tiers[:len(levels)],
                     inner_rods_mm=inner)  # fmt: skip
     start = frame.members[0].length_mm / 2 - (hi - lo) / 2
     holds = []
@@ -348,7 +350,16 @@ def trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, share:
     hung = [c for c in parts if c.kind == "support" and c.mount == "trapeze"
             and c.points[0][2] > c.points[1][2]]  # fmt: skip
     legs = _legs(layout, parts) if share else ()
+    made_of = _anchored(layout, made_of)
     return [trapeze_of(g, made_of, legs) for g in _groups(hung, share)]
+
+
+def _anchored(layout: Layout, made_of: TrapezeParts | None) -> TrapezeParts:
+    """The parts with the usual anchor for what is over this floor, where none is chosen."""
+    made_of = made_of or TrapezeParts()
+    if made_of.anchor:
+        return made_of
+    return replace(made_of, anchor=anchor_for(layout.floor.structure.above))
 
 
 def rated_kg_per_m(c: Component) -> float | None:
@@ -560,13 +571,26 @@ def check_trapezes(
             kg = ((held or 0.0) + own) * length_mm[h.key] / 1000
             loads.append(Load(h.member, kg, h.start_mm, h.end_mm, h.pathway))
         r = analyze(t.frame, loads, sag_ratio=sag_ratio, anchor_kg=anchor_kg)
+        above = layout.floor.structure.above
+        if above:
+            problems = [*check_anchors(t.frame, above), *problems]
+        elif any(anchor(a.anchor).structure == "steel" for a in r.anchors):
+            r = replace(
+                r,
+                unchecked=(
+                    *r.unchecked,
+                    "whether there is steel overhead for its "
+                    "beam clamps: give the floor's structure what is above",
+                ),
+            )
         out.append((t, replace(r, problems=(*r.problems, *problems), ratings=tuple(ratings))))
     return out
 
 
 def is_over(r: FrameResult) -> bool:
-    """Whether a part of a trapeze is over its rating; a load nobody knows doesn't count."""
-    return any(p.kind != "load-unknown" for p in r.problems)
+    """Whether a part of a trapeze is over its rating; a load nobody knows doesn't count, nor an
+    anchor of the wrong kind, which no larger part puts right."""
+    return any(p.kind not in ("load-unknown", "anchor-structure") for p in r.problems)
 
 
 def _has_nut(size: str, gauge: int) -> bool:
@@ -616,7 +640,7 @@ def fit_trapezes(layout: Layout, parts: Sequence[Component] | None = None, *,
     """
     parts = components(layout) if parts is None else list(parts)
     out: list[tuple[Trapeze, FrameResult]] = []
-    for tried in _heavier(made_of or TrapezeParts()):
+    for tried in _heavier(_anchored(layout, made_of)):
         found = check_trapezes(layout, parts, made_of=tried, **how)
         out = [b if is_over(a[1]) else a for a, b in zip(out or found, found, strict=True)]
         if not any(is_over(r) for _, r in out):
@@ -710,7 +734,8 @@ def trapeze_spacing(tray: Product | str, kg_per_m: float, *, tiers: int = 1,
     frame = trapeze("spacing", [Tier(3000 + TIER_MM * i, t.width_mm) for i in range(tiers)],
                     3000 + TIER_MM * (tiers - 1) + drop_mm,
                     profile=made_of.profile, hole=made_of.hole, size=made_of.size,
-                    anchor=made_of.anchor, tier_profiles=made_of.tiers[:tiers])  # fmt: skip
+                    anchor=made_of.anchor or anchor_for(),
+                    tier_profiles=made_of.tiers[:tiers])  # fmt: skip
     start = (frame.members[0].length_mm - t.width_mm) / 2
     # Every check grows in a straight line with the load, so two loads give each its limit.
     none, some = (
@@ -722,7 +747,7 @@ def trapeze_spacing(tray: Product | str, kg_per_m: float, *, tiers: int = 1,
         per_kg = (used - none.get(what, 0.0)) / 100
         if per_kg > 0:
             holds_kg = max(1 - none.get(what, 0.0), 0) / per_kg
-            found.append((what, holds_kg / kg_per_m * 1000 / NEXT_TO_END))
+            found.append((what, holds_kg / kg_per_m * 1000 / _NEXT_TO_END))
     found.sort(key=lambda f: f[1])
     return Spacing(found[0][1], found[0][0], tuple(found))
 

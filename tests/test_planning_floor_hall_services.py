@@ -16,8 +16,9 @@ from ictdesign.api import hall_plan
 from ictdesign.cli import main
 from ictdesign.draw import svg_file
 from ictdesign.geometry.plan import boxes_overlap
+from ictdesign.pathways.components import components
 from ictdesign.pathways.services import check_services
-from ictdesign.pathways.trapezes import check_trapezes, fit_trapezes, with_services
+from ictdesign.pathways.trapezes import carried_mm, check_trapezes, fit_trapezes, with_services
 from ictdesign.planning.floor import hall_services as services_module
 from ictdesign.planning.floor import power_sheet as sheet_module
 from ictdesign.planning.floor.hall_file import example_texts, loads
@@ -387,12 +388,15 @@ def test_s9_hangers_carry_each_service_at_its_own_weight(best):
     steel = math.pi / 4 * (0.168275**2 - bore**2) * 8000
     coolant = math.pi / 4 * bore**2 * 1020
     assert pipe.kg_per_m == pytest.approx(steel + coolant, rel=0.02)
-    # the trapezes of a pipe alone carry all of it between them
+    # the trapezes of a pipe alone carry all of it between them, and one in the middle of a pipe
+    # that runs on over it is checked for up to a quarter more than its halfway share
     alone = replace(lay, pathways=[], service_runs=[pipe], connections=[])
     frames = check_trapezes(alone)
     length_m = math.dist(*pipe.points) / 1000
+    share_m = sum(carried_mm(components(with_services(alone)[0])).values()) / 1000
+    assert length_m < share_m < 1.25 * length_m
     rods_kg = sum(a.load_kg for _, r in frames for a in r.anchors)
-    assert rods_kg == pytest.approx(length_m * pipe.kg_per_m, rel=0.03)  # and the struts' own
+    assert rods_kg == pytest.approx(share_m * pipe.kg_per_m, rel=0.03)  # and the struts' own
 
 
 def test_s9_no_rod_goes_through_a_service(best):

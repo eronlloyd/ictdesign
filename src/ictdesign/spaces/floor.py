@@ -209,7 +209,8 @@ class Structure:
     """What the floor carries: a uniformly distributed load (kN/m²), and for a raised floor the
     concentrated load one point of a tile carries (kN), the rolling load a wheel may bring
     across it (kN), its height and tile size. A rack stands on (and rolls in on) ``casters``
-    points, which share its weight."""
+    points, which share its weight. ``above`` is what things hang from overhead: ``steel`` beams, a
+    ``concrete`` slab or a metal ``deck``; steel is assumed until it is given."""
 
     distributed_kn_m2: float = 7.2  # 150 lb/ft², a common rating for equipment rooms
     concentrated_kn: float | None = None
@@ -218,6 +219,7 @@ class Structure:
     tile_mm: float | None = None
     casters: int = 4
     source: str = ""
+    above: str = ""
 
 
 @dataclass

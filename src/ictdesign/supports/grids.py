@@ -40,7 +40,7 @@ from typing import Literal
 from ..precision import EPS
 from .checks import Load
 from .frames import ROD_TAIL_MM, Frame, Hanger, Joint, Member, Seat, Tier, trapeze
-from .strut import SupportError, profile
+from .strut import SupportError, anchor_for, profile
 
 __all__ = ["ceiling_grid", "grid_loads", "beam_bridge"]
 
@@ -83,7 +83,7 @@ def ceiling_grid(name: str, box: Box, *, z_mm: float, top_mm: float,
                  rod_mm: float = SPACING_MM, along: Literal["x", "y"] = "x",
                  columns: Iterable[Box] = (), beams: Iterable[Box] = (),
                  profile_: str = "41x41-12ga", hole: str = "slotted", size: str = "3/8",
-                 anchor: str = "beam-clamp", nut: str = "1/2") -> Frame:  # fmt: skip
+                 anchor: str = "", nut: str = "1/2") -> Frame:  # fmt: skip
     """A grid of channel over a rectangle: mains on rods, and cross channels under them.
 
     Parameters
@@ -108,7 +108,8 @@ def ceiling_grid(name: str, box: Box, *, z_mm: float, top_mm: float,
         ``supports.checks.analyze`` checks.
     profile_, hole, size, anchor, nut
         The channel and its holes, the rods' size, what holds them, and the channel nuts between
-        the mains and the cross channels.
+        the mains and the cross channels. Without an ``anchor`` the rods get clamps under ``beams``
+        and cast-in inserts under a slab (``supports.strut.anchor_for``).
 
     Returns
     -------
@@ -130,6 +131,7 @@ def ceiling_grid(name: str, box: Box, *, z_mm: float, top_mm: float,
     if top_mm <= main_z:
         raise SupportError(f"{name}: its channels reach {main_z:g} mm, over the {top_mm:g} mm they "
                            "hang from.")  # fmt: skip
+    anchor = anchor or anchor_for("steel" if beams else "concrete")
     turned = along == "y"
 
     def flat(b: Box) -> Box:

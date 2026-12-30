@@ -117,7 +117,7 @@ def rule(slug: str) -> float:
     return by_slug("racking", "rule")[slug]["value"]
 
 
-def allowable_joint_n_m(post: str | Tube, beam: str | Tube, post_used: float = 0.0) -> float:
+def allowable_joint_n_m(post: str | Tube, beam: str | Tube, post_used_ratio: float = 0.0) -> float:
     """The most moment a beam's end may put on a post it is plainly welded to, with nothing to
     stiffen the post's wall, by ANSI/AISC 360 Chapter K. It is often far under the beam's own
     strength: a beam narrower than the post bends the post's wall in and out, and one as wide
@@ -128,7 +128,7 @@ def allowable_joint_n_m(post: str | Tube, beam: str | Tube, post_used: float = 0
     ----------
     post, beam
         The tubes, or their slugs.
-    post_used
+    post_used_ratio
         The post's own stress over the most it is allowed, from 0; past about half it leaves less
         for the joint.
 
@@ -149,7 +149,7 @@ def allowable_joint_n_m(post: str | Tube, beam: str | Tube, post_used: float = 0
         raise SupportError(f"{beam.name} is wider than {post.name}.")
     most = [beam.moment_n_m * 1000]
     if share <= _NARROW:
-        left = min(1.3 - 0.4 * post_used / share, 1.0)
+        left = min(1.3 - 0.4 * post_used_ratio / share, 1.0)
         bends = 1 / (2 * share) + 2 / math.sqrt(1 - share) + share / (1 - share)
         most.append(max(left, 0.0) * fy * t**2 * high * bends / rule("joint-safety-factor"))
     else:

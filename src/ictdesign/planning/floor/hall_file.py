@@ -618,6 +618,8 @@ class HallFile:
         if up := self.raised_floor:
             tile = _mm((self.grid or HallGrid()).tile, "grid: tile")
             floor = replace(floor, raised_floor_mm=up.height_mm, tile_mm=tile)
+        if self.structure and self.structure.above:
+            floor = replace(floor, above=self.structure.above)
         return replace(floor, rolling_kn=r.rolling_kn)
 
     def floor_grid(self, layout: Layout) -> FloorGrid:

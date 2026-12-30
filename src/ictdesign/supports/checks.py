@@ -41,6 +41,7 @@ from .strut import (
     G_N_PER_KG,
     SupportError,
     anchor,
+    anchor_for,
     hole_factor,
     lateral_factor,
     nut,
@@ -49,7 +50,7 @@ from .strut import (
 )
 
 __all__ = ["NOT_CHECKED", "Load", "Check", "AnchorLoad", "Rating", "FrameResult",
-           "SCHEDULE_HEADER", "analyze", "anchor_schedule", "continuous_mm",
+           "SCHEDULE_HEADER", "analyze", "check_anchors", "anchor_schedule", "continuous_mm",
            "most_mm"]  # fmt: skip
 
 SCHEDULE_HEADER = ("Frame", "Anchor", "Type", "X (mm)", "Y (mm)", "Z (mm)", "Load (kg)",
@@ -306,6 +307,34 @@ def _beam(length_mm: float, ei_nmm2: float, supports_mm: Sequence[float],
     return _Beam(x, u[::2], moment, reactions)
 
 
+def check_anchors(frame: Frame, structure: str) -> list[Problem]:
+    """What of a frame's anchors can't hold to the structure over it, one problem for each kind.
+
+    >>> from ictdesign.supports.frames import Tier, trapeze
+    >>> for p in check_anchors(trapeze("T1", [Tier(3000, 600)], top_mm=4000), "concrete"):
+    ...     print(p.message)
+    T1: a beam clamp holds to steel, and what is over it is concrete: use a spot-insert.
+
+    Parameters
+    ----------
+    frame
+        The frame.
+    structure
+        What its rods and seats hold to: ``steel``, ``concrete`` or ``deck``.
+
+    Returns
+    -------
+    list[Problem]
+        The problems.
+    """
+    usual = anchor_for(structure)
+    kinds = [h.anchor for h in frame.hangers if not h.hung_from] + [s.anchor for s in frame.seats]
+    return [Problem("anchor-structure", f"{frame.name}: a {anchor(k).name.lower()} holds to "
+                    f"{anchor(k).structure}, and what is over it is {structure}: use a {usual}.",
+                    (frame.name,), "error", anchor(k).source)
+            for k in dict.fromkeys(kinds) if anchor(k).structure != structure]  # fmt: skip
+
+
 def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = None,
             anchor_kg: Mapping[str, float] | None = None) -> FrameResult:  # fmt: skip
     """The loads on every part of a frame, its own weight included, and what is over.
@@ -420,7 +449,12 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
             problems.append(Problem(
                 "anchor-load", f"{name}: the {kind.name.lower()} holds {kg:.1f} kg, over its "
                 f"{limit:.1f} kg rating.", (name,), "error", kind.source))  # fmt: skip
-    return FrameResult(frame.name, tuple(checks), tuple(out), tuple(problems))
+    loose = [anchor(k).name.lower() for k in dict.fromkeys(a.anchor for a in out)
+             if anchor(k).safety_factor is None]  # fmt: skip
+    left = tuple(f"what the {k}'s rating holds in reserve: its source gives no safety factor"
+                 for k in loose)  # fmt: skip
+    return FrameResult(frame.name, tuple(checks), tuple(out), tuple(problems),
+                       (*NOT_CHECKED, *left))  # fmt: skip
 
 
 def _over(checks: list[Check], problems: list[Problem], c: Check, what: str, source: str) -> None:

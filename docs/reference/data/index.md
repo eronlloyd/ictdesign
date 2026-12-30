@@ -125,7 +125,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`raceways.toml`](raceways.md) | size | 6 |  |
 | [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 107 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
-| [`racking.toml`](racking.md) | tube, steel, rule | 18 |  |
+| [`racking.toml`](racking.md) | tube, steel, rule | 22 |  |
 | [`racks.toml`](racks.md) | role, openings, managers, rack_type, device_type, module_type | 52 |  |
 | [`raised_floors.toml`](raised_floors.md) | panel, understructure, rule, bracket, cutout, conductor | 41 | provisional |
 | [`references.toml`](references.md) | reference | 6 |  |

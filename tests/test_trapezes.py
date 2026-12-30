@@ -347,3 +347,35 @@ def test_floor_stands_are_not_trapezes():
     lay.pathways.append(Pathway("U", ((500, 500), (7500, 500)), product=LADDER, kind="underfloor",
                                 elevation_mm=300))  # fmt: skip
     assert trapezes(lay) == []
+
+
+def over(lay, above):
+    lay.floor.structure = replace(lay.floor.structure, above=above)
+    return lay
+
+
+@pytest.mark.parametrize(("above", "slug"), [
+    ("steel", "beam-clamp"), ("concrete", "spot-insert"), ("deck", "deck-insert")])  # fmt: skip
+def test_the_anchors_suit_what_is_overhead(above, slug):
+    lay = over(hall(("A", 2000, 3000, LADDER)), above)
+    found = check_trapezes(lay)
+    assert {a.anchor for _, r in found for a in r.anchors} == {slug}
+    assert not [p for _, r in found for p in r.problems if p.kind == "anchor-structure"]
+    for more in ({}, {"share": True}, {"hung": [t for t, _ in fit_trapezes(lay)]}):
+        counted = [s for _, _, s, *_ in bom(lay, **more) if "insert" in s or "clamp" in s]
+        assert counted and all(s.startswith(f"generic:{slug}-") for s in counted)
+
+
+def test_a_clamp_under_concrete_is_an_error_that_no_larger_rod_puts_right():
+    lay = over(hall(("A", 2000, 3000, LADDER)), "concrete")
+    clamps = TrapezeParts(anchor="beam-clamp")
+    for _, r in check_trapezes(lay, made_of=clamps):
+        assert "anchor-structure" in {p.kind for p in r.problems} and not is_over(r)
+    assert {t.frame.hangers[0].size for t, _ in fit_trapezes(lay, made_of=clamps)} == {"3/8"}
+
+
+def test_steel_nobody_confirmed_is_said():
+    lay = hall(("A", 2000, 3000, LADDER))
+    assert any("steel overhead" in s for s in check_trapezes(lay)[0][1].unchecked)
+    over(lay, "steel")
+    assert not any("steel overhead" in s for s in check_trapezes(lay)[0][1].unchecked)

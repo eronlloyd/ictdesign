@@ -379,7 +379,8 @@ def test_the_command_says_what_is_wrong(folder, model, tmp_path):
 def test_every_place_a_layout_can_hold_is_moved():
     """A place that a new class adds has to be in the lists ``moved`` goes by."""
     names = {*PLACES, *(name for name, _ in ALONG)}
-    no_place = {("Interface", "at"), ("Module", "size_mm"), ("Pathway", "upper")}
+    no_place = {("Interface", "at"), ("Module", "size_mm"), ("Pathway", "upper"),
+                ("Racking", "plate_mm")}  # fmt: skip
     schema = Layout._json_schema()
     found = set()
     for cls, d in schema["$defs"].items():

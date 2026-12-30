@@ -80,7 +80,7 @@ class WirelessNeeds:
     weight_kg: float = 3.0
     to: tuple[str, ...] = ()
     cable_m: float = 90.0
-    anchor: str = "beam-clamp"
+    anchor: str = ""
 
     def __post_init__(self) -> None:
         if not 0 < self.covered_pct <= 100:
@@ -207,7 +207,8 @@ def place_access_points(layout: Layout, needs: WirelessNeeds | None = None) -> W
         number = channels.channels[name].number if channels else 0
         points.append(HungAccessPoint(name, spot, number, rack, long))
         problems += cable_problems("wifi-cable", name, needs.to, rack, long, needs.cable_m)
-    problems += check_drops([(p.name, body, p.spot) for p in points], anchor=needs.anchor)
+    problems += check_drops([(p.name, body, p.spot) for p in points], anchor=needs.anchor,
+                            above=layout.floor.structure.above)  # fmt: skip
     heard = [[replace(c, server=name) for c in cells]
              for name, (_, cells, _) in zip(names, picked, strict=True)]  # fmt: skip
     best = tuple(max(same, key=lambda c: c.dbm) for same in zip(*heard, strict=True))

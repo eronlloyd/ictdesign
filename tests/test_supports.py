@@ -13,6 +13,7 @@ from ictdesign.supports.checks import (
     _beam,
     analyze,
     anchor_schedule,
+    check_anchors,
     continuous_mm,
     most_mm,
 )
@@ -29,6 +30,7 @@ from ictdesign.supports.frames import (
 from ictdesign.supports.strut import (
     SupportError,
     anchor,
+    anchor_for,
     lateral_factor,
     nut,
     profile,
@@ -264,3 +266,22 @@ def test_a_rod_names_its_thread():
         ("1/4", "1/4-20 UNC"), ("3/8", "3/8-16 UNC"), ("1/2", "1/2-13 UNC"),
         ("5/8", "5/8-11 UNC"), ("3/4", "3/4-10 UNC"),
     ]  # fmt: skip
+
+
+def test_the_usual_anchor_holds_to_what_is_there():
+    assert [anchor(anchor_for(s)).structure for s in ("", "steel", "concrete", "deck")] == [
+        "steel", "steel", "concrete", "deck"]  # fmt: skip
+    with pytest.raises(SupportError, match="'wood'"):
+        anchor_for("wood")
+    clamped = trapeze("T1", [Tier(3000, 600)], top_mm=4000)
+    assert check_anchors(clamped, "steel") == []
+    [said] = check_anchors(clamped, "deck")  # one for both rods
+    assert (said.kind, said.severity) == ("anchor-structure", "error")
+    assert "use a deck-insert" in said.message
+
+
+def test_a_rating_with_no_safety_factor_is_said():
+    assert anchor("beam-clamp").safety_factor is None and anchor("deck-insert").safety_factor == 5
+    for kind, says in (("beam-clamp", True), ("spot-insert", False)):
+        found = analyze(trapeze("T1", [Tier(3000, 600)], top_mm=4000, anchor=kind), [])
+        assert any("gives no safety factor" in s for s in found.unchecked) == says

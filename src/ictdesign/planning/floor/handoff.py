@@ -759,12 +759,16 @@ def _steel(made: Finished) -> list[Table]:
         used = c.value / c.limit
         if c.kind not in worst or used > float(worst[c.kind][2]):
             worst[c.kind] = f"{c.value:g} {c.unit}", f"{c.limit:g}", f"{used:.4f}"
-    rows = [(_STEEL[k], a, b, f"{float(u) * 100:.0f} %") for k, (a, b, u) in worst.items()]
+    rows = [
+        (_STEEL[k], a, b, fmt(float(u) * 100, "used_pct", places=0))
+        for k, (a, b, u) in worst.items()
+    ]
     sideways = max((p.sideways_kg for p in fit.posts), default=0.0)
+    down, aside = (fmt(kg, "mass_kg", commas=True, places=0) for kg in (fit.heaviest_kg, sideways))
     return [_table("Racking", (("The hardest worked", 56), ("Is", 28, "end"), ("Limit", 24, "end"),
                                ("Used", 20, "end")), rows,
-                   f"One post puts {fit.heaviest_kg:,.0f} kg down and {sideways:,.0f} kg sideways "
-                   "at most, under a push of 2 % of the load.",
+                   f"One post puts {down} down and {aside} sideways at most, under a "
+                   "push of 2 % of the load.",
                    f"Not checked: {'; '.join(fit.unchecked)}.")]  # fmt: skip
 
 

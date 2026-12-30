@@ -127,11 +127,18 @@ def test_a_hall_without_the_table_has_no_structural_loads():
     ({"rack_systems": {"*": "abacus"}}, "abacus"),
     ({"weight_kg": {"*": 0}}, "weight"),
     ({"hanging_kn_m2": -1}, "above zero"),
+    ({"above": "timber"}, "above: No structure 'timber'"),
     ({"loads": {"hail": "1"}}, "hail"),
 ])  # fmt: skip
 def test_a_structure_that_cant_be_is_refused(wrong, says):
     with pytest.raises(RuleError, match=says):
         HallStructure(**wrong)
+
+
+def test_what_is_above_picks_the_anchors():
+    text = SMALL.replace("[structure]", '[structure]\nabove = "deck"')
+    assert loads(text).layout().floor.structure.above == "deck"
+    assert loads(SMALL).layout().floor.structure.above == ""
 
 
 def test_an_impact_that_lightens_a_load_names_its_table(tmp_path):
