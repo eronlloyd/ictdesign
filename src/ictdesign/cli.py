@@ -1134,9 +1134,11 @@ def _cmd_hall_size(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
     if su:
         data["gpus"] = args.pods * racks.sus * su.gpus
         data["it_mw"] = args.pods * racks.sus * su.it_kw / 1000
-        text += f": {data['gpus']:,} GPUs, {data['it_mw']:.1f} MW in the compute racks"
-    rows = [(n, f"{o.length_mm / 1000:g} x {o.width_mm / 1000:g} m", f"{o.area_m2:,.0f} m²",
-             f"{o.ratio:.1f}", o.pods, f"{o.cabinets_pct:.0f} %", o.open,
+        text += f": {data['gpus']:,} GPUs, "
+        text += f"{fmt(data['it_mw'], 'it_mw', places=1)} MW in the compute racks"
+    rows = [(n, f"{o.length_mm / 1000:g} x {o.width_mm / 1000:g} m",
+             f"{fmt(o.area_m2, 'area_m2', False, commas=True, places=0)} m²",
+             f"{o.ratio:.1f}", o.pods, fmt(o.cabinets_pct, 'cabinets_pct', places=0), o.open,
              f"{o.more_mm / 1000:g} m longer: {o.more_pods}" if o.more_mm else "none near")
             for n, o in enumerate(found.options, 1)]  # fmt: skip
     text += "\n\n" + _table(rows, ("", "Along the rows x across", "Floor", "Shape", "Pods",
