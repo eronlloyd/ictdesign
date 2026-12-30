@@ -205,6 +205,15 @@ def test_floor_plan_draws_outlets_on_their_layers():
     ]
 
 
+def test_an_outlets_tag_moves_off_the_next_ones():
+    from ictdesign.spaces.floor import floor_plan
+
+    layout = _layout(Outlet("A-1", 2000, 500), Outlet("A-2", 2100, 500), Outlet("A-3", 5000, 500))
+    at = {t.text: t.anchor for t in floor_plan(layout).items
+          if getattr(t, "style", "") == "outlet-label"}  # fmt: skip
+    assert at == {"A-1": "start", "A-2": "end", "A-3": "start"}
+
+
 def test_floor_plan_rings_outlets_with_problems():
     from ictdesign.spaces.floor import floor_plan
 

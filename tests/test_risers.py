@@ -211,15 +211,14 @@ def test_no_cable_crosses_a_room_beside_the_main_one():
 
 def test_the_drawing_set_has_every_floor_the_riser_and_the_schedules():
     floors = tower()
-    floors[1].outlets += outlets(2)
+    floors[1].outlets += [replace(o, x_mm=1000 + 1500 * i) for i, o in enumerate(outlets(2))]
     found = propose(floors)
     out = sheet_set(floors, place("Tower", floors, found), riser=found, year="2026")
     assert [s.number for s in out.sheets] == ["T-101", "T-102", "T-103", "T-601", "T-602"]
     assert [t.title for t, *_ in out.sheets[-1].tables] == [
         "Backbone cable schedule", "Riser strands", "Tenant connections",
         "Rooms served"]  # fmt: skip
-    # tower()'s outlets stand 1 mm apart, so their names overlap
-    assert [p.kind for p in out.check()] == ["text-overlap"]
+    assert out.check() == []
     assert out.project.notice == "© 2026 ictdesign.dev · CC BY 4.0"
     assert [t for _, t in out.sheets[1].legend.entries] == [
         "Outlet on a wall", "Tenant's demarcation", "Drop to a tenant", "Riser sleeve"]  # fmt: skip

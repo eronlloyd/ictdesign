@@ -46,6 +46,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from ...geometry.plan import bounding_box
+from ...spaces.building_joints import sure_joints
 from ...spaces.floor import Layout, PlacedRack, RackGroup
 from ...spaces.rack_views import frame
 from ...spaces.racks import Rack
@@ -69,11 +70,14 @@ _FAR = 10**12
 @dataclass(frozen=True, slots=True)
 class Door:
     """A door in the room's wall: its ``name``, the ``span_mm`` of its opening along the wall,
-    and whether the wall is at the rows' ends (``at_row_ends``) or runs beside the lines."""
+    and whether the wall is at the rows' ends (``at_row_ends``) or runs beside the lines. An
+    expansion joint of the building keeps cabinets away as an opening does, right across the room:
+    ``joint`` marks one, ``at_row_ends`` when it runs along the rows."""
 
     name: str
     span_mm: Span
     at_row_ends: bool
+    joint: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,8 +99,9 @@ class Room:
 
     @classmethod
     def of(cls, layout: Layout, rows_along: str = "x") -> Room:
-        """The room of a layout: its floor, and the columns, doors and reserved areas among its
-        keepouts.
+        """The room of a layout: its floor, the columns, doors and reserved areas among its
+        keepouts, and the building's expansion joints that run square to its walls. Each of those
+        counts right across the room, though it may stop or step aside.
 
         Parameters
         ----------
@@ -145,13 +150,21 @@ class Room:
         # every wall a door can stand in: across the rows' ends, and beside the lines
         ends_at = {0, length, *(v for g in missing for v in (g[0], g[2]))}
         sides_at = {0, width, *(v for g in missing for v in (g[1], g[3]))}
-        doors = []
+        doors: list[Door] = []
         for k in on_floor:
             if k.kind == "door":
                 a, b, c, d = box(k.outline)
                 ends = min(abs(a + c - 2 * v) for v in ends_at)
                 sides = min(abs(b + d - 2 * v) for v in sides_at)
                 doors.append(Door(k.name, (b, d) if ends < sides else (a, c), ends < sides))
+        for j in sure_joints(layout):
+            if not j.square():
+                continue
+            for strip, (p, q) in zip(j.strips(), pairwise(j.points), strict=True):
+                along = (p[1] == q[1]) != turned  # it runs the way the rows do
+                at = framed(strip)
+                span = (at[1], at[3]) if along else (at[0], at[2])
+                doors.append(Door(j.name, span, along, True))
         doors.sort(key=lambda d: (d.at_row_ends, d.span_mm, d.name))
         return cls(length, width, columns, tuple(doors), turned, (x0, y0), areas, missing)
 

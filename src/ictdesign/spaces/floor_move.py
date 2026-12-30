@@ -29,7 +29,7 @@ __all__ = ["moved"]
 PLACES = ("points", "outline", "openings", "origin_mm", "start", "end", "without", "broken",
           "perforated", "slack_at")  # fmt: skip
 ALONG = (("x_mm", 0), ("y_mm", 1), ("xs_mm", 0), ("ys_mm", 1))
-_INSIDE = ("keepouts", "grids", "joists")  # the fields that hold more things with places
+_INSIDE = ("keepouts", "grids", "joists", "joints")  # the fields that hold more things with places
 
 
 def moved(layout: Layout, by: Point) -> Layout:
