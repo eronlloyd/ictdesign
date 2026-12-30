@@ -23,6 +23,7 @@ Pick a frame and say how many of each accessory it gets:
 
 ```pycon
 >>> from ictdesign.spaces.rack_products import rack_product
+>>> # A two-post rack with the parts you choose
 >>> two_post = rack_product(
 ...     "two-post-45u",
 ...     {
@@ -34,6 +35,7 @@ Pick a frame and say how many of each accessory it gets:
 ...         "anchor-kit": 1,
 ...     },
 ... )
+>>> # What to order
 >>> for quantity, unit, slug, name, level in two_post.bom():
 ...     print(f"{quantity:>3} {name}")
   2 Rack upright, 3 in channel, tapped rails
@@ -67,6 +69,7 @@ and need checking against the product you buy.
 in or place on a floor:
 
 ```pycon
+>>> # The same rack, ready to fill with equipment
 >>> rack = two_post.rack_type()
 >>> rack.u_height, rack.outer_height_mm, rack.max_weight_kg
 (45, 2134.0, 453.0)
@@ -79,6 +82,7 @@ rack unit (RU) of a 19 in rack:
 
 ```pycon
 >>> from ictdesign.spaces.rack_products import rack_frame
+>>> # A frame that takes two sizes of unit
 >>> frame = rack_frame("orv3")
 >>> for pitch in frame.pitches:
 ...     print(pitch.unit, pitch.unit_mm, pitch.count, pitch.height_mm)
@@ -89,6 +93,7 @@ RU 44.45 47 2089.15
 The two do not swap one for one. A power shelf 46.2 mm high takes one OU, but two RU:
 
 ```pycon
+>>> # How many units a 46.2 mm shelf takes in each
 >>> frame.pitch("OU").units_for(46.2), frame.pitch("RU").units_for(46.2)
 (1, 2)
 ```
@@ -96,6 +101,7 @@ The two do not swap one for one. A power shelf 46.2 mm high takes one OU, but tw
 Its accessories come from section 12 of Meta's ORv3 frame specification:
 
 ```pycon
+>>> # An Open Rack with its doors, panels and busbar
 >>> orv3 = rack_product(
 ...     "orv3",
 ...     {
@@ -116,6 +122,7 @@ Give `check` the equipment's weight and units, and the weight of each accessory 
 
 ```pycon
 >>> from ictdesign.spaces.rack_products import check
+>>> # Its load, and the weight of what is bolted to it
 >>> weights_kg = {"side-panel": 15, "busbar": 25, "rear-door": 160}
 >>> for problem in check(orv3, gear_kg=1100, units=38, weights_kg=weights_kg):
 ...     print(problem)
@@ -128,6 +135,7 @@ The accessory weights here are examples: neither specification gives them, so ta
 the maker. A lighter door and a cross brace, which takes one OU, clear both errors:
 
 ```pycon
+>>> # Add the brace, use a lighter door, and it passes
 >>> braced = rack_product("orv3", {**orv3.options, "cross-brace": 1})
 >>> weights_kg = {
 ...     "side-panel": 15,

@@ -31,6 +31,7 @@ half the rise needs twice the flow. For one rack:
 
 ```pycon
 >>> from ictdesign.spaces.cooling import flow_lpm, fluid
+>>> # The flow for one 102 kW rack, at four rises
 >>> for rise_c in (5, 10, 15, 20):
 ...     print(f"{rise_c:>2} °C: {flow_lpm(102, rise_c, fluid('pg25')):.0f} L/min")
  5 °C: 302 L/min
@@ -41,6 +42,7 @@ half the rise needs twice the flow. For one rack:
 
 ```pycon
 >>> from ictdesign.draw.chart import Axis, LineChart, Series
+>>> # PG25 and water over the same range
 >>> rises_c = tuple(range(5, 21))
 >>> flow_by_rise = LineChart(
 ...     rises_c,
@@ -76,6 +78,7 @@ It also decides whether a pipe sweats. Water condenses on any surface colder tha
 
 ```pycon
 >>> from math import log
+>>> # The Magnus formula: the air's water vapor sets the dew point
 >>> def dew_point_c(air_c, humidity_pct):
 ...     x = log(humidity_pct / 100) + 17.62 * air_c / (243.12 + air_c)
 ...     return 243.12 * x / (17.62 - x)

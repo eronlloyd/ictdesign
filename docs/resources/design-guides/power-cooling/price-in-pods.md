@@ -18,6 +18,7 @@ cooling, and then put the cooling units into whatever positions are left:
 ...     open_places,
 ...     power_and_cooling,
 ... )
+>>> # First the hall with every position given to racks
 >>> hall = example()
 >>> loads = [RackLoad.of_system("*-GPU*", "dgx-gb200"), RackLoad.network("*")]
 >>> found = search(**hall.request()).best
@@ -49,12 +50,14 @@ so 16 are kept:
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Then with places kept for cooling units
 >>> def cooled(keep, rise_c):
 ...     pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": keep})
 ...     best = search(**replace(hall, pods=pods).request()).best
 ...     places = open_places(best.cabling.plan, kept="SERVICE")
 ...     return power_and_cooling(best.layout, loads, places, Services(rise_c=rise_c))
 >>> five = cooled(16, 10)
+>>> # Units placed, and units needed, in each pod
 >>> [(pod.cdus, pod.cdus_needed) for pod in five.pods if pod.cdus_needed]
 [(4, 3), (4, 3), (4, 3), (4, 3), (4, 3)]
 ```
@@ -73,6 +76,7 @@ Every pod has its three units and a spare. But there are **five pods, not eight*
 At a 14 °C rise a pod needs two units and a spare, in nine positions. Ten are enough to keep:
 
 ```pycon
+>>> # A higher rise needs fewer units, so a sixth pod fits
 >>> six = cooled(10, 14)
 >>> [(pod.cdus, pod.cdus_needed) for pod in six.pods if pod.cdus_needed]
 [(3, 2), (3, 2), (3, 2), (3, 2), (3, 2), (3, 2)]
@@ -94,6 +98,7 @@ At a 14 °C rise a pod needs two units and a spare, in nine positions. Ten are e
 | 14 °C rise, 10 positions kept | 6 | 13,824 | 24.4 MW | All |
 
 ```pycon
+>>> # The heat, then the GPUs, of the three halls
 >>> [plan.heat_kw for plan in (full, five, six)]
 [32512.0, 20416.0, 24448.0]
 >>> [count * 32 * 72 for count in (8, 5, 6)]
@@ -117,6 +122,7 @@ generation's switches.
 Almost. Keep ten positions and leave the rise where it was:
 
 ```pycon
+>>> # Six pods without the higher rise: too few units
 >>> tight = cooled(10, 10)
 >>> [(pod.cdus, pod.cdus_needed) for pod in tight.pods if pod.cdus_needed]
 [(4, 3), (3, 3), (4, 3), (4, 3), (4, 3), (4, 3)]

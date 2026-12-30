@@ -36,6 +36,7 @@ test its byte range, never a real one:
 
 ```pycon
 >>> from ictdesign.markups import add_markup, check_integrity, page_png, tamper
+>>> # A made-up sheet, changed in ways that are hard to see
 >>> t = tamper(
 ...     4,
 ...     kinds=(
@@ -48,6 +49,7 @@ test its byte range, never a real one:
 ...         "edited-after-signing",
 ...     ),
 ... )
+>>> # What was done to it
 >>> [(e.kind, e.part) for e in t.edits][:4]
 [('redaction-pending', 'rack-A04'), ('redaction-leak', 'rack-A06'), ('white-out', 'rack-A01'), ('pasted-form', 'rack-A09')]
 ```
@@ -58,6 +60,7 @@ markup and `t.to_json()` all of it as JSON.
 ## Check it
 
 ```pycon
+>>> # What can be found
 >>> found = check_integrity(t.pdf)
 >>> for f in found:
 ...     print(f.kind, "|", f.detail)
@@ -77,6 +80,7 @@ part-changed | Part rack-A06's drawing differs from its seal.
 part-hidden | Part rack-A06 is solid where the part map puts it.
 edited-after-signing | A signature covers the first 53895 of 70631 bytes; 1 revision saved after it; pages changed since: 1.
 revision | Revision 2 of 2 (saved over the one before) changes page 1.
+>>> # Mark each place on the sheet
 >>> shown = t.pdf
 >>> for f in found:
 ...     if f.box_mm and f.kind not in ("part-hidden", "part-changed"):
@@ -96,6 +100,7 @@ point of the check: share the findings as you would the file, or pass `mask=True
 text out:
 
 ```pycon
+>>> # Say what leaked without repeating it
 >>> leak = next(f for f in check_integrity(t.pdf, mask=True) if f.kind == "redaction-leak")
 >>> leak.detail
 'A dark box covers text still in the file: [masked, 3 characters].'
@@ -143,9 +148,11 @@ A redaction applied properly removes the content, so the file alone shows only t
 in a form of its own as Revu draws one. The clean copy says what went, and where it is still:
 
 ```pycon
+>>> # A sheet with its title removed properly
 >>> r = tamper(4, kinds=("redaction-title",))
 >>> [f.kind for f in check_integrity(r.pdf, part_map=False)]
 ['redaction-applied', 'redaction-applied']
+>>> # Beside the clean copy, you can tell what is gone
 >>> for f in check_integrity(r.pdf, part_map=False, clean=r.clean)[2:]:
 ...     print(f.kind, "|", f.detail)
 removed-content | 1 object in the clean copy is gone: TELECOM ROOM PLAN.

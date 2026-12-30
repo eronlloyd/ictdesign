@@ -67,10 +67,13 @@ and a [bonding riser](2026-12-09-bonding.md). What it lacked was the sheet they 
 
 ```pycon
 >>> from ictdesign.draw.sheets import fit_scale, parse_number, scale
+>>> # How long a 4.8 m row is on paper, in mm
 >>> scale("1:25").paper(4800)  # one 6-rack row of 800 mm racks, on paper
 192.0
+>>> # The scale that fits this hall on the sheet
 >>> fit_scale(42000, 30000, 600, 560).label
 '1:75'
+>>> # What the sheet number says about the sheet
 >>> parse_number("T-604").type_name
 'Schedules and diagrams'
 ```
@@ -85,9 +88,12 @@ published counts:
 
 ```pycon
 >>> from ictdesign.network.rail import fabric_counts, superpod
+>>> # Count what the network needs
 >>> c = fabric_counts(superpod("dgx-h100", nodes=31))
+>>> # Switches, and the links between them
 >>> c.leaves, c.spines, c.node_links, c.spine_links
 (8, 4, 252, 256)
+>>> # Optics, and fibers in use
 >>> c.modules, c.lit_fibers
 (508, 4064)
 ```

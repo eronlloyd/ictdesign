@@ -57,6 +57,7 @@ Chapter 9 fill limit:
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways import conduit
 >>> cables = [CableLine.of("cat6a", 12), CableLine.of("fiber-osp", 2)]
+>>> # How full is each size of conduit with these cables?
 >>> for size in (41, 53):  # metric designators: trade sizes 1-1/2 and 2
 ...     r = conduit.calculate("emt", size, cables)
 ...     print(f"{r.trade_size} {r.conduit_label}: {r.fill_pct:.1f}% of {r.limit_pct:.0f}%")
@@ -73,6 +74,7 @@ the same object:
 ```pycon
 >>> from ictdesign.cabling.catalog import channel
 >>> from ictdesign.cabling.channels import channel_drawing
+>>> # A link from switch to switch: cords, panels and the cable between
 >>> link = channel(
 ...     [
 ...         "2LCU-2LCU-OS2-3M-B",
@@ -97,6 +99,7 @@ Then the power budget for a pair of 10GBASE-LR transceivers over it:
 
 ```pycon
 >>> from ictdesign.optical.budget import PowerInput, calculate_power
+>>> # Compare the loss with what the optics allow
 >>> loss = round(link.total_loss(1310), 2)
 >>> budget = calculate_power(PowerInput.from_preset("10gbase-lr", attenuation_max_db=loss))
 >>> budget.passes, round(budget.sensitivity_margin_db, 2)
@@ -113,6 +116,7 @@ have, 600 m in:
 >>> from ictdesign.optical import otdr
 >>> from ictdesign.optical.otdr.draw import Limits, trace_drawing
 >>> from ictdesign.optical.testing import otdr_events
+>>> # A made-up OTDR trace with one extra event, compared with the design
 >>> shot = otdr.synthetic(link, 1310, 10, seed=4, extra=[otdr.SyntheticEvent(600.0, 0.4)])
 >>> print(otdr.compare(shot, link).lines()[-1])
   error: a non-reflective event at 600 m the design does not have (0.4 dB): a splice, or a bend if it loses more at 1550 nm
@@ -134,6 +138,7 @@ profile, a TIA-568 lane map and a drawing:
 ```pycon
 >>> from ictdesign.cabling.assemblies import assembly_drawing
 >>> from ictdesign.cabling.build import parse
+>>> # Describe a cable in words, and get its part number
 >>> fanout = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m")
 >>> fanout.part_number, fanout.profile.slug
 ('MPO8AM-8LCU-OS2-5M-A-L0.5', 'breakout-1c8p-8c1p')
@@ -147,6 +152,7 @@ A typo gets an error that says how to fix it, which an agent can act on in one s
 
 ```pycon
 >>> from ictdesign.cabling.build import BuildError
+>>> # A cable that can't be made says why
 >>> try:
 ...     parse("2 x LC/UPC -> 2 x LC/UPC, OM6, 3 m")
 ... except BuildError as e:
@@ -161,6 +167,7 @@ voltage drop:
 
 ```pycon
 >>> from ictdesign.cabling import assemblies, build
+>>> # A hybrid cable: two fibers, and two 12 AWG conductors for power
 >>> radio = build.parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m")
 >>> radio.voltage_drop_v(10)
 6.38
@@ -178,6 +185,7 @@ rear:
 ```pycon
 >>> from ictdesign.spaces.rackbuild import parse
 >>> from ictdesign.spaces.racks import check, elevation
+>>> # A rack as text: unit, name and part
 >>> rack = parse(
 ...     """
 ... rack A01, generic-cabinet-42u-600x1070, power 5 kW
@@ -190,6 +198,7 @@ rear:
 ... 0U PDU-A01-L, pdu-1u
 ... """
 ... )
+>>> # True means nothing is wrong with the rack
 >>> check(rack).passes
 True
 >>> d = elevation(rack)
@@ -206,6 +215,7 @@ Power feeds are shaped as NetBox keeps them, and checked against the NEC (2020, 
 ```pycon
 >>> from ictdesign.power.circuits import Circuit, Feed, Load
 >>> from ictdesign.power.conductors import conductor
+>>> # 5.2 kW on a 30 A circuit at 208 V, 45 m away
 >>> feed = Feed("PP-1A-12", voltage_v=208, amperage_a=30, power_panel="PP-1A")
 >>> big = Circuit(feed, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).check()
 >>> print(big.failures[1])
@@ -219,6 +229,7 @@ interfaces and cables a contractor would pull:
 
 ```pycon
 >>> from ictdesign.network import netbox
+>>> # Count what a cluster of one, two and four units adds to NetBox
 >>> for sus in (1, 2, 4):
 ...     n = netbox.counts(netbox.to_netbox(netbox.superpod_build("dgx-h100", sus)))
 ...     print(sus, sum(n["devices"].values()), n["interfaces"], sum(n["cables"].values()))
@@ -235,6 +246,7 @@ CC BY 4.0:
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # Two reference sheets from the library
 >>> d = sheet("fiber-color-code").page("wide")
 >>> types = sheet("connector-types").page("wide")
 ```
@@ -268,12 +280,14 @@ part an id, a kind, data and a link, which the SVG carries as `data-` attributes
 ```python
 from ictdesign.draw import Circle, Component, Drawing, Meta, Rect, Use, to_svg, translate
 
+# Draw a jack once, then use it six times
 jack = Component("jack", (Rect(0, 0, 10, 8, stroke="#000", rx=1.5), Circle(5, 4, 2, fill="#333")))
 ports = [
     Use(jack, translate(4 + 12.5 * i, 5), meta=Meta.of(id=f"P{i + 1}", kind="port"))
     for i in range(6)
 ]
 panel = Drawing(title="6-port panel").add(Rect(0, 0, 80, 18, stroke="#000"), *ports).fit(2)
+# Any part can carry a link
 panel.add(Rect(0, 0, 80, 18, meta=Meta.of(href="https://www.ictdesign.dev")))
 svg = to_svg(panel)  # <use href="#c-jack" … data-id="P1" data-kind="port"/>, and an <a href>
 ```

@@ -49,10 +49,13 @@ camera for a corner and a narrow 8 MP camera to look down an aisle:
 
 ```pycon
 >>> from ictdesign.security.video import Camera, Mount, dori, task_range
+>>> # A wide camera for the corners, a narrow one for the aisles
 >>> corner = Camera("C1", h_px=2560, v_px=1440, hfov_deg=100)
 >>> aisle = Camera("C5", h_px=3840, v_px=2160, hfov_deg=40)
+>>> # How far the wide one can see, in meters, for each task
 >>> {t: round(d, 1) for t, d in dori(corner).items()}
 {'detect': 43.0, 'observe': 17.2, 'recognize': 8.6, 'identify': 4.3}
+>>> # The narrow one sees much further
 >>> {t: round(d, 1) for t, d in dori(aisle).items()}
 {'detect': 211.0, 'observe': 84.4, 'recognize': 42.2, 'identify': 21.1}
 ```
@@ -62,9 +65,12 @@ under it. `task_range` gives the stretch of floor where a person is seen well en
 task, in meters from the wall:
 
 ```pycon
+>>> # Hang them 4 m up, looking down a little
 >>> high = Mount(height_m=4.0, tilt_deg=12)
+>>> # From where to where the wide one is useful
 >>> [round(x, 2) for x in task_range(corner, high, "observe")]
 [2.14, 17.02]
+>>> # and the narrow one
 >>> [round(x, 2) for x in task_range(aisle, high, "observe")]
 [5.04, 84.37]
 ```
@@ -82,8 +88,10 @@ observed over 95 % of the floor. Four corner cameras look full, and aren't:
 >>> from ictdesign.security.coverage import Placement, check, coverage_plan, gaps
 >>> from ictdesign.spaces.floor import rect
 >>> from ictdesign.spaces.walls import walls
+>>> # The store and its shelves
 >>> store = rect(0, 0, 24000, 15000)
 >>> shelving = [((4000, 5000), (20000, 5000)), ((4000, 10000), (20000, 10000))]
+>>> # A camera in each corner
 >>> cams = [
 ...     Placement(replace(corner, name=name), high, xy, facing_deg=facing)
 ...     for name, xy, facing in (
@@ -93,9 +101,12 @@ observed over 95 % of the floor. Four corner cameras look full, and aren't:
 ...         ("C4", (23700, 14700), 135),
 ...     )
 ... ]
+>>> # Do they see enough?
 >>> (p,) = check(cams, store, "observe", occluders=shelving, required_pct=95)
+>>> # No: the shelves are in the way
 >>> print(p.message)
 The cameras serve observe over 85.8 % of the area; 95 % is asked for. 204 sample points of 500 mm are not served.
+>>> # Draw what they see
 >>> before = coverage_plan(
 ...     walls(store), cams, occluders=shelving, task="observe", outline=store, title="Corners only"
 ... )
@@ -109,14 +120,18 @@ The middle aisle, between the shelving, is where no corner can see. One narrow c
 end of it, looking down its length, closes the gap:
 
 ```pycon
+>>> # Add two narrow cameras along the aisle
 >>> cams += [
 ...     Placement(aisle, high, (300, 7500), facing_deg=0),
 ...     Placement(replace(aisle, name="C6"), high, (23700, 7500), facing_deg=180),
 ... ]
+>>> # An empty list: that solved it
 >>> check(cams, store, "observe", occluders=shelving, required_pct=95)
 []
+>>> # The share of the store they see, in %
 >>> gaps(cams, store, "observe", occluders=shelving).covered_pct
 100.0
+>>> # Draw it again
 >>> after = coverage_plan(
 ...     walls(store),
 ...     cams,
@@ -142,12 +157,15 @@ sees in color:
 
 ```pycon
 >>> from ictdesign.security import lighting
+>>> # How much light the cameras need
 >>> s = lighting.Sensitivity(color_lux=0.3, mono_lux=0.03, ir_range_m=30)
+>>> # Check them in the dark
 >>> for p in cams:
 ...     for q in lighting.check(p, s, lux=0, task="observe"):
 ...         print(q.message)
 C5: at 0 lx it sees by its own infrared, which reaches 30 m; its observe band runs to 84.37 m. Add infrared or visible light, or move the camera nearer.
 C6: at 0 lx it sees by its own infrared, which reaches 30 m; its observe band runs to 84.37 m. Add infrared or visible light, or move the camera nearer.
+>>> # With a little light all of them work
 >>> lighting.mode(s, lux=1), [lighting.check(p, s, lux=1, task="observe") for p in cams]
 ('color', [[], [], [], [], [], []])
 ```
@@ -165,20 +183,28 @@ draws over its 60 m cable, they fit:
 >>> from ictdesign.copper.poe import Switch
 >>> from ictdesign.power.poe import Port, budget
 >>> from ictdesign.security import recording
+>>> # What each camera records
 >>> streams = [
 ...     recording.Stream(p.camera.name, mbps=6.0 if p.camera.h_px == 2560 else 10.0, retention_days=30)
 ...     for p in cams
 ... ]
+>>> # Disk space in TB, and the network load in Mb/s
 >>> round(recording.total_tb(streams), 2), recording.total_mbps(streams)
 (14.26, 44.0)
+>>> # An empty list: the recorder is large enough
 >>> recording.check(recording.Recorder("NVR-1", disks=4, disk_tb=8, raid="raid5"), streams)
 []
+>>> # A switch to power them
 >>> switch = Switch("SEC-SW1", budget_w=110, pse="Type 2")
 >>> ports = [Port(p.camera.name, pd_class=4 if p.camera.h_px == 3840 else 3, length_m=60) for p in cams]
+>>> # Plan by the class of each camera
 >>> b = budget(switch, ports)
+>>> # It is 6 W short, so one gets no power
 >>> b.demand_w, b.headroom_w, b.denied
 (116.0, -6.0, ('C6',))
+>>> # Plan by what they really draw
 >>> b = budget(switch, ports, method="draw")
+>>> # Now it fits
 >>> b.passes, round(b.headroom_w, 2)
 (True, 1.82)
 ```
@@ -193,7 +219,9 @@ writes CSV:
 ```pycon
 >>> from ictdesign.draw import Drawing
 >>> from ictdesign.security.sheets import camera_schedule
+>>> # List the cameras
 >>> table = camera_schedule(cams, streams=streams, title="Stockroom: camera schedule")
+>>> # Put the list on a sheet
 >>> sched = Drawing().add(*table.draw(0, 0)).fit(4)
 ```
 

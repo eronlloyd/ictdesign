@@ -26,6 +26,7 @@ are separate only if nothing is shared between them. One shared breaker makes th
 A 120 kW rack on two paths, and on four:
 
 ```pycon
+>>> # The load on each path that is left
 >>> def each(load_kw, paths, lost=0):
 ...     return load_kw / (paths - lost)
 >>> for paths in (2, 4):
@@ -66,17 +67,21 @@ each, first with every one on A and B:
 
 ```pycon
 >>> from itertools import combinations, cycle
+>>> # The most any path carries, whichever one is lost
 >>> def worst(pairs, racks=12, kw=16):
+...     # Deal the pairs out over the racks in turn
 ...     cords = [pair for pair, _ in zip(cycle(pairs), range(racks))]
 ...     after = {}
 ...     for lost in "ABCD":
 ...         on = dict.fromkeys("ABCD".replace(lost, ""), 0)
 ...         for pair in cords:
+...             # A switch with both paths alive splits its load between them
 ...             alive = [path for path in pair if path != lost]
 ...             for path in alive:
 ...                 on[path] += kw / len(alive)
 ...         after[lost] = max(on.values())
 ...     return max(after.values())
+>>> # Every way to pick two paths of four
 >>> pairs = list(combinations("ABCD", 2))
 >>> pairs
 [('A', 'B'), ('A', 'C'), ('A', 'D'), ('B', 'C'), ('B', 'D'), ('C', 'D')]
@@ -98,6 +103,7 @@ but both UPSs stand behind one switchboard:
 
 ```pycon
 >>> from ictdesign.planning.graphs import Graph, disjoint_paths, single_points_of_failure
+>>> # One switch and everything upstream of it, as a graph
 >>> chain = Graph("Switch 1")
 >>> for a, b in (
 ...     ("utility", "switchboard"),
@@ -112,8 +118,10 @@ but both UPSs stand behind one switchboard:
 ...         if name not in chain.nodes:
 ...             _ = chain.add(name, "part")
 ...     chain.link(a, b)
+>>> # What takes the switch down on its own?
 >>> single_points_of_failure(chain, ["utility"], ["switch"])
 ['switchboard', 'utility']
+>>> # Two routes that share nothing but their ends
 >>> disjoint_paths(chain, "utility", "switch")
 1
 ```

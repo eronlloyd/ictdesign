@@ -22,6 +22,7 @@ array over the middle of a 14-seat conference room misses the far end of the tab
 >>> from ictdesign.av.rooms import Room
 >>> from ictdesign.av.seating import arrange
 >>> from ictdesign.spaces.floor import rect
+>>> # One microphone over the middle of the table
 >>> room = Room("Conference 2.104", rect(0, 0, 6000, 8000), type="conference", seats=14)
 >>> seats = arrange(room)
 >>> one = [PlacedMic("CM-1", (3000, 4000), microphone("ceiling-array"))]
@@ -38,6 +39,7 @@ error (mic-coverage): Conference 2.104: 3 seats (L6, R6, E1) outside every micro
 Two arrays, one over each half of the table, pick up every seat:
 
 ```pycon
+>>> # Two microphones, one over each half
 >>> array = microphone("ceiling-array")
 >>> two = [PlacedMic("CM-1", (3000, 3000), array), PlacedMic("CM-2", (3000, 5500), array)]
 >>> check(room, two, seats)
@@ -60,8 +62,10 @@ to the farthest listener as if they stood at the equivalent acoustic distance (E
 
 ```pycon
 >>> from ictdesign.av.microphones import check_gain, nag_db, pag_db
+>>> # The gain the room allows before it howls, and the gain it needs
 >>> round(pag_db(d0_m=12, d1_m=4, d2_m=4.5, ds_m=0.3), 1), round(nag_db(d0_m=12, ead_m=2), 1)
 (25.0, 15.6)
+>>> # An empty list: there is enough gain
 >>> check_gain("Lectern", d0_m=12, d1_m=4, d2_m=4.5, ds_m=0.3, ead_m=2)
 []
 
@@ -71,6 +75,7 @@ Each doubling of the talker's distance from the microphone costs 6 dB, and each 
 the open microphones costs 3 dB. A lavalier at 0.6 m with four open microphones falls short:
 
 ```pycon
+>>> # Four open microphones and a talker farther away: too little is left
 >>> for p in check_gain("Lectern", d0_m=12, d1_m=4, d2_m=4.5, ds_m=0.6, ead_m=2, nom=4):
 ...     print(p)
 error (feedback): Lectern: 12.98 dB of potential acoustic gain with 4 open microphones, under the 15.56 dB needed. Move the microphone closer to the talker, the loudspeakers farther from the microphone, or open fewer microphones.

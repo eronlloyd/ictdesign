@@ -23,9 +23,11 @@ is −40.5 to −57 V:
 
 ```pycon
 >>> from ictdesign.power.dc import Load, Plant, feed, plant_check, window
+>>> # Four rectifiers, one of them a spare
 >>> plant = Plant("PL-1", rectifiers=4, rectifier_a=100)
 >>> plant.max_v, plant.min_v, plant.capacity_a
 (54.0, 42.0, 300)
+>>> # The lowest voltage the equipment accepts at its input
 >>> window().min_v
 40.5
 
@@ -41,10 +43,12 @@ fuse:
 
 ```pycon
 >>> from ictdesign.power.conductors import conductor
+>>> # Try a feed: a 70 A breaker, 6 AWG copper, 30 m one way
 >>> olt = [Load("OLT-1", 2400)]
 >>> trial = feed(plant, "F-12", 70, conductor("6 AWG Cu"), 30, olt)
 >>> trial.current_a
 57.14
+>>> # What is wrong with it
 >>> for problem in trial.problems:
 ...     print(problem)
 F-12: 6 AWG Cu carries 55 A here, under its 70 A protection (NEC 240.4).
@@ -59,6 +63,7 @@ that loses no more than 1.5 V at 57 A over 30 m is 1 AWG, larger than ampacity a
 
 ```pycon
 >>> from ictdesign.power.conductors import size_for_drop
+>>> # The size that keeps the voltage up at the far end
 >>> size_for_drop(trial.current_a, 30, plant.min_v - window().min_v).text
 '1 AWG Cu'
 >>> f12 = feed(plant, "F-12", 80, conductor("1 AWG Cu"), 30, olt)
@@ -77,17 +82,21 @@ margin:
 
 ```pycon
 >>> from ictdesign.power.batteries import Battery, DischargeTable, runtime_min, strings_for
+>>> # How long the battery gives each current, from its data sheet
 >>> table = DischargeTable(
 ...     (15, 30, 60, 120, 240, 480), (1500, 1000, 620, 360, 200, 110), end_v_per_cell=1.75
 ... )
+>>> # All the feeds of the plant
 >>> feeds = [
 ...     f12,
 ...     feed(plant, "F-14", 40, conductor("4 AWG Cu"), 20, [Load("Router-1", 1200)]),
 ...     feed(plant, "F-16", 40, conductor("4 AWG Cu"), 15, [Load("DWDM-1", 1500)]),
 ... ]
+>>> # Add up the load, then size the battery for 240 minutes
 >>> load_w = sum(ld.draw_w for f in feeds for ld in f.circuit.loads)
 >>> strings_for(load_w, 240, cells=24, table=table, temperature_c=20)
 2
+>>> # How long it lasts when it is old
 >>> battery = Battery("PL-1 battery", cells=24, table=table, strings=2)
 >>> round(runtime_min(battery, load_w, aged=True, temperature_c=20))
 362
@@ -106,6 +115,7 @@ its far end.
 
 ```pycon
 >>> from ictdesign.schematic.models import from_dc_plant
+>>> # Check the plant and its feeds together
 >>> report = plant_check(plant, feeds)
 >>> report.load_a, report.passes
 (121.42, True)
@@ -124,6 +134,7 @@ failure, which is why critical equipment takes an A and a B feed from two BDFBs:
 
 ```pycon
 >>> from ictdesign.planning.graphs import dc_n_minus_1
+>>> # Lose one part at a time, and list those that take a load down
 >>> [f.failed for f in dc_n_minus_1(plant, feeds) if not f.carried]
 [('bus',), ('bdfb',), ('feed:F-12',), ('feed:F-14',), ('feed:F-16',)]
 

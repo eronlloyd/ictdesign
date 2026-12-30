@@ -52,6 +52,7 @@ abbreviation, its color on the plan and which kinds of spaces it may be cabled f
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
 >>> floor = Floor("Site A, level 1", rect(0, 0, 32000, 24000), code="A1")
+>>> # Each room says which room serves it, from the entrance room out
 >>> er = Space("entrance-room", "ER-A", rect(0, 0, 4000, 4000))
 >>> mmr = Space("meet-me-room", "MMR-A", rect(0, 4000, 4000, 5000), served_by=er)
 >>> tr = Space("telecommunications-room", "TR-A1", rect(4000, 0, 3000, 2400), served_by=er)
@@ -69,6 +70,7 @@ it. The offices are served from a TR, the TR and the meet-me room from the entra
 nothing is wrong:
 
 ```pycon
+>>> # An empty list means nothing is wrong
 >>> site_a.check()
 []
 
@@ -78,9 +80,11 @@ Had the offices named the meet-me room instead, `check()` would say which kinds 
 work area:
 
 ```pycon
+>>> # Break the chain on purpose, and read what the check says
 >>> offices.served_by = mmr
 >>> [p.message for p in site_a.check()]
 ['Offices (WA) is cabled from MMR-A (MMR), but WAs are cabled from TR or TE.']
+>>> # Put it back
 >>> offices.served_by = tr
 
 ```
@@ -96,6 +100,7 @@ The offices are 600 m², and the first sketch of the TR is too shallow for them:
 ```pycon
 >>> from ictdesign.spaces.sizing import check as check_sizing
 >>> from ictdesign.spaces.sizing import served_m2
+>>> # The floor this room serves, and whether the room is large enough for it
 >>> served_m2(site_a, tr)
 600.0
 >>> for p in check_sizing(site_a):
@@ -108,6 +113,7 @@ The core is 4 m deep, so give the TR 3 m of it. A `Space` can be changed in plac
 space that names it as `served_by` still does:
 
 ```pycon
+>>> # Make the room 600 mm deeper, and check again
 >>> tr.outline = rect(4000, 0, 3000, 3000)
 >>> check_sizing(site_a)
 []
@@ -143,6 +149,7 @@ number, `offset_mm` from the wall's start:
 
 ```pycon
 >>> from ictdesign.spaces.walls import WallOpening, plan_shapes, walls
+>>> # A room's walls by number, side and length
 >>> [(w.number, w.side, w.length_mm) for w in walls(er.outline)]
 [(1, 'north', 4000.0), (2, 'east', 4000.0), (3, 'south', 4000.0), (4, 'west', 4000.0)]
 
@@ -154,12 +161,14 @@ is in its east wall, and the TR's in its south wall. `plan_shapes` draws the wal
 openings cut out, and each door leaf with its swing. `add` puts them on a fresh plan:
 
 ```pycon
+>>> # One door for each room: the wall's number, then its size
 >>> doors = [
 ...     WallOpening(2, 900, 2100, name="Door", offset_mm=3050, hinge="start", swing="out"),
 ...     WallOpening(2, 900, 2100, name="Door", offset_mm=2000, hinge="start", swing="out"),
 ...     WallOpening(3, 900, 2100, name="Door", offset_mm=1050, hinge="start", swing="out"),
 ... ]
 >>> plan = floor_plan(site_a, hierarchy=True, sizing=True, title="Site A, level 1")
+>>> # Draw each door in its room's walls, and add it to the plan
 >>> for room, door in zip((er, mmr, tr), doors):
 ...     _ = plan.add(*plan_shapes(walls(room.outline), [door]))
 
@@ -179,6 +188,7 @@ Site B is a smaller building, 24 m by 20 m, with the same core. Rather than repe
 put them in a function that takes the site's name, its code and the building's size:
 
 ```pycon
+>>> # The same rooms on a floor of any size
 >>> def site(name, code, width_mm, depth_mm):
 ...     floor = Floor(f"Site {name}, level 1", rect(0, 0, width_mm, depth_mm), code=code)
 ...     er = Space("entrance-room", f"ER-{name}", rect(0, 0, 4000, 4000))

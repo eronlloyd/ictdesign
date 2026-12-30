@@ -10,7 +10,9 @@ The homes on a splitter share 10 Gb/s in each direction. Suppose the operator se
 ```pycon
 >>> from ictdesign.network.pon.ftth import design
 >>> from ictdesign.spaces.towns import town
+>>> # The seed makes the same 500 homes every time
 >>> net = design(town(500, seed=0), pon_class="xgs-pon-n1")
+>>> # Homes on the fullest splitter, each one's Mb/s, and how far 1 Gb/s is oversold
 >>> homes = max(len(s.onts) for s in net.splitters)
 >>> homes, round(10_000 / homes), homes * 1000 / 10_000
 (27, 370, 2.7)
@@ -35,6 +37,7 @@ These are line rates. Error correction and other overhead take a part of them.
 from one block:
 
 ```pycon
+>>> # One subnet for each service
 >>> for subnet in net.ip.subnets:
 ...     print(f"{subnet.name:22} {subnet.network!s:16} VLAN {subnet.vlan or '-':<4} {subnet.hosts}")
 OLT-1 ONT management   10.64.0.0/23     VLAN 100  416
@@ -71,6 +74,7 @@ edge of its network. IPv6 needs no translation:
 
 ```pycon
 >>> from ictdesign.network.pon.ftth import ADDRESS_HEADER, address_schedule
+>>> # The first home's row, field by field
 >>> for name, value in zip(ADDRESS_HEADER, address_schedule(net)[0], strict=True):
 ...     print(f"{name:18} {value}")
 ONT                ONT-P-0001

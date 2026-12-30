@@ -20,11 +20,14 @@ from the Open Compute Project's documents, read by
 
 ```pycon
 >>> from ictdesign.spaces.rack_equipment import equipment, equipment_views
+>>> # A power shelf: its size, and what it supplies
 >>> shelf = equipment("power-shelf-72kw")
 >>> shelf.size_mm(), shelf.supply_w
 ((537, 46.2, 867.5), 60000)
+>>> # What is in it
 >>> [(module.name, count) for module, count in shelf.holds]
 [('Power monitoring module', 1), ('Power supply module, 12 kW', 6)]
+>>> # What we don't know about it yet
 >>> shelf.missing()
 ('weight_kg',)
 ```
@@ -48,6 +51,7 @@ A part's `power` says what kind of power goes in and out: AC or DC, the phase, t
 current or the breaker upstream. A shelf takes three-phase AC, and each supply in it one phase:
 
 ```pycon
+>>> # What it takes in and gives out
 >>> for spec in shelf.power:
 ...     print(spec.direction, spec.quantity, "x", spec.text())
 in 2 x Three-phase AC, 400 to 480 V, 50 to 60 Hz
@@ -55,6 +59,7 @@ out 1 x DC, 49 to 50 V
 >>> psu = equipment("psu-12kw")
 >>> [spec.text() for spec in psu.power]
 ['Single-phase AC, 200 to 277 V, 47 to 63 Hz', 'DC, 49 to 50 V']
+>>> # The same as a NetBox power port
 >>> shelf.power[0].to_netbox()
 {'supply': 'ac', 'phase': 'three-phase', 'voltage': 480, 'amperage': 60}
 ```
@@ -64,6 +69,7 @@ connection at its front: AC in, DC out and signals share one connector at the re
 
 ```pycon
 >>> from ictdesign.spaces.rack_equipment import module_faces
+>>> # The faces of a smaller power supply
 >>> d = module_faces(equipment("psu-3kw"))
 ```
 
@@ -74,6 +80,7 @@ Some jacks look like network ports and are not. `controls` lists them with what 
 so nobody patches one to a switch:
 
 ```pycon
+>>> # The monitor's jacks
 >>> monitor = equipment("pmm")
 >>> [(jack.count, jack.type, jack.carries) for jack in monitor.controls], monitor.ports
 ([(2, 'rj-45', 'RS-485 Modbus')], ())
@@ -85,6 +92,7 @@ Parts that stand beside the rack are in the same catalog. This coolant distribut
 2 MW, and ships 700 kg lighter than it stands in service:
 
 ```pycon
+>>> # A cooling unit, with its weight in use and as shipped
 >>> cdu = equipment("cdu-2mw")
 >>> cdu.cooling_w, cdu.weight_kg, cdu.shipping_kg
 (2000000, 3129.8, 2404)
@@ -102,9 +110,11 @@ MGX 1.2 rack specification works its busbar heat out for:
 
 ```pycon
 >>> from ictdesign.spaces.fitted_racks import fitted_elevation, fitted_isometric, fitted_rack
+>>> # A whole rack, and its load in watts
 >>> mgx = fitted_rack("mgx-1.2-example")
 >>> mgx.load_w()
 490720
+>>> # What it is made of
 >>> for quantity, unit, slug, name, level in mgx.bom():
 ...     print(f"{quantity:>3} {name}")
   1 MGX rack frame, on the Open Rack V3 frame
@@ -125,12 +135,14 @@ MGX 1.2 rack specification works its busbar heat out for:
 the document leaves out:
 
 ```pycon
+>>> # What is wrong with it
 >>> for problem in mgx.check():
 ...     print(problem.severity, problem.kind)
 error busbar
 warning power
 warning weight
 warning weight
+>>> # The most current in its busbar
 >>> max(mgx.busbar_current_a())
 5007.3
 ```
@@ -153,9 +165,11 @@ own name, so `10/net1` is port `net1` of the tray at unit 10:
 
 ```pycon
 >>> from ictdesign.spaces.rack_cabling import cabling_elevation, link_rows, uplinks
+>>> # The same rack with its cables
 >>> cabled = fitted_rack("mgx-1.2-cabled")
 >>> len(cabled.modules), len(cabled.links), len(uplinks(cabled))
 (74, 131, 74)
+>>> # Two of its links: the ends, the cable, the length needed and used
 >>> for row in link_rows(cabled)[::58]:
 ...     print(row)
 ('3/mgmt', '45/1', '', 'RJ45-RJ45-C6A-3M-A', 2.94, 3.0)
@@ -172,6 +186,7 @@ as the number of cables in it, at the left what stays in the rack and at the rig
 
 ```pycon
 >>> from ictdesign.spaces.rack_flows import cable_flows
+>>> # How many cables go each way
 >>> d = cable_flows(cabled)
 ```
 
@@ -191,6 +206,7 @@ join. The connectors come from the MGX drawings; the differential pairs are typi
 accelerators and need validation:
 
 ```pycon
+>>> # What is in the cartridges at the back
 >>> cabled.interconnect()
 {'cartridges': 4, 'connectors': 108, 'pairs': 5184}
 ```
@@ -201,6 +217,7 @@ shortest stock length that reaches, here from
 
 ```pycon
 >>> from ictdesign.spaces.rack_cabling import link_up
+>>> # Name the pairs, and the cables are chosen
 >>> pairs = [("10/mgmt", "45/1"), ("36/mgmt", "45/2")]
 >>> own = link_up(mgx, pairs, "8P8C → 8P8C, Cat6A, {m} m", stock="cat6a-patch")
 >>> [(link.name, link.assembly.length_m) for link in own.links]
@@ -212,6 +229,7 @@ or polish that doesn't match, too long a run for the optic, and a cable too shor
 second cable in a port gives:
 
 ```pycon
+>>> # Two cables in one port are caught
 >>> twice = link_up(own, [("11/mgmt", "45/1")], "8P8C → 8P8C, Cat6A, {m} m", length_m=3)
 >>> [str(p) for p in twice.check() if p.kind == "double"]
 ['error (double): Two cables in 45/1.']
@@ -229,17 +247,21 @@ each tray's quick disconnects ([`cooling.toml`](../reference/data/cooling.md)):
 
 ```pycon
 >>> from ictdesign.spaces.rack_cooling import cdus_needed, coupling_drop_kpa, rack_loop
+>>> # The coolant the rack needs, 10 °C warmer when it leaves
 >>> loop = rack_loop(mgx, rise_c=10, supply_c=30)
 >>> loop.liquid_kw, loop.air_kw, loop.flow_lpm, loop.return_c
 (417.1, 73.6, 618.1, 40)
+>>> # The share of one tray
 >>> loop.branches[0]
 Branch(unit=10, name='Compute tray, 1 RU, liquid cooled', liquid_kw=21.26, flow_lpm=31.5)
+>>> # Too much for this rack's loop
 >>> for problem in loop.check():
 ...     print(problem)
 error (heat): The rack gives 490.7 kW: MGX rack, 48 RU, extended to 1200 mm is specified for 250 kW.
 error (flow): The rack needs 618.1 L/min at a rise of 10 °C: its loop is specified for 350 L/min. A rise of 17.7 °C needs no more.
 warning (coupling): 18 trays need more than the 17.79 L/min a UQD08 is rated for, up to 31.5 L/min. A rise of 17.8 °C needs no more.
 warning (air): 73.6 kW is left for the room's air, over the 15 kW a contained aisle cools in a rack.
+>>> # The least rise that works
 >>> loop.least_rise_c
 17.8
 ```
@@ -249,11 +271,14 @@ rise of 10 °C it needs too much flow. A rise of 18 °C brings the flow within t
 couplings. The heat, and what is left for the air, stay over:
 
 ```pycon
+>>> # Let the coolant rise 18 °C instead
 >>> loop = rack_loop(mgx, rise_c=18, supply_c=30)
 >>> loop.flow_lpm, [p.kind for p in loop.check()]
 (343.4, ['heat', 'air'])
+>>> # The pressure lost in one coupling
 >>> coupling_drop_kpa("uqd-08", loop.branches[0].flow_lpm)
 11.7
+>>> # Cooling units for eight such racks, and a spare
 >>> cdus_needed([loop] * 8, spare=1)
 3
 ```
@@ -272,9 +297,11 @@ by size alone, or why none does:
 
 ```pycon
 >>> from ictdesign.spaces.module_bays import bay_type, fit, module_standard
+>>> # How many drives fit in one bay?
 >>> b = bay_type("mgx-b")
 >>> fit(module_standard("e1s-15mm"), b.width_mm, 40.4, b.short_mm).count
 7
+>>> # And why another drive doesn't
 >>> fit(module_standard("e1l-18mm"), b.width_mm, 40.4, b.long_mm).why
 'E1.L drive, 18 mm is 318.75 mm deep: the bay is 318 mm'
 ```
@@ -285,6 +312,7 @@ fit:
 
 ```pycon
 >>> from ictdesign.spaces.module_bays import Bay, Chassis
+>>> # Fill the bays of a server
 >>> card = "pcie-full-height-full-length"
 >>> server = Chassis(
 ...     "Storage server, 2 RU",
@@ -297,10 +325,12 @@ fit:
 ...     ),
 ...     height_mm=88.9,
 ... )
+>>> # An empty list: everything fits
 >>> server.check()
 []
 >>> server.modules()
 {'pcie-full-height-full-length': 2, 'e3s': 18, 'drive-2-5in-15mm': 2}
+>>> # A drive too long for its bay is caught
 >>> [str(p) for p in Chassis("Too deep", (Bay("mgx-a", module="e1l-9-5mm"),)).check()]
 ['error (module): Row 1 - Long 1.A: E1.L drive, 9.5 mm is 318.75 mm deep: the bay is 318 mm.']
 ```
@@ -311,6 +341,7 @@ fit by size, before connectors, carriers and air:
 
 ```pycon
 >>> from ictdesign.spaces.device_faces import face_drawing
+>>> # Use the server like any other equipment
 >>> part = server.equipment(load_w=900, weight_kg=28)
 >>> d = face_drawing(part)
 ```
@@ -333,6 +364,7 @@ is, and each module is a part of its own:
 
 ```pycon
 >>> from ictdesign.ifc.racks import equipment_model
+>>> # Every module has its place in 3D
 >>> modules = equipment_model(part).elements[1:]
 >>> len(modules), modules[2].name, modules[2].origin
 (22, 'E3.S R1.2 2.3.C-1', (141.083, 0.0, 77.64))
@@ -344,6 +376,7 @@ and the modules in them:
 ```pycon
 >>> from ictdesign.spaces.fitted_racks import FittedRack, Placed, fitted_to_netbox
 >>> from ictdesign.spaces.rack_products import rack_product
+>>> # Put it in a rack, and get the records for NetBox
 >>> one = FittedRack(rack_product("two-post-45u"), (Placed(10, part),))
 >>> data = fitted_to_netbox(one, "R03", "hall-1")
 >>> [t["model"] for t in data["module_types"]]
@@ -364,6 +397,7 @@ each chassis is given a load and a weight:
 ```pycon
 >>> from ictdesign.spaces.fitted_racks import FittedRack, Placed
 >>> from ictdesign.spaces.rack_products import rack_product
+>>> # Fit a rack of your own: units, busbar and power shelves
 >>> chassis = equipment("chassis-2ou")
 >>> rack = FittedRack(
 ...     rack_product("orv3", {"busbar": 1}),
@@ -374,10 +408,12 @@ each chassis is given a load and a weight:
 ...     ),
 ...     name="Compute rack, 54 kW",
 ... )
+>>> # What it draws, what it is supplied, and its weight in kg
 >>> rack.load_w(), rack.supply_w(), rack.gear_kg()
 (54000, 60000, 835)
 >>> rack.connections()
 {'busbar': 14, 'ac-power': 2}
+>>> # What is wrong with it
 >>> for problem in rack.check():
 ...     print(problem)
 error (brace): Open Rack V3 frame, 44 OU carries 835 kg: over 800 kg it needs a cross brace, at OU 18 to 27.
@@ -403,6 +439,7 @@ coolant couplings and network connections:
 
 ```pycon
 >>> from ictdesign.ifc.racks import rack_model
+>>> # One tray in the 3D model, with its ports
 >>> model = rack_model(mgx)
 >>> tray = next(e for e in model.elements if e.name == "COMPUTE TRAY 10")
 >>> tray.ifc_class, tray.predefined, [port.name for port in tray.ports]
@@ -417,6 +454,7 @@ from ictdesign.ifc.mesh import write_obj
 from ictdesign.ifc.racks import rack_model, write_rack_ifc
 from ictdesign.spaces.fitted_racks import fitted_rack
 
+# Write the rack for other programs
 mgx = fitted_rack("mgx-1.2-example")
 write_rack_ifc(mgx, "mgx.ifc")  # needs ictdesign[ifc]
 write_igz(rack_model(mgx), "mgx.igz")  # IngeTrazo's own format
@@ -443,6 +481,7 @@ parts of a drawing:
 ```pycon
 >>> from ictdesign.draw.parts import part_tree
 >>> from ictdesign.spaces.fitted_racks import fitted_elevation, fitted_rack
+>>> # Every part has a name you can find it by
 >>> [whole] = part_tree(fitted_elevation(fitted_rack("mgx-1.2-cabled")))
 >>> tray = next(p for p in whole.parts if p.id == "rack:mgx-1.2-cabled/compute:10")
 >>> for part in tray.parts[-1].walk():
@@ -465,6 +504,7 @@ device and module types, then the rack with every device at its unit:
 
 ```pycon
 >>> from ictdesign.spaces.fitted_racks import fitted_to_netbox
+>>> # The same rack as NetBox records
 >>> data = fitted_to_netbox(mgx, "R01", "hall-1")
 >>> len(data["device_types"]), len(data["devices"]), data["devices"][6]["name"]
 (4, 41, 'R01-compute-10')
@@ -476,6 +516,7 @@ A cabled rack adds its interfaces, with four `interconnect` ports on each tray, 
 both ends in the rack:
 
 ```pycon
+>>> # With the cables, there are ports and modules too
 >>> data = fitted_to_netbox(cabled, "R01", "hall-1")
 >>> len(data["interface_templates"]), len(data["modules"]), len(data["cables"])
 (69, 74, 57)
@@ -486,6 +527,7 @@ ports. Name the power panel to get a power feed for each input from outside the 
 specification does not say what its power shelf takes, so this is the rack you built above:
 
 ```pycon
+>>> # Name the panel that feeds it
 >>> data = fitted_to_netbox(rack, "R02", "hall-1", power_panel="PDU-A")
 >>> for feed in data["power_feeds"]:
 ...     print(feed["name"], feed["supply"], feed["phase"], feed["voltage"], feed["amperage"])
@@ -506,6 +548,7 @@ parts, a sheet for each, after a contents page with links:
 ```python
 from ictdesign.cabling.rack_catalog import write_catalog
 
+# Every product in the library, as a PDF
 write_catalog("catalog.pdf")  # needs ictdesign[pdf]
 ```
 
@@ -513,6 +556,7 @@ write_catalog("catalog.pdf")  # needs ictdesign[pdf]
 
 ```pycon
 >>> from ictdesign.cabling.rack_catalog import rack_sheets
+>>> # Four sheets for one rack
 >>> views, flows, cabling, parts = rack_sheets(cabled)
 >>> d = views
 ```

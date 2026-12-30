@@ -19,12 +19,14 @@ This equipment room has a column in the middle and a duct under the slab. The co
 
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, rect
+>>> # A room with a column, and a duct under its ceiling
 >>> room = Layout(Floor("ER 1", rect(0, 0, 6000, 5000), ceiling_mm=4200))
 >>> room.floor.keepouts += [
 ...     Keepout("Column C1", rect(2300, 1500, 400, 400), "column"),
 ...     Keepout("Duct 1", rect(0, 2700, 6000, 500), "duct", z_min_mm=3600, z_max_mm=4000),
 ... ]
 >>> from ictdesign.pathways.grids import grid_in, in_the_way
+>>> # The area to cover: left, front, right, back
 >>> box = (600, 600, 5400, 4200)
 >>> grid = grid_in(room, "Grid", box, z_mm=3000, anchor="spot-insert")
 >>> print(len(grid.members), "channels,", len(grid.hangers), "rods")
@@ -44,6 +46,7 @@ error (frame-clash): rod-3-1 of Grid runs into Duct 1 (duct).
 The rods of one main go through the duct. A grid 900 mm narrower misses it:
 
 ```pycon
+>>> # Stop short of the duct, and nothing is in the way
 >>> box = (600, 600, 5400, 3300)
 >>> grid = grid_in(room, "Grid", box, z_mm=3000, anchor="spot-insert")
 >>> in_the_way(room, grid)
@@ -58,11 +61,13 @@ covers. Here are a run of tray with its cables, and a light at one point:
 ```pycon
 >>> from ictdesign.supports.checks import analyze
 >>> from ictdesign.supports.grids import grid_loads
+>>> # Two loads, each with the area it hangs over
 >>> tray, light = (900, 900, 5100, 1300), (3300, 2600, 3300, 2600)
 >>> loads = grid_loads(grid, tray, 260, "Tray") + grid_loads(grid, light, 12, "Light")
 >>> result = analyze(grid, loads)
 >>> result.problems
 ()
+>>> # The three checks closest to their limits
 >>> for check in sorted(result.checks, key=lambda c: -c.used_pct)[:3]:
 ...     print(f"{check.part:<9}{check.kind:<13}{check.value:g} of {check.limit:g} {check.unit}")
 cross-2  bending      92.6 of 380 N·m
@@ -89,6 +94,7 @@ The plan has the load on every anchor, and `anchor_schedule` has the same as a t
 ```pycon
 >>> from ictdesign.parts.assembly import Placement
 >>> from ictdesign.supports.checks import SCHEDULE_HEADER, anchor_schedule
+>>> # One row for each anchor, then the most loaded one
 >>> rows = anchor_schedule([(result, Placement(0, 0))])
 >>> print(SCHEDULE_HEADER)
 ('Frame', 'Anchor', 'Type', 'X (mm)', 'Y (mm)', 'Z (mm)', 'Load (kg)', 'Rated (kg)')
@@ -105,12 +111,14 @@ Under a roof there is often no slab to anchor to, only beams. With `hang_from="b
 where a main passes under a beam, as few as the spacing between rods, `rod_mm`, allows:
 
 ```pycon
+>>> # Under steel, hang the grid from the beams
 >>> steel = Layout(Floor("ER 2", rect(0, 0, 6000, 5000), ceiling_mm=4500))
 >>> steel.floor.keepouts += [
 ...     Keepout(f"Beam {i}", rect(x, 0, 200, 5000), "beam", z_min_mm=4100, z_max_mm=4500)
 ...     for i, x in enumerate((700, 2100, 3500, 4900), 1)
 ... ]
 >>> hung = grid_in(steel, "Grid", box, z_mm=3000, hang_from="beams", rod_mm=1500)
+>>> # The rods line up with the beams
 >>> sorted({h.x_mm for h in hung.hangers})
 [800.0, 2200.0, 3600.0, 5000.0]
 ```
@@ -125,6 +133,7 @@ nearer the first beam:
 >>> from ictdesign.supports.checks import Load
 >>> from ictdesign.supports.frames import Tier, cut_list
 >>> from ictdesign.supports.grids import beam_bridge
+>>> # Between two beams, a bridge of strut carries the rods
 >>> bridge = beam_bridge("Bridge 1", 3000, [Tier(3200, 600)], z_mm=4100, at_mm=1000)
 >>> held = analyze(bridge, [Load("tier-1", 90, 127, 727, "Tray")])
 >>> for problem in held.problems:
@@ -135,12 +144,14 @@ error (bending): bridge: bending reaches 538.0 N·m, over the 428.8 N·m rating.
 A single channel is not strong enough over that length, so take two back to back:
 
 ```pycon
+>>> # A double channel is strong enough
 >>> bridge = beam_bridge(
 ...     "Bridge 1", 3000, [Tier(3200, 600)], z_mm=4100, at_mm=1000, bridge="41x83-12ga-double"
 ... )
 >>> held = analyze(bridge, [Load("tier-1", 90, 127, 727, "Tray")])
 >>> held.problems, [(a.name, a.load_kg) for a in held.anchors]
 ((), [('seat-1', 76.4), ('seat-2', 45.3)])
+>>> # What to cut for it
 >>> for row in cut_list([bridge]):
 ...     print(row)
 (1, 'Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted', 854)
@@ -160,6 +171,7 @@ otherwise:
 
 ```pycon
 >>> from ictdesign.supports.makers_grids import ratings
+>>> # Compare the makers' ratings for 4 ft by 4 ft
 >>> for r in ratings():
 ...     if r.along_ft == r.across_ft == 4:
 ...         print(f"{r.name:<34}{r.uniform_lb_per_ft2:>6g} lb/ft2{r.point_lb:>6g} lb")
@@ -177,6 +189,7 @@ as a point for each rod:
 ```pycon
 >>> from ictdesign.pathways.grids import hung_from
 >>> from ictdesign.spaces.floor import Pathway
+>>> # Three ladder trays, and every rod they need
 >>> hall = Layout(Floor("Hall", rect(0, 0, 12000, 9000), ceiling_mm=4200))
 >>> for i, y in enumerate((2000, 4500, 7000), 1):
 ...     hall.pathways.append(
@@ -191,6 +204,7 @@ as a point for each rod:
 
 ```pycon
 >>> from ictdesign.supports.makers_grids import choose
+>>> # Ratings that carry them, the fewest hangers first
 >>> room = (0, 0, 12000, 9000)
 >>> for c in choose(hung, room)[:4]:
 ...     print(f"{c.rating.name:<34}{c.hangers:>4} hangers{c.used_pct:>6} %")
@@ -204,6 +218,7 @@ Tate Strut at 8 x 4 ft              54 hangers  41.8 %
 
 ```pycon
 >>> from ictdesign.supports.makers_grids import check_grid
+>>> # A wider spacing is too weak for these rods
 >>> wide = next(r for r in ratings("armstrong-dynamax-plus") if r.along_ft == 8)
 >>> for problem in check_grid(wide, hung, room).problems:
 ...     print(problem.message)

@@ -24,6 +24,7 @@ A 12 in ladder along one wall of a telecom room turns down the next:
 
 ```pycon
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> # A room with a ladder tray
 >>> lay = Layout(Floor("TR 1", rect(0, 0, 6000, 4000), ceiling_mm=3000))
 >>> lay.pathways.append(
 ...     Pathway(
@@ -34,6 +35,7 @@ A 12 in ladder along one wall of a telecom room turns down the next:
 ...     )
 ... )
 >>> from ictdesign.ifc import to_ifc
+>>> # Turn it into an IFC file
 >>> f = to_ifc(lay)
 ```
 
@@ -44,6 +46,7 @@ A 12 in ladder along one wall of a telecom room turns down the next:
 Each kind of piece is one type, and every piece of that kind points at it:
 
 ```pycon
+>>> # Each type of part, and how many there are
 >>> for t in f.by_type("IfcTypeObject"):
 ...     if t.is_a("IfcCableCarrierSegmentType") or t.is_a("IfcCableCarrierFittingType"):
 ...         print(t.is_a(), t.Name, len(t.Types[0].RelatedObjects) if t.Types else 0)
@@ -56,9 +59,11 @@ IfcCableCarrierSegmentType generic:ladder-12x4 cableladdersegment 3
 A piece's accessories, such as its splice kits and hold-down clips, are `IfcDiscreteAccessory` parts aggregated under it, at its placement:
 
 ```pycon
+>>> # One bend
 >>> bend = next(e for e in f.by_type("IfcCableCarrierFitting"))
 >>> bend.Name
 'Bend, Ladder'
+>>> # The parts it comes with
 >>> [p.Name for r in bend.IsDecomposedBy for p in r.RelatedObjects]
 ['Splice plate kit (two plates)', 'Splice plate kit (two plates)']
 ```
@@ -67,7 +72,9 @@ Hardware, such as bolts, is counted on the piece rather than placed, in the `ICT
 
 ```pycon
 >>> import ifcopenshell.util.element as ue
+>>> # The facts it carries
 >>> props = ue.get_psets(bend)
+>>> # The type it is, and the number of bolts
 >>> props["ICT_Assembly"]["AssemblyType"], props["ICT_Hardware"]["generic:splice-bolt"]
 ('generic:ladder-12x4-bend-90-assembly', 16)
 ```
@@ -79,6 +86,7 @@ Hardware, such as bolts, is counted on the piece rather than placed, in the `ICT
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
+>>> # Draw the model
 >>> d = model_view(ifc_model(lay), labels=False)
 ```
 

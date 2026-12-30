@@ -30,6 +30,7 @@ Each kind of comparison has one tolerance:
 
 ```pycon
 >>> from ictdesign.precision import at_least, within
+>>> # Compare measured values with a tolerance, not with ==
 >>> within(0.1 + 0.2, 0.3), within(40.0001, 40.0), at_least(0.3, 0.1 + 0.2)
 (True, False, True)
 ```
@@ -39,6 +40,7 @@ load, `round_down` for how many steps fit.
 
 ```pycon
 >>> from ictdesign.precision import round_down, round_up
+>>> # Round to whole parts without being fooled by the last digit
 >>> round_up(3.0000000001), round_up(3.01), round_down(2.9999999999)
 (3, 4, 3)
 ```
@@ -50,6 +52,7 @@ section hits), `snap` rounds it to `GEOMETRY_DIGITS` decimals of a millimeter, a
 
 ```pycon
 >>> from ictdesign.precision import GEOMETRY_DIGITS, snap
+>>> # Coordinates are rounded to this many digits
 >>> GEOMETRY_DIGITS, snap(1234.56789)
 (3, 1234.568)
 ```
@@ -89,6 +92,7 @@ to the decimals its unit calls for, read from the unit at the end of its name:
 
 ```pycon
 >>> from ictdesign.precision import fmt
+>>> # The name of the quantity decides how many digits it gets
 >>> fmt(3.14159, "loss_db"), fmt(-7.04, "rx_min_dbm"), fmt(1234.567, "length_m")
 ('3.14 dB', '-7 dBm', '1234.57 m')
 ```

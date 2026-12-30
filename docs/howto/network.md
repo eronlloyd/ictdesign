@@ -26,6 +26,7 @@ links bundled, and the VLANs it allows (`None` allows all):
 
 ```pycon
 >>> from ictdesign.network.topology import Device, NetLink, Topology, Vlan, check
+>>> # A campus: two core, two distribution and one access switch
 >>> t = Topology("Campus", redundant=True, vlans=[Vlan(10, "Staff"), Vlan(20, "Voice")])
 >>> t.devices += [
 ...     Device("CORE-1", "core"),
@@ -34,8 +35,10 @@ links bundled, and the VLANs it allows (`None` allows all):
 ...     Device("DIST-2", "distribution"),
 ...     Device("ACC-1", "access", access_ports=48, access_gbps=1, vlans=(10, 20)),
 ... ]
+>>> # Every switch has two ways up
 >>> t.links += [NetLink(d, c, 40) for d in ("DIST-1", "DIST-2") for c in ("CORE-1", "CORE-2")]
 >>> t.links += [NetLink("ACC-1", d, 10, vlans=(10, 20)) for d in ("DIST-1", "DIST-2")]
+>>> # No problems, and how much the access ports could ask of the uplinks
 >>> report = check(t)
 >>> report.problems, report.capacity["ACC-1"].ratio
 ((), 2.4)
@@ -54,6 +57,7 @@ links bundled, and the VLANs it allows (`None` allows all):
   reaches the tier above, and a VLAN used but never named:
 
 ```pycon
+>>> # Leave a VLAN out of one link, and it is caught
 >>> t.links[-1].vlans = (10,)
 >>> [p.message for p in check(t).problems]
 ['ACC-1-DIST-2 does not allow VLAN 20, which ACC-1 carries.']
@@ -70,6 +74,7 @@ they are:
 
 ```pycon
 >>> from ictdesign.schematic.models import from_topology
+>>> # Draw it
 >>> d = from_topology(t)
 >>> d.save("campus-network.svg")  # doctest: +SKIP
 ```
@@ -86,6 +91,7 @@ leaf its server ports:
 ```pycon
 >>> from ictdesign.network.clos import leaf_spine
 >>> from ictdesign.network.topology import from_graph
+>>> # A leaf-spine fabric, checked the same way
 >>> g = leaf_spine(spines=4, leaves=6, uplink_gbps=400, downlinks=48, downlink_gbps=100)
 >>> fabric = from_graph(g, "Data hall fabric", media="smf-os2")
 >>> check(fabric).capacity["leaf1"].ratio

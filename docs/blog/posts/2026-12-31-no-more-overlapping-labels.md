@@ -29,14 +29,17 @@ way, just up and to the right of its outlet:
 ```pycon
 >>> from ictdesign.draw import Circle, Drawing, Meta, Polyline, Rect, Style, Text
 >>> from ictdesign.draw.symbols import SimpleLine
+>>> # How each thing looks
 >>> styles = {
 ...     "tray": Style(symbol=(SimpleLine("#6b5a17", 2.4), SimpleLine("#f3d36b", 1.8))),
 ...     "rack": Style(fill="#2d3748", stroke="#1a202c", width=0.3),
 ...     "tag": Style(color="#1a365d", halo="#ffffff", halo_width=0.35),
 ...     "lead": Style(stroke="#4a5568", width=0.18),
 ... }
+>>> # A tray, and outlets that stand close together
 >>> tray = ((5, 30), (115, 30))
 >>> outlets = [(38, 27), (42, 33), (44, 27), (50, 33), (50, 27), (70, 32), (73, 27), (95, 33)]
+>>> # The plan without labels
 >>> def plan():
 ...     d = Drawing(view=(0, 6, 120, 46), styles=styles)
 ...     d = d.add(
@@ -46,6 +49,7 @@ way, just up and to the right of its outlet:
 ...         Text(5, 10, "TR-A 300 × 100 ladder", 2.4, anchor="start"),
 ...     )
 ...     return d.add(*(Circle(x, y, 0.9, fill="#c53030") for x, y in outlets))
+>>> # Put each label next to its outlet
 >>> before = plan().add(
 ...     *(
 ...         Text(x + 1.5, y - 1.8, f"WAO-{i + 1}", 2.0, anchor="start", style="tag")
@@ -66,10 +70,14 @@ leader back to its outlet:
 
 ```pycon
 >>> from ictdesign.draw.labels import Label, place_labels
+>>> # The same labels, with no fixed place
 >>> labels = [Label(f"WAO-{i + 1}", 2.0, p, style="tag", clearance=0.9) for i, p in enumerate(outlets)]
+>>> # Find a place for each, away from the rack
 >>> placed = place_labels(plan(), labels, avoid=("rack",), leader_style="lead")
+>>> # All eight fit
 >>> len(placed.placed), len(placed.unplaced)
 (8, 0)
+>>> # Add them to the plan
 >>> after = plan().add(*placed.items)
 ```
 

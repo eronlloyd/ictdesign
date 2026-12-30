@@ -19,13 +19,16 @@ Six pods, at a coolant rise of 14 °C, with ten positions kept in each pod. That
 ...     open_places,
 ...     power_and_cooling,
 ... )
+>>> # The example hall, with ten positions kept in each pod
 >>> hall = example()
 >>> pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": 10})
 >>> found = search(**replace(hall, pods=pods).request()).best
 >>> places = open_places(found.cabling.plan, kept="SERVICE")
 >>> loads = [RackLoad.of_system("*-GPU*", "dgx-gb200"), RackLoad.network("*")]
+>>> # The choices this guide has made
 >>> chosen = Services(rise_c=14, busway="track-800a")
 >>> plan = power_and_cooling(found.layout, loads, places, chosen)
+>>> # What is left to settle
 >>> for problem in plan.check():
 ...     print(problem)
 warning (air): 280 racks leave more than 15 kW each to the room's air, up to 18 kW: give them rear doors or in-row coolers.
@@ -38,6 +41,7 @@ The busways are of the 800 A size, which are as many as the 1,000 A ones and [54
 ```pycon
 >>> from ictdesign.spaces.containment import close_aisles
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Close the cold aisles, then color the plan by heat
 >>> closed = close_aisles(plan.layout, "cold")
 >>> finished = add_heat(floor_plan(closed, clearances=False, problems=False), plan)
 ```
@@ -48,6 +52,7 @@ The busways are of the 800 A size, which are as many as the 1,000 A ones and [54
 ## In numbers
 
 ```pycon
+>>> # Leave out the pods with no liquid-cooled racks
 >>> served = [pod for pod in plan.pods if pod.cdus_needed]
 >>> gpu_racks = len(served) * 32
 >>> print(f"{len(served)} pods, {gpu_racks} GPU racks, {gpu_racks * 72:,} GPUs")

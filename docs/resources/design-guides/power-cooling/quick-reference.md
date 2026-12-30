@@ -19,6 +19,7 @@ Check them against the library:
 
 ```pycon
 >>> from ictdesign.spaces.cooling import airflow_m3_per_h, flow_lpm, fluid
+>>> # The library's answer beside the rule of thumb
 >>> flow_lpm(102, 10, fluid("pg25")), round(14.8 * 102 / 10, 1)
 (151.2, 151.0)
 >>> airflow_m3_per_h(18, 12), 3000 * 18 / 12

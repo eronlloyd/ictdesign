@@ -11,6 +11,7 @@ each. The library's row for it:
 
 ```pycon
 >>> from ictdesign.network.topology import optic
+>>> # The optic decides the connector and the reach
 >>> port = optic("ndr-400g-sr4")
 >>> port["connector"], port["fibers_per_connector"], port["lit_fibers"], port["reach_m"]
 ('mpo', 12, 8, 50)
@@ -29,6 +30,7 @@ through the trays, with slack:
 
 ```pycon
 >>> longest_m = 12.0
+>>> # The optic reaches over four times as far as the longest cord
 >>> port["reach_m"] / longest_m > 4
 True
 ```
@@ -47,6 +49,7 @@ network racks:
 >>> from ictdesign.network.rail import fabric_counts, superpod
 >>> from ictdesign.network.topology import fiber_runs
 >>> from ictdesign.schematic.models import from_fiber_runs
+>>> # Draw the fibers of every link, grouped by run
 >>> su = superpod("dgx-h100", sus=1)
 >>> d = from_fiber_runs(fiber_runs(su), "Compute fabric, one SU")
 ```
@@ -58,9 +61,11 @@ Transceivers come out as follows. Two ports share one, in the nodes and in the s
 links with a port at each end need 508 transceivers:
 
 ```pycon
+>>> # Links, optics and lit fibers in the whole fabric
 >>> c = fabric_counts(su)
 >>> c.node_links + c.spine_links, c.modules, c.lit_fibers
 (508, 508, 4064)
+>>> # Optics in the nodes, and the rest in the switches
 >>> c.node_modules, c.modules - c.node_modules
 (124, 384)
 ```
@@ -76,6 +81,7 @@ that none is rounded down, goes up to the next of those:
 
 ```pycon
 >>> from collections import Counter
+>>> # Length and number of cords on each route in the hall
 >>> routes_m = [
 ...     (8.13, 34),
 ...     (8.89, 64),
@@ -88,6 +94,7 @@ that none is rounded down, goes up to the next of those:
 >>> within_a_rack = [(3.0, 128)]
 >>> order = Counter()
 >>> for length_m, count in routes_m + within_a_rack:
+...     # Round each route up to the next stock length
 ...     order[next(stock for stock in (3, 5, 10, 15) if stock >= length_m)] += count
 >>> sorted(order.items()), order.total()
 ([(3, 128), (10, 254), (15, 126)], 508)

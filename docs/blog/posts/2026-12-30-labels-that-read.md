@@ -30,6 +30,7 @@ can set it for every label of a kind:
 ```pycon
 >>> from ictdesign.draw import Drawing, Rect, Style, Text, TextBackground, TextShadow
 >>> from ictdesign.draw.symbols import LinePatternFill, SimpleFill
+>>> # A busy background
 >>> grid = Style(
 ...     symbol=(
 ...         SimpleFill("#edf2f7"),
@@ -38,6 +39,7 @@ can set it for every label of a kind:
 ...         LinePatternFill("#a0aec0", 0.2, 1.0, 45),
 ...     )
 ... )
+>>> # Three ways to keep text clear of it
 >>> styles = {
 ...     "grid": grid,
 ...     "halo": Style(halo="#ffffff", halo_width=0.9),
@@ -46,8 +48,10 @@ can set it for every label of a kind:
 ...         background=TextBackground("rect", "#ffffff", "#4a5568", 0.2), shadow=TextShadow()
 ...     ),
 ... }
+>>> # Draw the background
 >>> d = Drawing(view=(0, 0, 140, 46), styles=styles)
 >>> d = d.add(Rect(0, 0, 140, 46, style="grid"))
+>>> # The same words in each look
 >>> looks = [("", "Plain"), ("halo", "Halo"), ("box", "Box"), ("shadow", "Shadow")]
 >>> for i, (look, name) in enumerate(looks):
 ...     d = d.add(Text(35 + 70 * (i % 2), 14 + 18 * (i // 2), f"{name}: RACK A07", 3.5, style=look))
@@ -69,12 +73,14 @@ it stands, lifted clear of it and kept upright:
 >>> from ictdesign.draw import Drawing, Polyline, Style
 >>> from ictdesign.draw.labels import text_along
 >>> from ictdesign.draw.symbols import SimpleLine
+>>> # A curved tray
 >>> bend = tuple(
 ...     (60 + 45 * math.cos(math.radians(a)), 60 - 45 * math.sin(math.radians(a)))
 ...     for a in range(170, 9, -5)
 ... )
 >>> tray = Style(symbol=(SimpleLine("#6b5a17", 3.0), SimpleLine("#f3d36b", 2.3)))
 >>> d = Drawing(view=(0, 6, 120, 58), styles={"tray": tray})
+>>> # Text that follows it
 >>> d = d.add(
 ...     Polyline(bend, style="tray"),
 ...     text_along(bend, "TR-A 300 × 100 ladder, 42 % full", 3, distance=2.4, color="#1a365d"),

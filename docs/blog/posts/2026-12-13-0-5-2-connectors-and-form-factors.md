@@ -77,11 +77,15 @@ A NetBox interface type gives its form factor, with the module's size and speeds
 
 ```pycon
 >>> from ictdesign.parts.formfactors import by_netbox
+>>> # Find a form factor by its NetBox name
 >>> osfp = by_netbox("400gbase-x-osfp")
+>>> # Its size in mm
 >>> osfp.name, osfp.width_mm, osfp.height_mm, osfp.length_mm
 ('OSFP', 22.58, 13.0, 100.4)
+>>> # The speeds it can run
 >>> osfp.speeds()
 ['8 × 50G = 400G', '8 × 100G = 800G', '8 × 200G = 1.6T']
+>>> # How it is managed, and the most power it may draw
 >>> osfp.management, osfp.max_power_w
 ('CMIS', 14.0)
 ```
@@ -90,9 +94,12 @@ A CS plug carries two ferrules side by side, and names its maker as its source:
 
 ```pycon
 >>> from ictdesign.parts.plugs import plug
+>>> # A small fiber connector
 >>> cs = plug("cs")
+>>> # Its two ferrules, and how far apart they are
 >>> cs.ferrules, cs.ferrule_mm, cs.ferrule_pitch_mm, cs.ferrule_layout
 (2, 1.25, 3.8, 'side-by-side')
+>>> # The size of its body, and who defines it
 >>> cs.housing_w_mm, cs.housing_h_mm, cs.standard
 (7.85, 5.3, 'Senko')
 ```
@@ -103,6 +110,7 @@ The connector types sheet, drawn by [`refsheets`](../../reference/refsheets.md):
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # Draw the sheet of connectors
 >>> d = sheet("connector-types").page("wide")
 ```
 
@@ -112,6 +120,7 @@ The connector types sheet, drawn by [`refsheets`](../../reference/refsheets.md):
 And the pluggable form factors sheet, every module at one scale:
 
 ```pycon
+>>> # Draw the sheet of form factors
 >>> d = sheet("pluggable-form-factors").page("wide")
 ```
 

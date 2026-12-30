@@ -48,17 +48,21 @@ in:
 >>> from ictdesign.planning.floor.racking import HallRacking
 >>> from ictdesign.planning.floor.raised import HallRaisedFloor
 >>> from ictdesign.planning.floor.search import search
+>>> # The crate that rolls in
 >>> crate = Load("Crated cabinet", 1300, 1000, 2200, weight_kg=1700, side_mm=100)
+>>> # A hall on a raised floor
 >>> hall = replace(
 ...     example(),
 ...     raised_floor=HallRaisedFloor(600, weight_kg={"GPU*": 1470, "*": 900}),
 ...     racking=HallRacking(bay_cabinets=(6,), frames=("corridor",)),
 ...     equipment=HallEquipment(("Way in",), (crate,)),
 ... )
+>>> # Find the layout, then plan the floor
 >>> ask = hall.request()
 >>> found = search(**{**ask, "keep": 1})
 >>> best = finish(hall, found.designs, ask["rules"])[0]
 >>> said = results(hall, ask["rules"], found, [best])
+>>> # What it says about the floor
 >>> for note in said["notes"][-6:]:
 ...     print("-", note)
 - raised floor, 600 mm: 3,696 tiles, 2,296 of “Steel panel filled with concrete, 2,500 lb”, 1,400 of “Steel panel filled with concrete, 1,250 lb”. The heaviest pedestal puts 7.34 kN (1,650 lb) on the slab, at Q34, for the structural engineer to check.
@@ -89,9 +93,11 @@ cabinet it can reach.
 `check_floor` returns the floor itself, as [`RaisedFloor`](../reference/spaces/raised_floor.md):
 
 ```pycon
+>>> # The panel at one place
 >>> up = hall.check_floor(best.design.plan, best.layout)
 >>> up.floor.tile_at((900, 1700)).name, up.stronger["C2"]
 ('C2', 'concrete-2500')
+>>> # How many panels of each kind
 >>> for name, count in up.floor.parts():
 ...     print(f"{count:,} {name}")
 1,400 Steel panel filled with concrete, 1,250 lb
@@ -104,6 +110,7 @@ Standing still, the cabinets need far fewer of the stronger panels, only where t
 share one:
 
 ```pycon
+>>> # Without the crate, far fewer need to be strong
 >>> still = replace(hall, equipment=None).check_floor(best.design.plan, best.layout)
 >>> print(f"{len(still.stronger):,} of {len(up.stronger):,}")
 556 of 2,296
@@ -120,9 +127,11 @@ Some older sites don't allow that: the slab can't be drilled, or the floor may n
 puts the posts on the panels:
 
 ```pycon
+>>> # Racking that stands on the panels instead
 >>> legacy = replace(hall, racking=replace(hall.racking, footing="panels"))
 >>> found = search(**{**legacy.request(), "keep": 1})
 >>> on_panels = finish(legacy, found.designs, legacy.request()["rules"])[0]
+>>> # What each post puts on them
 >>> for note in results(legacy, legacy.request()["rules"], found, [on_panels])["notes"]:
 ...     if "racking post" in note:
 ...         print("-", note)

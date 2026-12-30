@@ -32,6 +32,7 @@ the installer leaves behind, from the patch panel to the outlet. Each has limits
 
 ```pycon
 >>> from ictdesign.copper.transmission import limits
+>>> # With cords, and without
 >>> for link in ("channel", "permanent-link"):
 ...     x = limits("Cat 6A", link)
 ...     print(f"{link}: {x.max_length_m:g} m, {x.max_connections} connections")
@@ -41,6 +42,7 @@ permanent-link: 90 m, 3 connections
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
+>>> # Draw the sheet
 >>> d = sheet("copper-channel").page("wide")
 ```
 
@@ -57,6 +59,7 @@ shorter run in the wall there is room for more cord:
 
 ```pycon
 >>> from ictdesign.copper.transmission import combined_cord_length_m
+>>> # A shorter cable in the wall leaves more for the cords
 >>> for horizontal_m in (90, 80, 70):
 ...     print(horizontal_m, [combined_cord_length_m(horizontal_m, awg) for awg in (24, 26)])
 90 [10.0, 8.0]
@@ -73,6 +76,7 @@ The chart on the sheet shows the loss each category's channel may have. It climb
 and the higher categories run to higher frequencies, which is how they carry 10 Gb/s:
 
 ```pycon
+>>> # The highest frequency of each category
 >>> [(c, limits(c, "channel").max_mhz) for c in ("Cat 5e", "Cat 6", "Cat 6A")]
 [('Cat 5e', 100.0), ('Cat 6', 250.0), ('Cat 6A', 500.0)]
 ```

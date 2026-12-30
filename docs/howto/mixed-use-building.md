@@ -22,6 +22,7 @@ rooms, from the lowest up. Level 1 is the ground floor, and the roof is left out
 
 ```pycon
 >>> from ictdesign.ifc import building_from_ifc
+>>> # Read every floor of the building
 >>> building = building_from_ifc("mixed-use-building.ifc")
 >>> for level in building:
 ...     print(level.floor.level, level.floor.name, len(level.spaces))
@@ -38,6 +39,7 @@ name them:
 
 ```pycon
 >>> from ictdesign.spaces.uses import use_of
+>>> # What each room is, and who rents it
 >>> ground = building[1]
 >>> for room in ground.spaces[1:6]:
 ...     print(f"{room.name}: {use_of(room).name}, {room.tenant or 'no tenant'}")
@@ -56,10 +58,12 @@ whose names said nothing:
 
 ```pycon
 >>> from ictdesign.spaces.uses import unknown
+>>> # Correct one room's use
 >>> building = building_from_ifc("mixed-use-building.ifc", uses={"105": "restaurant"})
 >>> ground = building[1]
 >>> next(use_of(s).name for s in ground.spaces if s.name == "105")
 'Restaurant or café'
+>>> # An empty list: every room has a use
 >>> unknown(building)
 []
 ```
@@ -70,6 +74,7 @@ whose names said nothing:
 
 ```pycon
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Color the plan by use, then by tenant
 >>> d = floor_plan(ground, spaces_by="use")
 ```
 
@@ -93,6 +98,7 @@ the walls:
 
 ```pycon
 >>> from ictdesign.spaces.uses import areas
+>>> # How much floor each tenant has
 >>> for a in areas(building[2], by="tenant"):
 ...     print(f"{a.name}: {a.rooms} rooms, {a.area_m2} m²")
 Harbor Advisors: 6 rooms, 301.4 m²
@@ -104,6 +110,7 @@ No tenant: 8 rooms, 205.1 m²
 
 ```pycon
 >>> from ictdesign.spaces.uses import schedule_csv
+>>> # The same as a table, by kind of room
 >>> print(schedule_csv(ground, by="group"), end="")
 Floor,Group,Rooms,Area (m²)
 Level 1,Telecom and IT,1,11.4
@@ -123,6 +130,7 @@ shortest way to it, and measures the longest cable the room could need:
 
 ```pycon
 >>> from ictdesign.cabling.serving import plan, serve
+>>> # Which telecom room serves each room, and how far it is
 >>> offices = building[2]
 >>> for run in serve(offices)[:3]:
 ...     print(run.room, run.source, run.length_m, run.ok)
@@ -143,9 +151,11 @@ checks the room the architect drew against the area it serves:
 ```pycon
 >>> from ictdesign.cabling.serving import check as reach
 >>> from ictdesign.spaces.sizing import check
+>>> # An empty list: no room is too far away
 >>> _ = serve(ground)
 >>> reach(building)
 []
+>>> # Is each telecom room large enough?
 >>> for level in building[1:3]:
 ...     for problem in check(level):
 ...         print(problem.message)
@@ -164,6 +174,7 @@ back rooms that could become a second one:
 ```pycon
 >>> from ictdesign.cabling.serving import suggest
 >>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
+>>> # A long floor with its telecom room at one end
 >>> long = Layout(
 ...     Floor("Level 5", rect(0, 0, 100000, 14000)),
 ...     [
@@ -174,9 +185,11 @@ back rooms that could become a second one:
 ...         Space("other", "Store", rect(60000, 11000, 4000, 3000), use="storage"),
 ...     ],
 ... )
+>>> # One room is too far away
 >>> _ = serve(long)
 >>> [p.message for p in reach(long)]
 ['502 is up to 119.8 m from 5T1; a permanent link is at most 90 m.']
+>>> # Where a second telecom room would help
 >>> [(s.room, s.brings, s.longest_m) for s in suggest(long)]
 [('Store', ('502',), 59.8)]
 >>> d = plan(long)
@@ -194,13 +207,16 @@ points and cameras by what it is for, for you to accept or move:
 ```pycon
 >>> from collections import Counter
 >>> from ictdesign.cabling.room_outlets import propose
+>>> # Place outlets by the kind of room
 >>> new = propose(offices)
+>>> # How many of each
 >>> for use, number in Counter(o.use for o in new).items():
 ...     print(use, number)
 data 70
 wireless 14
 av 4
 security 1
+>>> # What one room gets
 >>> [o.tag for o in new if o.space == "202"]
 ['202-1', '202-2', '202-D1', '202-AP1']
 >>> offices.outlets += new
@@ -220,8 +236,10 @@ of ours, not a wireless coverage design or a security review, so change them for
 >>> from dataclasses import replace
 >>> from ictdesign.cabling.room_outlets import check as short
 >>> from ictdesign.cabling.room_outlets import rules
+>>> # Every room has enough
 >>> short(offices)
 []
+>>> # Ask for more access points, and some fall short
 >>> mine = [replace(r, each_m2=50) if r.symbol == "access-point" else r for r in rules()]
 >>> for problem in short(offices, rules=mine)[:2]:
 ...     print(problem.message)
@@ -242,12 +260,14 @@ rooms:
 
 ```pycon
 >>> from ictdesign.cabling.tenants import connect, feeds
+>>> # How each tenant is connected
 >>> for c in connect(ground):
 ...     print(c.tenant, c.room, c.drop.name, c.length_m)
 Bay Books 104 Fiber to a suite 23.2
 Corner Table 105 Fiber to a suite 20.1
 Fern & Finch 102 Fiber to a suite 28.7
 >>> from ictdesign.cabling.tenants import plan as tenants_plan
+>>> # The floor of homes
 >>> homes = building[3]
 >>> d = tenants_plan(homes)
 ```
@@ -259,6 +279,7 @@ Fern & Finch 102 Fiber to a suite 28.7
 strand goes on from the telecom room. With a home run from each, 20 would:
 
 ```pycon
+>>> # Strands with a splitter, then with a fiber for each home
 >>> [(f.source, f.strands, f.splitters, f.onward) for f in feeds(connect(homes))]
 [('3T1', 20, 1, 1)]
 >>> [f.onward for f in feeds(connect(homes, dwelling="dwelling-home-run"))]
@@ -277,6 +298,7 @@ tenants and for the switches its outlets take, and picks a fiber cable with a qu
 
 ```pycon
 >>> from ictdesign.cabling.risers import place, propose, schedule_csv
+>>> # Size the riser from what each floor needs
 >>> riser = propose(building)
 >>> riser.main
 'B04'
@@ -302,9 +324,11 @@ that [`spaces.backbone`](../reference/spaces/backbone.md) checks for length, fil
 >>> from ictdesign.schematic.models import from_backbone
 >>> from ictdesign.spaces.backbone import check as check_backbone
 >>> from ictdesign.spaces.backbone import plan_check
+>>> # Put the riser in the building, and check it
 >>> backbone = place("Mixed-use building", building, riser)
 >>> check_backbone(backbone).problems, plan_check(building)
 ((), [])
+>>> # Each floor's cable
 >>> for c in backbone.cables[2:]:
 ...     print(c.b, c.count, c.length_m, c.pathways[0])
 1T1 24 27.0 R1-1
@@ -329,6 +353,7 @@ schedules:
 
 ```pycon
 >>> from ictdesign.cabling.building_sheets import sheet_set
+>>> # A set of sheets for the whole building
 >>> sheets = sheet_set(building, backbone, riser=riser)
 >>> for sheet in sheets.sheets:
 ...     print(sheet.number, sheet.title)
@@ -339,6 +364,7 @@ T-104 Level 3 telecommunications plan
 T-105 Level 4 telecommunications plan
 T-601 Backbone riser diagram
 T-602 Telecommunications schedules
+>>> # An empty list: nothing is wrong with the set
 >>> sheets.check()
 []
 >>> pages = sheets.pages()
@@ -362,6 +388,7 @@ file stands in for the next issue, with room 201 made narrower and room 202 rena
 >>> from dataclasses import replace
 >>> from ictdesign.spaces.floor import floor_plan
 >>> from ictdesign.spaces.reissue import compare, overlay
+>>> # The architect changes the floor: one room is smaller
 >>> last, new = building[2], building_from_ifc("mixed-use-building.ifc")[2]
 >>> i = next(i for i, room in enumerate(new.spaces) if room.name == "201")
 >>> room = new.spaces[i]
@@ -369,6 +396,7 @@ file stands in for the next issue, with room 201 made narrower and room 202 rena
 >>> narrower = tuple((x - 1500 if x == east else x, y) for x, y in room.outline)
 >>> new.spaces[i] = replace(room, outline=narrower)
 >>> new.spaces[i + 1] = replace(new.spaces[i + 1], name="202A")
+>>> # What changed
 >>> changes = compare(last, new)
 >>> for change in changes:
 ...     print(change.number, change.message)
@@ -380,6 +408,7 @@ file stands in for the next issue, with room 201 made narrower and room 202 rena
 the list:
 
 ```pycon
+>>> # Mark the changes on the plan
 >>> d = overlay(floor_plan(new), changes)
 ```
 

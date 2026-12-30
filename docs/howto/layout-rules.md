@@ -19,6 +19,7 @@ where it comes from, why it is there and who has to agree before it changes:
 
 ```pycon
 >>> from pathlib import Path
+>>> # The rules, in words a program can read
 >>> text = """
 ... format = "ictdesign.layout-rules"
 ... schema = 1
@@ -74,6 +75,7 @@ each route. This one is the hall of
 ```pycon
 >>> from ictdesign.planning.floor.rules import load
 >>> from ictdesign.routing.tray_records import example, run
+>>> # Is the hall within them?
 >>> rules = load("rules.toml")
 >>> drawn = run(example()).study
 >>> for p in rules.judge(drawn).problems:
@@ -89,16 +91,19 @@ sends a pair of the trunks the other way around the hall. Another puts all six i
 
 ```pycon
 >>> from ictdesign.planning.floor.rules import rank
+>>> # Put the trunks on a second tray, over three routes
 >>> def trunks_up(study):
 ...     for route in ("MDA to B6", "MDA to C6", "A6 by the west"):
 ...         study = study.add_tier(route).move("144F trunk", 2, route=route, phase=3, to_tier=2)
 ...     return study
+>>> # Three ways to fix it
 >>> around = drawn.move("144F trunk", 2, route="A6 by the west", phase=3, to_route="A6 by the east")
 >>> designs = {
 ...     "as drawn": drawn,
 ...     "one pair goes east": around,
 ...     "trunks on tray tier 2": trunks_up(drawn),
 ... }
+>>> # Those that meet the limits first, then by least cable
 >>> for j in rank(rules, designs.values()):
 ...     name = next(n for n, s in designs.items() if s is j.subject)
 ...     verdict = "meets" if j.ok else "breaks"
@@ -118,6 +123,7 @@ fills up, draw the study's [bottleneck map](tray-study-file.md#the-report).
 
 ```pycon
 >>> from ictdesign.planning.floor.rules import RuleError
+>>> # A value you may change, and one you may not
 >>> rules.changed("reach", 15).value("reach")
 15
 >>> try:
@@ -135,6 +141,7 @@ A project's file `extends` another and holds only what differs. A rule with the 
 the fields it gives; a new `id` adds a rule. This one keeps more room in the trays over the rows, with no code:
 
 ```pycon
+>>> # A project's own rules, on top of the others
 >>> project = """
 ... extends = "rules.toml"
 ... name = "Hall trays, rows kept light"
@@ -183,10 +190,12 @@ in `args`:
 
 ```pycon
 >>> from ictdesign.planning.floor.rules import loads, measure
+>>> # A measure of your own
 >>> @measure("tiers")
 ... def most_tray_tiers(study):
 ...     """The most trays stacked on any route."""
 ...     return max(study.stacks.values())
+>>> # A goal that uses it
 >>> goal = """
 ... format = "ictdesign.layout-rules"
 ... schema = 1

@@ -15,6 +15,7 @@ Both open a drawing and add elements to it, each starting where the last ended:
     ```python
     from ictdesign.schematic import Arrow, Box, Schematic
 
+    # The same drawing in ictdesign
     with Schematic("Uplink") as d:
         d += Box("SW-2-01")
         d += Arrow().right().length(30).label("2 × 100G")
@@ -28,6 +29,7 @@ Both open a drawing and add elements to it, each starting where the last ended:
     import schemdraw
     from schemdraw import flow
 
+    # And in schemdraw
     with schemdraw.Drawing(file="uplink.svg") as d:
         flow.Box().label("SW-2-01")
         flow.Arrow().right().length(3).label("2 × 100G")
@@ -79,11 +81,13 @@ own, from a method:
     from ictdesign.schematic import Element2Term
 
 
+    # A new symbol: a name, a size and what to draw
     class Meter(Element2Term):
         kind = "meter"
         default_layer = "power"
         symbol_mm = 6.0
 
+        # Drawn in millimeters round the symbol's center
         def symbol(self, ctx):
             return [Circle(0, 0, 3.0, style="wire")]
     ```
@@ -95,6 +99,7 @@ own, from a method:
     from schemdraw.segments import SegmentCircle
 
 
+    # In schemdraw, the segments are added when the part is made
     class Meter(Element2Term):
         def __init__(self, **kwargs):
             super().__init__(**kwargs)

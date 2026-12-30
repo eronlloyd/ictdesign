@@ -28,6 +28,7 @@ style. A style can also hide its shapes (`visible=False`) or animate them:
 
 ```pycon
 >>> from ictdesign.draw import Circle, Component, Drawing, Meta, Rect, Style, Use, translate
+>>> # How each part looks, and how it changes with its state
 >>> styles = {
 ...     "cage": Style(fill="#3a3936"),
 ...     "cage:empty": Style(fill="#f4f3ef"),
@@ -37,6 +38,7 @@ style. A style can also hide its shapes (`visible=False`) or animate them:
 ...     "led:up": Style(fill="#2e9e44"),
 ...     "led:fault": Style(fill="#e8a33d", animation="blink-fast"),
 ... }
+>>> # One port: the cage, the module and the light
 >>> port = Component(
 ...     "sfp-port",
 ...     (
@@ -45,10 +47,12 @@ style. A style can also hide its shapes (`visible=False`) or animate them:
 ...         Circle(7, 1.5, 1.1, style="led"),
 ...     ),
 ... )
+>>> # Two ports, each with a state of its own
 >>> d = Drawing(styles=styles).add(
 ...     Use(port, meta=Meta.of("port-1", "port", state="up", state_label="Link up")),
 ...     Use(port, translate(20, 0), meta=Meta.of("port-2", "port", state="empty")),
 ... )
+>>> # The color of the light in two states
 >>> led = port.items[2]
 >>> d.style(led, state="up").fill, d.style(led, state="off").fill
 ('#2e9e44', '#7a7872')
@@ -70,6 +74,7 @@ from `state_label` or else the state's name, so it is never told by color alone:
 
 ```pycon
 >>> from ictdesign.draw import to_svg
+>>> # The state is written into the SVG
 >>> svg = to_svg(d, classes=True, interactive=True)
 >>> svg[svg.index('<g data-id="port-1"') :].split("<rect")[0]
 '<g data-id="port-1" data-kind="port" data-state="up" data-state-label="Link up"><title>Link up</title>'
@@ -91,6 +96,7 @@ drawing written with `classes=True`. A page then shows another state by changing
 
 ```pycon
 >>> from ictdesign.draw.states import state_css
+>>> # The same looks as CSS, for a web page
 >>> css = state_css(d)
 >>> print(css.splitlines()[0])
 @keyframes ictdraw-blink-fast { 50% { opacity: 0.15; } }
@@ -113,9 +119,11 @@ moving:
 ```pycon
 >>> from ictdesign.draw import svg_file, svg_frames
 >>> from ictdesign.draw.states import with_states
+>>> # Give one port a fault, and its light blinks
 >>> faulty = with_states(d, {"port-2": "fault"})
 >>> b"@keyframes ictdraw-blink-fast" in svg_file(faulty, animate=True)
 True
+>>> # Or show the change as an animation
 >>> anim = svg_frames([d, faulty], frame_s=1.5)
 >>> anim.count(b'class="ictdraw-frame ')
 2
@@ -132,6 +140,7 @@ parts by their ids, here every port up for a datasheet:
 
 ```pycon
 >>> from ictdesign.draw.states import with_states
+>>> # A state can have words of its own
 >>> sheet = with_states(d, {"port-1": "up", "port-2": ("up", "Link up")})
 >>> [it.meta.state for it in sheet.items]
 ['up', 'up']
@@ -156,6 +165,7 @@ like shapes, so they move and turn with it, and draw nothing; SVG writes them as
 
 ```pycon
 >>> from ictdesign.draw import Anchor, Slot
+>>> # A cage that says which modules it takes
 >>> cage = Component(
 ...     "sfp-cage",
 ...     (
@@ -167,6 +177,7 @@ like shapes, so they move and turn with it, and draw nothing; SVG writes them as
 >>> sw = Drawing(styles=styles).add(
 ...     *(Use(cage, translate(20 * i, 0), meta=Meta.of(f"sw1-{i + 1}", "port")) for i in range(2))
 ... )
+>>> # The empty places are marked in the SVG
 >>> '<circle cx="7" cy="12.5" r="0" fill="none" data-anchor="lc"' in to_svg(sw)
 True
 
@@ -181,8 +192,10 @@ name, to draw a cord from one to another:
 
 ```pycon
 >>> from ictdesign.draw.anchors import anchors, find
+>>> # Where a plug can go
 >>> [a.ref for a in anchors(sw)]
 ['sw1-1:lc', 'sw1-2:lc']
+>>> # One of them: its place, and the way it faces
 >>> port = find(sw, "sw1-2:lc")
 >>> port.x, port.y, port.direction
 (27.0, 12.5, 270.0)
@@ -194,6 +207,7 @@ change: here an APC cord end meets a UPC port, and a QSFP28 module meets an SFP 
 
 ```pycon
 >>> from ictdesign.draw.anchors import check_connection, check_fit, slots
+>>> # The wrong polish, and the wrong module
 >>> cord_end = Anchor("a", 0, 0, 90, connector="lc-apc", gender="male")
 >>> for p in check_connection(port, cord_end):
 ...     print(p.kind, "-", p.message)
@@ -222,11 +236,14 @@ radius of its fiber from [`optical.media`](../reference/optical/media.md):
 >>> from ictdesign.cabling.catalog import from_part_number
 >>> from ictdesign.draw.cords import cord
 >>> from ictdesign.optical.media import fiber
+>>> # A real cord: its length, and how tightly it may bend
 >>> length_mm = from_part_number("2LCU-2LCU-OS2-0.5M-B").length_m * 1000
 >>> bend_mm = fiber("g657a1").min_bend_radius_mm
+>>> # From one port to the other, through the manager
 >>> a, b = (46.5, 27.0, 270.0), (331.5, 71.45, 270.0)
 >>> manager = ((a[0], 111.1), (b[0], 111.1))
 >>> c = cord(a, b, manager, length_mm=length_mm, bend_radius_mm=bend_mm, style="cord")
+>>> # Its length, its tightest bend, and whether it is allowed
 >>> round(c.length_mm), round(c.min_radius_mm), c.passes
 (500, 20, True)
 
@@ -236,6 +253,7 @@ Each end can be an anchor found with `find`, so a cord leaves the port it plugs 
 that is too short for its route, or that bends tighter than it may, says so:
 
 ```pycon
+>>> # Too short a cord
 >>> short = cord(a, b, manager, length_mm=300, bend_radius_mm=bend_mm)
 >>> [p.message for p in short.problems]
 ['The route takes 391.7 mm and the cord is 300 mm: use a longer cord, or dress it a shorter way.']
@@ -259,12 +277,14 @@ too long:
 ```pycon
 >>> from ictdesign.draw import Line, Text
 >>> from ictdesign.draw.screens import screen, screen_text
+>>> # What the tester's screen shows
 >>> trace = Drawing(view=(0, 0, 160, 100), styles={"trace": Style(stroke="#7ee08a")})
 >>> trace.add(
 ...     Line(0, 12, 140, 50, style="trace"),
 ...     *screen_text(["RANGE 2 km   PULSE 30 ns"], (4, 80, 152, 16)),
 ... )
 Drawing(...)
+>>> # The tester, with the screen in its place
 >>> tester = Drawing().add(Rect(0, 0, 120, 110, fill="#e8a33d"))
 >>> panel = screen(
 ...     tester, trace, (12, 12, 96, 62), background="#0b0b0b", meta=Meta.of("tester-screen", "screen")
@@ -290,6 +310,7 @@ classes and clip ids, so it drops in where the old one was:
 
 ```pycon
 >>> from ictdesign.draw import to_svg_fragment
+>>> # Only the screen, to refresh by itself
 >>> part = to_svg_fragment(tester, "tester-screen")
 >>> part in to_svg(tester), part[:46]
 (True, '<g data-id="tester-screen" data-kind="screen">')

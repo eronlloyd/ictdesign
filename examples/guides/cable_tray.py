@@ -1,5 +1,5 @@
-"""The figures that explain an idea in the cable tray guide: the four trays side by side, and a
-gallery of every fitting the library draws, for each kind of tray.
+"""The figures that explain an idea in the cable pathways guide: the four trays side by side, and a
+gallery of every fitting the library draws, for each kind of tray and for fiber raceway.
 
     python examples/guides/cable_tray.py [folder]
 
@@ -13,7 +13,7 @@ from pathlib import Path
 from ictdesign.draw import Circle, Drawing, Group, Polyline, Style, Text, svg_file, translate
 from ictdesign.ifc.model import ifc_model
 from ictdesign.ifc.view import model_view, projection
-from ictdesign.pathways.components import components, fitting_kinds
+from ictdesign.pathways.components import accessories, components, fitting_kinds
 from ictdesign.refsheets.blocks import Block, compose, drawing
 from ictdesign.refsheets.layout import CREDIT, LICENSE_URL, YEAR, notice
 from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
@@ -100,6 +100,76 @@ def gallery(carrier: str) -> Drawing:
     return compose(rows, f"Every {carrier} tray fitting", gap=2.0).fit(3)
 
 
+Run = tuple[
+    tuple[tuple[float, float], ...], float, str, tuple[str, ...]
+]  # points, up, size, fitted
+LINE = ((-700, 0), (700, 0))
+DUCTS: tuple[tuple[str, tuple[Run, ...]], ...] = (
+    ("Straight section, open", ((LINE, 0, "12x4", ()),)),
+    ("Cover", ((LINE, 0, "12x4", ("cover",)),)),
+    ("Divider", ((LINE, 0, "12x4", ("divider",)),)),
+    ("Junction", ((((-700, 0), (0, 0)), 0, "12x4", ()), (((0, 0), (700, 0)), 0, "12x4", ()))),
+    ("Elbow, 45°", ((((-700, 0), (0, 0), (500, 500)), 0, "12x4", ()),)),
+    ("Elbow, 90°", ((((-700, 0), (0, 0), (0, 700)), 0, "12x4", ()),)),
+    ("Up and down elbows", ((((-800, 0), (0, 0)), 0, "6x4", ()),
+                            (((0, 0), (800, 0)), 700, "6x4", ()))),
+    ("Tee", ((LINE, 0, "12x4", ()), (((0, 0), (0, 700)), 0, "12x4", ()))),
+    ("Tee, 6 x 4 in branch", ((LINE, 0, "12x4", ()), (((0, 0), (0, 700)), 0, "6x4", ()))),
+    ("Cut-in tee", ((LINE, 0, "12x4", ()), (((0, 0), (0, 700)), 0, "4x4", ("cut-in-tee",)))),
+    ("Cross", ((LINE, 0, "12x4", ()), (((0, -700), (0, 700)), 0, "12x4", ()))),
+    ("Cross, 6 x 4 in branches", ((LINE, 0, "12x4", ()), (((0, -700), (0, 700)), 0, "6x4", ()))),
+    ("Adapter", ((((-700, 0), (0, 0)), 0, "12x4", ()), (((0, 0), (700, 0)), 0, "6x4", ()))),
+    ("Left or right adapter", ((((-700, 0), (0, 0)), 0, "12x4", ()),
+                               (((0, 76.2), (700, 76.2)), 0, "6x4", ()))),
+    ("Dual adapter", ((((-700, 0), (0, 0)), 0, "12x4", ()),
+                      (((0, 135), (700, 135)), 0, "6x4", ()),
+                      (((0, -135), (700, -135)), 0, "6x4", ()))),
+    ("Trumpet flare", ((LINE, 0, "12x4", ("trumpet-flare",)),)),
+    ("Down elbow at an end", ((LINE, 0, "12x4", ("end-elbow",)),)),
+    ("End cap", ((LINE, 0, "12x4", ("blind-end",)),)),
+    ("Side exit, 2 in", ((LINE, 0, "12x4", ("side-exit-2",)),)),
+    ("Side exit, 2 in, low profile", ((LINE, 0, "12x4", ("side-exit-2-low",)),)),
+    ("Side exit, 4 in", ((LINE, 0, "12x4", ("side-exit-4",)),)),
+    ("Side exit, 12 in", ((LINE, 0, "12x4", ("side-exit-12",)),)),
+    ("Downspout", ((LINE, 0, "12x4", ("downspout",)),)),
+    ("Side downspout, 12 in", ((LINE, 0, "12x4", ("side-downspout-12",)),)),
+    ("Side downspout, 24 in", ((LINE, 0, "12x4", ("side-downspout-24",)),)),
+    ("Island tee", ((LINE, 0, "12x4", ("island-tee",)),)),
+)  # fmt: skip
+
+
+def duct(label: str, runs: tuple[Run, ...]) -> Drawing:
+    """One piece of fiber raceway between short lengths of it."""
+    room = Layout(Floor(label, rect(0, 0, 4000, 4000), ceiling_mm=4500))
+    for i, (points, up, size, fitted) in enumerate(runs):
+        room.pathways.append(Pathway(
+            f"{label} {i + 1}", tuple((2000 + x, 2000 + y) for x, y in points),
+            width_mm=in_to_mm(int(size.partition("x")[0])), product=f"generic:raceway-{size}",
+            elevation_mm=2500 + up, section_mm=6000, fitted=fitted))  # fmt: skip
+    if "exit" in label or "spout" in label or label == "Island tee":  # over a cabinet
+        room.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="R1"), 1700, 1900)
+    model = ifc_model(room, detail="fine")
+    model.spaces = []
+    model.elements = [
+        e
+        for e in model.elements
+        if e.style != "support" and e.ifc_class not in ("IfcFurniture", "IfcElementAssembly")
+    ]
+    return model_view(model, labels=False, **VIEW).fit(20)
+
+
+def raceway_gallery() -> Drawing:
+    """Every piece of fiber raceway the library draws, each with its name, four to a row."""
+    drawn = {name for _, runs in DUCTS for run in runs for name in run[3]}
+    missing = [k for k, row in accessories().items()
+               if "raceway" in row["carriers"] and k not in drawn]  # fmt: skip
+    if missing:
+        raise ValueError(f"The gallery of fiber raceway lacks {', '.join(missing)}.")
+    blocks = [_cell(label, duct(label, runs)) for label, runs in DUCTS]
+    rows = [blocks[i : i + 4] for i in range(0, len(blocks), 4)]
+    return compose(rows, "Every fiber raceway fitting", gap=2.0).fit(3)
+
+
 def _cell(label: str, d: Drawing) -> Block:
     """A picture in the middle of its place, with its name under it."""
     wide, high = CELL_MM
@@ -108,7 +178,7 @@ def _cell(label: str, d: Drawing) -> Block:
 
     def parts(x: float, y: float) -> list:
         return [*picture.draw(x + (wide - picture.width) / 2, y + (high - 7 - picture.height) / 2),
-                Text(x + wide / 2, y + high - 3, label, 3, anchor="middle")]  # fmt: skip
+                Text(x + wide / 2, y + high - 2, label, 4.2, anchor="middle")]  # fmt: skip
 
     return Block(wide, high, parts, picture.layers, picture.styles)
 
@@ -194,9 +264,11 @@ def _sagging_run() -> list:
 
 def drawings() -> dict[str, Drawing]:
     """Every figure, by its file's name."""
-    return {"four-trays.svg": four_trays(), "tray-failures.svg": tray_failures()} | {
-        f"fittings-{carrier}.svg": gallery(carrier) for carrier in ("ladder", "basket", "solid")
-    }
+    return (
+        {"four-trays.svg": four_trays(), "tray-failures.svg": tray_failures()}
+        | {f"fittings-{carrier}.svg": gallery(carrier) for carrier in ("ladder", "basket", "solid")}
+        | {"fittings-raceway.svg": raceway_gallery()}
+    )
 
 
 def files() -> dict[str, bytes]:

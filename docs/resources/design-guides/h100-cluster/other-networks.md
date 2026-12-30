@@ -20,8 +20,10 @@ your vendor's:
 ```pycon
 >>> from ictdesign.network.topology import Device, NetLink, Topology, check
 >>> nodes, storage_ports = 31, 16
+>>> # Two leaves and two spines, so one of either can fail
 >>> storage = Topology("Storage fabric", redundant=True)
 >>> storage.devices += [Device(f"ST-SPINE-{n}", "spine") for n in (1, 2)]
+>>> # Each leaf has 12 links to each spine
 >>> for n in (1, 2):
 ...     leaf = f"ST-LEAF-{n}"
 ...     storage.devices.append(Device(leaf, "leaf"))
@@ -33,12 +35,14 @@ your vendor's:
 ...     Device("DGX nodes", "server", quantity=nodes),
 ...     Device("Storage system", "server"),
 ... ]
+>>> # Every node and the storage have a port on both leaves
 >>> for name, ports in (("DGX nodes", nodes), ("Storage system", storage_ports // 2)):
 ...     storage.links += [
 ...         NetLink(name, f"ST-LEAF-{n}", gbps=400, count=ports, media="mmf-om4", optic="ndr-400g-sr4")
 ...         for n in (1, 2)
 ...     ]
 >>> report = check(storage)
+>>> # Nodes for each port up, the leaf's true ratio, and any problems
 >>> round(nodes / 24, 2), round(report.capacity["ST-LEAF-1"].ratio, 2), report.problems
 (1.29, 1.62, ())
 ```
@@ -62,6 +66,7 @@ way out to the rest of the building. Each node has two 100 Gb/s ports, one to ea
 switches, bonded so that either switch can fail. The management servers are joined the same way:
 
 ```pycon
+>>> # Ports used on each in-band switch, and ports left of 64
 >>> management_servers = 5
 >>> per_switch = nodes + management_servers
 >>> per_switch, 64 - per_switch
@@ -78,6 +83,7 @@ PDUs. It is easy to undercount, so make a list. A compute rack has three PDUs, a
 page](racks.md) explains, and this guide allows two for each of the other four:
 
 ```pycon
+>>> # Every device with a management port
 >>> oob = {
 ...     "DGX nodes": nodes,
 ...     "compute fabric switches": 8 + 4,
@@ -87,6 +93,7 @@ page](racks.md) explains, and this guide allows two for each of the other four:
 ...     "fabric managers": 2,
 ...     "rack PDUs": 8 * 3 + 4 * 2,
 ... }
+>>> # Round up to whole switches of 48 ports
 >>> ports = sum(oob.values())
 >>> ports, -(-ports // 48)
 (88, 2)

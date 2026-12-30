@@ -23,14 +23,18 @@ A view is drawn at a standard scale only: `scale` reads one, and refuses anythin
 
 ```pycon
 >>> from ictdesign.draw.sheets import PAPER, fit_scale, scale
+>>> # Paper sizes are in millimeters
 >>> PAPER["ARCH D"].width_mm, PAPER["ARCH D"].height_mm
 (914.4, 609.6)
+>>> # How long 19.2 m is on paper at 1:50
 >>> scale("1:50").paper(19200)
 384.0
 >>> scale('1/8" = 1\'-0"').ratio
 96.0
+>>> # The largest standard scale that fits a box on the sheet
 >>> fit_scale(19200, 13200, 600, 500).label
 '1:50'
+>>> # A scale nobody uses is refused
 >>> scale("1:33")
 Traceback (most recent call last):
 ...
@@ -43,6 +47,7 @@ the set is ordered by discipline, then by number:
 
 ```pycon
 >>> from ictdesign.draw.sheets import parse_number, sheet_number
+>>> # Discipline T, sheet type 4, first sheet
 >>> sheet_number("T", 4, 1)
 'T-401'
 >>> parse_number("T-601").type_name
@@ -62,10 +67,12 @@ from ictdesign.draw.logos import ictdesign_logo
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 from ictdesign.draw.store import Revision
 
+# Draw the hall at full size, in millimeters
 plan = Drawing().add(
     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
     Text(9600, 6600, "Data hall 1", 400),
 )
+# What the title block says
 project = Project(
     "Example data center",
     "P-001",
@@ -85,6 +92,7 @@ ss = SheetSet(
     ],
 )
 box = ss.split(notes=True)[0]  # the drawing area, less the sheet notes column
+# Put the plan on a sheet, at 1:50
 ss.sheets.append(
     Sheet(
         "T-101",
@@ -93,6 +101,7 @@ ss.sheets.append(
         notes=["Dimensions are in millimeters."],
     )
 )
+# Each page is a drawing of the whole sheet
 pages = ss.pages()  # cover, sheet index and T-101, each a Drawing of the whole sheet
 print([p.title for p in pages])
 ```
@@ -131,6 +140,7 @@ from pathlib import Path
 from ictdesign.draw.logos import read_logo
 from ictdesign.draw.sheets import Project, Sheet, SheetSet
 
+# A small logo, as an SVG file
 Path("our-logo.svg").write_text(
     """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40">
   <title>Example Design Group</title>
@@ -140,6 +150,7 @@ Path("our-logo.svg").write_text(
   <rect x="50" y="28" width="62" height="6" fill="#333333"/>
 </svg>"""
 )
+# Name the logo once, and every title block carries it
 project = Project(
     "Example data center",
     "P-001",
@@ -172,9 +183,11 @@ or the first (`baseline`):
 ```pycon
 >>> from ictdesign.draw import Text
 >>> from ictdesign.draw.text import has_glyph, text_height, text_width
+>>> # How large a text is on paper
 >>> note = Text(150, 20, "Fill trays to 50 %\nat most", 2.5, anchor="start", valign="top")
 >>> round(text_width(note.text, note.size), 2), round(text_height(note.text, note.size), 2)
 (18.93, 4.75)
+>>> # Can the font draw this sign?
 >>> has_glyph("⌀")
 True
 ```
@@ -195,15 +208,18 @@ from ictdesign.draw import Drawing, Line, Rect, Text, standard_layers
 from ictdesign.draw.pens import PenTable
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View, pen_table
 
+# Put each item on a layer
 plan = Drawing(layers=standard_layers()).add(
     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0, layer="spaces"),
     Rect(2000, 2000, 600, 1200, stroke="#000", width=10.0, layer="equipment"),
     Line(2300, 3200, 9000, 3200, stroke="#000", width=5.0, layer="cabling"),
     Text(9600, 6600, "Data hall 1", 400, layer="labels"),
 )
+# A pen table gives each layer its line width
 pens = PenTable.standard()
 ss = SheetSet(Project("Example data center"), [], cover=False, index_number="", pens=pens)
 plan_box, notes_box = ss.split(notes=True)[0], ss.notes_box()
+# Add the plan to the set
 ss.sheets.append(
     Sheet(
         "T-101",
@@ -213,6 +229,7 @@ ss.sheets.append(
     )
 )
 pens_page = ss.pages()[0]
+# The pen for a layer, and the pen nearest to 0.3 mm
 print(pens.for_layer("cabling/labels"), pens.snap(0.3))
 print(ss.check())
 ```
@@ -236,6 +253,7 @@ They print with the equipment's pen:
 ```pycon
 >>> from ictdesign.draw import discipline_layers, standard_layers
 >>> from ictdesign.draw.pens import PenTable
+>>> # The layers for the disciplines you name
 >>> list(standard_layers("spaces", "cabling", "security", "labels"))
 ['spaces', 'cabling', 'security', 'security/doors', 'security/access', 'security/video', 'security/intrusion', 'security/perimeter', 'labels']
 >>> list(discipline_layers("av"))
@@ -261,6 +279,7 @@ left alone at the foot of a table. `csv` writes the same table as CSV:
 ```pycon
 >>> from ictdesign.draw import Drawing
 >>> from ictdesign.draw.sheets import Column, Heading, Table
+>>> # Columns first: heading, width in mm, alignment
 >>> cols = [
 ...     Column("Room", 18, key="room"),
 ...     Column("Type", 26, key="type"),
@@ -268,6 +287,7 @@ left alone at the foot of a table. `csv` writes the same table as CSV:
 ...     Column("Occupant load", 26, "end", unit="people", key="load"),
 ...     Column("Displays", 16, "end", key="displays"),
 ... ]
+>>> # Rows can be grouped under headings
 >>> rooms = Table.from_records(
 ...     "Room schedule",
 ...     cols,
@@ -285,6 +305,7 @@ Level 2,2.101,Huddle,4,6,1
 Level 2,2.102,Boardroom,16,22,2
 Level 3,3.110,Training,30,45,3
 <BLANKLINE>
+>>> # Draw the table
 >>> table = Drawing(title="Room schedule").add(*rooms.draw(0, 0)).fit(4)
 ```
 
@@ -299,6 +320,7 @@ revision narrative or a transmittal:
 
 ```pycon
 >>> from ictdesign.draw.sheets import compare_tables
+>>> # The same schedule after a change
 >>> revised = Table.from_records(
 ...     "Room schedule",
 ...     cols,
@@ -310,12 +332,14 @@ revision narrative or a transmittal:
 ...         {"room": "3.112", "type": "Training", "seats": 24, "load": 36, "displays": 2},
 ...     ],
 ... )
+>>> # Compare the two by room
 >>> diff = compare_tables(rooms, revised, "B", keys=("Room",))
 >>> for c in diff.changes:
 ...     print(c.kind, c.key[0], *c.columns)
 changed 2.101 Seats
 added 3.112
 removed 3.110
+>>> # Each change gets a cloud
 >>> clouded = Drawing(title="Room schedule, revision B").add(*diff.table.draw(8, 0)).fit(4)
 ```
 
@@ -337,17 +361,20 @@ from ictdesign.draw import Drawing, Rect, Text
 from ictdesign.draw.marks import Reference
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 
+# The plan, a section and a detail
 plan = Drawing().add(
     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
     Text(9600, 9000, "Data hall 1", 400),
 )
 section = Drawing().add(Rect(0, 0, 19200, 4200, stroke="#000", width=50.0))
 detail = Drawing().add(Rect(0, 0, 2400, 2400, stroke="#000", width=20.0))
+# Marks on the plan that point to the other drawings
 marks = (
     Reference("section", "A", at=(2000, 6000), to=(17000, 6000), side="left"),
     Reference("detail", "rack-row", at=(15000, 2500), radius=1500),
     Reference("elevation", "east-wall", at=(17500, 11000), look_deg=0),
 )
+# Sheets in any order; the marks find their numbers
 ss = SheetSet(
     Project("Example data center"),
     [
@@ -376,6 +403,7 @@ ss = SheetSet(
     index_number="",
 )
 plan_page = ss.pages()[0]
+# Where each mark leads
 print(ss.targets())
 ```
 
@@ -400,6 +428,7 @@ from ictdesign.draw import Drawing, Rect, Text
 from ictdesign.draw.marks import MatchLine
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 
+# A hall too long for one sheet
 plan = Drawing().add(
     Rect(0, 0, 38400, 13200, stroke="#000", width=50.0),
     Text(9600, 6600, "Data hall 1, west", 400),
@@ -407,6 +436,7 @@ plan = Drawing().add(
 )
 ss = SheetSet(Project("Example data center"), [], cover=False, index_number="")
 box = ss.split(notes=True)[0]
+# Cut it at the middle, and show each half
 cut = ((19200, 0), (19200, 13200))
 west = View(
     plan,
@@ -428,6 +458,7 @@ east = View(
     ref="east",
     match_lines=(MatchLine("west", *cut, side="right"),),
 )
+# One sheet for each half
 ss.sheets += [
     Sheet("T-101", "Floor plan, west", [west]),
     Sheet("T-102", "Floor plan, east", [east]),
@@ -452,6 +483,7 @@ when it had to move. Each tag goes on the `labels` sublayer of the layer it anno
 ```pycon
 >>> from ictdesign.draw import Drawing, Line
 >>> from ictdesign.draw.tags import Tag, place
+>>> # Tags that would overlap are moved, with a leader line
 >>> wall = Line(0, 20, 60, 20, stroke="#000", width=1.0)
 >>> placed = place(
 ...     [
@@ -486,6 +518,7 @@ of only the symbols the plan places, and a set's general sheet lists them too:
 >>> from ictdesign.draw import Drawing, Rect
 >>> from ictdesign.draw.families import family, legend_entries
 >>> from ictdesign.draw.sheets import Legend
+>>> # Place symbols by name, position and direction
 >>> sec = family("security")
 >>> lobby = Drawing(title="Lobby security devices").add(
 ...     Rect(0, 0, 9000, 6000, stroke="#000", width=40),
@@ -497,11 +530,14 @@ of only the symbols the plan places, and a set's general sheet lists them too:
 ...     sec.place("panel", (1000, 5500), tag="ACP-1"),
 ...     sec.place("motion", (8500, 5600), facing_deg=135, tag="M1"),
 ... )
+>>> # Each symbol is on its own layer
 >>> sorted({u.layer for u in lobby.items[1:]})
 ['security/access', 'security/doors', 'security/intrusion', 'security/video']
+>>> # The legend lists the symbols used
 >>> [text for _, text in legend_entries(lobby)]
 ['Camera, fixed', 'Camera, pan-tilt-zoom', 'Card reader', 'Door position switch', 'Request-to-exit device', 'Access control panel', 'Motion sensor']
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+>>> # Put it on a sheet with its legend
 >>> ss = SheetSet(Project("Example office"), [], paper="ARCH B", cover=False, index_number="")
 >>> view = View(lobby, ss.split(notes=True)[0], "1:50", "Lobby security plan", "1")
 >>> ss.sheets.append(
@@ -534,13 +570,16 @@ disagree:
 >>> from ictdesign.security.fit import plan_handing
 >>> from ictdesign.spaces.floor import rect
 >>> from ictdesign.spaces.walls import WallOpening, plan_shapes, walls
+>>> # A room with two doors
 >>> room = walls(rect(0, 0, 6000, 4500))
 >>> doors = [
 ...     WallOpening(4, 900, 2100, offset_mm=600, hinge="end", swing="in", tag="104A"),
 ...     WallOpening(1, 1800, 2100, leaves=2, hinge="end", swing="out", tag="104B"),
 ... ]
+>>> # Which hand each door is, seen from outside
 >>> [plan_handing(d, room[d.wall - 1]) for d in doors]
 ['RHR', 'RH']
+>>> # Keep the tags out of the door swings
 >>> swept = tuple(sw.box for d in doors for sw in d.swings(room[d.wall - 1]))
 >>> tags = place(
 ...     [Tag(d.tag_point(room[d.wall - 1], inset_mm=-500), d.tag) for d in doors],
@@ -571,13 +610,16 @@ its own translucent style, cut short behind the walls:
 >>> from ictdesign.geometry.plan import visibility
 >>> from ictdesign.spaces.floor import rect
 >>> from ictdesign.spaces.walls import plan_shapes, walls
+>>> # A room with a column in it
 >>> room = walls(rect(0, 0, 12000, 8000))
 >>> column = rect(6000, 3000, 600, 600)
 >>> sides = list(zip(column, column[1:] + column[:1], strict=True))
+>>> # What the camera sees from its corner
 >>> camera = (300, 300)
 >>> rays = visibility(
 ...     camera, [(w.start, w.end) for w in room] + sides, radius_mm=15000, start_deg=-80, end_deg=-10
 ... )
+>>> # Color it by distance
 >>> bands, styles = fan_bands(
 ...     camera,
 ...     rays,
@@ -610,6 +652,7 @@ block draws the key plan with that sheet's areas shaded
 from ictdesign.draw import Drawing, Meta, Rect, Text
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 
+# The plan, and a small outline of the building
 plan = Drawing().add(
     Rect(0, 0, 38400, 13200, stroke="#000", width=50.0),
     Text(9600, 6600, "Data hall 1, west", 400),
@@ -622,6 +665,7 @@ key = Drawing().add(
 )
 ss = SheetSet(Project("Example data center"), [], cover=False, index_number="", keyplan=key)
 box = ss.split(notes=True)[0]
+# Each sheet shades its part of the building
 ss.sheets += [
     Sheet(
         "T-101",
@@ -661,12 +705,14 @@ from ictdesign.draw import Circle, Drawing, Meta, Rect, Text
 from ictdesign.draw.keynotes import KeynoteRef, KeynoteRegister
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 
+# Number the notes once
 notes = (
     KeynoteRegister()
     .add("T1", "Bond the cable tray to the TGB.", "27 05 26")
     .add("T2", "Fire-stop the sleeve after the cables are pulled.", "27 05 28")
     .add("T3", "Label both ends of every cable.")
 )
+# Give the tray and the sleeve their numbers
 tray = Rect(
     1000,
     2000,
@@ -683,6 +729,7 @@ plan = Drawing().add(
     sleeve,
     Text(9600, 9000, "Data hall 1", 400),
 )
+# The view points each number at its item
 view = View(
     plan,
     (40, 40, 560, 420),
@@ -699,6 +746,7 @@ ss = SheetSet(
     keynotes=notes,
 )
 keynoted = ss.pages()[0]
+# Which notes are used, and on which sheets
 print(ss.keynote_usage())
 print([(p.kind, p.message) for p in ss.check()])
 ```
@@ -731,9 +779,11 @@ from ictdesign.draw import Drawing, Rect, Text
 from ictdesign.draw.marks import Reference
 from ictdesign.draw.sheets import Legend, Project, Sheet, SheetSet, View, swatch
 
+# A plan for a sheet with a section mark on it
 plan = Drawing().add(
     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0), Text(9600, 6600, "TR-1", 400)
 )
+# Ask for a sheet of general notes and symbols
 ss = SheetSet(
     Project("Example data center"),
     [],
@@ -750,6 +800,7 @@ ss = SheetSet(
     },
 )
 box = ss.split(notes=True)[0]
+# Mark the section, and show north
 cut = Reference("section", "S1", (2000, 3000), (2000, 9000))
 ss.sheets += [
     Sheet(
@@ -760,6 +811,7 @@ ss.sheets += [
     ),
     Sheet("T-301", "Sections", [View(plan, box, "1:100", "Section", "1", ref="S1")]),
 ]
+# The general sheet explains only what the set uses
 general = ss.pages()[1]
 print(general.title)
 print(ss.abbreviations_used())
@@ -788,8 +840,10 @@ MasterFormat number, and a section cited that the project's list doesn't hold.
 >>> from ictdesign.draw.keynotes import KeynoteRegister
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, Table, View
 >>> from ictdesign.draw.specs import find_specs, spec_column, spec_number
+>>> # Read section numbers out of text
 >>> spec_number("271300"), find_specs("Fire stop every sleeve (07 84 00).")
 ('27 13 00', ['07 84 00'])
+>>> # A note and a label that cite sections
 >>> plan = Drawing().add(
 ...     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
 ...     Text(9600, 6600, "Label each cable to 27 05 53", 400),
@@ -812,10 +866,13 @@ MasterFormat number, and a section cited that the project's list doesn't hold.
 >>> ss.sheets.append(
 ...     Sheet("T-101", "Floor plan", [View(plan, ss.split(notes=True)[0], "1:100", "Floor plan", "1")])
 ... )
+>>> # Every section the set cites
 >>> ss.specs_used()
 {'07 84 00': '', '27 05 28': 'Pathways for communications systems', '27 05 53': 'Identification for communications systems'}
+>>> # One cited section is not in the project's list
 >>> [p.message for p in ss.check() if p.kind == "specs"]
 ["Section 07 84 00 is cited but is not in the project's specification sections."]
+>>> # A table can have a column for the section
 >>> cables = Table.from_records("Cable schedule", [spec_column()], [{"spec": "27 13 00"}])
 >>> cables.rows
 [('27 13 00',)]
@@ -839,6 +896,7 @@ print:
 ```pycon
 >>> from ictdesign.draw import Drawing, Rect, Text
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+>>> # A plan too large for its box
 >>> plan = Drawing().add(
 ...     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0), Text(9600, 6600, "Data hall 1", 400)
 ... )
@@ -846,6 +904,7 @@ print:
 ...     Project("Example"),
 ...     [Sheet("T-101", "Plan", [View(plan, (50, 50, 200, 200), "1:50", "Plan", "1")])],
 ... )
+>>> # The check says so
 >>> for p in ss.check():
 ...     print(p.refs[0], p.kind, p.message)
 T-101 scale Plan at 1:50 is 384 × 264 mm, more than its 200 × 188 mm box.
@@ -866,6 +925,7 @@ from ictdesign.draw.sheets import Project, Sheet, SheetSet
 from ictdesign.draw.store import Revision
 from ictdesign.draw.transmittal import Transmittal, transmittal
 
+# A set, and the sheets that were revised
 ss = SheetSet(
     Project("Example data center", "P-001", firm="Example Design Group"),
     [
@@ -878,6 +938,7 @@ ss = SheetSet(
         Revision("B", "2026-12-15", note="Issued for permit"),
     ],
 )
+# The cover letter that goes with it
 sent = transmittal(
     ss,
     Transmittal(

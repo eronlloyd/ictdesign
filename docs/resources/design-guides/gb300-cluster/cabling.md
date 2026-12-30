@@ -12,6 +12,7 @@ each. The Ethernet ports do the same at 100 Gb/s on each:
 
 ```pycon
 >>> from ictdesign.network.topology import optic
+>>> # The two optics, by connector, fibers and reach
 >>> for slug in ("xdr-800g-dr4", "400gbase-dr4"):
 ...     port = optic(slug)
 ...     print(
@@ -32,6 +33,7 @@ A switch's cage takes a twin-port transceiver, with two links. A tray's takes a 
 ```pycon
 >>> from ictdesign.network.rail import fabric_counts, superpod
 >>> c = fabric_counts(superpod("dgx-gb300", sus=1))
+>>> # A node link has a port at one end, a leaf-to-spine link at both
 >>> switch_ports = c.node_links + 2 * c.spine_links
 >>> c.node_links, switch_ports // 2  # single-port in the trays, twin-port in the switches
 (576, 864)
@@ -50,11 +52,13 @@ put them:
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, RackType
 >>> widths_mm = {"CR": 600, "CD": 900}  # the others are 800 mm wide
+>>> # Two rows of eight cabinets, back to back over the hot aisle
 >>> hall = Layout(Floor("SU-1", rect(0, 0, 10200, 9000), ceiling_mm=5000), name="SU-1")
 >>> for names, y, facing in (
 ...     ("CD-01 CR-01 CR-02 NR-01 ER-01 CR-03 CR-04 SR-01", 2400, "north"),
 ...     ("CD-02 CR-05 CR-06 NR-02 MR-01 CR-07 CR-08 SR-02", 5400, "south"),
 ... ):
+...     # Each cabinet starts where the last one ended
 ...     x = 2100
 ...     for name in names.split():
 ...         width_mm = widths_mm.get(name[:2], 800)
@@ -63,6 +67,7 @@ put them:
 ...         )
 ...         _ = hall.place(Rack(cabinet, name=name), x, y, facing=facing)
 ...         x += width_mm
+>>> # A tray over each row, and one that joins them
 >>> hall.pathways = [
 ...     Pathway("Tray A", ((2100, 2600), (9900, 2600)), 300),
 ...     Pathway("Tray B", ((2100, 6400), (9900, 6400)), 300),
@@ -74,13 +79,16 @@ Each row is a network, the two racks and the number of links. The out-of-band sp
 management rack, and every out-of-band switch has an uplink to both:
 
 ```pycon
+>>> # Kind, from, to and number of cords
 >>> links = [("fiber", "NR-01", "NR-02", 288), ("fiber", "MR-01", "ER-01", 48)]
 >>> links += [("fiber", storage, "ER-01", 64) for storage in ("SR-01", "SR-02")]
+>>> # Each compute rack: four rails of trays, then Ethernet, then management
 >>> for n in range(1, 9):
 ...     links.append(("fiber", f"CR-0{n}", "NR-01" if n <= 4 else "NR-02", 72))
 ...     links.append(("fiber", f"CR-0{n}", "ER-01", 36))
 ...     links.append(("uplink", f"CR-0{n}", "MR-01", 2 * 2))
 >>> links += [("uplink", name, "MR-01", 2) for name in ("NR-01", "NR-02", "ER-01")]
+>>> # Cords that stay inside a rack
 >>> in_rack = {"fiber": 288 + 272, "copper": 8 * 71 + 2 * (6 + 2) + (12 + 2)}
 ```
 
@@ -97,12 +105,15 @@ routed length, with 3 m of slack, goes up to the next one:
 >>> from collections import Counter
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.routing import Cable, route_cables
+>>> # 3 m of slack on each cord, for the drops and dressing
 >>> cables = [
 ...     Cable(f"{kind} {a} to {b}", a, b, CableLine(kind, 3.0, count), slack_m=3)
 ...     for kind, a, b, count in links
 ... ]
+>>> # Count the cords by kind and stock length, 3 m inside a rack
 >>> need = Counter({(kind, 3): count for kind, count in in_rack.items()})
 >>> for c in route_cables(hall, cables).cables:
+...     # The shortest stock length that reaches
 ...     length_m = next(stock for stock in (3, 5, 10, 15) if stock >= c.length_m)
 ...     need[c.cable.line.label, length_m] += c.cable.line.count
 >>> for (kind, length_m), count in sorted(need.items()):
@@ -124,12 +135,14 @@ each can be made, and gives each a generic part number:
 ```pycon
 >>> from ictdesign.cabling import catalog
 >>> mpo = "MPO-12/APC/unpinned"
+>>> # A name and a build text for each kind of cord
 >>> lines = {
 ...     "copper": ("RJ45 cord, Cat6", "RJ45 → RJ45, Cat6, {} m"),
 ...     "fiber": ("MPO-12/APC cord, OS2", f"{mpo} → {mpo}, OS2, {{}} m, type B"),
 ...     "uplink": ("QSFP28 AOC", "QSFP28 → QSFP28, aoc, {} m"),
 ... }
 >>> rows = []
+>>> # One catalog entry for each kind and length
 >>> for kind, length_m in sorted(need):
 ...     name, line = lines[kind]
 ...     rows.append(f'[[sku]]\nname = "{name}, {length_m} m"\ntext = "{line.format(length_m)}"\n')
@@ -141,6 +154,7 @@ each can be made, and gives each a generic part number:
 ... notice = "© 2026 ictdesign.dev · CC BY 4.0"
 ... """
 >>> cat = catalog.read(heading + "\n".join(rows))
+>>> # An empty result: every entry can be built
 >>> cat.problems
 []
 >>> for a in cat.assemblies:
@@ -161,6 +175,7 @@ transmitting fiber arrives at a receiver.
 ## The specification sheets
 
 ```pycon
+>>> # One drawing for each assembly
 >>> sheets = catalog.sheets(cat)
 >>> cord = sheets[2]
 ```
@@ -194,6 +209,7 @@ This guide adds 5 % of each part number as spares, and never fewer than two:
 ...     Column("Spare", 16, "end"),
 ...     Column("Order", 16, "end"),
 ... ]
+>>> # Label each kind of cord with its network
 >>> uses = {
 ...     "copper": "Out-of-band management",
 ...     "fiber": "Compute and Ethernet fabrics",
@@ -201,6 +217,7 @@ This guide adds 5 % of each part number as spares, and never fewer than two:
 ... }
 >>> schedule = Table(cat.title, columns, size=2.6)
 >>> for a, (key, count) in zip(cat.assemblies, sorted(need.items()), strict=True):
+...     # Spares: 5 %, and at least two
 ...     spare = max(2, ceil(count * 0.05))
 ...     schedule.rows.append(
 ...         (a.part_number, a.name, uses[key[0]], f"{count:,}", str(spare), f"{count + spare:,}")
@@ -216,6 +233,7 @@ This guide adds 5 % of each part number as spares, and never fewer than two:
 
 ```pycon
 >>> from ictdesign.draw.pdf import pdf_pages
+>>> # The order on a letter page, landscape, with the drawings behind it
 >>> order = Drawing(view=(0, 0, 279.4, 215.9), title=schedule.title, units="mm")
 >>> _ = order.add(*schedule.draw(24, 20))
 >>> pages = [order, *sheets]

@@ -17,6 +17,7 @@ their place.
 
 ```pycon
 >>> from ictdesign.planning.floor.hall_file import example, example_texts, loads
+>>> # Give each cable its stock lengths in the hall's file
 >>> text = example_texts()[0]
 >>> text = text.replace("od_mm = 3.0", "od_mm = 3.0\nlengths_m = [5, 10, 15]")
 >>> text = text.replace("od_mm = 10.7", "od_mm = 10.7\nlengths_m = [10, 20, 30, 40]")
@@ -36,11 +37,13 @@ tray to the cabinets.
 >>> from ictdesign.planning.floor.pod_cables import cabling
 >>> from ictdesign.planning.floor.pod_fit import fit_pods
 >>> from ictdesign.planning.floor.rows import Room, Spacing
+>>> # Plan the hall, then route its cables with slack
 >>> rules = example().ruleset()
 >>> ask = hall.request(rules)
 >>> plan = fit_pods(Room.of(ask["room"]), Spacing.of(rules), ask["racks"]).best
 >>> placed = plan.place(ask["room"], ask["rack"])
 >>> laid = cabling(plan, placed, ask["cables"], slack_mm=ask["slack_mm"])
+>>> # Round every run up to a stock length
 >>> bill = cable_bill(laid, hall.stock_lengths())
 >>> for line in bill.summary():
 ...     print(line)
@@ -57,6 +60,7 @@ The last cords are longer than any stock length given. The bill never leaves suc
 cuts them short. `lines` has each length they need:
 
 ```pycon
+>>> # Runs longer than the longest stock cable
 >>> [(x.longest_run_m, x.quantity) for x in bill.lines if x.listed_by == "not covered"]
 [(15.464, 864), (15.494, 864), (16.094, 864), (17.894, 864), (18.494, 864), (19.094, 864)]
 ```
@@ -67,6 +71,7 @@ routed lengths, and `notes` says so.
 ## Add it up
 
 ```pycon
+>>> # The same total, by assembly and by who lists it
 >>> bill.total("assembly"), bill.total("listed_by")
 ({'MPO cord': 55296, 'MPO trunk': 768}, {'stock': 50880, 'not covered': 5184})
 ```
@@ -83,6 +88,7 @@ it is simplex, duplex or multifiber, its diameter, and the bill's counts by stoc
 
 ```pycon
 >>> from ictdesign.planning.floor.assembly_schedule import schedule_pages
+>>> # The first page of the schedule
 >>> d = schedule_pages(hall, laid)[0]
 ```
 

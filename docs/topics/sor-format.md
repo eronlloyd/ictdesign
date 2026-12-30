@@ -58,6 +58,7 @@ Here is a file to look at, made by the library so that this page runs as written
 ```pycon
 >>> import struct
 >>> from ictdesign.optical import otdr
+>>> # A made-up trace with one splice and one connector, as the bytes of a file
 >>> splice, connector = otdr.SyntheticEvent(400.0, 0.2), otdr.SyntheticEvent(700.0, 0.3, -50.0)
 >>> data = otdr.write(otdr.synthesize([splice, connector], 1000.0, seed=1))
 >>> len(data), data[:4]
@@ -68,16 +69,19 @@ The Map starts with its own name, then its revision (200 means version 2.00), it
 bytes and the number of blocks, itself included. An entry for each other block follows:
 
 ```pycon
+>>> # The file starts with a map: its version, its size and the number of blocks
 >>> revision, map_size, count = struct.unpack_from("<HIH", data, 4)
 >>> revision, map_size, count
 (200, 102, 7)
 >>> at, blocks = 12, []
+>>> # Each entry: a name that ends in a zero byte, then a version and a size
 >>> for _ in range(count - 1):
 ...     end = data.index(b"\0", at)
 ...     blocks.append((data[at:end].decode(), *struct.unpack_from("<HI", data, end + 1)))
 ...     at = end + 7
 >>> blocks
 [('GenParams', 200, 48), ('SupParams', 200, 50), ('FxdParams', 200, 92), ('KeyEvents', 200, 166), ('DataPts', 200, 10022), ('Cksum', 200, 8)]
+>>> # The map and the blocks fill the whole file
 >>> map_size + sum(size for _, _, size in blocks) == len(data)
 True
 ```
@@ -114,9 +118,11 @@ in units of 100 ps. A distance is that time multiplied by the speed of light in 
 which the file gives as a group index:
 
 ```pycon
+>>> # The same bytes, read by the library
 >>> trace = otdr.read(data)
 >>> trace.group_index
 1.4682
+>>> # The first event, and its distance worked out from its time
 >>> first = trace.records["KeyEvents"][0]
 >>> first["time"]  # ps
 1959000.0
@@ -135,6 +141,7 @@ The spacing between samples is a time too, in a finer unit. The description give
 time for 10,000 samples in 100 ps units, which comes to 10⁻¹⁴ s a count:
 
 ```pycon
+>>> # The spacing between samples, in time and then in meters
 >>> fixed = trace.fields["FxdParams"]
 >>> fixed["sample_spacings"]  # ps, already scaled by the reader
 (1224.35,)
@@ -246,6 +253,7 @@ sample is a level below the instrument's reference, in thousandths of a dB times
 factor over 1000:
 
 ```pycon
+>>> # The curve: stored numbers, and the levels they stand for
 >>> points = trace.records["DataPts"][0]
 >>> points["points"], points["scale_factor"]
 (5001, 1000)
@@ -277,6 +285,7 @@ The library's own files check with nothing but the standard library:
 
 ```pycon
 >>> import binascii
+>>> # The checksum covers everything before its own two bytes
 >>> binascii.crc_hqx(data[:-2], 0xFFFF) == struct.unpack_from("<H", data, len(data) - 2)[0]
 True
 >>> trace.checksum_ok

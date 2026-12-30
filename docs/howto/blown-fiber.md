@@ -19,7 +19,9 @@ outdoors. Here is a seven-way tube cable for a plenum, with a 3.9 mm cable in on
 ```pycon
 >>> from ictdesign.pathways.blown_fiber_views import section
 >>> from ictdesign.pathways.microducts import Product, check_jetting
+>>> # Seven tubes in one cable; 8.5-6 is a tube's outside and inside diameter in mm
 >>> seven = Product.make("fp", 7, microduct="8.5-6", jacket="plenum")
+>>> # Draw it with a 3.9 mm cable in tube 2
 >>> cut = section(seven, cables={2: 3.9})
 ```
 
@@ -45,6 +47,7 @@ A cable is matched to its tube by diameter. Too large, and the air can't carry i
 buckles. The usual range is 50 to 75%:
 
 ```pycon
+>>> # A cable needs room for the air, but not too much
 >>> for od_mm in (2.5, 3.9, 5.0):
 ...     found = check_jetting(od_mm, "8.5-6")
 ...     print(f"{od_mm} mm: {found.ratio:.0%}, {found.status}")
@@ -60,6 +63,7 @@ the fiber that will be blown in:
 
 ```pycon
 >>> from ictdesign.pathways.tray import calculate
+>>> # Six of these cables in a tray, allowing for the fiber to come
 >>> tubes = seven.line(6, cable_kg_per_m=7 * 0.012)
 >>> print(f"{tubes.od_mm:.1f} mm across, {tubes.weight_kg_per_m:.2f} kg/m each")
 26.9 mm across, 0.42 kg/m each
@@ -85,11 +89,13 @@ microduct allows:
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.pathways.tube_runs import TubeRun, peel
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
+>>> # Open the cable 300 mm along, and turn tubes 2 and 3 down out of it
 >>> outdoor = Product.make("fp", 7, microduct="8.5-6")
 >>> run = TubeRun("T1", outdoor, ((0, 0, 2700), (1200, 0, 2700)))
 >>> run, out = peel(run, 300, (2, 3), ((560, 0, 2700), (560, 0, 2200)))
 >>> [tube.name for tube in out]
 ['T1:2', 'T1:3']
+>>> # Start from an empty model, and put only the tubes in it
 >>> model = ifc_model(Layout(Floor("Run", rect(0, 0, 1200, 500))))
 >>> model.spaces, model.elements = [], tube_elements([run, *out])
 >>> opened = model_view(model, elevation_deg=30, labels=False)
@@ -108,6 +114,7 @@ two microducts go on to the cabinets.
 
 ```pycon
 >>> from ictdesign.pathways.blown_fiber import Blown, Join, Network, Tube, check, path
+>>> # Outdoors to the entrance, up to the room, then one tube to each cabinet
 >>> yard = Tube(
 ...     "OSP", Product.make("fp", 4, microduct="8.5-6"), "Building A", "Entrance", 240, space="outdoor"
 ... )
@@ -137,9 +144,11 @@ two microducts go on to the cabinets.
 ...         Blown("F-02", 3.9, "Entrance", "A02", ("T1", 2), fibers=12),
 ...     ),
 ... )
+>>> # From one end of a path to the other, through every joint
 >>> way = path(net, ("T2", 1))
 >>> print(way.label, way.length_m)
 OSP:1 > T1:1 > T2:1 325.0
+>>> # An empty list: every path is whole and every cable fits
 >>> check(net)
 []
 ```
@@ -158,6 +167,7 @@ Leave out the gas block, or blow in a cable that is too large, and the check say
 
 ```pycon
 >>> from dataclasses import replace
+>>> # Leave out the gas block, and blow in too thick a cable
 >>> wrong = replace(
 ...     net,
 ...     joins=(Join("Entrance", ("OSP", 1), ("T1", 1)), *net.joins[1:]),
@@ -175,6 +185,7 @@ The empty paths are the growth you have already paid to install. Each is capped 
 
 ```pycon
 >>> from ictdesign.pathways.blown_fiber import bom, spares
+>>> # Paths with no cable in them yet
 >>> print(len(spares(net)), "spare paths")
 8 spare paths
 >>> for quantity, unit, _, name, _ in bom(net):

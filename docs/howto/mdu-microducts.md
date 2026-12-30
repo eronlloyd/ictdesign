@@ -20,9 +20,11 @@ goes in. Nobody opens a wall.
 >>> from ictdesign.draw.styles import builtin_style
 >>> from ictdesign.pathways.mdu import Mdu, check
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
+>>> # Four floors of eight homes
 >>> building = Mdu(floors=4, homes=8)
 >>> check(building)
 []
+>>> # A 3D view of some of the parts
 >>> def view(parts, **options):
 ...     model = ifc_model(Layout(Floor("Building", rect(0, 0, 1000, 1000))))
 ...     model.spaces, model.elements = [], parts
@@ -48,10 +50,12 @@ A riser tube cable is not cut where it passes a floor. In a box on the wall its 
 microducts for that floor turn out to couplers, and the rest go by whole:
 
 ```pycon
+>>> # The risers, and the tubes that leave each on every floor
 >>> for riser in building.risers:
 ...     print(riser.name, riser.product.label, [len(o.tubes) for o in riser.openings])
 R1 Riser tube cable, 19-way 8.5/6 mm [8, 8]
 R2 Riser tube cable, 19-way 8.5/6 mm [8, 8]
+>>> # One floor, with only the parts at the box
 >>> one_floor = mdu_elements(Mdu(floors=1), homes=(), slabs=False)
 >>> box = view(
 ...     [p for p in one_floor if p.key != "mdu:hub" and not p.key.startswith("tube:D-")],
@@ -72,12 +76,14 @@ The partition in each home needs a hole wherever its microduct crosses a plate o
 [`spaces.framing`](../reference/spaces/framing.md) finds them:
 
 ```pycon
+>>> # The holes in one home's wall
 >>> wall, holes = building.walls["102"]
 >>> for hole in holes:
 ...     print(f"{hole.member}: {hole.dia_mm:.1f} mm")
 stud 3: 25.4 mm
 stud 4: 25.4 mm
 top plate: 25.4 mm
+>>> # The parts of one home
 >>> def home(number, boards=""):
 ...     parts = mdu_elements(building, homes=(number,), slabs=False, boards=boards)
 ...     drop = f"tube:D-{number}"
@@ -94,6 +100,7 @@ screw to miss the tube. Off the middle, the check asks for a steel plate, or for
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.spaces.framing import check as check_holes
+>>> # A hole too near the edge of a stud
 >>> for off_mm in (6, 20):
 ...     moved = replace(holes[0], off_mm=off_mm)
 ...     print(check_holes(wall, [moved])[0].message)
@@ -104,6 +111,7 @@ Partition 102, stud 3: the hole for D-102 is 11.7 mm from the edge, under 15.9 m
 Then the boards go on, and only the outlet shows:
 
 ```pycon
+>>> # The same wall, closed
 >>> closed_wall = view(home("102", boards="both"), azimuth_deg=60, elevation_deg=15)
 ```
 
@@ -117,12 +125,14 @@ what the crew labels:
 
 ```pycon
 >>> from ictdesign.pathways.blown_fiber import schedule, spares
+>>> # Each home's way from the hub
 >>> net = building.network
 >>> for label, start, end, length_m, _, cable, fibers in schedule(net)[8:11]:
 ...     print(f"{label}: {start} to {end}, {length_m} m, {cable}, {fibers} fibers")
 R1:9 > D-201:1: Hub to Home 201, 16.7 m, F-201, 4 fibers
 R1:10 > D-202:1: Hub to Home 202, 16.7 m, F-202, 4 fibers
 R1:11 > D-203:1: Hub to Home 203, 25.7 m, F-203, 4 fibers
+>>> # Tubes left for later
 >>> len(spares(net))
 6
 ```
@@ -132,10 +142,12 @@ schedule changes. The tubes, the couplers and the wall stay as they are:
 
 ```pycon
 >>> from ictdesign.pathways import blown_fiber
+>>> # Give one home a larger cable
 >>> cables = tuple(replace(c, fibers=12, od_mm=4.2) if c.name == "F-203" else c for c in net.cables)
 >>> after = replace(net, cables=cables)
 >>> blown_fiber.check(after)
 []
+>>> # Only that home changes
 >>> [new[2] for old, new in zip(schedule(net), schedule(after)) if new != old]
 ['Home 203']
 ```
@@ -144,6 +156,7 @@ schedule changes. The tubes, the couplers and the wall stay as they are:
 
 ```pycon
 >>> from ictdesign.pathways.mdu import bom
+>>> # What to order
 >>> for quantity, unit, _, name, _ in bom(building):
 ...     print(f"{quantity:>6g} {unit:<5}{name}")
     14 m    Riser tube cable, 19-way 8.5/6 mm

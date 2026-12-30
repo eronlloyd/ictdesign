@@ -97,10 +97,12 @@ drawing, with the notes under the legend:
 
 ```pycon
 >>> from ictdesign.schematic import Breaker, Panelboard, Schematic, Utility
+>>> # Each part starts where the last one ended
 >>> d = Schematic()
 >>> d += Utility("Utility").down()
 >>> d += Breaker().length(12)
 >>> d += Panelboard("PP-1")
+>>> # A box round the legend, then notes placed under it
 >>> frame = d.legend()
 >>> [e.text for e in d.elements if e.kind == "label"]
 ['Legend', 'Utility source', 'Circuit breaker', 'Panelboard or switchboard']
@@ -142,6 +144,7 @@ label, and the legend lists each number used with its name:
 ```pycon
 >>> from ictdesign.schematic import Breaker
 >>> from ictdesign.schematic.power import device_functions
+>>> # := keeps a name for the part, to ask about it later
 >>> d = Schematic()
 >>> d += (mb := Breaker("MB", trip_a=600, frame_a=800, poles=3, aic_ka=65, device="52")).down()
 >>> [t.text for t in mb.placed.labels]
@@ -166,6 +169,7 @@ beside its element:
 
 ```pycon
 >>> from ictdesign.schematic import Cabinet, Link
+>>> # Identifiers after TIA-606, checked for a class 3 site
 >>> d = Schematic()
 >>> d += Cabinet("A01", ident="1DC.AD01").right()
 >>> d += Link("cat6a").length(20)
@@ -203,6 +207,7 @@ a single line (the service, the bus, the feeders to each UPS) stands out from it
 A symbol on a heavy line keeps its own weight. Both widths must be in the series:
 
 ```pycon
+>>> # Set the line widths once, for the whole drawing
 >>> d = Schematic(stroke_mm=0.25, main_mm=0.5)
 >>> d += Breaker().down().main()
 >>> d.styles["main"].width
@@ -225,6 +230,7 @@ battery, sources, ground) is drawn alike in both, and the legend draws its sampl
 schematic's look:
 
 ```pycon
+>>> # The same parts with IEC symbols
 >>> d = Schematic(symbols="iec")
 >>> d.ctx.symbols
 'iec'

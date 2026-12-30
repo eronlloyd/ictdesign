@@ -29,6 +29,7 @@ smallest first, each with its inside size, its cover and what it is typically us
 ```pycon
 >>> from ictdesign.pathways.structure_details import cover_text, detail_types
 >>> from ictdesign.units import mm_to_in
+>>> # Every type, its inside size and its cover
 >>> for t in detail_types():
 ...     size = " × ".join(
 ...         f"{mm_to_in(v):.0f}" for v in (t.inside_width_mm, t.inside_length_mm, t.inside_depth_mm)
@@ -59,6 +60,7 @@ Each cover's rating meets the settings up to the heaviest one it suits:
 ```pycon
 >>> from ictdesign.pathways.structure_details import heaviest_setting, rating_text
 >>> from ictdesign.pathways.structures import structure_type
+>>> # Where each rating may go
 >>> heaviest_setting("tier-15").label
 'Driveway or parking lot, occasional deliberate vehicle'
 >>> rating_text(structure_type("handhole-30x48x36-t22"))
@@ -74,6 +76,7 @@ inside length, width and depth are dimensioned in inches and millimeters:
 
 ```pycon
 >>> from ictdesign.pathways.structure_details import detail
+>>> # Draw one at 1:20
 >>> d = detail("handhole-17x30x24-t15", scale_ratio=20)
 >>> d.title
 'Hand hole 17 × 30 × 24 in, Tier 15: plan and section, 1:20'
@@ -85,6 +88,7 @@ inside length, width and depth are dimensioned in inches and millimeters:
 A maintenance hole is dimensioned from grade to its bottom too, the depth to dig:
 
 ```pycon
+>>> # A maintenance hole is larger, so 1:50
 >>> d = detail("mh-4x6x7-h20", scale_ratio=50)
 ```
 
@@ -99,6 +103,7 @@ smaller:
 
 ```pycon
 >>> from ictdesign.pathways.structure_details import gallery
+>>> # All the small ones on one sheet
 >>> g = gallery(
 ...     detail_types(["pull-box", "handhole"]),
 ...     scale_ratio=25,
@@ -113,6 +118,7 @@ smaller:
 ![Six hand holes and pull boxes at 1:25, from the 12 by 12 by 12 inch Tier 8 pull box to the 30 by 48 by 36 inch Tier 22 hand hole with its two-piece cover, each in plan and section with its inside size in inches and millimeters, its cover, its rating and its typical use, and graphic scales in meters and feet](images/hand-hole-gallery.svg)
 
 ```pycon
+>>> # All the precast vaults on another
 >>> g = gallery(
 ...     detail_types(["maintenance-hole"]),
 ...     scale_ratio=50,

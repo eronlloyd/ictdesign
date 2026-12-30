@@ -24,8 +24,10 @@ of each kind from the side, to scale:
 
 ```pycon
 >>> from ictdesign.pathways import pole_hardware as ph
+>>> # The lengths this bolt is made in, in inches
 >>> ph.bolt_lengths_in("machine-bolt", 0.625)
 (8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0)
+>>> # One bolt, and what it holds in kilonewtons
 >>> b = ph.bolt("thimble-eye-bolt", 0.625, 14)
 >>> b.name, round(b.rated_n / 1000, 1)
 ('5/8 in × 14 in thimble eye bolt', 55.2)
@@ -43,9 +45,11 @@ its clamp, and still leaves the nut and locknut full thread. Strand passing a po
 3-bolt strand clamp:
 
 ```pycon
+>>> # Hang a strand on a pole, and list the parts
 >>> a = ph.strand_suspension(pole_diameter_mm=305)
 >>> [(n, p.described) for n, p in a.items()]
 [(1, '5/8 in × 16 in machine bolt'), (1, 'square curved washer, 5/8 in'), (1, '3-bolt strand clamp, 5/8 in'), (1, 'square nut, 5/8 in'), (1, 'locknut, 5/8 in')]
+>>> # How long the bolt must be, and no problems
 >>> round(a.needs_mm), ph.check(a)
 (386, [])
 >>> d = ph.assembly_drawing(a)
@@ -58,6 +62,7 @@ A 14 in bolt is 356 mm under its head, short of the 386 mm this one needs, so th
 16 in. On a thinner pole it takes a shorter bolt:
 
 ```pycon
+>>> # A thinner pole takes a shorter bolt
 >>> ph.strand_suspension(pole_diameter_mm=230).head.name
 '5/8 in × 14 in machine bolt'
 ```
@@ -67,6 +72,7 @@ grip. When a 5/8 in eye is rated below the strand's breaking strength, the assem
 3/4 in eye:
 
 ```pycon
+>>> # A stronger strand needs a thicker bolt
 >>> [ph.guy_attachment(strand=s).head.name for s in ("6m", "16m")]
 ['5/8 in × 14 in thimble eye bolt', '3/4 in × 14 in thimble eye bolt']
 >>> d = ph.assembly_drawing(ph.guy_attachment(strand="6m"))
@@ -92,6 +98,7 @@ each drawing are the pole's diameter, how far an arm or bracket holds the strand
 and the bolt's stock length against the length the attachment needs:
 
 ```pycon
+>>> # The assemblies you can ask for by name
 >>> list(ph.ASSEMBLIES)
 ['strand-suspension', 'strand-dead-end', 'guy-attachment', 'j-bolt-support', 'drop-hook', 'guy-hook', 'extension-arm', 'standoff']
 ```
@@ -148,8 +155,10 @@ joined by `+` in the order they go on, with `pole` where the bolt goes through t
 the options: `pole`, its diameter, and `strand`, the strand a clamp or grip holds:
 
 ```pycon
+>>> # Every assembly can be written in words
 >>> ph.describe(ph.guy_hook_attachment())
 '5/8 in × 16 in machine bolt + guy hook + pole + square curved washer + square nut + locknut + guy grip 6M, pole 305 mm, strand 6M'
+>>> # And read back from them
 >>> a = ph.parse(
 ...     "5/8 in × 16 in machine bolt + square curved washer + pole + standoff bracket + square nut + locknut + strand clamp, pole 12 in"
 ... )
@@ -161,6 +170,7 @@ A named assembly's slug works as a line too, as in `guy-attachment, strand 16M, 
 `diagnose` lists everything a line gets wrong, each with the words it is about:
 
 ```pycon
+>>> # Mistakes in the words are pointed out
 >>> for e in ph.diagnose("5/8 in × 13 in machine bolt + pole + square nutt, pole 12 ft"):
 ...     print(e)
 A pole's diameter is a length. Write it as pole 305 mm or pole 12 in.
@@ -182,12 +192,14 @@ missing nut or locknut, a clamp or grip for another strand, and an eye or hook r
 strand it holds:
 
 ```pycon
+>>> # A bolt too short, and no washer
 >>> a = ph.parse("5/8 in × 12 in machine bolt + pole + 3-bolt strand clamp + square nut, pole 305 mm")
 >>> for p in ph.check(a):
 ...     print(p.severity, p.message)
 error 5/8 in × 12 in machine bolt is too short for a 305 mm pole, which needs 370 mm: use 16 in.
 error The machine bolt's head bears on the pole with no washer under it. Add a square curved washer.
 warning The square nut has no locknut over it. Add a locknut.
+>>> # A bolt weaker than the strand it holds
 >>> a = ph.parse(
 ...     "5/8 in × 14 in thimble eye bolt + pole + square curved washer + square nut + locknut + guy grip 25M"
 ... )
@@ -206,6 +218,7 @@ given one by one, since a wood pole tapers:
 >>> from ictdesign.pathways.aerial import Span
 >>> from ictdesign.pathways.structures import Guy, Pole
 >>> from ictdesign.spaces.site import Site
+>>> # Three poles with a strand between them
 >>> site = Site("Mill Road")
 >>> site.poles += [
 ...     Pole("P-1", 0, 0, 12.2, guys=(Guy(6.4, 4.0, 180),)),
@@ -216,6 +229,7 @@ given one by one, since a wood pole tapers:
 ...     Span("S-1", ((0, 0), (60000, 0)), a="P-1", b="P-2", heights_m=(6.5, 6.4)),
 ...     Span("S-2", ((60000, 0), (120000, 0)), a="P-2", b="P-3", heights_m=(6.4, 6.5)),
 ... ]
+>>> # What each pole needs, and at what height
 >>> for hw in ph.attachments(site, pole_diameter_mm={"P-2": 280}):
 ...     print(hw.pole, hw.role, hw.serves, hw.height_m, hw.assembly.head.name)
 P-1 dead-end S-1 6.5 5/8 in × 14 in thimble eye bolt
@@ -230,6 +244,7 @@ poles, part by part:
 
 ```pycon
 >>> from ictdesign.spaces import site_bom
+>>> # The bolts, nuts and clamps to order
 >>> for row in site_bom.bom(site):
 ...     if "bolt" in row[2] or "nut" in row[2] or "clamp" in row[2]:
 ...         print(row[0], row[3])

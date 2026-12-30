@@ -39,6 +39,7 @@ for the cords at both ends.
 
 ```pycon
 >>> from ictdesign.cabling.horizontal import link_rules
+>>> # The longest permanent link the standard allows
 >>> rules = link_rules()
 >>> rules.max_permanent_link_m
 90
@@ -55,6 +56,7 @@ served. The size of the room follows from the floor area:
 
 ```pycon
 >>> from ictdesign.spaces.sizing import tr_sizes
+>>> # The room each served area asks for
 >>> for size in tr_sizes():
 ...     print(
 ...         f"up to {size.max_served_m2:5,.0f} m²: {size.width_mm / 1000} m x {size.depth_mm / 1000} m"

@@ -30,6 +30,7 @@ automatic sprinklers. The office floor below is Group B with 30 people:
 ```pycon
 >>> from ictdesign.security import egress
 >>> from ictdesign.security.doors import Hardware, HardwareSet, Opening
+>>> # One door, and how many people use it to get out
 >>> door = Opening(
 ...     "120",
 ...     width_mm=915,
@@ -48,6 +49,7 @@ a push button on the egress side, a release on fire alarm, and a lock that lets 
 power fails. A set with only the sensor breaks two rules:
 
 ```pycon
+>>> # Hold the door with a magnet, released by a sensor
 >>> maglock = HardwareSet(
 ...     "10",
 ...     (
@@ -57,6 +59,7 @@ power fails. A set with only the sensor breaks two rules:
 ...         Hardware("power-supply"),
 ...     ),
 ... )
+>>> # What the code still asks for
 >>> for p in egress.check(door, maglock, office):
 ...     print(p.source, p.message)
 IBC 2021 1010.2.11 Opening 120: a sensor-released magnetic lock also needs a manual release (push to exit) on the egress side.
@@ -66,6 +69,7 @@ IBC 2021 1010.2.11 Opening 120: a sensor-released lock must release on fire alar
 Adding the manual release and tying the set to the fire alarm clears them:
 
 ```pycon
+>>> # Add what was missing, and it passes
 >>> maglock = HardwareSet(
 ...     "10",
 ...     (*maglock.items, Hardware("manual-release")),
@@ -86,6 +90,7 @@ sprinklers or fire detection, and it releases on fire alarm. The same set is fin
 floor and wrong in an assembly space:
 
 ```pycon
+>>> # Delayed egress: fine in an office
 >>> delayed = HardwareSet(
 ...     "11",
 ...     (
@@ -98,6 +103,7 @@ floor and wrong in an assembly space:
 ... )
 >>> egress.check(door, delayed, office)
 []
+>>> # Not where people gather, nor without sprinklers
 >>> for p in egress.check(door, delayed, egress.Use(occupancy="A", occupant_load=200)):
 ...     print(p.source, p.message)
 IBC 2021 1010.2.12 Opening 120: delayed egress isn't allowed in Group A.
@@ -113,6 +119,7 @@ space, takes panic hardware: an exit device rather than a lever. A classroom loc
 a 120 seat hall is an error, and an exit device with the same function is not:
 
 ```pycon
+>>> # A room for 120 people, with an ordinary lever lock
 >>> hall = egress.Use(occupancy="A", occupant_load=120)
 >>> lever = HardwareSet(
 ...     "12",
@@ -121,6 +128,7 @@ a 120 seat hall is an error, and an exit device with the same function is not:
 >>> for p in egress.check(door, lever, hall):
 ...     print(p.source, p.message)
 IBC 2021 1010.2.9 Opening 120: a door with a latch serving Group A (120 people) takes panic hardware (an exit device), or fire exit hardware on a fire door.
+>>> # Panic hardware instead, and it passes
 >>> panic = HardwareSet(
 ...     "12",
 ...     (
@@ -141,6 +149,7 @@ alone doesn't latch it. An exit device that is always locked outside gets a warn
 code has exceptions a designer may claim; a magnetic lock gets two errors:
 
 ```pycon
+>>> # A fire door in a stair
 >>> stair_door = Opening(
 ...     "S2-3",
 ...     width_mm=915,
@@ -151,6 +160,7 @@ code has exceptions a designer may claim; a magnetic lock gets two errors:
 ...     hardware_set="20",
 ... )
 >>> in_stair = egress.Use(occupancy="B", stair=True)
+>>> # Exit only: a warning about getting back in
 >>> exit_only = HardwareSet(
 ...     "20",
 ...     (
@@ -162,6 +172,7 @@ code has exceptions a designer may claim; a magnetic lock gets two errors:
 >>> for p in egress.check(stair_door, exit_only, in_stair):
 ...     print(p.severity, p.source)
 warning IBC 2021 1010.2.6
+>>> # A magnet alone can't hold a fire door shut
 >>> magnetic = HardwareSet(
 ...     "20",
 ...     (
@@ -184,6 +195,7 @@ stair side when the fire alarm drops its power, with a power transfer across the
 a closer:
 
 ```pycon
+>>> # A lock that latches and lets people back in passes
 >>> reentry = HardwareSet(
 ...     "20",
 ...     (
@@ -208,6 +220,7 @@ naming its openings, with the note that says how it releases:
 >>> from ictdesign.draw import Drawing
 >>> from ictdesign.security.schedule import Schedule
 >>> from ictdesign.security.sheets import hardware_schedule
+>>> # Both doors and their sets on one sheet
 >>> schedule = Schedule(openings=(door, stair_door), sets=(maglock, reentry))
 >>> sets = Drawing().add(*hardware_schedule(schedule).draw(0, 0)).fit(4)
 ```

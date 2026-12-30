@@ -19,11 +19,13 @@ entirely on which area you count:
 ...     open_places,
 ...     power_and_cooling,
 ... )
+>>> # Lay out the example hall, with its racks' loads
 >>> hall = example()
 >>> pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": 16})
 >>> found = search(**replace(hall, pods=pods).request()).best
 >>> loads = [RackLoad.of_system("*-GPU*", "dgx-gb200"), RackLoad.network("*")]
 >>> plan = power_and_cooling(found.layout, loads, open_places(found.cabling.plan, kept="SERVICE"))
+>>> # The same heat, over a larger and a smaller area
 >>> f"{plan.heat_kw / (50 * 26):.1f} kW/m² over the whole hall"
 '15.7 kW/m² over the whole hall'
 >>> f"{120 / (0.6 * 1.068):.0f} kW/m² over one cabinet's own footprint"
@@ -54,6 +56,7 @@ is its rows with half of the aisles around them.
 
 ```pycon
 >>> from ictdesign.spaces.floor import floor_plan
+>>> # Color the plan by heat
 >>> density = add_heat(floor_plan(plan.layout, clearances=False, problems=False), plan)
 ```
 

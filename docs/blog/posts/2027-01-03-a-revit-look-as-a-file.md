@@ -32,16 +32,19 @@ carrier takes its material's color:
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # A small hall with a row of cabinets
 >>> lay = Layout(Floor("Hall 2", rect(0, 0, 9000, 5000), ceiling_mm=3600))
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
 >>> for i in range(6):
 ...     _ = lay.place(Rack(cab, name=f"A{i + 1}"), 1800 + i * 600, 1330)
+>>> # Two trays
 >>> lay.pathways += [
 ...     Pathway(
 ...         "Row A", ((1200, 1865), (6000, 1865), (6000, 4000)), 609.6, product="generic:ladder-24x4"
 ...     ),
 ...     Pathway("Spine", ((6000, 4000), (8400, 4000)), 457.2, product="generic:basket-18x4"),
 ... ]
+>>> # Draw them as they look
 >>> material = pathway_plan(lay, title="Hall 2: material look")
 ```
 
@@ -51,6 +54,7 @@ carrier takes its material's color:
 And the same plan in the `revit` look:
 
 ```pycon
+>>> # Draw them as Revit would
 >>> revit = pathway_plan(lay, look="revit", title="Hall 2: Revit look")
 ```
 
@@ -67,8 +71,10 @@ whole, rather than lay over it:
 
 ```pycon
 >>> from ictdesign.draw.styles import builtin_style, builtin_styles
+>>> # The styles that come with the library
 >>> builtin_styles()
 ('colorblind', 'ifc', 'monochrome', 'phases', 'revit', 'tray-fill')
+>>> # Open one of them
 >>> sheet = builtin_style("revit")
 >>> sheet.name, sheet.merge
 ('Revit-like cable trays', 'replace')

@@ -47,12 +47,15 @@ each antenna.
 ```pycon
 >>> from ictdesign.network.wireless.das import balance, parse
 >>> from ictdesign.schematic.rf import block_diagram
+>>> # The amplifier, the cables and three antennas, as text
 >>> tree = parse(
 ...     "BDA 6dBm/4 > coax:1/2:20 > tap:6(coax:1/2:15 > ant:ceiling-omni:A1 | "
 ...     "coax:1/2:25 > split:2(coax:1/2:20 > ant:ceiling-omni:A2 | "
 ...     "coax:1/2:30 > ant:ceiling-omni:A3))"
 ... )
+>>> # Choose the taps so each antenna gets much the same
 >>> b = balance(tree, mhz=869)
+>>> # Draw it as a block diagram
 >>> diagram = block_diagram(b.tree, mhz=869, uplink_mhz=824)
 
 ```
@@ -74,6 +77,7 @@ a building core, is a critical area:
 ```pycon
 >>> from ictdesign.network.wireless.materials import Wall
 >>> from ictdesign.network.wireless.placement import PlacedAntenna, Placement
+>>> # The floor and the stair
 >>> floor = ((0, 0), (48_000, 0), (48_000, 30_000), (0, 30_000))
 >>> stair = ((40_000, 22_000), (48_000, 22_000), (48_000, 30_000), (40_000, 30_000))
 >>> walls = [  # made-up measured losses at 869 MHz, for this example
@@ -83,6 +87,7 @@ a building core, is a critical area:
 ...     Wall((34_000, 18_000), (34_000, 30_000), loss_db=10, name="Core wall"),
 ...     Wall((0, 15_000), (32_000, 15_000), loss_db=6, name="Corridor wall"),
 ... ]
+>>> # Where the antennas hang
 >>> placed = Placement(
 ...     (
 ...         PlacedAntenna("A1", 10_000, 8_000),
@@ -104,11 +109,16 @@ the IFC 2021 profile:
 ```pycon
 >>> from ictdesign.network.wireless.coverage import coverage
 >>> from ictdesign.network.wireless.erces import acceptance_grid, grade, profile, shares
+>>> # The signal over the whole floor
 >>> cov = coverage(b.tree, placed, mhz=869, outline=floor, walls=walls, critical=[stair], cell_mm=1000)
+>>> # What the fire code asks for
 >>> ifc = profile("ifc-2021")
+>>> # Enough on the floor, but not in the stair
 >>> shares(cov, ifc)
 Shares(general=0.96, critical=0.17, general_ok=True, critical_ok=False)
+>>> # Grade it by the grid the code asks for
 >>> r = grade(acceptance_grid(floor, ifc), cov, ifc)
+>>> # It passes, but square 20 fails
 >>> r.passed, r.failures
 (True, (20,))
 
@@ -129,6 +139,7 @@ sits beside the plan.
 
 ```pycon
 >>> from ictdesign.network.wireless.heatmap import heat_map
+>>> # Show the signal as colors
 >>> before = heat_map(
 ...     cov,
 ...     floor,
@@ -152,18 +163,22 @@ at short range, so it gets there with less EIRP and leaks less onto the floor wh
 lower. It takes an offset of −6 dB, and balance aims for that instead of a level spread:
 
 ```pycon
+>>> # Add an antenna in the stair
 >>> fixed = parse(
 ...     "BDA 6dBm/4 > coax:1/2:20 > tap:6(coax:1/2:15 > ant:ceiling-omni:A1 | "
 ...     "coax:1/2:25 > split:2(coax:1/2:20 > ant:ceiling-omni:A2 | "
 ...     "coax:1/2:30 > tap:10(coax:1/2:15 > ant:ceiling-omni:S1:-6 | ant:ceiling-omni:A3)))"
 ... )
+>>> # Balance the taps again
 >>> b2 = balance(fixed, mhz=869)
 >>> placed2 = Placement((*placed.antennas, PlacedAntenna("S1", 44_000, 26_000)))
 >>> cov2 = coverage(
 ...     b2.tree, placed2, mhz=869, outline=floor, walls=walls, critical=[stair], cell_mm=1000
 ... )
+>>> # Now the stair is covered too
 >>> shares(cov2, ifc)
 Shares(general=1.0, critical=1.0, general_ok=True, critical_ok=True)
+>>> # The same map, after
 >>> after = heat_map(
 ...     cov2,
 ...     floor,
