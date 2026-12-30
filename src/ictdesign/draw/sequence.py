@@ -48,8 +48,8 @@ from .drawing import Drawing
 from .shapes import Rect
 from .text import LINE_SPACING, wrap
 
-__all__ = ["Action", "Cite", "Sequence", "SequenceError", "Step", "Waypoint", "check", "script",
-           "stills", "timeline"]  # fmt: skip
+__all__ = ["Action", "Cite", "Moment", "Sequence", "SequenceError", "Step", "Waypoint", "check",
+           "moments", "script", "stills", "timeline"]  # fmt: skip
 
 Do = Literal[
     "show", "hide", "draw_in", "slide_in", "travel", "flow", "set_state", "point_at", "ring",
@@ -244,6 +244,17 @@ class Sequence:
         raise SequenceError(f"There is no step {name!r} in this sequence.")
 
 
+@dataclass(frozen=True, slots=True)
+class Moment:
+    """When a ``step`` plays: from ``start_s`` to ``end_s``, and when each of its actions starts,
+    ``starts_s``, all in seconds from the start of the animation."""
+
+    step: str
+    start_s: float
+    end_s: float
+    starts_s: tuple[float, ...] = ()
+
+
 def timeline(sequence: Sequence, drawing: Drawing, *, captions: bool = True) -> Timeline:
     """The animation of a drawing that a sequence describes.
 
@@ -294,8 +305,31 @@ def stills(sequence: Sequence, drawing: Drawing, *, captions: bool = True
     SequenceError
         An action can't be done.
     """
-    played, ends = _played(sequence, drawing, captions)
-    return [(step, played.at(end)) for step, end in zip(sequence.steps, ends, strict=True)]
+    played, when = _played(sequence, drawing, captions)
+    return [(step, played.at(m.end_s)) for step, m in zip(sequence.steps, when, strict=True)]
+
+
+def moments(sequence: Sequence, drawing: Drawing) -> list[Moment]:
+    """When each step plays in the animation that ``timeline`` makes.
+
+    Parameters
+    ----------
+    sequence
+        The sequence.
+    drawing
+        The finished drawing.
+
+    Returns
+    -------
+    list[Moment]
+        One for each step, in order.
+
+    Raises
+    ------
+    SequenceError
+        An action can't be done.
+    """
+    return _played(sequence, drawing, True)[1]
 
 
 def script(sequence: Sequence) -> str:
@@ -359,8 +393,8 @@ def check(sequence: Sequence, drawing: Drawing) -> list[Problem]:
 # --- how it plays --------------------------------------------------------------------------------
 
 
-def _played(sequence: Sequence, drawing: Drawing, captions: bool) -> tuple[Timeline, list[float]]:
-    """The timeline, and the last moment of each step, before its callouts go."""
+def _played(sequence: Sequence, drawing: Drawing, captions: bool) -> tuple[Timeline, list[Moment]]:
+    """The timeline, and when each step plays, up to when its callouts go."""
     said = [" ".join(step.caption.split()) if captions else "" for step in sequence.steps]
     em = text_size(drawing)
     x, y, w, h = drawing.view
@@ -371,14 +405,16 @@ def _played(sequence: Sequence, drawing: Drawing, captions: bool) -> tuple[Timel
         page = replace(drawing, view=(x, y, w, h + band), items=[*drawing.items, foot])
     t = Timeline(page if band else drawing, hold_s=sequence.hold_s)
     t._own = len(drawing.items)  # the band is no part of the drawing for a step to find
-    ends = []
+    moments = []
     now = 0.0
     for step, words in zip(sequence.steps, lines, strict=True):
         began = last = now
+        starts = []
         held: list[tuple[Action, float]] = []  # until the step's end, which isn't known yet
         for a in step.actions:
             start = (last if a.start == "with" else now) + a.delay_s
             last = start
+            starts.append(start)
             if a.stay:
                 held.append((a, start))
                 now = max(now, start + (_HELD_S if a.for_s is None else a.for_s))
@@ -392,10 +428,10 @@ def _played(sequence: Sequence, drawing: Drawing, captions: bool) -> tuple[Timel
             at = (x + w / 2, y + h + (len(words) - 1) * LINE_SPACING * em + 1.2 * em)
             t.caption("\n".join(words), at=at, size=em, at_s=began, for_s=fade,
                       stay_s=end - began - fade)  # fmt: skip
-        ends.append(end)
+        moments.append(Moment(step.name, began, end, tuple(starts)))
         now = end + (_GONE_S if held or words else 0.0)
     t._until(max(now, t.end_s))
-    return t, ends
+    return t, moments
 
 
 _HELD_S = 0.6  # how long a callout that stays with its step takes to come

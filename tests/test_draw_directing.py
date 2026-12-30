@@ -1,0 +1,184 @@
+"""Directing an animation: marks that become steps, and changes to the steps."""
+
+import pytest
+
+from ictdesign.draw import Drawing, Group, Line, Meta, Rect, directing
+from ictdesign.draw.directing import edit, mark, meant, place, say
+from ictdesign.draw.sequence import (
+    Action,
+    Cite,
+    Sequence,
+    SequenceError,
+    Step,
+    Waypoint,
+    moments,
+    timeline,
+)
+from ictdesign.draw.transform import translate
+
+SHOW = Action("show", ("rack-a",), for_s=1)
+TWO = Sequence("Two", (Step("one", "One", (SHOW,)), Step("two", "Two", (SHOW, SHOW))))
+
+
+def a_room():
+    """Two racks, one with a device in it, on a page, and a cable between them."""
+    device = Rect(1, 2, 8, 4, meta=Meta("switch"))
+    return Drawing(view=(0, 0, 100, 60)).add(
+        Rect(0, 0, 100, 60, meta=Meta("page")),
+        Group((Rect(0, 0, 10, 40), device), translate(10, 10), meta=Meta("rack-a")),
+        Group((Rect(0, 0, 10, 40),), translate(80, 10), meta=Meta("rack-b")),
+        Line(20, 30, 80, 30, meta=Meta("cable")),
+    )
+
+
+def test_an_arrow_means_the_smallest_part_at_its_head_then_what_holds_it():
+    assert meant("arrow", [(40, 5), (15, 14)], a_room()) == ("switch", "rack-a")
+    assert meant("arrow", [(40, 5), (15, 40)], a_room()) == ("rack-a",)
+    assert meant("label", [(85, 20)], a_room()) == ("rack-b",)
+
+
+def test_a_line_counts_where_it_runs_and_not_in_its_box():
+    slope = Drawing(view=(0, 0, 100, 60)).add(Line(0, 0, 100, 60, meta=Meta("cable")))
+    assert meant("arrow", [(0, 0), (50, 30.5)], slope) == ("cable",)
+    assert meant("arrow", [(0, 0), (50, 10)], slope) == ()
+    assert meant("arrow", [(50, 5), (50, 30.2)], a_room()) == ("cable",)
+
+
+def test_a_circle_means_the_part_it_fits():
+    assert meant("circle", [(8, 8), (22, 52)], a_room())[0] == "rack-a"
+    assert meant("circle", [(22, 17), (10, 11)], a_room())[0] == "switch"  # corners either way
+    assert meant("circle", [(40, 1), (60, 9)], a_room()) == ()
+
+
+def test_a_page_is_no_part():
+    assert meant("arrow", [(50, 50), (50, 55)], a_room()) == ()
+    with pytest.raises(SequenceError, match="no part there"):
+        mark("arrow", [(50, 50), (50, 55)], a_room())
+
+
+@pytest.mark.parametrize(
+    ("tail", "side"), [((15, 0), "top"), ((60, 40), "right"), ((40, 65), "bottom-right")]
+)
+def test_an_arrow_comes_from_where_it_was_drawn(tail, side):
+    a = mark("arrow", [tail, (15, 40)], a_room(), text="Here")
+    assert a == Action("point_at", ("rack-a",), text="Here", side=side, stay="step")
+
+
+def test_a_mark_can_name_another_part_and_plays():
+    d = a_room()
+    ring = mark("circle", [(10, 11), (22, 17)], d, part="rack-a")
+    assert ring == Action("ring", ("rack-a",), stay="step")
+    words = mark("label", [(85, 20)], d, text="Rack B")
+    s = Sequence(steps=(Step("a", actions=(ring, words)),))
+    assert timeline(s, d).end_s > 1
+    with pytest.raises(SequenceError, match="no-such"):
+        mark("circle", [(10, 11), (22, 17)], d, part="no-such")
+
+
+@pytest.mark.parametrize(
+    ("kind", "points", "text", "why"),
+    [
+        ("scribble", [(0, 0), (1, 1)], "", "no mark"),
+        ("arrow", [(15, 40)], "", "two points"),
+        ("label", [(15, 40)], "", "needs its text"),
+        ("circle", [(8, 8), (22, 52)], "Rack", "takes no text"),
+    ],
+)
+def test_a_mark_that_cannot_be_is_refused(kind, points, text, why):
+    with pytest.raises(SequenceError, match=why):
+        mark(kind, points, a_room(), text=text)
+
+
+def test_an_action_goes_after_those_that_have_started():
+    first, second = moments(TWO, a_room())
+    assert (first.step, first.start_s, first.starts_s) == ("one", 0, (0,))
+    assert second.start_s >= first.end_s
+    assert second.starts_s[1] == pytest.approx(second.start_s + 1)
+    d = a_room()
+    assert place(TWO, d, 0.5) == ("one", 1)
+    assert place(TWO, d, second.start_s + 0.5) == ("two", 1)
+    assert place(TWO, d, 99) == ("two", 2)
+    with pytest.raises(SequenceError, match="no steps"):
+        place(Sequence(), d, 0)
+
+
+def names(s):
+    return [step.name for step in s.steps]
+
+
+def test_steps_are_added_changed_moved_and_removed():
+    s = edit(TWO, [
+        {"op": "add-step", "name": "zero", "caption": "Zero", "before": "one",
+         "cites": [{"reference": "ANSI/TIA-569-E", "clause": "6.3"}]},
+        {"op": "change-step", "name": "one", "to": "first", "pause_s": 3},
+        {"op": "move-step", "name": "zero"},
+    ])  # fmt: skip
+    assert names(s) == ["first", "two", "zero"]
+    assert (s.step("first").pause_s, s.step("first").caption) == (3, "One")
+    assert s.step("zero").cites == (Cite("ANSI/TIA-569-E", "6.3"),)
+    assert names(edit(s, [{"op": "move-step", "name": "two", "before": "first"}])) == [
+        "two", "first", "zero"]  # fmt: skip
+    assert edit(s, [{"op": "move-step", "name": "two", "before": "two"}]) == s
+    assert names(edit(s, [{"op": "remove-step", "name": "two"}])) == ["first", "zero"]
+    assert names(TWO) == ["one", "two"]  # left as it was
+
+
+def test_actions_are_added_changed_and_removed():
+    path = [{"x_mm": 0, "y_mm": 0}, {"x_mm": 5, "y_mm": 5, "note": "Here"}]
+    s = edit(TWO, [
+        {"op": "add-action", "step": "one", "index": 0,
+         "action": {"do": "tour", "parts": ["rack-a"], "path": path}},
+        {"op": "change-action", "step": "one", "index": 1, "to": {"for_s": 4, "each_s": 1}},
+        {"op": "remove-action", "step": "two", "index": 0},
+        {"op": "change", "name": "Slower", "hold_s": 5},
+    ])  # fmt: skip
+    tour, show = s.step("one").actions
+    assert tour.path == (Waypoint(0, 0), Waypoint(5, 5, "Here"))
+    assert (show.for_s, show.each_s, show.parts) == (4, 1, ("rack-a",))
+    assert len(s.step("two").actions) == 1
+    assert (s.name, s.hold_s) == ("Slower", 5)
+    again = edit(s, [{"op": "change-action", "step": "one", "index": 1, "to": {"for_s": None}}])
+    assert again.step("one").actions[1].for_s is None  # back to the usual time
+
+
+@pytest.mark.parametrize(
+    ("change", "why"),
+    [
+        ({"op": "explode"}, "no op"),
+        ({"op": "add-step"}, "needs name"),
+        ({"op": "remove-step", "name": "one", "index": 1}, "takes no index"),
+        ({"op": "remove-step", "name": "gone"}, "no step 'gone'"),
+        ({"op": "move-step", "name": "one", "before": "gone"}, "no step 'gone'"),
+        ({"op": "add-step", "name": "one"}, "Two steps"),
+        ({"op": "remove-action", "step": "one", "index": 1}, "no action 1"),
+        ({"op": "remove-action", "step": "one", "index": -1}, "no action -1"),
+        ({"op": "change-action", "step": "one", "index": 0, "to": {"speed": 2}}, "speed"),
+        ({"op": "change-action", "step": "one", "index": 0, "to": {"for_s": "slow"}}, "a number"),
+        ({"op": "change-action", "step": "one", "index": 0, "to": "slower"}, "by their names"),
+        ({"op": "change-action", "step": "one", "index": 0, "to": {"do": None}}, "do"),
+    ],
+)
+def test_changes_are_made_all_or_none(change, why):
+    with pytest.raises(SequenceError, match=f"Edit 2: .*{why}"):
+        edit(TWO, [{"op": "change", "name": "Changed"}, change])
+
+
+def test_every_action_can_be_said():
+    from ictdesign.draw.sequence import _TAKES
+
+    assert set(directing._SAID) == set(_TAKES)
+    assert say(Action("set_state", ("led",), state="up", text="Link up")) == (
+        "Change led to up: “Link up”"
+    )
+    assert say(Action("show", layer="fills")) == "Show layer fills"
+
+
+def test_a_note_on_an_animation_names_its_step_and_moment():
+    from ictdesign import serialize
+    from ictdesign.markups.design import DesignMarkup, DesignMarkupError, DesignMarkups
+
+    note = DesignMarkup(1, "text", ((1, 2),), "Slower", step="trays", at_s=8.2)
+    kept = DesignMarkups((note,))
+    assert serialize.loads(serialize.dumps(kept)) == kept
+    with pytest.raises(DesignMarkupError, match="at_s"):
+        DesignMarkup(1, "text", ((1, 2),), "Slower", at_s=8.2)

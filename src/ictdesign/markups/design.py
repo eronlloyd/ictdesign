@@ -122,7 +122,10 @@ class DesignMarkup:
     ``photos`` are pictures of what it is about, as their paths in the design's package, such as
     ``photos/1.jpg``. ``ref`` is its id in the file it came from, when it came from another
     program, by which that program knows it again. ``checked`` is True once somebody looked at it
-    again themselves, whatever its status."""
+    again themselves, whatever its status.
+
+    A note on an animation of the design names the ``step`` of its sequence (``draw.sequence``) and
+    ``at_s``, the moment it was left at, in seconds from the start."""
 
     number: int
     kind: Literal[
@@ -155,6 +158,8 @@ class DesignMarkup:
     photos: tuple[str, ...] = ()
     ref: str = ""
     checked: bool = False
+    step: str = ""
+    at_s: float | None = None
 
     @property
     def labels(self) -> tuple[str, ...]:
@@ -183,6 +188,8 @@ class DesignMarkup:
         object.__setattr__(self, "open", self.status not in SETTLED)
         if self.floor and self.rack:
             raise DesignMarkupError("A markup is on a rack or on a floor, not both.")
+        if self.at_s is not None and not (self.step and self.at_s >= 0):
+            raise DesignMarkupError("A markup's at_s is 0 or more, in the step it names.")
         least, most = _POINTS[self.kind]
         if len(self.points_mm) < least or (most and len(self.points_mm) > most):
             words = {1: "one point", 2: "two points", 3: "three points"}[least]
