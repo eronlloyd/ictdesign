@@ -562,19 +562,19 @@ ROOM = {"staffed": True, "area_m2": 40, "raised_floor": False, "width_mm": 1300}
 @pytest.mark.parametrize(
     ("given", "outcome", "why", "at_limit"),
     [
-        ({}, "met", "at least 1200 and less than 3000", False),
-        ({"width_mm": 1200}, "met", "1200", True),
-        ({"width_mm": 1199}, "missed", "at least 1200", False),
-        ({"width_mm": 3000}, "missed", "less than 3000", True),
-        ({"raised_floor": True}, "missed", "at least 1500", False),
-        ({"area_m2": 9}, "not-applicable", "excepted when area_m2 < 10", False),
-        ({"staffed": False}, "not-applicable", "applies only when staffed", False),
-        ({"staffed": None}, "unknown", "staffed is not given", False),
-        ({"area_m2": None}, "unknown", "area_m2 is not given", False),
-        ({"raised_floor": None}, "unknown", "raised_floor is not given", False),
-        ({"raised_floor": None, "width_mm": 3100}, "missed", "less than 3000", False),
-        ({"width_mm": None}, "unknown", "width_mm is not given", False),
-        ({"width_mm": "wide"}, "unknown", "not a number", False),
+        ({}, "met", "at least 1200 and less than 3000", ()),
+        ({"width_mm": 1200}, "met", "1200", ("width_mm",)),
+        ({"width_mm": 1199}, "missed", "at least 1200", ()),
+        ({"width_mm": 3000}, "missed", "less than 3000", ("width_mm",)),
+        ({"raised_floor": True}, "missed", "at least 1500", ()),
+        ({"area_m2": 9}, "not-applicable", "excepted when area_m2 < 10", ()),
+        ({"staffed": False}, "not-applicable", "applies only when staffed", ()),
+        ({"staffed": None}, "unknown", "staffed is not given", ()),
+        ({"area_m2": None}, "unknown", "area_m2 is not given", ()),
+        ({"raised_floor": None}, "unknown", "raised_floor is not given", ()),
+        ({"raised_floor": None, "width_mm": 3100}, "missed", "less than 3000", ()),
+        ({"width_mm": None}, "unknown", "width_mm is not given", ()),
+        ({"width_mm": "wide"}, "unknown", "not a number", ()),
     ],
 )
 def test_judge_works_out_an_outcome_and_never_passes_what_is_missing(given, outcome, why, at_limit):
@@ -582,6 +582,14 @@ def test_judge_works_out_an_outcome_and_never_passes_what_is_missing(given, outc
     j = provisions.judge(loads(RULE), "room/aisle", fields)
     assert (j.outcome, j.at_limit) == (outcome, at_limit)
     assert why in j.why
+
+
+def test_at_the_limit_is_said_of_the_quantity_that_decides():
+    doc = document("osha-1910-303")
+    panel = {"voltage_to_ground_v": 277, "equipment_width_mm": 600, "door_opening_deg": 90}
+    got = [provisions.judge(doc, "working-space/width", panel | {"width_mm": w}).at_limit
+           for w in (700, 762, 800)]  # fmt: skip
+    assert got == [(), ("width_mm", "door_opening_deg"), ("door_opening_deg",)]
 
 
 def test_two_limits_at_once_or_none_are_unknown():

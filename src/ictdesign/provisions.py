@@ -1256,11 +1256,11 @@ def _holds(condition: str, given: Mapping[str, object]) -> bool | None:
 @dataclass(frozen=True, slots=True)
 class Judgment:
     """What a provision's own numbers say of one design: the ``outcome`` (one of ``EXPECTS``),
-    ``why``, and whether a measured quantity sits exactly ``at_limit``."""
+    ``why``, and the quantities behind it that sit exactly ``at_limit``."""
 
     outcome: str
     why: str = ""
-    at_limit: bool = False
+    at_limit: tuple[str, ...] = ()
 
 
 _SAYS = {">=": "at least", "<=": "at most", ">": "more than", "<": "less than",
@@ -1316,7 +1316,7 @@ def judge(doc: Document, point: str, given: Mapping[str, object]) -> Judgment:
     for outcome in ("missed", "unknown", "met"):
         if here := [j for j in found if j.outcome == outcome]:
             return Judgment(outcome, "; ".join(j.why for j in here),
-                            any(j.at_limit for j in found))  # fmt: skip
+                            tuple(n for j in here for n in j.at_limit))  # fmt: skip
     return Judgment("not-applicable", "no number applies to it")
 
 
@@ -1353,7 +1353,7 @@ def _judged(name: str, rows: list[Value], given: Mapping[str, object]) -> Judgme
             return Judgment("unknown", f"{len(same)} different limits for {name} apply at once: "
                             f"{', '.join(f'{x:g}' for x in same)}")  # fmt: skip
     missed = [(v, x) for v, x in limits if not v.meets(got, given)]
-    at = any(x is not None and close(got, x) for _, x in limits)
+    at = (name,) if any(x is not None and close(got, x) for _, x in limits) else ()
     must = " and ".join(dict.fromkeys(f"{_SAYS[v.op]} {x:.10g}" for v, x in missed or limits))
     if missed:
         return Judgment("missed", f"{name} is {got:.10g}, and must be {must}", at)

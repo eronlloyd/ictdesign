@@ -805,8 +805,8 @@ def try_cases(doc: Document) -> list[Tried]:
 
 def untried(doc: Document) -> dict[str, tuple[str, ...]]:
     """Which kinds of case each row with a limit still lacks: one ``met``, one ``missed``, one
-    ``at the limit``, and one ``not applicable`` when the row, its only number or a row above
-    it has a condition. Only a case that comes out as expected counts.
+    ``at the limit`` of each quantity, and one ``not applicable`` when the row, its
+    only number or a row above it has a condition. Only a case that comes out as expected counts.
 
     Parameters
     ----------
@@ -823,8 +823,7 @@ def untried(doc: Document) -> dict[str, tuple[str, ...]]:
         if t.ok:
             kinds = tried.setdefault(t.provision.point, set())
             kinds.add(t.got.outcome.replace("-", " "))
-            if t.got.at_limit:
-                kinds.add("at the limit")
+            kinds.update(f"at {name}" for name in t.got.at_limit)
     out = {}
     for p in doc.walk():
         limits = [v for v in p.values if v.role == "limit"]
@@ -836,7 +835,10 @@ def untried(doc: Document) -> dict[str, tuple[str, ...]]:
             len(limits) == 1 and bool(limits[0].when)
         )
         want = ("met", "missed", "at the limit", *(("not applicable",) if bound else ()))
-        if left := tuple(k for k in want if k not in tried.get(p.point, ())):
+        kinds = tried.get(p.point, set())
+        if {f"at {v.name}" for v in limits} <= kinds:
+            kinds = kinds | {"at the limit"}
+        if left := tuple(k for k in want if k not in kinds):
             out[p.point] = left
     return out
 
