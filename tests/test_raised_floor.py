@@ -149,7 +149,7 @@ def test_a_foot_goes_to_the_four_pedestals_as_worked_by_hand():
 
 def test_pedestals_carry_all_of_the_weight():
     f = floor_of()
-    r = check_loads(f, [FloorLoad("R1", (300, 300, 900, 1500), 1000)])
+    r = check_loads(f, [FloorLoad("R1", (300, 300, 900, 1500), 1000, center=(600, 900))])
     own = 8 * 0.04788026 * 2.4 * 1.8
     assert sum(p.load_kn for p in r.pedestals) == pytest.approx(9.80665 + own, abs=0.1)
 
@@ -159,7 +159,7 @@ def test_two_cabinets_side_by_side_add_up_on_the_tile_they_share():
     r = check_loads(floor_of(), loads)
     shared = next(t for t in r.tiles if t.tile == "AB01")
     assert shared.names == ("R1", "R2")
-    assert shared.load_kn == pytest.approx(2 * 1000 * KG_KN / 4, abs=0.006)
+    assert shared.load_kn == pytest.approx(2 * 1000 * KG_KN / 3, abs=0.006)  # the worst of each
 
 
 def test_one_foot_over_the_design_load_is_an_error():
@@ -168,6 +168,53 @@ def test_one_foot_over_the_design_load_is_an_error():
     r = check_loads(floor_of(), [one_foot(900, 900, design + 0.1)])
     assert kinds(r.problems) == ["panel"]
     assert not r.ok
+
+
+def test_a_third_of_a_cabinet_may_be_on_one_foot():
+    # 2,000 kg: 4.90 kN a foot when it stands evenly, 6.54 on the worst, over 1,250 lb (5.56 kN)
+    box = (300, 300, 900, 1500)
+    r = check_loads(floor_of(), [FloorLoad("R1", box, 2000)])
+    assert not r.ok and "one foot of R1 may put 6.54 kN" in r.problems[0].message
+    even = check_loads(floor_of(), [FloorLoad("R1", box, 2000, center=(600, 900))])
+    assert even.ok and max(t.load_kn for t in even.tiles) == pytest.approx(4.90, abs=0.01)
+    # its pedestals may carry more too, and what is known stays the whole weight
+    assert r.heaviest.load_kn > even.heaviest.load_kn
+
+
+def test_a_center_of_gravity_shares_the_weight():
+    box = (0, 0, 650, 1150)  # feet 500 by 1000 apart, in the middle of the box
+    off = FloorLoad("R1", box, 2000, center=(325 + 50, 575 + 50))
+    # by hand: 1/4, and a tenth of 1/2 across, and a twentieth of 1/2 down
+    (case,) = off.foot_cases()
+    share = [kn / off.weight_kn for kn in case]
+    assert share == pytest.approx([0.175, 0.275, 0.325, 0.225])
+    assert sum(share) == pytest.approx(1)
+    x = sum(s * f[0] for s, f in zip(share, off.feet, strict=True))
+    assert x == pytest.approx(375)  # and they hold it where it is
+    two = FloorLoad("Beam", (0, 0, 1000, 100), 100, ((0, 50), (1000, 50)), (250, 50))
+    assert two.foot_cases()[0] == pytest.approx([0.75 * two.weight_kn, 0.25 * two.weight_kn])
+
+
+@pytest.mark.parametrize(("feet", "center"), [
+    ((), (2000, 575)),
+    (((0, 50), (1000, 50)), (500, 90)),
+    (((0, 50),), (10, 50)),
+])  # fmt: skip
+def test_a_center_that_no_feet_can_hold_is_refused(feet, center):
+    with pytest.raises(RaisedFloorError, match="center of gravity"):
+        FloorLoad("R1", (0, 0, 650, 1150), 100, feet, center)
+
+
+def test_a_push_at_the_top_of_a_pedestal_turns_its_base():
+    # 25.6 kg on 600 mm: 150.6 N·m, against 1,000 in-lb (113 N·m)
+    post = FloorLoad("Post 1", (880, 880, 920, 920), 300, ((900, 900),), sideways_kg=25.6)
+    (p,) = check_loads(floor_of(), [post]).problems
+    assert (p.kind, p.severity) == ("overturning", "warning")
+    assert "151 N·m" in p.message and "113 N·m" in p.message
+    assert not check_loads(floor_of(), [replace(post, sideways_kg=19)]).problems
+    assert not check_loads(floor_of(height_mm=400), [post]).problems
+    with pytest.raises(RaisedFloorError, match="push"):
+        replace(post, sideways_kg=-1)
 
 
 def test_feet_that_only_add_up_to_more_are_a_question_for_the_maker():
@@ -282,7 +329,7 @@ def test_a_placed_cabinet_is_a_load():
     load = rack_load(placed, "R1", 1000)
     assert load.box == placed.box_mm
     assert load.feet[0] == (675, 675)
-    assert load.foot_kn == pytest.approx(1000 * KG_KN / 4)
+    assert load.foot_kn == pytest.approx(1000 * KG_KN / 3, rel=1e-3)
 
 
 def test_the_plan_marks_what_is_over():

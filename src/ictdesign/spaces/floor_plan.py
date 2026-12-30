@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from ..draw import (
     INK,
     MUTED,
+    Arc,
     Circle,
     Dim,
     Drawing,
@@ -39,6 +40,7 @@ from ..geometry.plan import (
     line_spans,
 )
 from ..precision import fmt
+from .door_swings import leaves
 from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack, Space
 from .floor_capacity import Candidate
 
@@ -65,6 +67,8 @@ _PLAN_STYLES = {
     "keepout-door": Style(layer="spaces/keepouts", fill="#ffffff"),
     "door-jamb": Style(layer="spaces/keepouts", stroke=INK, width=40.0),
     "door-line": Style(layer="spaces/keepouts", stroke="#1c5aa3", width=20.0, dash=True),
+    "door-swing-leaf": Style(layer="spaces/doors", stroke=INK, width=45.0),
+    "door-swing": Style(layer="spaces/doors", stroke=INK, width=12.0),
     "door-mark": Style(layer="spaces/keepouts", fill="#1c5aa3"),
     "door-tag": Style(layer="spaces/keepouts", fill="#ffffff", stroke="#1c5aa3", width=10.0),
     "door-label": Style(layer="spaces/keepouts/labels", color="#1c5aa3"),
@@ -923,9 +927,9 @@ _DOOR_COLORS = {"check-in": "#1c5aa3", "emergency": "#15803d", "equipment": "#b4
 def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     """A door known only by its opening: a gap in the wall between two jambs. In an outside wall
     it also gets a mark pointing in, or out of an exit, and a tag with its name or number;
-    between two rooms, a tag alone, when its name is as short as a door number. Which way it
-    swings is not known. The tag of a door with ``uses`` says them too, with its access, and the
-    mark has their color."""
+    between two rooms, a tag alone, when its name is as short as a door number. A door whose
+    swing is known (``door_swings``) also has its leaf, standing open, and its arc. The tag
+    of a door with ``uses`` says them too, with its access, and the mark has their color."""
     x0, y0, x1, y1 = bounding_box(k.outline)
     upright = y1 - y0 > x1 - x0  # in a wall that runs north and south
     near, far, a, b = (x0, x1, y0, y1) if upright else (y0, y1, x0, x1)
@@ -942,11 +946,21 @@ def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     for v in (a, b):
         d.add(Line(*at(near, v), *at(far, v), style="door-jamb"))
     mid = (a + b) / 2
-    d.add(Line(*at((near + far) / 2, a), *at((near + far) / 2, b), style="door-line"))
+    swung = leaves(k)
+    for leaf in swung:
+        d.add(Line(*leaf.hinge, *leaf.open, style="door-swing-leaf"),
+              Arc(*leaf.hinge, leaf.width_mm, *leaf.arc_degrees(), style="door-swing"))  # fmt: skip
+    if not swung:
+        d.add(Line(*at((near + far) / 2, a), *at((near + far) / 2, b), style="door-line"))
     if wall is None and len(k.name) > _DOOR_NUMBER and not k.uses:
         return
     way = 1 if wall in (None, walls[0]) else -1
+    toward = k.opens in ("east", "south")
+    if wall is None and swung:  # the tag goes on the side the door doesn't swing to
+        way = -1 if toward else 1
     tip = far if way > 0 else near
+    if wall is not None and swung and toward == (way > 0):  # it swings in: clear of its leaf
+        tip += way * max(leaf.width_mm for leaf in swung)
     if wall is not None:
         tip += way * 420
         point, back = (tip - way * 300, tip) if k.leads_out else (tip, tip - way * 300)

@@ -764,9 +764,9 @@ class _Kept:
         asked = replace(ask, rules=RuleSet(ask.rules.digest), room=room)
         text = re.sub(r" at 0x[0-9a-f]+", "", repr((VERSION, __version__, asked)))
         # what says nothing new is left out, so that searches kept before still count
-        for nothing in (", uses=(), access=''", ", under=False", ", tier=()", ", upper=()",
-                        ", building=None, mirrored_from=''", ", together=()",
-                        ", check_in=None"):  # fmt: skip
+        for nothing in (", hinge='', opens=''", ", uses=(), access=''", ", under=False",
+                        ", tier=()", ", upper=()", ", building=None, mirrored_from=''",
+                        ", together=()", ", check_in=None"):  # fmt: skip
             text = text.replace(nothing, "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None
