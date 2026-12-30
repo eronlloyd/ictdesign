@@ -7,6 +7,7 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
+from ..precision import EPS
 from .drawing import Drawing, _boxes, arc_points, curve_points, outline
 from .shapes import Arc, Circle, Curve, Group, Line, Meta, Polygon, Polyline, Text, Use
 from .transform import IDENTITY, Transform
@@ -123,7 +124,7 @@ def arrow(d: Drawing, box: Box, text: str, *, side: str, length: float | None, s
         tip = _edge(box, ux, uy, 0.25 * size)
         shapes = _arrow(tip, (ux, uy), text, long, size, color)
         cost = 0.0 if side else _cost(d, shapes, boxes, points, size, ride)
-        if best is None or cost < best[0] - 1e-9:  # the first of equals wins
+        if best is None or cost < best[0] - EPS:  # the first of equals wins
             best = cost, shapes
     assert best is not None
     return best[1]
@@ -232,7 +233,7 @@ def label(d: Drawing, box: Box, text: str, *, side: str, size: float, color: str
             Circle(x, y, 0.28 * size, fill=color, stroke="#ffffff", width=0.08 * size),
         ]
         cost = 0.0 if side else _cost(d, shapes, boxes, points, size, ride)
-        if best is None or cost < best[0] - 1e-9:
+        if best is None or cost < best[0] - EPS:
             best = cost, shapes
     assert best is not None
     return best[1]
