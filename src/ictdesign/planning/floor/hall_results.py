@@ -19,6 +19,8 @@ layout with how full its trays are.
 
 from __future__ import annotations
 
+from collections import Counter
+from contextlib import suppress
 from dataclasses import asdict, dataclass, replace
 from itertools import groupby
 from typing import TYPE_CHECKING, Any
@@ -28,6 +30,7 @@ from ...geometry.plan import bounding_box
 from ...pathways.raceways import check as check_raceways
 from ...pathways.tray_supports import check as check_tray_supports
 from ...precision import fmt
+from ...spaces.building_joints import sure_joints
 from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
 from ...spaces.raised_floor import load_text
@@ -47,6 +50,7 @@ from .door_sheet import said as security_said
 from .doors import door_ways, pod_walks
 from .equipment import add_route
 from .fabrics import add_fabrics, compare
+from .hall_joints import Crossing, check_building_joints, crossings, joints_said
 from .hall_services import KEPT
 from .hall_wifi import add_access_points
 from .lights import add_lights
@@ -98,6 +102,7 @@ if TYPE_CHECKING:
 __all__ = [
     "Finished",
     "bill",
+    "crossed",
     "device_plans",
     "every_cable",
     "finish",
@@ -285,6 +290,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         over its cabinets, ``clear_mm``, and what is ``lowest`` there (``planning.floor.overhead``).
         When the file has a ``[power]`` or a ``[[service]]``, ``power`` says what the best layout
         draws, how it is cooled and what runs over its rows (``power_sheet.said``).
+        When the building has an expansion joint in the hall, or may have, ``joints`` has each one
+        and what crosses it (``hall_joints.joints_said``).
         When the file has a ``[way_in]``, ``way_in`` says how each load gets to the best layout's
         hall from the dock (``way_sheet.said``), with how far it then goes to the last cabinet
         (``to_the_last_cabinet_m``) when the hall's own route starts at that door.
@@ -340,13 +347,16 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         built = made[0].buildout
         routes = built.routes if built else hall.equipment_routes(closed)
         notes += _moved(hall, routes)
+        if closed.floor.joints:
+            floor["joints"], said = _joints(hall, made[0], routes)
+            notes += said
         if ways := made[0].ways:
             notes += way_notes(ways) + _onto_the_floor(hall)
             floor["way_in"] = _with_hall(way_said(ways), routes)
         floored = _with_floor(hall, made[0], routes)
         if up := floored.raised:
             notes += _raised(up)
-            floor = {"raised_floor": _floor(up)}
+            floor["raised_floor"] = _floor(up)
         if under := floored.under:
             notes += under_notes(under) + _first(under.problems)
             floor["underfloor"] = under_said(under)
@@ -389,6 +399,60 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
             **doors, **columns,
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
+
+
+def crossed(hall: HallFile, made: Finished, routes: Sequence[EquipmentRoutes] | None = None
+            ) -> tuple[Crossing, ...]:  # fmt: skip
+    """What goes over the building's expansion joints in a layout (``hall_joints.crossings``): with
+    its services, its equipment and, when the file says what its doors are for, its walks.
+
+    Parameters
+    ----------
+    hall
+        The hall it was found for.
+    made
+        A design, as ``finish`` made it.
+    routes
+        The hall's ``equipment_routes`` in it, when they were found already.
+
+    Returns
+    -------
+    tuple[Crossing, ...]
+        Them; empty when the building has no joint.
+    """
+    if not sure_joints(made.layout):
+        return ()
+    if routes is None:
+        built = made.buildout
+        routes = built.routes if built else hall.equipment_routes(made.layout)
+    ways: list[Walk] = []
+    if hall.doors:
+        with suppress(RuleError):  # the notes say why
+            ways = list(pod_walks(made.layout).walks.values())
+    return crossings(made.layout, routes, ways)
+
+
+def _joints(hall: HallFile, made: Finished, routes: Sequence[EquipmentRoutes]
+            ) -> tuple[list[dict[str, Any]], list[str]]:  # fmt: skip
+    """The building's expansion joints as data, and what to say of them."""
+    layout, built = made.layout, made.buildout
+    found = crossed(hall, made, routes)
+    laid = {**built.of_tray, **built.of_service} if built else None
+    notes = []
+    for j in sure_joints(layout):
+        many = Counter(c.label.lower() for c in found if c.joint == j.name)
+        listed = ", ".join(f"{n} × {what}" for what, n in many.items())
+        says = fmt(j.movement_mm, "moves_mm")
+        if "moves_mm" in j.assumed:
+            says += ", which is assumed: the structural engineer gives it"
+        notes.append(f"{j.name}, an expansion joint of the building, goes through the hall and "
+                     f"moves {says}.{' No row runs over it.' if j.square() else ''} Over it go: "
+                     f"{listed or 'nothing'}."
+                     )  # fmt: skip
+    notes += [f"the aisle between {a} and {b} stays open, as its roof would go over {joint}."
+              for a, b, joint in hall.open_at_joints(layout)]  # fmt: skip
+    notes += _first(check_building_joints(layout, routes, found))
+    return joints_said(layout, found, laid), notes
 
 
 def _onto_the_floor(hall: HallFile) -> list[str]:
