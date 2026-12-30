@@ -78,27 +78,31 @@ hubs](pon-neighborhood/images/network-levels.svg)](pon-neighborhood/index.md)
 - [Cables, cords and their catalog](pon-neighborhood/cabling.md), with a PDF to download.
 - [From one neighborhood to a town](pon-neighborhood/scaling.md).
 
-### [Designing with cable tray](cable-tray/index.md)
+### [Designing cable pathways](cable-pathways/index.md)
 
-Ladder, basket and solid tray: what each is for, how to choose, size and hang it, and one floor that uses
-all three.
+Tray, conduit, J-hooks, fiber raceway and microducts, taught the same way: the same questions, the same obstacles and the same route, and how to
+change from one to another.
 
-[![A ladder, a basket, a ventilated trough and a solid tray side by
-side](cable-tray/images/four-trays.svg)](cable-tray/index.md)
+[![A ladder and a line of J-hooks that change to conduits over a closed ceiling and back
+again](cable-pathways/images/closed-ceiling.svg)](cable-pathways/index.md)
 
-- [Cable tray fundamentals](cable-tray/fundamentals.md), then [ladder](cable-tray/ladder.md),
-  [basket](cable-tray/basket.md), and [solid and ventilated trough](cable-tray/solid.md).
-- [Choosing a tray](cable-tray/choosing.md), [fill and load](cable-tray/sizing.md), and [supports
-  and working room](cable-tray/details.md).
-- The route: [planning](cable-tray/planning.md), [turns and obstacles](cable-tray/turns.md),
-  [elevations](cable-tray/elevations.md), [widths and crossings](cable-tray/widths.md), and
-  [risers between floors](cable-tray/risers.md).
-- The parts: [every fitting](cable-tray/fittings.md), [waterfalls and cable
-  bridges](cable-tray/waterfalls.md), [covers and dividers](cable-tray/accessories.md), [splicing
-  and bonding](cable-tray/splicing.md), [firestop](cable-tray/penetrations.md), and [weight limits
-  and how trays fail](cable-tray/strength.md).
-- Two designs: [one floor, three trays](cable-tray/worked-design.md), and [a full route with every
-  move](cable-tray/full-route.md).
+- [Choosing between them](cable-pathways/choosing.md), [common obstacles, worked through](cable-pathways/obstacles.md), and
+  [transitions](cable-pathways/transitions.md): how many conduits carry a tray's cables across a closed ceiling.
+- [Cable tray](cable-pathways/tray/index.md): ladder, basket and solid, [every fitting](cable-pathways/tray/fittings.md),
+  [weight limits](cable-pathways/tray/strength.md) and [bonding](cable-pathways/tray/splicing.md), and [one floor with
+  three trays](cable-pathways/tray/worked-design.md).
+- [Conduit](cable-pathways/conduit/index.md): [every part](cable-pathways/conduit/parts.md), [arrays that turn
+  together](cable-pathways/conduit/turns.md), [pull boxes](cable-pathways/conduit/branches.md) and
+  [supports](cable-pathways/conduit/supports.md).
+- [J-hooks](cable-pathways/j-hooks/index.md): [every hook](cable-pathways/j-hooks/parts.md), [count and
+  load](cable-pathways/j-hooks/sizing.md), [fasteners](cable-pathways/j-hooks/supports.md) and [why they can't climb a
+  wall](cable-pathways/j-hooks/elevations.md).
+- [Fiber raceway](cable-pathways/raceway/index.md): [every part](cable-pathways/raceway/parts.md) of the two common kits, the
+  sizes, and the turns that are made.
+- [Microducts for blown fiber](cable-pathways/microducts/index.md): tubes laid once, and fiber blown through them later.
+- [What holds it all up](cable-pathways/ceilings.md): the structure, grids of strut and the ceilings makers sell.
+- One route four times: in [tray](cable-pathways/tray/full-route.md), [conduit](cable-pathways/conduit/full-route.md),
+  [J-hooks](cable-pathways/j-hooks/full-route.md) and [raceway](cable-pathways/raceway/full-route.md).
 
 ### [Power and cooling for a dense hall](power-cooling/index.md)
 
