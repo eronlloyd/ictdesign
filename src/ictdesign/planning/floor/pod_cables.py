@@ -64,8 +64,8 @@ __all__ = ["PodCable", "PodCabling", "PodRoute", "PodRun", "PodStretch", "add_fi
            "cabling", "tray_strip"]  # fmt: skip
 
 _like = lru_cache(maxsize=1 << 16)(fnmatchcase)  # a search asks the same of every plan
-WITHIN = ("su", "pod", "hall")
-BACKBONE = " backbone tray"  # what every backbone tray's name ends with
+_WITHIN = ("su", "pod", "hall")
+_BACKBONE = " backbone tray"  # what every backbone tray's name ends with
 Box = tuple[float, float, float, float]
 Leg = tuple[str, float, float]  # a tray, and from where to where along it
 # from where to where along a tray, the assembly, how many, their route and their fabric
@@ -96,8 +96,8 @@ class PodCable:
     under: bool = False
 
     def __post_init__(self):
-        if self.within not in WITHIN:
-            raise RuleError(f"Cables run within an {', a '.join(WITHIN[:2])} or a {WITHIN[2]}, "
+        if self.within not in _WITHIN:
+            raise RuleError(f"Cables run within an {', a '.join(_WITHIN[:2])} or a {_WITHIN[2]}, "
                             f"not {self.within!r}.")  # fmt: skip
         if self.quantity < 1 or self.tray_tier < 1:
             raise RuleError(f"{self.assembly.name} from {self.a} to {self.b}: the quantity and the "
@@ -409,7 +409,7 @@ class PodCabling:
         corridor = next(c.row // 2 for c in self.plan.cabinets() if route.a.endswith(c.name))
         end = next(p.box_mm for p in self.layout.racks if p.rack.name == route.b)
         at = [n for n in self._ports.get(route.cross_tray, ())
-              if f"Corridor {corridor + 1} " in n.id and BACKBONE in n.id]  # fmt: skip
+              if f"Corridor {corridor + 1} " in n.id and _BACKBONE in n.id]  # fmt: skip
         return (min(at, key=lambda n: math.dist(n.at[:2], end[:2])).id,)
 
     @cached_property
@@ -569,7 +569,7 @@ def tray_strip(cabling: PodCabling, tray: str, start_mm: float, end_mm: float, l
         Its left, top, right and bottom.
     """
     room = cabling.plan.rows.room
-    across = BACKBONE in tray  # the rows' frame has backbone trays run across it
+    across = _BACKBONE in tray  # the rows' frame has backbone trays run across it
     strip = ((0, start_mm, room.length_mm, end_mm) if across else
              (start_mm, 0, end_mm, room.width_mm))  # fmt: skip
     x0, y0, x1, y1 = room.in_building(strip)

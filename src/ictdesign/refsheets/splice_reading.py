@@ -89,7 +89,7 @@ def schedule_table() -> DataTable:
                       Field("b_color", "B color"), Field("kind", "Splice")), rows)  # fmt: skip
 
 
-def reading_drawing() -> "Drawing":
+def _reading_drawing() -> "Drawing":
     """The diagram beside its key and the first rows of its schedule."""
     diagram = splice_diagram(_plan())
     k = min(1.0, 230.0 / diagram.view[2], 170.0 / diagram.view[3])
@@ -129,7 +129,7 @@ def reading_a_splice_diagram() -> ReferenceSheet:
             "one line for each splice between them, each fiber in its TIA-598 color. Follow a "
             "fiber along its line to find what it is spliced to."
         ),
-        body=reading_drawing(),
+        body=_reading_drawing(),
         alt=alt,
         notes=(
             "The library computes the diagram from the splice plan; nothing is placed by "

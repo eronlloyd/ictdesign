@@ -895,7 +895,7 @@ def tolerance_spread_db(tree: Tree, *, mhz: float, rss: bool = False) -> float:
 # --- intermodulation into the uplink ------------------------------------------------------------
 
 
-IM3_MARGIN_DB = 6.0
+_IM3_MARGIN_DB = 6.0
 """How far under the BDA's uplink noise floor ``intermod`` wants the summed products: a
 product 6 dB under the floor raises it by about 1 dB (one at the floor raises it by 3 dB).
 Some operators ask for 10 dB."""
@@ -953,7 +953,7 @@ def intermod(
     uplink_mhz: Iterable[tuple[float, float]],
     bandwidth_hz: float,
     bda_noise_figure_db: float,
-    margin_db: float = IM3_MARGIN_DB,
+    margin_db: float = _IM3_MARGIN_DB,
     connector_pim_dbc: float | None = None,
 ) -> list[Problem]:
     """The third-order PIM products (2f1 − f2, 2f2 − f1) of the downlink carriers that land in

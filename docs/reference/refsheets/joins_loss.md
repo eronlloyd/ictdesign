@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.joins_loss`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.joins_loss

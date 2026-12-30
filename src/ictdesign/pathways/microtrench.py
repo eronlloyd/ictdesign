@@ -59,10 +59,10 @@ DEFAULT_FILL = "flowable"
 DEFAULT_BED_MM, DEFAULT_CAP_MM, DEFAULT_COVER_MM = in_to_mm(0.5), in_to_mm(2.0), in_to_mm(6.0)
 TYPICAL_WIDTH_MM = (in_to_mm(0.5), in_to_mm(2.25))  # Dura-Line MicroTrench guidance
 TYPICAL_DEPTH_MM = (in_to_mm(8.0), in_to_mm(16.0))
-MIN_WIDTH_MM, MAX_WIDTH_MM = in_to_mm(0.25), in_to_mm(6.0)
-MIN_DEPTH_MM, MAX_DEPTH_MM = in_to_mm(2.0), in_to_mm(36.0)
-MAX_LAYER_MM = in_to_mm(24.0)  # bed, cap and cover
-MIN_COVER_MM = in_to_mm(1.0)
+_MIN_WIDTH_MM, _MAX_WIDTH_MM = in_to_mm(0.25), in_to_mm(6.0)
+_MIN_DEPTH_MM, MAX_DEPTH_MM = in_to_mm(2.0), in_to_mm(36.0)
+_MAX_LAYER_MM = in_to_mm(24.0)  # bed, cap and cover
+_MIN_COVER_MM = in_to_mm(1.0)
 SIDE_CLEARANCE_MM = in_to_mm(0.0625)  # each side, so a product can be pushed to the bottom
 
 
@@ -117,11 +117,11 @@ class TrenchInput:
         return COVER_REQUIREMENTS[self.cover_requirement].source
 
     def __post_init__(self):
-        _check(self.width_mm, "trench width", MIN_WIDTH_MM, MAX_WIDTH_MM)
-        _check(self.depth_mm, "trench depth", MIN_DEPTH_MM, MAX_DEPTH_MM)
-        _check(self.bed_mm, "bedding depth", 0, MAX_LAYER_MM)
-        _check(self.cap_mm, "surface cap", 0, MAX_LAYER_MM)
-        _check(self.cover_mm, "minimum cover", MIN_COVER_MM, MAX_LAYER_MM)
+        _check(self.width_mm, "trench width", _MIN_WIDTH_MM, _MAX_WIDTH_MM)
+        _check(self.depth_mm, "trench depth", _MIN_DEPTH_MM, MAX_DEPTH_MM)
+        _check(self.bed_mm, "bedding depth", 0, _MAX_LAYER_MM)
+        _check(self.cap_mm, "surface cap", 0, _MAX_LAYER_MM)
+        _check(self.cover_mm, "minimum cover", _MIN_COVER_MM, _MAX_LAYER_MM)
         if self.fill not in FILLS:
             raise FillError(f"“{self.fill}” is not a backfill; use {', '.join(FILLS)}.")
         if not self.products:

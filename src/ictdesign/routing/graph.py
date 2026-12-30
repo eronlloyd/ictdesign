@@ -74,7 +74,7 @@ from ..units import in_to_mm
 
 ALGORITHM_VERSION = 12  # bumped whenever the same layout would give a different graph or route
 
-HOOK_SWEEP_MM = 304.8  # the bend of a bundle between the hooks at a corner: a design default
+_HOOK_SWEEP_MM = 304.8  # the bend of a bundle between the hooks at a corner: a design default
 
 Point3i = tuple[int, int, int]
 
@@ -230,9 +230,9 @@ def inputs(layout: Layout) -> str:
                        else row(x) for x in getattr(layout, k, ()))
              for k in ("barriers", "plenums", "pathway_items")}  # fmt: skip
 
-    def kept(k: Keepout) -> str:  # what a door is for and who may use it change no route
+    def kept(k: Keepout) -> str:  # a door's use, access and swing change no route
         said = dataclasses.asdict(k)
-        del said["uses"], said["access"]
+        del said["uses"], said["access"], said["hinge"], said["opens"]
         return json.dumps(said, sort_keys=True, default=repr)
 
     def tray(w: Pathway) -> str:  # what it doesn't have isn't said, so a stamp stays
@@ -644,7 +644,7 @@ def _members(layout: Layout, system: str | None) -> set[str] | None:
 
 def _hook_runs(layout: Layout, b: _Builder, members: set[str] | None) -> None:
     """Add the runs of the J-hooks on a guide line, one for each leg. At a corner the bundle
-    sweeps from the last hook before it to the first one after, round ``HOOK_SWEEP_MM`` or what
+    sweeps from the last hook before it to the first one after, round ``_HOOK_SWEEP_MM`` or what
     the legs leave room for."""
     on = {n for line in layout.guide_lines for n in line.pathways}
     for w in {w.name: w for w in reversed(layout.pathways)}.values():
@@ -660,7 +660,7 @@ def _hook_runs(layout: Layout, b: _Builder, members: set[str] | None) -> None:
         ends = []
         for k, ((_, u, m), (corner, v, n)) in enumerate(itertools.pairwise(legs), 1):
             turn = math.acos(max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1])))
-            back = min(HOOK_SWEEP_MM * math.tan(turn / 2), m / 2 - SNAP_MM, n / 2 - SNAP_MM)
+            back = min(_HOOK_SWEEP_MM * math.tan(turn / 2), m / 2 - SNAP_MM, n / 2 - SNAP_MM)
             p = (corner[0] - u[0] * back, corner[1] - u[1] * back, z)
             q = (corner[0] + v[0] * back, corner[1] + v[1] * back, z)
             ends.append(b.node(p, f"{key}:{k}/b", "joint", w.name))
@@ -803,7 +803,7 @@ def _run_node(b: _Builder, pathway: str, point, id_: str) -> str | None:
     return None
 
 
-STRAIGHT_REACH_MM = 1000.0  # how far _headings follows a straight run on through joints
+_STRAIGHT_REACH_MM = 1000.0  # how far _headings follows a straight run on through joints
 
 
 def _headings(
@@ -812,7 +812,7 @@ def _headings(
     """The plan ways a cable can come along ``pathway``'s runs into node ``here``, as unit
     vectors, each with the length of straight run it comes along, in order: on through the
     joints between straight sections (nodes of kind ``joint`` that no fitting in ``fitted``
-    and no drop starts at), up to ``STRAIGHT_REACH_MM``, so a joint a few mm from a rack
+    and no drop starts at), up to ``_STRAIGHT_REACH_MM``, so a joint a few mm from a rack
     doesn't cut its sweep short."""
     runs = b.runs.get(pathway, {}).values()
     out: dict[tuple[float, float], float] = {}
@@ -826,7 +826,7 @@ def _headings(
         if n <= 0:
             continue
         way = (round((at[0] - far[0]) / n, 6), round((at[1] - far[1]) / n, 6))
-        while (n < STRAIGHT_REACH_MM and b.nodes[far_id].kind == "joint" and far_id not in fitted
+        while (n < _STRAIGHT_REACH_MM and b.nodes[far_id].kind == "joint" and far_id not in fitted
                and far_id not in b.dropped):  # fmt: skip
             on = [e2 for e2 in runs if far_id in (e2.a, e2.b) and near not in (e2.a, e2.b)]
             nxt = None
@@ -869,7 +869,7 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
     name = f"{key}@{pathway}/{_bearing(heading)}"
     x, y, z = b.nodes[here].at
     if not overhead or hooks:  # up from under the floor, or down from a hook, in free air
-        r = min(HOOK_SWEEP_MM if overhead else max(-z, 0.0), vertical, run)
+        r = min(_HOOK_SWEEP_MM if overhead else max(-z, 0.0), vertical, run)
         up = -1 if overhead else 1
         start = _run_node(b, pathway, (x - hx * r, y - hy * r), name) if r else None
         if start is None:

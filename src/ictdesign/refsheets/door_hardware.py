@@ -14,7 +14,7 @@ from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
 FONT_MM = 4.0
-ROOM_W_MM = 60.0  # each hand's panel, on paper
+_ROOM_W_MM = 60.0  # each hand's panel, on paper
 DOOR_MM = 22.0
 GAP_MM = 14.0
 
@@ -78,12 +78,12 @@ def hand_panel(hand: str, x: float, y: float) -> list:
     """One hand drawn as a door in the south wall of a room, seen from outside (below)."""
     hinge, swing = PLAN[hand]
     wall_y = y + 10 + DOOR_MM  # room for the hand's name and an inward swing above the wall
-    room = walls(rect(x, wall_y - 2 * DOOR_MM, ROOM_W_MM, 2 * DOOR_MM))
+    room = walls(rect(x, wall_y - 2 * DOOR_MM, _ROOM_W_MM, 2 * DOOR_MM))
     south = room[2]
     door = WallOpening(3, DOOR_MM, 1, hinge=hinge, swing=swing)  # type: ignore[arg-type]
     assert plan_handing(door, south, outside="other") == hand  # the sheet agrees with the model
     out = plan_shapes((south,), [door], wall_width=1.2)
-    mid = x + ROOM_W_MM / 2
+    mid = x + _ROOM_W_MM / 2
     away = "away from you" if swing == "in" else "toward you"
     side = "left" if hand.startswith("L") else "right"
     out += [
@@ -96,7 +96,7 @@ def hand_panel(hand: str, x: float, y: float) -> list:
     return out
 
 
-def door_hardware_drawing() -> Drawing:
+def _door_hardware_drawing() -> Drawing:
     """The four hands, two by two, beside a table of the lock functions."""
     panel_h = 10 + 2 * DOOR_MM + 7
     table = Table(
@@ -106,13 +106,13 @@ def door_hardware_drawing() -> Drawing:
         function_rows(),
         size=3.6,
     )  # fmt: skip
-    hands_w = 2 * ROOM_W_MM + GAP_MM
+    hands_w = 2 * _ROOM_W_MM + GAP_MM
     height = max(2 * panel_h + GAP_MM, table.height())
     d = Drawing(view=(0, 0, hands_w + 16 + table.width, height), units="mm", stroke=0.25,
                 font=FONT_MM, title="Door hardware at a glance")  # fmt: skip
     for i, hand in enumerate(HANDINGS):
         col, row = i % 2, i // 2
-        d.add(*hand_panel(hand, col * (ROOM_W_MM + GAP_MM), row * (panel_h + GAP_MM)))
+        d.add(*hand_panel(hand, col * (_ROOM_W_MM + GAP_MM), row * (panel_h + GAP_MM)))
     d.add(*table.draw(hands_w + 16, 0))
     return d
 
@@ -152,7 +152,7 @@ def door_hardware_at_a_glance() -> ReferenceSheet:
             "are on your left or right, and the door swings away from you or, for a reverse "
             "hand, toward you."
         ),
-        body=door_hardware_drawing(),
+        body=_door_hardware_drawing(),
         alt=alt,
         notes=(
             "A pair's hand is its active leaf's. On an egress door the inside must open "

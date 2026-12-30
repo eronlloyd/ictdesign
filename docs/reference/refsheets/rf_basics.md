@@ -2,4 +2,6 @@
 
 # `ictdesign.refsheets.rf_basics`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.refsheets.rf_basics

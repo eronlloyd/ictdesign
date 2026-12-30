@@ -51,7 +51,6 @@ import re
 from dataclasses import dataclass
 from functools import cache
 
-from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from ..precision import within
@@ -62,7 +61,7 @@ __all__ = ["ConductorError", "COPPER_ALPHA_PER_C", "STRANDINGS", "Material", "Si
 
 COPPER_ALPHA_PER_C = 0.00393  # resistance temperature coefficient of annealed copper at 20 °C
 STRANDINGS = ("solid", "stranded", "flexible")
-STRANDING_INCREMENT = 1.02  # concentric stranding: reproduces ASTM B8's Table 3 (10 AWG, 1.02)
+_STRANDING_INCREMENT = 1.02  # concentric stranding: reproduces ASTM B8's Table 3 (10 AWG, 1.02)
 SYSTEMS = ("awg", "kcmil", "metric")
 
 
@@ -167,7 +166,7 @@ class Conductor:
         diameter = self.size.diameter_mm or math.sqrt(4 * self.size.area_mm2 / math.pi)
         r = m.resistivity_at(diameter) / self.size.area_mm2 * 1000
         if self.stranding == "stranded":
-            r *= STRANDING_INCREMENT
+            r *= _STRANDING_INCREMENT
         return round(r, 4 - math.floor(math.log10(r)))
 
     @property
@@ -304,7 +303,6 @@ def size(spec: str | float | Size) -> Size:
     return _sizes()[key]
 
 
-@keywords("stranding")
 def conductor(spec: str | Size | float, material_name: str | Material | None = None,
               *, stranding: str | None = None) -> Conductor:  # fmt: skip
     """A conductor from a slug (``"16awg-cu-stranded"``), its text (``"16 AWG Cu"``,
@@ -364,7 +362,6 @@ def parse(text: str) -> Conductor:
     return conductor(text)
 
 
-@keywords("temperature_c")
 def resistance_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0) -> float:
     """The DC resistance of one conductor ``length_m`` long at ``temperature_c``.
 
@@ -394,7 +391,6 @@ def resistance_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0
     return r * (1 + alpha * (temperature_c - 20))
 
 
-@keywords("temperature_c", "sets")
 def loop_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0, sets: int = 1) -> float:
     """The loop resistance of a run ``length_m`` long, out and back, with ``sets`` conductors
     in parallel each way.
@@ -420,7 +416,6 @@ def loop_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0, sets
     return 2 * resistance_ohm(c, length_m, temperature_c=temperature_c) / sets
 
 
-@keywords("temperature_c", "sets")
 def voltage_drop_v(c: Conductor, current_a: float, length_m: float,
                    *, temperature_c: float = 20.0, sets: int = 1) -> float:  # fmt: skip
     """The voltage a DC run drops carrying ``current_a``, out and back.
@@ -448,7 +443,6 @@ def voltage_drop_v(c: Conductor, current_a: float, length_m: float,
     return round(current_a * loop_ohm(c, length_m, temperature_c=temperature_c, sets=sets), 2)
 
 
-@keywords("material_name", "stranding", "temperature_c", "system")
 def size_for_drop(current_a: float, length_m: float, max_drop_v: float,
                   *, material_name: str | Material = "cu", stranding: str | None = None,
                   temperature_c: float = 20.0, system: str = "awg") -> Conductor:  # fmt: skip

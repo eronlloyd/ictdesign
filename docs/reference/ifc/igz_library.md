@@ -2,4 +2,6 @@
 
 # `ictdesign.ifc.igz_library`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.ifc.igz_library

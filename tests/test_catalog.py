@@ -342,9 +342,6 @@ def test_hybrid_rows_become_assemblies_with_power():
     assert p.refs[0] == 5 and p.message.startswith("Fiber unit: End A: APC is for single-mode")
     assert cat.sku("KIT-CAM-1").name == "Camera feed"
     assert cat.sku("2LCU-2LCU-OS2+2X16AWGCU-50M-B") is cat.assemblies[1]
-    with pytest.warns(DeprecationWarning, match="Catalog.hybrids"):
-        old = cat.hybrids
-    assert [h.part_number for h in old] == [a.part_number for a in cat.assemblies[:2]]
     with pytest.raises(KeyError):
         cat.sku("NOPE")
 
@@ -382,15 +379,6 @@ def test_a_kit_counts_a_hybrid_by_its_part_number():
                                     ("2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B", "× 1")]  # fmt: skip
     hybrid = cat.kits[0].channel.items[2]
     assert hybrid.label == "Camera 4"  # from the catalog's row, not parsed again
-
-
-def test_a_kit_naming_a_unit_of_a_hybrid_is_deprecated():
-    old = HYBRIDS.replace('"2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B",\n',
-                          '"unit fiber, 2LCU-2LCU-OS2+2X16AWGCU-50M-B",\n')  # fmt: skip
-    assert old != HYBRIDS
-    with pytest.warns(DeprecationWarning, match="unit fiber"):
-        cat = read(old)
-    assert kit_bom(cat.kits[0])[-1] == ("2LCU-2LCU-OS2+2X16AWGCU-50M-B", "× 1")
 
 
 def test_hybrids_are_written_with_the_catalog(tmp_path):

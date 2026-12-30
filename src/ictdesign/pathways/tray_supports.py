@@ -55,7 +55,7 @@ __all__ = ["SupportSize", "TraySupport", "supports", "support", "size_for", "cho
            "spacing_m", "wall_beside", "runway_under", "reach", "rod_at", "lines",
            "check"]  # fmt: skip
 
-WIDTH_SLACK_MM = 10.0  # a tray sold as 300 mm is a 12 in one, 305 mm
+_WIDTH_SLACK_MM = 10.0  # a tray sold as 300 mm is a 12 in one, 305 mm
 Point = tuple[float, float]
 
 
@@ -156,10 +156,10 @@ def size_for(kind: TraySupport, width_mm: float, gap_mm: float = 0.0) -> Support
     SupportSize | None
         None when it is not made wide or long enough, or not for a tray so narrow.
     """
-    if width_mm + WIDTH_SLACK_MM < kind.least_mm:
+    if width_mm + _WIDTH_SLACK_MM < kind.least_mm:
         return None
     need = gap_mm + width_mm if kind.mount in ("wall", "post") else 0.0
-    return next((s for s in kind.sizes if s.tray_mm + WIDTH_SLACK_MM >= width_mm
+    return next((s for s in kind.sizes if s.tray_mm + _WIDTH_SLACK_MM >= width_mm
                  and s.arm_mm + EPS >= need), None)  # fmt: skip
 
 

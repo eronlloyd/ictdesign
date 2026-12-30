@@ -2,4 +2,6 @@
 
 # `ictdesign.network.su_cables`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.network.su_cables

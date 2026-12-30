@@ -41,7 +41,7 @@ __all__ = ["MAX_BYTES", "XfdfChanges", "compare_xfdf", "read_xfdf", "to_xfdf"]
 NS = "http://ns.adobe.com/xfdf/"
 MAX_BYTES = 64 * 1024 * 1024
 MOVED_MM = 0.5  # nearer than this, a markup is where it was
-MADE_ID = re.compile(r"p\d+-\d+$")  # an id the reader gave to a markup without one
+_MADE_ID = re.compile(r"p\d+-\d+$")  # an id the reader gave to a markup without one
 
 # The elements, by the PDF Subtype each stands for
 _SUBTYPES = {name.lower(): name for name in (
@@ -381,7 +381,7 @@ def compare_xfdf(xfdf: bytes | str | Path, pdf: bytes | str | Path) -> XfdfChang
     from .read import read_markups
 
     def key(m: Markup) -> object:
-        if m.id and not MADE_ID.match(m.id):
+        if m.id and not _MADE_ID.match(m.id):
             return m.id
         return m.page, m.kind, m.author, m.text, *(round(v) for v in m.center_mm)
 

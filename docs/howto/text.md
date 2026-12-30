@@ -159,7 +159,7 @@ Breakout(fiber_m=0.5, power_m=2.0)
 part of a hybrid: write it as its own assembly. NetBox has no hybrid cable type, so
 `to_netbox()` gives a fiber cable and a power cable, each carrying the hybrid's line. In a
 channel it goes in by its line or part number like any assembly, and the light goes through its
-fiber. (`cabling.hybrids` and `unit fiber, <line>` still work in 0.5.3, deprecated.)
+fiber.
 
 ## A channel
 

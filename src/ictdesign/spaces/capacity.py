@@ -53,7 +53,6 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
-from .._compat import keywords
 from .._reading import toml
 from ..data import by_slug
 from ..errors import ICTDesignError, pick
@@ -82,7 +81,7 @@ DISCIPLINES = ("owner", "architectural", "structural", "mechanical", "electrical
                "telecom")  # fmt: skip
 STATUSES = ("assumed", "proposed", "confirmed")
 REDUNDANCY = ("N", "N+1", "N+2", "2N", "2N+1")
-PLAN_KINDS = ("computer-room", "electrical-room", "mechanical-room", "other")
+_PLAN_KINDS = ("computer-room", "electrical-room", "mechanical-room", "other")
 SERVING_KINDS = ("telecommunications-room", "hda", "mda", "equipment-room")
 CFM_PER_M3_S = 60 / ft_to_m(1.0) ** 3  # 1 m³/s in cubic feet per minute
 
@@ -305,7 +304,7 @@ class Space(_Params):
 
     def __post_init__(self):
         super().__post_init__()
-        if self.kind not in SPACE_KINDS and self.kind not in PLAN_KINDS:
+        if self.kind not in SPACE_KINDS and self.kind not in _PLAN_KINDS:
             raise CapacityError(f"{self.name}: unknown space kind “{self.kind}”.")
 
 
@@ -528,7 +527,6 @@ def _flow_m3_s(heat_kw: float, medium: str, delta_t_k: float | None) -> float | 
     return heat_kw / (density * cp * delta_t_k)
 
 
-@keywords("redundancy")
 def modules(load_kw: float, module_kw: float, *, redundancy: str = "N") -> int:
     """The modules of ``module_kw`` (UPS modules, CDUs) a load needs under a redundancy
     scheme: N carries the load, N+1 and N+2 add spares, 2N doubles it, 2N+1 doubles it and
@@ -968,7 +966,6 @@ def view(r: CapacityReport, discipline: str) -> list[Line]:
     return out
 
 
-@keywords("status")
 def register(plan: CapacityPlan, owner: str | None = None,
              *, status: str | None = None) -> list[tuple[str, Parameter]]:  # fmt: skip
     """The plan's parameters by path, optionally only one discipline's or one status: the

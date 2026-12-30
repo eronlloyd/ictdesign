@@ -25,12 +25,12 @@ PARTS = (
 BEND_M = 1950.0
 # A macrobend planted in the trace, losing more at the longer wavelength, as a bend does: an
 # illustration, not a measured or standard value.
-BEND_DB = {1310: 0.1, 1550: 0.6}
+_BEND_DB = {1310: 0.1, 1550: 0.6}
 PULSE_NS = 30
-WHOLE_W_MM, WHOLE_H_MM = 165.0, 58.0  # the whole trace's chart
-PANEL_W_MM, PANEL_H_MM = 52.0, 30.0  # each zoomed panel's chart
-PANEL_COLS = 2
-CAPTION_MM = 2.6
+_WHOLE_W_MM, _WHOLE_H_MM = 165.0, 58.0  # the whole trace's chart
+PANEL_W_MM, _PANEL_H_MM = 52.0, 30.0  # each zoomed panel's chart
+_PANEL_COLS = 2
+_CAPTION_MM = 2.6
 GAP_MM = 6.0
 SOURCE = (
     "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half "
@@ -47,8 +47,8 @@ def traces() -> dict[int, Trace]:
     """The link shot at 1310 and 1550 nm, with the bend planted, each from its own seed."""
     ch = link()
     return {nm: otdr.synthetic(ch, nm, PULSE_NS, seed=i,
-                               extra=[SyntheticEvent(BEND_M, BEND_DB[nm], None, "bend")])
-            for i, nm in enumerate(sorted(BEND_DB), 1)}  # fmt: skip
+                               extra=[SyntheticEvent(BEND_M, _BEND_DB[nm], None, "bend")])
+            for i, nm in enumerate(sorted(_BEND_DB), 1)}  # fmt: skip
 
 
 def _at(e) -> float:
@@ -103,10 +103,10 @@ def _bend_text(ts: dict[int, Trace]) -> str:
 
 def _caption(d: Drawing, x: float, y: float, width: float, text: str) -> float:
     """A panel's caption, wrapped, from (``x``, ``y``); the y under it."""
-    for line in wrap(text, CAPTION_MM, width):
-        d.add(Text(x, y, line, CAPTION_MM, color=MUTED, anchor="start", valign="top"))
-        y += CAPTION_MM * 1.3
-    return y - CAPTION_MM * 0.3
+    for line in wrap(text, _CAPTION_MM, width):
+        d.add(Text(x, y, line, _CAPTION_MM, color=MUTED, anchor="start", valign="top"))
+        y += _CAPTION_MM * 1.3
+    return y - _CAPTION_MM * 0.3
 
 
 def picks(t: Trace) -> list[int]:
@@ -144,14 +144,14 @@ def callouts(t: Trace) -> dict[int, str]:
     return out
 
 
-def otdr_drawing() -> Drawing:
+def _otdr_drawing() -> Drawing:
     """The whole 1310 nm trace with the design above it and its event table, beside panels
     zoomed in on a connection, the splice, the bend at both wavelengths and the end, each with
     its caption. Everything is placed from its measured extents with a gap between."""
     ts = traces()
     t = ts[1310]
-    whole = trace_drawing(t, expected=testing.otdr_events(link(), 1310), width_mm=WHOLE_W_MM,
-                          height_mm=WHOLE_H_MM, callouts=callouts(t),
+    whole = trace_drawing(t, expected=testing.otdr_events(link(), 1310), width_mm=_WHOLE_W_MM,
+                          height_mm=_WHOLE_H_MM, callouts=callouts(t),
                           title="The whole trace at 1310 nm, and the instrument's event "
                           "table")  # fmt: skip
     wx, wy, ww, _ = whole.view
@@ -167,15 +167,15 @@ def otdr_drawing() -> Drawing:
         head, _ = _what(t, i)
         panel = trace_drawing(t, overlay=ts[1550] if is_bend else None,
                               labels=("1310 nm", "1550 nm"), table=False, summary=False,
-                              width_mm=PANEL_W_MM, height_mm=PANEL_H_MM,
+                              width_mm=PANEL_W_MM, height_mm=_PANEL_H_MM,
                               title=f"{k + 1}. {head}",
                               window_m=(max(0.0, pos - span), pos + span))  # fmt: skip
         cells.append((panel, i))
     cell_w = max(p.view[2] for p, _ in cells)
     y = 0.0
-    for row in range(0, len(cells), PANEL_COLS):
+    for row in range(0, len(cells), _PANEL_COLS):
         bottom = y
-        for col, (panel, i) in enumerate(cells[row : row + PANEL_COLS]):
+        for col, (panel, i) in enumerate(cells[row : row + _PANEL_COLS]):
             x = left + col * (cell_w + GAP_MM)
             px, py, _, ph = panel.view
             d.add(*_moved(panel, x - px, y - py))
@@ -246,7 +246,7 @@ def reading_an_otdr_trace() -> ReferenceSheet:
             "distance. The line slopes down with the fiber's attenuation, "
             f"{slope:g} dB/km here; each event changes it in its own way."
         ),
-        body=otdr_drawing(),
+        body=_otdr_drawing(),
         alt=alt,
         notes=(
             f"A {_at(connection):,.0f} m launch cord keeps the first connection out of the "

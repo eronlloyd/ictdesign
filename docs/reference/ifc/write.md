@@ -2,4 +2,6 @@
 
 # `ictdesign.ifc.write`
 
+**Stable**: its names keep working from release to release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.ifc.write

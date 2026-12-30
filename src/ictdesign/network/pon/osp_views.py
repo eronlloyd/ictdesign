@@ -60,8 +60,8 @@ GAP_MM = 4.0
 BOX_W, BOX_H = 44.0, 9.0  # a part's box in the tree
 COL_MM = 76.0  # from one tier of the tree to the next
 ROW_MM = 12.0  # between leaves of the tree
-SPARE_FILL = "#e8e6e1"
-OLT_FILL = "#1d1d1b"
+_SPARE_FILL = "#e8e6e1"
+_OLT_FILL = "#1d1d1b"
 MARGIN_COLORS = (("3 dB or more", "#1baf7a"), ("0 to 3 dB", "#eda100"), ("under 0 dB", "#e34948"))
 LIGHT = {"#1baf7a": "#dcf3ea", "#eda100": "#fcefd2", "#e34948": "#fadcdc"}
 LAYERS = {
@@ -249,7 +249,7 @@ def _place(t: _Tree, n: str, tier: int) -> float:
                 ys[-1] - BOX_H / 2,
                 BOX_W,
                 BOX_H,
-                fill=SPARE_FILL,
+                fill=_SPARE_FILL,
                 stroke=MUTED,
                 width=0.25,
                 rx=0.8,
@@ -280,7 +280,7 @@ def _box(d: Drawing, n: str, attrs, x: float, y: float, b, olt: str) -> None:
                 top,
                 BOX_W,
                 BOX_H,
-                fill=OLT_FILL,
+                fill=_OLT_FILL,
                 stroke=INK,
                 width=0.3,
                 rx=0.8,
@@ -324,7 +324,7 @@ def _box(d: Drawing, n: str, attrs, x: float, y: float, b, olt: str) -> None:
         return
     ob = b.get(n)
     if ob is None:
-        fill, stroke, line = SPARE_FILL, MUTED, "no budget"
+        fill, stroke, line = _SPARE_FILL, MUTED, "no budget"
     else:
         m = ob.downstream.sensitivity_margin_db
         stroke = _margin_color(m)
@@ -387,7 +387,7 @@ def _leg(d: Drawing, x0: float, y0: float, x1: float, y1: float, attrs, run) -> 
 def _tree_legend(d: Drawing, y: float, year: str | None) -> None:
     x = 0.0
     for label, color in (*MARGIN_COLORS, ("spare outputs", MUTED)):
-        fill = LIGHT.get(color, SPARE_FILL)
+        fill = LIGHT.get(color, _SPARE_FILL)
         d.add(
             Rect(x, y - 1.6, 6.0, 3.2, fill=fill, stroke=color, width=0.4, rx=0.5, layer="legend"),
             _text(x + 7.5, y, label, layer="legend"),
@@ -407,7 +407,7 @@ def _tree_legend(d: Drawing, y: float, year: str | None) -> None:
     )
 
 
-SYMBOL_W = {
+_SYMBOL_W = {
     "attenuator": 10.0,
     "connector": 8.0,
     "splice": 8.0,
@@ -415,7 +415,7 @@ SYMBOL_W = {
     "fiber": 16.0,
     "margin": 12.0,
 }
-LADDER_COLORS = {
+_LADDER_COLORS = {
     "attenuator": "#8a5a00",
     "connector": "#2f6db5",
     "splice": "#6b3f8f",
@@ -494,7 +494,7 @@ def loss_ladder(
     line_y = 12.0
     xs = [0.0]
     for e in events:
-        xs.append(xs[-1] + SYMBOL_W[e.kind])
+        xs.append(xs[-1] + _SYMBOL_W[e.kind])
     left = 12.0  # room for the dB axis
     xs = [x + left for x in xs]
     d.add(Line(xs[0], line_y, xs[-2], line_y, stroke=INK, width=0.4, layer="pon"))
@@ -623,7 +623,7 @@ def loss_ladder(
 
 
 def _symbol(d: Drawing, e, x0: float, x1: float, cx: float, y: float) -> None:
-    c = LADDER_COLORS[e.kind]
+    c = _LADDER_COLORS[e.kind]
     t = f"{e.label}: {e.loss_db:.2f} dB, {e.total_db:.2f} dB in all"
     if e.kind == "connector":
         d.add(

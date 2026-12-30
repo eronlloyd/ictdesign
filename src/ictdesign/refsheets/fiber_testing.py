@@ -23,7 +23,7 @@ from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
 FONT_MM = 3.6
-OTDR_SOURCE = ("Synthetic traces (optical.otdr.synthesize) with each kind of event planted; "
+_OTDR_SOURCE = ("Synthetic traces (optical.otdr.synthesize) with each kind of event planted; "
                "illustrative losses and reflectances, not measured or standard values")  # fmt: skip
 LENGTH_M = 3000.0
 PULSE_NS = 30
@@ -85,7 +85,7 @@ def signature_table() -> DataTable:
     rows: tuple[Row, ...] = tuple(
         {"id": (e.name if e else "end"), "signature": name,
          "position_m": e.position_m if e else LENGTH_M, "loss_db": e.loss_db if e else None,
-         "reflectance_db": e.reflectance_db if e else None, "read": text, "source": OTDR_SOURCE}
+         "reflectance_db": e.reflectance_db if e else None, "read": text, "source": _OTDR_SOURCE}
         for name, e, text in SIGNATURES)  # fmt: skip
     return DataTable("signatures", "OTDR event signatures", "signature",
                      (Field("signature", "Event"), Field("position_m", "Planted at", "m"),
@@ -105,7 +105,7 @@ def bidirectional_rows() -> list[tuple[str, str]]:
             ("Average: the splice loss", f"{avg:.2f} dB")]  # fmt: skip
 
 
-def signatures_drawing() -> Drawing:
+def _signatures_drawing() -> Drawing:
     """A zoomed panel of each signature with its caption, and the bidirectional table."""
     t = signature_traces()
     cells: list[Block] = []
@@ -146,7 +146,7 @@ def otdr_event_signatures() -> ReferenceSheet:
             "shape on the trace: learn the five shapes and a trace reads like a map of the "
             "fiber."
         ),
-        body=signatures_drawing(),
+        body=_signatures_drawing(),
         revision=4,  # r4: IBM Plex and the new logo
         alt=alt,
         notes=(
@@ -154,7 +154,7 @@ def otdr_event_signatures() -> ReferenceSheet:
             "trace adds noise and the instrument's own dead zones. Limits for each event are "
             "in optical.testing.otdr_events and the OTDR walkthrough.",
         ),
-        sources=(OTDR_SOURCE,),
+        sources=(_OTDR_SOURCE,),
         verify=("IEC 61746 and Telcordia SR-4731 terms (#152, #153)",),
         formats=("letter", "a4"),
         data=(signature_table(),),
@@ -271,7 +271,7 @@ def methods_drawing() -> Drawing:
     return d
 
 
-def tier1_drawing() -> Drawing:
+def _tier1_drawing() -> Drawing:
     """The methods beside the worked limits."""
     limits = Table("Limits for a 500 m OS2 link, 2 splices",
                    [Column("Reference", 26), Column("End conns", 22, "end"),
@@ -311,7 +311,7 @@ def tier1_testing() -> ReferenceSheet:
             "the meter was zeroed decides how many end connections are in the reading, so the "
             "limit changes with the method."
         ),
-        body=tier1_drawing(),
+        body=_tier1_drawing(),
         revision=4,  # r4: IBM Plex and the new logo
         alt=alt,
         notes=("Test both wavelengths of the fiber's use; record the method with the result.",),
@@ -329,7 +329,7 @@ def tier1_testing() -> ReferenceSheet:
 # --- End faces -----------------------------------------------------------------------------
 
 
-def endface_drawing(c: testing.Criteria, scale: float = 0.45) -> Drawing:
+def _endface_drawing(c: testing.Criteria, scale: float = 0.45) -> Drawing:
     """An end face's zones to scale (``scale`` mm on paper per µm), from
     ``optical.endface_views``."""
     return endface_zones(c, scale, text_mm=FONT_MM)
@@ -386,9 +386,9 @@ def zone_table() -> DataTable:
                      tuple(rows))  # fmt: skip
 
 
-def endfaces_drawing() -> Drawing:
+def _endfaces_drawing() -> Drawing:
     """The zones of each criteria to scale, over the table of what each allows."""
-    faces = [drawing(endface_drawing(c)) for c in _all_criteria()]
+    faces = [drawing(_endface_drawing(c)) for c in _all_criteria()]
     zones = Table("What each zone allows (count of a size; any = no limit)",
                   [Column("Criteria", 46), Column("Zone", 26), Column("Diameter", 24),
                    Column("Defects", 70), Column("Scratches", 70)],
@@ -426,7 +426,7 @@ def end_face_zones() -> ReferenceSheet:
             "almost nothing; the cladding tolerates small defects. A dirty end face is the most "
             "common cause of a failed link."
         ),
-        body=endfaces_drawing(),
+        body=_endfaces_drawing(),
         alt=alt,
         notes=(
             "Zone diameters are drawn to scale against each other. Use the inspection "

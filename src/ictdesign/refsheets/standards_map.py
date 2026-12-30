@@ -41,7 +41,7 @@ def map_rows() -> list[tuple[str, str, str]]:
     return [(t["topic"], t["us"], t["international"]) for t in topics()]
 
 
-def map_drawing() -> "Drawing":
+def _map_drawing() -> "Drawing":
     """The topic table and how to read it."""
     t = Table("Which standard covers what",
               [Column("Topic", 62), Column("United States", 84),
@@ -56,7 +56,7 @@ def map_drawing() -> "Drawing":
     return compose([[column([table(t), how], GAP_MM)]], "Which standard covers what")
 
 
-def topic_table() -> DataTable:
+def _topic_table() -> DataTable:
     """The topics as data."""
     out: tuple[DataRow, ...] = tuple(
         {"id": t["slug"], "topic": t["topic"], "us": t["us"],
@@ -85,7 +85,7 @@ def which_standard() -> ReferenceSheet:
             "column, the international ones in the other. Citations only; read the documents "
             "themselves for what they require."
         ),
-        body=map_drawing(),
+        body=_map_drawing(),
         alt=alt,
         notes=(
             "Names and numbers only; no requirement is reproduced. Parts and editions change: "
@@ -94,7 +94,7 @@ def which_standard() -> ReferenceSheet:
         sources=(topics()[0]["source"],),
         verify=("the publishers' current catalogs, citation by citation",),
         formats=("letter-portrait", "a4-portrait"),
-        data=(topic_table(),),
+        data=(_topic_table(),),
         category="Standards and units",
         revision=3,  # r3: IBM Plex and the new logo
     )

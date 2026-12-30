@@ -42,7 +42,7 @@ from .rules import RuleError
 
 __all__ = ["FloorUse", "LengthSteps", "floor_use", "length_steps", "most_cabinet_share"]
 
-STRIDE_MM, STEP_MM = 1000, 100  # the lengths tried, and how closely the found one is known
+_STRIDE_MM, STEP_MM = 1000, 100  # the lengths tried, and how closely the found one is known
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,7 +218,7 @@ def _change(most_mm: int, changed: Callable[[int], bool]) -> int | None:
     step in that stride. None when it hasn't by ``most_mm``."""
     before = 0
     while before < most_mm:
-        at = min(before + STRIDE_MM, most_mm)
+        at = min(before + _STRIDE_MM, most_mm)
         if changed(at):
             while at - before > STEP_MM:
                 middle = before + max((at - before) // STEP_MM // 2, 1) * STEP_MM

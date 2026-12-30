@@ -20,10 +20,10 @@ from ..units import in_to_mm, lb_per_ft_to_kg_per_m, lbf_to_n
 
 MAX_COUNT = 100_000  # a whole AI fabric's cords fit in one line
 MIN_OD_MM, MAX_OD_MM = in_to_mm(0.05), in_to_mm(2.5)  # to a 24-way tube cable
-MAX_WEIGHT_KG_PER_M = lb_per_ft_to_kg_per_m(5.0)  # one cable
-MAX_TENSION_N = lbf_to_n(10000.0)  # one cable
-MAX_SWBP_N_PER_M = 50_000.0  # sidewall bearing pressure limit, N per meter of bend radius
-MAX_BEND_RADIUS_MM = 2000.0  # least bend radius while pulling
+_MAX_WEIGHT_KG_PER_M = lb_per_ft_to_kg_per_m(5.0)  # one cable
+_MAX_TENSION_N = lbf_to_n(10000.0)  # one cable
+_MAX_SWBP_N_PER_M = 50_000.0  # sidewall bearing pressure limit, N per meter of bend radius
+_MAX_BEND_RADIUS_MM = 2000.0  # least bend radius while pulling
 
 
 class FillError(ICTDesignError):
@@ -86,27 +86,27 @@ class CableLine:
         ):
             raise FillError(f"Outside diameter must be between {MIN_OD_MM:g} and {MAX_OD_MM:g} mm.")
         w = self.weight_kg_per_m
-        if w is not None and not (math.isfinite(w) and 0 < w and within(w, MAX_WEIGHT_KG_PER_M)):
+        if w is not None and not (math.isfinite(w) and 0 < w and within(w, _MAX_WEIGHT_KG_PER_M)):
             raise FillError(
-                f"Cable weight must be more than 0 and at most {MAX_WEIGHT_KG_PER_M:.3g} kg/m."
+                f"Cable weight must be more than 0 and at most {_MAX_WEIGHT_KG_PER_M:.3g} kg/m."
             )
         t = self.max_tension_n
-        if t is not None and not (math.isfinite(t) and 0 < t and within(t, MAX_TENSION_N)):
+        if t is not None and not (math.isfinite(t) and 0 < t and within(t, _MAX_TENSION_N)):
             raise FillError(
                 f"A cable’s pulling limit must be more than 0 and at most "
-                f"{fmt(MAX_TENSION_N, 'n')}."
+                f"{fmt(_MAX_TENSION_N, 'n')}."
             )
         r = self.min_bend_radius_mm
-        if r is not None and not (math.isfinite(r) and 0 < r <= MAX_BEND_RADIUS_MM):
+        if r is not None and not (math.isfinite(r) and 0 < r <= _MAX_BEND_RADIUS_MM):
             raise FillError(
                 f"A cable’s least bend radius must be more than 0 and at most "
-                f"{MAX_BEND_RADIUS_MM:g} mm."
+                f"{_MAX_BEND_RADIUS_MM:g} mm."
             )
         p = self.max_swbp_n_per_m
-        if p is not None and not (math.isfinite(p) and 0 < p <= MAX_SWBP_N_PER_M):
+        if p is not None and not (math.isfinite(p) and 0 < p <= _MAX_SWBP_N_PER_M):
             raise FillError(
                 f"A sidewall pressure limit must be more than 0 and at most "
-                f"{MAX_SWBP_N_PER_M:g} N/m."
+                f"{_MAX_SWBP_N_PER_M:g} N/m."
             )
         if self.cable_type is not None and self.cable_type not in CABLE_TYPES:
             raise FillError(f"“{self.cable_type}” is not a known cable type.")

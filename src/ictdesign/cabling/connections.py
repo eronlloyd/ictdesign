@@ -35,7 +35,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, get_args
 
-from .._compat import keywords, renamed
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
@@ -194,7 +193,6 @@ class Cable:
         return _from_dict(data, cls)
 
 
-@renamed(cables="refs")
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """What is wrong with a plant: its ``kind``, a ``message`` and the indexes into
@@ -223,7 +221,6 @@ class Plant:
                 devices[dev.label] = dev.ports_type  # with its installed modules' ports
         return cls(devices)
 
-    @keywords("assembly")
     def connect(
         self,
         a: list[tuple[str, Side, str]],
@@ -418,7 +415,6 @@ class Plant:
     def _step(self, t: Termination, position: int, cable: int | None) -> Step:
         return Step(t, position, cable, self.positions(t) > 1)
 
-    @keywords("tx_position", "rx_position")
     def duplex(self, tx: Termination, rx: Termination, *, tx_position: int = 1,
                rx_position: int = 1) -> tuple[Step, Step, bool]:  # fmt: skip
         """Trace a duplex pair: where each lane ends, and whether they cross (the pair's first

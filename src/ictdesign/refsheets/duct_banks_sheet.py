@@ -72,7 +72,7 @@ def depth_rows() -> list[tuple[str, str]]:
             for d in DEPTH_REQUIREMENTS.values()]  # fmt: skip
 
 
-def color_key(width: float) -> Block:
+def _color_key(width: float) -> Block:
     """Each APWA color as a swatch, its name and what it marks."""
     sz = FONT_MM
     sw = sz * 2.2
@@ -101,7 +101,7 @@ def color_key(width: float) -> Block:
     return Block(width, height, parts)
 
 
-def banks_drawing() -> "Drawing":
+def _banks_drawing() -> "Drawing":
     """The section on the left; the colors, quantities and depths on the right."""
     d = section(bank(), uses=USES, soil_mm=SOIL_MM, title="Duct bank section")
     qty = Table(f"Per {LENGTH_M:g} m of this bank", [Column("Item", 40),
@@ -118,12 +118,12 @@ def banks_drawing() -> "Drawing":
         "Orange marks communications; buried ducts, warning tape and locate marks all carry "
         "it. Keep a spare in every bank.",
         depths.width, FONT_MM, heading="How to read it")  # fmt: skip
-    return compose([[drawing(d, SCALE), column([color_key(depths.width), table(qty)], GAP_MM),
+    return compose([[drawing(d, SCALE), column([_color_key(depths.width), table(qty)], GAP_MM),
                      column([table(depths), how], GAP_MM)]],
                    "Duct banks and conduit colors")  # fmt: skip
 
 
-def colors_table() -> DataTable:
+def _colors_table() -> DataTable:
     """The utility colors, as data."""
     rows: tuple[DataRow, ...] = tuple(
         {"id": c.slug, "color": c.name, "facility": c.facility, "hex": c.hex,
@@ -157,7 +157,7 @@ def duct_banks() -> ReferenceSheet:
             "evenly and buried below grade; every buried utility is marked in the color of "
             "what it carries, orange for communications."
         ),
-        body=banks_drawing(),
+        body=_banks_drawing(),
         alt=alt,
         notes=(
             "Depths are minimums, grade to the top of the envelope; the owner's standard or "
@@ -174,7 +174,7 @@ def duct_banks() -> ReferenceSheet:
             "NEC Table 300.5 depths in data/depth.toml for the edition adopted locally",
         ),
         formats=("wide", "letter", "a4"),
-        data=(colors_table(),),
+        data=(_colors_table(),),
         category="Pathways and spaces",
         revision=4,  # r4: lines end inside their arrowheads
     )

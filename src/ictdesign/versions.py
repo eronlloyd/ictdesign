@@ -64,7 +64,7 @@ __all__ = ["Change", "Round", "Version", "VersionError", "at", "check", "diff", 
            "versions"]  # fmt: skip
 
 FOLDER = packages.VERSIONS
-OBJECTS = FOLDER + "objects/"
+_OBJECTS = FOLDER + "objects/"
 _HASH = re.compile(r"sha256:[0-9a-f]{64}")
 MAX_NAME = 80
 MAX_NOTE = 2_000
@@ -184,7 +184,7 @@ def _hash(path: str, data: bytes) -> str:
 def _object(path: str, digest: str) -> str:
     """Where the copy of a file is kept."""
     kind = ".json" if path.endswith(packages.RECORD) else ""
-    return f"{OBJECTS}{digest.removeprefix('sha256:')}{kind}"
+    return f"{_OBJECTS}{digest.removeprefix('sha256:')}{kind}"
 
 
 def _now(p: Package) -> dict[str, bytes]:

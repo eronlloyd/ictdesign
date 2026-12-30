@@ -75,7 +75,6 @@ from dataclasses import dataclass, replace
 from functools import cache
 from typing import Literal
 
-from .._compat import keywords, renamed
 from ..copper import media as copper_media
 from ..copper import transmission as tx
 from ..draw import (
@@ -104,10 +103,6 @@ from . import polarity as pol
 from .assemblies import Assembly, End
 from .splices import _jackets
 
-# Deprecated aliases of optical.components.TIA_568_3_MAX_CONNECTION_DB and
-# TIA_568_3_MAX_SPLICE_DB, kept for one release.
-CONNECTION_LOSS_DB = components.TIA_568_3_MAX_CONNECTION_DB
-SPLICE_LOSS_DB = components.TIA_568_3_MAX_SPLICE_DB
 # ANSI/TIA-568.3 maximum cable attenuation, dB/km, by (family, nm): from data/fibers.toml
 # through optical.media, kept here by name for code that read it.
 ATTENUATION_DB_PER_KM = {
@@ -115,16 +110,16 @@ ATTENUATION_DB_PER_KM = {
     for f, nm in [("mmf", 850), ("mmf", 1300), ("smf", 1310), ("smf", 1550),
                   ("smf-osp", 1310), ("smf-osp", 1550)]
 }  # fmt: skip
-COPPER_CONNECTORS = ("8p8c",)  # the twisted-pair connectors a channel's checks count
+_COPPER_CONNECTORS = ("8p8c",)  # the twisted-pair connectors a channel's checks count
 CORD_AWG = 24  # a copper assembly's conductors, as TIA's channel model takes them
-EQUIPMENT_MM = 36.0  # drawn width of an equipment port block
-EQUIPMENT_DEPTH_MM = 8.0  # how far a plug's face sits inside an equipment port
-COIL_R_MM = 12.0
-TRAY_PAD_MM = 4.0  # a splice tray's outline clears its splice by this much
-PIGTAIL_MAX_M = 10.0  # longer, a cable with a plug on one end is a cable, not a pigtail
-BUFFER_MM = 0.9  # a pigtail's tight buffer, drawn 1:1
-SPARE_GAP_MM = 1.6  # between a splitter's ports, drawn 1:1 one above the other
-SPARE_STUB_MM = 10.0  # how far each spare output's stub runs
+_EQUIPMENT_MM = 36.0  # drawn width of an equipment port block
+_EQUIPMENT_DEPTH_MM = 8.0  # how far a plug's face sits inside an equipment port
+_COIL_R_MM = 12.0
+_TRAY_PAD_MM = 4.0  # a splice tray's outline clears its splice by this much
+_PIGTAIL_MAX_M = 10.0  # longer, a cable with a plug on one end is a cable, not a pigtail
+_BUFFER_MM = 0.9  # a pigtail's tight buffer, drawn 1:1
+_SPARE_GAP_MM = 1.6  # between a splitter's ports, drawn 1:1 one above the other
+_SPARE_STUB_MM = 10.0  # how far each spare output's stub runs
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,7 +136,7 @@ class Equipment:
 class Bulk:
     """A length of cable of a NetBox cable ``type`` with bare fiber at an end for splicing, or
     a factory plug there (``a``, ``b``) for a pigtail. A fiber pigtail (a plug at one end
-    only, inside plant, at most ``PIGTAIL_MAX_M`` long) is drawn as its 900 µm buffer in
+    only, inside plant, at most ``_PIGTAIL_MAX_M`` long) is drawn as its 900 µm buffer in
     ``color``, a TIA-598 color name (``"Blue"``, the first, when not given), not as a
     jacketed cable."""
 
@@ -157,7 +152,7 @@ class Bulk:
     def pigtail(self) -> bool:
         """A fiber with a factory plug at one end only."""
         return ((self.a is None) != (self.b is None) and not self.outside_plant
-                and self.length_m <= PIGTAIL_MAX_M and not _twisted_pair(self.type))  # fmt: skip
+                and self.length_m <= _PIGTAIL_MAX_M and not _twisted_pair(self.type))  # fmt: skip
 
     def __post_init__(self):
         if self.length_m <= 0:
@@ -197,7 +192,6 @@ class Part:
 Item = Equipment | Assembly | Bulk | Part
 
 
-@renamed(items="refs")
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """What is wrong with a channel: its ``kind``, a ``message`` and the indexes of the items
@@ -238,8 +232,8 @@ class _Side:
 
 # A channel drawing's layers, bottom to top. Cables and plugs run under the parts they enter, so
 # here cabling sits below equipment, unlike the standard order.
-CABLE_LABELS, PART_LABELS = "cabling/labels", "equipment/labels"
-CHANNEL_LAYERS = {n: STANDARD_LAYERS[n] for n in ("cabling", "equipment", "labels", "dimensions",
+_CABLE_LABELS, _PART_LABELS = "cabling/labels", "equipment/labels"
+_CHANNEL_LAYERS = {n: STANDARD_LAYERS[n] for n in ("cabling", "equipment", "labels", "dimensions",
                                                   "notes")}  # fmt: skip
 
 
@@ -253,7 +247,7 @@ def _twisted_pair(cable_type: str) -> copper_media.TwistedPair | None:
 
 
 def _copper_part(it: Item) -> bool:
-    return isinstance(it, Part) and bool({it.join.a, it.join.b} & set(COPPER_CONNECTORS))
+    return isinstance(it, Part) and bool({it.join.a, it.join.b} & set(_COPPER_CONNECTORS))
 
 
 def _length_m(item: Item) -> float:
@@ -514,7 +508,6 @@ class Channel:
                      if isinstance(it, Part) and not it.join.splice)  # fmt: skip
         return round(total, 6)
 
-    @keywords("mhz", "fiber")
     def loss(self, wavelength_nm: int = 1310, grade: str = "",
              *, mhz: float | None = None, fiber: str = "") -> list[LossRow]:  # fmt: skip
         """The loss along one fiber path of the channel, row by row: fiber by type and
@@ -650,7 +643,6 @@ class Channel:
             raise ICTDesignError("The channel has no fiber parts with a known return loss.")
         return components.combined_return_loss_db(r.return_loss_db for r in found)
 
-    @keywords("mhz", "fiber")
     def total_loss(self, wavelength_nm: int = 1310, grade: str = "",
                    *, mhz: float | None = None, fiber: str = "") -> float:  # fmt: skip
         return sum(r.db for r in self.loss(wavelength_nm, grade, mhz=mhz, fiber=fiber))
@@ -676,7 +668,6 @@ def _fmt_m(m: float) -> str:
     return f"{m:.4g} m" if m >= 1 else f"{m * 1000:g} mm"
 
 
-@keywords("coil_over_m", "dims", "wavelength_nm", "title", "mhz")
 def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.0,
                     dims: str | set[int] = "cables", wavelength_nm: int | None = None,
                     title: str = "", mhz: float | None = None) -> Drawing:  # fmt: skip
@@ -739,7 +730,7 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             return 0.0
         it = items[i]
         if isinstance(it, Equipment):
-            return EQUIPMENT_DEPTH_MM
+            return _EQUIPMENT_DEPTH_MM
         if isinstance(it, Part):
             return it.join.depth_mm
         return 0.0
@@ -760,9 +751,9 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             for kind, w in (("cable", 1.7), ("leg", 1.3))
         },
         "label-on-dark": Style(color="#f1f0ec"),
-        "buffer-edge": Style(stroke="#5f5e58", width=BUFFER_MM + 0.3),
+        "buffer-edge": Style(stroke="#5f5e58", width=_BUFFER_MM + 0.3),
         **{
-            f"buffer-{name.lower()}": Style(stroke=hex_, width=BUFFER_MM)
+            f"buffer-{name.lower()}": Style(stroke=hex_, width=_BUFFER_MM)
             for name, hex_ in _buffer_colors().items()
         },  # fmt: skip
         "equipment": Style(fill="#d6d5cf", stroke=INK, width=0.3),
@@ -808,13 +799,13 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
         back.append(shape(f"{kind}-{ctype}"))
 
     def coil(cx: float, y: float, length_m: float, ctype: str) -> None:
-        r = COIL_R_MM
+        r = _COIL_R_MM
         for k in (-1, 0, 1):
             c = cx + k * r * 0.22
             pts = tuple((c + r * _cos(a), y - r + r * _sin(a)) for a in range(0, 361, 10))
             wire(lambda st, pts=pts: Polyline(pts, style=st), "cable", ctype)
         notes.append(Text(cx, y - 2 * r - 3, f"{_fmt_m(length_m)} coiled", 2.6,
-                          style="quiet", layer=CABLE_LABELS))  # fmt: skip
+                          style="quiet", layer=_CABLE_LABELS))  # fmt: skip
 
     for i, it in enumerate(items):
         if isinstance(it, Equipment):
@@ -823,15 +814,15 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             top, bottom = min(ys) - pitch / 2, max(ys) + pitch / 2
             first = i == 0
             x0 = x  # at the start, the block's left edge; at the end, its face
-            front.append(Rect(x0, top, EQUIPMENT_MM, bottom - top, rx=1.5, style="equipment"))
-            face = x0 + EQUIPMENT_MM if first else x0
+            front.append(Rect(x0, top, _EQUIPMENT_MM, bottom - top, rx=1.5, style="equipment"))
+            face = x0 + _EQUIPMENT_MM if first else x0
             for y in ys:
                 px = face - 6 if first else face
                 front.append(Rect(px, y - 2.5, 6, 5, rx=0.5, style="port"))
-            notes.append(Text(x0 + EQUIPMENT_MM / 2, top - 3, it.name, 3.0, style="label",
-                              layer=PART_LABELS))  # fmt: skip
+            notes.append(Text(x0 + _EQUIPMENT_MM / 2, top - 3, it.name, 3.0, style="label",
+                              layer=_PART_LABELS))  # fmt: skip
             spans.append((i, face, face, ""))
-            x = x0 + EQUIPMENT_MM
+            x = x0 + _EQUIPMENT_MM
             continue
         if isinstance(it, Part):
             j = it.join
@@ -850,7 +841,7 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
                 for side, taken, have in (("b", b_ys, sb.count), ("a", a_ys, sa.count)):
                     g = len(taken)  # rows to a port: 1, or 2 for a duplex
                     if have > g and have % g == 0 and port <= have // g:
-                        step = j.height_mm + SPARE_GAP_MM  # the other ports, close-packed
+                        step = j.height_mm + _SPARE_GAP_MM  # the other ports, close-packed
                         n_above, n_below = port - 1, have // g - port  # the other ports
                         # One row each: a duplex seen from the side shows one adapter.
                         above = tuple((q + 1, round(taken[0] - (n_above - q) * step, 3))
@@ -880,12 +871,12 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
                     break
             if j.splice and it.tray:  # the tray holding the splice, behind it
                 lo, hi = min(a_ys + b_ys), max(a_ys + b_ys)
-                half = j.height_mm / 2 + TRAY_PAD_MM
-                back.append(Rect(x - TRAY_PAD_MM, lo - half, j.length_mm + 2 * TRAY_PAD_MM,
+                half = j.height_mm / 2 + _TRAY_PAD_MM
+                back.append(Rect(x - _TRAY_PAD_MM, lo - half, j.length_mm + 2 * _TRAY_PAD_MM,
                                  hi - lo + 2 * half, rx=2, style="splice-tray",
                                  title=f"Splice tray: {it.tray}"))  # fmt: skip
                 notes.append(Text(x + j.length_mm / 2, hi + half + 3.5, it.tray, 2.4,
-                                  style="quiet", layer=PART_LABELS))  # fmt: skip
+                                  style="quiet", layer=_PART_LABELS))  # fmt: skip
             if j.splice:  # the fiber runs through the sleeve
                 for y in a_ys:
                     back.append(Line(x, y, x + j.length_mm, y, style="leg"))
@@ -895,7 +886,7 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             if spares:  # this channel's port named; the others' fibers leave as short tails
                 face = x if spare_left else x + j.length_mm
                 way = -1 if spare_left else 1
-                tail = face + way * SPARE_STUB_MM
+                tail = face + way * _SPARE_STUB_MM
                 inside = face - way * 7.0  # where the fibers inside reach the ports
                 for _, y in spares:
                     x0, x1 = face + way, tail
@@ -905,7 +896,7 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
                 notes.append(Text(inside - way * 3.0, y_port - j.height_mm / 2 - 1.5,
                                   f"Port {port}", 2.2, anchor="end" if way > 0 else "start",
                                   style="label-on-dark" if dark else "label",
-                                  layer=PART_LABELS))  # fmt: skip
+                                  layer=_PART_LABELS))  # fmt: skip
                 over = [sp for sp in spares if sp[0] < port]
                 for group in (over, [sp for sp in spares if sp[0] > port]):
                     if group:
@@ -916,10 +907,10 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
                              else group[-1][1] + j.height_mm / 2 + 3.5)  # fmt: skip
                         notes.append(Text(face + way, y, f"{ports}: other channels", 2.4,
                                           style="quiet", anchor="end" if spare_left else "start",
-                                          layer=PART_LABELS))  # fmt: skip
+                                          layer=_PART_LABELS))  # fmt: skip
             top = min(a_ys + b_ys) - j.height_mm / 2 - (3.0 if spares else 0.0)
             if j.splice and it.tray:  # the splice's name over its tray
-                top -= TRAY_PAD_MM
+                top -= _TRAY_PAD_MM
             if it.panel:
                 # An adapter mounts at its flange; a cassette or splitter at its front (B) face.
                 if j.kind == "adapter":
@@ -930,12 +921,12 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
                     px = x + (9.0 if turned else j.length_mm - 9.0)
                 bottom = max(a_ys + b_ys) + j.height_mm / 2
                 front.append(Rect(px - 0.8, top - 8, 1.6, bottom - top + 16, style="panel"))
-                notes.append(Text(px, top - 11, it.panel, 2.4, style="quiet", layer=PART_LABELS))
+                notes.append(Text(px, top - 11, it.panel, 2.4, style="quiet", layer=_PART_LABELS))
                 top -= 8
             label = it.label or j.name
             boxed = 3.0 if j.kind in ("cassette", "splitter") else 0.0
             notes.append(Text(x + j.length_mm / 2, top - boxed - (7 if it.panel else 3), label,
-                              2.6, style="label", layer=PART_LABELS))  # fmt: skip
+                              2.6, style="label", layer=_PART_LABELS))  # fmt: skip
             spans.append((i, x, x + j.length_mm, _fmt_m(j.length_mm / 1000)))
             x += j.length_mm
             run_m += j.length_mm / 1000
@@ -959,7 +950,7 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
         trunk_m = max(length - leg_m, 0.0)
         shown_m = min(trunk_m, coil_over_m)  # the length drawn; the rest coiled
         drawn = max(shown_m * scale, min_cable_mm)  # a short cord drawn long enough to read
-        coil_w = 2.6 * COIL_R_MM if trunk_m > coil_over_m else 0.0
+        coil_w = 2.6 * _COIL_R_MM if trunk_m > coil_over_m else 0.0
         if runs is not None:  # where along the channel the drawn trunk is, for page cuts
             m0 = run_m + (ea - fa) / 1000  # past the plug, drawn 1:1
             k = drawn / shown_m if shown_m else scale  # drawing mm per meter of this cable
@@ -1008,14 +999,17 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
         if chain and isinstance(it, Assembly) and it.a.connector in ("mpo", "mmc"):
             name += f" · {chain.descriptor()}"
         notes.append(Text((ja + jb) / 2, min(ys_a + ys_b) - pitch / 2 - 2
-                          - (2 * COIL_R_MM + 4 if coil_w else 0), name, 2.6,
-                          style="label", layer=CABLE_LABELS))  # fmt: skip
+                          - (2 * _COIL_R_MM + 4 if coil_w else 0), name, 2.6,
+                          style="label", layer=_CABLE_LABELS))  # fmt: skip
         text = _fmt_m(length)
         spans.append((i, fa if end_a else ea, fb if end_b else eb, text))
         x = fb - depth(i + 1) if end_b else eb
 
     top = (
-        min(ys_all) - pitch / 2 - (2 * COIL_R_MM + 8 if coiled else 0) - (16 if runs is None else 6)
+        min(ys_all)
+        - pitch / 2
+        - (2 * _COIL_R_MM + 8 if coiled else 0)
+        - (16 if runs is None else 6)
     )  # a page's header gives the title
     bottom = max(ys_all) + pitch / 2 + 6
     want = (
@@ -1024,7 +1018,7 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
         else {i for i, it in enumerate(items) if isinstance(it, (Assembly, Bulk))}
         if dims == "cables" else set(dims)
     )  # fmt: skip
-    d = Drawing(units="mm", stroke=0.3, font=2.6, styles=styles, layers=CHANNEL_LAYERS,
+    d = Drawing(units="mm", stroke=0.3, font=2.6, styles=styles, layers=_CHANNEL_LAYERS,
                 title=title or ch.name or "Cable channel",
                 desc=f"Parts and plugs 1:1; cable lengths 1:{1000 / scale:g}"
                 f"{f', runs over {coil_over_m:g} m coiled and not to scale' if coiled else ''}."
@@ -1091,8 +1085,6 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
     return d.fit(8)
 
 
-@keywords("orientation", "scale", "dims", "wavelength_nm", "title", "mhz", "overlap_mm",
-          "coil_over_m", "min_cable_mm")  # fmt: skip
 def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "landscape",
                   scale: float = 10.0, dims: str | set[int] = "cables",
                   wavelength_nm: int | None = None, title: str = "", mhz: float | None = None,
@@ -1207,7 +1199,7 @@ def _sin(deg: float) -> float:
 
 
 __all__ = [
-    "ATTENUATION_DB_PER_KM", "CONNECTION_LOSS_DB", "SPLICE_LOSS_DB", "Bulk", "Channel",
+    "ATTENUATION_DB_PER_KM", "Bulk", "Channel",
     "Equipment", "LossRow", "Part", "Problem", "Reflection", "channel_drawing", "channel_pages",
 ]  # fmt: skip
 

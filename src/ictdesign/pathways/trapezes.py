@@ -87,7 +87,7 @@ __all__ = ["TrapezeParts", "Held", "Trapeze", "trapeze_of", "trapezes",
            "rated_kg_per_m", "tributaries_mm", "check_trapezes", "fit_trapezes", "is_over",
            "Spacing", "trapeze_spacing", "with_services"]  # fmt: skip
 
-LINE_UP_MM = 50.0  # supports this close along the run hang from one trapeze, about a strut's width
+_LINE_UP_MM = 50.0  # supports this close along the run hang from one trapeze, about a strut's width
 GAP_MM = 300.0  # the widest gap between two pathways side by side on one trapeze
 ROD_GAP_MM = 40.0  # the least gap between two trays that a rod with its nuts and washers fits in
 _PARALLEL_COS = 0.9999  # runs within about a degree of each other are parallel
@@ -158,7 +158,7 @@ def _together(a: Component, b: Component) -> bool:
     if abs(ax * bx + ay * by) < _PARALLEL_COS or a.pathway == b.pathway:
         return False
     side, on = _offsets(a, b)
-    return abs(on) <= LINE_UP_MM and abs(side) - (a.width_mm + b.width_mm) / 2 <= GAP_MM
+    return abs(on) <= _LINE_UP_MM and abs(side) - (a.width_mm + b.width_mm) / 2 <= GAP_MM
 
 
 def _groups(hung: list[Component], share: bool) -> list[list[Component]]:
@@ -171,7 +171,7 @@ def _groups(hung: list[Component], share: bool) -> list[list[Component]]:
         for c in group:  # grows as it is read
             # Every support stays near the first, so a chain of them can't drift along the run.
             near = [o for o in left if _together(c, o)
-                    and abs(_offsets(group[0], o)[1]) <= LINE_UP_MM]  # fmt: skip
+                    and abs(_offsets(group[0], o)[1]) <= _LINE_UP_MM]  # fmt: skip
             group += near
             left = [o for o in left if o not in near]
         out.append(group)
@@ -320,7 +320,7 @@ def with_services(layout: Layout, parts: Sequence[Component] | None = None
 def trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, share: bool = False,
              made_of: TrapezeParts | None = None) -> list[Trapeze]:  # fmt: skip
     """The layout's trapezes, one for each hung support or, with ``share``, one for all the
-    supports that line up: parallel runs, within ``LINE_UP_MM`` of each other along the run and
+    supports that line up: parallel runs, within ``_LINE_UP_MM`` of each other along the run and
     ``GAP_MM`` apart side by side. A shared trapeze whose rods would go up through a pathway
     beside its own is wide enough to pass it. Stands on the floor are left out.
 

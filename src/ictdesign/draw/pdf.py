@@ -29,7 +29,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import SEP, Drawing, Layer, hex6
 from .links import LinkError, anchor_of
@@ -125,7 +124,6 @@ def _t(t: Transform) -> tuple[float, ...]:
     return (t.a, t.b, t.c, t.d, t.e, t.f)
 
 
-@keywords("theme", "layers", "anchors")
 def to_reportlab(
     drawing: Drawing,
     max_width: float,
@@ -472,7 +470,6 @@ class _OptionalContent:
         return PDFDictionary({"OCGs": everything, "D": PDFDictionary(config)})
 
 
-@keywords("margin", "theme", "layers")
 def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), *, margin: float = 36.0,
              theme: dict[str, Style] | None = None, layers: bool = True,
              design: Any = None, compress: bool = True) -> bytes:  # fmt: skip
@@ -534,7 +531,7 @@ def _one_page(drawing: Drawing, page, margin: float, theme, layers: bool,
     return buffer.getvalue()
 
 
-MM_TO_PT = 72 / 25.4
+_MM_TO_PT = 72 / 25.4
 
 
 def pdf_pages(drawings: list[Drawing], title: str = "",
@@ -673,7 +670,7 @@ def _pages(drawings: list[Drawing], title: str, theme, layers: bool, invariant: 
         if d.anchor:
             anchors.add(d.anchor)
     for i, d in enumerate(drawings, 1):
-        k = MM_TO_PT if d.units == "mm" else 72.0
+        k = _MM_TO_PT if d.units == "mm" else 72.0
         w, h = d.view[2] * k, d.view[3] * k
         canvas.setPageSize((w, h))
         key = d.anchor or (f"_page{i}" if outline else "")  # "_" never starts an anchor

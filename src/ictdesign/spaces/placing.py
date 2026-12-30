@@ -148,12 +148,12 @@ __all__ = [
 EPS_MM = 0.01
 COMPASS = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
 RIGHT = {"south": "east", "north": "west", "east": "north", "west": "south"}
-OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
+_OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
 EDGES = ("front", "rear", "left", "right", "center", "middle")
 KINDS = ("rack", "panel", "box")
 MAX_ITEMS = 200
-FIRE = "#b42318"  # as on a floor plan
-MAX_RATING_H = 4  # the longest rating building codes ask of a wall
+_FIRE = "#b42318"  # as on a floor plan
+_MAX_RATING_H = 4  # the longest rating building codes ask of a wall
 NEC = "nec-110-26"
 
 
@@ -250,11 +250,11 @@ class Item:
             case "front":
                 return self.facing
             case "rear":
-                return OPPOSITE[self.facing]
+                return _OPPOSITE[self.facing]
             case "right":
                 return RIGHT[self.facing]
             case "left":
-                return OPPOSITE[RIGHT[self.facing]]
+                return _OPPOSITE[RIGHT[self.facing]]
             case "center":
                 return "east" if self.facing in ("north", "south") else "south"
             case "middle":
@@ -475,7 +475,7 @@ def _door(name: str, parts: list[str]) -> Door:
     for p in parts[3:]:
         if p in ("swings in", "swings out"):
             swing = "in" if p == "swings in" else "out"
-        elif p.startswith("hinge ") and p[6:] in (corner, OPPOSITE[corner]):
+        elif p.startswith("hinge ") and p[6:] in (corner, _OPPOSITE[corner]):
             hinge = p[6:]
         else:
             raise PlanError(f"Door {name}: “{p}” doesn't read.")
@@ -552,9 +552,9 @@ def _valid(plan: RoomPlan) -> RoomPlan:
         _measure(plan, boxes, r)
     rated = [f.wall for f in plan.fire_ratings]
     for f in plan.fire_ratings:
-        if f.wall not in COMPASS or not 0 < f.rating_h <= MAX_RATING_H:
+        if f.wall not in COMPASS or not 0 < f.rating_h <= _MAX_RATING_H:
             raise PlanError("A fire rating should read as “fire-rated north wall, 1 h”, with up to "
-                            f"{MAX_RATING_H} hours.")  # fmt: skip
+                            f"{_MAX_RATING_H} hours.")  # fmt: skip
         if rated.count(f.wall) > 1:
             raise PlanError(f"The {f.wall} wall has two fire ratings.")
     for k in plan.locks:
@@ -1539,7 +1539,7 @@ def infer(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, near: str = ""
                     rank = 5 if edge != theirs else 0 if edge == "front" else 2
                     why = f"in line with {o}'s {theirs}"
                     found.append((rank, Statement(edge, o, theirs), why))
-                elif a == OPPOSITE[b]:
+                elif a == _OPPOSITE[b]:
                     found.append((2, Statement(edge, o, theirs, 0.0), f"against {o}'s {theirs}"))
                     aisle = max(c.side(edge), oc.side(theirs))
                     if aisle:
@@ -1684,12 +1684,12 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
         for lo, hi in parts:  # along the middle of the wall, but not across its doors
             mid = ((d if dy else w) + t / 2) if far else -t / 2
             ends = (lo, mid, hi, mid) if dy else (mid, lo, mid, hi)
-            out.add(Line(*ends, stroke=FIRE, width=40, dash=True, layer="spaces/fire-rated",
+            out.add(Line(*ends, stroke=_FIRE, width=40, dash=True, layer="spaces/fire-rated",
                          title=f"{f.wall} wall · {f.rating_h:g} h fire rated"))  # fmt: skip
         lo, hi = max(parts, key=lambda p: p[1] - p[0], default=(0.0, w if dy else d))
         # A quarter along, clear of the dimensions in the middle.
         run, off = lo + (hi - lo) / 4, (t + 50 + (d if dy else w)) if far else -t - 50
-        out.add(Text(run if dy else off, off if dy else run, f"{f.rating_h:g} HR", 70, color=FIRE,
+        out.add(Text(run if dy else off, off if dy else run, f"{f.rating_h:g} HR", 70, color=_FIRE,
                      rotate=90.0 if dx else 0.0, halo="#ffffff",
                      layer="spaces/fire-rated/labels"))  # fmt: skip
     fits = [o for _, o in _openings(plan) if o.fits(outline[o.wall - 1], 1e9)]

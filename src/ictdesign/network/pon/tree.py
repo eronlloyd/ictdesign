@@ -24,7 +24,6 @@ from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from ..._compat import keywords
 from ...draw.graph import Graph
 from ...optical.budget import (
     DEFAULT_MARGIN_DB,
@@ -42,7 +41,6 @@ from .classes import PonError
 PON_CLASSES = {k: v for k, v in POWER_PRESETS.items() if v.attenuation_range_db}
 
 
-@keywords("distribution_m", "drop_m", "olt", "ont_prefix")
 def gpon(splits: Sequence[int], feeder_m: float, *, distribution_m: Sequence[float] = (),
          drop_m: float = 50.0, olt: str = "olt", ont_prefix: str = "ont") -> Graph:  # fmt: skip
     """A split plan as a tree: ``splits`` are the splitter ratios from the OLT out (``[8, 4]``
@@ -129,15 +127,6 @@ class OntLoss:
         return at_least(self.loss.total_db, low) and within(self.loss.total_db, high)
 
 
-@keywords(
-    "pon_class",
-    "wavelength_nm",
-    "connectors_per_splitter",
-    "end_connectors",
-    "splices_per_run",
-    "margin_db",
-    "write",
-)
 def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plus",
                wavelength_nm: int | None = None, connectors_per_splitter: int = 2,
                end_connectors: int = 2, splices_per_run: int = 2,

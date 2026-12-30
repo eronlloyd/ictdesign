@@ -14,12 +14,10 @@ fabric is sized by.
 
 from dataclasses import dataclass
 
-from .._compat import keywords
 from ..draw.graph import Graph
 from ..errors import ICTDesignError
 
 
-@keywords("uplinks", "servers", "server_links")
 def leaf_spine(spines: int, leaves: int, uplink_gbps: float, downlinks: int,
                downlink_gbps: float, *, uplinks: int = 1, servers: int = 0,
                server_links: int = 1) -> Graph:  # fmt: skip

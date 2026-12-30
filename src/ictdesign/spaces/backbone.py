@@ -32,7 +32,6 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from .._compat import alias
 from ..cabling.cables import CableLine
 from ..errors import UnknownNameError
 from ..identifiers import IdentifierError
@@ -135,10 +134,7 @@ class BuildingBackbone:
 class Problem(BaseProblem):
     """Something wrong: its ``kind`` ("length", "fill", "pathway", "connect", "diversity" or
     "panel"; on plans "align", "stack" or "space"), a ``message``, and the cable, pathway, space
-    or riser it concerns (``refs``, its name). ``concerns`` is the deprecated name of that
-    name."""
-
-    concerns = alias("Problem", "concerns", "refs", lambda p: p.refs[0] if p.refs else "")
+    or riser it concerns (``refs``, its name)."""
 
 
 def _problem(kind: str, message: str, concerns: str = "") -> Problem:
@@ -290,7 +286,7 @@ def check(building: BuildingBackbone) -> BackboneReport:
 
 BACKBONE_SPACES = ("entrance-room", "equipment-room", "telecommunications-room",
                    "telecommunications-enclosure", "mda", "ida", "hda")  # fmt: skip
-ALIGN_MM = 100.0  # how far a riser may sit from the one below it and still stack
+_ALIGN_MM = 100.0  # how far a riser may sit from the one below it and still stack
 
 
 @dataclass
@@ -381,7 +377,7 @@ def plan_check(layouts: "Sequence[Layout]") -> list[Problem]:
             if r.pathway in last:
                 below_floor, below = last[r.pathway]
                 gap = hypot(r.x_mm - below.x_mm, r.y_mm - below.y_mm)
-                if gap > ALIGN_MM:
+                if gap > _ALIGN_MM:
                     out.append(Problem("align", f"{r.tag} on {lay.floor.name} is {fmt(gap, 'mm')} "
                                        f"off {below.tag} on {below_floor}, below it on "
                                        f"{r.pathway}.", (r.tag, below.tag)))  # fmt: skip

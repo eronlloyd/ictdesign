@@ -18,7 +18,7 @@ from .layout import ReferenceSheet
 
 FONT_MM = 3.6
 GAP_MM = 12.0
-ID_MM = 11.0  # the anatomy's identifier text size
+_ID_MM = 11.0  # the anatomy's identifier text size
 
 ROOM = Space("2TR")
 PANEL = Panel(Rack("AD", "02", ROOM), "35")
@@ -62,7 +62,7 @@ def outlet() -> Outlet:
 def anatomy() -> list:
     """A port's identifier, large, each part colored and named under it
     (``identifier_views.anatomy_items``)."""
-    return anatomy_items(PORT, text_mm=ID_MM, note_mm=FONT_MM * 0.9)
+    return anatomy_items(PORT, text_mm=_ID_MM, note_mm=FONT_MM * 0.9)
 
 
 def ends() -> list:
@@ -87,7 +87,7 @@ def ends() -> list:
     return out
 
 
-def labels_drawing() -> Drawing:
+def _labels_drawing() -> Drawing:
     """The anatomy and the cable's ends on the left, the forms and classes on the right, placed
     from their measured extents."""
     sz = FONT_MM
@@ -101,7 +101,7 @@ def labels_drawing() -> Drawing:
                        anchor="start", valign="baseline")]  # fmt: skip
     a = anatomy()
     left.append(Group(tuple(a), transform=translate(0, sz * 3)))
-    y = sz * 3 + ID_MM + 18 + GAP_MM
+    y = sz * 3 + _ID_MM + 18 + GAP_MM
     left.append(Text(0, y, "THE HORIZONTAL CABLE, LABELED", sz * 1.1, color=INK, anchor="start",
                      valign="baseline"))  # fmt: skip
     left.append(Group(tuple(ends()), transform=translate(0, y + sz * 2)))
@@ -119,7 +119,7 @@ def labels_drawing() -> Drawing:
     return d
 
 
-def forms_table() -> DataTable:
+def _forms_table() -> DataTable:
     """The forms and their examples, as data."""
     rows: tuple[DataRow, ...] = tuple(
         {"id": f"form-{i + 1}", "what": w, "form": f, "example": e,
@@ -159,7 +159,7 @@ def tia_606_identifiers() -> ReferenceSheet:
             "so a label read anywhere says where its other end is. The outlet's jack carries "
             "the panel port its cable lands on."
         ),
-        body=labels_drawing(),
+        body=_labels_drawing(),
         alt=alt,
         notes=(
             "f is the floor (left out in a one-floor building), s the space, x and y the "
@@ -177,7 +177,7 @@ def tia_606_identifiers() -> ReferenceSheet:
             "delimiters) (#571)",
         ),  # fmt: skip
         formats=("wide", "letter", "a4"),
-        data=(forms_table(),),
+        data=(_forms_table(),),
         category="Standards and units",
         revision=3,  # r3: IBM Plex and the new logo
     )

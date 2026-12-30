@@ -66,8 +66,8 @@ __all__ = ["FloorTrays", "Mda", "Pod", "PodCabinet", "PodPlan", "PodRacks", "Pod
 Box = tuple[float, float, float, float]
 Span = tuple[float, float]
 IN = 25.4
-AISLES = 2  # an MDA is reached from both sides: a cross tray each
-MOST_PLACES = 100  # the places tried for the MDAs under area rules, those with the most pods first
+_AISLES = 2  # an MDA is reached from both sides: a cross tray each
+_MOST_PLACES = 100  # the places tried for the MDAs under area rules, those with the most pods first
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,8 +127,8 @@ class PodRacks:
         """The role of a kind of cabinet on a plan: its distribution area when ``areas`` is given,
         and otherwise whether it is in the MDA, a network rack or part of an SU."""
         if self.areas:
-            return AREA_ROLES[self.area(kind)]
-        return MDA_ROLE if kind == "MDA" else SU_ROLE if kind in self.su else NETWORK_ROLE
+            return _AREA_ROLES[self.area(kind)]
+        return _MDA_ROLE if kind == "MDA" else _SU_ROLE if kind in self.su else _NETWORK_ROLE
 
     def roles(self) -> list[RackRole]:
         """Every role its cabinets have, each once: the SUs' first, then the network racks' and
@@ -172,7 +172,7 @@ class PodTrays:
     cross_in: tuple[float, float] = (30, 6)
     carrier: str = "basket"
     elevation_mm: float = 2700.0
-    cross_trays: int = AISLES
+    cross_trays: int = _AISLES
     straight_mm: float = 50.0
     gap_mm: float = 50.0
     held_by: str = ""
@@ -666,7 +666,7 @@ class PodPlan:
             x, y, *_ = rows.room.in_building(c.box)
             row = f"{prefix}Row {rows.row_number(c.line, c.row)}"
             area = areas["pod", c.pod] if c.pod else areas["MDA", ord(c.name.split("-")[1])]
-            role = MDA_ROLE if not c.pod else self.racks.role(c.kind)
+            role = _MDA_ROLE if not c.pod else self.racks.role(c.kind)
             placed.append(PlacedRack(replace(rack, name=prefix + c.name), x, y,
                                      ways[lines[c.line].front > 0], RackGroup(_slug(row), row),
                                      role, space=area))  # fmt: skip
@@ -712,12 +712,12 @@ class PodPlan:
         return tuple(self.rows.room.in_building((*p, *p))[:2] for p in around)  # type: ignore[misc]
 
 
-MDA_ROLE = RackRole("mda", "MDA", "#2a78d6")
-NETWORK_ROLE = RackRole("network", "Network", "#eda100")
-SU_ROLE = RackRole("su", "Scalable unit", "#1baf7a")
-AREA_ROLES = {a: RackRole(a.lower(), a, color) for a, color in (
-    ("MDA", MDA_ROLE.color), ("IDA", "#7a5cd0"), ("HDA", NETWORK_ROLE.color), ("ZDA", "#d1568f"),
-    ("EDA", SU_ROLE.color))}  # fmt: skip
+_MDA_ROLE = RackRole("mda", "MDA", "#2a78d6")
+_NETWORK_ROLE = RackRole("network", "Network", "#eda100")
+_SU_ROLE = RackRole("su", "Scalable unit", "#1baf7a")
+_AREA_ROLES = {a: RackRole(a.lower(), a, color) for a, color in (
+    ("MDA", _MDA_ROLE.color), ("IDA", "#7a5cd0"), ("HDA", _NETWORK_ROLE.color), ("ZDA", "#d1568f"),
+    ("EDA", _SU_ROLE.color))}  # fmt: skip
 
 
 # --- the row plan, as it numbers itself ----------------------------------------------------
@@ -1169,7 +1169,7 @@ class _ByRule:
             raise RuleError(f"{left.name}: the rows that follow beside that main corridor have no "
                             f"room for pod {left.pod}.")  # fmt: skip
         out.sort(key=lambda x: -sum(map(len, x[1].values())))
-        return out[:MOST_PLACES]
+        return out[:_MOST_PLACES]
 
     def _stands(self, parts: Sequence[tuple[int, tuple[int, ...], list[int] | None]], many: int
                 ) -> Iterator[list[Stand]]:  # fmt: skip

@@ -35,7 +35,7 @@ from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass, field, fields, replace
 from typing import TYPE_CHECKING, Any
 
-from .._compat import alias, keywords, renamed, renamed_args
+from .._compat import renamed_args
 from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, bounding_box, box_inside, boxes_overlap, polygon_area, rect
 from ..precision import COINCIDENT_MM, round_down
@@ -83,7 +83,6 @@ def _letters(n: int) -> str:
     return chr(65 + n // 26) + chr(65 + n % 26)
 
 
-@renamed(origin="origin_mm", pitch="pitch_mm", pitch_y="pitch_y_mm")
 @dataclass(frozen=True, slots=True)
 class Grid:
     """A rectangular grid on the floor from ``origin_mm``, ``pitch_mm`` apart (``pitch_y_mm``
@@ -148,7 +147,6 @@ class Grid:
         o, p = (self.origin_mm[0], self.pitch_mm) if axis == 0 else (self.origin_mm[1], self.py)
         return o + round((v - o) / p) * p
 
-    @keywords("tol")
     def on_line(self, v: float, axis: int = 0, *, tol: float = 1.0) -> bool:
         return abs(self.snap(v, axis) - v) <= tol
 
@@ -184,6 +182,9 @@ class Keepout:
     openings: tuple[tuple[Point, ...], ...] = ()  # the outlines of the holes through it
     uses: tuple[str, ...] = ()  # what a door is for, such as "check-in" (planning.floor.doors)
     access: str = ""  # who may use a door, such as "restricted"
+    # which way a door swings (spaces.door_swings.hang_doors); empty when it isn't known
+    hinge: str = field(default="", kw_only=True)  # the side its hinge is on, or "both"
+    opens: str = field(default="", kw_only=True)  # the way it opens, such as "south"
 
     @property
     def leads_out(self) -> bool:
@@ -371,7 +372,6 @@ class RackRole:
     color: str = "#898781"
 
 
-@renamed(x="x_mm", y="y_mm")
 @dataclass
 class PlacedRack:
     """A rack on the floor: the north-west corner of its footprint at (``x_mm``, ``y_mm``),
@@ -409,9 +409,6 @@ class PlacedRack:
         """The footprint, (x0, y0, x1, y1) in mm."""
         w, h = self.size_mm
         return self.x_mm, self.y_mm, self.x_mm + w, self.y_mm + h
-
-    size = alias("PlacedRack", "size", "size_mm")
-    box = alias("PlacedRack", "box", "box_mm")
 
     def _axes(self) -> tuple[Point, Point, Point]:
         """Front-left corner, the direction to the rack's right and to its rear, as seen
@@ -581,7 +578,6 @@ class Pathway:
         return out
 
 
-@renamed(racks="refs")
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something in a layout that does not fit or line up: its ``kind``, a ``message`` and the
@@ -724,8 +720,6 @@ class Layout:
         self.racks.append(p)
         return p
 
-    @renamed_args(gap="gap_mm")
-    @keywords("facing", "group", "gap_mm")
     def row(
         self,
         racks: list[Rack],
@@ -751,7 +745,6 @@ class Layout:
             out.append(p)
         return out
 
-    @keywords("status", "tag", "space")
     def select(
         self,
         group: str | None = None,

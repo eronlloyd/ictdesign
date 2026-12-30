@@ -50,7 +50,6 @@ from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from .. import data
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import EPS, fmt
 from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
@@ -155,7 +154,6 @@ def fill_pct(product: str, lines: Sequence[CableLine]) -> float:
     return 100 * sum(line.area_total_mm2 for line in lines) / (s.width_mm * s.depth_mm)
 
 
-@keywords("most_pct")
 def size_for(lines: Sequence[CableLine], *, most_pct: float | None = None) -> Product:
     """The smallest raceway for some cords.
 
@@ -339,7 +337,7 @@ def tube_fit(exit_slug: str, width_mm: float, depth_mm: float) -> TubeFit | None
                         for v, o in zip(r["opening_in"], opening, strict=True))), None)  # fmt: skip
 
 
-TUBE_INSET_MM = 60.0  # how far in from a rack's edge a tube enters its top, as our default
+_TUBE_INSET_MM = 60.0  # how far in from a rack's edge a tube enters its top, as our default
 
 
 def exit_tubes(c: Component, rack: PlacedRack) -> tuple[tuple[Point3, ...], ...]:
@@ -371,7 +369,7 @@ def exit_tubes(c: Component, rack: PlacedRack) -> tuple[tuple[Point3, ...], ...]
     if high - low <= EPS:
         return ()
     x0, y0, x1, y1 = rack.box_mm
-    dx, dy = min(TUBE_INSET_MM, (x1 - x0) / 2), min(TUBE_INSET_MM, (y1 - y0) / 2)
+    dx, dy = min(_TUBE_INSET_MM, (x1 - x0) / 2), min(_TUBE_INSET_MM, (y1 - y0) / 2)
     out = []
     for i in range(fit.tubes):
         off = ((i + 0.5) / fit.tubes - 0.5) * long
@@ -489,7 +487,6 @@ def exit_share(exit_slug: str, lines: Sequence[CableLine]) -> float:
     return share
 
 
-@keywords("product")
 def exit_for(lines: Sequence[CableLine], *, product: str = "") -> tuple[str, int]:
     """The exit, and how many of it, for the cords of one rack: the smallest that takes them all,
     or as many of the largest as they need. Only the exits makers give a count of cords for.
@@ -541,7 +538,6 @@ def _named(need: str) -> str:
     return f"a {_NAMES[kind]}" + (f" with a {rest.replace('x', ' x ')} in branch" if rest else "")
 
 
-@keywords("maker")
 def _no_slack(layout: Layout, parts: Sequence[Component], maker: str, whose: str) -> list[Problem]:
     """The slack sections a layout asks for that no one makes, or that there is no room for."""
     from .components import along, carrier_of

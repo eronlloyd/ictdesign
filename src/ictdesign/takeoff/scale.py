@@ -32,14 +32,14 @@ from .page import Label, Segment, Sheet
 
 __all__ = ["Calibration", "Evidence", "evidence", "length_mm", "settle"]
 
-TICK_LEAN_SHARE = 0.2  # how far from 45° a tick may lean, as a share of its length
-TICK_MM = 0.5  # middles this near are one tick's
+_TICK_LEAN_SHARE = 0.2  # how far from 45° a tick may lean, as a share of its length
+_TICK_MM = 0.5  # middles this near are one tick's
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]
 
-AGREE_SHARE = 0.01  # two ratios within 1% say the same scale
+_AGREE_SHARE = 0.01  # two ratios within 1% say the same scale
 # The scales a plan of a room is drawn at.
-PLAN_SCALES = tuple(s for s in (*METRIC, *IMPERIAL) if 10 <= s.ratio <= 200)
+_PLAN_SCALES = tuple(s for s in (*METRIC, *IMPERIAL) if 10 <= s.ratio <= 200)
 
 _FEET = re.compile(r"(\d+)\s*'\s*(?:-\s*)?(?:(\d+)?\s*(?:(\d+)/(\d+))?\s*\")?")
 _INCHES = re.compile(r"(\d+)(?:\s+(\d+)/(\d+))?\s*\"")
@@ -103,14 +103,14 @@ def ticks(sheet: Sheet) -> list[Point]:
     found = []
     for s in sheet.segments:
         dx, dy = abs(s.a[0] - s.b[0]), abs(s.a[1] - s.b[1])
-        if 0.8 <= s.length_mm <= 6 and abs(dx - dy) <= TICK_LEAN_SHARE * s.length_mm:
+        if 0.8 <= s.length_mm <= 6 and abs(dx - dy) <= _TICK_LEAN_SHARE * s.length_mm:
             found.append(((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2))
     groups: list[list[Point]] = []
     for p in sorted(found):
         for g in reversed(groups):
-            if p[0] - g[0][0] > TICK_MM:
+            if p[0] - g[0][0] > _TICK_MM:
                 continue
-            if math.dist(p, g[0]) <= TICK_MM:
+            if math.dist(p, g[0]) <= _TICK_MM:
                 g.append(p)
                 break
         else:
@@ -202,12 +202,12 @@ def _objects(sizes: Iterable[tuple[float, float]]) -> list[Evidence]:
 
     fits: dict[float, str] = {}
     for a, b in sizes:
-        for s in PLAN_SCALES:
+        for s in _PLAN_SCALES:
             for r in rack_types().values():
                 if not r.outer_width_mm or not r.outer_depth_mm:
                     continue
-                if (abs(a * s.ratio / r.outer_width_mm - 1) < AGREE_SHARE
-                        and abs(b * s.ratio / r.outer_depth_mm - 1) < AGREE_SHARE):  # fmt: skip
+                if (abs(a * s.ratio / r.outer_width_mm - 1) < _AGREE_SHARE
+                        and abs(b * s.ratio / r.outer_depth_mm - 1) < _AGREE_SHARE):  # fmt: skip
                     fits.setdefault(s.ratio, f"{r.model} at {s.label}")
     if len(fits) != 1:
         return []
@@ -275,18 +275,20 @@ def settle(found: Sequence[Evidence]) -> Calibration:
         problems.append(Problem("scale", f"The scale rests on the {basis} alone (1:{ratio:g}): "
                                 "check one known length before relying on a measurement.",
                                 severity="warning"))  # fmt: skip
-        return Calibration(ratio, basis, AGREE_SHARE, tuple(found), tuple(problems))
+        return Calibration(ratio, basis, _AGREE_SHARE, tuple(found), tuple(problems))
     ratio = statistics.median(measured)
-    odd = [e for e in found if e.kind == "dimension" and abs(e.ratio / ratio - 1) > 2 * AGREE_SHARE]
+    odd = [
+        e for e in found if e.kind == "dimension" and abs(e.ratio / ratio - 1) > 2 * _AGREE_SHARE
+    ]
     for e in odd:
         problems.append(Problem("scale", f"Dimension {e.detail} doesn't fit the others: "
                                 f"1:{e.ratio:.1f}, not 1:{ratio:.1f}. It may be overridden or "
                                 "out of date.", severity="warning"))  # fmt: skip
     # Two that disagree may leave none near their median: all of them then say how sure it is.
-    good = [r for r in measured if abs(r / ratio - 1) <= 2 * AGREE_SHARE] or measured
+    good = [r for r in measured if abs(r / ratio - 1) <= 2 * _AGREE_SHARE] or measured
     if by["text"]:
         stated = by["text"][0]
-        if abs(stated / ratio - 1) <= AGREE_SHARE:
+        if abs(stated / ratio - 1) <= _AGREE_SHARE:
             ratio, basis = stated, f"text and {basis}"
         else:
             label = next(e.detail for e in found if e.kind == "text")
@@ -296,6 +298,6 @@ def settle(found: Sequence[Evidence]) -> Calibration:
                                     "measured scale is used.", severity="warning"))  # fmt: skip
     off = abs(statistics.median(good) / ratio - 1)
     error = (
-        statistics.stdev(good) / math.sqrt(len(good)) / ratio if len(good) > 1 else AGREE_SHARE / 2
+        statistics.stdev(good) / math.sqrt(len(good)) / ratio if len(good) > 1 else _AGREE_SHARE / 2
     )
     return Calibration(ratio, basis, round(max(off, error), 6), tuple(found), tuple(problems))

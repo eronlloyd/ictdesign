@@ -65,13 +65,13 @@ LAYERS = {
 PROBLEMS = ("spacing", "bends", "roadway", "crossing", "ducts", "cover", "separation")
 
 M = 1000.0  # mm in a meter
-EXTENT_MM = (0.0, 0.0, 260 * M, 170 * M)  # x, y, width, height of the site shown
-MAIN_N, MAIN_S = 94 * M, 106 * M  # Main Street's curbs (y)
-OAK_W, OAK_E = 194 * M, 206 * M  # Oak Avenue's curbs (x)
-ROW_MAIN = (88 * M, 112 * M)
-ROW_OAK = (188 * M, 212 * M)
+_EXTENT_MM = (0.0, 0.0, 260 * M, 170 * M)  # x, y, width, height of the site shown
+_MAIN_N, MAIN_S = 94 * M, 106 * M  # Main Street's curbs (y)
+OAK_W, _OAK_E = 194 * M, 206 * M  # Oak Avenue's curbs (x)
+_ROW_MAIN = (88 * M, 112 * M)
+_ROW_OAK = (188 * M, 212 * M)
 RETURN_MM = 9 * M  # curb return radius
-STRIP_N = 92 * M  # the duct bank's line in the strip north of Main Street
+_STRIP_N = 92 * M  # the duct bank's line in the strip north of Main Street
 
 
 class CivilSheetError(ICTDesignError):
@@ -145,10 +145,10 @@ def _curbs() -> list[tuple[Point, ...]]:
     """The four curb lines, each with its curb return, as polylines."""
     r = RETURN_MM
     corners = [
-        [(0, MAIN_N), (OAK_W, MAIN_N), (OAK_W, 0)],
-        [(OAK_E, 0), (OAK_E, MAIN_N), (EXTENT_MM[2], MAIN_N)],
-        [(0, MAIN_S), (OAK_W, MAIN_S), (OAK_W, EXTENT_MM[3])],
-        [(OAK_E, EXTENT_MM[3]), (OAK_E, MAIN_S), (EXTENT_MM[2], MAIN_S)],
+        [(0, _MAIN_N), (OAK_W, _MAIN_N), (OAK_W, 0)],
+        [(_OAK_E, 0), (_OAK_E, _MAIN_N), (_EXTENT_MM[2], _MAIN_N)],
+        [(0, MAIN_S), (OAK_W, MAIN_S), (OAK_W, _EXTENT_MM[3])],
+        [(_OAK_E, _EXTENT_MM[3]), (_OAK_E, MAIN_S), (_EXTENT_MM[2], MAIN_S)],
     ]
     return [tuple(fillet(c, r)) for c in corners]
 
@@ -162,7 +162,7 @@ def pavement() -> tuple[Point, ...]:
         Its corners, the first not repeated.
     """
     nw, ne, sw, se = _curbs()
-    w, h = EXTENT_MM[2], EXTENT_MM[3]
+    w, h = _EXTENT_MM[2], _EXTENT_MM[3]
     out = [*nw, *ne, (w, MAIN_S), *reversed(se), (OAK_W, h), *reversed(sw)]
     clean: list[Point] = []
     for p in out:
@@ -172,9 +172,9 @@ def pavement() -> tuple[Point, ...]:
 
 
 def _rows() -> list[tuple[Point, ...]]:
-    a, b = ROW_MAIN
-    c, d = ROW_OAK
-    w, h = EXTENT_MM[2], EXTENT_MM[3]
+    a, b = _ROW_MAIN
+    c, d = _ROW_OAK
+    w, h = _EXTENT_MM[2], _EXTENT_MM[3]
     return [((0, a), (c, a), (c, 0)), ((d, 0), (d, a), (w, a)),
             ((0, b), (c, b), (c, h)), ((d, h), (d, b), (w, b))]  # fmt: skip
 
@@ -183,7 +183,7 @@ def _design(rng: random.Random, planted: set[str]):
     """The proposed duct bank: its maintenance holes and runs, with the planted problems."""
     hh = "mh-4x6x7-h20"  # deep enough for a two-high encased bank at 36 in of cover
     x1 = 35 * M if "spacing" in planted else rng.choice((55, 60, 65)) * M
-    hh1 = PlannedStructure("MH-1", (x1, STRIP_N), hh)
+    hh1 = PlannedStructure("MH-1", (x1, _STRIP_N), hh)
     hh2 = PlannedStructure("MH-2", (191 * M, 78 * M), hh)
     hh3 = PlannedStructure("MH-3", (191 * M, rng.choice((48, 50, 52)) * M), hh)
     y4 = hh3.point[1] - (14 * M if "crossing" in planted else 0)
@@ -194,8 +194,8 @@ def _design(rng: random.Random, planted: set[str]):
     bend = 180 * M
     d2 = [hh1.point]
     if "bends" in planted:  # a dogleg round something that isn't there, and back
-        d2 += [(100 * M, STRIP_N), (103 * M, 89 * M), (115 * M, 89 * M), (118 * M, STRIP_N)]
-    d2 += [(bend, STRIP_N), (hh2.point[0], 83 * M), hh2.point]
+        d2 += [(100 * M, _STRIP_N), (103 * M, 89 * M), (115 * M, 89 * M), (118 * M, _STRIP_N)]
+    d2 += [(bend, _STRIP_N), (hh2.point[0], 83 * M), hh2.point]
     bx = rng.choice((22, 24, 26)) * M  # Building B spans every place MH-4 may be
     a_door = (x1 if 30 * M < x1 < 90 * M else 60 * M, 70 * M)
     runs = [
@@ -214,8 +214,8 @@ def _design(rng: random.Random, planted: set[str]):
 
 def _utilities(rng: random.Random, planted: set[str]):
     """The existing utilities: layer, label and points."""
-    w, h = EXTENT_MM[2], EXTENT_MM[3]
-    gas_y = STRIP_N + 250 if "separation" in planted else 89.6 * M
+    w, h = _EXTENT_MM[2], _EXTENT_MM[3]
+    gas_y = _STRIP_N + 250 if "separation" in planted else 89.6 * M
     storm_x = rng.choice((110, 120, 130)) * M
     return (
         ("C-WATR", 'EX 12" W', ((0, 97.5 * M), (w, 97.5 * M))),
@@ -244,7 +244,7 @@ def _drawing(structures, runs, buildings, utilities):
               for k, v in LAYERS.items()}  # fmt: skip
     d = Drawing(units="mm", font=1100.0, stroke=100.0, styles=styles, layers=layers,
                 title="Main Street and Oak Avenue: site utility plan")  # fmt: skip
-    x0, y0, w, h = EXTENT_MM
+    x0, y0, w, h = _EXTENT_MM
     d.view = (x0, y0, w, h)
     d.add(Polygon(pavement(), style="C-ROAD-PVMT"))
     for c in _curbs():

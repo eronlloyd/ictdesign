@@ -36,7 +36,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from ..._compat import keywords
 from ...precision import EPS, at_least, fmt, within
 from .budget import ont_budgets
 from .classes import PathClass, PonError, path_class
@@ -90,17 +89,6 @@ class AreaPlan:
         return not self.problems
 
 
-@keywords(
-    "distance_m",
-    "take_rate_pct",
-    "growth_pct",
-    "spare_pct",
-    "pon_class",
-    "splits",
-    "split",
-    "unit",
-    "drop_m",
-)
 def plan_area(name: str, units: int, *, distance_m: float, take_rate_pct: float = 100.0,
               growth_pct: float = 0.0, spare_pct: float = 10.0,
               pon_class: str = "gpon-b-plus", splits: Sequence[int] = DEFAULT_SPLITS,

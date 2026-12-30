@@ -33,9 +33,9 @@ from .bridges import ARMS, Bridge, Flow, Spool
 __all__ = ["drawing"]
 
 PLATE, TRAY, POST = "#8d99a6", "#f1f3f5", "#1b1b1b"
-MOST_LINES = 5  # a flow in plan is this many lines at most: the key says how many cables it is
-CLIMB = math.radians(45)  # the steepest that cables run up to the plate
-MOST_CIRCLES = 300  # past this, cables cut in section are drawn as the room they take
+_MOST_LINES = 5  # a flow in plan is this many lines at most: the key says how many cables it is
+_CLIMB = math.radians(45)  # the steepest that cables run up to the plate
+_MOST_CIRCLES = 300  # past this, cables cut in section are drawn as the room they take
 Way = tuple[str, str]
 Points = list[tuple[float, float]]
 
@@ -105,8 +105,8 @@ def _ring(corners: list[Points]) -> Points:
 
 
 def _spread(n: int, lo: float, hi: float, od: float) -> list[float]:
-    """Where up to ``MOST_LINES`` of ``n`` cables run between two edges."""
-    n = min(n, MOST_LINES)
+    """Where up to ``_MOST_LINES`` of ``n`` cables run between two edges."""
+    n = min(n, _MOST_LINES)
     step = min(max(od * 1.6, (hi - lo) / 12), (hi - lo) / (n + 1))
     return [(lo + hi) / 2 + step * (i - (n - 1) / 2) for i in range(n)]
 
@@ -129,7 +129,7 @@ def _lines(bridge: Bridge, f: Flow, far_x: float, far_y: float) -> list[Points]:
     post = posts[0] if posts else Spool(sx * x, sy * y, bridge.cross.radius_mm)
     step = max(od * 1.6, 12.0)
     return [_round(f.corner, post.x_mm, post.y_mm, post.radius_mm + od / 2 + i * step, far_x, far_y)
-            for i in range(min(f.cable.count, MOST_LINES))]  # fmt: skip
+            for i in range(min(f.cable.count, _MOST_LINES))]  # fmt: skip
 
 
 def _plan(d: Drawing, bridge: Bridge, colors: dict[Flow, str], far_x: float, far_y: float,
@@ -244,7 +244,7 @@ def _climb(bridge: Bridge) -> tuple[float, float]:
     """The slope of the climb where it is steepest, and the length that runs straight at that slope
     between the bend at the floor and the bend at the plate."""
     top, both = bridge.under_mm + bridge.thickness_mm, _crest_radius(bridge) + _foot_radius(bridge)
-    slope = min(CLIMB, math.acos(max(0.0, 1 - top / both)))
+    slope = min(_CLIMB, math.acos(max(0.0, 1 - top / both)))
     return slope, max(0.0, top - both * (1 - math.cos(slope))) / math.sin(slope)
 
 
@@ -299,7 +299,7 @@ def _section(d: Drawing, bridge: Bridge, colors: dict[Flow, str], way: Way, name
                     pts = ([(-far, up), (far, up)] if side == "under"
                            else _over(bridge, reach, far, up))  # fmt: skip
                     d.add(Polyline(at(pts), stroke=color, width=od * 0.9, title=says))
-            elif n <= MOST_CIRCLES:
+            elif n <= _MOST_CIRCLES:
                 pitch = 2 * half / min(n, per)
                 for i in range(n):
                     row, k = divmod(i, per)

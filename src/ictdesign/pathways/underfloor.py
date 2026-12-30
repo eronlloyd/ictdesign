@@ -529,17 +529,17 @@ def on_posts(floor: RaisedFloor, layout: Layout,
         return given
     held = [c for c in brackets(floor, [c for c in given if c.pathway in ours])
             if c.kind == "support"]  # fmt: skip
-    ours -= {c.pathway for c in held if c.mount != POST_BRACKET}
+    ours -= {c.pathway for c in held if c.mount != _POST_BRACKET}
     return [c for c in given if c.kind != "support" or c.pathway not in ours] + [
         c for c in held if c.pathway in ours]  # fmt: skip
 
 
-POST_BRACKET = "post-bracket"  # what holds a raceway on one pedestal, in data/tray_supports.toml
+_POST_BRACKET = "post-bracket"  # what holds a raceway on one pedestal, in data/tray_supports.toml
 
 
 def _one_post(floor: RaisedFloor, run: Component, at: Point, flat: bool) -> Point | None:
     """The pedestal beside a raceway whose bracket reaches past it, or None."""
-    kind = support(POST_BRACKET)
+    kind = support(_POST_BRACKET)
     if run.carrier not in kind.carriers:
         return None
     row = [(p.x_mm, p.y_mm) for p in floor.pedestals
@@ -585,7 +585,7 @@ def brackets(floor: RaisedFloor, parts: Iterable[Component]) -> list[Component]:
             at = (v, ay, z) if flat else (ax, v, z)
             along = (1.0, 0.0) if flat else (0.0, 1.0)
             post = _one_post(floor, run, at[:2], flat)
-            mount, end = ("bracket", at) if post is None else (POST_BRACKET, (*post, z))
+            mount, end = ("bracket", at) if post is None else (_POST_BRACKET, (*post, z))
             out.append(replace(run, key=f"{run.key}:support:{n}", kind="support", mount=mount,
                                points=(at, end), arms=(along,), spools=()))  # fmt: skip
     return out
@@ -634,16 +634,16 @@ def bracket_loads(
     out: list[BracketLoad] = []
     unrated = set()
     for c in held:
-        if c.mount not in ("bracket", POST_BRACKET):
+        if c.mount not in ("bracket", _POST_BRACKET):
             continue
         kg_m = load_kg_per_m(c, given.get(c.pathway))
         if rated_kg_per_m(c) is None and c.pathway not in given:
             unrated.add(c.pathway)
         (x, y, _), (ux, _) = c.points[0], c.arms[0]
-        if c.mount == POST_BRACKET:  # all of it is on the one post
+        if c.mount == _POST_BRACKET:  # all of it is on the one post
             post = min(floor.pedestals, key=lambda p: dist((p.x_mm, p.y_mm), c.points[1][:2]))
             kn = kg_m * length_mm[c.key] / 1000 * STANDARD_GRAVITY / 1000
-            out.append(BracketLoad(c.pathway, post.name, round(kn, 3), POST_BRACKET))
+            out.append(BracketLoad(c.pathway, post.name, round(kn, 3), _POST_BRACKET))
             continue
         across = [((p.y_mm, y) if ux else (p.x_mm, x), p.name) for p in floor.pedestals
                   if abs((p.x_mm - x) if ux else (p.y_mm - y)) <= COINCIDENT_MM]  # fmt: skip

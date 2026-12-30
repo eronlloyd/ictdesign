@@ -2,4 +2,6 @@
 
 # `ictdesign.cabling.work_areas`
 
+**Provisional**: its names may still change in any release ([API stability](../../topics/stability.md)).
+
 ::: ictdesign.cabling.work_areas

@@ -75,7 +75,7 @@ __all__ = ["ROUTES", "Cord", "Derating", "FiberScaling", "RouteCheck", "RouteLoa
            "route_loads", "switch_racks", "tier_limit", "tray_capacity"]  # fmt: skip
 
 ROUTES = ("row", "mda", "core", "oob")
-REACH_SHARE = 0.9  # NVIDIA: keep every run under 90 % of the media's maximum
+_REACH_SHARE = 0.9  # NVIDIA: keep every run under 90 % of the media's maximum
 
 
 def cord(slug: str) -> Cord:
@@ -214,7 +214,7 @@ class Derating:
         return self.live_fill(fill_fraction) / fill_fraction / self.slack_multiplier
 
 
-CLEAN = Derating()
+_CLEAN = Derating()
 
 
 @dataclass(frozen=True, slots=True)
@@ -353,7 +353,7 @@ class TrayPlan:
     core_links: int
     routes: tuple[RouteLoad, ...]
     notes: tuple[str, ...]
-    derating: Derating = CLEAN
+    derating: Derating = _CLEAN
 
     def route(self, name: str) -> RouteLoad:
         """A route class by name (``row``, ``mda``, ``core``, ``oob``)."""
@@ -386,9 +386,9 @@ class TrayPlan:
         return round(_tray_mm2(in_to_mm(width_in), depth_mm) / self.mm2_per_mw(name), 2)
 
 
-MAX_PATHS = 16
-MAX_TRAY_TIERS = 3  # stacked trays on one path before the route should be split (the panel's cap)
-BASKET_RATED_DEPTH_MM = 105.0  # data/basket_loads.toml's ratings are for this depth
+_MAX_PATHS = 16
+_MAX_TRAY_TIERS = 3  # stacked trays on one path before the route should be split (the panel's cap)
+_BASKET_RATED_DEPTH_MM = 105.0  # data/basket_loads.toml's ratings are for this depth
 
 
 def _tray_mm2(width_mm: float, depth_mm: float) -> float:
@@ -565,9 +565,9 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
         raise PlanningError(f"oob must be 'in-rack' or 'row', not {oob!r}.")
     if not 0 < load_factor <= 1:
         raise PlanningError("load_factor must be above 0 and at most 1.")
-    if not (1 <= backbone_paths <= MAX_PATHS and 1 <= row_paths <= MAX_PATHS):
-        raise PlanningError(f"backbone_paths and row_paths must be 1 to {MAX_PATHS}.")
-    derating = derating or CLEAN
+    if not (1 <= backbone_paths <= _MAX_PATHS and 1 <= row_paths <= _MAX_PATHS):
+        raise PlanningError(f"backbone_paths and row_paths must be 1 to {_MAX_PATHS}.")
+    derating = derating or _CLEAN
     live_fill = derating.live_fill(fill_fraction)
     row = rows[ra]
     kw, kw_note = _rack_kw(ra, row, rack_kw)
@@ -575,7 +575,7 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
     racks_per_su = math.ceil(row["nodes_per_su"] / row["nodes_per_rack"])
     su_mw = racks_per_su * kw / 1000
     notes = [kw_note + (f", at {load_factor:g} of it" if load_factor != 1 else "")]
-    if derating != CLEAN:
+    if derating != _CLEAN:
         notes.append(f"derated to {derating.factor(fill_fraction):.0%} of a clean tray: "
                      f"{derating.abandoned_fraction:.0%} abandoned, {derating.coil_slack_m:g} m "
                      f"coils of {derating.coil_mm:g} mm on {derating.coiled_fraction:.0%} of "
@@ -614,7 +614,7 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
         weight = sum(n * wt for _, n, _, wt in parts if wt) * m / tray_tiers
         usable = horizontal = None
         if reach is not None:
-            usable = round(reach * REACH_SHARE, 1)
+            usable = round(reach * _REACH_SHARE, 1)
             horizontal = round(usable - 2 * ends_m - slack_m, 1)
         routes.append(RouteLoad(
             name, per, tuple((label, n, od) for label, n, od, _ in parts if n), round(area, 1),
@@ -719,12 +719,12 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
     if c.core_links:
         load("core", "fabric", core, fabric_reach, mda_fill, backbone_paths)
     for route in routes:
-        if route.tray_tiers > MAX_TRAY_TIERS:
+        if route.tray_tiers > _MAX_TRAY_TIERS:
             notes.append(f"the {route.name} route takes {route.tray_tiers} tray tiers on a path: "
-                         f"more than {MAX_TRAY_TIERS} is not built as one path; split it "
+                         f"more than {_MAX_TRAY_TIERS} is not built as one path; split it "
                          "(paths_needed)")  # fmt: skip
-    if tray == "basket" and depth_mm > BASKET_RATED_DEPTH_MM:
-        notes.append(f"basket load is checked against a {BASKET_RATED_DEPTH_MM:g} mm deep "
+    if tray == "basket" and depth_mm > _BASKET_RATED_DEPTH_MM:
+        notes.append(f"basket load is checked against a {_BASKET_RATED_DEPTH_MM:g} mm deep "
                      "basket's rating, conservative for a deeper one")  # fmt: skip
     return TrayPlan(ra, sus, racks, gpus, round(racks * kw / 1000, 3), kw, fill_fraction,
                     c.node_links, c.spine_links, c.core_links, tuple(routes),
@@ -769,22 +769,22 @@ def paths_needed(ra: str, sus: int, *, width_in: int = 24, tray_tiers: int = 2,
     Raises
     ------
     PlanningError
-        An unknown route, or no number of paths up to ``MAX_PATHS`` that fits.
+        An unknown route, or no number of paths up to ``_MAX_PATHS`` that fits.
     """
     if route not in ("mda", "row"):
         raise PlanningError(f"route must be 'mda' or 'row', not {route!r}.")
     if width_in < 1 or tray_tiers < 1:
         raise PlanningError("width_in and tray_tiers must be 1 or more.")
     key = "backbone_paths" if route == "mda" else "row_paths"
-    for n in range(1, MAX_PATHS + 1):
+    for n in range(1, _MAX_PATHS + 1):
         plan_n = tray_capacity(ra, sus=sus, max_width_in=width_in, **{key: n}, **plan)  # type: ignore[arg-type]
         if plan_n.route(route).tray_tiers <= tray_tiers:
             return n
-    raise PlanningError(f"{MAX_PATHS} paths of {tray_tiers} tray tiers of {width_in} in tray "
+    raise PlanningError(f"{_MAX_PATHS} paths of {tray_tiers} tray tiers of {width_in} in tray "
                         f"don't hold the {route} route: use thinner cords or trunks.")  # fmt: skip
 
 
-MAX_TIERS = 4
+_MAX_TIERS = 4
 
 
 def tier_limit(switch_ports: int, tiers: int) -> int:
@@ -928,10 +928,10 @@ class FiberScaling:
         PlanningError
             More than four tiers.
         """
-        for t in range(self.tiers, MAX_TIERS + 1):
+        for t in range(self.tiers, _MAX_TIERS + 1):
             if mw <= self.max_mw_at(t) + EPS:
                 return t
-        raise PlanningError(f"{mw:g} MW of {self.name} needs more than {MAX_TIERS} tiers of "
+        raise PlanningError(f"{mw:g} MW of {self.name} needs more than {_MAX_TIERS} tiers of "
                             f"{self.switch_ports}-port switches: plan it as several "
                             "fabrics.")  # fmt: skip
 
@@ -1029,7 +1029,7 @@ def fiber_scaling(ra: str, *, sus: int = 4, fill_fraction: float = 0.25,
     FiberScaling
         The factor.
     """
-    derating = derating or CLEAN
+    derating = derating or _CLEAN
     p = tray_capacity(ra, sus=sus, fill_fraction=fill_fraction, rack_kw=rack_kw,
                       load_factor=load_factor, derating=derating,
                       fabric_cord=fabric_cord)  # fmt: skip
@@ -1144,7 +1144,7 @@ def route_loads(topology: Topology, layout: Layout, *, racks: dict[str, str] | N
             continue
         reaches = [v for b, v in reach.items() if route_of[b] == name and v is not None]
         r = min(reaches) if reaches else None
-        usable = None if r is None else math.floor(r * REACH_SHARE)
+        usable = None if r is None else math.floor(r * _REACH_SHARE)
         longest = max((c.routed_mm for c in cuts), default=0)
         names = {c.name for c in cuts}
         fills = [f for f in done.assignment.fills if names & set(f.cables)]

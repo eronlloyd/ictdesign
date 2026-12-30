@@ -77,7 +77,11 @@ __all__ = ["Design", "Found", "Progress", "search", "starts"]
 
 VERSION = 1  # a change that finds other layouts for the same request takes the next number
 # the measures that read only where things stand
-OF_DOORS = ("walk_m", "check_in_walk_m", "open_floor_m2")  # those the doors' uses and places change
+_OF_DOORS = (
+    "walk_m",
+    "check_in_walk_m",
+    "open_floor_m2",
+)  # those the doors' uses and places change
 OF_LAYOUT = ("racks", "areas", "gap_m", "walk_m", "check_in_walk_m", "open_floor_m2")
 Start = tuple[str, str, Spacing]  # its name, the axis its rows run along, and its sizes
 FILLS = ("tray_fill_pct", "limit_used_pct")
@@ -424,7 +428,7 @@ class _Try:
     def _take(self, rule: Limit | Goal, got: dict[str, float]) -> float:
         if rule.id not in got:
             # laying the cables takes longer than placing the cabinets
-            of = self.doors if rule.measure in OF_DOORS else self.layout
+            of = self.doors if rule.measure in _OF_DOORS else self.layout
             got[rule.id] = _take(rule, of if rule.measure in OF_LAYOUT else self.cabling)
         return got[rule.id]
 
@@ -760,9 +764,9 @@ class _Kept:
         asked = replace(ask, rules=RuleSet(ask.rules.digest), room=room)
         text = re.sub(r" at 0x[0-9a-f]+", "", repr((VERSION, __version__, asked)))
         # what says nothing new is left out, so that searches kept before still count
-        for nothing in (", uses=(), access=''", ", under=False", ", tier=()", ", upper=()",
-                        ", building=None, mirrored_from=''", ", together=()",
-                        ", check_in=None"):  # fmt: skip
+        for nothing in (", hinge='', opens=''", ", uses=(), access=''", ", under=False",
+                        ", tier=()", ", upper=()", ", building=None, mirrored_from=''",
+                        ", together=()", ", check_in=None"):  # fmt: skip
             text = text.replace(nothing, "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None

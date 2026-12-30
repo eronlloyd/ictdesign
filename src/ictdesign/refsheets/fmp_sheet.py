@@ -19,8 +19,8 @@ FONT_MM = 3.6
 TX = "voltserver-pcx500e-ac"
 RX = "voltserver-rx54-300"
 WIRES = ("14 AWG Cu", "16 AWG Cu", "18 AWG Cu", "22 AWG Cu")
-LENGTHS_M = (100, 300, 500, 1000, 2000)
-RATED_A = 3.0
+_LENGTHS_M = (100, 300, 500, 1000, 2000)
+_RATED_A = 3.0
 
 
 def max_w(wire: str, length_m: float) -> float:
@@ -31,7 +31,7 @@ def max_w(wire: str, length_m: float) -> float:
     612
     """
     return fmp.link("pair", fmp.transmitter(TX), fmp.receiver(RX), "CL4R", conductor(wire),
-                    length_m, load_w=1, space="riser", rated_a=RATED_A).max_w  # fmt: skip
+                    length_m, load_w=1, space="riser", rated_a=_RATED_A).max_w  # fmt: skip
 
 
 def power_rows() -> list[tuple[str, ...]]:
@@ -40,7 +40,7 @@ def power_rows() -> list[tuple[str, ...]]:
     >>> power_rows()[1]
     ('16 AWG Cu', '984 W', '937 W', '612 W', '306 W', '153 W')
     """
-    return [(w, *(f"{max_w(w, m):.0f} W" for m in LENGTHS_M)) for w in WIRES]
+    return [(w, *(f"{max_w(w, m):.0f} W" for m in _LENGTHS_M)) for w in WIRES]
 
 
 def power_table() -> DataTable:
@@ -52,11 +52,11 @@ def power_table() -> DataTable:
     tx, rx = fmp.transmitter(TX), fmp.receiver(RX)
     rows: tuple[Row, ...] = tuple(
         {"id": conductor(w).slug, "conductor": w,
-         **{f"w_at_{m}m": round(max_w(w, m)) for m in LENGTHS_M},
+         **{f"w_at_{m}m": round(max_w(w, m)) for m in _LENGTHS_M},
          "source": f"{tx.source}; {rx.source}; {conductor(w).source}"} for w in WIRES)  # fmt: skip
     return DataTable("power", "Most power one Class 4 pair delivers", "conductor",
                      (Field("conductor", "Conductor"),
-                      *(Field(f"w_at_{m}m", f"At {m} m", "W") for m in LENGTHS_M)),
+                      *(Field(f"w_at_{m}m", f"At {m} m", "W") for m in _LENGTHS_M)),
                      rows)  # fmt: skip
 
 
@@ -95,9 +95,9 @@ def cable_rows() -> list[tuple[str, str, str]]:
 
 def power_chart() -> BarChart:
     """Power by length for each gauge, as grouped bars."""
-    return BarChart(tuple(f"{m} m" for m in LENGTHS_M),
+    return BarChart(tuple(f"{m} m" for m in _LENGTHS_M),
                     tuple(Series(w.removesuffix(" Cu"), tuple(round(max_w(w, m))
-                                                            for m in LENGTHS_M))
+                                                            for m in _LENGTHS_M))
                           for w in WIRES),
                     value_axis=Axis("Most power one pair delivers (W)"), bar_mm=5.0,
                     width_mm=140.0, height_mm=80.0, font_mm=FONT_MM)  # fmt: skip
@@ -118,14 +118,14 @@ def worked() -> str:
         500,
         load_w=250,
         space="riser",
-        rated_a=RATED_A,
+        rated_a=_RATED_A,
     )
     return (f"A 250 W radio on the roof, 500 m up a riser on 16 AWG CL4R: the pair's loop is "
             f"{r.loop_ohm:.1f} Ω, it carries {r.current_a:.2f} A and the receiver sees "
             f"{r.receiver_v:.0f} V, so the run could deliver up to {r.max_w:.0f} W.")  # fmt: skip
 
 
-def fmp_drawing() -> "Drawing":
+def _fmp_drawing() -> "Drawing":
     """The rules and cable tables beside the power chart and table."""
     rules = Table("NEC Class 4 rules", [Column("Rule", 56), Column("Value", 62)], rule_rows(),
                   size=FONT_MM)  # fmt: skip
@@ -133,7 +133,7 @@ def fmp_drawing() -> "Drawing":
                    [Column("Type", 18), Column("Listed for", 24), Column("May replace", 30)],
                    cable_rows(), size=FONT_MM)  # fmt: skip
     power = Table("Most power one pair delivers",
-                  [Column("Conductor", 26), *(Column(f"{m} m", 20, "end") for m in LENGTHS_M)],
+                  [Column("Conductor", 26), *(Column(f"{m} m", 20, "end") for m in _LENGTHS_M)],
                   power_rows(), size=FONT_MM)  # fmt: skip
     tx, rx = fmp.transmitter(TX), fmp.receiver(RX)
     how = paragraph(
@@ -141,7 +141,7 @@ def fmp_drawing() -> "Drawing":
         "a fault, or a person touching the pair, stops it within milliseconds. That lets "
         f"{tx.nominal_v:g} V run on light cable like data. Power falls with length because the "
         f"receiver must still see {rx.min_v:g} V. Values are for the {tx.maker} {tx.model} "
-        f"and {rx.model}, with FMP-{RATED_A:g}A cable. " + worked(), 200.0, FONT_MM,
+        f"and {rx.model}, with FMP-{_RATED_A:g}A cable. " + worked(), 200.0, FONT_MM,
         heading="How to read it")  # fmt: skip
     return compose([[table(rules), table(cables), chart(power_chart())], [table(power), how]],
                    "Fault managed power")  # fmt: skip
@@ -170,7 +170,7 @@ def fault_managed_power() -> ReferenceSheet:
             "checking the line hundreds of times a second and stopping on a fault. Its reach "
             "is set by the voltage left at the receiver."
         ),
-        body=fmp_drawing(),
+        body=_fmp_drawing(),
         alt=alt,
         notes=(
             "Code values are from published summaries of NFPA 70 and UL 1400, which are "

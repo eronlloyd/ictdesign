@@ -37,7 +37,6 @@ from dataclasses import dataclass
 from functools import cache
 from math import sqrt
 
-from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from ..precision import within
@@ -158,7 +157,6 @@ class PortResult:
         return not self.problems
 
 
-@keywords("pd_w", "temperature_c")
 def port(cls: int | PodlClass, conductor: Conductor, length_m: float,
          *, pd_w: float | None = None, temperature_c: float = 20.0) -> PortResult:  # fmt: skip
     """A PD of class ``cls`` drawing ``pd_w`` (the class's PD power by default) at the end of
@@ -208,7 +206,6 @@ def port(cls: int | PodlClass, conductor: Conductor, length_m: float,
                       round(v - current * r, 2), tuple(problems))  # fmt: skip
 
 
-@keywords("standard")
 def smallest_class(pd_w: float, conductor: Conductor, length_m: float,
                    *, standard: str = "IEEE 802.3cg") -> PodlClass:  # fmt: skip
     """The lowest class of ``standard`` whose PD power covers ``pd_w`` and that powers it

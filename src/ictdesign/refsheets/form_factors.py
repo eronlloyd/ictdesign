@@ -20,8 +20,8 @@ from .layout import ReferenceSheet
 GAP = 8.0  # the least clear space between the views and the facts of a row
 ROW_GAP = 7.0
 NAME_W = 34.0
-FACT = 3.6  # text size of the facts, mm
-FACTS_W = 150.0
+_FACT = 3.6  # text size of the facts, mm
+_FACTS_W = 150.0
 DIM = 3.4  # text size of the dimensions, mm
 
 FIELDS = (
@@ -140,9 +140,9 @@ def _row(group: list[FormFactor], y: float) -> tuple[list, float]:
     ]  # fmt: skip
     ty = y + 8
     for g in group:
-        for line in wrap(facts(g), FACT, FACTS_W):
-            out.append(Text(facts_x, ty, line, FACT, anchor="start", style="part-label"))
-            ty += FACT * 1.35
+        for line in wrap(facts(g), _FACT, _FACTS_W):
+            out.append(Text(facts_x, ty, line, _FACT, anchor="start", style="part-label"))
+            ty += _FACT * 1.35
     bottom = max(cy + tall / 2 + 2, ty)
     return out, bottom
 
@@ -164,7 +164,7 @@ def form_factors_drawing() -> Drawing:
         items, bottom = _row(g, y)
         d.add(*items)
         y = bottom + ROW_GAP
-    d.view = (-2, -6, facts_x + FACTS_W + 4, y - ROW_GAP + 8)
+    d.view = (-2, -6, facts_x + _FACTS_W + 4, y - ROW_GAP + 8)
     return d
 
 

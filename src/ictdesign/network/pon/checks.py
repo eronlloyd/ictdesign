@@ -47,7 +47,6 @@ Given the cable's lowest attenuation, they pass:
 
 from collections.abc import Hashable, Sequence
 
-from ..._compat import keywords
 from ...draw.graph import Graph
 from ...optical.budget import DEFAULT_MARGIN_DB
 from ...precision import at_least, fmt, within
@@ -69,18 +68,6 @@ class Problem(BaseProblem):
     (``source``)."""
 
 
-@keywords(
-    "pon_class",
-    "differential",
-    "services",
-    "min_fiber_db_per_km",
-    "rl_grade",
-    "backscatter_db",
-    "connectors_per_splitter",
-    "end_connectors",
-    "splices_per_run",
-    "margin_db",
-)
 def check(odn: Odn | Graph, root: Hashable | None = None, *, pon_class: str = "gpon-b-plus",
           differential: str = "", services: Sequence[str] = (),
           min_fiber_db_per_km: float = 0.0, rl_grade: str = "1",

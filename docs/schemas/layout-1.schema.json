@@ -1909,6 +1909,12 @@
         },
         "access": {
           "type": "string"
+        },
+        "hinge": {
+          "type": "string"
+        },
+        "opens": {
+          "type": "string"
         }
       },
       "required": [

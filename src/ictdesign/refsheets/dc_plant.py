@@ -14,7 +14,7 @@ from .layout import ReferenceSheet
 FONT_MM = 3.6
 PLANT = dc.Plant("PL-1", rectifiers=4, rectifier_a=50)
 SIZES = ("8 AWG Cu", "6 AWG Cu", "4 AWG Cu", "2 AWG Cu", "1/0 AWG Cu")
-LOADS_W = (600, 1200, 2400)
+_LOADS_W = (600, 1200, 2400)
 
 
 def reach_m(load_w: float, wire: str, plant: dc.Plant = PLANT) -> float:
@@ -35,7 +35,7 @@ def reach_rows() -> list[tuple[str, ...]]:
     >>> reach_rows()[3]
     ('2 AWG Cu', '100 m', '50 m', '25 m')
     """
-    return [(w, *(f"{reach_m(p, w):.0f} m" for p in LOADS_W)) for w in SIZES]
+    return [(w, *(f"{reach_m(p, w):.0f} m" for p in _LOADS_W)) for w in SIZES]
 
 
 def reach_table() -> DataTable:
@@ -46,12 +46,12 @@ def reach_table() -> DataTable:
     """
     rows: tuple[Row, ...] = tuple(
         {"id": conductor(w).slug, "conductor": w,
-         **{f"reach_{p}w_m": round(reach_m(p, w)) for p in LOADS_W},
+         **{f"reach_{p}w_m": round(reach_m(p, w)) for p in _LOADS_W},
          "source": f"{conductor(w).source}; {dc.window().source}"}
         for w in SIZES)  # fmt: skip
     return DataTable("reach", "Feed reach from a -48 V plant at end of discharge", "conductor",
                      (Field("conductor", "Conductor"),
-                      *(Field(f"reach_{p}w_m", f"Reach at {p} W", "m") for p in LOADS_W)),
+                      *(Field(f"reach_{p}w_m", f"Reach at {p} W", "m") for p in _LOADS_W)),
                      rows)  # fmt: skip
 
 
@@ -100,10 +100,10 @@ def worked() -> str:
             f"6 AWG it gets {far.end_v:.2f} V: out.")  # fmt: skip
 
 
-def dc_drawing() -> Drawing:
+def _dc_drawing() -> Drawing:
     """The window ladder beside the reach table and the worked example."""
     reach = Table(f"Feed reach at end of discharge ({PLANT.min_v:g} V)",
-                  [Column("Conductor", 30), *(Column(f"{p} W", 20, "end") for p in LOADS_W)],
+                  [Column("Conductor", 30), *(Column(f"{p} W", 20, "end") for p in _LOADS_W)],
                   reach_rows(), size=FONT_MM)  # fmt: skip
     how = paragraph(
         "Size a feed for the worst case: rectifiers off and the battery at end of discharge. "
@@ -126,7 +126,7 @@ def dc_plants() -> ReferenceSheet:
            f"to {w.abnormal_max_v:g} V, nominal {w.nominal_v:g} V; a {PLANT.cells}-cell string "
            f"floats at {PLANT.max_v:g} V and ends discharge at {PLANT.min_v:g} V. Table of feed "
            "reach by conductor at "
-           + ", ".join(f"{p} W" for p in LOADS_W) + ": "
+           + ", ".join(f"{p} W" for p in _LOADS_W) + ": "
            + "; ".join(f"{r[0]} {', '.join(r[1:])}" for r in reach_rows()) + ". "
            + worked())  # fmt: skip
     return ReferenceSheet(
@@ -137,7 +137,7 @@ def dc_plants() -> ReferenceSheet:
             f"feed must keep its far end inside the {w.min_v:g} to {w.max_v:g} V window, even "
             "with the battery nearly flat."
         ),
-        body=dc_drawing(),
+        body=_dc_drawing(),
         alt=alt,
         notes=(
             "Cell voltages are planning values for VRLA cells (2.25 V float, 1.75 V end of "

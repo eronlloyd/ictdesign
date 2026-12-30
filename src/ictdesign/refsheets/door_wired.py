@@ -20,13 +20,13 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 
 FONT_MM = 3.6
-DETAIL_SCALE = 0.05  # the detail's 60 mm lettering prints at 3 mm
+_DETAIL_SCALE = 0.05  # the detail's 60 mm lettering prints at 3 mm
 VOLTAGES_V = (24.0, 12.0)
-LOCK_AWG = ("18 AWG Cu", "16 AWG Cu", "14 AWG Cu", "12 AWG Cu")
+_LOCK_AWG = ("18 AWG Cu", "16 AWG Cu", "14 AWG Cu", "12 AWG Cu")
 MAX_RUN_M = 2000
 PANEL, SUPPLY = "Access control panel", "Lock power supply"
 
-DEVICES = {  # what each device on the sheet is for
+_DEVICES = {  # what each device on the sheet is for
     "lock-power": "Holds or frees the latch",
     "reader-osdp": "Reads a credential",
     "door-position-switch": "Tells the panel the door is shut",
@@ -83,7 +83,7 @@ def wire_rows() -> list[tuple[str, ...]]:
     >>> wire_rows()[1][2:]
     ('2 pr 22 AWG shielded', 'Access control panel', '1 reader port')
     """
-    return [(g.name, DEVICES[g.slug], g.spec, runs_to(g), _points_text(group_points(g)))
+    return [(g.name, _DEVICES[g.slug], g.spec, runs_to(g), _points_text(group_points(g)))
             for g in groups(example_door())]  # fmt: skip
 
 
@@ -117,7 +117,7 @@ def reach_rows() -> list[tuple[str, ...]]:
     ['18 AWG', '16 AWG', '14 AWG', '12 AWG']
     """
     return [(s.removesuffix(" Cu"), *(f"{lock_run_m(s, v)} m" for v in VOLTAGES_V))
-            for s in LOCK_AWG]  # fmt: skip
+            for s in _LOCK_AWG]  # fmt: skip
 
 
 def lock_current_a(voltage_v: float) -> tuple[float, float]:
@@ -131,7 +131,7 @@ def lock_current_a(voltage_v: float) -> tuple[float, float]:
     return x.total_a, x.total_inrush_a
 
 
-def door_wired_drawing() -> "Drawing":
+def _door_wired_drawing() -> "Drawing":
     """The wiring detail beside the table of runs, the lock's reach and how to read them."""
     door = example_door()
     p = door.points
@@ -161,7 +161,7 @@ def door_wired_drawing() -> "Drawing":
         _row(table(reach), why),
         how,
     ], GAP_MM)  # fmt: skip
-    return compose([[drawing(wiring_detail(door), DETAIL_SCALE), side]], "A door, wired")
+    return compose([[drawing(wiring_detail(door), _DETAIL_SCALE), side]], "A door, wired")
 
 
 def _row(left: Block, right: Block) -> Block:
@@ -171,7 +171,7 @@ def _row(left: Block, right: Block) -> Block:
                  left.layers | right.layers, left.styles | right.styles)  # fmt: skip
 
 
-def wires_table() -> DataTable:
+def _wires_table() -> DataTable:
     """The runs at the door, as data."""
     rows: tuple[DataRow, ...] = tuple(
         {"id": g.slug, "device": g.name, "conductors": g.conductors, "awg": g.awg,
@@ -192,7 +192,7 @@ def reach_table() -> DataTable:
         {"id": s.split()[0] + "awg", "wire": s,
          **{f"at_{v:g}_v_m": lock_run_m(s, v) for v in VOLTAGES_V},
          "source": "security.lock_power.check, with the generic electrified lock load"}
-        for s in LOCK_AWG
+        for s in _LOCK_AWG
     )  # fmt: skip
     return DataTable("reach", "Longest lock run", "wire",
                      (Field("wire", "Wire"),
@@ -224,7 +224,7 @@ def a_door_wired() -> ReferenceSheet:
             "What an access controlled door takes: a cable to each device, a few points on "
             "the panel, and lock wire heavy enough for its run."
         ),
-        body=door_wired_drawing(),
+        body=_door_wired_drawing(),
         alt=alt,
         notes=(
             f"An example door with an OSDP reader (to {osdp} from "
@@ -235,7 +235,7 @@ def a_door_wired() -> ReferenceSheet:
         sources=tuple(dict.fromkeys(g.source for g in groups(example_door()))),
         verify=("conductor counts, lock loads and voltage limits in security_access (#412)",),
         formats=("wide", "letter", "a4"),
-        data=(wires_table(), reach_table()),
+        data=(_wires_table(), reach_table()),
         category="Physical security and A/V",
         revision=4,  # r4: lines end inside their arrowheads
     )

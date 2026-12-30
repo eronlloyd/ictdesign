@@ -38,7 +38,6 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, fields, replace
 from typing import Any, Protocol, cast
 
-from .._compat import keywords
 from ..problems import Problem as BaseProblem
 from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, number, report
 from .fit import Fit, fit_layout
@@ -168,7 +167,6 @@ def _split(settings: dict, modules: Sequence[Step]) -> tuple[dict, list[Step]]:
     return req, out
 
 
-@keywords("modules", "phase", "objectives", "fit")
 def evaluate(requirement: Requirement, settings: dict | None = None,
              *, modules: Sequence[Step] = (), phase: int | None = None,
              objectives: Iterable[str] | None = None, fit: bool = False) -> Option:  # fmt: skip
@@ -218,7 +216,6 @@ def evaluate(requirement: Requirement, settings: dict | None = None,
     return o
 
 
-@keywords("modules", "phase", "objectives", "fit")
 def sweep(requirement: Requirement, ranges: dict[str, Iterable],
           *, modules: Sequence[Step] = (), phase: int | None = None,
           objectives: Iterable[str] | None = None, fit: bool = False) -> list[Option]:  # fmt: skip
@@ -373,7 +370,6 @@ def csv(options: Iterable[Scored], objectives: Sequence[str] | None = None) -> s
     return out.getvalue()
 
 
-@keywords("modules", "phase", "largest", "fit")
 def search(
     requirement: Requirement,
     key: str,
