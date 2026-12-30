@@ -1,0 +1,185 @@
+"""Sequences: the steps that explain a drawing, kept as data."""
+
+import pytest
+
+from ictdesign import package, serialize
+from ictdesign.draw import Drawing, Line, Meta, Rect
+from ictdesign.draw.sequence import (
+    Action,
+    Cite,
+    Sequence,
+    SequenceError,
+    Step,
+    Waypoint,
+    check,
+    script,
+    stills,
+    timeline,
+)
+from ictdesign.draw.svg import to_svg
+from ictdesign.markups.design import DesignMarkups
+
+ENDS = Action("show", ("a", "b"), for_s=1)
+
+
+def a_link():
+    return Drawing(view=(0, 0, 60, 20)).add(
+        Rect(2, 5, 10, 10, meta=Meta("a", kind="device")),
+        Rect(48, 5, 10, 10, meta=Meta("b", kind="device")),
+        Line(12, 10, 48, 10, meta=Meta("cord")),
+    )
+
+
+def ids(drawing):
+    return {i.meta.id for i in drawing.items if getattr(i, "meta", None)}
+
+
+def words(drawing):
+    return to_svg(drawing)
+
+
+FULL = Sequence(
+    "Everything",
+    (
+        Step("in", "In", (ENDS, Action("slide_in", ("cord",), dx_mm=5, dy_mm=-3, ease="linear")),
+             (Cite("ANSI/TIA-569-E", "6.3"), Cite("The owner's rules"))),
+        Step("point", "Point", (
+            Action("point_at", ("b",), text="Port 12", side="top", color="#aa0000", name="tip"),
+            Action("ring", kind="device", start="with", stay="step"),
+            Action("label", ("a",), text="Switch", stay_s=2, delay_s=0.5),
+            Action("spotlight", ("a",)),
+            Action("pulse", ("b",), times=2),
+            Action("hide", ("tip",)),
+        ), pause_s=0),
+        Step("move", "", (
+            Action("travel", ("a",), path=(Waypoint(0, 0), Waypoint(7, 10)), into_place=True),
+            Action("tour", ("b",), path=(Waypoint(53, 2, "Start"), Waypoint(53, 10)), stop_s=1),
+            Action("flow", ("cord",), for_s=2, reverse=True),
+            Action("set_state", ("b",), state="up", text="Link up"),
+        )),
+    ),
+    hold_s=1,
+)  # fmt: skip
+
+
+def test_every_action_plays_and_the_record_reads_back():
+    assert serialize.loads(serialize.dumps(FULL)) == FULL
+    played = timeline(FULL, a_link())
+    assert b"@keyframes" in played.svg()
+    assert check(FULL, a_link()) == []  # "tip" is a callout of the step before
+
+
+def test_actions_follow_one_another_and_with_starts_together():
+    def end(*actions):
+        return timeline(Sequence(steps=(Step("s", actions=actions, pause_s=0),)), a_link()).end_s
+
+    cord = Action("draw_in", ("cord",), for_s=2)
+    beside = Action("draw_in", ("cord",), for_s=2, start="with")
+    late = Action("draw_in", ("cord",), for_s=2, start="with", delay_s=0.5)
+    assert end(ENDS, cord) == pytest.approx(3)
+    assert end(ENDS, beside) == pytest.approx(2)
+    assert end(ENDS, late) == pytest.approx(2.5)
+
+
+def test_making_one_action_longer_moves_everything_after_it():
+    def end(for_s):
+        steps = (Step("a", actions=(Action("show", ("a",), for_s=for_s),)), Step("b", "", (ENDS,)))
+        return timeline(Sequence(steps=steps), a_link()).end_s
+
+    assert end(4) - end(1) == pytest.approx(3)
+
+
+def test_a_callout_that_stays_goes_with_its_step():
+    s = Sequence(steps=(
+        Step("point", actions=(Action("point_at", ("b",), text="Port 12", stay="step"),
+                               Action("draw_in", ("cord",), for_s=3))),
+        Step("ends", actions=(Action("pulse", ("a",)),)),
+    ))  # fmt: skip
+    first, second = (words(d) for _, d in stills(s, a_link()))
+    assert "Port 12" in first
+    assert "Port 12" not in second
+
+
+def test_stills_show_each_step_with_its_caption_under_the_drawing():
+    s = Sequence(steps=(Step("ends", "The ends", (ENDS,)),
+                        Step("cord", "The cord", (Action("show", ("cord",)),))))  # fmt: skip
+    drawing = a_link()
+    (one, first), (two, second) = stills(s, drawing)
+    assert (one.name, two.name) == ("ends", "cord")
+    assert "The ends" in words(first) and "The cord" not in words(first)
+    assert "The cord" in words(second) and "The ends" not in words(second)
+    assert "cord" not in ids(first) and "cord" in ids(second)
+    assert first.view[:3] == drawing.view[:3] and first.view[3] > drawing.view[3]
+    assert drawing.view == (0, 0, 60, 20) and len(drawing.items) == 3  # left as it was
+    bare = stills(s, drawing, captions=False)[0][1]
+    assert bare.view == drawing.view and "The ends" not in words(bare)
+
+
+def test_a_long_caption_takes_more_lines_in_the_view():
+    def tall(caption):
+        return stills(Sequence(steps=(Step("a", caption, (ENDS,)),)), a_link())[0][1].view[3]
+
+    assert tall("Run the cord " * 12) > tall("Run the cord")
+
+
+def test_the_script_lists_the_steps_with_their_clauses():
+    assert script(FULL) == (
+        "1. In (ANSI/TIA-569-E, 6.3; The owner's rules)\n2. Point\n3. move"
+    )  # fmt: skip
+
+
+def test_check_names_the_step_of_each_missing_part():
+    s = Sequence(steps=(Step("ends", actions=(Action("show", ("a", "gone")),)),
+                        Step("trays", actions=(Action("show", kind="tray"),))))  # fmt: skip
+    found = check(s, a_link())
+    assert [p.kind for p in found] == ["sequence-part"] * 2
+    assert "'ends'" in found[0].message and "gone" in found[0].message
+    assert "'trays'" in found[1].message
+    with pytest.raises(SequenceError, match="ends"):
+        timeline(s, a_link())
+
+
+def test_taking_it_out_of_a_package_changes_no_other_file():
+    alone = package.contents(package.package("TR-1", DesignMarkups()))
+    both = package.contents(package.package("TR-1", DesignMarkups(), FULL))
+    assert {k: v for k, v in both.items() if k != "sequence.ict.json"} == alone
+
+
+@pytest.mark.parametrize(
+    ("said", "why"),
+    [
+        ({"do": "zoom", "parts": ("a",)}, "no action"),
+        ({"do": "show"}, "needs its parts"),
+        ({"do": "show", "parts": ("a",), "text": "x"}, "takes no text"),
+        ({"do": "show", "parts": ("a",), "for_s": -1}, "negative"),
+        ({"do": "show", "parts": ("a",), "ease": "bouncy"}, "Unknown ease"),
+        ({"do": "ring", "parts": ("a",), "stay": "step", "stay_s": 1}, "not both"),
+        ({"do": "travel", "parts": ("a",)}, "two points"),
+        ({"do": "travel", "parts": ("a",), "path": (Waypoint(0, 0, "x"), Waypoint(1, 1))}, "tour"),
+        ({"do": "tour", "kind": "device", "path": (Waypoint(0, 0), Waypoint(1, 1))}, "one part"),
+        ({"do": "label", "parts": ("a",)}, "its text"),
+        ({"do": "set_state", "parts": ("a",)}, "a state"),
+    ],
+)
+def test_an_action_that_cannot_be_is_refused(said, why):
+    with pytest.raises(SequenceError, match=why):
+        Action(**said)
+
+
+def test_steps_have_names_of_their_own():
+    with pytest.raises(SequenceError, match="Two steps"):
+        Sequence(steps=(Step("a"), Step("a")))
+    with pytest.raises(SequenceError, match="needs a name"):
+        Step("")
+    with pytest.raises(SequenceError, match="negative"):
+        Step("a", pause_s=-1)
+    with pytest.raises(SequenceError, match="negative"):
+        Sequence(hold_s=-1)
+    assert FULL.step("move").name == "move"
+    with pytest.raises(SequenceError, match="no step"):
+        FULL.step("gone")
+
+
+def test_an_empty_sequence_has_no_stills():
+    assert stills(Sequence(), a_link()) == []
+    assert script(Sequence()) == ""
