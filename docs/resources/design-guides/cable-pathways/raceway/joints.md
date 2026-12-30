@@ -62,6 +62,7 @@ hangs its whole weight on the top elbow.
 | An open sawn end | Cut cords | A flare or an end cap |
 | Cords and trunks together | Trunks crush cords | A tray for the trunks |
 | Supports at tray spacing | The duct sags and its joints open | 5 ft (1.5 m) |
+| No place for the extra cord | It fills the run, or hangs at the rack | A slack section, and cords of the right length |
 | Out of reach above the trays | Nobody closes the cover | Hang it lowest |
 | Two makers' parts mixed | The joints do not fit | One maker, or its adapter to the other |
 
