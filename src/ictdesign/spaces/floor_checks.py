@@ -122,18 +122,23 @@ def check_layout(layout: Layout) -> list[Problem]:
 
 def _check_more(layout: Layout, names: list[str]) -> list[Problem]:
     """Point and rolling loads, tile seams, spaces, perforated tiles and separation."""
+    from .raised_floor import floor_rule
+
     fl, st = layout.floor, layout.floor.structure
     out: list[Problem] = []
     g = fl.tiles
     for i, p in enumerate(layout.racks):
         per_caster = p.weight_kg * G / 1000 / max(st.casters, 1)
-        over = over_ratings(st, foot_kn=per_caster, wheel_kn=per_caster)
+        foot_kn = per_caster
+        if st.raised_floor_mm:  # it rarely stands evenly, and a panel has one foot on it
+            foot_kn = max(per_caster, p.weight_kg * G / 1000 * floor_rule("uneven-foot-share"))
+        over = over_ratings(st, foot_kn=foot_kn, wheel_kn=per_caster)
         if "concentrated" in over:
             out.append(
                 Problem(
                     "load",
-                    f"{names[i]}: {per_caster:.2f} kN on each of "
-                    f"{st.casters} casters is more than a tile's "
+                    f"{names[i]}: up to {foot_kn:.2f} kN on one of its "
+                    f"{st.casters} feet is more than a tile's "
                     f"{st.concentrated_kn:g} kN concentrated load.",
                     (i,),
                 )
