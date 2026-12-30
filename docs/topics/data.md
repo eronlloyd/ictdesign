@@ -12,7 +12,9 @@ standard, clause and edition, or the data sheet, that the values came from.
 - **Prefer public sources.** ITU-T Recommendations are free to read, and so are many data
   sheets. Where a value comes from a standard that isn't freely available, it is tracked in an
   issue with the [`needs-validation`](https://github.com/eronlloyd/ictdesign/labels/needs-validation)
-  label until it can be checked.
+  label until it can be checked. The row's
+  `source` says *needs validation* until then, and [`validation.pending`](../reference/validation.md)
+  lists every such row.
 - **Test every row.** The test suite loads every file and checks every row's fields, so a
   typo fails a pull request.
 

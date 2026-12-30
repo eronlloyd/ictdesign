@@ -801,6 +801,7 @@ nav = [
     { "takeoff" = "reference/takeoff.md" },
     { "underlay" = "reference/underlay.md" },
     { "units" = "reference/units.md" },
+    { "validation" = "reference/validation.md" },
     { "versions" = "reference/versions.md" },
     { "Data files" = [
       "reference/data/index.md",
