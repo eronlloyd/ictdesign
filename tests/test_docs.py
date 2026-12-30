@@ -401,12 +401,6 @@ def test_commands_in_the_hall_guide_print_what_they_show(tmp_path, monkeypatch):
     run_commands(CONSOLE.findall(page.read_text()))
 
 
-def test_commands_in_the_hall_brief_guide_print_what_they_show(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    page = ROOT / "docs" / "howto" / "hall-brief.md"
-    run_commands(CONSOLE.findall(page.read_text()))
-
-
 def test_commands_in_the_hall_size_guide_print_what_they_show(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     page = ROOT / "docs" / "howto" / "size-a-hall.md"
@@ -421,7 +415,7 @@ def test_commands_in_the_scorecard_guide_print_what_they_show(tmp_path, monkeypa
     run_commands(CONSOLE.findall(page.read_text()))
 
 
-@pytest.mark.parametrize("name", ["hall-ifc", "hall-netbox", "validate-a-design"])
+@pytest.mark.parametrize("name", ["hall-brief", "hall-ifc", "hall-netbox", "validate-a-design"])
 def test_commands_in_a_guide_that_makes_its_files_print_what_they_show(name, tmp_path, monkeypatch):
     """The page's own Python writes the files that its commands read."""
     if name == "hall-ifc":
