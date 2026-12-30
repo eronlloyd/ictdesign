@@ -137,12 +137,14 @@ out the outcome from the provision's numbers, and ``distill.try_cases`` compares
 **The record.** A provisions file is a profile of the ictdesign format: TOML with the header
 ``format = "ictdesign.provisions"`` and ``schema = 1`` (a file without it reads as schema 1),
 and as JSON ``Document.to_dict()`` gives the same tables under the same header, which
-``from_dict`` reads back; ``dumps`` writes the TOML.
+``from_dict`` reads back; ``dumps`` writes the TOML. One file can hold many documents, each a
+``[[document]]`` with its ``[[document.provision]]`` rows: ``dumps_all`` writes it and
+``loads_all`` or ``load_all`` reads it.
 
-**Editions and releases.** Each edition of a document is a file of its own, so a new edition
-never changes the rows of the one before. The library's files are ``<slug>.toml``, or
-``<slug>.<edition>.toml`` when there is more than one (``editions(slug)``,
-``document(slug, edition)``); ``load_all`` reads a project's folder of them. Within an edition,
+**Editions and releases.** Each edition is a document of its own, so a new edition never changes
+the rows of the one before (``editions(slug)``, ``document(slug, edition)``). How documents are
+split among files changes nothing: ``load_all`` reads a project's folder, or one file, whether
+each file holds one document or all of them do. Within an edition,
 ``release`` numbers each issue of its rows (0 until the first), and ``Document.fingerprint``
 changes with any change to them, so a design can say which rows it was checked against
 (``ictdesign.references``):
@@ -815,11 +817,75 @@ def loads(text: str, name: str = "the provisions file") -> Document:
     DataError
         The text is not a document: every fault is listed at once.
     """
+    data = _parsed(text, name)
+    if isinstance(data.get("document"), list):
+        raise DataError(f"{name} holds a list of documents; read it with load_all or loads_all.")
+    return _build(data, name)
+
+
+def loads_all(text: str, name: str = "the provisions file") -> list[Document]:
+    """Every document in TOML text that may hold several, so that many standards can share one
+    file: each is a ``[[document]]`` with its ``[[document.provision]]`` rows below it. Text with
+    one ``[document]`` table, as ``loads`` reads, gives a list of one.
+
+    Parameters
+    ----------
+    text
+        The TOML text.
+    name
+        What to call the file in errors.
+
+    Returns
+    -------
+    list[Document]
+        The documents, in file order.
+
+    Raises
+    ------
+    DataError
+        The text is not a file of documents, one of them has faults, or two are the same release
+        of the same edition.
+
+    >>> osha = document("osha-1910-303")
+    >>> [d.id for d in loads_all(dumps_all([osha, document("nesc")]))]
+    ['osha-1910-303:2007', 'nesc:2023']
+    """
+    return _build_all(_parsed(text, name), name)
+
+
+def _build_all(data: dict, name: str) -> list[Document]:
+    heads = data.get("document")
+    if not isinstance(heads, list):
+        return [_build(data, name)]
+    if not heads:
+        raise DataError(f"{name} has no documents.")
+    if extra := sorted(set(data) - {"format", "schema", "document"}):
+        raise DataError(f"{name}: unknown table “{extra[0]}”; in a file of several documents each "
+                        "row is a [[document.provision]].")  # fmt: skip
+    top = {k: data[k] for k in ("format", "schema") if k in data}
+    found: dict[tuple[str, str, int], Document] = {}
+    for i, head in enumerate(heads, 1):
+        if not isinstance(head, dict):
+            raise DataError(f"{name}: document {i} is not a [[document]] table.")
+        one = {k: v for k, v in head.items() if k != "provision"}
+        doc = _build({**top, "document": one, "provision": head.get("provision", [])},
+                     f"{name}, document {head.get('slug') or i}")  # fmt: skip
+        if _release(doc) in found:
+            raise DataError(f"{name} holds {doc.id} release {doc.release} twice; give one of "
+                            "them another release.")  # fmt: skip
+        found[_release(doc)] = doc
+    return list(found.values())
+
+
+def _release(doc: Document) -> tuple[str, str, int]:
+    return doc.slug, doc.edition.lower(), doc.release
+
+
+def _parsed(text: str, name: str) -> dict:
     try:
-        data = toml(text)
+        return toml(text)
     except tomllib.TOMLDecodeError as e:
         raise DataError(f"{name} is not TOML: {e}.") from None
-    return _build(data, name)
 
 
 def _build(data: dict, name: str) -> Document:
@@ -1015,26 +1081,66 @@ def dumps(doc: Document) -> str:
         The TOML text.
     """
     data = doc.to_dict()
-    lines = [f"format = {_toml(FORMAT)}", f"schema = {SCHEMA}", "", "[document]"]
-    lines += [f"{k} = {_toml(v)}" for k, v in data["document"].items()]
-    for row in data["provision"]:
-        lines += ["", "[[provision]]"]
-        lines += [f"{k} = {_toml(v)}" for k, v in row.items() if k not in ("value", "case")]
-        for v in row.get("value", []):
-            lines += ["", "[[provision.value]]"] + [f"{k} = {_toml(x)}" for k, x in v.items()]
-        for c in row.get("case", []):
-            lines += ["", "[[provision.case]]"] + [f"{k} = {_toml(x)}" for k, x in c.items()]
+    lines = [*_TOP, "", "[document]", *_pairs(data["document"])]
+    return "\n".join(lines + _rows(data["provision"], "provision")) + "\n"
+
+
+def dumps_all(docs: Iterable[Document]) -> str:
+    """Several documents as the TOML text of one file, the form ``loads_all`` reads: each
+    ``[[document]]``, then its ``[[document.provision]]`` rows. Comments are not kept.
+
+    Parameters
+    ----------
+    docs
+        The documents, in the order to write them.
+
+    Returns
+    -------
+    str
+        The TOML text.
+
+    Raises
+    ------
+    DataError
+        There are no documents.
+    """
+    lines = list(_TOP)
+    for doc in docs:
+        data = doc.to_dict()
+        lines += ["", "[[document]]", *_pairs(data["document"])]
+        lines += _rows(data["provision"], "document.provision")
+    if len(lines) == len(_TOP):
+        raise DataError("There are no documents to write.")
     return "\n".join(lines) + "\n"
 
 
+_TOP = (f"format = {_toml(FORMAT)}", f"schema = {SCHEMA}")
+
+
+def _pairs(row: Mapping[str, object]) -> list[str]:
+    return [f"{k} = {_toml(v)}" for k, v in row.items() if k not in ("value", "case")]
+
+
+def _rows(provisions: list[dict], table: str) -> list[str]:
+    lines = []
+    for row in provisions:
+        lines += ["", f"[[{table}]]", *_pairs(row)]
+        for kind in ("value", "case"):
+            for item in row.get(kind, []):
+                lines += ["", f"[[{table}.{kind}]]"]
+                lines += [f"{k} = {_toml(v)}" for k, v in item.items()]
+    return lines
+
+
 def load_all(folder: str | Path) -> list[Document]:
-    """Every document in a folder of TOML files, such as a project's own standards: one file
-    per edition, and one per release when earlier releases are kept.
+    """Every document in a folder of TOML files, or in one file, such as a project's own
+    standards. A file holds one document (``dumps``) or several (``dumps_all``); each edition is
+    a document, and so is each release when earlier ones are kept.
 
     Parameters
     ----------
     folder
-        The folder; its ``*.toml`` files are read, not its subfolders'.
+        The folder, whose ``*.toml`` files are read but not its subfolders', or one file.
 
     Returns
     -------
@@ -1044,20 +1150,23 @@ def load_all(folder: str | Path) -> list[Document]:
     Raises
     ------
     DataError
-        The folder isn't there, a file is not a document, or two files hold the same release
-        of the same edition.
+        The folder isn't there, a file has faults, or the same release of the same edition is
+        there twice.
     """
     folder = Path(folder)
+    if folder.is_file():
+        docs = loads_all(folder.read_text(encoding="utf-8"), folder.name)
+        return sorted(docs, key=_release)
     if not folder.is_dir():
         raise DataError(f"There is no folder {folder}.")
     found: dict[tuple[str, str, int], tuple[str, Document]] = {}
     for path in sorted(folder.glob("*.toml")):
-        doc = load(path)
-        key = (doc.slug, doc.edition.lower(), doc.release)
-        if key in found:
-            raise DataError(f"{found[key][0]} and {path.name} both hold {doc.id} release "
-                            f"{doc.release}; give one of them another release.")  # fmt: skip
-        found[key] = (path.name, doc)
+        for doc in loads_all(path.read_text(encoding="utf-8"), path.name):
+            key = _release(doc)
+            if key in found:
+                raise DataError(f"{found[key][0]} and {path.name} both hold {doc.id} release "
+                                f"{doc.release}; give one of them another release.")  # fmt: skip
+            found[key] = (path.name, doc)
     return [found[k][1] for k in sorted(found)]
 
 
@@ -1065,18 +1174,27 @@ def _folder():
     return resources.files("ictdesign.data").joinpath("provisions")
 
 
-def _files() -> dict[str, list[str]]:
-    """The library's files by slug: ``<slug>.toml`` or ``<slug>.<edition>.toml``."""
-    out: dict[str, list[str]] = {}
-    for name in sorted(p.name for p in _folder().iterdir() if p.name.endswith(".toml")):
-        out.setdefault(name.partition(".")[0], []).append(name)
-    return out
+@cache
+def _data(name: str) -> dict:
+    text = _folder().joinpath(name).read_text(encoding="utf-8")
+    return _parsed(text, f"provisions/{name}")
 
 
 @cache
-def _read(name: str) -> Document:
-    text = _folder().joinpath(name).read_text(encoding="utf-8")
-    return loads(text, f"provisions/{name}")
+def _read(name: str) -> list[Document]:
+    return _build_all(_data(name), f"provisions/{name}")
+
+
+def _files() -> dict[str, list[str]]:
+    """The library's files that hold each document, by its slug. Only their headers are looked
+    at, so that asking for one document doesn't build and check the others."""
+    out: dict[str, list[str]] = {}
+    for name in sorted(p.name for p in _folder().iterdir() if p.name.endswith(".toml")):
+        heads = _data(name)["document"]
+        slugs = [h["slug"] for h in (heads if isinstance(heads, list) else [heads])]
+        for slug in dict.fromkeys(slugs):
+            out.setdefault(slug, []).append(name)
+    return out
 
 
 def documents() -> list[str]:
@@ -1101,7 +1219,7 @@ def editions(slug: str) -> list[str]:
     Returns
     -------
     list[str]
-        The editions, in file name order.
+        The editions, in the order of their files' names, then within each file.
 
     Raises
     ------
@@ -1118,7 +1236,7 @@ def _editions(slug: str) -> list[Document]:
     files = _files()
     if slug not in files:
         raise DataError(f"No provisions document “{slug}”; there are {', '.join(sorted(files))}.")
-    return [_read(name) for name in files[slug]]
+    return [doc for name in files[slug] for doc in _read(name) if doc.slug == slug]
 
 
 def document(slug: str, edition: str = "") -> Document:
@@ -1127,7 +1245,7 @@ def document(slug: str, edition: str = "") -> Document:
     Parameters
     ----------
     slug
-        The document's slug, which its file in ``data/provisions/`` starts with.
+        The document's slug, as its ``[document]`` table in ``data/provisions/`` gives it.
     edition
         The edition, in either case. Without one: the only edition the library has, or the
         one ``data/references.toml`` lists as current.

@@ -74,7 +74,15 @@ invented for this guide; the newer one asks for wider aisles:
 
 On your machine, keep the files in a folder and read them all with
 `provisions.load_all("standards")`. A licensed standard's rows can stay there: nothing below
-needs them in a repository.
+needs them in a repository. To have fewer files, put many standards in one, which reads the same
+way:
+
+```pycon
+>>> # Both editions as the text of one file, and back
+>>> one_file = provisions.dumps_all([old, new])
+>>> [doc.id for doc in provisions.loads_all(one_file)]
+['inv-100:2019', 'inv-100:2024']
+```
 
 List the editions in a file of your own, laid out as the library's, and read it with
 `references.load`:
