@@ -272,7 +272,7 @@ optional name, and its device type from [`spaces.racks`](../reference/spaces/rac
 
 ```pycon
 >>> from ictdesign.spaces.rackbuild import parse
->>> from ictdesign.spaces.racks import check, elevation
+>>> from ictdesign.spaces.racks import elevation, rack_report
 >>> rack = parse(
 ...     """
 ... rack A01, generic-cabinet-42u-600x1070, power 5 kW
@@ -285,7 +285,7 @@ optional name, and its device type from [`spaces.racks`](../reference/spaces/rac
 ... 0U PDU-A01-L, pdu-1u
 ... """
 ... )
->>> report = check(rack)
+>>> report = rack_report(rack)
 >>> report.passes, report.u_used
 (True, 9.0)
 >>> d = elevation(rack)

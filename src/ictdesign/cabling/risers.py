@@ -5,7 +5,7 @@ cable to it from the main equipment, and the sleeves the cables go up in.
 does. ``demands`` adds both up for every telecommunications room. ``propose`` sizes a cable for each
 room, measures it from the main equipment and lines the sleeves up through the rooms that stand over
 each other. ``place`` puts the sleeves on the floors' plans and gives a
-``spaces.backbone.BuildingBackbone``, which ``spaces.backbone.check`` checks and
+``spaces.backbone.BuildingBackbone``, which ``spaces.backbone.backbone_report`` checks and
 ``schematic.models.from_backbone`` draws.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
@@ -25,9 +25,9 @@ each other. ``place`` puts the sleeves on the floors' plans and gives a
 ...     print(c.name, c.a, c.b, c.count, c.length_m, c.pathways)
 BB-2T1 1E1 2T1 12 33.9 ('R1-1',)
 BB-3T1 1E1 3T1 12 37.9 ('R1-1',)
->>> from ictdesign.spaces.backbone import check
+>>> from ictdesign.spaces.backbone import backbone_report
 >>> backbone = place("Shops", building, riser)
->>> check(backbone).problems, [r.tag for r in building[2].risers]
+>>> backbone_report(backbone).problems, [r.tag for r in building[2].risers]
 ((), ['R1-1', 'R1-2', 'R1-3'])
 
 **Which room is the main one.** The first equipment room, main distribution area or entrance room,
@@ -522,7 +522,8 @@ def place(name: str, layouts: Iterable[Layout], proposal: Proposal, *,
     proposal
         The riser.
     diverse
-        Whether every room needs two diverse paths, for ``spaces.backbone.check`` to look for.
+        Whether every room needs two diverse paths, for
+        ``spaces.backbone.backbone_report`` to look for.
 
     Returns
     -------

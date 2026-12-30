@@ -9,7 +9,7 @@ from ictdesign.spaces.backbone import (
     BackboneSpace,
     BuildingBackbone,
     RiserPathway,
-    check,
+    backbone_report,
     max_length_m,
     media_family,
 )
@@ -29,7 +29,7 @@ def tower(diverse=False) -> BuildingBackbone:
 
 
 def kinds(b):
-    return [p.kind for p in check(b).problems]
+    return [p.kind for p in backbone_report(b).problems]
 
 
 def test_families_and_limits():
@@ -41,7 +41,7 @@ def test_families_and_limits():
 
 
 def test_a_sound_tower():
-    r = check(tower(diverse=True))
+    r = backbone_report(tower(diverse=True))
     assert r.problems == ()
     assert set(r.fills) == {"A", "B"} and all(f.passes for f in r.fills.values())
 
@@ -51,7 +51,7 @@ def test_lengths():
     b.cables.append(BackboneCable("V", "ER", "TR-3", "cat3", 100, 850, voice=True))
     b.cables.append(BackboneCable("D", "ER", "TR-3", "cat6a", 4, 91))
     b.cables.append(BackboneCable("C", "ER", "TR-3", "rg-6", 1, 5000))
-    assert [p.refs for p in check(b).problems] == [("V",), ("D",)]
+    assert [p.refs for p in backbone_report(b).problems] == [("V",), ("D",)]
 
 
 def test_fill_and_pathways():
@@ -60,28 +60,32 @@ def test_fill_and_pathways():
     b.cables += [BackboneCable(f"V{i}", "ER", "TR-2", "cat3", 25, 10, ("S",), 13.0)
                  for i in range(3)]  # fmt: skip
     b.cables.append(BackboneCable("X", "ER", "TR-2", "smf-os2", 12, 10, ("nowhere",)))
-    r = check(b)
+    r = backbone_report(b)
     assert {p.refs[0]: p.kind for p in r.problems} == {"X": "pathway", "S": "fill"}
     assert r.fills["S"].fill_pct > r.fills["S"].limit_pct
     b.cables.append(BackboneCable("Y", "ER", "TR-9", "smf-os2", 12, 10))
     with pytest.raises(KeyError, match="TR-9"):
-        check(b)
+        backbone_report(b)
 
 
 def test_connection_and_diversity():
     b = tower(diverse=True)
     b.spaces.append(BackboneSpace("TR-4", 4))
-    assert check(b).about("TR-4")[0].kind == "connect"
+    assert backbone_report(b).about("TR-4")[0].kind == "connect"
     b.cables.append(BackboneCable("BB-4A", "ER", "TR-4", "smf-os2", 24, 30, ("A",), path="A"))
-    assert check(b).about("TR-4")[0].message.endswith("one path; diverse backbones need two.")
+    assert (
+        backbone_report(b)
+        .about("TR-4")[0]
+        .message.endswith("one path; diverse backbones need two.")
+    )
     b.cables.append(BackboneCable("BB-4B", "ER", "TR-4", "smf-os2", 24, 30, ("A",), path="B"))
-    assert "share A" in check(b).about("TR-4")[0].message
+    assert "share A" in backbone_report(b).about("TR-4")[0].message
     b.cables[-1].pathways = ("B",)
-    assert check(b).problems == ()
+    assert backbone_report(b).problems == ()
     # Without diverse=True one path is enough.
     b = tower()
     b.cables = [c for c in b.cables if c.path == "A"]
-    assert check(b).problems == ()
+    assert backbone_report(b).problems == ()
     # A building needs its main cross-connect.
     b.spaces[0].kind = "telecommunications-room"
     assert "connect" in kinds(b)

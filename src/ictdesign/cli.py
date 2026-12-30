@@ -1875,6 +1875,63 @@ def _cmd_preview(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Text
     return PASS
 
 
+# Runs the file as ``python story.py`` would, then writes the timeline it made
+_ANIMATE = """
+import runpy, sys
+from ictdesign.draw.animate import Timeline
+if __name__ == "__main__":
+    script, to, name, *options = sys.argv[1:]
+    sys.argv = [script]
+    sys.path.insert(0, ".")
+    made = {n: v for n, v in runpy.run_path(script, run_name="__main__").items()
+            if isinstance(v, Timeline)}
+    one = made.get(name or "story") or made.get(name or "timeline")
+    if one is None and not name and len(made) == 1:
+        one = next(iter(made.values()))
+    if one is None:
+        sys.exit(f"it makes no Timeline named {name}." if name else
+                 f"it makes {len(made)} Timelines; say which with --name." if made else
+                 "it makes no Timeline (ictdesign.draw.animate).")
+    one.save(to, **{k: int(v) if k != "fps" else float(v)
+                    for k, v in (o.split("=") for o in options)})
+    print(f"{one.duration_s:g}")
+"""
+
+
+def cmd_animate(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    """``ictutils animate``: play the timeline a Python file makes, as a picture or a video."""
+    import subprocess
+
+    from .draw.movie import IMAGES, VIDEOS
+
+    script, to = Path(args.file), Path(args.out).resolve()
+    if not script.is_file():
+        raise InputError(f"no file {args.file}")
+    kind = to.suffix.lower().lstrip(".")
+    if kind not in ("svg", *IMAGES, *VIDEOS):
+        raise InputError(f"--out ends in .svg, .{', .'.join((*IMAGES, *VIDEOS))}, "
+                         f"not {to.suffix!r}")  # fmt: skip
+    options = {"fps": args.fps, "width_px": args.width, "loops": args.loops}
+    given = {k: v for k, v in options.items() if v is not None}
+    unused = {"svg": {"fps", "width_px"}}.get(kind, {"loops"} if kind in VIDEOS else set())
+    if wrong := unused & set(given):
+        flag = {"width_px": "width"}.get(first := sorted(wrong)[0], first)
+        raise InputError(f"--{flag} doesn't apply to a .{kind} file")
+    ran = subprocess.run(
+        [sys.executable, "-X", "utf8", "-c", _ANIMATE, script.name, str(to), args.name or "",
+         *(f"{k}={v}" for k, v in given.items())],
+        cwd=script.resolve().parent, stdin=subprocess.DEVNULL, capture_output=True,
+        encoding="utf-8", errors="replace", check=False)  # fmt: skip
+    if ran.returncode:
+        said = ran.stderr.strip().splitlines()
+        raise InputError(f"{script.name}: {said[-1] if said else 'it failed'}")
+    seconds = float(ran.stdout.splitlines()[-1])
+    size = to.stat().st_size
+    _emit(out, {"file": str(to), "seconds": seconds, "bytes": size}, args.json,
+          f"{args.out}: {seconds:g} s, {size / 1000:,.0f} kB\n")  # fmt: skip
+    return PASS
+
+
 def _budget_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--margin", type=float, help="system margin, dB (default: the preset's)")
     p.add_argument("--penalty", type=float, help="optical path penalty, dB (default: the preset's)")
@@ -1913,6 +1970,18 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--no-browser", action="store_true", help="don't open the browser")
     p.add_argument("--once", action="store_true", help="run it once and list its drawings")
     p.set_defaults(run=_cmd_preview)
+
+    p = command("animate", "Play the timeline a Python file makes, as an SVG, a GIF or a video.")
+    p.add_argument("file", help="a Python file that makes a draw.animate Timeline")
+    p.add_argument("-o", "--out", required=True,
+                   help="the file to write: .svg, .gif, .png, .webp, .mp4, .mov or .webm (video "
+                   "needs FFmpeg)")  # fmt: skip
+    p.add_argument("--name", help="the Timeline's name in the file (default: story, timeline, or "
+                   "the only one)")  # fmt: skip
+    p.add_argument("--fps", type=float, help="frames a second (default: 15, a video 30)")
+    p.add_argument("--width", type=int, help="width in pixels (default: 960, a video 1920)")
+    p.add_argument("--loops", type=int, help="times an image plays (default: on and on)")
+    p.set_defaults(run=cmd_animate)
 
     p = command("budget", "Check an optical power budget for a path attenuation.")
     p.add_argument("--preset", help="equipment preset, such as 10gbase-lr (see --list)")

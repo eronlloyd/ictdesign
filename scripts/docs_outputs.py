@@ -16,8 +16,8 @@ post), or to a path from the page when the marker gives one (``../blog/images/x.
 from the value the reader's own run of the page gives: the page's ``pycon`` blocks run in
 order in one session, as ``tests/test_docs.py`` runs them, and a ``python`` block runs on
 its own. A ``Drawing`` (or anything with a ``drawing()`` method, such as a ``Schematic`` or a
-chart) is written with ``svg_file``; SVG text as it is, and PNG or PDF bytes (a marker naming a
-``.png`` or ``.pdf``) as they are. A PDF is a file to download, so the page links to it
+chart) is written with ``svg_file``; SVG text as it is, and PNG, GIF or PDF bytes (a marker naming
+a ``.png``, ``.gif`` or ``.pdf``) as they are. A PDF is a file to download, so the page links to it
 instead of showing it, and makes it with ``invariant=True`` so that each run gives the same bytes.
 
 ``missing()`` lists the blocks that draw something and show nothing: a block that leaves a
@@ -51,7 +51,7 @@ DOWNLOADS = ROOT / "docs" / "blog" / "files"
 README = ROOT / "README.md"
 BLOCK = re.compile(r"^( *)```(pycon|python)\n(.*?)^\1```\n", re.S | re.M)
 MARKER = re.compile(
-    r"\s*<!-- output: (?:([\w.\[\]]+) as ([\w./-]+\.(?:svg|png|pdf))|none \(([^)]+)\)) -->"
+    r"\s*<!-- output: (?:([\w.\[\]]+) as ([\w./-]+\.(?:svg|png|gif|pdf))|none \(([^)]+)\)) -->"
 )
 IMAGE = re.compile(r'!\[[^\]]+\]\(([^)]+)\)|<img src="([^"]+)"')  # HTML to set a width
 PDF_LINK = re.compile(r"\]\(([^)]+\.pdf)\)")
@@ -121,8 +121,8 @@ def on_white(d: Drawing) -> Drawing:
 
 def graphic(value, white: bool = False) -> bytes | None:
     """The SVG of a value that is a drawing, draws one, or is SVG text, or the bytes of a
-    PNG (a page or region rendered by ``markups``) or a PDF; else None. With ``white``, a drawing is
-    shown on a white sheet."""
+    PNG (a page or region rendered by ``markups``), a GIF or a PDF; else None. With ``white``,
+    a drawing is shown on a white sheet."""
     sheet = on_white if white else (lambda d: d)
     if isinstance(value, Drawing):
         return svg_file(sheet(framed(value)))
@@ -137,7 +137,7 @@ def graphic(value, white: bool = False) -> bytes | None:
         return value.encode()
     if isinstance(value, bytes) and value.lstrip().startswith((b"<svg", b"<?xml")):
         return value
-    if isinstance(value, bytes) and value.startswith((b"\x89PNG", b"%PDF")):  # as it is
+    if isinstance(value, bytes) and value.startswith((b"\x89PNG", b"GIF8", b"%PDF")):  # as it is
         return value
     return None
 

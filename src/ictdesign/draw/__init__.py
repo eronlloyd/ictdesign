@@ -15,6 +15,7 @@ Outputs:
 * ``draw.pdf.to_reportlab`` / ``pdf_file`` / ``pdf_pages``: needs ``ictdesign[pdf]``.
 * ``draw.dxf.to_dxf``: needs ``ictdesign[dxf]``; components become blocks.
 * ``draw.png.png_file`` / ``png_files`` / ``to_image``: needs ``ictdesign[png]`` (Pillow).
+* ``draw.animate`` and ``draw.movie``: a drawing that moves, as one SVG file, a GIF or a video.
 
 ``to_svg(classes=True)`` names each styled shape's class after its style, so a page's CSS can
 theme it (dark mode); ``to_svg(interactive=True)`` with ``interactive_script()`` served on the

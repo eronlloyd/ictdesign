@@ -99,7 +99,7 @@ class PodRacks:
             raise RuleError(f"{odd[0]} can't stand together: it is no network rack, or its run is "
                             "shorter than 1.")  # fmt: skip
         if self.areas:
-            self.areas.check(self.su, [k for k, _ in self.network], self.mdas)
+            self.areas.require(self.su, [k for k, _ in self.network], self.mdas)
 
     @property
     def network_racks(self) -> int:

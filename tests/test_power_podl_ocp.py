@@ -3,7 +3,7 @@ import pytest
 from ictdesign.power.circuits import Load
 from ictdesign.power.conductors import conductor
 from ictdesign.power.dc import Plant, feed, plant_check, window
-from ictdesign.power.ocp import OcpError, Rack48, bus_window, check, shelf
+from ictdesign.power.ocp import OcpError, Rack48, bus_window, calculate, shelf
 from ictdesign.power.podl import PodlError, podl_class, podl_classes, port, smallest_class
 from ictdesign.schematic.models import from_dc_plant
 
@@ -51,13 +51,13 @@ def test_ocp_rack():
     assert shelf().redundant_w == 15000 and shelf().rectifiers * shelf().rectifier_w == 18000
     assert bus_window("orv3-54v").min_v == 52
     rack = Rack48("A07", shelves=2, busbar_a=500)
-    r = check(rack, [Load("N1", 4200)] * 6)
+    r = calculate(rack, [Load("N1", 4200)] * 6)
     assert r.load_w == 25200 and r.node_a["N1"] == pytest.approx(91.3, abs=0.01)
     assert "rated 500 A" in r.problems[0]
-    assert check(Rack48("A07", shelves=2), [Load("N1", 4200)] * 6).passes
-    low = check(Rack48("B1"), [Load("N1", 1000, 48)])
+    assert calculate(Rack48("A07", shelves=2), [Load("N1", 4200)] * 6).passes
+    low = calculate(Rack48("B1"), [Load("N1", 1000, 48)])
     assert "may fall to 46 V" in low.problems[0]
-    assert check(Rack48("B1", window="orv3-54v"), [Load("N1", 1000, 48)]).passes
+    assert calculate(Rack48("B1", window="orv3-54v"), [Load("N1", 1000, 48)]).passes
     with pytest.raises(OcpError):
         Rack48("X", shelves=0)
     with pytest.raises(OcpError):
@@ -93,20 +93,20 @@ def test_plant_problems_named_once():
 @pytest.mark.parametrize(("draw_w", "fails"), [(3749.99, False), (3750, False), (3750.01, True)])
 def test_a_rack_loaded_exactly_to_its_shelves_passes(draw_w, fails):
     # One 15 kW shelf with a rectifier out gives 15,000 W: four nodes of 3,750 W fill it.
-    r = check(Rack48("A1"), [Load(f"N{i}", draw_w) for i in range(4)])
+    r = calculate(Rack48("A1"), [Load(f"N{i}", draw_w) for i in range(4)])
     assert any("with one rectifier each out" in p for p in r.problems) is fails
 
 
 @pytest.mark.parametrize(("draw_w", "fails"), [(4599, False), (4600, False), (4601, True)])
 def test_a_node_drawing_exactly_the_connector_rating_passes(draw_w, fails):
     # At the ORv3 51 V window's 46 V floor, 4,600 W is 100 A, the IT gear connector's rating.
-    r = check(Rack48("A1"), [Load("N1", draw_w)])
+    r = calculate(Rack48("A1"), [Load("N1", draw_w)])
     assert any("IT gear connector" in p for p in r.problems) is fails
 
 
 @pytest.mark.parametrize(("min_v", "fails"), [(45.9, False), (46, False), (46.1, True)])
 def test_gear_needing_exactly_the_busbar_floor_passes(min_v, fails):
-    r = check(Rack48("A1"), [Load("N1", 1000, min_v)])
+    r = calculate(Rack48("A1"), [Load("N1", 1000, min_v)])
     assert any("may fall to 46 V" in p for p in r.problems) is fails
 
 

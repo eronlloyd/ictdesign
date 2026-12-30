@@ -10,7 +10,7 @@ from ictdesign.spaces.bonding import (
     Busbar,
     bond_length_m,
     bond_path,
-    check,
+    bonding_report,
     needs_bond,
     plan_check,
     rooms,
@@ -94,7 +94,7 @@ def test_rooms_feed_the_building_check():
     [room] = rooms(lay)
     assert (room.name, room.floor, room.racks, room.racks_bonded, room.panel_bonded) == (
         "TR-2", 2, 2, 1, False)  # fmt: skip
-    kinds = sorted(p.kind for p in check(Building("HQ", rooms(lay))).problems)
+    kinds = sorted(p.kind for p in bonding_report(Building("HQ", rooms(lay))).problems)
     assert kinds == ["bond", "busbar", "rack", "tbb"]
 
 

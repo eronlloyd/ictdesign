@@ -9,7 +9,7 @@ A patch panel and a switch alternate down the rack. Each cord then runs from a p
 below it, and can be half a meter long:
 
 ```pycon
->>> from ictdesign.spaces.racks import Device, Rack, check, device_type, elevation, rack_type
+>>> from ictdesign.spaces.racks import Device, Rack, device_type, elevation, rack_report, rack_type
 >>> equipment = [
 ...     ("fiber-enclosure-1u", 42, "Backbone fibers, A and B"),
 ...     ("cable-manager-1u", 41, "Cable manager"),
@@ -24,7 +24,7 @@ below it, and can be half a meter long:
 ... ]
 >>> a01 = Rack(rack_type("generic-4-post-42u"), name="A01")
 >>> a01.devices += [Device(device_type(slug), unit, name=name) for slug, unit, name in equipment]
->>> report = check(a01)
+>>> report = rack_report(a01)
 >>> report.problems, report.u_used, report.u_total
 ((), 15.0, 42)
 >>> front = elevation(a01, ("front",))
@@ -66,9 +66,9 @@ The UPS carries the switches, and through them the phones and access points:
 ```pycon
 >>> from ictdesign.power.batteries import energy_runtime_min
 >>> from ictdesign.power.ups import Ups
->>> from ictdesign.power.ups import check as check_ups
+>>> from ictdesign.power.ups import calculate as ups_result
 >>> ups = Ups("UPS-1", module_kw=2.7, module_kva=3, efficiency=((0.25, 0.91), (1.0, 0.94)))
->>> load = check_ups(ups, budgets)
+>>> load = ups_result(ups, budgets)
 >>> round(load.load_w), round(load.load_va), load.utilization_pct, load.passes
 (1369, 1441, 50.7, True)
 >>> energy_runtime_min(1000, load.load_w, efficiency=0.9)

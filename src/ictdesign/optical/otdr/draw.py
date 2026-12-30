@@ -2,8 +2,9 @@
 pass or fail against limits.
 
 ``trace_drawing()`` gives one ``Drawing`` in mm, so ``draw.to_svg``, ``draw.pdf.pdf_file`` and
-``draw.dxf.to_dxf`` write it as SVG, PDF or DXF, and ``draw.png.png_file`` as PNG. ``check()`` gives
-the same pass or fail as values, for a script that needs the answer without the picture.
+``draw.dxf.to_dxf`` write it as SVG, PDF or DXF, and ``draw.png.png_file`` as PNG.
+``grade_events()`` gives the same pass or fail as values, for a script that needs the answer
+without the picture.
 ``bidirectional_table()`` lists a fiber's events as ``bidirectional()`` paired them, both
 readings and their mean side by side, and ``check_pairs()`` gives its pass or fail as values.
 ``bidirectional_sheet()`` puts the two directions' chart over that table, for a fiber's
@@ -17,11 +18,11 @@ events and the header values, never the field table or the raw blocks.
 >>> from array import array
 >>> from ictdesign.draw import to_svg
 >>> from ictdesign.optical.otdr import Event, Trace
->>> from ictdesign.optical.otdr.draw import Limits, check, trace_drawing
+>>> from ictdesign.optical.otdr.draw import Limits, grade_events, trace_drawing
 >>> t = Trace(1, wavelength_nm=1310.0, sample_spacing_m=10.0, sample_scale_db=0.01,
 ...           samples=array("H", range(100)),
 ...           events=(Event(1, 300.0, "splice", loss_db=0.42), Event(2, 990.0, "end")))
->>> [c.passed for c in check(t, Limits(event_loss_db=0.3))]
+>>> [c.passed for c in grade_events(t, Limits(event_loss_db=0.3))]
 [False, None]
 >>> to_svg(trace_drawing(t, limits=Limits(event_loss_db=0.3))).startswith("<svg")
 True
@@ -33,6 +34,7 @@ from dataclasses import dataclass
 from statistics import median
 from typing import Any
 
+from ..._compat import renamed_function
 from ...draw import (
     INK,
     MUTED,
@@ -57,7 +59,7 @@ from ._model import Event, Trace, _at_m
 from ._span import Span
 
 __all__ = [
-    "trace_drawing", "plot", "Limits", "EventCheck", "check", "OtdrDrawError",
+    "trace_drawing", "plot", "Limits", "EventCheck", "grade_events", "check", "OtdrDrawError",
     "PairCheck", "check_pairs", "bidirectional_table", "bidirectional_sheet",
 ]  # fmt: skip
 
@@ -110,7 +112,7 @@ class EventCheck:
     reasons: tuple[str, ...] = ()
 
 
-def check(trace: Trace, limits: Limits, *, end_event: bool = True) -> tuple[EventCheck, ...]:
+def grade_events(trace: Trace, limits: Limits, *, end_event: bool = True) -> tuple[EventCheck, ...]:
     """Check each of the trace's events against ``limits``.
 
     Parameters
@@ -132,7 +134,7 @@ def check(trace: Trace, limits: Limits, *, end_event: bool = True) -> tuple[Even
     >>> from ictdesign.optical.otdr import Event, Trace
     >>> t = Trace(1, events=(Event(1, 500.0, "connection", loss_db=0.5, reflectance_db=-30.0),
     ...                      Event(2, 900.0, "end")))
-    >>> check(t, Limits(reflective_loss_db=0.75, reflectance_db=-35.0))[0].reasons
+    >>> grade_events(t, Limits(reflective_loss_db=0.75, reflectance_db=-35.0))[0].reasons
     ('reflectance -30.00 dB is over -35.00 dB',)
     """
     out = []
@@ -158,6 +160,9 @@ def check(trace: Trace, limits: Limits, *, end_event: bool = True) -> tuple[Even
                                f"{fmt(limits.reflectance_db, 'reflectance_db')}")  # fmt: skip
         out.append(EventCheck(e, (not reasons) if checked else None, tuple(reasons)))
     return tuple(out)
+
+
+check = renamed_function("check", grade_events)  # the old name, until 0.8
 
 
 @dataclass(frozen=True, slots=True)
@@ -549,9 +554,9 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
     if span_m <= 0:
         raise OtdrDrawError("The trace has no samples, sample spacing or event positions to draw: "
                             "read it with samples=True, or give it events.")  # fmt: skip
-    checks = [check(trace, limits, end_event=end_event) if limits else None]
+    checks = [grade_events(trace, limits, end_event=end_event) if limits else None]
     if overlay is not None:
-        checks.append(check(overlay, limits, end_event=end_event) if limits else None)
+        checks.append(grade_events(overlay, limits, end_event=end_event) if limits else None)
 
     styles = {
         "label": Style(color=INK),
@@ -791,7 +796,7 @@ def plot(
             xs = sorted(cols)
             ax.fill_between(xs, [min(cols[x]) for x in xs], [max(cols[x]) for x in xs],
                             color=color, alpha=0.18, linewidth=0)  # fmt: skip
-        cks = check(s.trace, limits, end_event=end_event) if limits else None
+        cks = grade_events(s.trace, limits, end_event=end_event) if limits else None
         for j, e in enumerate(s.trace.events):
             pos = s.position(e)
             if pos is None or not lo_m <= pos <= hi_m:
@@ -818,7 +823,7 @@ def plot(
     if overlay is not None:
         ax.legend(loc="upper right", fontsize=8)
     if limits:
-        checks = [check(s.trace, limits, end_event=end_event) for s in series]
+        checks = [grade_events(s.trace, limits, end_event=end_event) for s in series]
         line, ok = _verdict(trace, overlay, checks, limits, labels)
         ax.text(0.0, -0.2, line, transform=ax.transAxes, color=PASS if ok else FAIL, fontsize=8)
     return ax

@@ -138,7 +138,7 @@ class AreaRules:
         """The rules of one area."""
         return tuple(r for r in self.rule if r.area == area)
 
-    def check(self, su: Sequence[str], network: Iterable[str], mdas: int) -> None:
+    def require(self, su: Sequence[str], network: Iterable[str], mdas: int) -> None:
         """Raise a ``RuleError`` for a kind of rack that a pod doesn't have, or a rule for an area
         that no rack belongs to.
 

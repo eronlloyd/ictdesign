@@ -60,6 +60,15 @@ ANIMATIONS: dict[str, tuple[str, str]] = {
 }
 
 
+# The same for a drawing at a moment (``draw.animate``): the period in seconds, the opacity at
+# its middle, and whether it goes there smoothly or at once.
+ANIMATION_S: dict[str, tuple[float, float, bool]] = {
+    "blink": (1.0, 0.15, False),
+    "blink-fast": (0.4, 0.15, False),
+    "pulse": (2.0, 0.35, True),
+}
+
+
 _NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
@@ -162,8 +171,9 @@ _FIELDS = ("fill", "stroke", "width", "opacity", "visible", "animation", "color"
 def state_css(drawing: Drawing, theme: dict[str, Style] | None = None,
               *, class_prefix: str = "d-") -> str:  # fmt: skip
     """A stylesheet that shows each part's state from its ``data-state``, for a drawing
-    written with ``to_svg(classes=True, class_prefix=...)``. It is empty when no style has a
-    look for a state.
+    written with ``to_svg(classes=True, class_prefix=...)``, and runs the animation of a style
+    that has one (``Style.animation``), with states or without. It is empty when no style has
+    either.
 
     Each style with states gets its own look as the rule for no state, then a rule for each
     state, for shapes in a part in that state or in it themselves (a shape's own state wins
@@ -220,6 +230,13 @@ def state_css(drawing: Drawing, theme: dict[str, Style] | None = None,
             rules += _rules(f"[data-state={q}] {cls}, {cls}[data-state={q}]", full, changed,
                             drawing, used)  # fmt: skip
         if "animation" in changed:
+            animated.append(cls)
+    stated = state_styles(drawing, theme)
+    for name in dict.fromkeys([*drawing.styles, *(theme or {})]):
+        look = _look(drawing, theme, name)
+        if look.animation and STATE_SEP not in name and name not in stated:
+            cls = "." + class_name(name, class_prefix)
+            rules += _rules(cls, look, ["animation"], drawing, used)
             animated.append(cls)
     head = [f"@keyframes ictdraw-{a} {{ {ANIMATIONS[a][0]} }}" for a in ANIMATIONS if a in used]
     tail = ([f"@media (prefers-reduced-motion: reduce) {{ {', '.join(animated)} "

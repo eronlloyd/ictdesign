@@ -1,6 +1,7 @@
 """One review of a whole layout: every check of a layout is in it, and it says which ran."""
 
 import ast
+import re
 from importlib import import_module
 from pathlib import Path
 
@@ -104,6 +105,21 @@ def test_a_bad_part_stops_only_its_own_checks():
     stopped = [r.name for r in found.ran if r.problems and r.problems[0].kind == "cannot-check"]
     assert "supports" in stopped and "floor" not in stopped
     assert not found.ok
+
+
+def test_check_always_gives_problems():
+    """Anything public named ``check`` returns a list of what is wrong; what gives figures too is
+    named for them, as ``rack_report`` and ``ups.calculate`` are."""
+    wrong = []
+    for path in SRC.rglob("*.py"):
+        body = ast.parse(path.read_text(encoding="utf-8")).body
+        for owner in [None, *(n for n in body if isinstance(n, ast.ClassDef))]:
+            for n in owner.body if owner else body:
+                if isinstance(n, ast.FunctionDef) and n.name == "check":
+                    gives = ast.unparse(n.returns) if n.returns else ""
+                    if not re.fullmatch(r"list\[\w*(Problem|Finding)\]", gives):
+                        wrong.append(f"{path.relative_to(SRC)}:{n.lineno} gives {gives}")
+    assert not wrong
 
 
 def test_problems_come_once_and_errors_first():
