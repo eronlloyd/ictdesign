@@ -498,7 +498,6 @@ ictdesign.cabling.chain.parse(text)
 ictdesign.cabling.channels.ATTENUATION_DB_PER_KM
 ictdesign.cabling.channels.Bulk(name, type, length_m, a=, b=, outside_plant=, color=)
 ictdesign.cabling.channels.Bulk.pigtail
-ictdesign.cabling.channels.CONNECTION_LOSS_DB
 ictdesign.cabling.channels.Channel(items, name=)
 ictdesign.cabling.channels.Channel.copper_check(link=, target=)
 ictdesign.cabling.channels.Channel.copper_connections
@@ -519,7 +518,6 @@ ictdesign.cabling.channels.Part.join
 ictdesign.cabling.channels.Part.port_polish
 ictdesign.cabling.channels.Problem(kind, message, refs=, severity=, source=)
 ictdesign.cabling.channels.Reflection(what, return_loss_db, item)
-ictdesign.cabling.channels.SPLICE_LOSS_DB
 ictdesign.cabling.channels.channel_drawing(ch, scale=, *, coil_over_m=, dims=, wavelength_nm=, title=, mhz=)
 ictdesign.cabling.channels.channel_pages(ch, paper=, *, orientation=, scale=, dims=, wavelength_nm=, title=, mhz=, overlap_mm=, coil_over_m=, min_cable_mm=, sheets=)
 ictdesign.cabling.connections.CABLE_STATUSES
@@ -2736,7 +2734,6 @@ ictdesign.optical.budget.SPLITTERS
 ictdesign.optical.budget.WAVELENGTHS
 ictdesign.optical.budget.calculate_loss(inp)
 ictdesign.optical.budget.calculate_power(inp)
-ictdesign.optical.budget.check(value, what, low, high)
 ictdesign.optical.budget.g(value)
 ictdesign.optical.budget.require_range(value, what, low, high)
 ictdesign.optical.components.AttenuationGrade(grade, mode, mean_db, max_db, source)
@@ -5520,6 +5517,7 @@ ictdesign.spaces.floor.Layout.label(p)
 ictdesign.spaces.floor.Layout.location(p)
 ictdesign.spaces.floor.Layout.perforate(per_rack=)
 ictdesign.spaces.floor.Layout.place(rack, x_mm, y_mm, **kw)
+ictdesign.spaces.floor.Layout.review()
 ictdesign.spaces.floor.Layout.row(racks, start, *, facing=, group=, gap_mm=, **kw)
 ictdesign.spaces.floor.Layout.select(group=, role=, *, status=, tag=, space=)
 ictdesign.spaces.floor.Layout.unstacked()
@@ -5576,7 +5574,6 @@ ictdesign.spaces.hall.AisleProfile.least(kind)
 ictdesign.spaces.hall.Containment(a, b, kind=, height_mm=, roof=, doors=, name=, swing=, door_mm=)
 ictdesign.spaces.hall.Containment.box(layout)
 ictdesign.spaces.hall.Containment.label
-ictdesign.spaces.hall.Containment.top(layout)
 ictdesign.spaces.hall.Containment.top_mm(layout)
 ictdesign.spaces.hall.CoordinationZone(name, kind, z_min_mm, z_max_mm, outline=, parent=, offset_mm=)
 ictdesign.spaces.hall.CoordinationZone.box
@@ -5611,7 +5608,6 @@ ictdesign.spaces.hall.row_elevation(layout, group, *, face=, problems=, title=, 
 ictdesign.spaces.hall.section(layout, line, *, problems=, title=)
 ictdesign.spaces.hall.stacked(a, b)
 ictdesign.spaces.hall.tiers(name, points, *levels, kind=)
-ictdesign.spaces.hall.top(p)
 ictdesign.spaces.hall.top_mm(p)
 ictdesign.spaces.keys.cable_key(cable)
 ictdesign.spaces.keys.device_key(rack, d)

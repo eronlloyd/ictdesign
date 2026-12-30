@@ -57,7 +57,6 @@ from dataclasses import dataclass
 from functools import cache
 from math import sqrt
 
-from .._compat import keywords
 from ..data import by_slug
 from ..errors import ICTDesignError
 from ..precision import fmt, within
@@ -337,16 +336,6 @@ class LinkResult:
         return not self.problems
 
 
-@keywords(
-    "channels",
-    "space",
-    "rated_a",
-    "shares_with",
-    "dwelling_unit",
-    "nec",
-    "efficiency",
-    "temperature_c",
-)
 def link(name: str, transmitter: Transmitter, receiver: Receiver, cable: str | CableType,
          conductor: Conductor, length_m: float, load_w: float, *, channels: int = 1,
          space: str = "general", rated_a: float | None = None,
@@ -497,7 +486,6 @@ class TransmitterResult:
         return not self.problems
 
 
-@keywords("redundant")
 def transmitter_check(transmitter: Transmitter, links: list[LinkResult],
                       *, redundant: bool = True) -> TransmitterResult:  # fmt: skip
     """The transmitter's channels and power, with its spare power module out when

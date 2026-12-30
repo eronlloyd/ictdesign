@@ -190,12 +190,9 @@ def test_uplink_overload_from_a_portable_near_an_antenna():
         check(IFC, site(bda_max_input_dbm=0), TREE)
 
 
-def test_the_errcs_module_is_a_deprecated_alias():
-    import importlib
-    import sys
+def test_the_former_name_is_gone():
+    from ictdesign.network import wireless
+    from ictdesign.network.wireless import erces
 
-    sys.modules.pop("ictdesign.network.wireless.errcs", None)
-    with pytest.warns(DeprecationWarning, match="wireless.errcs is deprecated"):
-        old = importlib.import_module("ictdesign.network.wireless.errcs")
-    assert old.profile("ifc-2021") == IFC and old.ERRCSError is ERCESError
-    assert old.acceptance_grid is acceptance_grid
+    assert not hasattr(wireless, "errcs")
+    assert not [n for n in dir(erces) if "errcs" in n.lower()]

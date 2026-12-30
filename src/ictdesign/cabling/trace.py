@@ -57,7 +57,6 @@ from pathlib import Path
 from typing import Any, cast
 
 from .. import identifiers as ids
-from .._compat import alias, keywords
 from .._reading import json_data
 from ..draw import INK, MUTED, Drawing, Line, Meta, Rect, Text, standard_layers
 from ..errors import ICTDesignError, UnknownNameError
@@ -185,9 +184,7 @@ class Connection:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something the record breaks: the TRACE rule (its ``kind``, such as ``"R-2"``) and what
-    is wrong. ``rule`` is the deprecated name of ``kind``."""
-
-    rule = alias("Problem", "rule", "kind")
+    is wrong."""
 
     def __str__(self) -> str:
         return f"{self.kind}: {self.message}"
@@ -522,7 +519,6 @@ class Trace:
             w.writerow({k: "" if v is None else v for k, v in row.items()})
         return out.getvalue()
 
-    @keywords("wavelength_nm")
     def path(self, start: Termination | str, position: int = 1,
              *, wavelength_nm: float | None = None) -> list[Hop]:  # fmt: skip
         """One channel from a port (rules V-4 and P-5): each hop's identifier and position, the

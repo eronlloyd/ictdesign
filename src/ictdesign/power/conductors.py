@@ -51,7 +51,6 @@ import re
 from dataclasses import dataclass
 from functools import cache
 
-from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from ..precision import within
@@ -304,7 +303,6 @@ def size(spec: str | float | Size) -> Size:
     return _sizes()[key]
 
 
-@keywords("stranding")
 def conductor(spec: str | Size | float, material_name: str | Material | None = None,
               *, stranding: str | None = None) -> Conductor:  # fmt: skip
     """A conductor from a slug (``"16awg-cu-stranded"``), its text (``"16 AWG Cu"``,
@@ -364,7 +362,6 @@ def parse(text: str) -> Conductor:
     return conductor(text)
 
 
-@keywords("temperature_c")
 def resistance_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0) -> float:
     """The DC resistance of one conductor ``length_m`` long at ``temperature_c``.
 
@@ -394,7 +391,6 @@ def resistance_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0
     return r * (1 + alpha * (temperature_c - 20))
 
 
-@keywords("temperature_c", "sets")
 def loop_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0, sets: int = 1) -> float:
     """The loop resistance of a run ``length_m`` long, out and back, with ``sets`` conductors
     in parallel each way.
@@ -420,7 +416,6 @@ def loop_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0, sets
     return 2 * resistance_ohm(c, length_m, temperature_c=temperature_c) / sets
 
 
-@keywords("temperature_c", "sets")
 def voltage_drop_v(c: Conductor, current_a: float, length_m: float,
                    *, temperature_c: float = 20.0, sets: int = 1) -> float:  # fmt: skip
     """The voltage a DC run drops carrying ``current_a``, out and back.
@@ -448,7 +443,6 @@ def voltage_drop_v(c: Conductor, current_a: float, length_m: float,
     return round(current_a * loop_ohm(c, length_m, temperature_c=temperature_c, sets=sets), 2)
 
 
-@keywords("material_name", "stranding", "temperature_c", "system")
 def size_for_drop(current_a: float, length_m: float, max_drop_v: float,
                   *, material_name: str | Material = "cu", stranding: str | None = None,
                   temperature_c: float = 20.0, system: str = "awg") -> Conductor:  # fmt: skip

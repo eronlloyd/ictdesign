@@ -34,7 +34,6 @@ from dataclasses import replace
 from itertools import pairwise
 from typing import Literal
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..geometry.plan import inside
 from ..precision import PARALLEL, fmt
@@ -115,7 +114,6 @@ def _q(v: float) -> float:
     return int(r) if r == int(r) else r
 
 
-@keywords("side", "turn_deg", "clear_mm")
 def go_around(way: Pathway, obstacle: Keepout, *, side: Literal["left", "right", "near"] = "near",
               turn_deg: float = 45.0, clear_mm: float = BESIDE_MM) -> Pathway:  # fmt: skip
     """The tray turned out beside an obstacle and back into its line, on its own level.
@@ -224,7 +222,6 @@ def _angle(climb_deg: float) -> None:
         raise MoveError(f"A tray climbs at {', '.join(map(str, made))} degrees, not {climb_deg:g}.")
 
 
-@keywords("climb_deg", "clear_mm", "ceiling_mm", "headroom_mm")
 def go_over(way: Pathway, obstacle: Keepout, *, climb_deg: float = 45.0,
             clear_mm: float = CLEAR_MM, ceiling_mm: float | None = None,
             headroom_mm: float = HEADROOM_MM) -> list[Pathway]:  # fmt: skip
@@ -279,7 +276,6 @@ def go_over(way: Pathway, obstacle: Keepout, *, climb_deg: float = 45.0,
     return out
 
 
-@keywords("climb_deg", "clear_mm", "lowest_mm")
 def go_under(way: Pathway, obstacle: Keepout, *, climb_deg: float = 45.0,
              clear_mm: float = CLEAR_MM, lowest_mm: float = 2134.0) -> list[Pathway]:  # fmt: skip
     """The tray taken down under an obstacle and back up.

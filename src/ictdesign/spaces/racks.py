@@ -32,7 +32,6 @@ from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Any, Literal, get_args
 
-from .._compat import keywords, renamed
 from .._frozen import read_only
 from ..data import LENGTH_MM, by_slug, rows, value
 from ..draw import (
@@ -873,7 +872,6 @@ class Rack:
 # --- checks ------------------------------------------------------------------------------------
 
 
-@renamed(devices="refs")
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong in a rack: its ``kind``, a ``message`` and the indexes into
@@ -1419,7 +1417,6 @@ def _port_uses(key: str, dev: Device, y: float, x0: float, row: _PortRow, places
 _PORTS = "equipment/ports"  # the layer of ports placed on devices
 
 
-@keywords("report", "ports", "see_through", "ids")
 def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport | None = None,
               ports: bool = False, see_through: bool = False,
               ids: Sequence[str] = ()) -> Drawing:  # fmt: skip

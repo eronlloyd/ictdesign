@@ -75,7 +75,6 @@ from dataclasses import dataclass, replace
 from functools import cache
 from typing import Literal
 
-from .._compat import keywords, renamed
 from ..copper import media as copper_media
 from ..copper import transmission as tx
 from ..draw import (
@@ -104,10 +103,6 @@ from . import polarity as pol
 from .assemblies import Assembly, End
 from .splices import _jackets
 
-# Deprecated aliases of optical.components.TIA_568_3_MAX_CONNECTION_DB and
-# TIA_568_3_MAX_SPLICE_DB, kept for one release.
-CONNECTION_LOSS_DB = components.TIA_568_3_MAX_CONNECTION_DB
-SPLICE_LOSS_DB = components.TIA_568_3_MAX_SPLICE_DB
 # ANSI/TIA-568.3 maximum cable attenuation, dB/km, by (family, nm): from data/fibers.toml
 # through optical.media, kept here by name for code that read it.
 ATTENUATION_DB_PER_KM = {
@@ -197,7 +192,6 @@ class Part:
 Item = Equipment | Assembly | Bulk | Part
 
 
-@renamed(items="refs")
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """What is wrong with a channel: its ``kind``, a ``message`` and the indexes of the items
@@ -514,7 +508,6 @@ class Channel:
                      if isinstance(it, Part) and not it.join.splice)  # fmt: skip
         return round(total, 6)
 
-    @keywords("mhz", "fiber")
     def loss(self, wavelength_nm: int = 1310, grade: str = "",
              *, mhz: float | None = None, fiber: str = "") -> list[LossRow]:  # fmt: skip
         """The loss along one fiber path of the channel, row by row: fiber by type and
@@ -650,7 +643,6 @@ class Channel:
             raise ICTDesignError("The channel has no fiber parts with a known return loss.")
         return components.combined_return_loss_db(r.return_loss_db for r in found)
 
-    @keywords("mhz", "fiber")
     def total_loss(self, wavelength_nm: int = 1310, grade: str = "",
                    *, mhz: float | None = None, fiber: str = "") -> float:  # fmt: skip
         return sum(r.db for r in self.loss(wavelength_nm, grade, mhz=mhz, fiber=fiber))
@@ -676,7 +668,6 @@ def _fmt_m(m: float) -> str:
     return f"{m:.4g} m" if m >= 1 else f"{m * 1000:g} mm"
 
 
-@keywords("coil_over_m", "dims", "wavelength_nm", "title", "mhz")
 def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.0,
                     dims: str | set[int] = "cables", wavelength_nm: int | None = None,
                     title: str = "", mhz: float | None = None) -> Drawing:  # fmt: skip
@@ -1094,8 +1085,6 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
     return d.fit(8)
 
 
-@keywords("orientation", "scale", "dims", "wavelength_nm", "title", "mhz", "overlap_mm",
-          "coil_over_m", "min_cable_mm")  # fmt: skip
 def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "landscape",
                   scale: float = 10.0, dims: str | set[int] = "cables",
                   wavelength_nm: int | None = None, title: str = "", mhz: float | None = None,
@@ -1210,7 +1199,7 @@ def _sin(deg: float) -> float:
 
 
 __all__ = [
-    "ATTENUATION_DB_PER_KM", "CONNECTION_LOSS_DB", "SPLICE_LOSS_DB", "Bulk", "Channel",
+    "ATTENUATION_DB_PER_KM", "Bulk", "Channel",
     "Equipment", "LossRow", "Part", "Problem", "Reflection", "channel_drawing", "channel_pages",
 ]  # fmt: skip
 

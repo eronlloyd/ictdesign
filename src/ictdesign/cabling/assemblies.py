@@ -40,7 +40,6 @@ from functools import cache
 from math import ceil, cos, pi, sin
 from typing import TYPE_CHECKING, Literal, get_args
 
-from .._compat import keywords
 from .._frozen import read_only
 from ..data import rows
 from ..draw import (
@@ -1723,7 +1722,6 @@ def zoom_label(name: str, mag: float) -> str:
     return f"End {name} face view, {mag:.3g}× zoom"
 
 
-@keywords("face_h")
 def draw_faces(d: Drawing, asm: Assembly, xa: float, xb: float, y: float,
                *, face_h: float = 46.0) -> float:  # fmt: skip
     """Each end's mating face, enlarged, key up, as seen looking into the plug, centered on
@@ -1766,7 +1764,6 @@ def draw_faces(d: Drawing, asm: Assembly, xa: float, xb: float, y: float,
     return y + face_h
 
 
-@keywords("heading")
 def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
                   *, heading: str = "") -> float:  # fmt: skip
     """The assembly's ends, profile, polarity and type on one line at ``y``, ``heading``

@@ -560,10 +560,10 @@ A security camera hangs from the ceiling on one rigid support pole, never on the
 
 ### erces-term
 
-Say ERCES (emergency responder communication enhancement system); ERRCS is the former name, kept only as a deprecated alias.
+Say ERCES (emergency responder communication enhancement system); ERRCS is the former name.
 
 - **Basis:** standard, reported as warning by default
-- **Enforced by:** `tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias`
+- **Enforced by:** `tests/test_wireless_erces.py::test_the_former_name_is_gone`
 - **Data:** `data/erces.toml`
 - **Source:** The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention
 

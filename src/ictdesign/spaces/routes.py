@@ -30,7 +30,6 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..geometry.plan import boxes_overlap, grow_box
 from ..precision import COINCIDENT_MM
@@ -243,7 +242,6 @@ class Leg:
     end: Point
 
 
-@keywords("slack_m", "net")
 def legs(
     layout: Layout,
     a: PlacedRack | int,
@@ -296,7 +294,6 @@ def traced(
     return _route(layout, ia, ib, slack_m, r), shown, r
 
 
-@keywords("net")
 def corner_legs(layout: Layout, a: int, b: int, *, net: Any = None) -> tuple[Leg, ...]:
     """The route between racks ``a`` and ``b`` (indexes into ``layout.racks``) as straight legs
     from corner to corner along the pathways' centerlines, for a drawing that lays them out:
@@ -389,7 +386,6 @@ def _straight_on(a: Leg, b: Leg) -> bool:
     )
 
 
-@keywords("slack_m")
 def lengths(layout: Layout, to: PlacedRack | int, *, slack_m: float = 0.0) -> list[Route]:
     """The route from every other rack with a pathway to rack ``to``; racks with no route are
     left out.

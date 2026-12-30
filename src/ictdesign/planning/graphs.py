@@ -49,7 +49,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from .._compat import keywords
 from ..errors import UnknownNameError
 from ..power.circuits import CircuitResult
 from ..power.dc import Plant as DcPlant
@@ -96,7 +95,6 @@ class Graph:
             out += [a for a, b, _ in self.edges if b == node and a not in without]
         return out
 
-    @keywords("without")
     def reaches(
         self, sources: Iterable[str], sink: str, *, without: frozenset = frozenset()
     ) -> bool:
@@ -492,7 +490,6 @@ def dc_graph(plant: DcPlant, feeds: list[CircuitResult]) -> Graph:
     return g
 
 
-@keywords("name")
 def fmp_graph(transmitter: FmpTransmitter, links: list[LinkResult], *, name: str = "") -> Graph:
     """A fault managed power (Class 4) system's paths: the ``ac`` input to the
     ``transmitter``, each of a link's channels (``pair:<link>:<n>``, its ``capacity_w``) to
@@ -639,7 +636,6 @@ class Failure:
     problems: tuple[Problem, ...]
 
 
-@keywords("g", "r")
 def failure(plan: CapacityPlan, failed: Iterable[str], *, g: Graph | None = None,
             r: CapacityReport | None = None) -> Failure:  # fmt: skip
     """The plan's power with the ``failed`` nodes of ``power_graph`` out of service. The UPS
@@ -728,7 +724,6 @@ def _gone(g: Graph, failed: Iterable[str]) -> frozenset:
     return gone
 
 
-@keywords("g")
 def ups_failure(u: Ups, failed: Iterable[str], load_w: float, *, g: Graph | None = None) -> Failure:
     """``u`` carrying ``load_w`` with the ``failed`` nodes of ``ups_graph`` out of service. The
     inverters still fed (from the input or the battery) and still feeding the output must
@@ -833,7 +828,6 @@ def ups_n_minus_1(u: Ups, load_w: float) -> list[Failure]:
     return [ups_failure(u, [n], load_w, g=g) for n in g.nodes if n != "output"]
 
 
-@keywords("g")
 def dc_failure(plant: DcPlant, feeds: list[CircuitResult], failed: Iterable[str],
                *, g: Graph | None = None) -> Failure:  # fmt: skip
     """The plant with the ``failed`` nodes of ``dc_graph`` out of service. Every load must

@@ -29,7 +29,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from typing import Any
 
-from .._compat import keywords
 from ..draw.drawing import annotation, shape_bounds, walk
 from ..draw.shapes import ArrowEnds, Circle, Group, Meta, Rect, Text
 from ..draw.shapes import Line as LineShape
@@ -225,7 +224,6 @@ class Element:
         """Point the element down."""
         return self.theta(270)
 
-    @keywords("dy_mm")
     def at(self, point: Point, dx_mm: float = 0.0, *, dy_mm: float = 0.0) -> Element:
         """Start the element at ``point`` (an anchor of a placed element), moved by
         ``dx_mm`` and ``dy_mm``, instead of where the last element ended."""
@@ -273,7 +271,6 @@ class Element:
         self._hold = True
         return self
 
-    @keywords("ofst_mm")
     def label(self, text: str, loc: str | None = None, *, ofst_mm: float = 0.0) -> Element:
         """Label the element. ``loc`` is ``"top"``, ``"bottom"``, ``"left"``, ``"right"`` or
         ``"center"``, on the page whatever the element's direction; by default a label goes

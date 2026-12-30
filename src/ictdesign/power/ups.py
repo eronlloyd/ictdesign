@@ -53,7 +53,6 @@ from functools import cache
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from .._compat import keywords
 from ..copper.poe import DEFAULT_POWER_FACTOR
 from ..data import rows
 from ..errors import ICTDesignError
@@ -251,7 +250,6 @@ class UpsResult:
         return not self.problems
 
 
-@keywords("power_factor", "runtime_target_min", "temperature_c")
 def check(
     u: Ups,
     loads: "Iterable[float | Rack | BudgetResult | CircuitResult]",

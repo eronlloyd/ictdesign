@@ -53,7 +53,6 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
-from .._compat import keywords
 from .._reading import toml
 from ..data import by_slug
 from ..errors import ICTDesignError, pick
@@ -528,7 +527,6 @@ def _flow_m3_s(heat_kw: float, medium: str, delta_t_k: float | None) -> float | 
     return heat_kw / (density * cp * delta_t_k)
 
 
-@keywords("redundancy")
 def modules(load_kw: float, module_kw: float, *, redundancy: str = "N") -> int:
     """The modules of ``module_kw`` (UPS modules, CDUs) a load needs under a redundancy
     scheme: N carries the load, N+1 and N+2 add spares, 2N doubles it, 2N+1 doubles it and
@@ -968,7 +966,6 @@ def view(r: CapacityReport, discipline: str) -> list[Line]:
     return out
 
 
-@keywords("status")
 def register(plan: CapacityPlan, owner: str | None = None,
              *, status: str | None = None) -> list[tuple[str, Parameter]]:  # fmt: skip
     """The plan's parameters by path, optionally only one discipline's or one status: the

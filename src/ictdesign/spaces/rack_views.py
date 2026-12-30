@@ -23,7 +23,6 @@ leaves out, so a 2-post frame with no data sheet still draws.
 
 from dataclasses import dataclass
 
-from .._compat import keywords, renamed
 from ..draw import (
     INK,
     MUTED,
@@ -82,8 +81,6 @@ STYLES = {
 }
 
 
-@renamed(width="width_mm", depth="depth_mm", height="height_mm", front_rail="front_rail_mm",
-         rear_rail="rear_rail_mm", base="base_mm")  # fmt: skip
 @dataclass(frozen=True, slots=True)
 class Frame:
     """A rack's size, as drawn: outer ``width_mm``, ``depth_mm`` and ``height_mm``; the front
@@ -380,7 +377,6 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
     return out
 
 
-@keywords("clearance")
 def rack_side(rack: Rack, side: str = "left", *, clearance: Clearance | None = None) -> Drawing:
     """The ``left`` or ``right`` side view, with the front and rear ``clearance``.
 
@@ -425,7 +421,6 @@ def _face_items(rack: Rack, face: str, ports: bool = False) -> tuple[list, dict]
     return out, el.styles
 
 
-@keywords("ports")
 def rack_face(rack: Rack, face: str = "front", *, ports: bool = False) -> Drawing:
     """The ``front`` or ``rear`` elevation drawn inside the rack's outline.
 
@@ -450,7 +445,6 @@ def rack_face(rack: Rack, face: str = "front", *, ports: bool = False) -> Drawin
     return d
 
 
-@keywords("ports")
 def rack_views(rack: Rack, clearance: Clearance | None = None, *, ports: bool = False) -> Drawing:
     """Plan, front, left, right and rear views on one sheet in third-angle projection, the
     clearance zones on the plan and side views.

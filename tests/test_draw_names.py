@@ -1,5 +1,5 @@
 """API consistency (#240): ``stroke`` on lines and rings, titles on every shape, and style, title
-and meta on dimensions and soil, with the old names working for one minor version."""
+and meta on dimensions and soil, under one name each."""
 
 import hashlib
 import json
@@ -24,19 +24,9 @@ from ictdesign.draw.store import SCHEMA, loads
 from ictdesign.draw.store import _canonical as canonical
 
 
-@pytest.mark.parametrize("make", [
-    lambda **kw: Line(0, 0, 1, 1, **kw),
-    lambda **kw: Ring(0, 0, 3, 2, **kw),
-])  # fmt: skip
-def test_the_old_color_name_still_works_and_warns(make):
-    with pytest.warns(DeprecationWarning, match="color.*stroke"):
-        old = make(color="#f00")
-    assert old.stroke == "#f00" == make(stroke="#f00").stroke
-    assert old == make(stroke="#f00")
-    with pytest.warns(DeprecationWarning, match="color.*stroke"):
-        assert old.color == "#f00"
-    with pytest.raises(TypeError, match="both 'color' and 'stroke'"):
-        make(color="#f00", stroke="#00f")
+def test_the_old_color_name_is_gone():
+    with pytest.raises(TypeError, match="color"):
+        Line(0, 0, 1, 1, color="#f00")
 
 
 def test_the_new_name_takes_the_old_places_and_warns_of_nothing():

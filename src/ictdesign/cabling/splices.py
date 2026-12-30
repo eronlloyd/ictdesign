@@ -29,7 +29,6 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import Literal, get_args
 
-from .._compat import keywords
 from ..data import rows
 from ..draw import (
     Drawing,
@@ -372,7 +371,6 @@ class SplicePlan:
                 tray += 1
         return tray, used.get(tray, 0) + 1
 
-    @keywords("count", "tray", "kind")
     def join(self, a: Item | str, a_fiber: int, b: Item | str, b_fiber: int, *, count: int = 1,
              tray: int | None = None, kind: SpliceKind = "fusion") -> None:  # fmt: skip
         """Splice ``count`` fibers in order, from ``a_fiber`` of ``a`` to ``b_fiber`` of ``b``,
@@ -545,7 +543,6 @@ def _face(cables: list[Item], used: set[tuple[str, int]], all_fibers: bool, top:
     return rows_, heads, y - PITCH
 
 
-@keywords("id_prefix")
 def splice_diagram(plan: SplicePlan, all_fibers: bool = False, *, id_prefix: str = "") -> Drawing:
     """The plan as a splice diagram sheet, in mm. Only spliced fibers are listed unless
     ``all_fibers``; spare fibers are then listed on their face with no splice. Splitters are
@@ -674,7 +671,6 @@ def splice_diagram(plan: SplicePlan, all_fibers: bool = False, *, id_prefix: str
 PAGES = {"A4": (210.0, 297.0), "Letter": (215.9, 279.4)}
 
 
-@keywords("page", "margin", "gap", "title")
 def bedsheet(sheets: list[SplicePlan | Drawing], columns: int | None = None, *, page: str = "A4",
              margin: float = 10.0, gap: float = 10.0, title: str = "") -> Drawing:  # fmt: skip
     """Every sheet of a network on one drawing (rules 5.1 to 5.4): each sheet on a portrait

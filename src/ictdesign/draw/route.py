@@ -17,7 +17,6 @@ import math
 from bisect import bisect_left, bisect_right
 from collections.abc import Iterable
 
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM, close
 
@@ -92,7 +91,6 @@ def simplify(points: list[Point]) -> list[Point]:
     return out
 
 
-@keywords("margin", "bend", "lines")
 def orthogonal(start: Point, end: Point, boxes: list[Box], *, margin: float = 4.0,
                bend: float | None = None, lines: tuple[list[float], list[float]] = ([], []),
                ) -> list[Point]:  # fmt: skip
@@ -249,7 +247,6 @@ def _clusters(runs: list[tuple[int, int, float, float]]) -> list[list]:
     return out
 
 
-@keywords("steps")
 def s_curve(start: Point, end: Point, *, steps: int = 24) -> list[Point]:
     """A smooth S from ``start`` to ``end``, leaving and arriving level (a cubic Bézier with
     its control points half way across), as points for a polyline: how a cable fans out from a

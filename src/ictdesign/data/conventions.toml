@@ -463,13 +463,13 @@ source = "ictdesign design convention"
 [[convention]]
 slug = "erces-term"
 area = "terms"
-rule = "Say ERCES (emergency responder communication enhancement system); ERRCS is the former name, kept only as a deprecated alias."
+rule = "Say ERCES (emergency responder communication enhancement system); ERRCS is the former name."
 basis = "standard"
 severity = "warning"
 kinds = []
 applies_to = []
 exceptions = ""
-enforced_by = ["tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias"]
+enforced_by = ["tests/test_wireless_erces.py::test_the_former_name_is_gone"]
 data = ["erces"]
 captured = "2026-12-14"
 source = "The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention"

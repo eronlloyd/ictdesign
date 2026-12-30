@@ -30,7 +30,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from .. import data
-from .._compat import keywords
 from ..cabling.cables import CableLine, FillError
 from ..precision import at_least, within
 from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m, lbf_to_n, mm_to_in
@@ -143,7 +142,6 @@ class Product:
     jacket: str = "hdpe"  # a key of JACKETS
 
     @classmethod
-    @keywords("microduct", "count", "on_edge", "jacket")
     def make(cls, kind: str, ways: int = 1, *, microduct: str = "", count: int = 1,
              on_edge: bool = False, jacket: str = "hdpe") -> Product:  # fmt: skip
         if kind not in KINDS:

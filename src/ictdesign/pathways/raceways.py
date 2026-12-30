@@ -41,7 +41,6 @@ from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from .. import data
-from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import EPS, fmt
 from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
@@ -144,7 +143,6 @@ def fill_pct(product: str, lines: Sequence[CableLine]) -> float:
     return 100 * sum(line.area_total_mm2 for line in lines) / (s.width_mm * s.depth_mm)
 
 
-@keywords("most_pct")
 def size_for(lines: Sequence[CableLine], *, most_pct: float | None = None) -> Product:
     """The smallest raceway for some cords.
 
@@ -304,7 +302,6 @@ def exit_share(exit_slug: str, lines: Sequence[CableLine]) -> float:
     return share
 
 
-@keywords("product")
 def exit_for(lines: Sequence[CableLine], *, product: str = "") -> tuple[str, int]:
     """The exit, and how many of it, for the cords of one rack: the smallest that takes them all,
     or as many of the largest as they need. Only the exits makers give a count of cords for.
@@ -356,7 +353,6 @@ def _named(need: str) -> str:
     return f"a {_NAMES[kind]}" + (f" with a {rest.replace('x', ' x ')} in branch" if rest else "")
 
 
-@keywords("maker")
 def check(layout: Layout, plan: CablePlan | None = None, *, maker: str = "") -> list[Problem]:
     """What is wrong with a layout's fiber raceways: a size, a fitting or an exit no one makes, and,
     with the cables' routes, an exit with more cords than it takes. Its fill and load are among the
