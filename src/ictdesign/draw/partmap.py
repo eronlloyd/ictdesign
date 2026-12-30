@@ -28,6 +28,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 
+from .._reading import json_data
 from ..errors import ICTDesignError
 from .drawing import Drawing
 from .lower import ClipOp, GroupOp, lower
@@ -162,6 +163,8 @@ class PartMap:
     @classmethod
     def from_dict(cls, data: dict) -> PartMap:
         """A map from ``to_dict``'s data. Raises ``PartMapError`` for anything else."""
+        if not isinstance(data, dict):
+            raise PartMapError("Not a part map: it isn't an object.")
         if data.get("format") not in (FORMAT, OLD_FORMAT):
             raise PartMapError(f"Not a part map: format is {data.get('format')!r}.")
         schema = data.get("schema", data.get("version", VERSION))
@@ -175,7 +178,7 @@ class PartMap:
     @classmethod
     def from_json(cls, text: str | bytes) -> PartMap:
         """A map from ``to_json``'s text."""
-        return cls.from_dict(json.loads(text))
+        return cls.from_dict(json_data(text, "Not a part map", PartMapError))
 
 
 def _part_dict(q: Part) -> dict:

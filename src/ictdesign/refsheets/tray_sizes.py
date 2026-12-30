@@ -12,11 +12,13 @@ from dataclasses import dataclass
 from functools import cache
 
 from .. import data
+from .._frozen import read_only
 from ..draw import Circle, Dim, Drawing, Line, Polyline, Rect, Text
 from ..draw.drawing import INK
 from ..draw.layout import open_corner
 from ..draw.sheets import Column, Table
 from ..draw.text import text_width
+from ..errors import pick
 from ..pathways.tray import DEPTH_CAP_MM, STANDARDS, TRAY_TYPES
 from ..units import in_to_mm
 from .data import DataTable, Field, Row, Value
@@ -55,6 +57,7 @@ class Family:
 
 
 @cache
+@read_only
 def families() -> dict[str, Family]:
     """The tray size families, by slug.
 
@@ -182,7 +185,7 @@ def sizes_table(slug: str) -> DataTable:
     >>> r["fill_50_in2"], r["fill_40_in2"], r["fill_50_cm2"]
     (18.0, 14.4, 112.5)
     """
-    f = families()[slug]
+    f = pick(families(), slug, "tray family")
     rows: list[Row] = []
     for w_in, w_mm in zip(f.widths_in, f.widths_mm, strict=True):
         for d_in, d_mm in zip(f.depths_in, f.depths_mm, strict=True):

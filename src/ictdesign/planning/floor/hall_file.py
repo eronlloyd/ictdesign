@@ -88,6 +88,7 @@ from pathlib import Path
 from string import ascii_uppercase
 from typing import TYPE_CHECKING, Any, Literal
 
+from ..._reading import toml
 from ...cabling.build import parse
 from ...errors import ICTDesignError
 from ...geometry.plan import bounding_box
@@ -129,13 +130,13 @@ from .pod_cables import PodCable, _known
 from .pod_fit import fit_pods
 from .pods import PodPlan, PodRacks, PodTrays
 from .racking import HallRacking, RackingFit, best_racking
-from .raised import HallRaisedFloor, RaisedHall, check_raised
+from .raised import HallRaisedFloor, RaisedHall, _floor, check_raised
 from .rows import Room, Spacing
 from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
 from .search import OF_LAYOUT, sizes, starts
 from .structure import HallStructure, check_structure
-from .underfloor import HallUnderfloor, UnderfloorHall, check_under
+from .underfloor import HallUnderfloor, UnderfloorHall, _tiers, check_under
 from .way_in import ASSUMED, HallWayIn, HallWays, hall_ways
 
 if TYPE_CHECKING:
@@ -401,6 +402,10 @@ class HallFile:
         if self.underfloor and not self.raised_floor:
             raise RuleError("underfloor: there is no raised floor to run anything under: give "
                             "[raised_floor] too.")  # fmt: skip
+        if any(s.under for s in self.service) and not self.underfloor:
+            raise RuleError("service: one has an elevation_mm below 0: give [raised_floor] and "
+                            "[underfloor] too, with cables = [] when every cable is "
+                            "overhead.")  # fmt: skip
         new = self.doors.check_in if self.doors else None
         if new and not new.among and self.room.ifc:
             raise RuleError("doors.check_in: the building has its doors: say which of them to "
@@ -490,7 +495,8 @@ class HallFile:
             most.append(found)
         return most[0], most[1]
 
-    def serve(self, plan: PodPlan, layout: Layout) -> Served | None:
+    def serve(self, plan: PodPlan, layout: Layout, cabling: PodCabling | None = None
+              ) -> Served | None:  # fmt: skip
         """A layout with its cooling units, power racks and services in place
         (``hall_services.serve``).
 
@@ -500,6 +506,8 @@ class HallFile:
             A plan found for this hall.
         layout
             It in the room.
+        cabling
+            Its cables, to keep what runs under a raised floor off every tray tier there.
 
         Returns
         -------
@@ -514,7 +522,11 @@ class HallFile:
         """
         if not self.power and not self.service:
             return None
-        served = serve(plan, layout, self.power, self.service)
+        floor, trays = None, []
+        if self.raised_floor and any(s.under for s in self.service):
+            floor = _floor(layout, self.floor_grid(layout), self.raised_floor, ())
+            trays = _tiers(layout, cabling)
+        served = serve(plan, layout, self.power, self.service, floor=floor, trays=trays)
         return confirm_power(served, self.confirmed)
 
     def ruleset(self) -> RuleSet:
@@ -1383,7 +1395,7 @@ def load_map(path: str | Path) -> FabricMap:
 def _table(text: str, what: str, kind: str, form: str) -> dict[str, Any]:
     """The table in a TOML file of one ``format``, without the two lines that say so."""
     try:
-        d = tomllib.loads(text)
+        d = toml(text)
     except tomllib.TOMLDecodeError as e:
         raise RuleError(f"{what} can't be read as TOML: {e}") from None
     if (d.pop("format", None), d.pop("schema", None)) != (form, SCHEMA):

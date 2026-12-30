@@ -43,6 +43,7 @@ from fnmatch import fnmatchcase
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
+from ..errors import UnknownNameError
 from ..precision import at_least, fmt, within
 from ..spaces.floor import G
 from .floor.floor_use import floor_use, length_steps, most_cabinet_share
@@ -194,7 +195,9 @@ class Score:
         for m in self.measures:
             if m.id == id:
                 return m
-        raise KeyError(id)
+        raise UnknownNameError(
+            f"No measure {id!r}; use one of {', '.join(m.id for m in self.measures)}."
+        )
 
     @property
     def ok(self) -> bool:

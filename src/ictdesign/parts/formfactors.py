@@ -28,6 +28,7 @@ factor, so ``draw.anchors.check_fit`` refuses a module in a cage that doesn't ta
 from dataclasses import dataclass
 from functools import cache
 
+from .._frozen import read_only
 from ..data import rows
 from ..draw import Anchor, Component, Line, Meta, Polygon, Rect, Style
 from ..errors import ICTDesignError
@@ -104,6 +105,7 @@ def _g(gbps: float) -> str:
 
 
 @cache
+@read_only
 def form_factors() -> dict[str, FormFactor]:
     """The form factors in ``data/form_factors.toml``, by slug."""
     out = {}

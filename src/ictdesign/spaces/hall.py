@@ -47,6 +47,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from .._compat import keywords
+from .._frozen import read_only
 from ..data import LENGTH_MM, required, rows, value
 from ..draw import (
     INK,
@@ -217,6 +218,7 @@ def tiers(name: str, points: tuple[Point, ...], *levels: tuple, kind: str = "ove
 
 
 @cache
+@read_only
 def overhead() -> dict[str, tuple[float, str]]:
     """The overhead distances in ``data/clearances.toml``: slug to (mm, source)."""
     return {r["slug"]: (required(r, "distance", LENGTH_MM), r["source"])
@@ -980,6 +982,7 @@ class AisleProfile:
 
 
 @cache
+@read_only
 def rack_envelopes() -> dict[str, RackEnvelope]:
     """The rack envelopes in ``data/clearances.toml``, by slug."""
     from ..data import required
@@ -996,6 +999,7 @@ def rack_envelopes() -> dict[str, RackEnvelope]:
 
 
 @cache
+@read_only
 def aisle_profiles() -> dict[str, AisleProfile]:
     """The hall profiles in ``data/clearances.toml``, by slug.
 

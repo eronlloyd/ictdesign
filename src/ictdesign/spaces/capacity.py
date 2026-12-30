@@ -48,15 +48,15 @@ from __future__ import annotations
 
 import itertools
 import json
-import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
 from .._compat import keywords
-from ..data import rows as data_rows
-from ..errors import ICTDesignError
+from .._reading import toml
+from ..data import by_slug
+from ..errors import ICTDesignError, pick
 from ..precision import round_up, within
 from ..problems import Problem as BaseProblem
 from ..units import ft_to_m
@@ -369,7 +369,7 @@ class CapacityPlan:
     @classmethod
     def loads(cls, text: str) -> CapacityPlan:
         """A plan from TOML text."""
-        return cls.from_dict(tomllib.loads(text))
+        return cls.from_dict(toml(text, "The plan can't be read as TOML", CapacityError))
 
     @classmethod
     def load(cls, path: str | Path) -> CapacityPlan:
@@ -482,17 +482,15 @@ def fluid(slug: str) -> tuple[float, float]:
 
     Raises
     ------
-    KeyError
+    UnknownNameError
         The table has no such medium.
     """
-    for row in data_rows("capacity", "fluid"):
-        if row["slug"] == slug:
-            return row["density_kg_per_m3"], row["specific_heat_kj_per_kg_k"]
-    raise KeyError(f"No fluid “{slug}” in data/capacity.toml.")
+    row = pick(by_slug("capacity", "fluid"), slug, "fluid")
+    return row["density_kg_per_m3"], row["specific_heat_kj_per_kg_k"]
 
 
 def _rule(slug: str) -> float:
-    return next(r["value"] for r in data_rows("capacity", "rule") if r["slug"] == slug)
+    return by_slug("capacity", "rule")[slug]["value"]
 
 
 def known_profile(plan: CapacityPlan, slug: str) -> RackProfile:

@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING
 
 from .._compat import alias
 from ..cabling.cables import CableLine
+from ..errors import UnknownNameError
 from ..identifiers import IdentifierError
 from ..identifiers import Panel as PanelId
 from ..pathways import conduit
@@ -118,7 +119,7 @@ class BuildingBackbone:
         for s in self.spaces:
             if s.name == name:
                 return s
-        raise KeyError(f"No space {name!r} in {self.name}.")
+        raise UnknownNameError(f"No space {name!r} in {self.name}.")
 
     @property
     def main_space(self) -> BackboneSpace | None:
@@ -225,7 +226,9 @@ def check(building: BuildingBackbone) -> BackboneReport:
     for c in building.cables:
         missing = [n for n in (c.a, c.b) if n not in names]
         if missing:
-            raise KeyError(f"{c.name} ends at spaces not in the building: {', '.join(missing)}.")
+            raise UnknownNameError(
+                f"{c.name} ends at spaces not in the building: {', '.join(missing)}."
+            )
         limit = max_length_m(c.family)
         if limit is not None and c.length_m > limit:
             problems.append(_problem("length", f"{c.name} is {c.length_m:g} m; a {c.family} "

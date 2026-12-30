@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import functools
 import math
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from operator import attrgetter
+from pathlib import Path
 from typing import Any
 
 from .._compat import keywords
@@ -475,6 +476,12 @@ class Drawing:
 
             check_anchor(self.anchor)
 
+    def _repr_svg_(self) -> str:
+        """The drawing as SVG, which is how a notebook shows it."""
+        from .svg import to_svg
+
+        return to_svg(self)
+
     def add(self, *items: Any) -> Drawing:
         self.items.extend(items)
         return self
@@ -623,6 +630,39 @@ class Drawing:
             self.view = (b[0] - margin, b[1] - margin, b[2] - b[0] + 2 * margin,
                          b[3] - b[1] + 2 * margin)  # fmt: skip
         return self
+
+    def save(self, path: str | Path) -> None:
+        """Write the drawing to a file. The name's ending says which kind: ``.svg``, ``.pdf``,
+        ``.png`` or ``.dxf``, each as ``svg_file``, ``pdf_file``, ``png_file`` or ``to_dxf`` writes
+        it by default; call those for their options. A file already there is replaced.
+
+        Parameters
+        ----------
+        path
+            Where to write it, such as ``"plan.svg"``.
+
+        Raises
+        ------
+        DrawingError
+            When the name ends in anything else.
+
+        >>> Drawing().save("room.jpg")
+        Traceback (most recent call last):
+            ...
+        ictdesign.draw.drawing.DrawingError: Can't save “room.jpg”: use .svg, .pdf, .png or .dxf.
+        """
+        from .dxf import to_dxf
+        from .pdf import pdf_file
+        from .png import png_file
+        from .svg import svg_file
+
+        writers: dict[str, Callable[[Drawing], bytes]]
+        writers = {".svg": svg_file, ".pdf": pdf_file, ".png": png_file, ".dxf": to_dxf}
+        path = Path(path)
+        write = writers.get(path.suffix.lower())
+        if write is None:
+            raise DrawingError(f"Can't save “{path.name}”: use .svg, .pdf, .png or .dxf.")
+        path.write_bytes(write(self))
 
 
 def _boxes(d: Drawing, items, t: Transform):

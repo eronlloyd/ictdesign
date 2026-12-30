@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any, TextIO
 
 from . import __version__
+from ._reading import toml
 from .precision import fmt
 
 PASS, FAIL, USAGE = 0, 1, 2
@@ -73,7 +74,7 @@ def _write(path: str, data: bytes) -> None:
 
 def _toml(text: str, path: str) -> dict:
     try:
-        return tomllib.loads(text)
+        return toml(text)
     except tomllib.TOMLDecodeError as e:
         raise InputError(f"{path} is not valid TOML: {e}") from None
 
@@ -876,7 +877,9 @@ def _hall_files(hall, made, args) -> list[str]:
             files.append(str(folder / name))
             _write_csv(files[-1], rows)
         files.append(str(folder / "layout-1-overhead.svg"))
-        _write(files[-1], svg_file(overhead_section(made[0].layout)))
+        raised = made[0].raised
+        above = overhead_section(made[0].layout, floor=raised.floor if raised else None)
+        _write(files[-1], svg_file(above))
         files += _hall_cabling(hall, made[0], args, folder)
         if args.model:
             files += _hall_model(folder, made[0])
@@ -2372,7 +2375,7 @@ def main(
     try:
         return args.run(args, out, err, stdin)
     except (InputError, ValueError, KeyError) as e:
-        msg = f"missing field {e}" if isinstance(e, KeyError) else str(e)
+        msg = f"missing field {e}" if type(e) is KeyError else str(e)
         err.write(f"ictutils {args.command}: error: {msg}\n")
         return USAGE
 

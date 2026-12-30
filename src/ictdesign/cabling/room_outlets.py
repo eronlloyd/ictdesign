@@ -41,6 +41,7 @@ from dataclasses import dataclass, fields
 from math import ceil, dist
 from pathlib import Path
 
+from .._reading import toml
 from ..data import rows
 from ..errors import ICTDesignError
 from ..geometry.plan import area_and_centroid, inside
@@ -148,7 +149,7 @@ def read_rules(path: str | Path) -> tuple[Rule, ...]:
         gives a value the library can't use.
     """
     try:
-        found = tomllib.loads(Path(path).read_text(encoding="utf-8")).get("rule")
+        found = toml(Path(path).read_text(encoding="utf-8")).get("rule")
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
         raise RuleError(f"{Path(path).name} is not a TOML file: {e}") from None
     if not isinstance(found, list) or not found:

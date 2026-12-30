@@ -42,6 +42,7 @@ from itertools import combinations, pairwise
 from typing import TYPE_CHECKING
 
 from .. import data
+from .._frozen import read_only
 from ..errors import ICTDesignError
 from ..precision import EPS, fmt
 from ..problems import Problem
@@ -185,6 +186,7 @@ def fasteners() -> tuple[Fastener, ...]:
 
 
 @cache
+@read_only
 def open_supports() -> dict[str, OpenSupport]:
     """Every other support of open cable, by slug.
 
@@ -201,6 +203,7 @@ def open_supports() -> dict[str, OpenSupport]:
 
 
 @cache
+@read_only
 def trees() -> dict[str, Tree]:
     """Every J-hook tree, by slug."""
     return {

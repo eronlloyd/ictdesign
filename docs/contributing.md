@@ -218,6 +218,12 @@ These are how the library is already written. Reviewers check them.
   (`FiberError`, `GridError`), with a message that says what is wrong and how to fix it.
   A design that breaks a rule is not an error: see
   [errors and problems](topics/errors-and-problems.md).
+  Read someone else's JSON or TOML with `ictdesign._reading`, and look up a slug with
+  `ictdesign.errors.pick`, so that bad input always raises one of the library's own errors.
+- **Shared tables.** A cached function that returns a `dict` or `list` is also `@read_only`
+  (`ictdesign._frozen`), since every caller gets the same one.
+- **New fields.** A field added to a public dataclass goes at the end or is keyword-only, so that
+  a call by position keeps its meaning.
 - **One problem shape.** A check reports what it finds as
   [`ictdesign.problems.Problem`](reference/problems.md)s (or a module's subclass naming its
   kinds): a `kind`, a `message` that says what to change, `refs` to what was checked, a
@@ -430,6 +436,9 @@ uv run zensical serve
   imports, including around a `--8<--` snippet. Show output exactly as Python prints it.
   The site hides the `>>>` of a `pycon` block and leaves its output out when a reader copies it, so
   keep both in the source.
+- Comment the examples where it teaches something: what a step is for, why a number was chosen, what
+  an empty result means. Keep a comment short, ideally one line, on a line of its own above the code
+  (`>>> # An empty list means no findings`), and don't repeat what the code already says.
 - The tests run them: `pycon` sessions page by page, and `python` blocks one at a time (with
   their snippets filled in), each in an empty folder holding the files in
   `docs/blog/files/`. A block that shows another library (schemdraw, on its topic page) is

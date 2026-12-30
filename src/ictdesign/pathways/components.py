@@ -85,6 +85,7 @@ from typing import TYPE_CHECKING, Literal
 
 from .. import data
 from .._compat import keywords
+from .._frozen import read_only
 from ..errors import ICTDesignError
 from ..precision import PARALLEL, at_least, close, coincident, fmt, round_up
 from ..supports.frames import INSET_MM, OVERHANG_MM
@@ -281,6 +282,7 @@ def sweep_radius(w: Pathway, carrier: str | None = None, prod: Product | None = 
 
 
 @cache
+@read_only
 def accessories() -> dict[str, dict]:
     """What can be fitted to a tray (``Pathway.fitted``), by slug, from
     ``data/tray_accessories.toml``: its ``label``, where it goes (``on``) and the carriers it is
@@ -339,6 +341,7 @@ def _fitted(w: Pathway, carrier: str) -> tuple[str, ...]:
 
 
 @cache
+@read_only
 def fitting_kinds() -> dict[str, dict]:
     """Every kind of fitting and accessory a pathway is cut into, by its slug (the ``kind`` of
     a ``Component``), from ``data/tray_fittings.toml``: its ``label``, the ``plane`` it turns
@@ -393,6 +396,7 @@ def stock_length(carrier: str, prod: Product) -> tuple[float | None, str]:
 
 
 @cache
+@read_only
 def products() -> dict[str, Product]:
     """Every product of every catalog in ``data/pathway_components.toml``, by name."""
     out: dict[str, Product] = {}
@@ -616,11 +620,14 @@ class Component:
     radius_mm: float | None = None  # a fitting's inside radius (0 for square); None otherwise
     reach_mm: float = 0.0  # a fitting's length from its center to the end of each arm
     arm_widths_mm: tuple[float, ...] = ()  # a fitting's width at each arm's mouth, as arms
-    arm_depths_mm: tuple[float, ...] = ()  # its depth there too, where a raceway's size changes
-    arm_reaches_mm: tuple[float, ...] = ()  # each arm's own reach, where they differ
+    # its depth there too, where a raceway's size changes
+    arm_depths_mm: tuple[float, ...] = field(default=(), kw_only=True)
+    arm_reaches_mm: tuple[float, ...] = field(
+        default=(), kw_only=True
+    )  # each arm's own reach, where they differ
     # how far each arm's mouth lies off the centerline, along (-y, x) of the first arm, for an
     # adapter that keeps one side in line or takes two raceways side by side
-    arm_offsets_mm: tuple[float, ...] = ()
+    arm_offsets_mm: tuple[float, ...] = field(default=(), kw_only=True)
     vertical: str = ""  # a vertical fitting's vertical arm: up or down
     fitted: tuple[str, ...] = ()  # what is fitted to it (``accessories``): a cover, a divider
 

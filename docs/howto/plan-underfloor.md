@@ -157,11 +157,12 @@ the building model, which has them too:
   bracket: ask the floor's maker.
 - How the air moves. Each airflow panel gives its rated air for the pressure under the floor, and nothing
   is simulated.
-- Power and cooling under the floor. Lay those trays, pipes and whips by hand, as
-  [Run trays under a raised floor](underfloor-pathways.md) shows.
 
 ## Learn more
 
+- [Power and cool a hall from under its floor](power-and-cool-from-below.md): pipes, busways and power trays there
+  too, with a hose or whip up to each cabinet.
+- [Run trays under a raised floor](underfloor-pathways.md): the same trays laid by hand.
 - [Put a hall plan on a raised floor](raised-floor-hall.md): the panels under the cabinets and the way in.
 - [Cool a room through a raised floor](raised-floor-airflow.md).
 - [Bond a raised floor](raised-floor-bonding.md).

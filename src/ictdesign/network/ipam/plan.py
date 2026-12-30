@@ -30,7 +30,7 @@ import math
 from dataclasses import dataclass
 from typing import Literal
 
-from ...errors import ICTDesignError
+from ...errors import ICTDesignError, UnknownNameError
 from ...precision import round_up
 
 __all__ = ["IpamError", "parse", "Need", "Subnet", "Plan", "prefix_for", "usable_hosts", "allocate"]
@@ -208,7 +208,7 @@ class Plan:
         for s in self.subnets:
             if s.name == name:
                 return s
-        raise KeyError(f"No subnet {name!r} in {self.parent}.")
+        raise UnknownNameError(f"No subnet {name!r} in {self.parent}.")
 
     @property
     def used_addresses(self) -> int:

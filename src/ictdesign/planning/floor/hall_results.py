@@ -172,7 +172,7 @@ def finish(hall: HallFile, designs: Iterable[Design], rules: RuleSet | None = No
         rules = hall.ruleset()
     out = []
     for d in designs:
-        served = hall.serve(d.plan, d.layout)
+        served = hall.serve(d.plan, d.layout, d.cabling)
         layout, fit, why = hall.close(served.layout if served else d.layout), None, ""
         try:
             fit = hall.rack_up(d.plan, layout)

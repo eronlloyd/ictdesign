@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Any
 
 from .._compat import keywords
+from .._reading import json_data
 from ..errors import ICTDesignError
 from ..precision import STORE_DIGITS
 from .drawing import Drawing, Layer
@@ -415,10 +416,7 @@ def loads(text: str) -> Stored:
     """
     if text.lstrip().startswith("<"):
         text = _model_in_svg(text)
-    try:
-        doc = json.loads(text)
-    except json.JSONDecodeError as e:
-        raise StoreError(f"Not a stored drawing: {e}") from e
+    doc = json_data(text, "Not a stored drawing", StoreError)
     if not isinstance(doc, dict) or doc.get("format") not in (FORMAT, OLD_FORMAT):
         raise StoreError(f"Not a stored drawing: its format is not {FORMAT!r}.")
     schema = doc.get("schema")
