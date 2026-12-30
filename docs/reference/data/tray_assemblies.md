@@ -35,7 +35,7 @@ and installation guides and a project should confirm them against the product it
 
 ## `[[part]]`
 
-19 rows.
+18 rows.
 
 | `slug` | `name` | `kind` | `level` | `unit` | `carriers` | Source |
 |---|---|---|---|---|---|---|
@@ -57,7 +57,6 @@ and installation guides and a project should confirm them against the product it
 | bonding-jumper | Bonding jumper, 16 in | jumper | accessory | each | [ladder, ventilated, solid, channel, basket, runway, wireway] | [16] |
 | raceway-junction | Raceway junction kit | splice-kit | accessory | each | [raceway] | [17] |
 | raceway-bracket | Raceway support bracket | hold-down | accessory | each | [raceway] | [18] |
-| raceway-exit-tube | Flexible tube from an exit to the rack, 5 ft | tube | accessory | each | [raceway] | [19] |
 
 **Sources**
 
@@ -79,11 +78,10 @@ and installation guides and a project should confirm them against the product it
 16. Snake Tray, aluminum cable tray accessories (snaketray.com): 16 in long, from 6 AWG copper up (needs validation, pending)
 17. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 5 to 25: every joint between sections and fittings takes one junction kit (needs validation, pending)
 18. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 28 to 30: a bracket kit holds the raceway on a rod, a strut or a ladder rack (needs validation, pending)
-19. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 7 and 27: tubes of 5, 10 and 15 ft fit the exits; a trumpet flare is the other way to finish one (needs validation, pending)
 
 ## `[[line]]`
 
-31 rows.
+30 rows.
 
 | `slug` | `on` | `part` | `quantity` | `widths_in` | `quantities` | `turns` | Source |
 |---|---|---|---|---|---|---|---|
@@ -117,7 +115,6 @@ and installation guides and a project should confirm them against the product it
 | fitting-arm-raceway-junction | fitting-arm | raceway-junction | 1 |  |  |  | [27] |
 | connector-raceway-junction | connector | raceway-junction | 1 |  |  |  | [26] |
 | trapeze-raceway-bracket | trapeze | raceway-bracket | 1 |  |  |  | [28] |
-| waterfall-raceway-exit-tube | waterfall | raceway-exit-tube | 1 |  |  |  | [29] |
 
 **Sources**
 
@@ -149,4 +146,3 @@ and installation guides and a project should confirm them against the product it
 26. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a joint (needs validation, pending)
 27. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): two for an elbow, three for a tee, four for a cross (needs validation, pending)
 28. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a support (needs validation, pending)
-29. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one an exit, as our default (needs validation, pending)

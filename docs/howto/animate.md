@@ -81,8 +81,13 @@ These are the steps:
 | `draw_in` | Lines draw themselves from their start, as a cable is run |
 | `slide_in` | Slide to their place from `dx` and `dy` away |
 | `travel` | Are carried `along` a path, and stay at its end |
+| `tour` | One part is carried `along` a path and labeled at points of it |
 | `flow` | A dash runs along their lines: light, power or air |
 | `set_state` | Change [state](live-equipment.md): a light, a door, a port |
+| `pulse` | Dim and come back a few times |
+| `point_at`, `ring`, `label` | Get an arrow, a line around them, or words on a leader |
+| `spotlight` | Stay as they are while the rest dims |
+| `caption` | Words come at the foot of the drawing |
 | `wait` | Nothing new, for time to read |
 
 Every step takes its parts by id (`"*-led"` is every id that ends so), or by `kind`, `style` or
@@ -139,6 +144,65 @@ done: cabinets, tray, cable.
 
 <!-- output: svg as animate-route.svg -->
 ![Animated: two cabinets appear on a floor plan, then the tray that joins them, then a cable draws itself from one to the other through the tray and its length, 9.9 m, appears](images/animate-route.svg)
+
+## Point at a part
+
+Some steps lead the eye. An arrow, a ring or a caption comes, stays for `stay_s` seconds and goes,
+so the drawing ends as it was. Here they explain the same link:
+
+```pycon
+>>> guide = (
+...     Timeline(d)
+...     .point_at("fiber", text="Single-mode fiber")  # an arrow with words at its tail
+...     .ring("Router-led", stay_s=1)  # a circle around the router's link light
+...     .spotlight("Switch", stay_s=1.5)  # everything but the switch dims
+...     .set_state("*-led", state="up", label="Link up")
+...     .pulse("*-led", times=2)  # both lights blink twice
+... )
+>>> svg = guide.svg()
+
+```
+
+<!-- output: svg as animate-point.svg -->
+![Animated: an arrow labeled Single-mode fiber points at the cable, a circle draws itself around the router's link light, everything but the switch dims, and both link lights turn green and blink](images/animate-point.svg)
+
+An arrow comes from the side where it hides the least; `side="top"` chooses one yourself, and
+`to=(100, 50)` aims it at a point instead of a part. To keep it there while other steps run, give it
+`stay_s=None` and a `name`, then `hide` it by that name.
+
+## Follow a part as it moves
+
+An arrow, a ring or a label stays with its part when the part moves. `tour` carries one part along a
+path, stops at the points you give notes for, and lets each note ride along until the next. Here a
+cabinet is brought into its row:
+
+```pycon
+>>> from ictdesign.draw import Polyline
+>>> way = ((20, 82), (20, 52), (128, 52), (128, 30))  # dock, corridor, aisle, its place
+>>> def cabinet(x, id="", fill="#c9ced6"):
+...     return Rect(x - 6, 20, 12, 20, fill=fill, stroke="#52514e", meta=Meta(id, "cabinet"))
+>>> hall = Drawing(view=(0, 0, 200, 100), title="A cabinet comes in").add(
+...     Rect(0, 0, 200, 100, fill="#ffffff"),
+...     Polyline(way, stroke="#e4e2da", width=9),
+...     *(cabinet(x) for x in (92, 104, 116, 140, 152, 164)),
+...     cabinet(128, "A04", fill="#2a78d6"),  # drawn in its place, where the path ends
+... )
+>>> move_in = Timeline(hall).tour(
+...     "A04",
+...     along=way,
+...     into_place=True,  # the path ends where the cabinet is drawn
+...     notes={0: "Loading dock", 1: "Main corridor", 2: "Cold aisle", -1: "Cabinet A04"},
+... )
+>>> svg = move_in.svg()
+
+```
+
+<!-- output: svg as animate-tour.svg -->
+![Animated: a blue cabinet moves from the loading dock along the corridor and into the gap in a row of cabinets, with a label that rides along and changes at each stop](images/animate-tour.svg)
+
+The numbers in `notes` are places in the path: 0 is its first point and -1 its last. With `stop_s=0`
+the cabinet goes by without stopping. For one label on a moving part, use `label`; its `spot` puts
+the dot on a detail, such as a door handle.
 
 ## Make a GIF or a video
 

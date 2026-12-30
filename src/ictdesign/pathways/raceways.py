@@ -25,6 +25,14 @@ An exit takes only so many cords, fewer of thick ones:
 >>> exit_share("side-exit-2", [CableLine.custom(2.0, 175, label="Cord")])
 0.5
 
+A pathway's ``slack_at`` puts a section with spools in it at each of its points, to hold the
+slack of cords in loops. The longest loop goes round all of a section's spools:
+
+>>> slack_loop_m(5), slack_loop_m(3)
+(2.72, 1.5)
+
+From an exit, a flexible tube leads the cords down to the top of their rack (``exit_tubes``).
+
 ``check`` finds the fittings a design needs that no one makes in its size, such as a 90 degree
 elbow 24 in wide, and with the cables' routes the exits that have too many cords.
 
@@ -36,6 +44,7 @@ proportion to its section, which fits the sizes that are published.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Any
@@ -49,13 +58,15 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from collections.abc import Sequence
 
     from ..cabling.cables import CableLine
-    from ..spaces.floor import Layout
-    from .components import Component, Product
+    from ..spaces.floor import Layout, PlacedRack
+    from .components import Component, Point3, Product
     from .routing import CablePlan, Problem
     from .tray import LoadInput
 
 __all__ = ["RacewayError", "RacewaySize", "sizes", "size_of", "fill_pct", "size_for", "rating",
-           "opening_mm", "usual_exit", "exit_share", "exit_for", "check"]  # fmt: skip
+           "SlackSection", "slack_section", "slack_loop_m", "TubeFit", "tube_fit", "exit_tubes",
+           "tube_od_mm", "tube_length_ft", "opening_mm", "usual_exit", "exit_share", "exit_for",
+           "check"]  # fmt: skip
 
 SPAN_M = ft_to_m(5.0)  # the span the published loads are for
 _NAMES = {"bend": "flat elbow", "up": "elbow that turns up", "down": "elbow that turns down",
@@ -234,6 +245,180 @@ def opening_mm(exit_slug: str, width_mm: float, depth_mm: float) -> tuple[float,
     return in_to_mm(long), in_to_mm(across)
 
 
+@dataclass(frozen=True, slots=True)
+class SlackSection:
+    """A straight section of raceway with spools in it, to hold slack: the ``sizes`` it is made in,
+    its length, and its spools' diameter and how far along it each is."""
+
+    sizes: tuple[str, ...]
+    length_mm: float
+    spool_mm: float
+    spools_mm: tuple[float, ...]
+    source: str
+
+
+@cache
+def slack_section() -> SlackSection:
+    """The section that holds slack, from ``data/raceways.toml``.
+
+    Returns
+    -------
+    SlackSection
+        The section.
+    """
+    row = data.load("raceways")["slack"]
+    long, pitch = round(ft_to_m(row["section_ft"]) * 1000, 1), float(row["pitch_mm"])
+    n = round(long / pitch) - 1  # one pitch clear at each end, as drawn
+    first = (long - (n - 1) * pitch) / 2
+    return SlackSection(
+        tuple(row["sizes"]),
+        long,
+        float(row["spool_mm"]),
+        tuple(round(first + i * pitch, 1) for i in range(n)),
+        row["source"],
+    )
+
+
+def slack_loop_m(spools: int) -> float:
+    """How much cord one loop round the spools of a slack section takes up.
+
+    Parameters
+    ----------
+    spools
+        How many spools in a row it goes round, from one to all of a section's.
+
+    Returns
+    -------
+    float
+        The length, in m, where the cord lies on the spools.
+    """
+    made = slack_section()
+    if not 1 <= spools <= len(made.spools_mm):
+        raise RacewayError(f"A slack section has {len(made.spools_mm)} spools: go round 1 to "
+                           f"{len(made.spools_mm)} of them.")  # fmt: skip
+    apart = made.spools_mm[spools - 1] - made.spools_mm[0]
+    return round((2 * apart + math.pi * made.spool_mm) / 1000, 2)
+
+
+@dataclass(frozen=True, slots=True)
+class TubeFit:
+    """How many flexible tubes an exit's opening takes: the opening's size and the count."""
+
+    slug: str
+    tubes: int
+    source: str
+
+
+def tube_fit(exit_slug: str, width_mm: float, depth_mm: float) -> TubeFit | None:
+    """The tubes that fit an exit on a size of raceway.
+
+    Parameters
+    ----------
+    exit_slug
+        The exit, a slug of ``components.accessories``.
+    width_mm
+        The raceway's inside width.
+    depth_mm
+        Its inside depth.
+
+    Returns
+    -------
+    TubeFit | None
+        None for one that takes none: a flare or an elbow, or an opening wider than tubes fit.
+    """
+    from .components import accessories
+
+    if accessories()[exit_slug]["on"] != "drops":
+        return None
+    opening = opening_mm(exit_slug, width_mm, depth_mm)
+    return next((TubeFit(r["slug"], r["tubes"], r["source"])
+                 for r in data.rows("raceways", "tube_fit")
+                 if all(abs(in_to_mm(v) - o) < 1
+                        for v, o in zip(r["opening_in"], opening, strict=True))), None)  # fmt: skip
+
+
+_TUBE_INSET_MM = 60.0  # how far in from a rack's edge a tube enters its top, as our default
+
+
+def exit_tubes(c: Component, rack: PlacedRack) -> tuple[tuple[Point3, ...], ...]:
+    """The way of each tube from an exit down to the top of its rack: straight down where the rack
+    is under it, or else in an easy S to the nearest place on it.
+
+    Parameters
+    ----------
+    c
+        The exit, a ``waterfall`` of a fiber raceway.
+    rack
+        The rack it serves.
+
+    Returns
+    -------
+    tuple[tuple[tuple[float, float, float], ...], ...]
+        The points of each tube, from the exit; none where the exit takes no tube, or the rack's
+        top is not below it.
+    """
+    from ..spaces.hall import top_mm
+
+    size = c.product.width_mm, c.product.depth_mm
+    if not c.fitted or (fit := tube_fit(c.fitted[0], *size)) is None:
+        return ()
+    long, across = opening_mm(c.fitted[0], *size)
+    (x, y, z), (nx, ny) = c.points[0], c.arms[0]
+    mid = 0.0 if c.fitted[0] == "downspout" else across / 2
+    high, low = z - across, top_mm(rack)
+    if high - low <= EPS:
+        return ()
+    x0, y0, x1, y1 = rack.box_mm
+    dx, dy = min(_TUBE_INSET_MM, (x1 - x0) / 2), min(_TUBE_INSET_MM, (y1 - y0) / 2)
+    out = []
+    for i in range(fit.tubes):
+        off = ((i + 0.5) / fit.tubes - 0.5) * long
+        ax, ay = x + nx * mid - ny * off, y + ny * mid + nx * off
+        bx, by = min(max(ax, x0 + dx), x1 - dx), min(max(ay, y0 + dy), y1 - dy)
+        n = 1 if math.dist((ax, ay), (bx, by)) < 1 else 12
+        eased = [(1 - math.cos(math.pi * k / n)) / 2 for k in range(n + 1)]
+        out.append(tuple((round(ax + (bx - ax) * f, 1), round(ay + (by - ay) * f, 1),
+                          round(high + (low - high) * k / n, 1))
+                         for k, f in enumerate(eased)))  # fmt: skip
+    return tuple(out)
+
+
+def tube_od_mm() -> float:
+    """The outside diameter of the tube an exit takes.
+
+    Returns
+    -------
+    float
+        The diameter, in mm.
+    """
+    return in_to_mm(data.load("raceways")["tube"]["od_in"])
+
+
+def tube_length_ft(length_mm: float) -> int:
+    """The length of tube to buy for a way from an exit to its rack: the shortest sold that reaches.
+
+    Parameters
+    ----------
+    length_mm
+        The length of the way.
+
+    Returns
+    -------
+    int
+        The length, in ft, as makers sell it.
+
+    Examples
+    --------
+    >>> tube_length_ft(600), tube_length_ft(1600)
+    (5, 10)
+    """
+    sold: list[int] = data.load("raceways")["tube"]["lengths_ft"]
+    fits = next((ft for ft in sold if ft_to_m(ft) * 1000 + EPS >= length_mm), None)
+    if fits is None:
+        raise RacewayError(f"No tube is sold as long as {fmt(length_mm / 1000, 'm')}.")
+    return fits
+
+
 def usual_exit(width_mm: float, depth_mm: float) -> str:
     """The exit a raceway has where its pathway names none: the smallest that is made for it.
 
@@ -353,6 +538,41 @@ def _named(need: str) -> str:
     return f"a {_NAMES[kind]}" + (f" with a {rest.replace('x', ' x ')} in branch" if rest else "")
 
 
+def _no_slack(layout: Layout, parts: Sequence[Component], maker: str, whose: str) -> list[Problem]:
+    """The slack sections a layout asks for that no one makes, or that there is no room for."""
+    from .components import along, carrier_of
+    from .raceway_parts import part
+    from .routing import Problem
+
+    made, out = slack_section(), []
+    for w in layout.pathways:
+        prod = carrier_of(w)[1]
+        if not w.slack_at or prod.carrier != "raceway":
+            continue
+        size = _size_at(prod.width_mm, prod.depth_mm)
+        if size is None or part(f"{size.slug}-slack-section", maker) is None:
+            out.append(Problem("raceway-slack", f"{w.name} has a section for slack, which is "
+                               f"{whose} for {prod.name}: it is made in "
+                               f"{' and '.join(made.sizes)} in.",
+                               (w.name,), "error", made.source))  # fmt: skip
+        there = [c for c in parts if c.spools and c.pathway == w.name]
+        free = list(there)
+        for p in w.slack_at:
+            on = next(
+                (c for c in free if along(c.points[0][:2], c.points[1][:2], p) is not None), None
+            )
+            if on is None and len(there) >= len(w.slack_at):
+                continue  # moved along to make room
+            if on is None:
+                out.append(Problem("raceway-slack", f"There is no room on {w.name} for a slack "
+                                   f"section of {fmt(made.length_mm / 1000, 'm')} at ({p[0]:g}, "
+                                   f"{p[1]:g}): put it on a longer straight run.", (w.name,),
+                                   "error", made.source, p))  # fmt: skip
+            else:
+                free.remove(on)
+    return out
+
+
 def check(layout: Layout, plan: CablePlan | None = None, *, maker: str = "") -> list[Problem]:
     """What is wrong with a layout's fiber raceways: a size, a fitting or an exit no one makes, and,
     with the cables' routes, an exit with more cords than it takes. Its fill and load are among the
@@ -371,7 +591,8 @@ def check(layout: Layout, plan: CablePlan | None = None, *, maker: str = "") -> 
     Returns
     -------
     list[Problem]
-        The problems, of kinds ``raceway-size``, ``raceway-fitting`` and ``raceway-exit``.
+        The problems, of kinds ``raceway-size``, ``raceway-fitting``, ``raceway-slack`` (a slack
+        section no one makes in that size, or with no room for it) and ``raceway-exit``.
     """
     from .components import accessories, carrier_of, components
     from .raceway_parts import cut_in, fittings, makers, part
@@ -381,9 +602,13 @@ def check(layout: Layout, plan: CablePlan | None = None, *, maker: str = "") -> 
     has = {p.size for p in sold(maker)}
     whose = next((f"not made by {m.name}" for m in makers() if m.slug == maker), "not made")
     out: list[Problem] = []
+    out += [Problem("raceway-slack", f"{w.name} is not a fiber raceway, so it has no section for "
+                    "slack.", (w.name,), "error")
+            for w in layout.pathways if w.slack_at and carrier_of(w)[0] != "raceway"]  # fmt: skip
     if not any(carrier_of(w)[0] == "raceway" for w in layout.pathways):
         return out
     parts = [c for c in components(layout) if c.carrier == "raceway"]
+    out += _no_slack(layout, parts, maker, whose)
     unmade: set[str] = set()
     for c in parts:
         size, need = _size_at(c.product.width_mm, c.product.depth_mm), _fitting(c)

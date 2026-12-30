@@ -7,12 +7,20 @@ What holds a cable tray other than strut racking and stands, and what each holds
 tray it is made for. Read by ictdesign.pathways.tray_supports.
 
 [[support]]: `mount` is `wall` for an arm that reaches out from a wall, `center` for a strut on
-one rod through the middle of the tray, and `trapeze` for a maker's own trapeze kit, which is here to
-check `supports.checks.analyze` against. `carriers` are the kinds of tray it takes.
+one rod through the middle of the tray, `trapeze` for a maker's own trapeze kit, which is here to
+check `supports.checks.analyze` against, `rod` for a flat bracket on one rod beside the tray, `c` for
+one that hangs from a rod over the tray and goes round one side of it, `runway` for a plate that
+holds the tray on the ladder rack (cable runway) under it, and `post` for an arm on a raised floor's
+pedestal, for a pathway under the floor. `carriers` are the kinds of tray it takes.
 `safety_factor` is what the maker already took off. [[support.size]]: the widest tray in inches,
 the arm's or strut's length, and the load in pounds spread over the tray's width. For a center
 hanger, `heavier_side_pct` is the most of the load that may lie on one side of the rod and
-`most_span_ft` the furthest apart it may be.
+`most_span_ft` the furthest apart it may be. `least_tray_in` is the narrowest tray it takes.
+
+A size with no `load_lb` has no load published: then `most_span_ft` is the span the tray itself is
+rated at. `rod_in` is how far the rod is from the middle of the tray and `rod_end_in` from it to the
+end of the bracket; `rod` is its size where 1/2 in does not fit. `high_in` is how far over the tray's
+bottom a `c` bracket's rod ends, or how far a `runway` plate lifts the tray.
 
 Generic names; the maker whose rating a row records is in its source. Read from the maker's
 catalog through a text extractor (needs validation, pending).
@@ -20,15 +28,20 @@ catalog through a text extractor (needs validation, pending).
 
 ## `[[support]]`
 
-5 rows.
+10 rows.
 
-| `slug` | `name` | `mount` | `carriers` | `safety_factor` | `size` | `heavier_side_pct` | `most_span_ft` | Source |
-|---|---|---|---|---|---|---|---|---|
-| wall-arm | Wall arm, single strut | wall | [ladder, ventilated, solid, basket, channel, runway, wireway] | 2.5 | [{tray_in = 9, arm_in = 12, load_lb = 960}, {tray_in = 12, arm_in = 18, load_… |  |  | [1] |
-| wall-arm-heavy | Wall arm, double strut | wall | [ladder, ventilated, solid, basket, channel, runway, wireway] | 2.5 | [{tray_in = 9, arm_in = 12, load_lb = 1660}, {tray_in = 12, arm_in = 18, load… |  |  | [2] |
-| wall-arm-braced | Wall arm with a brace under it | wall | [ladder, ventilated, solid, basket, channel, runway, wireway] | 2.5 | [{tray_in = 9, arm_in = 12, load_lb = 2500, brace_in = 8.75}, {tray_in = 12, … |  |  | [3] |
-| center-hanger | Center hanger, one rod | center | [ladder, ventilated, basket] | 3 | [{tray_in = 12, arm_in = 18, load_lb = 700}, {tray_in = 24, arm_in = 30, load… | 60 | 12 | [4] |
-| trapeze-kit | Trapeze kit, single strut | trapeze | [ladder, ventilated, solid, basket, channel, runway, wireway] | 3 | [{tray_in = 6, arm_in = 16, load_lb = 1600}, {tray_in = 9, arm_in = 18, load_… |  |  | [5] |
+| `slug` | `name` | `mount` | `carriers` | `safety_factor` | `size` | `heavier_side_pct` | `most_span_ft` | `least_tray_in` | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| wall-arm | Wall arm, single strut | wall | [ladder, ventilated, solid, basket, channel, runway, wireway] | 2.5 | [{tray_in = 9, arm_in = 12, load_lb = 960}, {tray_in = 12, arm_in = 18, load_… |  |  |  | [1] |
+| wall-arm-heavy | Wall arm, double strut | wall | [ladder, ventilated, solid, basket, channel, runway, wireway] | 2.5 | [{tray_in = 9, arm_in = 12, load_lb = 1660}, {tray_in = 12, arm_in = 18, load… |  |  |  | [2] |
+| wall-arm-braced | Wall arm with a brace under it | wall | [ladder, ventilated, solid, basket, channel, runway, wireway] | 2.5 | [{tray_in = 9, arm_in = 12, load_lb = 2500, brace_in = 8.75}, {tray_in = 12, … |  |  |  | [3] |
+| center-hanger | Center hanger, one rod | center | [ladder, ventilated, basket] | 3 | [{tray_in = 12, arm_in = 18, load_lb = 700}, {tray_in = 24, arm_in = 30, load… | 60 | 12 |  | [4] |
+| trapeze-kit | Trapeze kit, single strut | trapeze | [ladder, ventilated, solid, basket, channel, runway, wireway] | 3 | [{tray_in = 6, arm_in = 16, load_lb = 1600}, {tray_in = 9, arm_in = 18, load_… |  |  |  | [5] |
+| rod-bracket | Bracket on one rod beside the raceway | rod | [raceway] | 1 | [{tray_in = 6, arm_in = 9.8, rod_in = 4.96, rod_end_in = 1}, {tray_in = 12, a… |  | 5 | 4 | [6] |
+| c-bracket | C-bracket on one rod over the raceway | c | [raceway] | 1 | [{tray_in = 6, arm_in = 8, high_in = 12}, {tray_in = 12, arm_in = 15, high_in… |  | 5 | 4 | [7] |
+| c-bracket-low | Low C-bracket on one rod over the raceway | c | [raceway] | 1 | [{tray_in = 6, arm_in = 8, high_in = 8}, {tray_in = 12, arm_in = 15, high_in … |  | 5 | 4 | [8] |
+| ladder-rack-bracket | Plate on a ladder rack | runway | [raceway] | 1 | [{tray_in = 6, arm_in = 5, high_in = 0.4}, {tray_in = 12, arm_in = 11.25, hig… |  | 5 | 4 | [9] |
+| post-bracket | Bracket on a raised floor's pedestal | post | [raceway] | 1 | [{tray_in = 2, arm_in = 3}, {tray_in = 6, arm_in = 14.2}] |  | 5 | 2 | [10] |
 
 **Sources**
 
@@ -37,3 +50,8 @@ catalog through a text extractor (needs validation, pending).
 3. Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. I-21, B494 (needs validation, pending)
 4. Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. I-21, 9ZN-5212 and 9ZN-5224; not on a solid tray, whose bottom the rod would pierce, is ours (needs validation, pending)
 5. Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. H-13, 9(*)-55xx-22SH with 1/2 in rod (needs validation, pending)
+6. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 70 to 74, new threaded rod bracket kits: 249 mm long with the rod 25 mm from its end, and 419 mm with the rod 32 mm from it, on a 5/8 in rod at least; how far the raceway sits from the rod is worked out from the drawings; no load is published, and 5 ft is the span the raceway itself is rated at (needs validation, pending)
+7. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 71 to 74, top support C-bracket kits: 305 mm high, and 381 mm wide for 12 in raceway; the smaller one is taken to be as wide as the low one; no load is published, and 5 ft is the span the raceway itself is rated at (needs validation, pending)
+8. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 71 to 74, top support low-profile C-bracket kits: 203 mm high, 203 mm wide, and 381 mm for 12 in raceway; no load is published, and 5 ft is the span the raceway itself is rated at (needs validation, pending)
+9. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 71 to 74, ladder rack center support bracket kits: plates 127 mm and 286 mm long, about 10 mm high; no load is published, and 5 ft is the span the raceway itself is rated at (needs validation, pending)
+10. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 67 to 72, under floor support bracket kits: an arm 360 mm long, and 77 mm for 2 x 2 in raceway, clamped to a post; no load is published, and 5 ft is the span the raceway itself is rated at (needs validation, pending)

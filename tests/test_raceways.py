@@ -109,7 +109,7 @@ def test_the_parts_list():
     # A junction kit at each arm of the two elbows, and where sections of one of three runs meet.
     assert got["generic:raceway-junction"] == 2 * 2 + sections - 3
     assert got["generic:raceway-12x4-straight"] == sections
-    assert got["generic:raceway-12x4-side-exit-2"] == got["generic:raceway-exit-tube"] == 8
+    assert got["generic:raceway-12x4-side-exit-2"] == got["generic:raceway-tube-2in-5ft"] == 8
     assert got["generic:raceway-12x4-cover-bend-90"] == 2
     assert not [slug for slug in got if "splice" in slug or "bonding" in slug or "bolt" in slug]
 
@@ -172,7 +172,7 @@ def test_it_goes_into_the_model_and_comes_back(tmp_path):
     assert first.style == "tray-yellow-plastic"
     drop = next(e for e in model.elements if e.key.startswith("waterfall:"))
     assert drop.name.startswith("Exit over ")
-    assert len(drop.geometry) == 4
+    assert len(drop.geometry) == 5  # a hood, its two ends, its spout and the tube down
     top = max(p[2] for g in drop.geometry for p in g.points)
     assert top == pytest.approx(101.6 + 101.6, abs=1)  # the hood: 4 in over the wall
     write_ifc(layout, tmp_path / "hall.ifc")
