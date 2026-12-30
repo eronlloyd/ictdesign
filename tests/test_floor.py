@@ -197,6 +197,15 @@ class TestCheck:
         assert sum("overlap" in m for m in msgs) == 2  # the HDA overlaps the ER and the MDA
         assert not any("EDA and ZDA" in m for m in msgs)  # nested
 
+    def test_a_room_in_the_corner_of_an_l_shaped_room(self):
+        ell = ((0, 0), (9000, 0), (9000, 3000), (3000, 3000), (3000, 6000), (0, 6000))
+        hall = Space("work-area", "Reading room", ell)
+        beside = Space("work-area", "Office", rect(3000, 3000, 6000, 3000))
+        assert not [p for p in Layout(room(), [hall, beside]).check() if "overlap" in p.message]
+        over = Space("work-area", "Office", rect(2500, 3000, 6000, 3500))
+        found = [p.message for p in Layout(room(), [hall, over]).check()]
+        assert "Reading room and Office overlap." in found
+
     def test_a_missing_source(self):
         lay = Layout(room(), [Space("entrance-room", "ER", rect(0, 0, 3000, 3000)),
                               Space("mda", "MDA", rect(3000, 0, 3000, 3000))])  # fmt: skip

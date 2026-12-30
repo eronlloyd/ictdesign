@@ -35,7 +35,7 @@ __all__ = [
     "Box", "Point", "area_and_centroid", "bounding_box", "box_covered", "box_inside",
     "boxes_overlap", "clip_to_box", "PlanError", "fan_polygon", "fillet", "grow_box", "inside",
     "line_length", "line_spans", "line_substring", "offset_curve", "point_along",
-    "polygon_area", "rect", "signed_area", "visibility",
+    "polygon_area", "polygons_overlap", "rect", "signed_area", "visibility",
 ]  # fmt: skip
 
 Point = tuple[float, float]
@@ -268,6 +268,56 @@ def line_spans(polygon: Sequence[Point], v: float, vertical: bool) -> list[tuple
             hits.append(b1 + (v - a1) * (b2 - b1) / (a2 - a1))
     hits.sort()
     return list(zip(hits[::2], hits[1::2], strict=False))
+
+
+def polygons_overlap(a: Sequence[Point], b: Sequence[Point], *, tol: float = 1e-6) -> bool:
+    """Whether two polygons, convex or not, share some area. Polygons that only touch, or whose
+    shared part is no wider than ``tol`` (mm), don't: an L-shaped room and the room in its corner
+    don't overlap, though their bounding boxes do.
+
+    Parameters
+    ----------
+    a
+        One polygon's corners, in order.
+    b
+        The other polygon's.
+    tol
+        The width of overlap that does not count, in mm.
+
+    Returns
+    -------
+    bool
+        Whether they overlap.
+
+    Examples
+    --------
+    >>> ell = [(0, 0), (9000, 0), (9000, 4000), (5000, 4000), (5000, 9000), (0, 9000)]
+    >>> polygons_overlap(ell, [(5000, 4000), (9000, 4000), (9000, 9000), (5000, 9000)])
+    False
+    >>> polygons_overlap(ell, [(4000, 4000), (9000, 4000), (9000, 9000), (4000, 9000)])
+    True
+    """
+    if not boxes_overlap(bounding_box(a), bounding_box(b), tol=tol):
+        return False
+    # Between two levels where a corner lies or edges cross, the spans keep their order, so one
+    # line halfway tells for the whole band.
+    levels = {y for _, y in (*a, *b)}
+    for (ax, ay), (bx, by) in zip(a, (*a[1:], a[0]), strict=True):
+        for (cx, cy), (dx, dy) in zip(b, (*b[1:], b[0]), strict=True):
+            turn = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx)
+            if turn:
+                t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / turn
+                if 0 < t < 1:
+                    levels.add(ay + t * (by - ay))
+    for low, high in itertools.pairwise(sorted(levels)):
+        if high - low <= tol:
+            continue
+        middle = (low + high) / 2
+        theirs = line_spans(b, middle, False)
+        for x0, x1 in line_spans(a, middle, False):
+            if any(min(x1, q1) - max(x0, q0) > tol for q0, q1 in theirs):
+                return True
+    return False
 
 
 def clip_to_box(poly: Sequence[Point], box: Box) -> list[Point]:
