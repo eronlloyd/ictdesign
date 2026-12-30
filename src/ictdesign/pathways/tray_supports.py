@@ -319,11 +319,12 @@ def check(layout: Layout, parts: Sequence[Component] | None = None, *,
     """
     from .components import components, support_loads
     from .racking import load_kg_per_m
-    from .trapezes import rated_kg_per_m, tributaries_mm
+    from .trapezes import carried_mm, rated_kg_per_m
 
     parts = components(layout) if parts is None else list(parts)
-    length_mm = tributaries_mm(parts)
-    cables = {r.key: r.cable_kg for r in support_loads(layout, plan, parts)[0]} if plan else {}
+    length_mm = carried_mm(parts)
+    cables = {r.key: r.cable_kg / r.tributary_m for r in support_loads(layout, plan, parts)[0]
+              if r.tributary_m} if plan else {}  # fmt: skip
     given = kg_per_m or {}
     out: list[Problem] = []
     for w in layout.pathways:
@@ -366,7 +367,7 @@ def check(layout: Layout, parts: Sequence[Component] | None = None, *,
             carried_m = length_mm[s.key] / 1000
             all_kg = load_kg_per_m(s, own) * carried_m
             if plan:  # the cables that are there, in place of the most that may be
-                all_kg += cables.get(s.key, 0.0) - (rated_kg_per_m(s) or 0.0) * carried_m
+                all_kg += (cables.get(s.key, 0.0) - (rated_kg_per_m(s) or 0.0)) * carried_m
             size = size_for(kind, s.width_mm, _gap(s))
             if size is not None:
                 loads.append((all_kg / size.load_kg, all_kg, size, s))

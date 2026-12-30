@@ -68,7 +68,7 @@ from .clashes import Solid, check_crossings, joined, solids, touching
 from .components import Component, components, fitting_outline, runs
 from .detail import add_pathways
 from .racking import load_kg_per_m
-from .trapezes import rated_kg_per_m, tributaries_mm
+from .trapezes import carried_mm, rated_kg_per_m
 
 if TYPE_CHECKING:
     from ..draw import Drawing
@@ -393,7 +393,7 @@ def brackets(floor: RaisedFloor, parts: Iterable[Component]) -> list[Component]:
     -------
     list[Component]
         The pieces, each pair of brackets one ``support`` with the ``bracket`` mount, for
-        ``trapezes.tributaries_mm`` and ``bracket_loads``.
+        ``trapezes.carried_mm`` and ``bracket_loads``.
     """
     given = list(parts)
     out = [c for c in given if c.mount != "stand"]
@@ -422,9 +422,9 @@ def bracket_loads(
     kg_per_m: Mapping[str, float] | None = None,
 ) -> tuple[list[BracketLoad], list[Problem]]:
     """What the brackets on the pedestals carry. As overhead (``racking.loads_on``), each pair
-    takes its run from halfway to the pair before to halfway to the next, at the tray's full rated
-    load and the assumed weight of the tray itself. The two share it by how near each is to the
-    run's middle.
+    takes its run from halfway to the pair before to halfway to the next, or more where the tray
+    runs on over it (``trapezes.carried_mm``), at the tray's full rated load and the assumed weight
+    of the tray itself. The two share it by how near each is to the run's middle.
 
     Parameters
     ----------
@@ -453,7 +453,7 @@ def bracket_loads(
     given = kg_per_m or {}
     if unknown := sorted(set(given) - {w.name for w in layout.pathways}):
         raise RaisedFloorError(f"No pathway named {', '.join(unknown)}.")
-    length_mm = tributaries_mm(held)
+    length_mm = carried_mm(held)
     out: list[BracketLoad] = []
     unrated = set()
     for c in held:

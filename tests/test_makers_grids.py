@@ -122,7 +122,9 @@ def test_a_layouts_trapezes_hang_from_it():
     hung = hung_from(room)
     assert len(hung) == 4 and all(h.is_point for h in hung)
     more = hung_from(room, kg_per_m={"T1": 10})
-    assert sum(h.kg for h in more) - sum(h.kg for h in hung) == pytest.approx(40, abs=0.5)
+    # 10 kg/m in place of the 25 kg/m2 assumed for the tray itself, over its 4 m
+    over = sum(h.kg for h in more) - sum(h.kg for h in hung)
+    assert over == pytest.approx(4 * (10 - 25 * 0.3048), abs=0.5)
 
 
 def test_a_halls_file_asks_for_it():

@@ -253,7 +253,7 @@ def check_conduits(layout: Layout, cables: Mapping[str, Sequence[CableLine]] | N
     list[SupportCheck]
         One check for each conduit pathway, by name.
     """
-    from .trapezes import tributaries_mm
+    from .trapezes import carried_mm
 
     cables = cables or {}
     parts = components(layout) if parts is None else parts
@@ -264,7 +264,7 @@ def check_conduits(layout: Layout, cables: Mapping[str, Sequence[CableLine]] | N
     unknown = sorted(set(cables) - set(held))
     if unknown:
         raise SupportError(f"Not a conduit pathway of the layout: {', '.join(unknown)}.")
-    carries_mm = tributaries_mm(parts)
+    carries_mm = carried_mm(parts)
     out = []
     for name, own in sorted(held.items()):
         slug = support if isinstance(support, str) else support.get(name, "strut-clamp")

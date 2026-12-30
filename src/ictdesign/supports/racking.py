@@ -12,7 +12,7 @@ beam and post:
 >>> result.problems
 ()
 >>> max(result.posts, key=lambda p: p.down_kg).down_kg
-544.2
+647.4
 
 Diagonal braces would shut the aisles and the cabinets' doors, so there are none: the joints of
 beams and posts are rigid, and the frame stands sideways by bending. Each line of posts is solved as
@@ -47,11 +47,11 @@ from ..parts.assembly import Line, PartType
 from ..precision import within
 from ..problems import Problem
 from ..units import in2_to_mm2, in_to_mm, lb_per_ft_to_kg_per_m, psi_to_mpa
-from .checks import Check, _beam, _solve
+from .checks import Check, Rating, _beam, _solve, most_mm
 from .strut import G_N_PER_KG, SupportError
 
 __all__ = ["NOT_CHECKED", "Tube", "tubes", "tube", "rule", "allowable_compression_kg", "Joist",
-           "Racking", "Carried", "Resting", "PostLoad", "Rating", "RackingResult",
+           "Racking", "Carried", "Resting", "PostLoad", "RackingResult",
            "analyze_racking", "allowable_joint_n_m", "joint_notes", "lightest"]  # fmt: skip
 
 POST_KIND = "racking-post"  # the kind of ``spaces.floor.Keepout`` a post of a racking is
@@ -504,16 +504,6 @@ class PostLoad:
 
 
 @dataclass(frozen=True, slots=True)
-class Rating:
-    """The load in each meter of a pathway that a racking was checked for, without the pathway's
-    own weight: ``given`` from its maker, or typical of its kind."""
-
-    pathway: str
-    kg_per_m: float
-    given: bool
-
-
-@dataclass(frozen=True, slots=True)
 class RackingResult:
     """The racking worked out: the hardest-worked ``checks`` of each kind, the load under every
     post, the most moment a beam's joint takes, the problems, and what was left ``unchecked``. No
@@ -721,8 +711,10 @@ def _rest(racking: Racking, c: Resting, loads: dict, problems: list[Problem]) ->
 
 
 def _put(racking: Racking, c: Carried, loads: dict, problems: list[Problem]) -> None:
-    """``c`` shared out to the beams it crosses: each carries it from halfway to the beam before to
-    halfway to the next."""
+    """``c`` shared out to the beams it crosses. Each carries it from halfway to the beam before to
+    halfway to the next, or what it takes of a tray that runs on over them all, if that is more: a
+    tray's splices may hold it straight or let it bend. So the beams hold a little more than the
+    whole between them, and each is checked for its own worst."""
     along = 0 if c.start[1] == c.end[1] else 1
     across = 1 - along
     a, b = sorted((c.start[along], c.end[along]))
@@ -746,10 +738,8 @@ def _put(racking: Racking, c: Carried, loads: dict, problems: list[Problem]) -> 
         problems.append(Problem("tray-span", f"{c.name} spans {gap:.0f} mm between beams, over the "
                                 f"{c.span_mm:.0f} mm it is rated for.",
                                 (c.name, racking.name)))  # fmt: skip
-    for i, v in enumerate(under):
-        start = a if i == 0 else (under[i - 1] + v) / 2
-        end = b if i == len(under) - 1 else (v + under[i + 1]) / 2
-        n = c.kg_per_m * (end - start) / 1000 * G_N_PER_KG
+    for v, long in zip(under, most_mm(under, a, b), strict=True):
+        n = c.kg_per_m * long / 1000 * G_N_PER_KG
         _land(racking, across, v, level, (lo, hi, n / c.width_mm), loads)
 
 

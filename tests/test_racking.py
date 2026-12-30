@@ -32,6 +32,7 @@ from ictdesign.spaces.floor import (
 from ictdesign.spaces.racks import Rack, rack_type
 from ictdesign.supports import racking as module
 from ictdesign.supports import racking_views
+from ictdesign.supports.checks import most_mm
 from ictdesign.supports.racking import (
     Carried,
     Joist,
@@ -252,13 +253,15 @@ def test_the_floor_carries_all_of_it():
     q = analyze_racking(r, [Carried("T", (0, 600), (4800, 600), 2700, 100, 610)])
     long_m = sum(math.dist(a, b) for a, b, _ in r.beams) / 1000
     steel = 6 * 3.1 * POST.weight_kg_per_m + long_m * BEAM.weight_kg_per_m
-    assert sum(p.down_kg for p in q.posts) == pytest.approx(480 + steel, abs=0.5)
+    # Over three beams the middle one takes 1.25 times its halfway share, 300 kg and not 240, and
+    # each end is still checked for its 120.
+    assert sum(p.down_kg for p in q.posts) == pytest.approx(540 + steel, abs=0.5)
     level = [p.down_kg for p in q.posts if p.x_mm == 2400]
     assert level[0] == pytest.approx(level[1])
     assert level[0] > max(p.down_kg for p in q.posts if p.x_mm != 2400)
     # the push is 2 % of the load on the beams, and the feet hold it
     beams = steel - 6 * 3.1 * POST.weight_kg_per_m
-    assert sum(p.sideways_kg for p in q.posts) >= 0.02 * (480 + beams)
+    assert sum(p.sideways_kg for p in q.posts) >= 0.02 * (540 + beams)
 
 
 def test_a_beam_by_hand():
@@ -360,7 +363,7 @@ def test_a_beam_left_out():
     assert not q.problems
     steel = 6 * 3.1 * POST.weight_kg_per_m
     steel += sum(math.dist(a, b) for a, b, _ in r.beams) / 1000 * BEAM.weight_kg_per_m
-    assert sum(p.down_kg for p in q.posts) == pytest.approx(480 + steel, abs=0.5)
+    assert sum(p.down_kg for p in q.posts) == pytest.approx(540 + steel, abs=0.5)
 
 
 # --- in a layout ---------------------------------------------------------------------------------
@@ -409,10 +412,12 @@ def test_every_tray_counts_at_its_full_rating():
     from ictdesign.pathways.trapezes import rated_kg_per_m
 
     c = next(c for c in components(room) if c.kind == "support")
-    want = (rated_kg_per_m(c) + 25 * c.width_mm / 1000) * 5.25  # each tray is 5.25 m long
+    # each tray is 5.25 m long, on three beams that hold a little more than that between them
+    long = sum(most_mm([140, 2660, 5180], 0, 5250)) / 1000
+    want = (rated_kg_per_m(c) + 25 * c.width_mm / 1000) * long
     assert sum(load.kg for load in loads) == pytest.approx(2 * want, rel=0.001)
     light, _ = loads_on(room, STEEL, kg_per_m={"Row 1 tray": 0, "Row 2 tray": 0})
-    assert sum(load.kg for load in light) == pytest.approx(2 * rated_kg_per_m(c) * 5.25, rel=0.001)
+    assert sum(load.kg for load in light) == pytest.approx(2 * rated_kg_per_m(c) * long, rel=0.001)
     with pytest.raises(ComponentError):
         loads_on(room, STEEL, kg_per_m={"Row 9 tray": 1})
 
@@ -445,7 +450,9 @@ def test_what_a_tray_may_hold_can_be_given():
     assert [(r.pathway, r.kg_per_m, r.given) for r in given.ratings] == [
         ("Row 1 tray", 148.8, True), ("Row 2 tray", 74.4, False)]  # fmt: skip
     more = sum(p.down_kg for p in given.posts) - sum(p.down_kg for p in typical.posts)
-    assert more == pytest.approx((148.8 - 74.4) * 5.25, rel=0.001)
+    assert more == pytest.approx(
+        (148.8 - 74.4) * sum(most_mm([140, 2660, 5180], 0, 5250)) / 1000, rel=0.001
+    )
     with pytest.raises(ComponentError):
         check_racking(room, rated_kg_per_m={"Row 9 tray": 100})
 

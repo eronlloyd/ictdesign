@@ -24,7 +24,7 @@ the steel is in the way of:
 ()
 >>> heaviest = max(result.posts, key=lambda p: p.down_kg)
 >>> heaviest.x_mm, heaviest.y_mm, heaviest.down_kg
-(3000, 2200, 339.4)
+(3000, 2200, 360.1)
 
 ``pathways.assemblies.bom`` counts it with the trays. ``supports.racking`` says what the checks
 leave to the structural engineer.
@@ -41,12 +41,12 @@ from typing import TYPE_CHECKING
 
 from ..geometry.plan import bounding_box, boxes_overlap, rect
 from ..problems import Problem
+from ..supports.checks import Rating
 from ..supports.racking import (
     POST_KIND,
     Carried,
     Racking,
     RackingResult,
-    Rating,
     Resting,
     analyze_racking,
     rule,
@@ -55,8 +55,9 @@ from ..supports.racking import (
 from ..supports.strut import SupportError
 from .clashes import Solid, solids, touching
 from .components import Component, ComponentError, components
+from .trapezes import carried_mm
+from .trapezes import own_kg_per_m as _own
 from .trapezes import rated_kg_per_m as typical_kg_per_m
-from .trapezes import tributaries_mm
 
 if TYPE_CHECKING:
     from ..geometry.plan import Box
@@ -127,8 +128,7 @@ def load_kg_per_m(c: Component, own_kg_per_m: float | None = None,
     c
         One of its pieces.
     own_kg_per_m
-        Its own weight; None for its product's, else the ``tray-weight-kg-m2`` rule's, by its
-        width.
+        Its own weight; ``trapezes.own_kg_per_m`` when left out.
     most_kg_per_m
         The most a meter of it may hold, from its maker; the typical rating (``rated_kg_per_m``)
         when left out.
@@ -138,9 +138,7 @@ def load_kg_per_m(c: Component, own_kg_per_m: float | None = None,
     float
         The load, in kg. A carrier with no rated load counts with its own weight only.
     """
-    own = c.product.kg_per_m if own_kg_per_m is None else own_kg_per_m
-    if own is None:
-        own = rule("tray-weight-kg-m2") * c.width_mm / 1000
+    own = _own(c) if own_kg_per_m is None else own_kg_per_m
     return (most_kg_per_m or typical_kg_per_m(c) or 0.0) + own
 
 
@@ -153,9 +151,10 @@ def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None
     Busways, busbars and pipes (``pathways.services``) lie on the level at their underside, or
     hang from the next one above, at their own weight, a pipe full.
 
-    Each beam takes a pathway from halfway to its support before to halfway to the next, at the
-    tray's full rated load. The tray's own weight and the containment's are assumptions of ours,
-    in ``data/racking.toml``.
+    Each beam takes a pathway from halfway to its support before to halfway to the next, or what a
+    tray that runs on over its supports puts there, if that is more (``trapezes.carried_mm``), at
+    the tray's full rated load. So the beams hold a little more than the whole between them.
+    The tray's own weight and the containment's are assumptions of ours, in ``data/racking.toml``.
 
     Parameters
     ----------
@@ -183,7 +182,7 @@ def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None
     given, most = kg_per_m or {}, rated_kg_per_m or {}
     if unknown := sorted({*given, *most} - {w.name for w in layout.pathways}):
         raise ComponentError(f"No pathway named {', '.join(unknown)}.")
-    length_mm = tributaries_mm(parts)
+    length_mm = carried_mm(parts)
     out: list[Carried | Resting] = []
     unrated = set()
     for c in parts:
@@ -214,7 +213,8 @@ def ratings(racking: Racking, parts: Iterable[Component],
         if c.kind == "support" and c.mount == f"racking:{racking.name}" and c.pathway not in out:
             kg = most.get(c.pathway) or typical_kg_per_m(c)
             if kg is not None:
-                out[c.pathway] = Rating(c.pathway, round(kg, 1), c.pathway in most)
+                out[c.pathway] = Rating(c.pathway, round(kg, 1), c.pathway in most,
+                                        round(_own(c), 1))  # fmt: skip
     return tuple(out.values())
 
 

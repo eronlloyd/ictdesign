@@ -30,18 +30,19 @@ its own, the shared trapeze's strut reaches past it on that side, so the rod pas
 ['Data'] 706.4 1397
 
 ``check_trapezes`` puts the load on them and checks every strut, rod and anchor. With no cable
-plan each tray counts at its full rated load, the most anyone may put in it:
+plan each tray counts at its own weight and its full rated load, the most anyone may put in it:
 
 >>> t, r = check_trapezes(lay, share=True)[0]
 >>> for p in r.problems:
 ...     print(p)
-error (anchor-load): rod-2: the beam clamp holds 197.3 kg, over its 149.7 kg rating.
+error (anchor-load): rod-1: the beam clamp holds 158.8 kg, over its 149.7 kg rating.
+error (anchor-load): rod-2: the beam clamp holds 217.1 kg, over its 149.7 kg rating.
 
 ``fit_trapezes`` gives each one that is over the next size of rod and clamp that holds it:
 
 >>> fitted = fit_trapezes(lay, share=True)
 >>> [t.frame.hangers[0].size for t, _ in fitted], [p for _, r in fitted for p in r.problems]
-(['5/8', '5/8'], [])
+(['3/4', '3/4'], [])
 
 The pipes, busbars and busways of ``pathways.services`` hang with the trays, each at its own
 weight and by its own spacing.
@@ -52,7 +53,7 @@ weight and by its own spacing.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
@@ -60,8 +61,9 @@ from typing import TYPE_CHECKING, Any
 from ..parts.assembly import Placement
 from ..problems import Problem
 from ..spaces.floor import TIER_MM
-from ..supports.checks import FrameResult, Load, analyze
+from ..supports.checks import FrameResult, Load, Rating, analyze, most_mm
 from ..supports.frames import INSET_MM, OVERHANG_MM, ROD_TAIL_MM, Frame, Tier, trapeze
+from ..supports.racking import rule
 from ..supports.strut import SupportError, anchor, nut, profile, profiles, rods
 from .components import (
     _TRAY_FILL,
@@ -84,12 +86,14 @@ if TYPE_CHECKING:
     from .tray import LoadInput
 
 __all__ = ["TrapezeParts", "Held", "Trapeze", "trapeze_of", "trapezes",
-           "rated_kg_per_m", "tributaries_mm", "check_trapezes", "fit_trapezes", "is_over",
-           "Spacing", "trapeze_spacing", "with_services"]  # fmt: skip
+           "rated_kg_per_m", "own_kg_per_m", "tributaries_mm", "carried_mm",
+           "check_trapezes", "fit_trapezes", "is_over", "Spacing", "trapeze_spacing",
+           "with_services"]  # fmt: skip
 
 LINE_UP_MM = 50.0  # supports this close along the run hang from one trapeze, about a strut's width
 GAP_MM = 300.0  # the widest gap between two pathways side by side on one trapeze
 ROD_GAP_MM = 40.0  # the least gap between two trays that a rod with its nuts and washers fits in
+NEXT_TO_END = 1.25  # what the middle support of three takes, over its halfway share
 _PARALLEL_COS = 0.9999  # runs within about a degree of each other are parallel
 _LEVEL_MM = 1.0  # undersides this close share a strut
 
@@ -379,11 +383,52 @@ def _rated(c: Component, rating: LoadInput | None = None) -> tuple[float, float]
     return kind.load_kg_per_m, kind.rated_span_m
 
 
+_typical = rated_kg_per_m  # for functions with an argument of its name
+
+
+def own_kg_per_m(c: Component) -> float:
+    """What a meter of a pathway itself weighs, with nothing in it: its product's weight, a
+    conduit's, or 25 kg for each square meter of a tray's plan area, an assumption of ours (rule
+    ``tray-weight-kg-m2`` in ``data/racking.toml``).
+
+    >>> from ictdesign.pathways.components import product
+    >>> ladder = Component("k", "segment", "Ladder", "ladder", product("generic:ladder-12x4"),
+    ...                    ((0, 0, 0), (1000, 0, 0)), 304.8, 101.6)
+    >>> round(own_kg_per_m(ladder), 2)
+    7.62
+    """
+    if c.product.kg_per_m is not None:
+        return c.product.kg_per_m
+    if c.product.conduit:
+        return empty_kg_per_m(c.product)
+    return rule("tray-weight-kg-m2") * c.width_mm / 1000
+
+
 def tributaries_mm(parts: Sequence[Component]) -> dict[str, float]:
     """The length of pathway each support carries, by its key: from halfway to the support
     before it to halfway to the next. The first and last carry to the run's end and on to the
     center of a fitting there. A riser's supports share its length evenly with the two that
-    hold the bends at its ends."""
+    hold the bends at its ends. They add up to the whole pathway, for what hangs from a building
+    in all; ``carried_mm`` is what to check each support for."""
+    return _lengths(parts, _halves)
+
+
+def carried_mm(parts: Sequence[Component]) -> dict[str, float]:
+    """The length of pathway to check each support for, by its key: as ``tributaries_mm``, or more
+    where a tray that runs on over its supports leans on the ones in the middle
+    (``supports.checks.most_mm``). The middle one of three takes up to 1.25 times the halfway
+    share."""
+    return _lengths(parts, most_mm)
+
+
+def _halves(at_mm: Sequence[float], start_mm: float, end_mm: float) -> list[float]:
+    mids = [start_mm, *((a + b) / 2 for a, b in pairwise(at_mm)), end_mm]
+    return [b - a for a, b in pairwise(mids)]
+
+
+def _lengths(parts: Sequence[Component],
+             share: Callable[[Sequence[float], float, float], list[float]]
+             ) -> dict[str, float]:  # fmt: skip
     supports: dict[str, list[Component]] = {}
     for c in parts:
         if c.kind == "support":
@@ -399,11 +444,10 @@ def tributaries_mm(parts: Sequence[Component]) -> dict[str, float]:
         a, b = run.points[0], run.points[1]
         found = sorted((math.dist(a[:2], c.points[0][:2]), c.key)
                        for c in supports.get(run.key, ()))  # fmt: skip
-        for i, (t, key) in enumerate(found):
-            lo = (found[i - 1][0] + t) / 2 if i else -_past(a, run, fittings)
-            hi = ((t + found[i + 1][0]) / 2 if i + 1 < len(found)
-                  else run.length_mm + _past(b, run, fittings))  # fmt: skip
-            out[key] = round(hi - lo, 1)
+        if found:
+            longs = share([t for t, _ in found], -_past(a, run, fittings),
+                          run.length_mm + _past(b, run, fittings))  # fmt: skip
+            out |= {key: round(v, 1) for (_, key), v in zip(found, longs, strict=True)}
     return out
 
 
@@ -425,6 +469,7 @@ def check_trapezes(
     share: bool = False,
     made_of: TrapezeParts | None = None,
     kg_per_m: Mapping[str, float] | None = None,
+    rated_kg_per_m: Mapping[str, float] | None = None,
     sag_ratio: float | None = None,
     anchor_kg: Mapping[str, float] | None = None,
     instead: bool = False,
@@ -432,10 +477,11 @@ def check_trapezes(
     """Every trapeze with the load on its strut, rods and anchors, and what is over.
 
     Each support carries its pathway from halfway to the support before it to halfway to the
-    next (``tributaries_mm``), spread over the pathway's width. A busway that names its product
-    (``busway:track-1000a``) counts at its own weight, without its tap boxes, and so does each of
-    the layout's ``service_runs``, a pipe full of coolant. ``supports.checks`` says what is
-    checked and what is not.
+    next, or what it takes of a tray that runs on over them, if that is more (``carried_mm``),
+    spread over the pathway's width. The pathway's own weight is in it (``own_kg_per_m``). A busway
+    that names its product (``busway:track-1000a``) counts at its own weight, without its tap boxes,
+    and so does each of the layout's ``service_runs``, a pipe full of coolant. ``supports.checks``
+    says what is checked and what is not.
 
     Parameters
     ----------
@@ -449,26 +495,33 @@ def check_trapezes(
     share, made_of
         As for ``trapezes``.
     kg_per_m
-        More weight on a pathway, by its name: the tray itself, which the library has no weight
-        for, or the cables in a conduit. A conduit's own weight is always counted.
+        By a pathway's name, the weight of a tray itself, in place of our assumption
+        (``own_kg_per_m``), or of the cables in a conduit or the tap boxes on a busway, whose own
+        weight is always counted.
+    rated_kg_per_m
+        The most a pathway may hold in each meter, by its name, from its maker. Without it a tray
+        counts at the typical rating of its kind (``rated_kg_per_m``), which a stronger tray, or one
+        with closer supports, is rated above. A ``plan`` goes before both.
     instead
-        Take ``kg_per_m`` as all the weight on those pathways, in place of each one's rated or
-        planned load, rather than more of it. A conduit's own weight is still added.
+        Take ``kg_per_m`` as all the weight on those pathways, in place of each one's own and its
+        rated or planned load. A conduit's own weight is still added.
     sag_ratio, anchor_kg
         As for ``supports.checks.analyze``.
 
     Returns
     -------
     list[tuple[Trapeze, FrameResult]]
-        Each trapeze and its result. A pathway whose load isn't known, such as a conduit with no
+        Each trapeze and its result, with the load each pathway counted at in ``ratings``. A
+        pathway whose load isn't known, such as a conduit with no
         ``plan`` and no ``kg_per_m`` for its cables, is a ``load-unknown`` warning in it.
     """
     layout, parts = with_services(layout, parts)
     more = kg_per_m or {}
-    unknown = sorted(set(more) - {w.name for w in layout.pathways})
+    most = rated_kg_per_m or {}
+    unknown = sorted({*more, *most} - {w.name for w in layout.pathways})
     if unknown:
         raise ComponentError(f"No pathway named {', '.join(unknown)}.")
-    length_mm = tributaries_mm(parts)
+    length_mm = carried_mm(parts)
     by_key = {c.key: c for c in parts}
     planned: dict[str, float] = {}
     light: dict[str, int] = {}
@@ -478,34 +531,36 @@ def check_trapezes(
             light[ld.key] = ld.unweighted
     out = []
     for t in trapezes(layout, parts, share=share, made_of=made_of):
-        loads, problems = [], []
+        loads, problems, ratings = [], [], []
         for h in t.holds:
-            own = by_key[h.key].product
-            kg_m = empty_kg_per_m(own) if own.conduit else 0.0
-            base = own.kg_per_m  # a busway's own weight, with nothing laid in it
-            if base is None:
-                base = (planned.get(h.key, 0.0) if plan is not None
-                        else rated_kg_per_m(by_key[h.key]))  # fmt: skip
-            if instead and h.pathway in more:
-                base = 0.0
-            if base is None and h.pathway not in more and own.conduit:
+            part = by_key[h.key]
+            pipe, given = part.product.conduit, more.get(h.pathway)
+            alone = part.product.kg_per_m is not None  # a busway or a pipe, all there is on it
+            own = own_kg_per_m(part)
+            if given is not None:
+                own = own + given if pipe or alone else given
+            held: float | None = 0.0
+            if not (alone or (instead and given is not None)):
+                if plan is not None:
+                    held = planned.get(h.key, 0.0)
+                else:
+                    held = most.get(h.pathway) or _typical(part)
+            if held is None and given is None:
                 problems.append(Problem(
                     "load-unknown", f"What {h.pathway} holds isn't known, so {h.key} is checked "
-                    "with the empty conduit: give the cables' weight in kg_per_m.",
-                    (h.key, h.pathway), "warning"))  # fmt: skip
-            elif base is None and h.pathway not in more:
-                problems.append(Problem(
-                    "load-unknown", f"{h.pathway} has no rated load, so {h.key} is checked "
-                    "without it: give its weight in kg_per_m.", (h.key, h.pathway),
-                    "warning"))  # fmt: skip
+                    f"with the empty {'conduit' if pipe else 'pathway'}: give the cables' weight "
+                    "in kg_per_m.", (h.key, h.pathway), "warning"))  # fmt: skip
+            if held:
+                known = plan is not None or h.pathway in most
+                ratings.append(Rating(h.pathway, round(held, 1), known, round(own, 1)))
             if light.get(h.key):
                 problems.append(Problem(
                     "load-unknown", f"{light[h.key]} cables in {h.pathway} at {h.key} have no "
                     "known weight and are left out.", (h.key, h.pathway), "warning"))  # fmt: skip
-            kg = ((base or 0.0) + kg_m + more.get(h.pathway, 0.0)) * length_mm[h.key] / 1000
+            kg = ((held or 0.0) + own) * length_mm[h.key] / 1000
             loads.append(Load(h.member, kg, h.start_mm, h.end_mm, h.pathway))
         r = analyze(t.frame, loads, sag_ratio=sag_ratio, anchor_kg=anchor_kg)
-        out.append((t, replace(r, problems=(*r.problems, *problems))))
+        out.append((t, replace(r, problems=(*r.problems, *problems), ratings=tuple(ratings))))
     return out
 
 
@@ -593,7 +648,8 @@ def trapeze_spacing(tray: Product | str, kg_per_m: float, *, tiers: int = 1,
     It is the least of three things: the longest span at which the tray still carries the load
     (its rating falls with the square of the span), the length of run one trapeze's strut, rods
     and anchors hold, and the tray's usual support span. A trapeze is taken to carry half the
-    span each side of it, as in ``check_trapezes``. Supports at fittings, splices and the run's
+    span each side of it, and a quarter more, for the one next to a run's end
+    (``supports.checks.most_mm``). Supports at fittings, splices and the run's
     ends are closer than this: ``pathways.components`` places those.
 
     >>> s = trapeze_spacing("generic:ladder-12x4", 40)
@@ -605,7 +661,7 @@ def trapeze_spacing(tray: Product | str, kg_per_m: float, *, tiers: int = 1,
     >>> from ictdesign.pathways.tray import LoadInput
     >>> s = trapeze_spacing("generic:ladder-24x4", 110, rating=LoadInput(load_class="12C"))
     >>> round(s.max_mm), s.governs
-    (2691, 'the anchors')
+    (2153, 'the anchors')
 
     Parameters
     ----------
@@ -666,7 +722,7 @@ def trapeze_spacing(tray: Product | str, kg_per_m: float, *, tiers: int = 1,
         per_kg = (used - none.get(what, 0.0)) / 100
         if per_kg > 0:
             holds_kg = max(1 - none.get(what, 0.0), 0) / per_kg
-            found.append((what, holds_kg / kg_per_m * 1000))
+            found.append((what, holds_kg / kg_per_m * 1000 / NEXT_TO_END))
     found.sort(key=lambda f: f[1])
     return Spacing(found[0][1], found[0][0], tuple(found))
 

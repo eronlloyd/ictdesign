@@ -8,7 +8,14 @@ import pytest
 
 from ictdesign.data import by_slug
 from ictdesign.parts.assembly import Occurrence, Placement, bom
-from ictdesign.supports.checks import Load, _beam, analyze, anchor_schedule
+from ictdesign.supports.checks import (
+    Load,
+    _beam,
+    analyze,
+    anchor_schedule,
+    continuous_mm,
+    most_mm,
+)
 from ictdesign.supports.frames import (
     Frame,
     Hanger,
@@ -111,6 +118,22 @@ def test_a_middle_support_carries_ten_eighths():
     b = _beam(2 * L, EI, [0, L, 2 * L], [], [(0, 2 * L, 1.0)])
     assert b.reactions_n == pytest.approx([0.375 * L, 1.25 * L, 0.375 * L])
     assert max(b.moment_nmm) == pytest.approx(L**2 / 8)
+
+
+@pytest.mark.parametrize(("at", "start", "end"), [
+    ([0, 1000], 0, 1000), ([0, 1000], -300, 1200), ([200, 1700, 3700, 5000], 0, 5600),
+    ([0, 1500, 3000, 4500, 6000, 7500], 0, 7500)])  # fmt: skip
+def test_the_three_moment_shares_are_the_solved_beams(at, start, end):
+    solved = _beam(end - start, 1e12, [v - start for v in at], [], [(0, end - start, 1.0)])
+    shares = continuous_mm(at, start, end)
+    assert shares == pytest.approx(solved.reactions_n, rel=1e-4)
+    assert sum(shares) == pytest.approx(end - start)
+    assert all(a >= b - 1e-9 for a, b in zip(most_mm(at, start, end), shares, strict=True))
+
+
+def test_one_support_holds_it_all_and_none_holds_nothing():
+    assert most_mm([500], 0, 900) == [900] and most_mm([], 0, 900) == []
+    assert most_mm([0, 0.5, 1000], 0, 1000) == [0.25, 500, 499.75]  # two at one place
 
 
 def test_a_cantilever_lifts_the_far_support():
