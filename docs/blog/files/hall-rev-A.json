@@ -13672,6 +13672,18 @@
     "layer": "spaces/keepouts",
     "type": "Style"
    },
+   "door-swing": {
+    "layer": "spaces/doors",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 12
+   },
+   "door-swing-leaf": {
+    "layer": "spaces/doors",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 45
+   },
    "door-tag": {
     "fill": "#ffffff",
     "layer": "spaces/keepouts",
@@ -14080,7 +14092,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:82515bce676fa7c9960d8caa458382a029f3a1882ff51113a82d7353f1e6c3c0",
+ "hash": "sha256:cbdaf05b819de85392286755f8c6b9c4bd279701404399fb444cd5bed8231028",
  "library": "0.6.1",
  "revision": {
   "by": "EL",
