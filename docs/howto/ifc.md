@@ -483,3 +483,9 @@ True
 
 Why each part maps to the class it does, in either schema, is in
 [How the library maps to IFC](../topics/ifc.md).
+
+## Check it and discuss it
+
+Two companion formats of IFC are in the library too. An owner's requirements for a model come as an IDS file:
+[Check an IFC model against an owner's requirements](ids.md). Remarks on a model go back and forth as BCF
+files: [Exchange issues about a building model](bcf.md).

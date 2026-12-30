@@ -26,10 +26,7 @@ IFC file that both sides look at, as Revit does for a model it exported.
 This module is provisional: names may change before it is released.
 """
 
-import io
 import re
-import zipfile
-import zlib
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -37,10 +34,23 @@ from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID, uuid5
-from xml.etree import ElementTree as ET
 
-from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box
+from ..ifc.bcf import (
+    Bcf,
+    BcfError,
+    Camera,
+    ClippingPlane,
+    Comment,
+    Component,
+    ModelFile,
+    Point3,
+    Topic,  # fmt: skip
+    Viewpoint,
+    dumps_bcf,
+    known_guid,
+    loads_bcf,
+)
 from ..units import length_text
 from .design import SYMBOLS, DesignMarkup, DesignMarkups, MarkupReply, Status
 from .handoff import Answers, _same_time
@@ -54,7 +64,6 @@ Point = tuple[float, float]
 MAX_BYTES = 64 * 1024 * 1024  # of a file once it is unpacked
 MAX_TOPICS = 2000
 _OURS = UUID("6f0f3f0c-4c0b-5d5e-9a56-2f3f5e0f7a11")  # what the ids made here are derived from
-_TIME = (1980, 1, 1, 0, 0, 0)  # a zip's earliest, so that the same markups give the same file
 _CUT_MM = 2300.0  # above the floor: where the model is cut to look down into the rooms
 _AROUND_MM = 4000.0  # the least that a camera shows
 _PAD_MM = 150.0  # of a cloud around the elements of a new topic
@@ -66,26 +75,14 @@ _DONE = ("resolved", "closed", "done", "completed", "fixed")
 _OPEN = ("open", "reopened", "re-opened", "active", "new")
 
 
-class BcfError(ICTDesignError):
-    """Markups that can't go in a BCF file, or a file that can't be read."""
-
-
-def _known_id(ref: str) -> str:
-    """An id from a file as it is compared, or "" when it isn't one."""
-    try:
-        return str(UUID(ref))
-    except ValueError:
-        return ""
-
-
 def _topic_id(m: DesignMarkup) -> str:
-    return _known_id(m.ref) or str(
+    return known_guid(m.ref) or str(
         uuid5(_OURS, f"{m.building_id or m.building}|{m.number}|{m.date}")
     )
 
 
 def _reply_id(topic: str, r: MarkupReply) -> str:
-    return _known_id(r.ref) or str(uuid5(UUID(topic), f"{r.date}|{r.text}"))
+    return known_guid(r.ref) or str(uuid5(UUID(topic), f"{r.date}|{r.text}"))
 
 
 def _guid(part_id: str) -> str:
@@ -95,25 +92,6 @@ def _guid(part_id: str) -> str:
 
 
 # --- writing ---
-
-
-def _add(to: ET.Element, tag: str, text: object = None, **attributes: str) -> ET.Element:
-    out = ET.SubElement(to, tag, attributes)
-    if text is not None:
-        # XML has no way to write most control characters.
-        out.text = re.sub(r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]", "", str(text))
-    return out
-
-
-def _file(root: ET.Element) -> bytes:
-    ET.indent(root)
-    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
-
-
-def _spot(to: ET.Element, tag: str, x: float, y: float, z: float) -> None:
-    out = _add(to, tag)
-    for name, v in zip("XYZ", (x, y, z), strict=True):
-        _add(out, name, f"{v:.4f}")
 
 
 def _describe(m: DesignMarkup) -> str:
@@ -153,39 +131,31 @@ def _outline(m: DesignMarkup) -> list[Point]:
     return [*m.points_mm, *closed]
 
 
-def _viewpoint(m: DesignMarkup, floor: "Layout", view: str) -> bytes:
+def _spot(x: float, y: float, z: float) -> Point3:
+    """A point as it is written: to a tenth of a millimeter."""
+    return round(x, 4), round(y, 4), round(z, 4)
+
+
+def _viewpoint(m: DesignMarkup, floor: "Layout", guid: str, picture: bytes) -> Viewpoint:
     """A camera over the markup, looking down with north up, and the elements it is about."""
-    root = ET.Element("VisualizationInfo", Guid=view)
-    shown = _add(root, "Components")
     ids = dict.fromkeys(g for p in (*m.parts[:1], *m.tail[:1]) if (g := _guid(p.get("id", ""))))
     if m.kind == "count":
         ids |= dict.fromkeys(_guid(":".join(a.part)) for a in m.anchors if a)
         ids.pop("", None)
-    if ids:
-        chosen = _add(shown, "Selection")
-        for one in ids:
-            _add(chosen, "Component", IfcGuid=one)
-    _add(shown, "Visibility", DefaultVisibility="true")
     x0, y0, x1, y1 = bounding_box(m.points_mm)
     x, y = (x0 + x1) / 2000, -(y0 + y1) / 2000
     up = floor.floor.elevation_mm
     cut = (up + min(_CUT_MM, floor.floor.ceiling_mm * 0.9)) / 1000
-    camera = _add(root, "OrthogonalCamera")
-    _spot(camera, "CameraViewPoint", x, y, cut + 10)
-    _spot(camera, "CameraDirection", 0, 0, -1)
-    _spot(camera, "CameraUpVector", 0, 1, 0)
-    _add(camera, "ViewToWorldScale", f"{max(1.5 * (y1 - y0), x1 - x0, _AROUND_MM) / 1000:.3f}")
-    path = _outline(m)[:200]
-    if len(path) > 1:
-        lines = _add(root, "Lines")
-        for (ax, ay), (bx, by) in pairwise(path):
-            line = _add(lines, "Line")
-            _spot(line, "StartPoint", ax / 1000, -ay / 1000, cut)
-            _spot(line, "EndPoint", bx / 1000, -by / 1000, cut)
-    plane = _add(_add(root, "ClippingPlanes"), "ClippingPlane")
-    _spot(plane, "Location", x, y, cut)
-    _spot(plane, "Direction", 0, 0, 1)  # it points to the side that is cut away
-    return _file(root)
+    path = [_spot(px / 1000, -py / 1000, cut) for px, py in _outline(m)[:200]]
+    high = round(max(1.5 * (y1 - y0), x1 - x0, _AROUND_MM) / 1000, 3)
+    return Viewpoint(
+        Camera(_spot(x, y, cut + 10), (0, 0, -1), (0, 1, 0), height_m=high),
+        tuple(map(Component, ids)),
+        lines=tuple(pairwise(path)),
+        planes=(ClippingPlane(_spot(x, y, cut), (0, 0, 1)),),  # to the side that is cut away
+        snapshot=picture,
+        guid=guid,
+    )
 
 
 def to_bcf(
@@ -223,99 +193,38 @@ def to_bcf(
     by_name = {f.floor.name: f for f in floors}
     if len({m.building_id or m.building for m in markups}) > 1:
         raise BcfError("These markups are on more than one building: send them one by one.")
-    version = ET.Element("Version", VersionId="2.1")
-    _add(version, "DetailedVersion", "2.1")
-    files = {"bcf.version": _file(version)}
+    topics = []
     for m in markups:
         if m.floor not in by_name:
             raise BcfError(f"Markup {m.number} isn't on a floor of this building.")
         topic, when = _topic_id(m), _dated(m.date, date)
         view = str(uuid5(UUID(topic), "view"))
-        root = ET.Element("Markup")
-        project = {"IfcProject": m.building_id} if _guid(m.building_id) else {}
-        source = _add(_add(root, "Header"), "File", isExternal="true", **project)
-        _add(source, "Filename", m.building)
-        about = _add(root, "Topic", Guid=topic, TopicType="Request", TopicStatus=_STATUS[m.status])
-        _add(about, "Title", _title(m))
-        _add(about, "Index", m.number)
-        _add(about, "Labels", m.floor)
-        _add(about, "CreationDate", when)
-        _add(about, "CreationAuthor", m.by or "ictdesign.dev")
-        if said := _describe(m):
-            _add(about, "Description", said)
-        for r in m.replies:
-            if not r.text:
-                continue
-            reply = _add(root, "Comment", Guid=_reply_id(topic, r))
-            _add(reply, "Date", _dated(r.date, when))
-            _add(reply, "Author", r.by or "ictdesign.dev")
-            _add(reply, "Comment", r.text)
-        seen = _add(root, "Viewpoints", Guid=view)
-        _add(seen, "Viewpoint", "viewpoint.bcfv")
-        files[f"{topic}/viewpoint.bcfv"] = _viewpoint(m, by_name[m.floor], view)
-        if m.number in pictures:
-            _add(seen, "Snapshot", "snapshot.png")
-            files[f"{topic}/snapshot.png"] = pictures[m.number]
-        files[f"{topic}/markup.bcf"] = _file(root)
-    out = io.BytesIO()
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for name, data in files.items():
-            z.writestr(zipfile.ZipInfo(name, _TIME), data, zipfile.ZIP_DEFLATED)
-    return out.getvalue()
+        seen = _viewpoint(m, by_name[m.floor], view, pictures.get(m.number, b""))
+        told = (
+            Comment(r.by or "ictdesign.dev", _dated(r.date, when), r.text, guid=_reply_id(topic, r))
+            for r in m.replies
+            if r.text
+        )
+        topics.append(
+            Topic(
+                _title(m),
+                m.by or "ictdesign.dev",
+                when,
+                _describe(m),
+                kind="Request",
+                status=_STATUS[m.status],
+                index=m.number,
+                labels=(m.floor,),
+                files=(ModelFile(m.building, project_guid=_guid(m.building_id)),),
+                comments=tuple(told),
+                viewpoints=(seen,),
+                guid=topic,
+            )
+        )
+    return dumps_bcf(Bcf(tuple(topics)), folders=False)
 
 
 # --- reading ---
-
-
-class _Plain(ET.TreeBuilder):
-    """Refuses a document type, which is where XML hides entities that grow or fetch a file."""
-
-    def doctype(self, name, pubid, system):
-        raise BcfError("This BCF file has a document type, which none needs.")
-
-
-def _xml(data: bytes) -> ET.Element:
-    try:
-        return ET.fromstring(data, ET.XMLParser(target=_Plain()))
-    except (ET.ParseError, LookupError, ValueError) as e:
-        if isinstance(e, BcfError):
-            raise
-        raise BcfError(f"A part of this BCF file isn't XML: {e}.") from None
-
-
-def _unpacked(data: bytes) -> dict[str, bytes]:
-    """The XML files in a BCF file, by their names in it."""
-    try:
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
-            wanted = [i for i in z.infolist()
-                      if i.filename.lower().endswith((".bcf", ".bcfv", "bcf.version"))]  # fmt: skip
-            if len(wanted) > 20 * MAX_TOPICS:
-                raise BcfError("This BCF file has too many topics.")
-            out, left = {}, MAX_BYTES
-            for i in wanted:
-                with z.open(i) as f:
-                    out[i.filename.replace("\\", "/")] = got = f.read(left + 1)
-                left -= len(got)
-                if left < 0:
-                    raise BcfError(f"This BCF file unpacks to over {MAX_BYTES:,} bytes.")
-            return out
-    except (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError,
-            NotImplementedError):  # fmt: skip
-        raise BcfError("This isn't a BCF file, or it is damaged.") from None
-
-
-def _text(of: ET.Element | None, tag: str) -> str:
-    found = of.find(tag) if of is not None else None
-    return "".join(found.itertext()).strip() if found is not None else ""
-
-
-def _xyz(of: ET.Element, tag: str) -> tuple[float, float, float] | None:
-    try:
-        x, y, z = (float(_text(of.find(tag), v)) for v in "XYZ")
-    except ValueError:
-        return None
-    # Beyond this there is no building, and a sum of them may not be a number.
-    return (x, y, z) if all(abs(v) < 1e7 for v in (x, y, z)) else None
 
 
 def _date(text: str) -> str:
@@ -339,19 +248,22 @@ def _elements(floors: "Iterable[Layout]") -> dict[str, tuple[str, tuple[Point, .
     return out
 
 
-def _seen_at(view: ET.Element, floors: "list[Layout]") -> tuple[str, Point] | None:
+def _near(p: Point3) -> bool:
+    """Whether a building can be there: a sum of what is beyond it may not be a number."""
+    return all(abs(v) < 1e7 for v in p)
+
+
+def _seen_at(view: Viewpoint, floors: "list[Layout]") -> tuple[str, Point] | None:
     """The floor a camera looks at, and where: a story is seen from less than its height above
     it, or from anywhere over it when the camera looks down."""
-    camera = view.find("OrthogonalCamera")
-    camera = camera if camera is not None else view.find("PerspectiveCamera")
-    at = _xyz(camera, "CameraViewPoint") if camera is not None else None
-    if camera is None or at is None:
+    camera = view.camera
+    if camera is None or not _near(camera.at_m):
         return None
-    toward = _xyz(camera, "CameraDirection") or (0.0, 0.0, -1.0)
-    x, y, z = (v * 1000 for v in at)
+    toward = camera.direction if _near(camera.direction) else (0.0, 0.0, -1.0)
+    x, y, z = (v * 1000 for v in camera.at_m)
     # A section cut just above a floor says which one it is of, however high the camera is.
-    planes = [(_xyz(c, "Location"), _xyz(c, "Direction")) for c in view.iter("ClippingPlane")]
-    cuts = [p[2] * 1000 for p, d in planes if p and d and d[2] > 0.9]
+    cuts = [p.at_m[2] * 1000 for p in view.planes
+            if p.direction[2] > 0.9 and _near(p.at_m)]  # fmt: skip
     top = min([z, *cuts])
     under = [f for f in floors if f.floor.elevation_mm <= top]
     floor = under[-1] if under else floors[0]  # the lowest comes first
@@ -415,32 +327,23 @@ def from_bcf(
     if not floors:
         raise BcfError("There are no floors to put markups on.")
     data = Path(data).read_bytes() if isinstance(data, (str, Path)) else bytes(data)
-    files = _unpacked(data)
-    topics = [n for n in files if n.lower().endswith("/markup.bcf")]
-    if not topics:
-        raise BcfError("This BCF file has no topics.")
-    if len(topics) > MAX_TOPICS:
-        raise BcfError("This BCF file has too many topics.")
+    read = loads_bcf(data, pictures=False, max_bytes=MAX_BYTES, max_topics=MAX_TOPICS)
     known = {_topic_id(m): m for m in sent.markups if m.floor}
     places = _elements(floors) | dict(more or {})
     replies: list[tuple[int, MarkupReply]] = []
     new: list[DesignMarkup] = []
     reworded = []
-    for path in sorted(topics):
-        root = _xml(files[path])
-        topic = root.find("Topic")
-        if topic is None:
-            continue
-        guid = _known_id(topic.get("Guid", "")) or str(uuid5(_OURS, path))
+    for topic in sorted(read.topics, key=lambda t: t.guid):
+        guid = topic.guid
         ours = known.get(guid)
-        told = _comments(root, ours.replies if ours else (), guid, name)
-        status = topic.get("TopicStatus", "").strip().lower()
-        title, words = _text(topic, "Title"), _text(topic, "Description")
+        told = _comments(topic, ours.replies if ours else (), name)
+        status = topic.status.strip().lower()
+        title, words = topic.title, topic.description
         begins = words.startswith(title.removesuffix("…"))
         comment = words if begins else "\n".join(filter(None, (title, words)))
         if ours:
-            changed = _date(_text(topic, "ModifiedDate"))
-            author = name(_text(topic, "ModifiedAuthor") or _text(topic, "CreationAuthor"))
+            changed = _date(topic.modified_date)
+            author = name(topic.modified_author or topic.author)
             was = _STATUS[ours.status].lower()
             to: Status | None = None
             if status in _DONE and was not in _DONE:
@@ -448,22 +351,22 @@ def from_bcf(
             elif status in _OPEN and was in _DONE and changed:
                 to = "open"
             if to and _since(changed, ours):
-                told.append(MarkupReply(author, topic.get("TopicStatus", ""), to, changed))
+                told.append(MarkupReply(author, topic.status, to, changed))
             replies += [(ours.number, r) for r in told]
             had = _describe(ours).split()
             if had not in (words.split(), comment.split()):
                 reworded.append(ours.number)
             continue
-        kind, floor, points = _place(root, path, files, floors, places)
+        kind, floor, points = _place(topic, floors, places)
         made = DesignMarkup(
             sent.last + len(new) + 1,
             kind,
             points,
             comment,
-            name(_text(topic, "CreationAuthor")),
+            name(topic.author),
             replies=tuple(told),
             status="done" if status in _DONE else "open",
-            date=_date(_text(topic, "CreationDate")),
+            date=_date(topic.date),
             floor=floor,
             building=building,
             building_id=building_id,
@@ -482,20 +385,19 @@ def _since(changed: str, m: DesignMarkup) -> bool:
 
 
 def _comments(
-    root: ET.Element, had: Iterable[MarkupReply], topic: str, name: Callable[[str], str]
+    topic: Topic, had: Iterable[MarkupReply], name: Callable[[str], str]
 ) -> list[MarkupReply]:
     """The comments of a topic that aren't among the replies there were."""
     had = tuple(had)
-    ids = {_reply_id(topic, r) for r in had}
+    ids = {_reply_id(topic.guid, r) for r in had}
     out = []
-    for c in root.iter("Comment"):
-        text = _text(c, "Comment")
-        if not text:
-            continue  # the element of that name inside, or a viewpoint without words
-        told = MarkupReply(name(_text(c, "Author")), text, "", _date(_text(c, "Date")))
-        told = replace(told, ref=_known_id(c.get("Guid", "")) or _reply_id(topic, told))
+    for c in topic.comments:
+        if not c.text:
+            continue  # a viewpoint without words
+        told = MarkupReply(name(c.author), c.text, "", _date(c.date))
+        told = replace(told, ref=c.guid or _reply_id(topic.guid, told))
         # Some programs give a comment another id when they save it.
-        again = any((h.by, h.text) == (told.by, text) and _same_time(h.date, told.date)
+        again = any((h.by, h.text) == (told.by, c.text) and _same_time(h.date, told.date)
                     for h in had)  # fmt: skip
         if told.ref not in ids and not again:
             out.append(told)
@@ -503,25 +405,16 @@ def _comments(
 
 
 def _place(
-    root: ET.Element,
-    path: str,
-    files: Mapping[str, bytes],
-    floors: "list[Layout]",
-    places: Mapping[str, tuple[str, tuple[Point, ...]]],
+    topic: Topic, floors: "list[Layout]", places: Mapping[str, tuple[str, tuple[Point, ...]]]
 ) -> tuple[Literal["cloud", "dot"], str, tuple[Point, ...]]:
     """Where a new topic goes: the kind of markup, its floor and its points."""
-    folder = path.rsplit("/", 1)[0]
-    named = [_text(v, "Viewpoint") for tag in ("Viewpoints", "ViewPoint") for v in root.iter(tag)]
-    views = [_xml(files[f]) for n in named if n and (f := f"{folder}/{n}") in files]
-    for view in views:
-        chosen = view.find("Components/Selection")
-        found = [places[g] for c in (chosen if chosen is not None else ())
-                 if (g := c.get("IfcGuid", "")) in places]  # fmt: skip
+    for view in topic.viewpoints:
+        found = [places[c.ifc_guid] for c in view.selection if c.ifc_guid in places]
         if found:
             floor = found[0][0]
             x0, y0, x1, y1 = bounding_box(p for f, o in found if f == floor for p in o)
             return "cloud", floor, ((x0 - _PAD_MM, y0 - _PAD_MM), (x1 + _PAD_MM, y1 + _PAD_MM))
-    for view in views:
+    for view in topic.viewpoints:
         if spot := _seen_at(view, floors):
             return "dot", spot[0], (spot[1],)
     x0, y0, *_ = bounding_box(floors[0].floor.outline)

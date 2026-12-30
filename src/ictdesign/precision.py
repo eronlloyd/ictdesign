@@ -66,6 +66,7 @@ STORE_DIGITS = 6  # decimals of a drawing unit in stored drawings (draw.store)
 IFC_DIGITS = 3  # decimals of a millimeter in IFC coordinates
 GEOMETRY_DIGITS = 3  # decimals of a millimeter plan and section geometry snaps to (a micron)
 IFC_CONTEXT_PRECISION = 1.0e-5  # IfcGeometricRepresentationContext.Precision
+IDS_TOLERANCE = 1e-6  # of an equal number, relative and absolute: IDS 1.0, tolerance
 
 # Decimals a quantity is reported to, by the unit suffix of its name (units in names).
 REPORT_DECIMALS: dict[str, int] = {
