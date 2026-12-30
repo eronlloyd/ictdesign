@@ -744,12 +744,12 @@ def _cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
             return PASS
         if not args.hall:
             raise InputError("give the hall's file, or --example FOLDER to write one to start from")
-        for option in ("model", "assemblies", "study", "handoff"):
+        for option in ("model", "assemblies", "study", "handoff", "sheets"):
             if getattr(args, option) and not args.out:
                 raise InputError(f"--{option} needs --out FOLDER to write to")
         if args.model:
             _needs_ifc()
-        if args.assemblies or args.handoff:
+        if args.assemblies or args.handoff or args.sheets:
             _needs_pdf()
         hall = load(args.hall)
         how: dict[str, Any] = hall.request() | {"workers": args.workers}
@@ -785,6 +785,10 @@ def _cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
         files += (sheets := _hall_handoff(hall, made[0], how["rules"], Path(args.out)))[0]
         data["handoff"] = sheets[1]
         text += "\n" + sheets[2]
+    if made and args.sheets:
+        file, data["sheets"], said_too = _hall_sheets(hall, made[0], how["rules"], Path(args.out))
+        files.append(file)
+        text += "\n" + said_too
     if files:
         text += f"\nWritten: {', '.join(files)}"
     _emit(out, data, args.json, text)
@@ -844,6 +848,7 @@ def _hall_files(hall, made, args) -> list[str]:
         "layout-1-way-in.svg",
         "layout-1-handoff.pdf",
         "layout-1-assumptions.csv",
+        "layout-1-sheets.pdf",
     ):  # an earlier search's
         (folder / name).unlink(missing_ok=True)
     if made:
@@ -939,6 +944,31 @@ def _hall_handoff(hall, made, rules, folder: Path) -> tuple[list[str], dict[str,
     people = ", ".join(f"{who} {n}" for who, n in asked.items())
     text = f"To confirm: {len(listed.assumed)} assumed values{f' ({people})' if people else ''}; "
     return files, data, text + f"{len(listed.confirmed)} confirmed."
+
+
+def _hall_sheets(hall, made, rules, folder: Path) -> tuple[str, dict[str, Any], str]:
+    """The best layout as a drawing set: its file, its sheets and what its check found, and the
+    same in words."""
+    from .planning.floor.hall_set import hall_sheets
+    from .planning.floor.rules import RuleError
+
+    try:
+        drawn = hall_sheets(hall, made, rules)
+    except RuleError as e:
+        raise InputError(str(e)) from None
+    pages, file = drawn.pages(), str(folder / "layout-1-sheets.pdf")
+    _write(file, drawn.pdf(pages))
+    found = drawn.check(pages)
+    data = {"paper": hall.sheets.paper,
+            "sheets": [{"number": s.number, "title": s.title} for s in drawn.sheets],
+            "problems": [{"kind": p.kind, "sheets": list(p.refs), "severity": p.severity,
+                          "message": p.message} for p in found]}  # fmt: skip
+    text = f"Drawing set: {len(pages)} sheets on {hall.sheets.paper}"
+    if not found:
+        return file, data, text + ", with no problems found."
+    return file, data, "\n".join(
+        [f"{text}, to look at before it is issued:",
+         *(f"{', '.join(map(str, p.refs))}: {p.message}" for p in found)])  # fmt: skip
 
 
 def _write_csv(path: str, rows: Iterable[Sequence]) -> None:
@@ -2187,6 +2217,12 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="with --out, also write a sheet for each person who has to agree (PDF), and every "
         "value the plan assumes, with who confirms it (CSV)",
+    )
+    p.add_argument(
+        "--sheets",
+        action="store_true",
+        help="with --out, also write the best layout as a numbered drawing set (PDF): a cover, an "
+        "index, plans, sections, schedules and the hand-off sheets",
     )
     p.add_argument("--quiet", action="store_true", help="don't say how far the search is")
     p.add_argument("--example", metavar="FOLDER",

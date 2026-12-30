@@ -1,7 +1,7 @@
 ---
 index: 182
 group: "Spaces and data halls"
-summary: "list every value a planned hall assumes, print a sheet for the architect and each engineer to confirm it on, and put what comes back into the hall's file."
+summary: "list every value a planned hall assumes, print a sheet for the architect and each engineer to confirm it on, put what comes back into the hall's file, and issue the hall as one drawing set."
 ---
 
 # Hand a hall plan over
@@ -189,6 +189,73 @@ height counts as assumed again, and the list and the command's notes name both:
 
 A confirmation of something the plan doesn't use stops the command with a message that names it, and the nearest
 name there is.
+
+## Issue the hall as a drawing set
+
+When the plan goes out as a formal issue, `--sheets` writes one PDF, `layout-1-sheets.pdf`, with everything about
+the best layout:
+
+```sh
+ictutils hall-plan hall-1/hall.toml -o hall-1/layouts --sheets
+```
+
+Every sheet has a number, the title block and the revision. What they say comes from `[sheets]` in the hall's file,
+with a `[[sheets.revision]]` for each time the set goes out:
+
+```pycon
+>>> from ictdesign.planning.floor.hall_set import hall_sheets
+>>> # What the title blocks say, and the first revision
+>>> titles = """[sheets]
+... project = "Example data center, hall 1"
+... number = "2027-014"
+... client = "Example Cloud"
+... issue = "Issued for coordination"
+... date = "2027-01-15"
+... drawn = "AB"
+... checked = "CD"
+... [[sheets.revision]]
+... name = "A"
+... issued = "2027-01-15"
+... note = "First issue"
+...
+... """
+>>> _ = (folder / "hall.toml").write_text(text.replace("[search]", titles + "[search]"))
+>>> hall = load("handoff/hall.toml")
+>>> best = finish(hall, search(**hall.request()).designs)[0]
+>>> # The sheets of the set; the cover and the index come before them
+>>> hall_set = hall_sheets(hall, best)
+>>> for sheet in hall_set.sheets:
+...     print(sheet.number, sheet.title)
+T-101 Hall plan
+T-102 Overhead pathways
+T-301 Overhead section
+T-601 Schedules
+T-701 What the words mean
+T-702 The limits it is planned to
+T-703 For the architect
+T-704 For the structural engineer
+T-705 For the mechanical and electrical engineers
+T-706 For the owner
+T-707 For the telecom designer
+>>> # Nothing overlaps, runs off a sheet or prints too small
+>>> hall_set.check()
+[]
+```
+
+The plans and the section are each at the largest standard scale that fits the paper:
+
+```pycon
+>>> # The plan of what runs over the rows
+>>> d = next(p for p in hall_set.pages() if p.title.startswith("T-102"))
+```
+
+<!-- output: d as hall-sheet-overhead.svg -->
+![A numbered sheet with the hall's plan, each tray over it named with its width and height, and a title block with the project, the revision and the sheet number T-102](images/hall-sheet-overhead.svg)
+
+`paper` under `[sheets]` changes the paper, to `"A0"` or `"ARCH D"` for example. This hall is 50 m long, so at 1:100
+a cabinet is too small for its name to be read. The plans leave the names out, and the schedule of cabinets on T-601
+gives the first and last name in each row. On paper smaller than A1, labels in this hall start to meet. The command
+ends with what [`SheetSet.check`](../reference/draw/sheets.md) finds, so look there before the set goes out.
 
 ## Learn more
 

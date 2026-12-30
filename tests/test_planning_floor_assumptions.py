@@ -163,7 +163,11 @@ CHOICES = {
     "way_in.door[].width_mm", "way_in.floor[].distributed_kn_m2", "way_in.floor[].rolling_kn",
     "way_in.lift[].car_depth_mm", "way_in.lift[].car_height_mm", "way_in.lift[].car_width_mm",
     "way_in.lift[].rated_kg", "way_in.mover_kg", "way_in.mover_length_mm", "way_in.opens",
-    "way_in.shuts",
+    "way_in.shuts", "sheets.address", "sheets.approved", "sheets.checked", "sheets.client",
+    "sheets.date", "sheets.drawn", "sheets.firm", "sheets.firm_address", "sheets.issue",
+    "sheets.notice", "sheets.number", "sheets.paper", "sheets.project", "sheets.revision[].by",
+    "sheets.revision[].issued", "sheets.revision[].name", "sheets.revision[].note",
+    "sheets.revision[].parent",
 }  # fmt: skip
 
 

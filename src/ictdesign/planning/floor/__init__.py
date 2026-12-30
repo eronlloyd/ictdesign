@@ -63,7 +63,8 @@ runs busways, coolant pipes and busbars over the rows, and ``planning.floor.powe
 opens a hall in phases and says how it stands at the end of each, and
 ``planning.floor.phase_sheet`` draws them side by side. ``planning.floor.assumptions`` lists every
 value a layout uses that the hall's file doesn't give, with who confirms it, and
-``planning.floor.handoff`` draws the sheets for them. ``planning.floor.recheck``
+``planning.floor.handoff`` draws the sheets for them. ``planning.floor.hall_set`` puts the hall's
+plans, sections, schedules and those sheets on one numbered drawing set. ``planning.floor.recheck``
 lists the layouts saved for a building by hall, and checks them in a newer model of it.
 ``planning.floor.hang`` finds where a device can hang over a hall: ``planning.floor.cameras``
 places security cameras there, ``planning.floor.hall_wifi`` Wi-Fi access points and

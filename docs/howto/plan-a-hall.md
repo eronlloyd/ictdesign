@@ -44,6 +44,7 @@ and what makes one better. `hall.toml` says the rest:
 | What runs under it | `[underfloor]` | [Which cables go below, the heat to cool and the bonding grid](plan-underfloor.md). Every tray is overhead when it is left out |
 | What carries the hall | `[structure]` | [The slab, the structural engineer's ratings and what the cabinets weigh](structural-loads.md#check-them-from-the-halls-file). The structural loads aren't checked when it is left out |
 | Cameras, Wi-Fi and lights | `[cameras]`, `[wireless]`, `[lights]` | [What each must do](hall-devices.md); the best layout then gets them. None are placed when they are left out |
+| What the title blocks say | `[sheets]` | The project, the client, the firm, the dates and the revisions on [the drawing set](hand-a-hall-plan-over.md#issue-the-hall-as-a-drawing-set). The set is in the hall's name on A1 when it is left out |
 | How to search | `[search]` | Which way the rows run, slack at the cable ends, how many layouts to keep |
 
 Every number in the example is made up. Replace them with your project's, and give the building model
@@ -98,6 +99,8 @@ processors and finds the same layouts. The folder then holds:
   them;
 - `layout-1-handoff.pdf` and `layout-1-assumptions.csv`, with `--handoff`: [a sheet for each
   person](hand-a-hall-plan-over.md) who has to agree to the plan, and every value it assumes;
+- `layout-1-sheets.pdf`, with `--sheets`: all of it as [one numbered drawing
+  set](hand-a-hall-plan-over.md#issue-the-hall-as-a-drawing-set), with a title block on every sheet;
 - `searched`: what was tried, so that the same question is answered at once the next time.
 
 [Compare two hall layouts](compare-hall-layouts.md) scores any of them: its GPUs and megawatts, its
