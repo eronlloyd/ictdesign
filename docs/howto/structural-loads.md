@@ -179,6 +179,7 @@ rolling_kn = 9                              # on one wheel
 
 [structure]
 floor = "suspended-slab"                    # or "slab-on-grade"
+above = "steel"                             # what everything hangs from: or "concrete", or a metal "deck"
 concentrated_kn = 9                         # on one foot or post
 hanging_kn_m2 = 1.5
 source = "Drawing S-001"
@@ -187,6 +188,9 @@ weight_kg = {"*" = 900}                     # the others, full
 impact_factor = 1.25
 loads = {snow = "0.96 kN/m²"}               # what the engineers gave for the other loads
 ```
+
+`above` picks the anchors of every rod: clamps on steel beams, inserts cast in concrete or in a metal deck.
+A clamp named for a slab is an error.
 
 What rolls in comes from [`[equipment]`](equipment-routes.md), the racking's posts from
 [`[racking]`](hall-racking.md), and the panels from [`[raised_floor]`](raised-floor-hall.md), where `floor`

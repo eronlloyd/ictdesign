@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-52 rows.
+55 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -88,6 +88,9 @@ design it checks, matched against applies_to.
 | hall-doors-on-corridors | spaces | A data hall has one check-in door for people; its other doors are emergency e… | convention | warning | [] | [] | The check-in door may bring equipment in too. How far off the middle a door m… | [tests/test_planning_floor_doors.py::test_w4_one_way_in, tests/test_planning_… | [] | 2026-12-24 | [1] |
 | mda-trunks-apart | spaces | The trunks of a hall's two MDAs preferably run on diverse paths, with no tray… | convention | warning | [mda-corridor, mda-tray, mda-fitting, mda-trunks] | [] | Where the availability requirement asks for diverse paths, each is an error (… | [ictdesign.planning.floor.diverse_paths.diverse_paths, tests/test_planning_fl… | [] | 2026-12-27 | [1] |
 | exit-arrow-out | drawings | On a plan, the arrow at a door that people only leave by points out of the ro… | convention | warning | [] | [] |  | [ictdesign.spaces.floor.floor_plan, tests/test_floor_doors.py::test_an_exits_… | [] | 2026-12-27 | [1] |
+| anchor-suits-structure | pathways | A hanger rod's anchor suits what is over it: a clamp on the flange of a steel… | convention | error | [anchor-structure] | [] | In a slab that stands already the structural engineer chooses the anchor. | [ictdesign.supports.checks.check_anchors, tests/test_trapezes.py::test_the_an… | [] | 2026-12-29 | [9] |
+| support-load-in-full | pathways | A support is checked for the tray's own weight as well as its full rated load… | convention | error | [] | [] | With a cable plan or a weight for each meter given, the cables count at that. | [ictdesign.supports.checks.most_mm, tests/test_trapezes.py::test_what_an_anch… | [] | 2026-12-29 | [9] |
+| racking-base-plate | pathways | A racking post's base plate fits the gap between cabinets, with room for its … | convention | error | [racking-plate] | [] |  | [ictdesign.pathways.racking.in_the_way, tests/test_racking.py::test_base_plat… | [] | 2026-12-29 | [9] |
 
 **Sources**
 
@@ -99,6 +102,7 @@ design it checks, matched against applies_to.
 6. ictdesign design convention; spans and distances as cited in support_rules.toml
 7. Minimum bend radius by cable type as cited in bend_radius.toml (TIA-568.0, TIA-569); square turns are an ictdesign design convention
 8. The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention
+9. ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)
 
 ## `[[profile]]`
 

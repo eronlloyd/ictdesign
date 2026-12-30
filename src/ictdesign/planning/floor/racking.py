@@ -36,7 +36,15 @@ from typing import TYPE_CHECKING, Literal
 
 from ...geometry.plan import bounding_box, boxes_overlap
 from ...pathways.components import Component, components
-from ...pathways.racking import DOOR_REACH_MM, from_slab, in_the_way, loads_on, put_up
+from ...pathways.racking import (
+    DOOR_REACH_MM,
+    from_slab,
+    hung_over,
+    in_the_way,
+    loads_on,
+    put_up,
+    ratings,
+)
 from ...precision import PARALLEL
 from ...problems import Problem
 from ...spaces.containment import closures
@@ -47,6 +55,7 @@ from ...supports.racking import (
     Racking,
     RackingResult,
     analyze_racking,
+    joint_notes,
     tube,
     tubes,
 )
@@ -61,6 +70,7 @@ if TYPE_CHECKING:
 __all__ = ["HallRacking", "RackingFit", "rackings", "fit_racking", "best_racking"]
 
 CLEAR_MM = 10.0  # what steel keeps from a column of the building
+PLATE_MM = 250.0  # a base plate's size across the row, with its anchors before and behind the post
 _OFF_MM = (0, 50, -50, 100, -100, 150, -150, 200, -200, 250, -250, 300, -300)  # a header's shifts
 _ROUNDS = 3  # joists change where a tray's other supports go: this often is enough to settle
 
@@ -72,7 +82,11 @@ class HallRacking:
     all the lines along a main ``corridor``, which also has beams over the aisles between pods. Each
     bay and each frame is tried. ``posts`` and ``beams`` are the tubes to choose from
     (``supports.racking.tubes``), all that fit the gap when left out. On a raised floor the posts
-    go through to the ``"slab"``; ``footing`` is ``"panels"`` where a site doesn't allow that."""
+    go through to the ``"slab"``; ``footing`` is ``"panels"`` where a site doesn't allow that.
+    ``plate_mm`` is each base plate's size along the row and across it; left out, it fills the gap
+    but for 10 mm on each side, or is as narrow as the post, and is 250 mm across the row.
+    ``tray_rating_kg_per_m`` is the most a meter of the trays bought may hold, from their maker, in
+    place of the typical rating the check takes."""
 
     gap_mm: int = 120
     bay_cabinets: tuple[int, ...] = (4, 6)
@@ -80,8 +94,14 @@ class HallRacking:
     posts: tuple[str, ...] = ()
     beams: tuple[str, ...] = ()
     footing: Literal["slab", "panels"] = "slab"
+    plate_mm: tuple[float, float] | None = None
+    tray_rating_kg_per_m: float | None = None
 
     def __post_init__(self):
+        if self.plate_mm and (len(self.plate_mm) != 2 or min(self.plate_mm) <= 0):
+            raise RuleError("plate_mm: give a base plate's size along the row and across it.")
+        if self.tray_rating_kg_per_m is not None and self.tray_rating_kg_per_m <= 0:
+            raise RuleError("tray_rating_kg_per_m: give more than 0.")
         if self.footing not in ("slab", "panels"):
             raise RuleError('footing: racking stands on the "slab" or the "panels".')
         if not self.bay_cabinets or min(self.bay_cabinets) < 1:
@@ -91,6 +111,11 @@ class HallRacking:
         if not self.pairs():
             raise RuleError(f"gap_mm: no post and beam to choose from fit a gap of "
                             f"{self.gap_mm} mm.")  # fmt: skip
+
+    def plate(self, post: str) -> tuple[float, float]:
+        """The base plate under a post of this tube: its size along the row and across it."""
+        side = tube(post).side_mm
+        return self.plate_mm or (max(self.gap_mm - 2 * CLEAR_MM, side), max(PLATE_MM, side))
 
     def pairs(self) -> list[tuple[str, str]]:
         """Each post with each beam no wider than it, the lightest steel first."""
@@ -125,7 +150,7 @@ class RackingFit:
     @property
     def steel_kg(self) -> float:
         """What the posts, beams and joists weigh, the posts from where they stand."""
-        return round(sum(from_slab(self.layout, r, ())[0].weight_kg
+        return round(sum(from_slab(self.layout, r)[0].weight_kg
                          for r in self.layout.racking), 1)  # fmt: skip
 
     @property
@@ -138,7 +163,7 @@ class RackingFit:
         """How many different pieces there are to cut: each tube at each length."""
         cuts: set[tuple[str, int]] = set()
         for r in self.layout.racking:
-            cuts |= {(r.post, round(r.levels_mm[-1]))}
+            cuts |= {(r.post, round(from_slab(self.layout, r)[0].levels_mm[-1]))}
             cuts |= {(r.beam, round(abs(b[0] - a[0]) + abs(b[1] - a[1]))) for a, b, _ in r.pieces}
         return len(cuts)
 
@@ -149,8 +174,25 @@ class RackingFit:
 
     @property
     def works(self) -> bool:
-        """Whether it carries every tray's full rated load and is in nothing's way."""
-        return not any(p.severity == "error" for p in self.problems)
+        """Whether it passes every check and is in nothing's way, with every load on it known.
+        ``unchecked`` has what that leaves out."""
+        return not self.stops
+
+    @property
+    def stops(self) -> tuple[Problem, ...]:
+        """The problems that keep it from working: the errors, and each load that nobody knows."""
+        return tuple(p for p in self.problems
+                     if p.severity == "error" or p.kind == "load-unknown")  # fmt: skip
+
+    @property
+    def unchecked(self) -> tuple[str, ...]:
+        """What no check here covers, for the structural engineer."""
+        return tuple(dict.fromkeys(u for r in self.results for u in r.unchecked))
+
+    @property
+    def notes(self) -> tuple[str, ...]:
+        """What the lengths and the parts leave to whoever draws the joints."""
+        return joint_notes(self.layout.racking)
 
 
 def _swap(p: Point) -> Point:
@@ -408,7 +450,9 @@ def fit_racking(plan: PodPlan, layout: Layout, want: HallRacking | None = None, 
               rackings(plan, layout, frame=frame, post=post, beam=beam, prefix=prefix)]  # fmt: skip
     up = put_up(layout, *frames).unstacked()
     parts = components(up)
-    loads = [loads_on(up, r, parts) for r in frames]
+    most = want.tray_rating_kg_per_m
+    rated = {w.name: most for w in up.pathways if w.kind == "overhead"} if most else None
+    loads = [loads_on(up, r, parts, rated_kg_per_m=rated) for r in frames]
     results: list[RackingResult] = []
     for i, (post, beam) in enumerate(pairs):
         results = []
@@ -421,9 +465,14 @@ def fit_racking(plan: PodPlan, layout: Layout, want: HallRacking | None = None, 
                 break
         else:
             break
-    frames = [replace(r, post=post, beam=beam) for r in frames]
+    plate = want.plate(post)
+    if plan.rows.room.turned:
+        plate = plate[1], plate[0]
+    frames = [replace(r, post=post, beam=beam, plate_mm=plate) for r in frames]
     problems = [p for r in results for p in r.problems] + [p for _, w in loads for p in w]
-    problems += [p for r in frames for p in in_the_way(layout, r)]
+    problems += [p for r in frames for p in (*in_the_way(layout, r), *hung_over(r, parts))]
+    results = [replace(x, ratings=ratings(r, parts, rated))
+               for x, r in zip(results, frames, strict=False)]  # fmt: skip
     hung = sum(c.kind == "support" and c.mount == "trapeze" for c in parts)
     problems.sort(key=lambda p: p.severity != "error")
     return RackingFit(plan, frame, put_up(layout, *frames), tuple(results), hung, tuple(problems))
@@ -459,6 +508,6 @@ def best_racking(plans: Iterable[PodPlan], place: Callable[[PodPlan], Layout],
             for plan in plans for layout in [place(plan)] for frame in want.frames]  # fmt: skip
     good = sorted((f for f in fits if f.works), key=RackingFit.order)
     if fits and not good:
-        near = min(fits, key=lambda f: sum(p.severity == "error" for p in f.problems))
-        raise RuleError(f"No racking works. The nearest: {near.problems[0].message}")
+        near = min(fits, key=lambda f: len(f.stops))
+        raise RuleError(f"No racking works. The nearest: {near.stops[0].message}")
     return good

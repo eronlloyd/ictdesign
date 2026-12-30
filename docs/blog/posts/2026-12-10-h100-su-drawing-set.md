@@ -180,6 +180,11 @@ under no pathway. Each problem became a change to the model, and the script now 
 both lists empty. The drawings did not need touching, because they are generated from the
 model.
 
+Since 0.7 the set's check also reads each finished page, and it found more on this set: tray
+tags printed over rack names, labels cut through by the edge of an enlarged plan, and a bonding
+riser with one room drawn on top of another. The trays now have a plan of their own (T-111), the
+crops have moved, and the riser draws the two rooms side by side.
+
 ## What it isn't
 
 It's an example, not a design. The colocation building, its MEP sizing (fan walls by
@@ -188,8 +193,8 @@ switch weights and draws marked "verify" in the data come from data sheets as co
 published. The Corning part numbers follow the patterns in the guide's tables, with the
 length filled in, and the OS2 backbone trunk is not in the guide, so it's left to Corning to
 configure: confirm them all with Corning before ordering. The title block and border follow the NCS and ISO layouts as #55 describes them
-and still need checking against the published texts. Some labels still crowd each other at
-the end of a row, and the PNG renderer's font is not the PDF's. The PDF is the sheet of record.
+and still need checking against the published texts. The PNG renderer's font is not the PDF's:
+the PDF is the sheet of record.
 
 ## Learn more
 

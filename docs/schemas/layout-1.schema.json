@@ -1804,7 +1804,7 @@
     "Joist": {
       "type": "object",
       "title": "Joist",
-      "description": "A piece between two beams, along x or y from ``start`` to ``end``, for what spans less than a bay: trays of wire basket need a support about every 1.5 m. It is the beams' tube, level with them, and rests on them without holding them against turning.",
+      "description": "A piece between two beams, along x or y from ``start`` to ``end``, for what spans less than a bay: trays of wire basket need a support about every 1.5 m. It is the beams' tube, level with them, held at each end in a hung seat that doesn't keep it from turning.",
       "properties": {
         "start": {
           "type": "array",
@@ -2900,7 +2900,7 @@
     "Racking": {
       "type": "object",
       "title": "Racking",
-      "description": "Posts where the lines ``xs_mm`` and ``ys_mm`` cross in plan, but for those ``without``, joined both ways by beams whose tops are at ``levels_mm``. ``post`` and ``beam`` are tubes. ``joists`` lie between the beams at every level. A pair of posts in ``broken`` has no beam between them: a column of the building stands there. A post left with no beam along one way leans on those the other way. Under a raised floor its posts go through to the ``\"slab\"``; where a site doesn't allow that, ``footing`` is ``\"panels\"`` and they stand on the floor's panels.",
+      "description": "Posts where the lines ``xs_mm`` and ``ys_mm`` cross in plan, but for those ``without``, joined both ways by beams whose tops are at ``levels_mm``. ``post`` and ``beam`` are tubes. ``joists`` lie between the beams at every level. A pair of posts in ``broken`` has no beam between them: a column of the building stands there. A post left with no beam along one way leans on those the other way. Under a raised floor its posts go through to the ``\"slab\"``; where a site doesn't allow that, ``footing`` is ``\"panels\"`` and they stand on the floor's panels. ``plate_mm`` is the size of each base plate along x and along y; with none chosen, a square one twice as wide as the post is drawn.",
       "properties": {
         "name": {
           "type": "string"
@@ -2992,6 +2992,26 @@
           "enum": [
             "slab",
             "panels"
+          ]
+        },
+        "plate_mm": {
+          "anyOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       },
@@ -3368,7 +3388,7 @@
     "Structure": {
       "type": "object",
       "title": "Structure",
-      "description": "What the floor carries: a uniformly distributed load (kN/m²), and for a raised floor the concentrated load one point of a tile carries (kN), the rolling load a wheel may bring across it (kN), its height and tile size. A rack stands on (and rolls in on) ``casters`` points, which share its weight.",
+      "description": "What the floor carries: a uniformly distributed load (kN/m²), and for a raised floor the concentrated load one point of a tile carries (kN), the rolling load a wheel may bring across it (kN), its height and tile size. A rack stands on (and rolls in on) ``casters`` points, which share its weight. ``above`` is what things hang from overhead: ``steel`` beams, a ``concrete`` slab or a metal ``deck``; steel is assumed until it is given.",
       "properties": {
         "distributed_kn_m2": {
           "type": "number"
@@ -3417,6 +3437,9 @@
           "type": "integer"
         },
         "source": {
+          "type": "string"
+        },
+        "above": {
           "type": "string"
         }
       },

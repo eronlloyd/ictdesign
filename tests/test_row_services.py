@@ -175,7 +175,7 @@ def test_a_cabinet_that_cannot_take_a_service_is_told():
 
 
 def test_the_racking_carries_the_pipes():
-    up = Racking("Pod", (1900, 3900), (1950, 3120), (2600, 3000))
+    up = Racking("Pod", (1900, 3900), (1950, 3120), (2600, 3000), plate_mm=(101.6, 250))
     one = row(services=(RowService("coolant-supply", 500, 2600),))
     [(_, result)] = check_racking(put_up(one, up))
     assert result.problems == ()

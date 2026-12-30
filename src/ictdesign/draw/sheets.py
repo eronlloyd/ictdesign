@@ -53,6 +53,7 @@ import contextlib
 import itertools
 import math
 import re
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -61,6 +62,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM, at_least, fmt, within
 from ..problems import Problem as BaseProblem
+from ..problems import Severity
 from ..units import MM_PER_IN, ft_to_m
 from .diff import cloud
 from .drawing import (
@@ -75,6 +77,7 @@ from .drawing import (
     dim_geometry,
     dim_texts,
     rect_points,
+    shape_bounds,
     standard_layers,
 )
 from .drawing import (
@@ -1644,6 +1647,15 @@ def _on(number: str, kind: str, message: str) -> Problem:
     return Problem(kind, message, (number,))
 
 
+def _quoted(texts: list[str]) -> str:
+    """The first three of ``texts`` in quotes, and how many more there are."""
+    more = f" and {len(texts) - 3} more" if len(texts) > 3 else ""
+    return ", ".join(f"“{t if len(t) <= 48 else t[:45] + '…'}”" for t in texts[:3]) + more
+
+
+_PAST_MM = 0.5  # content this far past the drawing space is reported, as for a view and its box
+_VIEW_OVERLAP_MM = 0.5  # and views that share a strip wider than this
+_TITLE_LINES = 4  # lines of a sheet's title the title block has room for
 _TITLE_BLOCK_MM = 95.0  # the title block strip on ARCH D and larger; scaled down on smaller paper
 LOGO_MM = 16.0  # the tallest a logo is drawn in it, on ARCH D and larger
 NOTES_MM = 120.0  # the sheet notes column, left of the title block
@@ -2216,7 +2228,7 @@ class SheetSet:
         rule(ttl_top, 0.5)
         label("Sheet title", ttl_top + 3.5)
         yy = ttl_top + 8.0
-        for ln in wrap(sheet.title.upper(), 2.8, tw)[:4]:
+        for ln in wrap(sheet.title.upper(), 2.8, tw)[:_TITLE_LINES]:
             out.append(Text(x + pad, yy, ln, 2.8, color=INK, anchor="start", layer=tb))
             yy += 3.6
         rule(y1 - num_h, 0.5)
@@ -2281,9 +2293,14 @@ class SheetSet:
         section is no MasterFormat number, and sections cited that the project's ``specs``
         don't list (``specs_used``); and, with ``units``, dimensions that name no unit and
         can't be shown in it, and tables that a second unit makes too wide for their place; and
-        a design stamp that had no room in a title block."""
+        a design stamp that had no room in a title block.
+
+        Each finished page is read as a reviewer would: content past the drawing space or the
+        title block (``off-page``), text that overlaps or is cut off (``draw.legibility``), and
+        revision notes cut short. So are its views: two over each other, or with one number;
+        and a sheet issued at a revision the set doesn't have."""
         out: list[Problem] = (self._check_references() + self._check_keynotes()
-                              + self._check_specs())  # fmt: skip
+                              + self._check_specs() + self._check_layout())  # fmt: skip
         for s in self.sheets:
             if s.key_areas and self.keyplan is None:
                 out.append(_on(s.number, "keyplan", "The sheet shades key areas but the set "
@@ -2340,6 +2357,7 @@ class SheetSet:
                     for it in page.items):  # fmt: skip
                 out.append(_on(number, "stamp", "The design stamp has no room in the title "
                                    "block, so it is left out."))  # fmt: skip
+            out += self._check_page(page, number)
             small, thin, off = 0, 0, 0
             smallest, thinnest = math.inf, math.inf
             for it, t, _ in page.walk():
@@ -2371,6 +2389,101 @@ class SheetSet:
                 out.append(_on(number, "lines", f"{thin} lines thinner than "
                                    f"{self.min_line_mm:g} mm at print size, the thinnest "
                                    f"{fmt(thinnest, 'length_mm', places=3)}."))  # fmt: skip
+        return out
+
+    def _check_layout(self) -> list[Problem]:
+        """Views over each other or with one number on a sheet, and revisions a sheet names
+        that the set doesn't have."""
+        out: list[Problem] = []
+        known = {r.name for r in self.revisions}
+        for s in self.sheets:
+            out += [_on(s.number, "revision", f"The sheet is issued at revision {name}, which is "
+                        "not one of the set's revisions.")
+                    for name in s.revisions if name not in known]  # fmt: skip
+            if len(wrap(s.title.upper(), 2.8, self._tb - 5.0)) > _TITLE_LINES:
+                out.append(_on(s.number, "title-block", "The sheet title is too long for the title "
+                               f"block, which shows its first {_TITLE_LINES} lines."))  # fmt: skip
+            count = Counter(v.number for v in s.views if v.number)
+            out += [_on(s.number, "view-number", f"{n} views on the sheet are numbered {number}: "
+                        "a mark that points to one could mean another.")
+                    for number, n in count.items() if n > 1]  # fmt: skip
+            placed = []
+            for v in s.views:
+                try:
+                    placed.append((v.title or "a view", v.transform(self.system)[2]))
+                except SheetError:  # its scale can't be found: reported by check
+                    continue
+            for (a, (ax, ay, aw, ah)), (b, (bx, by, bw, bh)) in itertools.combinations(placed, 2):
+                over = min(ax + aw, bx + bw) - max(ax, bx), min(ay + ah, by + bh) - max(ay, by)
+                if min(over) > _VIEW_OVERLAP_MM:
+                    out.append(Problem("view-overlap", "Two views overlap by "
+                                       f"{fmt(over[0], 'w_mm', unit=False, places=0)} × "
+                                       f"{fmt(over[1], 'h_mm', places=0)}: "
+                                       f"{a} and {b}.", (s.number,),
+                                       severity="warning"))  # fmt: skip
+        return out
+
+    def _check_page(self, page: Drawing, number: str) -> list[Problem]:
+        """What a reader would trip over on a finished page."""
+        from .legibility import _shown
+        from .legibility import check as legible
+
+        x, y, w, h = self._paper.border
+        edge = x + w - self._tb  # the title block's left edge
+        if all(s.number != number for s in self.ordered()):  # a transmittal, say: no title block
+            x, y, w, h = page.view
+            edge = x + w
+        zones = [it for it in self._border() if isinstance(it, Text)]  # lie outside the border
+        past: dict[str, tuple[float, str]] = {}  # side: how far, and the first text out there
+        block, short, cropped = [], [], []  # texts past the title block, cut short, cut by a crop
+        for it, t, layer, window in _shown(page, page.items):
+            words = it.text if isinstance(it, Text) else ""
+            b = shape_bounds(it, t, page.font)
+            if b is None or (isinstance(it, Text) and (not words.strip() or it in zones)):
+                continue
+            if window is not None:
+                seen = (max(b[0], window[0]), max(b[1], window[1]),
+                        min(b[2], window[2]), min(b[3], window[3]))  # fmt: skip
+                if seen[0] >= seen[2] or seen[1] >= seen[3]:
+                    continue  # outside the crop, or a line along its edge
+                if words and max(abs(p - q) for p, q in zip(b, seen, strict=True)) > COINCIDENT_MM:
+                    cropped.append(words)
+                b = seen
+            if layer.split("/")[0] == "frame":
+                if words and (b[2] > x + w + _PAST_MM or b[3] > y + h + _PAST_MM):
+                    block.append(words)
+                elif words.endswith("…"):
+                    short.append(words)
+                continue
+            sides = {"left": x - b[0], "top": y - b[1], "right": b[2] - edge,
+                     "bottom": b[3] - y - h}  # fmt: skip
+            for side, by in sides.items():
+                if by > _PAST_MM:
+                    far, first = past.get(side, (0.0, ""))
+                    past[side] = (max(far, by), first or words)
+        out: list[Problem] = []
+
+        def add(kind: str, message: str, severity: Severity = "error") -> None:
+            out.append(Problem(kind, message, (number,), severity=severity))
+
+        for side, (far, first) in past.items():
+            add("off-page", f"Content runs {fmt(far, 'past_mm', places=0)} past the "
+                f"{side} of the drawing space"
+                f"{f', from {_quoted([first])}' if first else ''}: split it over more sheets, or "
+                "make it smaller.")  # fmt: skip
+        if block:
+            add("title-block", f"Texts that run past the title block: {_quoted(block)}.")
+        if short:
+            add("title-block", "Revision notes cut short to fit the title block: "
+                f"{_quoted(short)}.", "warning")  # fmt: skip
+        if cropped:
+            add("text-clipped", f"Texts cut through by the edge of a cropped view: "
+                f"{_quoted(cropped)}. Move the crop or the text.", "warning")  # fmt: skip
+        pairs = [p.refs for p in legible(page) if p.kind == "text-overlap"]
+        if pairs:
+            some = "; ".join(f"{_quoted([str(a)])} and {_quoted([str(b)])}" for a, b in pairs[:3])
+            more = f"; and {len(pairs) - 3} more" if len(pairs) > 3 else ""
+            add("text-overlap", f"Pairs of texts that overlap: {some}{more}.", "warning")
         return out
 
     def _too_wide(self, sheet: Sheet) -> list[tuple[str, float]]:

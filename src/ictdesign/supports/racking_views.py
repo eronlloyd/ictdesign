@@ -56,9 +56,9 @@ def drawing(racking: Racking, result: RackingResult | None = None, *,
     d.add(Text(x0, y0 - t * 7, title, t * 1.4, anchor="start"))
     _plan(d, racking, result, carried, t)
     _elevation(d, racking, racking.xs_mm, y1 + t * 9 + high, "Along x", t,
-               racking.xs_mm[0])  # fmt: skip
+               racking.xs_mm[0], racking.plate[0])  # fmt: skip
     _elevation(d, racking, racking.ys_mm, y1 + t * 9 + high, "Along y", t,
-               x1 + t * 14)  # fmt: skip
+               x1 + t * 14, racking.plate[1])  # fmt: skip
     d.fit(t * 1.5)
     return d
 
@@ -82,9 +82,11 @@ def _plan(d: Drawing, r: Racking, result: RackingResult | None,
     for (ax, ay), (bx, by) in dict.fromkeys((a, b) for a, b, _ in r.pieces):
         d.add(Rect(ax - wide / 2, ay - wide / 2, bx - ax + wide, by - ay + wide, fill="none",
                    stroke=STEEL, title="Beams overhead"))  # fmt: skip
-    side = tube(r.post).side_mm
+    side, (px, py) = tube(r.post).side_mm, r.plate
     down = {(p.x_mm, p.y_mm): p.down_kg for p in result.posts} if result else {}
     for x, y in r.posts:
+        d.add(Rect(x - px / 2, y - py / 2, px, py, fill="#ffffff", stroke=INK, width=t * 0.03,
+                   title="Base plate"))  # fmt: skip
         d.add(Rect(x - side / 2, y - side / 2, side, side, fill=INK, title=r.label((x, y))))
         if down:
             d.add(Text(x + side * 0.8, y - side / 2 - t * 0.7, f"{down[x, y]:.0f} kg", t * 0.8,
@@ -96,7 +98,7 @@ def _plan(d: Drawing, r: Racking, result: RackingResult | None,
 
 
 def _elevation(d: Drawing, r: Racking, posts: Sequence[float], floor: float,
-               name: str, t: float, left: float) -> None:  # fmt: skip
+               name: str, t: float, left: float, plate: float) -> None:  # fmt: skip
     """The posts and beams seen from the side, the first post's center at ``left``."""
     post, beam = tube(r.post).side_mm, tube(r.beam).side_mm
     at = [left + v - posts[0] for v in posts]
@@ -107,5 +109,5 @@ def _elevation(d: Drawing, r: Racking, posts: Sequence[float], floor: float,
     for x in at:
         d.add(Rect(x - post / 2, floor - r.levels_mm[-1], post, r.levels_mm[-1], fill=STEEL,
                    stroke=INK))  # fmt: skip
-        d.add(Rect(x - post, floor - 13, post * 2, 13, fill=INK, title="Base plate"))
+        d.add(Rect(x - plate / 2, floor - 13, plate, 13, fill=INK, title="Base plate"))
     d.add(Text((at[0] + at[-1]) / 2, floor + t * 1.5, name, t))

@@ -8,7 +8,15 @@ import pytest
 
 from ictdesign.data import by_slug
 from ictdesign.parts.assembly import Occurrence, Placement, bom
-from ictdesign.supports.checks import Load, _beam, analyze, anchor_schedule
+from ictdesign.supports.checks import (
+    Load,
+    _beam,
+    analyze,
+    anchor_schedule,
+    check_anchors,
+    continuous_mm,
+    most_mm,
+)
 from ictdesign.supports.frames import (
     Frame,
     Hanger,
@@ -22,6 +30,7 @@ from ictdesign.supports.frames import (
 from ictdesign.supports.strut import (
     SupportError,
     anchor,
+    anchor_for,
     lateral_factor,
     nut,
     profile,
@@ -111,6 +120,22 @@ def test_a_middle_support_carries_ten_eighths():
     b = _beam(2 * L, EI, [0, L, 2 * L], [], [(0, 2 * L, 1.0)])
     assert b.reactions_n == pytest.approx([0.375 * L, 1.25 * L, 0.375 * L])
     assert max(b.moment_nmm) == pytest.approx(L**2 / 8)
+
+
+@pytest.mark.parametrize(("at", "start", "end"), [
+    ([0, 1000], 0, 1000), ([0, 1000], -300, 1200), ([200, 1700, 3700, 5000], 0, 5600),
+    ([0, 1500, 3000, 4500, 6000, 7500], 0, 7500)])  # fmt: skip
+def test_the_three_moment_shares_are_the_solved_beams(at, start, end):
+    solved = _beam(end - start, 1e12, [v - start for v in at], [], [(0, end - start, 1.0)])
+    shares = continuous_mm(at, start, end)
+    assert shares == pytest.approx(solved.reactions_n, rel=1e-4)
+    assert sum(shares) == pytest.approx(end - start)
+    assert all(a >= b - 1e-9 for a, b in zip(most_mm(at, start, end), shares, strict=True))
+
+
+def test_one_support_holds_it_all_and_none_holds_nothing():
+    assert most_mm([500], 0, 900) == [900] and most_mm([], 0, 900) == []
+    assert most_mm([0, 0.5, 1000], 0, 1000) == [0.25, 500, 499.75]  # two at one place
 
 
 def test_a_cantilever_lifts_the_far_support():
@@ -241,3 +266,22 @@ def test_a_rod_names_its_thread():
         ("1/4", "1/4-20 UNC"), ("3/8", "3/8-16 UNC"), ("1/2", "1/2-13 UNC"),
         ("5/8", "5/8-11 UNC"), ("3/4", "3/4-10 UNC"),
     ]  # fmt: skip
+
+
+def test_the_usual_anchor_holds_to_what_is_there():
+    assert [anchor(anchor_for(s)).structure for s in ("", "steel", "concrete", "deck")] == [
+        "steel", "steel", "concrete", "deck"]  # fmt: skip
+    with pytest.raises(SupportError, match="'wood'"):
+        anchor_for("wood")
+    clamped = trapeze("T1", [Tier(3000, 600)], top_mm=4000)
+    assert check_anchors(clamped, "steel") == []
+    [said] = check_anchors(clamped, "deck")  # one for both rods
+    assert (said.kind, said.severity) == ("anchor-structure", "error")
+    assert "use a deck-insert" in said.message
+
+
+def test_a_rating_with_no_safety_factor_is_said():
+    assert anchor("beam-clamp").safety_factor is None and anchor("deck-insert").safety_factor == 5
+    for kind, says in (("beam-clamp", True), ("spot-insert", False)):
+        found = analyze(trapeze("T1", [Tier(3000, 600)], top_mm=4000, anchor=kind), [])
+        assert any("gives no safety factor" in s for s in found.unchecked) == says

@@ -5559,7 +5559,7 @@ ictdesign.spaces.floor.Space.abbreviation
 ictdesign.spaces.floor.Space.area_m2
 ictdesign.spaces.floor.Space.holds(b)
 ictdesign.spaces.floor.Space.within(other)
-ictdesign.spaces.floor.Structure(distributed_kn_m2=, concentrated_kn=, rolling_kn=, raised_floor_mm=, tile_mm=, casters=, source=)
+ictdesign.spaces.floor.Structure(distributed_kn_m2=, concentrated_kn=, rolling_kn=, raised_floor_mm=, tile_mm=, casters=, source=, above=)
 ictdesign.spaces.floor.capacity(layout, rack, *, clearance=, facing=, step_mm=, space=)
 ictdesign.spaces.floor.floor_plan(layout, color_by=, *, clearances=, candidates=, show=, problems=, routes=, drops=, dimensions=, hierarchy=, labels=, title=, sections=, elevations=, coverage=, outlets=, links=, devices=, pathway_items=, barriers=, bonding=, entrance=, enclosures=, sizing=, risers=, spaces_by=, avoid=, grouped=)
 ictdesign.spaces.floor.pack(layout, rack, *, clearance=, step_mm=, space=, axis=)

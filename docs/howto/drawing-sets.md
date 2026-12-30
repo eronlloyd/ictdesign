@@ -902,7 +902,7 @@ print:
 ... )
 >>> ss = SheetSet(
 ...     Project("Example"),
-...     [Sheet("T-101", "Plan", [View(plan, (50, 50, 200, 200), "1:50", "Plan", "1")])],
+...     [Sheet("T-101", "Plan", [View(plan, (150, 60, 200, 200), "1:50", "Plan", "1")])],
 ... )
 >>> # The check says so
 >>> for p in ss.check():
@@ -911,6 +911,33 @@ T-101 scale Plan at 1:50 is 384 × 264 mm, more than its 200 × 188 mm box.
 ```
 
 <!-- output: none (the same placeholder plan, drawn on sheet T-101 above) -->
+
+It then reads each finished page as a reviewer would, and reports:
+
+- content that runs off the paper or into the title block, such as a schedule, a list of notes or
+  a sheet index too long for its sheet (`off-page`);
+- texts that overlap, found by [`draw.legibility`](../reference/draw/legibility.md)
+  (`text-overlap`), and labels cut through by the edge of a cropped view (`text-clipped`). A label
+  that the crop hides altogether is no problem;
+- text that doesn't fit the title block, or is cut short in it (`title-block`);
+- two views on top of each other (`view-overlap`), or with one number (`view-number`);
+- a sheet issued at a revision that the set doesn't have (`revision`).
+
+```pycon
+>>> from ictdesign.draw.sheets import Column, Table
+>>> # A schedule of 200 racks, on one sheet, issued at a revision nobody made
+>>> racks = Table("Rack schedule", [Column("Rack", 30)], [(f"R{n}",) for n in range(1, 201)])
+>>> long = SheetSet(
+...     Project("Example"), [Sheet("T-601", "Racks", tables=[(racks, 50, 30)], revisions=("C",))]
+... )
+>>> for p in long.check():
+...     print(p.refs[0], p.kind, p.message)
+T-601 revision The sheet is issued at revision C, which is not one of the set's revisions.
+T-601 off-page Content runs 342 mm past the bottom of the drawing space, from “R125”: split it over more sheets, or make it smaller.
+```
+
+`Table.split` cuts a long table into pieces that fit. Overlapping views, overlapping or cut
+labels and revision notes cut short are warnings (`p.severity`); the rest are errors.
 
 ## Transmittals
 

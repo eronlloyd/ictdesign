@@ -121,14 +121,14 @@ Let the trays say what they need. Three full 24 in ladders over a hall of 12 by 
 >>> # Every rod the trays need, with its load
 >>> hung = hung_from(hall)
 >>> print(len(hung), "rods, the most loaded with", round(max(one.kg for one in hung)), "kg")
-24 rods, the most loaded with 118 kg
+24 rods, the most loaded with 155 kg
 >>> # Ratings that carry those loads, the fewest hangers first
 >>> for one in choose(hung, (0, 0, 12000, 9000))[:4]:
 ...     print(f"{one.rating.name}: {one.hangers} hangers, {one.used_pct} % used")
-Tate Strut at 8 x 8 ft: 30 hangers, 41.8 % used
-Tate Strut at 8 x 6 ft: 36 hangers, 41.8 % used
-Tate Strut at 6 x 6 ft: 48 hangers, 31.3 % used
-Tate Strut at 8 x 4 ft: 54 hangers, 41.8 % used
+Tate Strut at 8 x 8 ft: 30 hangers, 54.8 % used
+Tate Strut at 8 x 6 ft: 36 hangers, 54.8 % used
+Tate Strut at 6 x 6 ft: 48 hangers, 41.1 % used
+Tate Strut at 8 x 4 ft: 54 hangers, 54.8 % used
 ```
 
 Here the point load decides, as it often does. A tray hangs from a few rods, and each rod is a point.

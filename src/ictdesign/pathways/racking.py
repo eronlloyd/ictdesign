@@ -24,7 +24,7 @@ the steel is in the way of:
 ()
 >>> heaviest = max(result.posts, key=lambda p: p.down_kg)
 >>> heaviest.x_mm, heaviest.y_mm, heaviest.down_kg
-(3000, 2200, 339.4)
+(3000, 2200, 360.1)
 
 ``pathways.assemblies.bom`` counts it with the trays. ``supports.racking`` says what the checks
 leave to the structural engineer.
@@ -36,10 +36,12 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from functools import partial
+from operator import itemgetter
 from typing import TYPE_CHECKING
 
 from ..geometry.plan import bounding_box, boxes_overlap, rect
 from ..problems import Problem
+from ..supports.checks import Rating
 from ..supports.racking import (
     POST_KIND,
     Carried,
@@ -53,15 +55,18 @@ from ..supports.racking import (
 from ..supports.strut import SupportError
 from .clashes import Solid, solids, touching
 from .components import Component, ComponentError, components
-from .trapezes import rated_kg_per_m, tributaries_mm
+from .trapezes import carried_mm
+from .trapezes import own_kg_per_m as _own
+from .trapezes import rated_kg_per_m as typical_kg_per_m
 
 if TYPE_CHECKING:
     from ..geometry.plan import Box
     from ..spaces.floor import Layout
     from .services import ServiceRun
 
-__all__ = ["put_up", "take_down", "load_kg_per_m", "loads_on", "from_slab",
-           "check_racking", "in_the_way"]  # fmt: skip
+__all__ = ["put_up", "take_down", "load_kg_per_m", "loads_on", "from_slab", "cut_list",
+           "check_racking", "in_the_way", "hung_over",
+           "ratings"]  # fmt: skip
 
 DOOR_REACH_MM = 300.0  # a containment's doors hang from a beam this near the aisle's end
 
@@ -114,7 +119,8 @@ def take_down(layout: Layout, name: str) -> Layout:
                    racking=[r for r in layout.racking if r is not gone])  # fmt: skip
 
 
-def load_kg_per_m(c: Component, own_kg_per_m: float | None = None) -> float:
+def load_kg_per_m(c: Component, own_kg_per_m: float | None = None,
+                  most_kg_per_m: float | None = None) -> float:  # fmt: skip
     """What a meter of a pathway puts on its supports: its full rated load and its own weight.
 
     Parameters
@@ -122,31 +128,33 @@ def load_kg_per_m(c: Component, own_kg_per_m: float | None = None) -> float:
     c
         One of its pieces.
     own_kg_per_m
-        Its own weight; None for its product's, else the ``tray-weight-kg-m2`` rule's, by its
-        width.
+        Its own weight; ``trapezes.own_kg_per_m`` when left out.
+    most_kg_per_m
+        The most a meter of it may hold, from its maker; the typical rating (``rated_kg_per_m``)
+        when left out.
 
     Returns
     -------
     float
         The load, in kg. A carrier with no rated load counts with its own weight only.
     """
-    own = c.product.kg_per_m if own_kg_per_m is None else own_kg_per_m
-    if own is None:
-        own = rule("tray-weight-kg-m2") * c.width_mm / 1000
-    return (rated_kg_per_m(c) or 0.0) + own
+    own = _own(c) if own_kg_per_m is None else own_kg_per_m
+    return (most_kg_per_m or typical_kg_per_m(c) or 0.0) + own
 
 
 def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None = None, *,
-             kg_per_m: Mapping[str, float] | None = None
+             kg_per_m: Mapping[str, float] | None = None,
+             rated_kg_per_m: Mapping[str, float] | None = None
              ) -> tuple[list[Carried | Resting], list[Problem]]:  # fmt: skip
     """What a racking in the layout carries, and the warnings about loads nobody knows.
 
     Busways, busbars and pipes (``pathways.services``) lie on the level at their underside, or
     hang from the next one above, at their own weight, a pipe full.
 
-    Each beam takes a pathway from halfway to its support before to halfway to the next, at the
-    tray's full rated load. The tray's own weight and the containment's are assumptions of ours,
-    in ``data/racking.toml``.
+    Each beam takes a pathway from halfway to its support before to halfway to the next, or what a
+    tray that runs on over its supports puts there, if that is more (``trapezes.carried_mm``), at
+    the tray's full rated load. So the beams hold a little more than the whole between them.
+    The tray's own weight and the containment's are assumptions of ours, in ``data/racking.toml``.
 
     Parameters
     ----------
@@ -159,6 +167,10 @@ def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None
     kg_per_m
         The weight of a pathway itself, by its name, in place of the assumed one; for a carrier
         with no rated load, such as conduit, the weight of its cables as well.
+    rated_kg_per_m
+        The most a pathway may hold in each meter, by its name, from its maker. Without it a tray
+        counts at the typical rating of its kind (``pathways.trapezes.rated_kg_per_m``), which a
+        stronger tray, or one with closer supports, is rated above.
 
     Returns
     -------
@@ -167,31 +179,46 @@ def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None
     """
     layout = layout.unstacked()
     parts = components(layout) if parts is None else parts
-    given = kg_per_m or {}
-    if unknown := sorted(set(given) - {w.name for w in layout.pathways}):
+    given, most = kg_per_m or {}, rated_kg_per_m or {}
+    if unknown := sorted({*given, *most} - {w.name for w in layout.pathways}):
         raise ComponentError(f"No pathway named {', '.join(unknown)}.")
-    length_mm = tributaries_mm(parts)
+    length_mm = carried_mm(parts)
     out: list[Carried | Resting] = []
     unrated = set()
     for c in parts:
         if c.kind != "support" or c.mount != f"racking:{racking.name}":
             continue
-        rated = rated_kg_per_m(c)
-        if rated is None and c.pathway not in given:
+        if typical_kg_per_m(c) is None and c.pathway not in given and c.pathway not in most:
             unrated.add(c.pathway)
         (x, y, z), (ux, _) = c.points[0], c.arms[0]
-        kg = load_kg_per_m(c, given.get(c.pathway)) * length_mm[c.key] / 1000
+        kg = load_kg_per_m(c, given.get(c.pathway), most.get(c.pathway)) * length_mm[c.key] / 1000
         out.append(Resting(c.key, (x, y), 1 if abs(ux) > 0.5 else 0, z, c.width_mm, kg))
     out += [Carried(r.name, *r.points, r.elevation_mm, r.kg_per_m, r.width_mm)
             for r in layout.service_runs if _on(racking, r)]  # fmt: skip
     problems = [Problem("load-unknown", f"{name} has no rated load, so {racking.name} is checked "
-                        "without its cables: give its weight in kg_per_m.", (name, racking.name),
+                        "without its cables: give its weight in kg_per_m, or what it may "
+                        "hold in rated_kg_per_m.", (name, racking.name),
                         "warning") for name in sorted(unrated)]  # fmt: skip
     found, more = _containment(layout, racking)
     return out + found, problems + more
 
 
-def from_slab(layout: Layout, racking: Racking, carried: Iterable[Carried | Resting]
+def ratings(racking: Racking, parts: Iterable[Component],
+            rated_kg_per_m: Mapping[str, float] | None = None) -> tuple[Rating, ...]:  # fmt: skip
+    """The load in each meter of every pathway on a racking that ``loads_on`` counts: what its maker
+    gives, or else what is typical of its kind."""
+    most = rated_kg_per_m or {}
+    out = {}
+    for c in parts:
+        if c.kind == "support" and c.mount == f"racking:{racking.name}" and c.pathway not in out:
+            kg = most.get(c.pathway) or typical_kg_per_m(c)
+            if kg is not None:
+                out[c.pathway] = Rating(c.pathway, round(kg, 1), c.pathway in most,
+                                        round(_own(c), 1))  # fmt: skip
+    return tuple(out.values())
+
+
+def from_slab(layout: Layout, racking: Racking, carried: Iterable[Carried | Resting] = ()
               ) -> tuple[Racking, list[Carried | Resting]]:  # fmt: skip
     """A racking and its loads as they stand on the slab. Over a raised floor the posts go through
     it, so they are longer by its height than the heights over the floor say; the panels don't hold
@@ -204,7 +231,7 @@ def from_slab(layout: Layout, racking: Racking, carried: Iterable[Carried | Rest
     racking
         One of its rackings.
     carried
-        What it carries, from ``loads_on``.
+        What it carries, from ``loads_on``; nothing by default.
 
     Returns
     -------
@@ -216,6 +243,49 @@ def from_slab(layout: Layout, racking: Racking, carried: Iterable[Carried | Rest
         up = 0.0
     levels = tuple(z + up for z in racking.levels_mm)
     return replace(racking, levels_mm=levels), [replace(c, z_mm=c.z_mm + up) for c in carried]
+
+
+def cut_list(layout: Layout) -> list[tuple[int, str, int]]:
+    """What to cut for every racking in the layout, as ``Racking.cut_list`` has it, with the posts
+    measured from where they stand: through a raised floor, from the slab."""
+    cuts: dict[tuple[str, int], int] = {}
+    for r in layout.racking:
+        for n, part, mm in from_slab(layout, r)[0].cut_list():
+            cuts[part, mm] = cuts.get((part, mm), 0) + n
+    return [(n, part, mm) for (part, mm), n in cuts.items()]
+
+
+def hung_over(racking: Racking, parts: Sequence[Component]) -> list[Problem]:
+    """A warning for each pathway over a racking that rests on none of its levels, so that it goes
+    on hanging from the building.
+
+    Parameters
+    ----------
+    racking
+        The racking, put up in the layout.
+    parts
+        The layout's pathway components.
+
+    Returns
+    -------
+    list[Problem]
+        The warnings.
+    """
+    x0, y0, x1, y1 = racking.box_mm
+    places: dict[tuple[str, float], int] = {}
+    for c in parts:
+        x, y, z = min(c.points, key=itemgetter(2))
+        if (c.kind == "support" and c.mount == "trapeze" and x0 <= x <= x1 and y0 <= y <= y1
+                and racking.level_under(z) is None):  # fmt: skip
+            places[c.pathway, z] = places.get((c.pathway, z), 0) + 1
+    out = []
+    for (name, z), n in places.items():
+        where = (f"over {racking.name}'s top level" if z > racking.levels_mm[-1]
+                 else f"at none of {racking.name}'s levels")  # fmt: skip
+        out.append(Problem("racking-missed", f"{name} is {where}, at {z:g} mm: it hangs from the "
+                           f"building at {n} place{'' if n == 1 else 's'}.", (name, racking.name),
+                           "warning"))  # fmt: skip
+    return out
 
 
 def _on(racking: Racking, run: ServiceRun) -> bool:
@@ -271,7 +341,9 @@ def _containment(layout: Layout, racking: Racking) -> tuple[list[Carried | Resti
 
 def in_the_way(layout: Layout, racking: Racking) -> list[Problem]:
     """What a racking's steel is in the way of: racks and the room they need to roll under the
-    beams, aisles, pathways it does not hold, the building, sprinklers, lights and the ceiling.
+    beams, aisles, pathways it does not hold, the building, sprinklers, lights and the ceiling. Its
+    base plates are held against the cabinets too, unless they are down on the slab under a raised
+    floor.
 
     Parameters
     ----------
@@ -312,6 +384,8 @@ def in_the_way(layout: Layout, racking: Racking) -> list[Problem]:
         for post, box in posts:
             if boxes_overlap(box, aisle):
                 say("racking-aisle", f"{post} stands in a {kind} aisle.", post)
+    if racking.footing == "panels" or not layout.floor.structure.raised_floor_mm:
+        out += _plates(layout, racking)
     steel = [(box, 0.0, top, post) for post, box in posts]
     for (ax, ay), (bx, by), z in racking.pieces:
         h = side / 2
@@ -337,8 +411,48 @@ def in_the_way(layout: Layout, racking: Racking) -> list[Problem]:
     return out
 
 
+def _plates(layout: Layout, racking: Racking) -> list[Problem]:
+    """The base plates that lie under a cabinet, or so near one that a drill doesn't reach their
+    anchors with the cabinet in place."""
+    from ..spaces.keys import rack_name
+
+    half_x, half_y = (v / 2 for v in racking.plate)
+    near = max(rule("drill-room-mm") - rule("anchor-edge-mm"), 0.0)
+    under: dict[str, str] = {}
+    tight: dict[str, str] = {}
+    for post, box in _posts(racking):
+        if any(boxes_overlap(box, p.box_mm) for p in layout.racks):
+            continue  # the post itself stands in a cabinet, which is said already
+        x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+        for p in layout.racks:
+            for found, more in ((under, 0.0), (tight, near)):
+                a, b = half_x + more, half_y + more
+                if boxes_overlap((x - a, y - b, x + a, y + b), p.box_mm):
+                    found.setdefault(post, rack_name(layout, p))
+                    break
+    size = f"{racking.plate[0]:g} by {racking.plate[1]:g} mm"
+    out = []
+    if under and racking.plate_mm:
+        out += [Problem("racking-plate", f"The base plate of {post}, {size}, lies under {name}.",
+                        (racking.name, post, name)) for post, name in under.items()]  # fmt: skip
+    elif under:
+        post, name = next(iter(under.items()))
+        out.append(Problem("racking-plate", f"{racking.name} has no base plate chosen, and one "
+                           f"{size} would lie under cabinets at {len(under)} of its "
+                           f"{len(racking.posts)} posts ({name} first): give plate_mm, narrow "
+                           "along the row.", (racking.name, post, name), "warning"))  # fmt: skip
+    if tight and racking.plate_mm:
+        post, name = next(iter(tight.items()))
+        out.append(Problem("racking-plate", f"A drill has no room beside the cabinets for the "
+                           f"anchors at {len(tight)} of the {len(racking.posts)} posts of "
+                           f"{racking.name} ({name} first): anchor the racking before they roll "
+                           "in.", (racking.name, post, name), "warning"))  # fmt: skip
+    return out
+
+
 def check_racking(layout: Layout, parts: Sequence[Component] | None = None, *,
-                  kg_per_m: Mapping[str, float] | None = None
+                  kg_per_m: Mapping[str, float] | None = None,
+                  rated_kg_per_m: Mapping[str, float] | None = None
                   ) -> list[tuple[Racking, RackingResult]]:  # fmt: skip
     """Every racking in the layout under all it carries, with what its steel is in the way of.
 
@@ -346,7 +460,7 @@ def check_racking(layout: Layout, parts: Sequence[Component] | None = None, *,
     ----------
     layout
         The layout.
-    parts, kg_per_m
+    parts, kg_per_m, rated_kg_per_m
         As for ``loads_on``.
 
     Returns
@@ -358,8 +472,11 @@ def check_racking(layout: Layout, parts: Sequence[Component] | None = None, *,
     parts = components(layout) if parts is None else parts
     out = []
     for r in layout.racking:
-        carried, problems = loads_on(layout, r, parts, kg_per_m=kg_per_m)
+        carried, problems = loads_on(layout, r, parts, kg_per_m=kg_per_m,
+                                     rated_kg_per_m=rated_kg_per_m)  # fmt: skip
         found = analyze_racking(*from_slab(layout, r, carried))
         out.append((r, replace(found, problems=(*found.problems, *problems,
-                                                *in_the_way(layout, r)))))  # fmt: skip
+                                                *in_the_way(layout, r),
+                                                *hung_over(r, parts)),
+                                ratings=ratings(r, parts, rated_kg_per_m))))  # fmt: skip
     return out

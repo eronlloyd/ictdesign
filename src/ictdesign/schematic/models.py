@@ -784,7 +784,8 @@ def from_bonding(building: Building, report: BondingReport | None = None) -> Sch
     """A building's TIA-607 bonding riser, from ``spaces.bonding``: each room on its floor
     with its busbar along the bottom and, above it, what the busbar bonds (the panelboard's
     ACEG, building steel, racks by their RBCs, a bonding grid); each TBB rising from the PBB
-    through its rooms, labeled with the size it needs; the BBCs joining the TBBs' busbars;
+    through its rooms, labeled with the size it needs (across, to a room on the PBB's own
+    floor, which is drawn beside it); the BBCs joining the TBBs' busbars;
     and the TBC from the PBB down to the electrical service's grounding electrode system.
 
     What the check found is numbered in red at the room or conductor it concerns and listed
@@ -819,18 +820,41 @@ def from_bonding(building: Building, report: BondingReport | None = None) -> Sch
     low = floors[0] if floors else 1
     top_y = {f: -(f - low) * FLOOR_MM for f in floors}  # each floor's rooms' top edge
 
-    # Columns: one for each TBB, then one for each room on no TBB.
+    # Columns: one for each TBB that only rises, then one for each room on no TBB: the PBB's room
+    # is as wide as these. Beside it, one for each room on its own floor, with the TBB that goes
+    # on up from there over the last of them.
+    beside = [r.name for r in building.rooms if pbb and r is not pbb and r.floor == pbb.floor]
     column: dict[str, int] = {}
-    for i, tbb in enumerate(building.backbones):
+    riser: dict[str, int] = {}  # each TBB's column
+    rising = [t for t in building.backbones if not set(t.rooms) & set(beside)]
+    for i, tbb in enumerate(rising):
+        riser[tbb.name] = i
         for name in tbb.rooms:
             if pbb is None or name != pbb.name:
                 column.setdefault(name, i)
-    extra = len(building.backbones)
+    ncols = len(rising)
+    on_side = {n for t in building.backbones if t.name not in riser for n in t.rooms}
     for r in building.rooms:
-        if r is not pbb and r.name not in column:
-            column[r.name] = extra
-            extra += 1
-    ncols = max(extra, 1)
+        if r is not pbb and r.name not in column and r.name not in {*beside, *on_side}:
+            column[r.name] = ncols
+            ncols += 1
+    under = max(ncols, 1)  # the columns over the PBB's room
+    ncols = under
+    for tbb in building.backbones:
+        if tbb.name in riser:
+            continue
+        for name in tbb.rooms:
+            if name in beside and name not in column:
+                column[name] = ncols
+                ncols += 1
+        riser[tbb.name] = max(column[n] for n in tbb.rooms if n in beside)
+        for name in tbb.rooms:
+            if pbb is None or name != pbb.name:
+                column.setdefault(name, riser[tbb.name])
+    for name in beside:
+        if name not in column:
+            column[name] = ncols
+            ncols += 1
 
     d = Schematic(f"{building.name} telecommunications bonding riser")
     marks = _Marks(d)
@@ -839,7 +863,7 @@ def from_bonding(building: Building, report: BondingReport | None = None) -> Sch
     bars: dict[str, Busbar] = {}
     for r in building.rooms:
         x = 0.0 if r is pbb else column[r.name] * COL_MM
-        w = (ncols - 1) * COL_MM + _ROOM_W if r is pbb else _ROOM_W
+        w = (under - 1) * COL_MM + _ROOM_W if r is pbb else _ROOM_W
         y = top_y[r.floor]
         d += Room(r.name, w, _ROOM_H, kind=r.kind if r.kind in _space_kinds() else "",
                   id=f"room-{r.name}").anchor("nw").at((x, y))  # fmt: skip
@@ -859,19 +883,28 @@ def from_bonding(building: Building, report: BondingReport | None = None) -> Sch
             if r.busbar and bonded[what]:
                 d += Bond(conductor, size="#6").down().at(el.south).toy(bars[r.name].north)
 
-    # TBBs: a riser at the right of each column, from the PBB up through its rooms, its
-    # name and size written once, between the first two floors.
-    for i, tbb in enumerate(building.backbones):
-        x = i * COL_MM + _RISER_MM
+    # TBBs: a riser at the right of each column, from the PBB up through its rooms, or across to
+    # a room on the same floor; its name and size written once, between the first two rooms.
+    for tbb in building.backbones:
+        x = riser[tbb.name] * COL_MM + _RISER_MM
         rooms = [building.room(n) for n in tbb.rooms if n in bars]
         size = tbb.size or report.tbb_sizes[tbb.name]
         for k, (a, b) in enumerate(itertools.pairwise(rooms)):
-            d += Bond("TBB", rated=False, id=f"tbb-{tbb.name}" if k == 0 else "").up().at(
-                (x, bars[a.name].north[1])).toy(bars[b.name].south[1])  # fmt: skip
+            bond = Bond("TBB", rated=False, id=f"tbb-{tbb.name}" if k == 0 else "")
+            if a.floor == b.floor:
+                d += bond.right().at(bars[a.name].east).tox(bars[b.name].west)
+            else:
+                d += bond.up().at((x, bars[a.name].north[1])).toy(bars[b.name].south[1])
         if len(rooms) > 1:
-            gap = top_y[rooms[1].floor] + _ROOM_H + (FLOOR_MM - _ROOM_H) / 2
-            d += Label(f"{tbb.name}, {size}", align="start").at((x + 1.5, gap))
-            mark((x - 1.5, gap), report.about(tbb.name))
+            if rooms[0].floor == rooms[1].floor:  # over the bond, between the two rooms
+                east = bars[rooms[0].name].east
+                at = (east[0] + 5.5, east[1] - 3)
+                flag = (east[0] + 5.5, east[1] + 4)
+            else:
+                gap = top_y[rooms[1].floor] + _ROOM_H + (FLOOR_MM - _ROOM_H) / 2
+                at, flag = (x + 1.5, gap), (x - 1.5, gap)
+            d += Label(f"{tbb.name}, {size}", align="start").at(at)
+            mark(flag, report.about(tbb.name))
 
     # BBCs: between the busbars of neighboring TBBs' rooms on each floor that has one.
     for f in building.bbc_floors:

@@ -86,12 +86,13 @@ As the load grows, something else takes over. This is a 24 in ladder of class 12
 ...     s = trapeze_spacing("generic:ladder-24x4", kg_per_m, rating=strong)
 ...     print(f"{kg_per_m} kg/m: {s.max_mm / 1000:.2f} m, set by {s.governs}")
 30 kg/m: 3.66 m, set by the tray's usual support span
-80 kg/m: 3.66 m, set by the tray's usual support span
-110 kg/m: 2.69 m, set by the anchors
-148 kg/m: 2.00 m, set by the anchors
+80 kg/m: 2.96 m, set by the anchors
+110 kg/m: 2.15 m, set by the anchors
+148 kg/m: 1.60 m, set by the anchors
 ```
 
-A heavier ladder would not help there. More trapezes, or two anchors in place of one, would.
+The hanger next to the end of a run takes up to a quarter more than its share, because the tray runs on over it, and the
+distances allow for that. A heavier ladder would not help there. More trapezes, or two anchors in place of one, would.
 
 ## Trapezes made to suit
 
@@ -108,7 +109,7 @@ must not conduct or corrode. Name what you want and check it the same way:
 >>> for name, s in (("Steel strut", plain), ("Fiberglass strut", fiberglass)):
 ...     print(f"{name}: {s.max_mm / 1000:.2f} m, set by {s.governs}")
 Steel strut: 3.66 m, set by the tray's usual support span
-Fiberglass strut: 1.22 m, set by the strut's sag
+Fiberglass strut: 0.98 m, set by the strut's sag
 ```
 
 Heat takes strength from fiberglass, and its bolts and rods have ratings of their own. Read the maker's page for the
@@ -137,12 +138,14 @@ when it is full:
 >>> for issue in issues:
 ...     print(issue.problem.message)
 Main carries 100 kg/m, over the 74 kg/m it is rated for at a 3.66 m span: use a heavier class, or a second tray.
+Main, 2: rod-1: the beam clamp holds 153.7 kg, over its 149.7 kg rating.
+Main, 2: rod-2: the beam clamp holds 153.7 kg, over its 149.7 kg rating.
 >>> # Draw the plan, with each finding marked on it
 >>> plan = mark(pathway_plan(room), issues)
 ```
 
 <!-- output: plan as overloaded.svg -->
-![A ladder and a basket in plan, with the overloaded run marked along its length](images/overloaded.svg)
+![A ladder and a basket in plan, with the overloaded run marked along its length, and the hanger over its rating](images/overloaded.svg)
 
 ## Keep it safe after the first day
 

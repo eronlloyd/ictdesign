@@ -37,7 +37,7 @@ from ..problems import Problem
 from ..supports.frames import Frame
 from ..supports.grids import ceiling_grid
 from ..supports.makers_grids import Hung
-from ..supports.strut import SupportError, rod
+from ..supports.strut import SupportError, anchor, anchor_for, rod
 from .clashes import Solid, solids, touching
 
 if TYPE_CHECKING:
@@ -73,7 +73,9 @@ def grid_in(layout: Layout, name: str, box: Box, *, z_mm: float, top_mm: float |
     hang_from
         ``slab``, or ``beams``: then the rods go only under the beams.
     how
-        The rest of ``supports.grids.ceiling_grid``: spacings, channel, rods and anchor.
+        The rest of ``supports.grids.ceiling_grid``: spacings, channel, rods and anchor. The anchor
+        is the usual one for ``layout.floor.structure.above`` when left out, or where that isn't
+        given, for concrete under a slab and for steel under beams.
 
     Returns
     -------
@@ -83,7 +85,8 @@ def grid_in(layout: Layout, name: str, box: Box, *, z_mm: float, top_mm: float |
     Raises
     ------
     SupportError
-        The grid can't be laid out there, or there are no beams to hang it from.
+        The grid can't be laid out there, there are no beams to hang it from, or the anchor
+        doesn't hold to what is there: a beam clamp needs a steel flange.
     """
     if hang_from not in ("slab", "beams"):
         raise SupportError(f"{name}: hang it from the slab or from the beams.")
@@ -93,6 +96,13 @@ def grid_in(layout: Layout, name: str, box: Box, *, z_mm: float, top_mm: float |
     top = top_mm
     if top is None:
         top = min((k.z_min_mm for k in beams), default=layout.floor.ceiling_mm)
+    above = layout.floor.structure.above or ("steel" if beams else "concrete")
+    how = {"anchor": anchor_for(above), **how}
+    holds = anchor(how["anchor"]).structure
+    known = bool(layout.floor.structure.above)
+    if holds != above if known else holds == "steel" and not beams:
+        raise SupportError(f"{name}: a {anchor(how['anchor']).name.lower()} holds to {holds}, and "
+                           f"it hangs from {above}: use a {anchor_for(above)}.")  # fmt: skip
     columns = [bounding_box(k.outline) for k in _over(layout, box, "column")]
     return ceiling_grid(name, box, z_mm=z_mm, top_mm=top, columns=columns,
                         beams=[bounding_box(k.outline) for k in beams], **how)  # fmt: skip

@@ -159,7 +159,9 @@ def test_verdicts_say_over_or_under(fill, limit, by, status, words):
 
 def test_the_report_has_no_sheet_problems():
     report = tray_report(run(example()))
-    assert [p.message for p in report.check()] == []
+    # a node's number lies over the name of the rack under it, twice
+    assert [p.message for p in report.check()] == [
+        "Pairs of texts that overlap: “6” and “A4”; “22” and “C4”."]  # fmt: skip
 
 
 def test_the_command(tmp_path):

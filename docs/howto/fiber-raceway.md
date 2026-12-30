@@ -215,7 +215,7 @@ ask about:
 ```pycon
 >>> from ictdesign.pathways import tray_supports
 >>> print(tray_supports.check(store)[1].message)
-Each support of Hooks carries up to 33 kg, and no load is published for a c-bracket-low: ask its maker.
+Each support of Hooks carries up to 35.7 kg, and no load is published for a c-bracket-low: ask its maker.
 ```
 
 A slack section is made in 6 x 4 and 12 x 4 in. Its longest loop, round all five spools, takes up

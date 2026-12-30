@@ -57,12 +57,13 @@ The same in Python. This hall gives its cabinets a load, so its power and coolin
 electrical engineer 8
 mechanical engineer 5
 owner 7
-structural engineer 4
+structural engineer 5
 telecom designer 12
 >>> # What to ask the structural engineer
 >>> for v in listed.by_person()["structural engineer"]:
 ...     print(f"{v.what}: {v.said} ({v.used})")
 structure.floor: suspended-slab (Which ratings decide)
+structure.above: steel (The anchors of every rod, and their count)
 room.distributed_kn_m2: 7.18 kN/m² (The floor load checks)
 structure.concentrated_kn: 8.9 kN (The floor load checks)
 structure.hanging_kn_m2: 1.2 kN/m² (The hung load check)
@@ -147,7 +148,7 @@ A sheet comes back with one of two answers. When the value is right, say who con
 >>> hall = load("handoff/hall.toml")
 >>> listed = assumptions(hall, best)
 >>> len(listed.assumed), [(v.what, v.by, v.on) for v in listed.confirmed]
-(35, [('trays.elevation_mm', 'A. Mason', '2027-01-15')])
+(36, [('trays.elevation_mm', 'A. Mason', '2027-01-15')])
 ```
 
 When it is another value, put that in its own place in the file. The structural engineer rated what hangs from the

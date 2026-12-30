@@ -3,6 +3,7 @@ they carry against hand calculations, and what they run into."""
 
 import doctest
 import itertools
+from dataclasses import replace
 
 import pytest
 
@@ -182,10 +183,17 @@ def test_a_grid_takes_the_building_from_the_layout():
     assert {h.top_mm for h in g.hangers} == {4000}
     assert {h.x_mm for h in g.hangers} == {300, 1800, 3300, 4600}
     assert not in_the_way(lay, g)
-    slab = grid_in(room(), "G", BOX, z_mm=3000, anchor="spot-insert")
+    assert {h.anchor for h in g.hangers} == {"beam-clamp"}
+    lay.floor.structure = replace(lay.floor.structure, above="concrete")  # concrete beams
+    cast = grid_in(lay, "G", BOX, z_mm=3000, hang_from="beams", rod_mm=1600)
+    assert {h.anchor for h in cast.hangers} == {"spot-insert"}
+    slab = grid_in(room(), "G", BOX, z_mm=3000)
+    assert {h.anchor for h in slab.hangers} == {"spot-insert"}
     assert {h.top_mm for h in slab.hangers} == {4200}
     with pytest.raises(SupportError, match="no beams"):
         grid_in(room(), "G", BOX, z_mm=3000, hang_from="beams")
+    with pytest.raises(SupportError, match="a beam clamp holds to steel, and it hangs from conc"):
+        grid_in(room(), "G", BOX, z_mm=3000, anchor="beam-clamp")
     with pytest.raises(SupportError, match="slab or from"):
         grid_in(room(), "G", BOX, z_mm=3000, hang_from="sky")
 
