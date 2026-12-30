@@ -64,16 +64,18 @@ chosen. All of it needs validation (pending).
 
 ## `[[rule]]`
 
-3 rows.
+4 rows.
 
 | `slug` | `value` | `basis` | Source |
 |---|---|---|---|
 | service-gap-mm | 25 | ours | [1] |
-| steel-kg-m3 | 8000 | published | [2] |
-| coolant-kg-m3 | 1020 | ours | [3] |
+| base-rim-mm | 50 | ours | [2] |
+| steel-kg-m3 | 8000 | published | [3] |
+| coolant-kg-m3 | 1020 | ours | [4] |
 
 **Sources**
 
 1. ictdesign.dev design choice: room for a hand between two services; take the makers' access clearances where they give them
-2. Density of 304L stainless steel, about 8,000 kg/m3
-3. ictdesign.dev design choice: 25 % propylene glycol in water, about 1,020 kg/m3 at room temperature
+2. ictdesign.dev design choice: the rim of a cabinet that is open at the bottom, for its frame and feet; take the opening from the maker's drawing (needs validation, pending)
+3. Density of 304L stainless steel, about 8,000 kg/m3
+4. ictdesign.dev design choice: 25 % propylene glycol in water, about 1,020 kg/m3 at room temperature

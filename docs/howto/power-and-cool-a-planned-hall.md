@@ -88,6 +88,9 @@ Six pods fit, and six is the most that could. The same hall holds eight with no 
 An empty list means that nothing runs into anything else: no tray, service, light, column or closed aisle, and no
 hanger rod. A clash names both things. [See what hangs over a row](overhead-section.md) explains the drawing.
 
+On a [raised floor](raised-floor-hall.md) a service can also run under the row:
+[Power and cool a hall from under its floor](power-and-cool-from-below.md).
+
 ## Read the load and the heat
 
 [`power_sheet`](../reference/planning/floor/power_sheet.md) shades each pod by its heat density and lists its
