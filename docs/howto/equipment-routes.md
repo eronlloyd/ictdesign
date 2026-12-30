@@ -103,6 +103,9 @@ The floor has no rolling load: Tall crate puts up to 5.9 kN on one wheel.
 [Closed aisles](close-the-aisles.md) count too: a load has to fit through their doors and under their
 roofs. [Reserved areas](reserve-floor-areas.md) are in the way of one as a column is.
 
+[Get equipment from the dock to the hall](way-in-from-the-dock.md) finds the rest of the way: from the
+loading dock to the hall's door, through corridors, lifts and ramps.
+
 ## Check the floor
 
 Each wheel puts a share of the load's weight on a small spot of floor. Give the floor its rolling load,
