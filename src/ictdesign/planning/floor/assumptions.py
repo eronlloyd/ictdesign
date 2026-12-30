@@ -591,6 +591,8 @@ def assumptions(hall: HallFile, made: Finished, rules: RuleSet | None = None,
     ]
     if power and hall.power:
         more += [_of_parameters(power.assumptions), _of_coolant("power", hall.power.loads())]
+    if made.ways:
+        more.append(_of_parameters(made.ways.assumptions))
     more += [_of_phases(hall), _of_rules(rules)]
     for x in more:
         for value in x:

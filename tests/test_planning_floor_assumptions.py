@@ -157,6 +157,11 @@ CHOICES = {
     "security.set[].items[].function", "security.set[].items[].grade",
     "security.set[].items[].height_mm", "security.set[].items[].note",
     "security.set[].items[].product", "security.set[].items[].quantity", "security.set[].note",
+    "equipment.load[].slope_pct", "way_in.avoid", "way_in.door[].height_mm",
+    "way_in.door[].width_mm", "way_in.floor[].distributed_kn_m2", "way_in.floor[].rolling_kn",
+    "way_in.lift[].car_depth_mm", "way_in.lift[].car_height_mm", "way_in.lift[].car_width_mm",
+    "way_in.lift[].rated_kg", "way_in.mover_kg", "way_in.mover_length_mm", "way_in.opens",
+    "way_in.shuts",
 }  # fmt: skip
 
 

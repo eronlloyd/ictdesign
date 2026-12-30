@@ -681,6 +681,17 @@ def _swing(hall: HallFile, door: str) -> str:
     return next((u.swing for u in mine if u.swing), _BLANK)
 
 
+def _way_in(made: Finished) -> list[Table]:
+    """The way equipment takes from the dock, a table for each load."""
+    from .way_sheet import tables
+
+    if not made.ways:
+        return []
+    return [_table(title, (("Place", 40), ("Floor", 16), ("Needs", 30), ("Allows", 38),
+                           ("Passes", 18)), rows)
+            for title, rows in tables(made.ways)]  # fmt: skip
+
+
 def _architect(hall: HallFile, made: Finished, asked: Sequence[HallValue]) -> _Sheet:
     layout = made.layout
     floor = layout.floor
@@ -719,7 +730,7 @@ def _architect(hall: HallFile, made: Finished, asked: Sequence[HallValue]) -> _S
                   ("Over", 38), ("From", 18, "end"), ("To", 18, "end"), ("The lowest thing", 34),
                   ("Clear", 20, "end")), over,
                   "From the floor, or for a row from the top of its cabinets."),
-              *_asked(asked)]  # fmt: skip
+              *_way_in(made), *_asked(asked)]  # fmt: skip
     if where:
         tables.append(
             _table(

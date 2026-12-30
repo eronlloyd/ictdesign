@@ -286,6 +286,9 @@ package covers.
 - [Secure a hall's doors](secure-hall-doors.md): give every door of a planned data hall its lock,
   reader and alarm, check that people can always get out, wire the doors to a controller, and let
   the search pick the check-in door.
+- [Get equipment from the dock to the hall](way-in-from-the-dock.md): find how a crated cabinet gets
+  from the loading dock to a data hall: every door, corridor, turn, ramp, lift and floor on the way,
+  what each one allows, and what has to change where the load doesn't fit.
 - [Power and cool a planned hall](power-and-cool-a-planned-hall.md): give a planned hall its loads,
   keep floor places for its cooling units, run busways and coolant pipes over its rows, and check
   every hose, whip and bundle down to the cabinets.

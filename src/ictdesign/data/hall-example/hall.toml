@@ -152,6 +152,24 @@ tray_tier = 2
 # weight_kg = 1200
 # side_mm = 100                             # the room to keep on each side of it
 
+# How it gets to the hall from the dock, when [room] names an IFC file with the whole building.
+# [way_in]
+# dock = ["DK-1"]                           # the dock's doors, by their tags or names
+# avoid = ["Lobby"]                         # rooms and doors it must keep out of
+# mover_kg = 250                            # what moves it in a lift: a pallet jack or a tug
+# mover_length_mm = 600
+# opens = {"Corridor 2" = 2}                # the phase from which a room or door can be used
+# shuts = {"D-1" = 2}                       # and the one from which it can't
+#
+# [[way_in.floor]]                          # from the structural engineer; "*" is every other room
+# room = "*"
+# rolling_kn = 12                           # on one wheel
+# distributed_kn_m2 = 7
+#
+# [[way_in.lift]]                           # where the model is wrong or doesn't say
+# name = "Freight*"
+# rated_kg = 3000
+
 # To carry the trays on racking that stands on the floor, take the marks off these lines. Every row
 # then keeps a gap for each post, and the racking holds up the closed aisles too.
 # [racking]

@@ -140,5 +140,9 @@ A hall read with `site_from_ifc` names its building file and room, and a saved l
 can [list the layouts of a building and check them](building-changes.md) when the architect sends a newer
 model.
 
+The rest of the building still matters to a hall: its equipment comes in from the dock.
+[Get equipment from the dock to the hall](way-in-from-the-dock.md) finds the way through the corridors
+and lifts, and what stops a load on it.
+
 Crop the building before adding outlets, devices or containment. A crop can't tell which room those
 belong to, so it stops and says so instead of leaving them out.
