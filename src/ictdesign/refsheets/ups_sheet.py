@@ -63,7 +63,7 @@ def redundancy_rows() -> list[tuple[str, ...]]:
     out: list[tuple[str, ...]] = []
     for red in _REDUNDANCIES:
         u = ups.Ups(f"UPS-{red}", _MODULE_KW, _MODULE_KW, modules=MODULES, redundancy=red)
-        r = ups.check(u, [_LOAD_KW * 1000])
+        r = ups.calculate(u, [_LOAD_KW * 1000])
         failed = "—" if r.failed_module_pct is None else f"{r.failed_module_pct:.1f} %"
         out.append((red, f"{u.usable_modules} of {MODULES}", f"{u.capacity_kw:g} kW",
                     f"{r.utilization_pct:.1f} %", failed))  # fmt: skip
@@ -79,7 +79,7 @@ def runtime_rows() -> list[tuple[float, float, float]]:
     out = []
     for kw in _RUNTIME_LOADS_KW:
         u = ups.Ups("UPS-A01", 10, 10, battery=BATTERY, efficiency=_CURVE)
-        r = ups.check(u, [kw * 1000])
+        r = ups.calculate(u, [kw * 1000])
         out.append((kw, round(r.runtime_min or 0, 1), round(r.runtime_aged_min or 0, 1)))
     return out
 

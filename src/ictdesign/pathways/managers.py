@@ -31,6 +31,7 @@ import math
 from dataclasses import dataclass
 
 from .. import data
+from .._compat import renamed_function
 from ..cabling.cables import FillError
 from ..precision import EPS
 
@@ -218,7 +219,7 @@ class ManagerCheck:
         return self.cords <= self.capacity
 
 
-def check(
+def calculate(
     cords: int,
     od_mm: float,
     width_mm: float,
@@ -230,7 +231,7 @@ def check(
     """Check a manager ``width_mm`` by ``depth_mm`` inside, holding ``cords`` cords of
     ``od_mm``, against the fill of ``basis`` (or ``fill_fraction``).
 
-    >>> c = check(576, 3.0, side_width_mm(600), 150)
+    >>> c = calculate(576, 3.0, side_width_mm(600), 150)
     >>> c.ok, round(c.fill_fraction, 2), c.capacity
     (False, 0.46, 373)
 
@@ -247,6 +248,9 @@ def check(
     )  # fmt: skip
 
 
+check = renamed_function("check", calculate)  # the old name, until 0.8
+
+
 __all__ = [
     "DEFAULT_BASIS",
     "FACES",
@@ -255,6 +259,7 @@ __all__ = [
     "FillBasis",
     "ManagerCheck",
     "area_needed_mm2",
+    "calculate",
     "check",
     "depth_needed_mm",
     "fill_bases",

@@ -28,7 +28,7 @@ and bonds, and ``spaces.floor.floor_plan`` draws them.
 >>> b.rooms += [BondedRoom("ER-1", 1, kind="entrance-room", busbar="PBB", panel=True),
 ...             BondedRoom("TR-2", 2), BondedRoom("TR-3", 3)]
 >>> b.backbones.append(Backbone("TBB-1", ("ER-1", "TR-2", "TR-3"), length_m=11))
->>> report = check(b)
+>>> report = bonding_report(b)
 >>> report.tbb_sizes, report.tbc_size
 ({'TBB-1': '1 AWG'}, '1 AWG')
 >>> [p.kind for p in report.problems]
@@ -39,6 +39,7 @@ import itertools
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from .._compat import renamed_function
 from ..errors import ICTDesignError, UnknownNameError
 from ..problems import Problem as BaseProblem
 from ..units import m_to_ft
@@ -50,7 +51,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = [
     "BondedRoom", "Backbone", "Building", "Problem", "BondingReport",
-    "conductor_size", "area_kcmil", "tbb_size", "minimum_size", "check",
+    "conductor_size", "area_kcmil", "tbb_size", "minimum_size", "bonding_report", "check",
     "BOND_KINDS", "BONDED_SPACES", "Busbar", "Bond", "busbars", "bonds", "busbar_space",
     "needs_bond", "bond_path", "bond_length_m", "rooms", "plan_check", "SCHEDULE_HEADER",
     "schedule", "schedule_csv", "schedule_table",
@@ -305,7 +306,7 @@ def _bbc_floors(lowest: int, top: int, every: int) -> tuple[int, ...]:
 # --- the check --------------------------------------------------------------------------------
 
 
-def check(building: Building) -> BondingReport:
+def bonding_report(building: Building) -> BondingReport:
     """Size the building's bonding conductors and find what is missing or too small.
 
     Each TBB is sized by its length; the TBC and BBCs are at least as large as the largest
@@ -405,6 +406,9 @@ def check(building: Building) -> BondingReport:
                                         f"; it must be the size of the largest TBB, {tbc}.",
                                         "BBC"))  # fmt: skip
     return BondingReport(sizes, tbc, tbc if floors else "", floors, tuple(problems))
+
+
+check = renamed_function("check", bonding_report)  # the old name, until 0.8
 
 
 # --- bonding on the floor plan (#571, step 8) -------------------------------------------------
@@ -838,5 +842,6 @@ def schedule_table(
             Column("Size", 22), Column("Length", 18, "end")]  # fmt: skip
     rows_ = [(*r[:5], f"{r[5]} m" if r[5] else "") for r in schedule(layout)]
     note = ("Bonding after ANSI/TIA-607: sizes are the least each bond may be; size the TBBs, "
-            "TBC and BBCs with spaces.bonding.check (needs validation, #178).")  # fmt: skip
+            "TBC and BBCs with spaces.bonding.bonding_report (needs "
+            "validation, #178).")  # fmt: skip
     return Table(title, cols, rows_, text_mm, notes=[note])

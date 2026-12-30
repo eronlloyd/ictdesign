@@ -18,7 +18,7 @@ This example allows 16 ports for the storage system. The number is a placeholder
 your vendor's:
 
 ```pycon
->>> from ictdesign.network.topology import Device, NetLink, Topology, check
+>>> from ictdesign.network.topology import Device, NetLink, Topology, topology_report
 >>> nodes, storage_ports = 31, 16
 >>> # Two leaves and two spines, so one of either can fail
 >>> storage = Topology("Storage fabric", redundant=True)
@@ -41,7 +41,7 @@ your vendor's:
 ...         NetLink(name, f"ST-LEAF-{n}", gbps=400, count=ports, media="mmf-om4", optic="ndr-400g-sr4")
 ...         for n in (1, 2)
 ...     ]
->>> report = check(storage)
+>>> report = topology_report(storage)
 >>> # Nodes for each port up, the leaf's true ratio, and any problems
 >>> round(nodes / 24, 2), round(report.capacity["ST-LEAF-1"].ratio, 2), report.problems
 (1.29, 1.62, ())

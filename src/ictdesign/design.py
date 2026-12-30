@@ -27,7 +27,7 @@ Each edit (``add_space``, ``add_rack``, ``place``, ``move``, ``connect``, ``disc
 ``remove_space``, ``remove_rack``, ``remove_device``, ``add_basis``, ``remove_basis``) returns
 a new design one ``revision`` on, and leaves the old one as it was; an edit that can't apply
 (a rack that isn't there, a name taken twice) raises ``DesignError``. ``check`` reads the
-design as the cross-connect text ``to_text`` writes, with ``racks.check`` and the plant's
+design as the cross-connect text ``to_text`` writes, with ``racks.rack_report`` and the plant's
 checks, and returns each problem at its ``path`` in the document, so a fix can go straight to
 the field:
 
@@ -705,7 +705,7 @@ def check(design: Design) -> list[Problem]:
     """Every problem with a design, errors then warnings, each at its ``path`` in the document:
     names and spaces first; then, when those are sound, each line of its text as
     ``cabling.patching`` reads it (unknown types, devices off the rails or overlapping, a
-    port cabled twice, plugs that don't fit); then ``racks.check``'s airflow warnings. Its
+    port cabled twice, plugs that don't fit); then ``racks.rack_report``'s airflow warnings. Its
     pins to editions are checked against the library's list and provisions
     (``references.check``); check pins to a project's own documents with that function.
 
@@ -728,7 +728,7 @@ def _contents(design: Design) -> list[Problem]:
     if out:
         return out
     from .cabling import patching
-    from .spaces.racks import check as rack_check
+    from .spaces.racks import rack_report
 
     lines = _lines(design)
     paths = [p for _, p in lines]
@@ -737,7 +737,7 @@ def _contents(design: Design) -> list[Problem]:
         return [_from_line(e, paths) for e in found]
     xc = patching.parse("\n".join(t for t, _ in lines))
     for i, rack in enumerate(xc.racks):
-        for p in rack_check(rack).problems:
+        for p in rack_report(rack).problems:
             if p.severity == "warning":
                 path = f"racks[{i}].devices[{p.refs[-1]}]" if p.refs else f"racks[{i}]"
                 out.append(Problem(p.kind, p.message, (path,), "warning", p.source, path))

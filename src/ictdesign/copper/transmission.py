@@ -13,20 +13,20 @@ frequencies:
 14.0
 
 A link is a sequence of ``Span``s, each a length of one ``copper.media`` category, as solid
-horizontal cable or as stranded cord of a given gauge. ``check()`` estimates its insertion
+horizontal cable or as stranded cord of a given gauge. ``calculate()`` estimates its insertion
 loss from the cable's and each connection's limits (worst case), and its delay and skew, and
 compares them with the link's limits at every published frequency. It also checks length, the
 number of connections, the cords' length, and that every part is at least the category the
 link is to meet, since a channel performs at its weakest part:
 
 >>> link = [Span("Cat 6A", 3, cord_awg=24), Span("Cat 6A", 90), Span("Cat 6A", 5, cord_awg=24)]
->>> result = check(link)
+>>> result = calculate(link)
 >>> result.passes, result.category.name, result.length_m
 (True, 'Category 6A', 98.0)
 >>> il = result.item("insertion_loss")  # the frequency with the least margin
 >>> il.mhz, il.value, il.limit, il.margin
 (1.0, 2.14, 2.3, 0.16)
->>> for problem in check([Span("Cat 6", 95), Span("Cat 6A", 5, cord_awg=26)],
+>>> for problem in calculate([Span("Cat 6", 95), Span("Cat 6A", 5, cord_awg=26)],
 ...                      target="Cat 6A").failures:
 ...     print(problem)
 Category 6 is below Category 6A: a channel performs at its weakest part.
@@ -46,6 +46,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 
+from .._compat import renamed_function
 from ..data import rows
 from ..errors import ICTDesignError
 from ..precision import at_least
@@ -359,7 +360,7 @@ def _ordered() -> tuple[TwistedPair, ...]:
     return tuple(c for c in cables("twisted-pair") if isinstance(c, TwistedPair))
 
 
-def check(
+def calculate(
     spans: Sequence[Span],
     link: str = "channel",
     *,
@@ -437,6 +438,9 @@ def check(
     except CableError as e:
         raise TransmissionError(str(e)) from None
     return Check(lim, spans, n, items, tuple(problems))
+
+
+check = renamed_function("check", calculate)  # the old name, until 0.8
 
 
 def combined_cord_length_m(horizontal_m: float, cord_awg: int = 24) -> float:

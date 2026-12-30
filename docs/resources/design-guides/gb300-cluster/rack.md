@@ -7,7 +7,7 @@ it gets there.
 ## What is in it
 
 ```pycon
->>> from ictdesign.spaces.racks import Device, Rack, RackType, check, device_type, elevation
+>>> from ictdesign.spaces.racks import Device, Rack, RackType, device_type, elevation, rack_report
 >>> # The rack itself, then what fills it from unit 3 up
 >>> mgx = RackType(
 ...     "NVL72 rack, 48U, 600 × 1068 mm",
@@ -28,7 +28,7 @@ it gets there.
 >>> # One device in every unit listed
 >>> devices = [Device(device_type(slug), unit) for slug, units in parts for unit in units]
 >>> rack = Rack(mgx, devices, name="CR-01")
->>> check(rack).u_used, len(devices)
+>>> rack_report(rack).u_used, len(devices)
 (37.0, 37)
 >>> d = elevation(rack, faces=("front",))
 ```

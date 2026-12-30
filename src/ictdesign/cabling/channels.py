@@ -443,7 +443,7 @@ class Channel:
         if not spans:
             raise tx.TransmissionError("The channel has no twisted-pair cable.")
         link = link or ("channel" if any(s.is_cord for s in spans) else "permanent-link")
-        return tx.check(spans, link, connections=self.copper_connections, target=target)
+        return tx.calculate(spans, link, connections=self.copper_connections, target=target)
 
     def polarity(self) -> pol.Channel | None:
         """The channel as ``cabling.polarity`` parts, to trace lanes and check transmit meets

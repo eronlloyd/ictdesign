@@ -14,7 +14,7 @@ switches use 12 of the 48. The rest is for what comes next, because pulling a ca
 ...     BackboneSpace,
 ...     BuildingBackbone,
 ...     RiserPathway,
-...     check,
+...     backbone_report,
 ... )
 >>> # Two paths up the building, so one can fail
 >>> tower = BuildingBackbone("Building 1", diverse=True)
@@ -39,7 +39,7 @@ switches use 12 of the 48. The rest is for what comes next, because pulling a ca
 ...                 path=path,
 ...             )
 ...         )
->>> check(tower).problems
+>>> backbone_report(tower).problems
 ()
 >>> from ictdesign.schematic.models import from_backbone
 >>> d = from_backbone(tower)
@@ -54,7 +54,7 @@ One copper conductor joins the busbars of all the rooms to the primary busbar in
 
 ```pycon
 >>> from ictdesign.spaces.bonding import Backbone, BondedRoom, Building
->>> from ictdesign.spaces.bonding import check as check_bonding
+>>> from ictdesign.spaces.bonding import bonding_report
 >>> # The same building, bonded from the entrance up
 >>> building = Building("Building 1", service="Main switchboard MSB")
 >>> building.rooms.append(
@@ -62,7 +62,7 @@ One copper conductor joins the busbars of all the rooms to the primary busbar in
 ... )
 >>> building.rooms += [BondedRoom(f"TR-{n}", n, panel=True, steel=True, racks=2) for n in range(2, 6)]
 >>> building.backbones.append(Backbone("TBB-1", ("ER-1", "TR-2", "TR-3", "TR-4", "TR-5"), length_m=18))
->>> report = check_bonding(building)
+>>> report = bonding_report(building)
 >>> # No problems, and the size chosen for the bonding backbone
 >>> report.problems, report.tbb_sizes
 ((), {'TBB-1': '2/0 AWG'})

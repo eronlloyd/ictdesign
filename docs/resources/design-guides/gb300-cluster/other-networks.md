@@ -16,7 +16,7 @@ unit with the same four, so that the second unit adds leaves and moves no cord:
 
 ```pycon
 >>> from ictdesign.network.frontend import ethernet_counts, ethernet_fabric
->>> from ictdesign.network.topology import check, group
+>>> from ictdesign.network.topology import group, topology_report
 >>> # 18 trays in each of 8 racks, all in one Ethernet fabric
 >>> trays = 18 * 8
 >>> ethernet = ethernet_fabric(trays, nodes_per_su=trays, spines=4, optic="400gbase-dr4")
@@ -26,7 +26,7 @@ unit with the same four, so that the second unit adds leaves and moves no cord:
 >>> n.node_links, n.storage_links, n.uplinks
 (288, 128, 272)
 >>> # Bandwidth down to bandwidth up, on one leaf of each kind
->>> capacity = check(ethernet).capacity
+>>> capacity = topology_report(ethernet).capacity
 >>> for name in ("eth-su1-leaf1", "eth-storage-leaf1", "eth-mgmt-leaf1"):
 ...     print(f"{name}: {capacity[name].ratio:g}:1")
 eth-su1-leaf1: 3:1

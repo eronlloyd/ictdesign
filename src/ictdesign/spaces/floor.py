@@ -42,7 +42,7 @@ from ..precision import COINCIDENT_MM, round_down
 from ..problems import Problem as BaseProblem
 from .clearances import Clearance, zones
 from .rack_views import frame
-from .racks import Rack, check
+from .racks import Rack, rack_report
 
 if TYPE_CHECKING:  # typed here, imported where used: these modules import this one
     from ..cabling.devices import AccessSwitch, Device
@@ -460,7 +460,7 @@ class PlacedRack:
 
     @property
     def weight_kg(self) -> float:
-        return check(self.rack).weight_kg + (self.rack.rack_type.weight_kg or 0.0)
+        return rack_report(self.rack).weight_kg + (self.rack.rack_type.weight_kg or 0.0)
 
     @property
     def load_kn_m2(self) -> float:

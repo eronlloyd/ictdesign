@@ -184,7 +184,7 @@ rear:
 
 ```pycon
 >>> from ictdesign.spaces.rackbuild import parse
->>> from ictdesign.spaces.racks import check, elevation
+>>> from ictdesign.spaces.racks import elevation, rack_report
 >>> # A rack as text: unit, name and part
 >>> rack = parse(
 ...     """
@@ -199,7 +199,7 @@ rear:
 ... """
 ... )
 >>> # True means nothing is wrong with the rack
->>> check(rack).passes
+>>> rack_report(rack).passes
 True
 >>> d = elevation(rack)
 ```
@@ -217,7 +217,7 @@ Power feeds are shaped as NetBox keeps them, and checked against the NEC (2020, 
 >>> from ictdesign.power.conductors import conductor
 >>> # 5.2 kW on a 30 A circuit at 208 V, 45 m away
 >>> feed = Feed("PP-1A-12", voltage_v=208, amperage_a=30, power_panel="PP-1A")
->>> big = Circuit(feed, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).check()
+>>> big = Circuit(feed, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).calculate()
 >>> print(big.failures[1])
 PP-1A-12 drops 5.6 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
 ```

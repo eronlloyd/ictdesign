@@ -11,7 +11,7 @@ The entrance room on the ground floor holds the primary bonding busbar (PBB), bo
 electrical service by the TBC, with the room's panelboard, building steel, racks and the
 supplementary bonding grid under them. Two telecommunications rooms on each floor above have
 a secondary bonding busbar (SBB) each, on one of two bonding backbones (TBBs), A and B, joined
-by a backbone bonding conductor (BBC) on the top floor. ``spaces.bonding.check`` sizes each
+by a backbone bonding conductor (BBC) on the top floor. ``spaces.bonding.bonding_report`` sizes each
 conductor and finds three things to fix, which the riser numbers in red.
 """
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 from ictdesign.draw import Drawing
 from ictdesign.schematic.models import from_bonding
-from ictdesign.spaces.bonding import Backbone, BondedRoom, Building, check
+from ictdesign.spaces.bonding import Backbone, BondedRoom, Building, bonding_report
 
 
 def building() -> Building:
@@ -76,7 +76,7 @@ def pdf() -> bytes:
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     out.mkdir(parents=True, exist_ok=True)
-    for p in check(building()).problems:
+    for p in bonding_report(building()).problems:
         print(f"{p.kind}: {p.message}")
     d = riser()
     for ext in (".svg", ".pdf"):

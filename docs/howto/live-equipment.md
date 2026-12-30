@@ -328,3 +328,6 @@ parses it as SVG rather than HTML, and pick the part out of the response:
 The [interactive script](../reference/draw/assets.md) sets up a part swapped in this way, as it
 does the drawing it is in. A part written in pieces, a group whose shapes are on several
 layers, can't be swapped as one: keep a part you redraw on one layer.
+
+To make a file that plays a whole story by itself, with cords that draw themselves and lights that
+come on in turn, see [Animate a drawing](animate.md).

@@ -193,7 +193,7 @@ def feed(plant: Plant, name: str, fuse_a: float, conductor: Conductor, length_m:
     floor = [Load(ld.name, ld.draw_w, max(w.min_v, abs(ld.min_v or 0))) for ld in loads]
     c = Circuit(f, conductor, length_m, floor, sets=sets, source_v=plant.min_v,
                 max_drop_pct=100.0, edition=edition)  # fmt: skip
-    return c.check()
+    return c.calculate()
 
 
 @dataclass(frozen=True, slots=True)
