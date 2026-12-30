@@ -28,7 +28,9 @@ from ..draw import (
     text_width,
 )
 from ..draw._clear import Texts, clear_tags
+from ..draw.drawing import shape_bounds
 from ..draw.parts import bundle
+from ..draw.transform import IDENTITY
 from ..errors import ICTDesignError
 from ..geometry.plan import (
     Box,
@@ -46,6 +48,7 @@ from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRac
 from .floor_capacity import Candidate
 
 if TYPE_CHECKING:
+    from ..pathways.firestop import RatedBarrier
     from .backbone import Riser
     from .containment import Closure
     from .floor import Pathway
@@ -651,6 +654,7 @@ def _size_label(w: "Pathway") -> str:
     return f"{TRADE_SIZES[prod.size].trade} in {CONDUIT_TYPES[prod.conduit].label}"
 
 
+_OUTLET_CLEAR_MM = 220.0  # round an outlet's symbol, for a label beside it
 _ITEM_MM = 300.0  # a horizontal pathway element's symbol size on the plan
 
 
@@ -697,6 +701,23 @@ def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
                    style="pathway-item-label"))  # fmt: skip
 
 
+def _rating(b: "RatedBarrier", taken: Sequence[Box]) -> Text:
+    """A rated wall's rating, beside it: three quarters along, or at the first place where it
+    prints over nothing in ``taken``."""
+    (ax, ay), (bx, by) = b.points[0], b.points[1]
+    turn = 90.0 if abs(bx - ax) < abs(by - ay) else 0.0
+    said = f"{b.rating_h:g} HR"
+    places = []
+    for along in (0.75, 0.5, 0.25, 0.6, 0.4, 0.1, 0.9):
+        x, y = ax + (bx - ax) * along + 160, ay + (by - ay) * along - 160
+        places.append(Text(x, y, said, 130, anchor="start", rotate=turn, style="barrier-label"))
+    for text in places:
+        box = shape_bounds(text, IDENTITY, 0.0)
+        if box is None or not any(boxes_overlap(box, t) for t in taken):
+            return text
+    return places[0]
+
+
 def _barriers(d: Drawing, layout: Layout, problems: bool) -> None:
     """Draw ``layout.barriers``, rated walls as a dashed red band and rated floors outlined, each
     with its rating, and every penetration (``pathways.firestop.penetrations``) as a diamond
@@ -704,15 +725,18 @@ def _barriers(d: Drawing, layout: Layout, problems: bool) -> None:
     from ..pathways.firestop import check, penetrations
 
     flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    # what a wall's rating keeps clear of: words, door tags, and the wall's outlets and openings
+    boxes = (shape_bounds(i, IDENTITY, 0.0) for i in d.items
+             if isinstance(i, Text) or (isinstance(i, Rect) and i.style == "door-tag"))  # fmt: skip
+    taken = [box for box in boxes if box] if layout.barriers else []
+    taken += [grow_box((o.x_mm, o.y_mm, o.x_mm, o.y_mm), _OUTLET_CLEAR_MM) for o in layout.outlets]
+    taken += [grow_box((p.x_mm, p.y_mm, p.x_mm, p.y_mm), _ITEM_MM)
+              for p in penetrations(layout)]  # fmt: skip
     for b in layout.barriers:
         if b.kind == "wall":
             d.add(Polyline(tuple(b.points), style="barrier",
                            title=f"{b.name} · {b.rating_h:g} h"))  # fmt: skip
-            (ax, ay), (bx, by) = b.points[0], b.points[1]
-            mx, my = ax + (bx - ax) * 0.75, ay + (by - ay) * 0.75
-            rot = 90.0 if abs(bx - ax) < abs(by - ay) else 0.0
-            d.add(Text(mx + 160, my - 160, f"{b.rating_h:g} HR", 130, anchor="start",
-                       rotate=rot, style="barrier-label"))  # fmt: skip
+            d.add(_rating(b, taken))
         else:
             d.add(Polygon(tuple(b.points), style="barrier-floor",
                           title=f"{b.name} · {b.rating_h:g} h floor"))  # fmt: skip
