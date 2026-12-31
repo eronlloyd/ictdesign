@@ -40,7 +40,7 @@ import math
 import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import cache
 from itertools import pairwise
 from typing import TYPE_CHECKING
@@ -369,11 +369,14 @@ def _both(one: Iterable[Span], two: Sequence[Span]) -> list[Span]:
 class Line:
     """A line of cabinets across the room: the near side of its cabinets at ``y_mm``, their
     ``front`` toward lower y (-1) or higher (1), and whether a column stands in it or in its
-    doors' swing (``touched``)."""
+    doors' swing (``touched``). In a hall that mixes blocks (``planning.floor.mixed``), it has the
+    width and depth of its cabinets (``cabinet_mm``) and the number of its ``band``."""
 
     y_mm: int
     front: int
     touched: bool = False
+    cabinet_mm: Span | None = field(default=None, repr=False)
+    band: int = field(default=0, repr=False)
 
 
 def _bands(room: Room) -> list[Span]:
@@ -504,10 +507,13 @@ def _holds(spans: Sequence[Span], v: int) -> bool:
 @dataclass(frozen=True, slots=True)
 class Row:
     """The same stretch of every line, from one corridor to the next: it starts at ``x_mm`` and
-    is ``cabinets`` positions long, with any gaps for posts (``Spacing.long_mm``)."""
+    is ``cabinets`` positions long, with any gaps for posts (``Spacing.long_mm``). Where lines
+    have cabinets of several widths, it says its length (``long_mm``), and ``cabinets`` counts
+    those of the hall's own width."""
 
     x_mm: int
     cabinets: int
+    long_mm: int | None = field(default=None, repr=False)
 
 
 Step = tuple[int, int, float]  # from, to, and the most anything there is worth
@@ -698,15 +704,19 @@ class RowPlan:
         those numbers. A position on a reserved area, or whose working floor is, isn't one; nor is
         one that would narrow a corridor beside an area, or stands outside the room's walls or in
         the way along them."""
-        s, (wide, depth) = self.spacing, self.spacing.cabinet_mm
-        along = [[row.x_mm + p for p in s.places_mm(row.cabinets)] for row in self.rows]
         out = []
+        long: list[list[int]] = []  # how many positions each row has, in each line
         for n, line in enumerate(self.lines):
+            s = self.spacing_of(line)
+            wide, depth = s.cabinet_mm
+            at = [self.stretch(line, m) for m in range(len(self.rows))]
+            long.append([k for _, k in at])
+            along = [[x + p for p in s.places_mm(k)] for x, k in at]
             y0, y1 = line.y_mm, line.y_mm + depth
             near = [(a, c) for a, b, c, d in self.room.columns
                     if b < y1 + s.door_swing_mm and d > y0 - s.door_swing_mm]  # fmt: skip
-            for m, row in enumerate(self.rows):
-                taken = _taken(near, s, row.x_mm, row.cabinets)
+            for m, (x0, k) in enumerate(at):
+                taken = _taken(near, s, x0, k)
                 out += [(n, m, i, (x, y0, x + wide, y1))
                         for i, x in enumerate(along[m]) if i not in taken]  # fmt: skip
         if self.room.missing:
@@ -716,9 +726,41 @@ class RowPlan:
         if self.lines_from_far:
             out = [(len(self.lines) - 1 - n, m, i, box) for n, m, i, box in out]
         if self.rows_from_far:
-            out = [(n, len(self.rows) - 1 - m, self.rows[m].cabinets - 1 - i, box)
+            if self.lines_from_far:
+                long.reverse()
+            out = [(n, len(self.rows) - 1 - m, long[n][m] - 1 - i, box)
                    for n, m, i, box in out]  # fmt: skip
         return sorted(out)
+
+    @property
+    def numbered(self) -> tuple[Line, ...]:
+        """The lines in the order the plan numbers them."""
+        return self.lines[::-1] if self.lines_from_far else self.lines
+
+    def size_mm(self, line: Line) -> Span:
+        """The width and depth of a line's cabinets."""
+        return line.cabinet_mm or self.spacing.cabinet_mm
+
+    def spacing_of(self, line: Line) -> Spacing:
+        """The sizes to keep in a line: the plan's, with the line's own cabinets."""
+        if line.cabinet_mm in (None, self.spacing.cabinet_mm):
+            return self.spacing
+        return replace(self.spacing, cabinet_mm=line.cabinet_mm)
+
+    def long_mm(self, row: Row) -> int:
+        """How long a row is, with its gaps for posts."""
+        return self.spacing.long_mm(row.cabinets) if row.long_mm is None else row.long_mm
+
+    def stretch(self, line: Line, row: int) -> Span:
+        """Where the cabinets of one line start in a row, which is numbered from the room's corner,
+        and how many positions there are. Where they don't fill its length, they stand at the end
+        by the row's main corridor."""
+        r = self.rows[row]
+        if r.long_mm is None:
+            return r.x_mm, r.cabinets
+        wide = self.size_mm(line)[0]
+        k = r.long_mm // wide
+        return (r.x_mm if row % 2 else r.x_mm + r.long_mm - k * wide), k
 
     def _in_the_walls(self, spots: list[tuple[int, int, int, Box]]
                       ) -> list[tuple[int, int, int, Box]]:  # fmt: skip
@@ -747,7 +789,7 @@ class RowPlan:
         if not (any(s[3][3] <= b for s in spots) and any(s[3][1] >= d for s in spots)):
             return spots  # the corridors end at it
         for one, two in pairwise(self.rows):
-            if a >= two.x_mm or c <= one.x_mm + self.spacing.long_mm(one.cabinets):
+            if a >= two.x_mm or c <= one.x_mm + self.long_mm(one):
                 continue
             level = [s for s in spots if s[3][1] < d and s[3][3] > b]
             before = [s for s in level if s[3][2] <= a and s[3][2] > a - least]
@@ -770,7 +812,8 @@ class RowPlan:
     @property
     def lost(self) -> int:
         """How many positions columns and reserved areas take."""
-        return len(self.lines) * sum(r.cabinets for r in self.rows) - self.cabinets
+        every = sum(self.stretch(x, m)[1] for x in self.lines for m in range(len(self.rows)))
+        return every - self.cabinets
 
     def place(self, layout: Layout, rack: Rack, *, prefix: str = "") -> Layout:
         """The layout with a rack in every position, each row a group of its own, numbered line
@@ -798,12 +841,12 @@ class RowPlan:
             these names.
         """
         f = frame(rack.rack_type)
-        if (f.width_mm, f.depth_mm) != self.spacing.cabinet_mm:
+        if any((f.width_mm, f.depth_mm) != self.size_mm(x) for x in self.lines):
             wide, depth = self.spacing.cabinet_mm
             raise RuleError(f"The rows are for cabinets of {wide} by {depth} mm; {rack.label} is "
                             f"{f.width_mm:g} by {f.depth_mm:g} mm.")  # fmt: skip
         ways = ("west", "east") if self.room.turned else ("north", "south")
-        lines = self.lines[::-1] if self.lines_from_far else self.lines
+        lines = self.numbered
         there = {p.group.slug for p in layout.racks if p.group}
         racks = []
         for n, m, _, box in self.positions():

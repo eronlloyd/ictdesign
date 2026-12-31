@@ -9,6 +9,9 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   (``outline``) when it isn't a rectangle, and its columns, or the longest span to estimate them
   from (``column_grid``, ``planning.floor.columns``);
 * ``[pods]``: what an SU, a pod and an MDA are made of;
+* ``[[block]]``: each kind of pod, when the hall mixes several, with its own cabinet and how many of
+  it to place (``planning.floor.mixed``), and ``[[block_rule]]``: which of them stand together or
+  apart. ``[pods]`` then has only the MDAs;
 * ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``), and the
   stock lengths it comes in, for the bill of materials (``planning.floor.cable_bom``);
 * ``[[cable]]``: which cabinets send how many of them to which, and in which ``fabric`` when the
@@ -106,7 +109,7 @@ from ...routing.tray_records import StudyAssembly
 from ...routing.tray_study import TrayAssembly
 from ...serialize import SerializationError, decode
 from ...spaces.building_joints import sure_joints
-from ...spaces.containment import check_containment, close_aisles, closures
+from ...spaces.containment import check_containment, close_aisles, closures, uneven_rows
 from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
 from ...spaces.hall import check_heights
 from ...spaces.rack_views import frame
@@ -142,6 +145,7 @@ from .hall_services import (
 )
 from .hall_wifi import WirelessNeeds, WirelessPlan, place_access_points
 from .lights import LightNeeds, LightPlan, place_lights
+from .mixed import BlockRule, PodBlock, mixed
 from .outline import check_walls
 from .phases import HallBuildout
 from .pod_cables import PodCable, _known
@@ -163,10 +167,10 @@ if TYPE_CHECKING:
     from .building_ways import BuildingFloor
     from .pod_cables import PodCabling
 
-__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly",
-           "HallCabinet", "HallCable", "HallCeiling", "HallContainment",
-           "HallDistribution", "HallDoors", "HallEquipment", "HallFile", "HallGrid",
-           "HallPods", "HallRoom", "HallSearch", "HallThing", "example",
+__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallBlock",
+           "HallCabinet", "HallCable", "HallCeiling", "HallContainment", "HallDistribution",
+           "HallDoors", "HallEquipment", "HallFile", "HallGrid", "HallPods", "HallRoom",
+           "HallSearch", "HallThing", "example",
            "example_texts", "load", "load_map", "loads", "write_example"]  # fmt: skip
 
 FORMAT = "ictdesign.hall-layout"
@@ -277,13 +281,32 @@ class HallRoom:
 @dataclass(frozen=True, slots=True)
 class HallPods:
     """What a pod and an MDA are made of, as ``planning.floor.pods.PodRacks`` has it: ``network``
-    is each kind of shared rack with how many."""
+    is each kind of shared rack with how many. A hall with ``[[block]]``s has only the MDAs
+    here."""
 
-    su: tuple[str, ...]
-    sus: int
+    su: tuple[str, ...] = ()
+    sus: int = 0
     network: dict[str, int] = field(default_factory=dict)
     mda: int = 16
     mdas: int = 2
+
+
+@dataclass(frozen=True, slots=True)
+class HallBlock:
+    """One kind of pod in a hall that mixes several, as ``planning.floor.mixed.PodBlock`` has it:
+    its ``name``, its cabinets as ``[pods]`` would have them, and the ``cabinet`` they are, the
+    hall's own when left out. The hall gets ``count`` of it, or ``at_least`` so many and more where
+    they fit; with neither, as many as fit. ``aisle_mm`` is the narrowest aisle beside its rows,
+    where that is wider than the rules'."""
+
+    name: str
+    su: tuple[str, ...]
+    sus: int
+    network: dict[str, int] = field(default_factory=dict)
+    cabinet: str | HallCabinet = ""
+    count: int | None = None
+    at_least: int = 0
+    aisle_mm: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -441,7 +464,7 @@ class HallFile:
     name: str
     rules: str
     room: HallRoom
-    pods: HallPods
+    pods: HallPods = field(default_factory=HallPods)
     assembly: tuple[HallAssembly, ...] = ()
     cable: tuple[HallCable, ...] = ()
     fabric_maps: tuple[str, ...] = ()
@@ -471,6 +494,8 @@ class HallFile:
     sheets: HallSheets = field(default_factory=HallSheets)
     search: HallSearch = field(default_factory=HallSearch)
     confirmed: tuple[Confirmed, ...] = ()
+    block: tuple[HallBlock, ...] = ()
+    block_rule: tuple[BlockRule, ...] = ()
     folder: str = "."
     given: tuple[str, ...] = field(default=(), compare=False, repr=False)
 
@@ -490,10 +515,23 @@ class HallFile:
             raise RuleError("security: give [doors] too, to say what each door is for.")
         if self.way_in:
             self._check_way_in(self.way_in)
-        kept = self.pods.network.get(KEPT)
-        if self.power and kept is not None and self.power.positions is not None:
-            raise RuleError(f"power.positions: [pods] keeps {kept} {KEPT} positions already: leave "
-                            "one of the two out.")  # fmt: skip
+        p = self.pods
+        if self.block and (p.su or p.sus or p.network):
+            raise RuleError("pods: each [[block]] says what its pods are made of: leave su, sus "
+                            "and network out of [pods].")  # fmt: skip
+        if not self.block and not (p.su and p.sus):
+            raise RuleError("pods: give su and sus, or a [[block]] for each kind of pod.")
+        if self.block_rule and not self.block:
+            raise RuleError("block_rule: there is no [[block]] for it.")
+        for x, where in self._made_of():
+            kept = x.network.get(KEPT)
+            if self.power and kept is not None and self.power.positions is not None:
+                raise RuleError(f"power.positions: {where} keeps {kept} {KEPT} positions already: "
+                                "leave one of the two out.")  # fmt: skip
+
+    def _made_of(self) -> list[tuple[HallPods | HallBlock, str]]:
+        """What each kind of pod is made of, and where the file says so."""
+        return [(b, f"block {b.name}") for b in self.block] or [(self.pods, "[pods]")]
 
     def _check_way_in(self, want: HallWayIn) -> None:
         """What ``[way_in]`` needs of the rest of the file."""
@@ -522,46 +560,68 @@ class HallFile:
         RuleError
             There is no such cabinet.
         """
-        c = self.cabinet
-        try:
-            return Rack(c.rack_type() if isinstance(c, HallCabinet) else rack_type(c))
-        except (KeyError, ValueError) as e:
-            raise RuleError(f"cabinet: {e.args[0] if e.args else e}") from None
+        return _cabinet(self.cabinet, "cabinet")
 
     def kept_positions(self) -> int:
         """The cabinet positions each pod keeps for its cooling units and power racks: those its
         ``[pods]`` or its ``[power]`` asks for, or as many as they need, side by side. With area
-        rules it is a few more, as other cabinets then break up the open runs.
+        rules it is a few more, as other cabinets then break up the open runs. In a hall that mixes
+        kinds of pod, it is the most that any of them keeps.
 
         Returns
         -------
         int
             The positions; 0 with no ``[power]``.
         """
+        return max(self._kept(x) for x, _ in self._made_of())
+
+    def _kept(self, pod: HallPods | HallBlock) -> int:
+        """The positions one kind of pod keeps."""
         if self.power is None:
             return 0
-        if KEPT in self.pods.network:
-            return self.pods.network[KEPT]
+        if KEPT in pod.network:
+            return pod.network[KEPT]
         if self.power.positions is not None:
             return self.power.positions
-        kinds = pod_cabinets(self.pods)
-        n = self.power.needed(list(kinds), kinds, place_mm=self._place_mm())
-        return n + SPARE_POSITIONS if n and self.distribution else n
+        kinds = pod_cabinets(pod)
+        n = self.power.needed(list(kinds), kinds, place_mm=self._place_mm(pod))
+        return n + SPARE_POSITIONS if n and self.distribution and not self.block else n
 
-    def _place_mm(self) -> float:
-        """How wide a place in a row is."""
-        return frame(self.rack().rack_type).width_mm
+    def _place_mm(self, pod: HallPods | HallBlock) -> float:
+        """How wide a place in the rows of one kind of pod is."""
+        own = self._own(pod) if isinstance(pod, HallBlock) else None
+        return frame((own or self.rack()).rack_type).width_mm
+
+    def _own(self, block: HallBlock) -> Rack | None:
+        """The cabinet of a block's own, when it isn't the hall's."""
+        if not block.cabinet or block.cabinet == self.cabinet:
+            return None
+        return _cabinet(block.cabinet, f"block {block.name}: cabinet")
 
     def _racks(self, *, kept: bool = True) -> PodRacks:
         """What each pod and MDA has, with the places kept or without."""
         p, d = self.pods, self.distribution
         areas = AreaRules(d.rule, tuple(d.racks.items())) if d else None
-        network = {k: n for k, n in p.network.items() if kept or k != KEPT}
-        if kept and self.power and (n := self.kept_positions()):
+        if not self.block:
+            return self._pod(p, kept, p.mda, p.mdas, areas)
+        blocks = []
+        for b in self.block:
+            try:
+                made = self._pod(b, kept, p.mda, 0, None)
+            except RuleError as e:
+                raise RuleError(f"block {b.name}: {e}") from None
+            blocks.append(PodBlock(b.name, made, self._own(b), b.count, b.at_least, b.aisle_mm))
+        return mixed(blocks, mda=p.mda, mdas=p.mdas, areas=areas, rules=self.block_rule)
+
+    def _pod(self, pod: HallPods | HallBlock, kept: bool, mda: int, mdas: int,
+             areas: AreaRules | None) -> PodRacks:  # fmt: skip
+        """What one kind of pod has, with the places kept or without."""
+        network = {k: n for k, n in pod.network.items() if kept or k != KEPT}
+        if kept and self.power and (n := self._kept(pod)):
             network[KEPT] = n
-        run = self.power.unit_positions(self._place_mm()) if self.power else 0
+        run = self.power.unit_positions(self._place_mm(pod)) if self.power else 0
         together = ((KEPT, run),) if run > 1 and network.get(KEPT) else ()
-        return PodRacks(p.su, p.sus, tuple(network.items()), p.mda, p.mdas, areas, together)
+        return PodRacks(pod.su, pod.sus, tuple(network.items()), mda, mdas, areas, together)
 
     def pods_on_floor(self, rules: RuleSet | None = None) -> tuple[int, int]:
         """The most pods the rows found under the rules' own sizes hold, whatever their trays take:
@@ -840,17 +900,46 @@ class HallFile:
         -------
         Layout
             It with its containments, or as it is when the file asks for none. An aisle whose roof
-            would go over an expansion joint of the building stays open (``open_at_joints``).
+            would go over an expansion joint of the building stays open (``open_at_joints``), and
+            so does one between blocks whose cabinets differ in height (``open_between_blocks``).
         """
         c = self.containment
         if c is None:
             return layout
         closed = close_aisles(layout, c.aisle, height_mm=c.height_mm, roof=c.roof, doors=c.doors,
                               swing=c.swing, door_mm=c.door_mm)  # fmt: skip
-        left = self._over_joints(closed)
+        left = {*self._over_joints(closed), *self._uneven(closed)}
         if not left:
             return closed
         return replace(closed, containment=[x for x in closed.containment if x.label not in left])
+
+    def _uneven(self, layout: Layout) -> dict[str, tuple[str, str, float]]:
+        """The containments between rows of different heights, by name: the shorter row, the taller
+        one and how much shorter it is."""
+        if not self.block:
+            return {}
+        return {c.label: found for c in layout.containment
+                if (found := uneven_rows(layout, c.a, c.b))}  # fmt: skip
+
+    def open_between_blocks(self, layout: Layout) -> list[tuple[str, str, float]]:
+        """The aisles that ``close`` leaves open in a hall that mixes blocks, as the cabinets on
+        their two sides differ in height and one roof can't rest on both.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall, closed or not.
+
+        Returns
+        -------
+        list[tuple[str, str, float]]
+            The shorter row of each aisle, the taller one and how much shorter it is in millimeters.
+        """
+        c = self.containment
+        if c is None:
+            return []
+        every = close_aisles(replace(layout, containment=[]), c.aisle, roof=c.roof)
+        return list(self._uneven(every).values())
 
     @staticmethod
     def _over_joints(layout: Layout) -> dict[str, tuple[str, str, str]]:
@@ -1317,7 +1406,8 @@ class HallFile:
     def _kinds(self) -> list[str]:
         """Every kind of rack the hall has."""
         p = self.pods
-        return list(dict.fromkeys((*p.su, *p.network, *(["MDA"] if p.mdas and p.mda else []))))
+        of_pods = (k for x, _ in self._made_of() for k in (*x.su, *x.network))
+        return list(dict.fromkeys((*of_pods, *(["MDA"] if p.mdas and p.mda else []))))
 
     def _has(self, end: str) -> bool:
         """Whether a cable's end can be some rack: a kind, or a cabinet's own name."""
@@ -1325,8 +1415,9 @@ class HallFile:
         if any(fnmatchcase(k, end) for k in self._kinds()):
             return True
         mdas = (f"MDA-{a}-{i:02d}" for a in ascii_uppercase[: p.mdas] for i in range(1, p.mda + 1))
-        shared = [f"{k}{i}" for k, n in p.network.items() for i in range(1, n + 1)]
-        own = [f"SU{i:02d}-{k}" for i in range(1, p.sus + 1) for k in p.su]
+        made = [x for x, _ in self._made_of()]
+        shared = [f"{k}{i}" for x in made for k, n in x.network.items() for i in range(1, n + 1)]
+        own = [f"SU{i:02d}-{k}" for x in made for i in range(1, x.sus + 1) for k in x.su]
         pods = (f"P{n:02d}-{x}" for n in range(1, 100) for x in (*shared, *own))
         return any(fnmatchcase(name, end) for name in (*mdas, *pods))
 
@@ -1430,6 +1521,14 @@ class HallFile:
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
                 "standard": s.standard, "keep": s.keep, **gaps, **on,
                 **({"check_in": choice} if choice else {})}  # fmt: skip
+
+
+def _cabinet(c: str | HallCabinet, where: str) -> Rack:
+    """An empty cabinet, by its slug in the library or its size."""
+    try:
+        return Rack(c.rack_type() if isinstance(c, HallCabinet) else rack_type(c))
+    except (KeyError, ValueError) as e:
+        raise RuleError(f"{where}: {e.args[0] if e.args else e}") from None
 
 
 @lru_cache(maxsize=4)

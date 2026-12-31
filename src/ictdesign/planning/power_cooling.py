@@ -949,10 +949,12 @@ def add_heat(d: Drawing, plan: PowerCooling, *, layer: str = "heat") -> Drawing:
     step = _round_up(most / len(_HEAT_COLORS))
     size = max((bounds[2] - bounds[0]) / 140, 150)
     told: list[tuple[list[str], Box, list[Box]]] = []
+    block = {s.name: f", {s.block}" for s in plan.layout.spaces if s.block}
     for p in pods:
         x0, y0, x1, y1 = p.outline_mm
         n = min(max(math.ceil(p.heat_kw_per_m2 / step - EPS), 1), len(_HEAT_COLORS))
-        lines = [f"{p.name}: {p.heat_kw_per_m2:g} kW/m²", f"{p.heat_kw / 1000:.2f} MW of heat, "
+        lines = [f"{p.name}{block.get(p.name, '')}: {p.heat_kw_per_m2:g} kW/m²",
+                 f"{p.heat_kw / 1000:.2f} MW of heat, "
                  f"{p.air_kw / 1000:.2f} MW to air"]  # fmt: skip
         if p.cdus_needed:
             lines.append(f"{p.cdus} CDUs ({p.cdus_needed} needed)")

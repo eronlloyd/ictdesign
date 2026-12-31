@@ -31,15 +31,15 @@ ports are where the maker put them.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
+from itertools import pairwise
 
 from ...problems import Problem
 from .rows import (
     Box,
     Line,
     Room,
-    Row,
     RowPlan,
     Spacing,
     Span,
@@ -114,14 +114,14 @@ def _alike(one: Room, two: Room) -> None:
 
 def _in(room: Room, plan: RowPlan) -> RowPlan:
     """A plan's lines and rows in this room, each line marked as this room's columns have it."""
-    s = plan.spacing
+    swing = plan.spacing.door_swing_mm
 
-    def touched(y: int) -> bool:
-        return any(b < y + s.cabinet_mm[1] + s.door_swing_mm and d > y - s.door_swing_mm
-                   for _, b, _, d in room.columns)  # fmt: skip
+    def touched(line: Line) -> bool:
+        y, depth = line.y_mm, plan.size_mm(line)[1]
+        return any(b < y + depth + swing and d > y - swing for _, b, _, d in room.columns)
 
     return replace(plan, room=room, lines=tuple(
-        replace(line, touched=touched(line.y_mm)) for line in plan.lines))  # fmt: skip
+        replace(line, touched=touched(line)) for line in plan.lines))  # fmt: skip
 
 
 def mirror(plan: RowPlan, room: Room, axis: str = "x", *, of: str = "") -> RowPlan:
@@ -153,13 +153,13 @@ def mirror(plan: RowPlan, room: Room, axis: str = "x", *, of: str = "") -> RowPl
         The rooms differ in size, their rows run along different axes, or ``axis`` is not an axis.
     """
     _alike(plan.room, room)
-    s, depth = plan.spacing, plan.spacing.cabinet_mm[1]
     if _along(room, axis):
-        rows = tuple(Row(room.length_mm - r.x_mm - s.long_mm(r.cabinets), r.cabinets)
+        rows = tuple(replace(r, x_mm=room.length_mm - r.x_mm - plan.long_mm(r))
                      for r in reversed(plan.rows))  # fmt: skip
         new = replace(plan, rows=rows, rows_from_far=not plan.rows_from_far)
     else:
-        lines = tuple(Line(room.width_mm - x.y_mm - depth, -x.front) for x in reversed(plan.lines))
+        lines = tuple(replace(x, y_mm=room.width_mm - x.y_mm - plan.size_mm(x)[1], front=-x.front)
+                      for x in reversed(plan.lines))  # fmt: skip
         new = replace(plan, lines=lines, lines_from_far=not plan.lines_from_far)
     return _in(room, replace(new, mirror_of=of or plan.mirror_of))
 
@@ -171,7 +171,7 @@ def _m(mm: float) -> str:
     return f"{mm / 1000:g} m"
 
 
-def misfits(plan: RowPlan) -> list[Problem]:
+def misfits(plan: RowPlan, *, aisles_mm: Sequence[int] = ()) -> list[Problem]:
     """What a plan's room has against it, under the plan's own sizes. Positions that columns take
     are not misfits: ``RowPlan.lost`` counts those.
 
@@ -179,6 +179,9 @@ def misfits(plan: RowPlan) -> list[Problem]:
     ----------
     plan
         The plan, such as one from ``mirror``.
+    aisles_mm
+        The narrowest aisle beside each line, in the lines' order, where some lines of a hall that
+        mixes blocks need a wider one than the plan's sizes say (``mixed.MixedRacks.aisles_mm``).
 
     Returns
     -------
@@ -189,12 +192,12 @@ def misfits(plan: RowPlan) -> list[Problem]:
         column, and row outside the lengths allowed (``row``). ``refs`` holds the numbers of the
         lines or rows, from 1 as the plan numbers them. Empty when the plan fits.
     """
-    r, s, depth = plan.room, plan.spacing, plan.spacing.cabinet_mm[1]
+    r, s = plan.room, plan.spacing
     count, cuts = len(plan.lines), len(plan.rows)
     line_no = [count - n if plan.lines_from_far else n + 1 for n in range(count)]
     row_no = [cuts - n if plan.rows_from_far else n + 1 for n in range(cuts)]
-    ys = [(x.y_mm, x.y_mm + depth) for x in plan.lines]
-    xs = [(q.x_mm, q.x_mm + s.long_mm(q.cabinets)) for q in plan.rows]
+    ys = [(x.y_mm, x.y_mm + plan.size_mm(x)[1]) for x in plan.lines]
+    xs = [(q.x_mm, q.x_mm + plan.long_mm(q)) for q in plan.rows]
     out: list[Problem] = []
     for d in r.doors:
         kind, spans, numbers = ("Line", ys, line_no) if d.at_row_ends else ("Row", xs, row_no)
@@ -205,7 +208,7 @@ def misfits(plan: RowPlan) -> list[Problem]:
                 out.append(Problem("joint" if d.joint else "door",
                                    f"{kind} {n} stands {_m(over)} {into}.", (n,)))  # fmt: skip
     for line, (y0, y1), n in zip(plan.lines, ys, line_no, strict=True):
-        near, far = s.tray_mm
+        near, far = plan.spacing_of(line).tray_mm
         t0, t1 = (y0 + near, y0 + far) if line.front < 0 else (y1 - far, y1 - near)
         hits = [c for c in r.columns if c[1] < t1 + s.tray_gap_mm and c[3] > t0 - s.tray_gap_mm]
         if hits:
@@ -221,8 +224,13 @@ def misfits(plan: RowPlan) -> list[Problem]:
     def through(a: int, b: int) -> int:  # along a corridor, in the widest strip with no column
         return max((min(b, g1) - max(a, g0) for g0, g1 in gaps), default=0)
 
-    out += _ways("aisle", "line", ys, line_no, r.width_mm, s.aisle_mm, s.wall_mm, past, beside)
-    out += _ways("corridor", "row", xs, row_no, r.length_mm, s.corridor_mm, s.wall_mm, through)
+    aisles = [s.aisle_mm] * max(count - 1, 0)
+    if aisles_mm:
+        need = [max(s.aisle_mm[0], *two) for two in pairwise(aisles_mm)]
+        aisles = [(n, max(n, s.aisle_mm[1])) for n in need]
+    corridors = [s.corridor_mm] * max(cuts - 1, 0)
+    out += _ways("aisle", "line", ys, line_no, r.width_mm, aisles, s.wall_mm, past, beside)
+    out += _ways("corridor", "row", xs, row_no, r.length_mm, corridors, s.wall_mm, through)
     fewest, most = s.row_cabinets
     out += [Problem("row", f"Row {n} has {q.cabinets} positions; {fewest} to {most} are allowed.",
                     (n,)) for q, n in zip(plan.rows, row_no, strict=True)
@@ -230,18 +238,19 @@ def misfits(plan: RowPlan) -> list[Problem]:
     return out
 
 
-def _ways(kind: str, of: str, spans: list[Span], numbers: list[int], size: int, allowed: Span,
+def _ways(kind: str, of: str, spans: list[Span], numbers: list[int], size: int,
+          allowed: Sequence[Span],
           wall: int, clear: Callable[[int, int], int],
           beside: int = 0) -> list[Problem]:  # fmt: skip
     """The aisles between lines, or the corridors between rows, that are not as they should be:
-    ``clear`` is the way left past the columns between two places, ``beside`` what it has to be
-    (the way's own least width when 0)."""
+    ``allowed`` has the widths of each, ``clear`` is the way left past the columns between two
+    places, ``beside`` what it has to be (the way's own least width when 0)."""
     edges = [0, *(v for span in spans for v in span), size]
     out = []
     for i, (a, b) in enumerate(zip(edges[::2], edges[1::2], strict=True)):
         refs = tuple(sorted(numbers[j] for j in (i - 1, i) if 0 <= j < len(spans)))
         between = len(refs) == 2
-        least, most = allowed if between else (wall, size)
+        least, most = allowed[i - 1] if between else (wall, size)
         name = "The room"
         if refs:
             name = (f"The {kind} between {of}s {refs[0]} and {refs[1]}" if between else

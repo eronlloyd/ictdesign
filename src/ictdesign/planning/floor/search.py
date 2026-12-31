@@ -67,6 +67,7 @@ from ... import __version__
 from ...spaces.floor import Layout
 from ...spaces.racks import Rack
 from .check_in import CheckInChoice
+from .mixed import MixedRacks
 from .pod_cables import PodCable, PodCabling, PodStretch, cabling
 from .pod_fit import fit_pods
 from .pods import Mda, Pod, PodPlan, PodRacks, PodTrays
@@ -544,15 +545,20 @@ def _judge(ask: _Ask, plans: Sequence[PodPlan], halt: Callable[[], bool],
 
 def _trimmed(t: _Try, wrong: Limit) -> _Try | None:
     """The plan without the pods that add most to the limit its cables break, one after another
-    until they keep it. None when no pod can stay, or it isn't the cables."""
+    until they keep it. None when no pod can stay, or it isn't the cables. A hall that mixes blocks
+    keeps as many of each as it asked for."""
     keep = {p.number for p in t.plan.pods}
+    racks, block = t.plan.racks, {p.number: p.block for p in t.plan.pods}
+    asked = {b.name: b.least for b in racks.block} if isinstance(racks, MixedRacks) else {}
     areas = t.plan.racks.areas
     # The MDA stands by these pods, so they stay, and so do the ones before them.
     stay = max((r.pod for r in areas.rule if isinstance(r.pod, int)), default=0) if areas else 0
     pod = {c.name: c.pod for c in t.plan.cabinets()}
     got = t.cabling
     while len(keep) > 1:
-        adds = {q: v for q, v in _adds(got, wrong, pod).items() if q > stay}
+        have = Counter(block[q] for q in keep)
+        adds = {q: v for q, v in _adds(got, wrong, pod).items()
+                if q > stay and have[block[q]] > asked.get(block[q], 0)}  # fmt: skip
         if not adds:
             return None
         keep.discard(max(adds, key=lambda q: (adds[q], q)))
@@ -738,9 +744,12 @@ def _data(plan: PodPlan) -> dict:
     """A plan as numbers and names, but for what the request says already."""
     return {
         "spacing": asdict(plan.rows.spacing),
-        "lines": [[x.y_mm, x.front, x.touched] for x in plan.rows.lines],
-        "rows": [[x.x_mm, x.cabinets] for x in plan.rows.rows],
-        "pods": [[p.corridor, list(p.lines)] for p in plan.pods],
+        "lines": [
+            [x.y_mm, x.front, x.touched, *([x.cabinet_mm, x.band] if x.cabinet_mm else [])]
+            for x in plan.rows.lines
+        ],
+        "rows": [[x.x_mm, x.cabinets, *([x.long_mm] if x.long_mm else [])] for x in plan.rows.rows],
+        "pods": [[p.corridor, list(p.lines), *([p.block] if p.block else [])] for p in plan.pods],
         "mdas": [[m.letter, m.corridor, list(m.lines)] for m in plan.mdas],
         "cross_mm": list(plan.cross_mm),
     }
@@ -749,10 +758,13 @@ def _data(plan: PodPlan) -> dict:
 def _plan(ask: _Ask, start: str, x: dict) -> PodPlan:
     axis = start.removeprefix("rows along ")[0]
     sizes: Any = {k: tuple(v) if isinstance(v, list) else v for k, v in x["spacing"].items()}
-    rows = RowPlan(Room.of(ask.room, axis), Spacing(**sizes), tuple(Line(*v) for v in x["lines"]),
+    rows = RowPlan(Room.of(ask.room, axis), Spacing(**sizes),
+                   tuple(Line(y, front, hit, tuple(own[0]) if own else None, *own[1:])
+                         for y, front, hit, *own in x["lines"]),
                    tuple(Row(*v) for v in x["rows"]))  # fmt: skip
     return PodPlan(rows, ask.racks, ask.trays,
-                   tuple(Pod(n, m, tuple(at)) for n, (m, at) in enumerate(x["pods"], 1)),
+                   tuple(Pod(n, m, tuple(at), *block)
+                         for n, (m, at, *block) in enumerate(x["pods"], 1)),
                    tuple(Mda(a, m, tuple(at)) for a, m, at in x["mdas"]),
                    tuple(x["cross_mm"]))  # fmt: skip
 
@@ -770,7 +782,7 @@ class _Kept:
         for nothing in (", hinge='', opens=''", ", uses=(), access=''", ", under=False",
                         ", tier=()", ", upper=()", ", building=None, mirrored_from=''",
                         ", together=()", ", check_in=None", ", joints=()",
-                        ", backbone_trays=1", ", beside=''"):  # fmt: skip
+                        ", block=''", ", backbone_trays=1", ", beside=''"):  # fmt: skip
             text = text.replace(nothing, "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None

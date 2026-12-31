@@ -274,7 +274,7 @@ def racks(design: TrayStudy | Layout, name: str = "*") -> float:
 
 
 @measure("areas")
-def areas(design: TrayStudy | Layout, name: str = "*") -> float:
+def areas(design: TrayStudy | Layout, name: str = "*", block: str = "*") -> float:
     """How many areas a layout has, such as pods (``"Pod *"``) or MDAs (``"MDA *"``), as
     ``planning.floor.pods`` names them.
 
@@ -284,13 +284,17 @@ def areas(design: TrayStudy | Layout, name: str = "*") -> float:
         The layout, or a tray study of one.
     name
         Only the areas so named; ``*`` stands for any letters.
+    block
+        Only the pods of these kinds of block, in a hall that mixes several
+        (``planning.floor.mixed``).
 
     Returns
     -------
     float
         The number of areas.
     """
-    return sum(fnmatchcase(s.name, name) for s in _layout(design).spaces)
+    return sum(fnmatchcase(s.name, name) and fnmatchcase(s.block, block)
+               for s in _layout(design).spaces)  # fmt: skip
 
 
 @measure("m")

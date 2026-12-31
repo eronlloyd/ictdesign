@@ -1396,7 +1396,7 @@ def floor_plan(
             its += d.items[at:]
             continue
         bx = bounding_box(s.outline)
-        name = f"{s.abbreviation} · {s.name}"
+        name = f"{s.abbreviation} · {s.name}" + (f", {s.block}" if s.block else "")
         d.add(Text(bx[0] + 150, bx[1] + 220, name, 200, anchor="start",
                    style="space-label"))  # fmt: skip
         named.append((bx[0] + 150, bx[1] + 120, bx[0] + 150 + text_width(name, 200), bx[1] + 620))

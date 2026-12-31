@@ -1012,6 +1012,7 @@ def _hall_model(folder: Path, best) -> list[str]:
 
 def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
     """What a search found, as data and as text."""
+    from .planning.floor.block_totals import BlockTotals, block_table
     from .planning.floor.hall_results import results
     from .planning.floor.rules import measures
 
@@ -1027,11 +1028,14 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
         if hall.racking:
             r = data["layouts"][n - 1]["racking"]
             row += [r["posts"], f"{r['steel_kg']:.0f}"] if r else ["none works", ""]
+        if hall.block:
+            row += [str(v) for v in data["layouts"][n - 1]["pods"].values()]
         rows.append(tuple(row))
     if rows:
         head = [x.name + unit[x.measure] for x in (*rules.goals, *more)]
         steel = ("Posts", "Steel (kg)") if hall.racking else ()
-        text = _table(rows, ("Layout", *head, "Pods left out", *steel))
+        blocks = [b.name for b in hall.block]
+        text = _table(rows, ("Layout", *head, "Pods left out", *steel, *blocks))
         text += (
             f"\n\nNo layout under these rules can hold more than {_count(found.at_most, 'pod')}."
         )
@@ -1041,6 +1045,11 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
     if found.broken:
         by = ", ".join(f"{broke[k]} ({n})" for k, n in found.broken.items())
         text += f"\nPlans ruled out by a limit: {by}."
+    if totals := data.get("blocks"):
+        text += "\n\nEach kind of block in layout 1:\n"
+        by_kind = block_table([BlockTotals(**x) for x in totals])
+        said = [tuple(r) for r in by_kind.rows if isinstance(r, tuple)]
+        text += _table(said, [c.label for c in by_kind.columns])
     if every := data.get("scenarios"):
         lines = [(x["scenario"], x["cables"], x["tray"], x["tray_tier"], f"{x['fill_pct']:.4g}",
                   "" if x["limit_pct"] is None else f"{x['limit_pct']:g}",

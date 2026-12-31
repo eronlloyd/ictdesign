@@ -86,10 +86,11 @@ class Partition:
 
 @dataclass(frozen=True, slots=True)
 class HallPhase:
-    """The ``pods`` that open in a phase, by number; or, with ``rest``, every pod no other phase
-    lists. ``mdas`` are the MDAs that open with it, by letter, and ``doors`` the doors, by name;
-    those no phase lists are open from the start. ``partition`` is what stands on the floor while
-    it is built. ``name`` and ``date`` are only said on the sheet."""
+    """The ``pods`` that open in a phase, by number; every pod of the ``blocks`` it names, in a hall
+    that mixes several; or, with ``rest``, every pod no other phase lists. ``mdas`` are the MDAs
+    that open with it, by letter, and ``doors`` the doors, by name; those no phase lists are open
+    from the start. ``partition`` is what stands on the floor while it is built. ``name`` and
+    ``date`` are only said on the sheet."""
 
     pods: tuple[int, ...] = ()
     rest: bool = False
@@ -98,6 +99,7 @@ class HallPhase:
     mdas: tuple[str, ...] = ()
     doors: tuple[str, ...] = ()
     partition: tuple[Partition, ...] = ()
+    blocks: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +123,7 @@ class HallBuildout:
             raise RuleError("buildout: give each phase with its pods.")
         pods: dict[int, int] = {}
         for n, p in enumerate(self.phase, 1):
-            if bool(p.pods) == p.rest:
+            if bool(p.pods or p.blocks) == p.rest:
                 raise RuleError(f"buildout: phase {n} lists its pods, or has rest = true.")
             for pod in p.pods:
                 if pod in pods:
@@ -130,7 +132,7 @@ class HallBuildout:
                 pods[pod] = n
         if sum(p.rest for p in self.phase) > 1:
             raise RuleError("buildout: only one phase can have the rest of the pods.")
-        for what in ("mdas", "doors"):
+        for what in ("mdas", "doors", "blocks"):
             said: dict[str, int] = {}
             for n, p in enumerate(self.phase, 1):
                 for name in getattr(p, what):
@@ -794,6 +796,15 @@ def buildout(hall: HallFile, made: Finished, rules: RuleSet | None = None) -> Bu
     of_pod = {p: n for n, x in enumerate(phases, 1) for p in x.pods}
     wrong = [f"phase {n} lists pod {p}, and the layout has {len(pods)} pods."
              for p, n in of_pod.items() if p not in pods]  # fmt: skip
+    blocks = sorted({p.block for p in plan.pods if p.block})
+    for n, x in enumerate(phases, 1):
+        for name in x.blocks:
+            mine = [p.number for p in plan.pods if p.block == name]
+            if not mine:
+                wrong.append(f"phase {n} opens block {name}, and the layout's are: "
+                             f"{', '.join(blocks) or 'none'}.")  # fmt: skip
+            for p in mine:  # a pod listed by its number stays in that phase
+                of_pod.setdefault(p, n)
     left = [p for p in pods if p not in of_pod]
     if rest := next((n for n, x in enumerate(phases, 1) if x.rest), 0):
         of_pod |= dict.fromkeys(left, rest)

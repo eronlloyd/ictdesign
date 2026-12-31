@@ -4,7 +4,8 @@
 ``floor.Layout``. Nothing is contained unless it is asked for. ``closures`` says what each one
 needs: the ``Blank`` panels where a position in its rows is open, the racks that stand past its
 doors and the columns its roof goes round. ``open_rows`` names the rows whose aisle can't be closed,
-because no row faces them across it.
+because no row faces them across it, and ``uneven_rows`` says when the rows on the two sides of an
+aisle are too different in height for one roof.
 
 ``check_containment`` looks at the floor: the corridor left at each end with a door swung open, the
 room's doors, and the way beside a column. The heights, against trays, the ceiling, sprinklers and
@@ -30,6 +31,7 @@ protection engineer and the authority having jurisdiction decide what is allowed
 from __future__ import annotations
 
 import math
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
@@ -37,7 +39,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from ..geometry.plan import Box, Point, bounding_box, boxes_overlap
-from ..precision import EPS
+from ..precision import EPS, within
 from ..problems import Problem
 from .hall import Containment, HallError
 from .keys import rack_name
@@ -45,9 +47,11 @@ from .keys import rack_name
 if TYPE_CHECKING:
     from .floor import Keepout, Layout, PlacedRack
 
-__all__ = ["Blank", "Closure", "check_containment", "close_aisles", "closures", "open_rows"]
+__all__ = ["Blank", "Closure", "check_containment", "close_aisles", "closures", "open_rows",
+           "uneven_rows"]  # fmt: skip
 
 KINDS = ("cold", "hot")
+SAME_HEIGHT_MM = 10.0  # rows no more than this apart in height carry one roof
 _SEAM_MM = 1.0  # racks this near stand side by side
 
 
@@ -200,6 +204,34 @@ def close_aisles(layout: Layout, kind: str = "cold", *, rows: str = "*",
     made = [Containment(a, b, kind, height_mm, roof, doors, f"{title}{i}", swing, door_mm)
             for i, (a, b) in enumerate(new, first)]  # fmt: skip
     return replace(layout, containment=[*layout.containment, *made])
+
+
+def uneven_rows(layout: Layout, a: str, b: str) -> tuple[str, str, float] | None:
+    """Whether the cabinets on the two sides of an aisle are too different in height for one roof:
+    it can't rest on both rows, and the shorter one leaves a gap under it.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    a, b
+        The slugs of the two rows, as a ``Containment`` has them.
+
+    Returns
+    -------
+    tuple[str, str, float] | None
+        The shorter row's name, the taller one's, and how much shorter it is in millimeters; None
+        when both suit. A row is as high as most of its cabinets are.
+    """
+    rows = _rows(layout)
+    high = {}
+    for slug in (a, b):
+        tops = Counter(p.rack.rack_type.outer_height_mm or 0.0 for p in rows[slug])
+        high[slug] = max(tops, key=lambda h: (tops[h], h))
+    low, tall = sorted((a, b), key=lambda s: high[s])
+    if within(gap := high[tall] - high[low], SAME_HEIGHT_MM):
+        return None
+    return _name(rows[low]), _name(rows[tall]), gap
 
 
 def open_rows(layout: Layout, kind: str = "cold") -> list[str]:
