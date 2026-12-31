@@ -39,6 +39,8 @@ from ..power_cooling import GEAR_COLORS, TAGS
 from ..structural_loads import add_loads
 from .areas import RESERVED, add_grid
 from .assumptions import Register, assumptions
+from .block_totals import block_totals
+from .block_totals import said as blocks_said
 from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
 from .columns import assumed_note
@@ -54,6 +56,7 @@ from .hall_joints import Crossing, check_building_joints, crossings, joints_said
 from .hall_services import KEPT
 from .hall_wifi import add_access_points
 from .lights import add_lights
+from .mixed import MixedRacks, check_blocks
 from .open_floor import floor_left_m2
 from .overhead import check_overhead, clear_heights, over_floor
 from .phases import buildout
@@ -290,6 +293,10 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         over its cabinets, ``clear_mm``, and what is ``lowest`` there (``planning.floor.overhead``).
         When the file has a ``[power]`` or a ``[[service]]``, ``power`` says what the best layout
         draws, how it is cooled and what runs over its rows (``power_sheet.said``).
+        When the hall mixes kinds of block, ``blocks`` adds up each kind in the best layout: its
+        ``pods`` and ``cabinets`` and, as far as the file gives them, its power, heat, coolant and
+        weight (``block_totals.BlockTotals``), and each layout's ``pods`` has how many it has of
+        each.
         When the building has an expansion joint in the hall, or may have, ``joints`` has each one
         and what crosses it (``hall_joints.joints_said``).
         When the file has a ``[way_in]``, ``way_in`` says how each load gets to the best layout's
@@ -361,13 +368,17 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         if under := floored.under:
             notes += under_notes(under) + _first(under.problems)
             floor["underfloor"] = under_said(under)
-        if hall.structure and (loads := loads_of(hall, made[0], routes, up)):
+        loads = loads_of(hall, made[0], routes, up)
+        if hall.structure and loads:
             notes += load_notes(loads)
             floor["structure"] = loads_said(hall.structure, loads)
         if served := made[0].served:
             floor["power"] = power_said(served, closed)
             notes += power_notes(served) + _kept(hall, rules)
             notes += _first(served.check(closed, best.cabling, joins=made[0].joined))
+        if totals := block_totals(best.plan, made[0].served, loads):
+            floor["blocks"] = blocks_said(totals)
+            notes += [p.message for p in check_blocks(best.plan)]
         doors, said = _doors(hall, rules, closed, best.layout)
         notes += said
         if found_doors := made[0].secured:
@@ -388,6 +399,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             "most_pods_possible": found.at_most,
             "layouts": [{"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
                          "left_out": d.left_out, "start": d.start,
+                         **({"pods": _of_each(d.plan)} if hall.block else {}),
                          **({"racking": _racking(m)} if hall.racking else {}),
                          **({"cameras": _cameras(m.cameras)} if m.cameras else {}),
                          **({"wireless": _wireless(m.wireless)} if m.wireless else {}),
@@ -820,6 +832,13 @@ def _too_short(cabling: PodCabling, stock: Mapping[str, object]) -> list[str]:
             and need.get(name, 0) > a.length_m]  # fmt: skip
 
 
+def _of_each(plan: PodPlan) -> dict[str, int]:
+    """How many pods a plan has of each kind of block."""
+    have = Counter(p.block for p in plan.pods)
+    racks = plan.racks
+    return {b.name: have[b.name] for b in racks.block} if isinstance(racks, MixedRacks) else {}
+
+
 def _closed(hall: HallFile, rules: RuleSet, closed: Layout) -> list[str]:
     """What closing the best layout's aisles takes, and the first thing of each kind in its way."""
     if hall.containment is None:
@@ -830,6 +849,9 @@ def _closed(hall: HallFile, rules: RuleSet, closed: Layout) -> list[str]:
     notes = [f"{_count(len(aisles), f'{kind} aisle')} closed, "
              f"with {_count(blanks, 'blanking panel')}; "
              f"{_count(left, 'row')} with no {kind} aisle to close."]  # fmt: skip
+    notes += [f"the {kind} aisle between {low} and {tall} stays open: the cabinets of {low} are "
+              f"{fmt(gap, 'height_mm')} shorter, and one roof can't rest on both."
+              for low, tall, gap in hall.open_between_blocks(closed)]  # fmt: skip
     return notes + _first(hall.check_closed(closed, rules))
 
 
@@ -888,7 +910,7 @@ def _distribution(plan: PodPlan) -> list[str]:
              f"(asked for: {' and '.join(r.name for r in areas.of(a))})."
              for a in dict.fromkeys(r.area for r in areas.rule)]  # fmt: skip
     given = {k for k, _ in areas.racks}
-    kinds = [k for k in (*racks.su, *(k for k, _ in racks.network)) if k not in given | {KEPT}]
+    kinds = [k for k in racks.kinds() if k not in given | {KEPT, "MDA"}]
     if kinds:
         said = ", ".join(f"{k} {racks.area(k)}" for k in kinds)
         notes.append(f"no area is given for some racks, so they have the usual one: {said}.")

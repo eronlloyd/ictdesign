@@ -47,7 +47,7 @@ from .handoff import _GAP, _WIDE_MM, _natural, _Over, _placed, _Sheet, reader_sh
 from .rules import RuleError
 
 if TYPE_CHECKING:
-    from ...spaces.floor import PlacedRack
+    from ...spaces.floor import PlacedRack, Space
     from .assumptions import Register
     from .hall_file import HallFile
     from .hall_results import Finished
@@ -340,13 +340,21 @@ def _reader(out: SheetSet, sheet: _Sheet, hall: str) -> None:
         out.sheets.append(made)
 
 
+def _in(space: Space | None) -> str:
+    """The pod or MDA a cabinet is in, and the kind of block that pod is."""
+    if space is None:
+        return ""
+    return f"{space.name}, {space.block}" if space.block else space.name
+
+
 def _schedules(hall: HallFile, made: Finished) -> list[Table]:
     """The cabinets by row, the trays by how full they get and the cables by assembly."""
-    from .hall_results import bill
+    from .block_totals import block_table, block_totals
+    from .hall_results import bill, loads_of
 
     rows: dict[tuple[str, str, str], list[PlacedRack]] = {}
     for p in made.layout.racks:
-        key = (p.group.name if p.group else "", p.space.name if p.space else "",
+        key = (p.group.name if p.group else "", _in(p.space),
                p.rack.rack_type.model)  # fmt: skip
         rows.setdefault(key, []).append(p)
     named: list[tuple[str, ...]] = []
@@ -356,8 +364,8 @@ def _schedules(hall: HallFile, made: Finished) -> list[Table]:
         named.append((*key, first, last, f"{len(racks):,}"))
     named.sort(key=lambda row: _natural(row[0]))
     cabinets = Table("Cabinets, left to right on the plan", [
-        Column("Row", 18), Column("In", 20), Column("Cabinet", 52), Column("First", 30),
-        Column("Last", 30), Column("Number", 18, "end"),
+        Column("Row", 18), Column("In", 32 if hall.block else 20), Column("Cabinet", 52),
+        Column("First", 30), Column("Last", 30), Column("Number", 18, "end"),
     ], named, _TEXT_MM)  # fmt: skip
 
     def said(v: float | None, name: str) -> str:
@@ -372,6 +380,9 @@ def _schedules(hall: HallFile, made: Finished) -> list[Table]:
         sorted(made.design.cabling.fills(), key=lambda f: (_natural(f.pathway), f.tier))],
         _TEXT_MM)  # fmt: skip
     out = [cabinets, trays]
+    if hall.block:
+        totals = block_totals(made.design.plan, made.served, loads_of(hall, made))
+        out.insert(0, replace(block_table(totals), size=_TEXT_MM))
     if hall.cables():
         lines = [(b.fabric, b.assembly, said(b.stock_m, "stock_m"), said(b.shortest_run_m, "run_m"),
                   said(b.longest_run_m, "run_m"), f"{b.quantity:,}")

@@ -367,6 +367,8 @@ def _wrong(layout: Layout) -> Iterator[Problem]:
 
     for n, p in enumerate(layout.racks):
         name = rack_name(layout, p)
+        if p.space and p.space.block:
+            name += f" of {p.space.name}, {p.space.block},"
         yield from blocked(name, p.box_mm, "stands on", (n,))
         if not within(top := top_mm(p), floor.ceiling_mm):
             yield Problem("ceiling", f"{name} is {fmt(top, 'top_mm', commas=True)} high, over the "

@@ -285,3 +285,5 @@ No 1 or 2 lines beside the middle corridors have 200 positions for an MDA.
 
 When the building has a second hall, [mirror the rows into it](mirror-a-hall.md) and deal the same pods
 there: they come out as the mirror image, with the same names.
+
+When the pods aren't all alike, [mix kinds of block in one hall](mixed-halls.md).

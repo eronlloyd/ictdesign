@@ -2487,7 +2487,7 @@ def _space_elements(layout: Layout, schema: str, detail: str = "usual") -> list[
         out.append(Element(space_key(s), "IfcSpace", p, o, s.name, (0.0, 0.0, 0.0),
                            description=long, tag=code,
                            geometry=(prism(s.outline, s.floor_mm, top),), style="space",
-                           psets=_space_psets(s.name, s.kind, code, s.use, s.tenant),
+                           psets=_space_psets(s.name, s.kind, code, s.use, s.tenant, s.block),
                            quantities=_space_qto(polygon_area(s.outline), top - s.floor_mm),
                            parent=space_key(s.parent) if s.parent else ""))  # fmt: skip
     kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE",
@@ -2728,10 +2728,12 @@ def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Ele
     ]
 
 
-def _space_psets(name: str, kind: str, code: str = "", use: str = "", tenant: str = ""):
+def _space_psets(name: str, kind: str, code: str = "", use: str = "", tenant: str = "",
+                 block: str = ""):  # fmt: skip
     return (_pset("ICT_Space", ("Kind", _label(kind or "room")), ("Code", _label(code)),
                   ("Use", _label(use) if use else None),
-                  ("Tenant", _label(tenant) if tenant else None)),)  # fmt: skip
+                  ("Tenant", _label(tenant) if tenant else None),
+                  ("Block", _label(block) if block else None)),)  # fmt: skip
 
 
 def _space_qto(area_mm2: float, height: float):

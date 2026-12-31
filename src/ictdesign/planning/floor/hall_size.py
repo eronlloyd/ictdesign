@@ -335,6 +335,9 @@ def hall_sizes(spacing: Spacing, racks: PodRacks, pods: int, trays: PodTrays | N
     """
     if min(pods, keep, step_mm) < 1:
         raise RuleError("Give at least 1 pod, 1 option to keep and a step of 1 mm.")
+    if racks.mixed:
+        raise RuleError("A hall is sized for pods that are all alike: leave the [[block]]s out of "
+                        "its file, and give [pods] one kind.")  # fmt: skip
     if columns and columns.move:
         raise RuleError("columns: sizes are compared on an even grid. Leave move out here, and use "
                         "it when you plan the room you choose.")  # fmt: skip

@@ -191,6 +191,7 @@ def _table(found: Served) -> Table:
     guessed = {k for k, kind in found.kinds.items() if (x := found.load(k)) and x.assumed}
     of = {r.rack.name: r.space.name if r.space else "" for r in p.layout.racks}
     pods = {of.get(k, "") for k in guessed}
+    block = {s.name: s.block for s in p.layout.spaces}
 
     def star(value: str, on: bool) -> str:
         return f"{value} *" if on and value != "0" else value
@@ -198,7 +199,8 @@ def _table(found: Served) -> Table:
     def row(x: PodService) -> tuple[str, ...]:
         own = x.name in pods
         units = "cdu_spare" in assumed or "rise_c" in assumed or own
-        return (x.name, f"{x.racks:,}", star(_kw(x.heat_kw, False), own),
+        kind = f", {b}" if (b := block.get(x.name)) else ""
+        return (x.name + kind, f"{x.racks:,}", star(_kw(x.heat_kw, False), own),
                 star(_kw(x.liquid_kw, False), own), star(_kw(x.air_kw, False), own),
                 star(fmt(x.flow_lpm, "flow_lpm", False, commas=True, places=0),
                      own or "rise_c" in assumed),
@@ -206,7 +208,8 @@ def _table(found: Served) -> Table:
                 star(_kw(x.feed_kw, False), own or "power_rack_efficiency_pct" in assumed),
                 star(fmt(x.heat_kw_per_m2, "kw_per_m2", False, places=1), own))  # fmt: skip
 
-    heads = (("Pod", 20.0), ("Cabinets", 20.0), ("IT load, kW", 26.0), ("To coolant, kW", 28.0),
+    heads = (("Pod", 34.0 if any(block.values()) else 20.0), ("Cabinets", 20.0),
+             ("IT load, kW", 26.0), ("To coolant, kW", 28.0),
              ("To air, kW", 26.0), ("Coolant, L/min", 28.0), ("Cooling units", 36.0),
              ("From the feed, kW", 30.0), ("Heat, kW/m²", 26.0))  # fmt: skip
     columns = [Column(h, w, align="start" if n == 0 else "end") for n, (h, w) in enumerate(heads)]

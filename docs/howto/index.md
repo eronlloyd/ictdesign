@@ -306,6 +306,9 @@ package covers.
 - [Plan around a building's expansion joint](building-expansion-joints.md): plan a data hall that
   lies across an expansion joint of the building: find the joint in the model, keep rows, racking
   and closed aisles off it, and give each tray over it a splice that moves.
+- [Mix kinds of block in one hall](mixed-halls.md): plan one data hall with GPU pods, storage rows
+  and general compute rows, each kind with its own cabinet, count, power and rules about what stands
+  beside it.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

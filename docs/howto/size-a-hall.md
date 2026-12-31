@@ -163,6 +163,7 @@ So `hall-size` puts the doors of its next command in line with the corridors at 
 - **Power and cooling equipment**, but for the places each pod keeps for it in the rows. Units along the walls
   need floor of their own.
 - **Floor loads**, and the space above and below the rows.
+- **Several kinds of pod.** It sizes a hall for one kind: [plan a mix](mixed-halls.md) in a room you give.
 - **Cost.** A longer wall or a wider span may cost more than the floor it saves.
 
 The columns are assumed too: the structural engineer has to confirm where they stand and their size. The

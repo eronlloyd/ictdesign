@@ -86,6 +86,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "served_by": ("Cabled from", "text", "The slug of the location its cables come from"),
     "space_use": ("Use", "text", "What the space is used for"),
     "space_tenant": ("Space tenant", "text", "Who has the space"),
+    "space_block": ("Kind of block", "text", "The kind of pod, in a hall that mixes several"),
     "source_id": ("Source id", "text", "The object's id in the model it came from"),
     "plan_x_mm": ("Plan x (mm)", "decimal", "West edge of the rack on the floor plan"),
     "plan_y_mm": ("Plan y (mm)", "decimal", "North edge of the rack on the floor plan"),

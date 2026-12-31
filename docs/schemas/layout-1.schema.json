@@ -3467,6 +3467,9 @@
         },
         "tenant": {
           "type": "string"
+        },
+        "block": {
+          "type": "string"
         }
       },
       "required": [

@@ -145,6 +145,8 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
             cf["space_use"] = sp.use
         if sp.tenant:
             cf["space_tenant"] = sp.tenant
+        if sp.block:
+            cf["space_block"] = sp.block
         locations.append({"name": sp.name, "slug": location_of(sp), "site": site,
                           "parent": parent,
                           "description": f"{sp.abbreviation}, {sp.area_m2:g} m²",
@@ -262,7 +264,8 @@ def from_netbox(data: dict[str, list], floor: Floor,
                                  served_by=space(src) if src and src in by_slug else None,
                                  min_area_m2=cf.get("min_area_m2"),
                                  source_id=_source_id(loc, cf), use=cf.get("space_use") or "",
-                                 tenant=cf.get("space_tenant") or "")  # fmt: skip
+                                 tenant=cf.get("space_tenant") or "",
+                                 block=cf.get("space_block") or "")  # fmt: skip
         return spaces[slug]
 
     for loc in locs:
