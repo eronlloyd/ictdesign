@@ -1,0 +1,152 @@
+# The title block the library draws, down the right edge of a sheet. Copy it to lay out your own:
+# the areas run from the top down, and the ones with at = "end" are held at the bottom.
+# What every setting does is in the guide "Put drawings on sheets as a construction set".
+
+[title_block]
+format = "ictdesign.title-block"
+schema = 1
+name = "ictdesign"
+side = "right"
+size_mm = 95  # how wide it is, and never more than this share of the paper:
+share = 0.16
+
+[[area]]
+label = "Designer"
+
+[[area.part]]
+show = "logo"
+gap_mm = 1.5
+height_mm = 16
+end_mm = 0.5
+link = "{url}"
+
+[[area.part]]
+text = "{firm}"
+size_mm = 3.2
+gap_mm = 3.5
+blank_gap_mm = -1.5
+link = "{url}"
+
+[[area.part]]
+text = "{firm_address}"
+size_mm = 1.9
+gap_mm = 0.5
+blank_gap_mm = 0.5
+
+[[area]]
+end_mm = 0
+
+[[area.part]]
+show = "stamps"
+height_mm = 40
+
+[[area]]
+label = "Project"
+
+[[area.part]]
+text = "{name}"
+size_mm = 3.0
+gap_mm = 3.5
+
+[[area.part]]
+text = "{client}"
+size_mm = 2.0
+gap_mm = 0.5
+
+[[area.part]]
+text = "{address}"
+size_mm = 1.9
+gap_mm = 0
+
+[[area]]
+label = "Revisions"
+
+[[area.part]]
+show = "revisions"
+gap_mm = 2
+rows = 6
+
+[[area]]
+end_mm = 0.5
+
+[[area.part]]
+text = "{issue}"
+upper = true
+size_mm = 2.6
+gap_mm = 4.5
+blank_gap_mm = 4.5
+
+[[area]]
+end_mm = 1
+
+[[area.part]]
+show = "fields"
+columns = 2
+fields = [
+    { label = "Project no.", value = "{number}" },
+    { label = "Date", value = "{date}" },
+    { label = "Drawn", value = "{drawn}" },
+    { label = "Checked", value = "{checked}" },
+    { label = "Approved", value = "{approved}" },
+]
+
+[[area]]
+
+[[area.part]]
+show = "design-stamp"
+gap_mm = 1.5
+
+[[area]]
+label = "Key plan"
+at = "end"
+rule_mm = 0
+end_mm = 9.65
+
+[[area.part]]
+show = "key-plan"
+gap_mm = 1.5
+height_mm = 45
+
+[[area]]
+at = "end"
+rule_mm = 0
+end_mm = -0.35
+
+[[area.part]]
+text = "{notice}"
+size_mm = 1.8
+line_mm = 2.35
+gap_mm = 2.35
+color = "muted"
+
+[[area]]
+label = "Sheet title"
+at = "end"
+height_mm = 22
+rule_mm = 0.5
+
+[[area.part]]
+text = "{sheet_title}"
+upper = true
+size_mm = 2.8
+line_mm = 3.6
+lines = 4
+gap_mm = 4
+
+[[area]]
+label = "Sheet number"
+at = "end"
+height_mm = 26
+rule_mm = 0.5
+
+[[area.part]]
+text = "{sheet_number}"
+size_mm = 9
+gap_mm = 9.5
+align = "middle"
+
+[[area.part]]
+text = "SHEET {page} OF {pages}"
+size_mm = 2
+y_mm = 22.5
+align = "middle"

@@ -1505,22 +1505,21 @@ ictdesign.draw.sheets.PAPER_COLOR
 ictdesign.draw.sheets.Paper(name, width_mm, height_mm, margins_mm, system=)
 ictdesign.draw.sheets.Paper.border
 ictdesign.draw.sheets.Problem(kind, message, refs=, severity=, source=)
-ictdesign.draw.sheets.Project(name, number=, client=, address=, firm=, firm_address=, issue=, date=, drawn=, checked=, approved=, stamps=, division=, notice=, url=, logo=)
+ictdesign.draw.sheets.Project(name, number=, client=, address=, firm=, firm_address=, issue=, date=, drawn=, checked=, approved=, stamps=, division=, notice=, url=, logo=, fields=)
 ictdesign.draw.sheets.Project.about(title)
 ictdesign.draw.sheets.Project.notice_text()
 ictdesign.draw.sheets.Project.title_logo()
 ictdesign.draw.sheets.RowChange(kind, key, columns=)
 ictdesign.draw.sheets.SHEET_UNITS
-ictdesign.draw.sheets.STAMP_MM
 ictdesign.draw.sheets.Scale(ratio, label)
 ictdesign.draw.sheets.Scale.nts
 ictdesign.draw.sheets.Scale.paper(model)
-ictdesign.draw.sheets.Sheet(number, title, views=, notes=, notes_title=, legend=, tables=, items=, revisions=, key_areas=)
+ictdesign.draw.sheets.Sheet(number, title, views=, notes=, notes_title=, legend=, tables=, items=, revisions=, key_areas=, fields=)
 ictdesign.draw.sheets.SheetError
 ictdesign.draw.sheets.SheetNumber(text, discipline, modifier, type, sequence)
 ictdesign.draw.sheets.SheetNumber.order
 ictdesign.draw.sheets.SheetNumber.type_name
-ictdesign.draw.sheets.SheetSet(project, sheets, paper=, revisions=, cover=, cover_number=, index_number=, min_text_mm=, min_line_mm=, keyplan=, system=, order=, keynotes=, keynote_shape=, pens=, general_number=, general_notes=, abbreviations=, specs=, units=, stamp=)
+ictdesign.draw.sheets.SheetSet(project, sheets, paper=, revisions=, cover=, cover_number=, index_number=, min_text_mm=, min_line_mm=, keyplan=, system=, order=, keynotes=, keynote_shape=, pens=, general_number=, general_notes=, abbreviations=, specs=, units=, stamp=, title_block=)
 ictdesign.draw.sheets.SheetSet.GENERAL_TITLE
 ictdesign.draw.sheets.SheetSet.abbreviations_table(used, width, size=)
 ictdesign.draw.sheets.SheetSet.abbreviations_used(pages=)
