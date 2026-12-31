@@ -139,3 +139,6 @@ panels they need, and name the first corridor, tray or column in the way.
 
 An aisle whose roof would go over [an expansion joint of the building](building-expansion-joints.md) stays
 open, and the notes name it.
+
+In a hall that [mixes kinds of block](mixed-halls.md), an aisle between cabinets of different heights stays open
+too, and the notes name both rows.

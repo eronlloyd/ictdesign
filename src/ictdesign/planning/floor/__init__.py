@@ -39,7 +39,8 @@ another hall, and ``planning.floor.pods`` deals pods, MDAs and cable trays onto 
 ``planning.floor.pod_fit`` finds the rows that hold the most pods, and the most a room could ever
 hold. ``planning.floor.mixed`` holds the kinds of block of a hall that mixes several, such as GPU
 pods beside storage, ``planning.floor.mixed_fit`` fits them, and ``planning.floor.block_totals``
-adds up what each kind needs. ``planning.floor.pod_cables`` lays the pods' cables in those trays and says how full each is.
+adds up what each kind needs. ``planning.floor.pod_cables`` lays the pods' cables in those
+trays and says how full each is.
 ``planning.floor.fabrics`` turns fabrics on and off, such as production and out-of-band management,
 and compares what they do to the trays, and ``planning.floor.cable_bom`` counts the cables to buy
 by stock length. ``planning.floor.pod_bridges`` suggests a cable bridge, an optional accessory,

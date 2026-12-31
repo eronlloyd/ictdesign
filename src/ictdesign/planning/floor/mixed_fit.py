@@ -72,6 +72,8 @@ from .rules import RuleError
 __all__ = ["fit_bands", "fit_mixed", "mixed_plans"]
 
 Counts = tuple[int, ...]  # how many of each block, or of each band's lines
+Holds = tuple[Span, ...]  # the cabinets of a line of each band in a row, untouched and touched
+Place = tuple[int, int, Counts]  # where a row stands, its length and its loss for each band
 Made = tuple[Counts, Counts]  # the lines of each band no column touches, and those one does
 
 
@@ -179,7 +181,8 @@ def _unpassed(every: Iterable[Made]) -> list[Made]:
     return out
 
 
-def _back(reach: Sequence[Mapping[_State, list[Span]]], stand, posts: list[Span], s: Spacing,
+def _back(reach: Sequence[Mapping[_State, list[Span]]],
+          stand: Sequence[Mapping[tuple[int, bool], list[Span]]], posts: list[Span], s: Spacing,
           bands: Sequence[Band], order: Sequence[int], n: int, y: int, x: _State
           ) -> tuple[Line, ...]:  # fmt: skip
     """The lines that lead to this last one, each aisle as narrow as it may be."""
@@ -227,8 +230,8 @@ class _Stretches(_Along):
     def __init__(self, room: Room, s: Spacing, bands: Sequence[Band], hit: Sequence[bool],
                  lines: Sequence[Line] = ()):  # fmt: skip
         self.lines = lines
-        self.known: dict[int, dict[tuple, tuple]] = {}
-        self.after: dict[int, list[tuple]] = {}
+        self.known: dict[int, dict[tuple[Holds, Holds], tuple[int, Place, Place]]] = {}
+        self.after: dict[int, list[tuple[int, int, Counts, Holds]]] = {}
         self.bands, self.hit = [replace(s, cabinet_mm=b.cabinet_mm) for b in bands], hit
         self.at: dict[Key, dict[Counts, list[Span]]] = {}
         super().__init__(room, s)
@@ -292,7 +295,7 @@ class _Stretches(_Along):
                     out.append((x, long, loss))
         return out
 
-    def beside(self, start: int) -> dict[tuple, tuple]:
+    def beside(self, start: int) -> dict[tuple[Holds, Holds], tuple[int, Place, Place]]:
         """Every two rows beside a main corridor from ``start`` on, by the cabinets that a line of
         each band has in them: where they end, and the place, length and loss of each. Of those
         with as many cabinets, the ones that end first."""
@@ -417,10 +420,11 @@ def _corridors(along: _Stretches, racks: MixedRacks, hold: _Hold) -> dict[Counts
     done: dict[Counts, _Way] = {}
 
     @cache
-    def pairs(start: int) -> list[tuple[int, int | None, tuple[Row, Row], tuple, list[Counts]]]:
+    def pairs(start: int) -> list[tuple[int, int | None, tuple[Row, Row], tuple[Counts, Counts],
+                                        list[Counts]]]:  # fmt: skip
         """Every two rows beside a main corridor that begin at ``start``: where they end, where the
         next may begin, and what they can hold. Of those that hold the same, the shortest."""
-        found: dict[tuple, tuple] = {}
+        found: dict[tuple[Counts, ...], tuple[int, Place, Place]] = {}
         for key, at in along.beside(start).items():
             can = tuple(v for v in hold.beside(*key) if any(v))
             if can and (can not in found or at[0] < found[can][0]):

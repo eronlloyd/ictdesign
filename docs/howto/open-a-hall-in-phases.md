@@ -218,3 +218,6 @@ ratings behind the load checks, which here are assumed.
 
 A tray that goes over [an expansion joint of the building](building-expansion-joints.md) gets its splice and
 jumpers in the phase it is laid in.
+
+In a hall that [mixes kinds of block](mixed-halls.md), `blocks = ["Storage"]` in a phase opens every pod of that
+kind, in place of the pods' numbers.
