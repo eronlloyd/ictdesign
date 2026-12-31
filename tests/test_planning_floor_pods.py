@@ -13,7 +13,9 @@ from ictdesign.draw import Text, text_width
 from ictdesign.draw.parts import leaf_shapes
 from ictdesign.pathways.components import check_fittings, check_waterfalls
 from ictdesign.planning.floor.mirror import mirror_room, row_plans_for_both
+from ictdesign.planning.floor.pod_fit import fit_pods
 from ictdesign.planning.floor.pods import (
+    FloorTrays,
     PodRacks,
     PodTrays,
     _cross_places,
@@ -451,3 +453,62 @@ def test_a_trays_tag_stays_clear_of_the_pods_and_rows_names():
     for n, t in itertools.product(names, tags):
         a, b = box(n), box(t)
         assert not (a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]), (n.text, t.text)
+
+
+# --- two backbone trays over each main corridor (#1189) ---
+
+
+TWO = PodTrays(backbone_in=(24, 6), cross_in=(24, 6), backbone_trays=2)
+
+
+def test_two_backbone_trays_run_along_the_sides_of_a_main_corridor():
+    column = [(x, 12_800, x + 400, 13_200) for x in (12_300, 24_800, 37_300)]
+    plan = fit_pods(small_room(column), SIZES, SMALL, TWO).best
+    assert wrong(plan) == []
+    at = plan.tray_lines(TWO)
+    spans = [(r.x_mm, r.x_mm + SIZES.long_mm(r.cabinets)) for r in plan.rows.rows]
+    for m, (a, b) in enumerate(zip(at.corridors, at.second, strict=True)):
+        start, end = spans[2 * m][1], spans[2 * m + 1][0]
+        assert end - start >= TWO.main_corridor_mm
+        # by hand: a 24 in basket cross reaches half its width and a sweep of as much
+        assert (a - start, end - b) == pytest.approx((609.6, 609.6))
+        assert b - a >= 2 * 609.6 + TWO.straight_mm
+    names = [w.name for w in plan.pathways()]
+    assert {"Corridor 1 backbone tray A", "Corridor 1 backbone tray B"} <= set(names)
+    # the cross trays are either side of every pod's lines
+    used = [plan.rows.lines[n].y_mm for a in (*plan.pods, *plan.mdas) for n in a.lines]
+    assert min(plan.cross_mm) < min(used)
+    assert max(plan.cross_mm) > max(used)
+
+
+def test_two_backbone_trays_reach_round_the_walls_of_a_room():
+    room = dataclasses.replace(small_room(), missing=((0, 0, 14_000, 9000),))
+    plan = fit_pods(room, SIZES, SMALL, TWO).best
+    assert plan.trays_fit()
+    layout = plan.place(Layout(Floor("Hall", rect(0, 0, 50_000, 26_000), ceiling_mm=5000)), CABINET)
+    assert check_fittings(layout) == []
+
+
+def test_two_backbone_trays_need_a_wide_corridor_and_two_cross_trays():
+    wide = PodTrays(backbone_trays=2)
+    assert (wide.main_corridor_mm, TWO.main_corridor_mm, TRAYS.main_corridor_mm) == (3098, 2489, 0)
+    with pytest.raises(RuleError, match="need a main corridor of 3,098 mm, and the widest"):
+        fit_pods(small_room(), SIZES, SMALL, wide)
+    rows = row_plans(small_room(), dataclasses.replace(SIZES, corridor_mm=(1830, 1900)),
+                     pairs=True, worth=SMALL.worth)[0]  # fmt: skip
+    with pytest.raises(RuleError, match="main corridor 1 is"):
+        pod_plans(rows, SMALL, TWO)
+    with pytest.raises(RuleError, match="need two cross trays"):
+        PodTrays(backbone_trays=2, cross_trays=1)
+    with pytest.raises(RuleError, match="One or two backbone trays"):
+        PodTrays(backbone_trays=3)
+    with pytest.raises(RuleError, match="One backbone tray runs under"):
+        FloorTrays(backbone_trays=2)
+
+
+def test_a_row_crossing_starts_past_the_tray_beside_it():
+    plan = fit_pods(small_room(), SIZES, SMALL, TWO).best
+    pod = next(p for p in plan.pods if len(p.lines) > 1)
+    at = plan.tray_lines(TWO)
+    left, right = (plan.with_row_crossing(pod.number, side).crossings[0].x_mm for side in (0, 1))
+    assert left < at.corridors[pod.corridor] < at.second[pod.corridor] < right

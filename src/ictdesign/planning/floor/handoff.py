@@ -153,7 +153,7 @@ def _places(made: Finished) -> dict[str, Point]:
         out["mda"] = _middle(bounding_box(mdas[0].outline), 0.25)
     trays = [w for w in layout.pathways if w.service != "power" and w.kind == "overhead"]
     for slug, word, along in (("row-tray", "Row * tray", 0.8),
-                              ("backbone-tray", "*backbone tray", 0.35),
+                              ("backbone-tray", "*backbone tray*", 0.35),
                               ("cross-tray", "Cross tray *", 0.5),
                               ("row-crossing", "* row crossing *", 0.5)):  # fmt: skip
         if found := [w for w in trays if fnmatchcase(w.name, word)]:

@@ -11,6 +11,9 @@
 * A **row tray** runs over each row in use, a **backbone tray** along each main corridor, and
   **cross trays** join the backbone trays: over an aisle, or over the way along a wall. A **row
   crossing** (``PodPlan.with_row_crossing``) joins the row trays of a pod between the rows' ends.
+* With ``PodTrays(backbone_trays=2)``, two backbone trays run over each main corridor, A and B, one
+  along each side, so that the trunks to two MDAs can run apart. It is for a hall whose
+  availability requirement asks for that: the main corridors must be wide enough for both.
 
 ``pod_plans`` tries every line an MDA can start on, and gives the plans with the most pods first.
 For each it deals as many pods as those rows hold: taking lines in order, each pod as few as it
@@ -165,7 +168,10 @@ class PodTrays:
     straight piece kept between two fittings, and ``gap_mm`` what a tray keeps from a column.
     ``held_by`` hangs them from another support than a trapeze (``pathways.tray_supports``).
     ``tier`` lays trays of other sizes stacked over them, ``spaces.floor.TIER_MM`` apart, with
-    cables in them yet or not. A tray tier below the highest one listed is laid too."""
+    cables in them yet or not. A tray tier below the highest one listed is laid too.
+    ``backbone_trays`` is how many run over each main corridor: with 2, tray A runs along the side
+    of its first row and tray B along the other, every row tray meets both, and the two cross trays
+    hang either side of all the pods."""
 
     row_in: tuple[float, float] = (24, 6)
     backbone_in: tuple[float, float] = (30, 6)
@@ -177,11 +183,17 @@ class PodTrays:
     gap_mm: float = 50.0
     held_by: str = ""
     tier: tuple[TraySizes, ...] = ()
+    backbone_trays: int = 1
 
     def __post_init__(self):
         self._stacked()
         if self.cross_trays not in (1, 2):
             raise RuleError("One or two cross trays join the backbone trays.")
+        if self.backbone_trays not in (1, 2):
+            raise RuleError("One or two backbone trays run over a main corridor.")
+        if self.backbone_trays == 2 and self.cross_trays != 2:
+            raise RuleError("Two backbone trays need two cross trays: with one, the trunks of both "
+                            "MDAs would share it.")  # fmt: skip
         if self.held_by and support(self.held_by).mount not in ("center", "rod", "c"):
             raise RuleError(f"Row trays run over cabinets, away from the walls, so {self.held_by} "
                             "cannot hold them: use center-hanger.")  # fmt: skip
@@ -258,6 +270,29 @@ class PodTrays:
                 reach += leg_mm("tee", size_slug(tray.width_mm, w[1] * IN))
         return reach + self.straight_mm
 
+    @property
+    def apart_mm(self) -> float:
+        """The least distance between the centers of two backbone trays over one main corridor:
+        room for the fittings of both, on the row trays and on the cross trays."""
+        t = self.widest
+        return max(t.fittings_mm(size, size) for size in (t.backbone_in, t.row_in, t.cross_in))
+
+    @property
+    def beside_mm(self) -> float:
+        """The least distance from the center of a backbone tray to the row beside it, where two run
+        over a main corridor: the reach of its fittings, so that they stay off the cabinets."""
+        t = self.widest
+        return (t.fittings_mm(t.backbone_in, t.backbone_in) - t.straight_mm) / 2
+
+    @property
+    def main_corridor_mm(self) -> int:
+        """The narrowest main corridor that two backbone trays and their fittings fit over; 0 with
+        one tray, which goes over any corridor the rows leave."""
+        overhead = self.overhead
+        if overhead is None or overhead.backbone_trays == 1:
+            return 0
+        return ceil(overhead.apart_mm + 2 * overhead.beside_mm)
+
 
 @dataclass(frozen=True, slots=True)
 class FloorTrays(PodTrays):
@@ -286,6 +321,9 @@ class FloorTrays(PodTrays):
             raise RuleError("Trays under a floor have an elevation below 0, and tiles a size.")
         if self.tier:
             raise RuleError("Trays under a floor are all of one size: leave out their tiers.")
+        if self.backbone_trays != 1:
+            raise RuleError("One backbone tray runs under each main corridor: two are for trays "
+                            "overhead.")  # fmt: skip
         if isinstance(self.over, FloorTrays):
             raise RuleError("Give the trays overhead as over, not more trays under the floor.")
 
@@ -330,12 +368,14 @@ class FloorTrays(PodTrays):
 class TrayLines:
     """Where one set of a plan's ``trays`` runs in the rows' frame, and what each is called: the
     backbone tray of each main corridor (``corridors``), the row trays of each line (``lines``) and
-    the ``cross`` trays."""
+    the ``cross`` trays. Where two backbone trays run over each main corridor, ``corridors`` has
+    tray A of each and ``second`` has tray B."""
 
     trays: PodTrays
     corridors: tuple[float, ...]
     lines: tuple[float, ...]
     cross: tuple[float, ...]
+    second: tuple[float, ...] = ()
 
     @property
     def _under(self) -> str:
@@ -345,9 +385,15 @@ class TrayLines:
         """The name of a row's tray, by the row's number."""
         return f"Row {number} {self._under}tray"
 
-    def backbone_name(self, corridor: int) -> str:
-        """The name of a main corridor's tray, by the corridor's number from 0."""
-        return f"Corridor {corridor + 1} {self._under}backbone tray"
+    def backbone_name(self, corridor: int, tray: int = 0) -> str:
+        """The name of a main corridor's tray, by the corridor's number from 0, and by the tray's
+        (0 or 1) where there are two."""
+        letter = f" {'AB'[tray]}" if self.second else ""
+        return f"Corridor {corridor + 1} {self._under}backbone tray{letter}"
+
+    def over(self, corridor: int) -> tuple[float, ...]:
+        """Where a main corridor's one or two backbone trays run, by its number from 0."""
+        return (self.corridors[corridor], *self.second[corridor : corridor + 1])
 
     def cross_name(self, number: int) -> str:
         """The name of a cross tray, by its number from 1."""
@@ -454,7 +500,10 @@ class PodPlan:
         rows = self.rows
         x, y = _centers(rows), _tray_lines(rows)
         if not isinstance(trays, FloorTrays):
-            return TrayLines(trays, tuple(x), tuple(y), self.cross_mm)
+            if trays.backbone_trays == 1:
+                return TrayLines(trays, tuple(x), tuple(y), self.cross_mm)
+            a, b = zip(*_two_trays(rows, trays), strict=True)
+            return TrayLines(trays, a, tuple(y), self.cross_mm, b)
         room, spacing, spans = rows.room, rows.spacing, _row_spans(rows)
         along, across = (1, 0) if room.turned else (0, 1)  # the rows' axes in the building
         x_start, y_start = (trays.start_mm[k] - room.origin_mm[k] for k in (along, across))
@@ -475,13 +524,14 @@ class PodPlan:
     def pathways(self) -> list[Pathway]:
         """The trays, in the building's coordinates: each main corridor's backbone tray and the
         row trays that meet it, each named after its row, then the cross trays and the row
-        crossings. A row tray runs over its whole row. Those overhead come before those under a
+        crossings. A row tray runs over its whole row. Where a corridor has two backbone trays, the
+        first row's tray goes on over tray A to tray B. Those overhead come before those under a
         raised floor."""
         return [w for t in self.trays.systems() for w in self._laid(self.tray_lines(t))]
 
     def _laid(self, at: TrayLines) -> list[Pathway]:
         t, rows = at.trays, self.rows
-        center, tray, ends = at.corridors, at.lines, _row_spans(rows)
+        tray, ends = at.lines, _row_spans(rows)
         lines: dict[int, set[int]] = {}
         areas: tuple[Pod | Mda, ...] = (*self.pods, *self.mdas)
         for area in areas:
@@ -491,12 +541,14 @@ class PodPlan:
         for m, used in sorted(lines.items()):
             if spots:
                 used = {n for n in used if spots[n, 2 * m] or spots[n, 2 * m + 1]}
-            x = center[m]
+            over = at.over(m)
             across = [*(tray[n] for n in used), *at.cross]
             if min(across) < max(across):
-                out.append(self._tray(t, at.backbone_name(m), (x, min(across)), (x, max(across)),
-                                      "backbone_in"))  # fmt: skip
+                out += [self._tray(t, at.backbone_name(m, k), (x, min(across)), (x, max(across)),
+                                   "backbone_in") for k, x in enumerate(over)]  # fmt: skip
             for n, side in product(sorted(used), (0, 1)):
+                # the first row's tray goes on to tray B; where there is none, the other's to A
+                x = over[0] if side and spots and not spots[n, 2 * m] else over[-1]
                 far: float = max(ends[2 * m + side], key=lambda v: abs(v - x))
                 if spots:  # a wall may cut the row short, or take all of it
                     here = [v for s in spots[n, 2 * m + side] for v in (s[3][0], s[3][2])]
@@ -505,7 +557,7 @@ class PodPlan:
                     far = max(here) if side else min(here)
                 name = at.row_name(rows.row_number(n, 2 * m + side))
                 out.append(self._tray(t, name, (x, tray[n]), (far, tray[n]), "row_in"))
-        xs = [center[m] for m in lines]
+        xs = [x for m in lines for x in at.over(m)]
         for i, y in enumerate(at.cross, 1):
             out.append(self._tray(t, at.cross_name(i), (min(xs), y), (max(xs), y), "cross_in"))
         for c in () if isinstance(t, FloorTrays) else self.crossings:
@@ -529,10 +581,11 @@ class PodPlan:
         if t is None:
             return True
         at, reach = self.tray_lines(t), t.widest.backbone_in[0] * IN / 2 + t.gap_mm
-        if not any(c[0] < x + reach and c[2] > x - reach for x in at.corridors
+        if not any(c[0] < x + reach and c[2] > x - reach for x in (*at.corridors, *at.second)
                    for c in room.columns):  # fmt: skip
             return True
-        names = {at.backbone_name(m) for m in range(len(at.corridors))}
+        names = {at.backbone_name(m, k) for m in range(len(at.corridors))
+                 for k, _ in enumerate(at.over(m))}  # fmt: skip
         kept = [room.in_building((a - t.gap_mm, b - t.gap_mm, c + t.gap_mm, d + t.gap_mm))
                 for a, b, c, d in room.columns]  # fmt: skip
         return not any(
@@ -590,7 +643,8 @@ class PodPlan:
             raise RuleError(f"Pod {pod} has one line of rows, so there is nothing to join.")
         if any((c.pod, c.side) == (pod, side) for c in self.crossings):
             raise RuleError(f"Pod {pod} already has a row crossing on that side.")
-        x, (a, b) = _centers(rows)[p.corridor], _row_spans(rows)[2 * p.corridor + side]
+        x = self.tray_lines(t).over(p.corridor)[-side]
+        a, b = _row_spans(rows)[2 * p.corridor + side]
         if rows.room.missing:  # only as far as every row goes
             spots = _spots(rows)
             each = [[s[3] for s in spots[n, 2 * p.corridor + side]] for n in p.lines]
@@ -758,6 +812,27 @@ def _centers(plan: RowPlan) -> list[float]:
             strips.reverse()
         widest = max(strips, key=lambda s: s[1] - s[0])
         out.append((widest[0] + widest[1]) / 2)
+    return out
+
+
+def _two_trays(plan: RowPlan, trays: PodTrays) -> list[Span]:
+    """Where the two backbone trays of each main corridor run, A beside its first row and B beside
+    the other: each as near its own side as its fittings and the columns let it."""
+    spans, t, out = _row_spans(plan), trays.widest, []
+    apart, beside = t.apart_mm, t.beside_mm
+    half = t.backbone_in[0] * IN / 2 + t.gap_mm
+    for m in range(len(spans) // 2):
+        one, two = spans[2 * m], spans[2 * m + 1]
+        lo, hi = min(one[1], two[1]), max(one[0], two[0])
+        shut = [(c[0], c[2]) for c in plan.room.columns if c[0] < hi and c[2] > lo]
+        left, right = (_clear(lo + beside, hi - beside, v, half, shut) for v in (lo, hi))
+        if left is None or right is None or right - left < apart - COINCIDENT_MM:
+            why = "" if hi - lo < trays.main_corridor_mm else ", clear of its columns"
+            raise RuleError(
+                f"Two backbone trays {fmt(t.backbone_in[0], 'width_in')} in wide and their "
+                f"fittings need a main corridor of {trays.main_corridor_mm:,} mm{why}; main "
+                f"corridor {m + 1} is {fmt(hi - lo, 'width_mm', commas=True, places=0)}.")  # fmt: skip
+        out.append((left, right) if one[0] < two[0] else (right, left))
     return out
 
 
@@ -960,12 +1035,13 @@ def _cross_places(plan: RowPlan, trays: PodTrays) -> list[float | None]:
     where it doesn't), in the order the plan numbers its lines. It hangs clear of every cabinet,
     the row trays' fittings and the columns between the first and the last backbone tray."""
     room, depth, center = plan.room, plan.spacing.cabinet_mm[1], _centers(plan)
+    over = _two_trays(plan, trays) if trays.backbone_trays == 2 else [(x, x) for x in center]
     half = trays.cross_in[0] * IN / 2
     off = trays.fittings_mm(trays.cross_in, trays.row_in)
     if room.missing and (spots := _spots(plan)):  # the corridors with cabinets beside them
-        center = [x for m, x in enumerate(center)
-                  if any(v for (_, r), v in spots.items() if r // 2 == m)] or center  # fmt: skip
-    x0, x1 = min(center) - half - trays.gap_mm, max(center) + half + trays.gap_mm
+        over = [x for m, x in enumerate(over)
+                if any(v for (_, r), v in spots.items() if r // 2 == m)] or over  # fmt: skip
+    x0, x1 = min(map(min, over)) - half - trays.gap_mm, max(map(max, over)) + half + trays.gap_mm
     shut = [(c[1], c[3]) for c in (*room.columns, *room.missing) if c[0] < x1 and c[2] > x0]
     tray = _tray_lines(replace(plan, lines_from_far=False))
     out: list[float | None] = []
@@ -999,6 +1075,19 @@ def _crosses(places: Sequence[float | None], mdas: Sequence[Mda], lines: int,
         near = [abs(i - (first + last + 1) / 2) for y in found for i in [places.index(y)]]
         found = [found[near[1] < near[0]]]
     return tuple(found) if len(found) == count else None
+
+
+def _outside(places: Sequence[float | None], lines: Iterable[int]) -> tuple[float, ...] | None:
+    """The cross tray nearest either side of all the ``lines`` in use, or as near the hall's ends as
+    one fits: the pods between them then have a way out at each end. None without two places."""
+    used = sorted(lines)
+    there = [i for i, y in enumerate(places) if y is not None]
+    if len(there) < 2:
+        return None
+    before = max((i for i in there if i <= used[0]), default=there[0])
+    after = min((i for i in there if i > used[-1]), default=there[-1])
+    found = [y for i in (before, after) if (y := places[i]) is not None]
+    return tuple(found) if before != after else None
 
 
 # --- everything together -------------------------------------------------------------------
@@ -1279,8 +1368,11 @@ def pod_plans(rows: RowPlan, racks: PodRacks, trays: PodTrays | None = None, *,
             continue
         cross: tuple[float, ...] | None = ()
         if len({m for m, _ in (*found, *stand)}) > 1:
-            cross = _crosses(places, mdas, count, t.cross_trays,
-                             one_side=ruled or bool(rows.room.missing))  # fmt: skip
+            if t.backbone_trays == 2:
+                cross = _outside(places, (n for _, x in (*found, *stand) for n in x))
+            else:
+                cross = _crosses(places, mdas, count, t.cross_trays,
+                                 one_side=ruled or bool(rows.room.missing))  # fmt: skip
         if cross is None:
             shut = True
             continue

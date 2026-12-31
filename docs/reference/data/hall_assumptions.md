@@ -24,7 +24,7 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 
 ## `[[value]]`
 
-86 rows.
+87 rows.
 
 | `field` | `name` | `unit` | `used` | `ask` | `when` | Source |
 |---|---|---|---|---|---|---|
@@ -39,6 +39,7 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 | trays.carrier | Kind of tray |  | Fill limit, fittings and supports | telecom designer |  | [1] |
 | trays.elevation_mm | Underside of the lowest trays | mm | Everything overhead, and the clear heights | telecom designer |  | [1] |
 | trays.cross_trays | Cross trays that join the backbone trays |  | The way round a tray that is lost | telecom designer |  | [1] |
+| trays.backbone_trays | Backbone trays over each main corridor |  | Whether the trunks to two MDAs can run apart | telecom designer |  | [1] |
 | trays.straight_mm | Straight tray between two fittings | mm | Where trays and rows fit | telecom designer |  | [1] |
 | trays.gap_mm | Gap between a tray and a column | mm | Where trays and rows fit | telecom designer |  | [1] |
 | containment.swing | Aisle doors that swing |  | The corridor left beside an open door | owner |  | [1] |
