@@ -358,6 +358,12 @@
         },
         "lights_off": {
           "type": "boolean"
+        },
+        "type": {
+          "type": "string"
+        },
+        "pse": {
+          "type": "string"
         }
       },
       "required": [],
@@ -1797,6 +1803,9 @@
         "least_pct": {
           "type": "number"
         },
+        "type": {
+          "type": "string"
+        },
         "light_lm": {
           "type": "number"
         },
@@ -2250,7 +2259,7 @@
     "WirelessNeeds": {
       "type": "object",
       "title": "WirelessNeeds",
-      "description": "What the access points must do: at least `signal_dbm` in `band` over `covered_pct` of the open floor. `type` is a type of `data/access_points.toml`, hung with its underside at `height_mm`, `size_mm` square and `weight_kg` with its bracket. `to` names the racks its cable may go to, `*` standing for any letters, no farther than `cable_m` along the trays.",
+      "description": "What the access points must do: at least `signal_dbm` in `band` over `covered_pct` of the open floor. `type` is a type of `data/access_points.toml`, hung with its underside at `height_mm`, `size_mm` square and `weight_kg` with its bracket. `to` names the racks its cable may go to, `*` standing for any letters, no farther than `cable_m` along the trays, and `pse` the type of switch port that powers it (`planning.floor.device_power`).",
       "properties": {
         "type": {
           "type": "string"
@@ -2292,6 +2301,9 @@
           "type": "number"
         },
         "anchor": {
+          "type": "string"
+        },
+        "pse": {
           "type": "string"
         }
       },
