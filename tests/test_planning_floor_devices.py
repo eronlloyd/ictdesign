@@ -10,13 +10,21 @@ from ictdesign.errors import ICTDesignError
 from ictdesign.geometry.plan import bounding_box
 from ictdesign.planning.floor.cameras import CameraNeeds, add_cameras, place_cameras
 from ictdesign.planning.floor.device_power import device_power, power_problems
-from ictdesign.planning.floor.hall_file import example, example_texts, loads
-from ictdesign.planning.floor.hall_results import device_plans, finish, plan, results
+from ictdesign.planning.floor.hall_file import HallCeiling, example, example_texts, loads
+from ictdesign.planning.floor.hall_results import (
+    device_loads,
+    device_plans,
+    finish,
+    loads_of,
+    plan,
+    results,
+)
 from ictdesign.planning.floor.hall_wifi import WirelessNeeds, place_access_points
-from ictdesign.planning.floor.hang import Body, Overhead, check_drops, drop
+from ictdesign.planning.floor.hang import Body, Overhead, check_drops, drop, drop_loads
 from ictdesign.planning.floor.lights import LightNeeds, _Lamp, _Shade, place_lights
 from ictdesign.planning.floor.rules import RuleError
 from ictdesign.planning.floor.search import search
+from ictdesign.planning.floor.structure import HallStructure
 from ictdesign.spaces.containment import close_aisles
 from ictdesign.spaces.floor import (
     Floor,
@@ -111,6 +119,66 @@ def test_an_overloaded_support_is_named():
     assert "anchor-load" in {p.kind for p in found}
     with pytest.raises(RuleError):
         replace(DOME, width_mm=0)
+
+
+def test_what_a_support_hangs_from_the_structure():
+    over = Overhead(room())
+    light = Body("light", 1200, 100, 80, 3.0)
+    along = over.place(light, (6000, 4000), 2600)
+    one, two = drop_loads([("L", light, along)])
+    frame = drop("L", light, along)
+    assert [(h.at[0] - 6000, h.at[1]) for h in (one, two)] == [
+        (h.x_mm, 4000) for h in frame.hangers
+    ]
+    strut = 2 * one.kg - 3.0  # half of the light on each rod, and half of the strut
+    assert one.kg == two.kg and 0 < strut < 10
+    turned = Body("light", 100, 1200, 80, 3.0)
+    spots = drop_loads([("L", turned, over.place(turned, (6000, 4000), 2600))])
+    assert {h.at[0] for h in spots} == {6000}
+    assert spots[0].at[1] < 4000 < spots[1].at[1]
+
+
+def test_a_pole_hangs_its_camera_and_itself():
+    pole = replace(DOME, hold="pole")
+    spot = Overhead(room()).place(pole, (6000, 4000), 2600)  # 1.25 m long
+    (one,) = drop_loads([("CAM-01", pole, spot)])
+    assert one.at == (6000, 4000)
+    assert one.kg == pytest.approx(2.0 + 9 * 0.4536, abs=0.06)  # the maker's 9 lb
+
+
+def test_nothing_hangs_from_the_structure_in_a_closed_aisle():
+    lay = close_aisles(room(racks=rows()), "cold", height_mm=2400)
+    spot = Overhead(lay).place(DOME, (5000, 4070), 2200)
+    assert drop_loads([("C", DOME, spot)]) == []
+
+
+def test_the_devices_weigh_on_the_structure():
+    bare = replace(example(), structure=HallStructure("slab-on-grade", hanging_kn_m2=1.0))
+    full = replace(bare, cameras=CameraNeeds(), lights=LightNeeds())
+    design = search(**bare.request(), target_value=8).designs[:1]
+    without, devices = (finish(h, design, joins=False)[0] for h in (bare, full))
+    hangs = device_loads(devices)
+    assert not device_loads(without)
+    up = [e for e in devices.lights.lights if e.spot.on == "structure"]
+    poles = [c for c in devices.cameras.cameras if c.spot.on == "structure"]
+    assert len(hangs) == 2 * len(up) + len(poles)
+    a, b = loads_of(bare, without).hanging, loads_of(full, devices).hanging
+    assert b.weight_kg - a.weight_kg == pytest.approx(sum(h.kg for h in hangs), abs=0.2)
+    assert b.most_kn_m2 >= a.most_kn_m2
+
+
+def test_the_devices_weigh_on_a_ceiling_grid():
+    hall = replace(example(), ceiling=HallCeiling())
+    lay = room()
+    lay.pathways.append(Pathway("T1", ((1000, 2000), (5000, 2000)), elevation_mm=2600,
+                                product="generic:ladder-12x4"))  # fmt: skip
+    light = Body("light", 1200, 100, 80, 60.0)
+    spots = [(f"L{x}", light, Overhead(lay).place(light, (x, 4000), 2600)) for x in (3000, 6000)]
+    alone = {c.rating: c.used_pct for c in hall.ceilings(lay)}
+    both = {c.rating: c.used_pct for c in hall.ceilings(lay, drop_loads(spots))}
+    assert set(both) <= set(alone)
+    assert all(both[r] >= alone[r] for r in both)
+    assert any(both[r] > alone[r] for r in both)
 
 
 # --- cameras --------------------------------------------------------------------------------

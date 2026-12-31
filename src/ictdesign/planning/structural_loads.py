@@ -47,7 +47,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..data import FORCE_N, by_slug, rows, value
 from ..draw import Drawing, Layer, Polyline, Rect, Style, Text, text_width
-from ..geometry.plan import Box
+from ..geometry.plan import Box, grow_box
 from ..pathways.components import components
 from ..pathways.racking import load_kg_per_m
 from ..pathways.trapezes import rated_kg_per_m, tributaries_mm
@@ -61,6 +61,7 @@ from .power_cooling import TAGS, _around, _round_up, _row_areas, _wrapped
 from .reference import PlanningError
 
 if TYPE_CHECKING:
+    from ..supports.makers_grids import Hung
     from ..supports.racking import PostLoad
     from .floor.equipment import EquipmentRoutes
     from .floor.pod_cables import PodCabling
@@ -260,8 +261,9 @@ class OverheadLoad:
 
 @dataclass(frozen=True, slots=True)
 class HangingLoad:
-    """What hangs from the structure above: ``weight_kg`` in all with every tray full, and the
-    load in the square where the most of it hangs (``box_mm``)."""
+    """What hangs from the structure above, trays, services and the devices given: ``weight_kg``
+    in all with every tray full, and the load in the square where the most of it hangs
+    (``box_mm``)."""
 
     weight_kg: float
     most_kn_m2: float
@@ -612,7 +614,8 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
                      routes: Iterable[EquipmentRoutes] = (), raised: RaisedHall | None = None,
                      posts: Iterable[PostLoad] = (), kg_per_m: Mapping[str, float] | None = None,
                      impact_factor: float | None = None, kinds: Mapping[str, str] | None = None,
-                     gear: Sequence[Gear] = ()) -> HallLoads:  # fmt: skip
+                     gear: Sequence[Gear] = (), hung: Sequence[Hung] = ()
+                     ) -> HallLoads:  # fmt: skip
     """Work out what a hall puts on its floor and on the structure above, and check it.
 
     Parameters
@@ -644,6 +647,9 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
     gear
         The cooling units and power racks on the floor (``PowerCooling.gear``), each at its weight
         in service.
+    hung
+        What else hangs from the structure above, such as cameras and lights
+        (``planning.floor.hang.drop_loads``).
 
     Returns
     -------
@@ -683,7 +689,7 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
                                     tuple(x.name for x in stood), "warning"))  # fmt: skip
     moves = _on_the_move(routes, impact_factor)
     overhead, strips = _strips(layout, cabling, kg_per_m or {}, assumed, problems)
-    hanging = _hanging(layout, strips)
+    hanging = _hanging(layout, strips + [(grow_box(h.box, 0.5), h.kg) for h in hung])
     if hanging is None:
         assumed.pop("hanging_kn_m2", None)
     if not moves:

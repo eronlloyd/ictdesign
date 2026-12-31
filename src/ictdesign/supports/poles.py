@@ -34,7 +34,8 @@ __all__ = ["Pole", "choose", "poles", "why_none"]
 class Pole:
     """A ceiling pole: set to any length from ``least_mm`` to ``extended_mm`` (the last part, past
     ``most_mm``, with extension pipes) or made in ``lengths_mm``; the ``pipe_in`` trade size it ends
-    in and its outside diameter ``od_mm``; and the ``load_kg`` it holds below it."""
+    in and its outside diameter ``od_mm``; the ``load_kg`` it holds below it; and its own
+    ``weight_kg`` at its shortest, None when its maker doesn't say."""
 
     slug: str
     name: str
@@ -46,6 +47,7 @@ class Pole:
     most_mm: float = 0.0
     extended_mm: float = 0.0
     lengths_mm: tuple[float, ...] = ()
+    weight_kg: float | None = None
 
     def reaches(self, length_mm: float) -> bool:
         """Whether it can be this long.
@@ -66,7 +68,8 @@ def poles() -> tuple[Pole, ...]:
     return tuple(Pole(r["slug"], r["name"], r["pipe_in"], in_to_mm(r["od_in"]),
                       round(lb_to_kg(r["load_lb"]), 1), r["source"],
                       r.get("least_mm", 0.0), r.get("most_mm", 0.0),
-                      r.get("extended_mm", 0.0), tuple(r.get("lengths_mm", ())))
+                      r.get("extended_mm", 0.0), tuple(r.get("lengths_mm", ())),
+                      round(lb_to_kg(r["weight_lb"]), 1) if "weight_lb" in r else None)
                  for r in data.load("device_poles")["pole"])  # fmt: skip
 
 
