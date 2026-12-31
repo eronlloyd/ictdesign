@@ -59,7 +59,8 @@ class AvailabilityClass:
 class System:
     """A compute system of ``data/superpods.toml`` and what a rack of it takes: one node's
     power and weight, or a rack-scale system's power, the share of its heat removed by
-    liquid, and the rack's footprint."""
+    liquid, and the rack's footprint. ``rack_weight_kg`` is a loaded rack, and ``height_mm`` how
+    high it is, where the maker says."""
 
     slug: str
     name: str
@@ -70,6 +71,8 @@ class System:
     node_kw: float | None = None
     node_weight_kg: float | None = None
     rack_kw: float | None = None
+    rack_weight_kg: float | None = None
+    height_mm: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

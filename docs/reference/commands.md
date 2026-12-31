@@ -237,7 +237,7 @@ Say how big a data hall must be for a number of pods.
 |---|---|
 | `--json` | print JSON instead of text |
 | `pods` | how many pods it must hold |
-| `--system` *SYSTEM* | the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 (default: dgx-gb200) |
+| `--system` *SYSTEM* | the GPU system: dgx-gb200, dgx-gb300, dgx-vera-rubin-nvl72 or amd-helios (default: dgx-gb200) |
 | `--pod-sus` *POD_SUS* | the scalable units in a pod (default: 4) |
 | `--mda` *MDA* | the cabinets in each of two distribution areas (default: 8) |
 | `--cooling` *COOLING* | where the cooling units stand (default: rows) (one of `rows`, `outside`) |
@@ -266,7 +266,7 @@ Write a data hall's file from a short brief.
 | `--column-rows` *COLUMN_ROWS* | rows of columns along the length (default: none) |
 | `--column-bay` *COLUMN_BAY* | from one column to the next (default: 12.5 m) (default `12.5 m`) |
 | `--column-size` *COLUMN_SIZE* | a column's side (default: 400 mm) (default `400 mm`) |
-| `--system` *SYSTEM* | the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 (default: dgx-gb200) |
+| `--system` *SYSTEM* | the GPU system: dgx-gb200, dgx-gb300, dgx-vera-rubin-nvl72 or amd-helios (default: dgx-gb200) |
 | `--cabinets` *CABINETS* | your own cabinets in place of a GPU system: a TOML file with their size, power, weight and cables |
 | `--pod-sus` *POD_SUS* | the scalable units in a pod (default: 4) (default `4`) |
 | `--mda` *MDA* | the cabinets in each of two distribution areas (default: 8) (default `8`) |

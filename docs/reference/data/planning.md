@@ -16,8 +16,9 @@ every row is verified = false until checked against ANSI/BICSI 002 (#198, #84).
 power and weight of one node (``node_kw``, ``node_weight_kg``), or the power of a whole
 rack-scale system (``rack_kw``), the share of the heat removed by liquid (none for an
 air-cooled system, which has no liquid_fraction), and the rack's
-footprint. A rack's weight here is its nodes only, without the frame, power shelves or
-switches; give the loaded weight from the maker when the floor rating matters.
+footprint. ``node_weight_kg`` is the nodes only, without the frame, power shelves or
+switches; ``rack_weight_kg`` is the whole rack, loaded, where the maker gives it. Give the
+loaded weight from the maker when the floor rating matters.
 [[default]]: planning defaults, each a ``value`` in the unit its slug names. They are a
 starting point for an early study and not values from a standard: a plan built from them
 carries them as assumed parameters, so they show in its register until the design basis
@@ -46,19 +47,20 @@ replaces them.
 
 ## `[[system]]`
 
-9 rows.
+10 rows.
 
-| `slug` | `name` | `node_kw` | `node_weight_kg` | `width_mm` | `depth_mm` | `rack_kw` | `liquid_fraction` | Source |
-|---|---|---|---|---|---|---|---|---|
-| dgx-h100 | DGX H100, four to a rack | 10.2 | 130.45 | 600 | 1200 |  |  | [1] |
-| dgx-h200 | DGX H200, four to a rack | 10.2 | 130.45 | 600 | 1200 |  |  | [2] |
-| dgx-b200 | DGX B200, four to a rack | 14.3 | 142.4 | 600 | 1200 |  |  | [3] |
-| dgx-gb200 | DGX GB200 NVL72 rack |  |  | 600 | 1068 | 120 | 0.85 | [4] |
-| dgx-b300-xdr | DGX B300, four to a rack | 14 |  | 600 | 1068 |  |  | [5] |
-| dgx-b300-ndr | DGX B300 (NDR fabric), four to a rack | 14 |  | 600 | 1068 |  |  | [6] |
-| dgx-rubin-nvl8 | DGX Rubin NVL8, eight to a rack |  |  | 600 | 1068 | 225 |  | [7] |
-| dgx-gb300 | DGX GB300 NVL72 rack |  |  | 600 | 1068 | 150 | 0.85 | [8] |
-| dgx-vera-rubin-nvl72 | DGX Vera Rubin NVL72 rack |  |  | 600 | 1068 | 250 | 0.85 | [9] |
+| `slug` | `name` | `node_kw` | `node_weight_kg` | `width_mm` | `depth_mm` | `rack_kw` | `liquid_fraction` | `rack_weight_kg` | `height_mm` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|
+| dgx-h100 | DGX H100, four to a rack | 10.2 | 130.45 | 600 | 1200 |  |  |  |  | [1] |
+| dgx-h200 | DGX H200, four to a rack | 10.2 | 130.45 | 600 | 1200 |  |  |  |  | [2] |
+| dgx-b200 | DGX B200, four to a rack | 14.3 | 142.4 | 600 | 1200 |  |  |  |  | [3] |
+| dgx-gb200 | DGX GB200 NVL72 rack |  |  | 600 | 1068 | 120 | 0.85 |  |  | [4] |
+| dgx-b300-xdr | DGX B300, four to a rack | 14 |  | 600 | 1068 |  |  |  |  | [5] |
+| dgx-b300-ndr | DGX B300 (NDR fabric), four to a rack | 14 |  | 600 | 1068 |  |  |  |  | [6] |
+| dgx-rubin-nvl8 | DGX Rubin NVL8, eight to a rack |  |  | 600 | 1068 | 225 |  |  |  | [7] |
+| dgx-gb300 | DGX GB300 NVL72 rack |  |  | 600 | 1068 | 150 | 0.85 |  |  | [8] |
+| dgx-vera-rubin-nvl72 | DGX Vera Rubin NVL72 rack |  |  | 600 | 1068 | 250 | 0.85 |  |  | [9] |
+| amd-helios | AMD Helios rack |  |  | 1200 | 1300 | 256 | 0.89 | 3946 | 2288 | [10] |
 
 **Sources**
 
@@ -71,6 +73,7 @@ replaces them.
 7. NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture, DGX SuperPOD Architecture: eight DGX Rubin NVL8 within a single rack, rack-level power about 225 kW; footprint assumed as DGX B300, and the liquid share is not stated, so none is assumed
 8. NVIDIA DGX SuperPOD with DGX GB300 reference architecture: each SU of eight DGX GB300 NVL72 racks requires a TDP of 1.2 MW (150 kW a rack); footprint as DGX GB200 (assumed); the 0.85 liquid share is assumed as for GB200, as no maker states it
 9. NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture: each SU of eight DGX Vera Rubin NVL72 racks requires a TDP of about 2 MW (250 kW a rack); footprint as DGX GB200 (assumed); the 0.85 liquid share is assumed as for GB200, as no maker states it
+10. HPE QuickSpecs, AMD Helios AI Rack by HPE (a50014674enw, version 1, 7 December 2026); 245 kW at the 50 V busbar, 256 kW AC input, typical load 232.6 kW; about 89 % of the heat to liquid; Open Rack Wide, 44 OU, 1,200 × 1,300 × 2,288 mm; about 3,946 kg loaded and wetted; https://www.hpe.com/int/en/collaterals/collateral.a50014674enw.html. 1,470 mm deep with security doors. Another maker's rack may differ
 
 ## `[[default]]`
 

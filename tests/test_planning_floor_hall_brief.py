@@ -41,10 +41,11 @@ def run(*argv):
 @pytest.mark.parametrize("system", systems())
 @pytest.mark.parametrize("sus", [1, 2, 4, 8])
 def test_every_tier_carries_all_of_a_scalable_units_ports(system, sus):
-    """576 GPUs an SU, each with one port on each plane, and no tier with less than that."""
+    """576 GPUs an SU, each with one port on each plane, and no tier with less than that. Those of
+    AMD Helios have three."""
     brief = HallBrief(50000, 26000, doors=DOORS, system=system, pod_sus=sus)
     assert brief.pod_gpus == 576 * sus
-    assert set(cords(brief).values()) == {576}
+    assert set(cords(brief).values()) == {1728 if system == "amd-helios" else 576}
     assert brief.hall().pods.sus == sus
 
 
@@ -55,6 +56,24 @@ def test_a_gb200_pod_is_the_reference_architectures():
     assert "OM4" in hall.assembly[0].build  # SR4 is multimode
     gb300 = HallBrief(50000, 26000, doors=DOORS, system="dgx-gb300").hall()
     assert "OS2" in gb300.assembly[0].build  # DR4 is singlemode
+
+
+def test_a_helios_hall_has_places_of_its_own_size_and_weight():
+    brief = HallBrief(50000, 26000, doors=DOORS, system="amd-helios")
+    hall = brief.hall()
+    assert (hall.cabinet.width_mm, hall.cabinet.depth_mm, hall.cabinet.height_mm) == (
+        1200, 1300, 2288)  # fmt: skip
+    assert hall.structure.weight_kg == {"GPU*": 3946}
+    assert "MPO-16" in hall.assembly[0].build  # DR8 is on 16 fibers
+    said = {a.name: a for a in brief.assumptions()}
+    assert "HPE" in said["Heat the coolant takes"].why
+    # nobody has published its fabric, so none of that is inferred
+    assert said["Cabinets of a scalable unit"].how == "recommended"
+    assert "no reference architecture" in said["Cabinets of a scalable unit"].why
+    # 32 cabinets x 256 kW x 0.89 is 7,291 kW: six units and a spare in every pod
+    found = brief.search()
+    pods = [p for p in brief.cool(found.best).pods if p.liquid_kw]
+    assert {(round(p.liquid_kw), p.cdus_needed, p.cdus) for p in pods} == {(7291, 6, 7)}
 
 
 def test_cooling_units_get_positions_only_when_they_stand_in_the_rows():

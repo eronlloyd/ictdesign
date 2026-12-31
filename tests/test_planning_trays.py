@@ -6,6 +6,7 @@ import math
 import pytest
 
 from ictdesign.planning import PlanningError
+from ictdesign.planning.reference import systems
 from ictdesign.planning.trays import (
     ROUTES,
     Derating,
@@ -106,7 +107,7 @@ def test_a_whole_fabric_tier_goes_through_the_fill_engine():
     assert mda.kinds[0][1] == 9216 and mda.tray_tiers >= 2 and mda.fill_pct <= 25
 
 
-def test_bad_settings():
+def test_bad_settings(monkeypatch):
     with pytest.raises(PlanningError, match="not both"):
         tray_capacity("dgx-gb300")
     with pytest.raises(PlanningError, match="not both"):
@@ -117,6 +118,8 @@ def test_bad_settings():
         tray_capacity("dgx-gb300", sus=1, fill_fraction=0.6)
     with pytest.raises(PlanningError, match="oob"):
         tray_capacity("dgx-gb300", sus=1, oob="floor")
+    unknown = {k: v for k, v in systems().items() if k != "amd-helios"}
+    monkeypatch.setattr("ictdesign.planning.reference.systems", lambda: unknown)
     with pytest.raises(PlanningError, match="rack_kw"):
         tray_capacity("amd-helios", sus=1)
     assert tray_capacity("amd-helios", sus=1, rack_kw=60).rack_kw == 60
