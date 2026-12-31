@@ -63,7 +63,7 @@
       "title": "SoldLength",
       "description": "One length a product is sold in, and what you know about buying it: the ``vendor``, their part number, the ``price`` of one in ``currency`` on the day ``priced_on`` (YYYY-MM-DD), and the days it takes to arrive.",
       "properties": {
-        "length": {
+        "length_value": {
           "type": "number"
         },
         "length_unit": {
@@ -103,7 +103,7 @@
         }
       },
       "required": [
-        "length"
+        "length_value"
       ],
       "additionalProperties": false
     }

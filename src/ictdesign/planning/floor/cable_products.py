@@ -21,7 +21,7 @@ trays: the option says so (``keeps``), and a new search may find wider trays or 
 >>> plan = fit_pods(Room.of(ask["room"]), Spacing.of(rules), ask["racks"]).best
 >>> laid = cabling(plan, plan.place(ask["room"], ask["rack"]), ask["cables"])
 >>> def trunk(od_mm):
-...     return CableProduct(f"{od_mm:g} mm trunk", hall.assembly[1].build, tuple(SoldLength(
+...     return CableProduct(f"{od_mm} mm trunk", hall.assembly[1].build, tuple(SoldLength(
 ...         m, price=m * 10, priced_on="2026-12-01") for m in (20, 40)), od_mm=od_mm)
 >>> for x in compare_products(hall, laid, {"Slim": {"MPO trunk": trunk(8)},
 ...                                        "Armored": {"MPO trunk": trunk(14)}}):
@@ -187,7 +187,7 @@ def price_cables(bill: CableBill, products: Mapping[str, CableProduct], *,
             line = BomLine(p.part(sold), n, description=f"{name}: {p.name}, {sold}")
             priced = price_bom([line], p.prices(), on=on, max_age_days=max_age_days)
         else:
-            said = {STOCK: f"{stock_m or 0:g} m", NOT_COVERED: "not covered"}.get(
+            said = {STOCK: fmt(stock_m or 0, "length_m"), NOT_COVERED: "not covered"}.get(
                 how, "cut to length")  # fmt: skip
             line = BomLine(f"{name}, {said}", n, description=f"runs up to {runs}")
             priced = price_bom([line], PriceList(()))

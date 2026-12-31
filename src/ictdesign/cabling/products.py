@@ -50,7 +50,7 @@ class SoldLength:
     part number, the ``price`` of one in ``currency`` on the day ``priced_on`` (YYYY-MM-DD), and the
     days it takes to arrive."""
 
-    length: float
+    length_value: float
     length_unit: str = "m"
     vendor: str = ""
     vendor_part: str = ""
@@ -62,10 +62,10 @@ class SoldLength:
     @property
     def length_m(self) -> float:
         """The length in meters."""
-        return self.length * LENGTH_UNITS.get(self.length_unit, 1.0)
+        return self.length_value * LENGTH_UNITS.get(self.length_unit, 1.0)
 
     def __str__(self) -> str:
-        return f"{self.length:g} {self.length_unit}"
+        return f"{self.length_value:g} {self.length_unit}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,7 +105,7 @@ class CableProduct:
             made = replace(made, cable_od_mm=self.od_mm)
         if sold is None:
             return made
-        made = replace(made, name=f"{self.name}, {sold}", length=sold.length,
+        made = replace(made, name=f"{self.name}, {sold}", length=sold.length_value,
                        length_unit=sold.length_unit)  # fmt: skip
         return replace(made, part_number=part_number(made))
 

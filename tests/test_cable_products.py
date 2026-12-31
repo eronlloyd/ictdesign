@@ -59,7 +59,7 @@ def test_a_product_survives_json():
     assert data["format"] == "ictdesign.cable-product"
     assert CableProduct.from_dict(data) == p
     with pytest.raises(SerializationError, match=r"lengths\[0\].price"):
-        CableProduct.from_dict({**data, "lengths": [{"length": 5, "price": "12"}]})
+        CableProduct.from_dict({**data, "lengths": [{"length_value": 5, "price": "12"}]})
 
 
 def test_a_length_in_feet_keeps_its_unit_and_counts_in_meters():
