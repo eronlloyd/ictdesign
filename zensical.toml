@@ -518,6 +518,7 @@ nav = [
       { "planning.floor.fabrics" = "reference/planning/floor/fabrics.md" },
       { "planning.floor.floor_use" = "reference/planning/floor/floor_use.md" },
       { "planning.floor.hall_brief" = "reference/planning/floor/hall_brief.md" },
+      { "planning.floor.hall_cabinets" = "reference/planning/floor/hall_cabinets.md" },
       { "planning.floor.hall_file" = "reference/planning/floor/hall_file.md" },
       { "planning.floor.hall_joints" = "reference/planning/floor/hall_joints.md" },
       { "planning.floor.hall_netbox" = "reference/planning/floor/hall_netbox.md" },

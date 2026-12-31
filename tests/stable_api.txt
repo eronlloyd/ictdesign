@@ -5766,6 +5766,7 @@ ictdesign.spaces.racks.rack_report(rack)
 ictdesign.spaces.racks.rack_type(slug)
 ictdesign.spaces.racks.rack_types()
 ictdesign.spaces.racks.roles()
+ictdesign.spaces.racks.roof_openings(patterns, width_mm, depth_mm)
 ictdesign.spaces.racks.with_managers(rack_type, width_mm, depth_mm, *, outside=, face=, inset_mm=)
 ictdesign.spaces.routes.Drop(rack, pathway, point, vertical_mm, index=)
 ictdesign.spaces.routes.END_REACH_MM

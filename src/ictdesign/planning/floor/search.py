@@ -163,7 +163,8 @@ class Found:
 
 
 def sizes(rules: RuleSet, post_gap_mm: int = 0,
-          bay_cabinets: Sequence[int] = (4,)) -> list[Spacing]:  # fmt: skip
+          bay_cabinets: Sequence[int] = (4,), rack: Rack | None = None
+          ) -> list[Spacing]:  # fmt: skip
     """The sizes the rules give, with the gaps for the posts of racking: one for each bay.
 
     Parameters
@@ -174,6 +175,8 @@ def sizes(rules: RuleSet, post_gap_mm: int = 0,
         The gap for each post; 0 for none.
     bay_cabinets
         How many cabinets stand between two gaps.
+    rack
+        The cabinet for every place; one of 600 by 1070 mm by default.
 
     Returns
     -------
@@ -185,7 +188,7 @@ def sizes(rules: RuleSet, post_gap_mm: int = 0,
     RuleError
         A size is out of range, or there is no bay.
     """
-    s = Spacing.of(rules)
+    s = Spacing.of(rules, rack)
     if not post_gap_mm:
         return [s]
     if not bay_cabinets:
@@ -306,7 +309,7 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
                tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value,
                post_gap_mm, tuple(fabrics), check_in)  # fmt: skip
     bays = {s: f", a post every {s.bay_cabinets} cabinets" if post_gap_mm else ""
-            for s in sizes(rules, post_gap_mm, bay_cabinets)}  # fmt: skip
+            for s in sizes(rules, post_gap_mm, bay_cabinets, rack)}  # fmt: skip
     todo = [(f"rows along {axis}, {name}{bay}", axis, x) for axis in dict.fromkeys(rows_along)
             for s, bay in bays.items() for name, x in starts(s)]  # fmt: skip
     kept = _Kept(Path(folder) if folder else None, ask)
