@@ -133,9 +133,11 @@ __all__ = [
     "Statement",
     "Target",
     "add",
+    "align",
     "approve",
     "check",
     "compare",
+    "copy",
     "drawing",
     "edit",
     "explain",
@@ -157,6 +159,7 @@ __all__ = [
     "set_aside",
     "set_aside_table",
     "snap",
+    "space_evenly",
     "statement",
     "targets",
     "to_text",
@@ -907,24 +910,20 @@ def place_together(plan: RoomPlan, name: str, at: Sequence[str], others: Sequenc
     was = positions(plan)
     alone = place(replace(plan, locks=()), name, at, reason=reason)
     now, asked = positions(alone), {i.name: i for i in alone.items}[name]
-    items = {i.name: i for i in plan.items}
-
-    def put(n: str, axis: int, s: Statement) -> None:
-        it = items[n]
-        both = tuple(s if _axis(it.side(o.edge)) == axis else o for o in it.at)
-        items[n] = replace(it, at=both)
+    trial = plan
 
     for axis in (0, 1):
         by = now[name][axis] - was[name][axis]
         if _leads(plan, name, axis, held):
-            put(name, axis, next(s for s in asked.at if _axis(asked.side(s.edge)) == axis))
+            trial = _put(
+                trial, name, next(s for s in asked.at if _axis(asked.side(s.edge)) == axis)
+            )
         for n in held:
             if not _leads(plan, n, axis, held):
                 continue  # it follows one that is moved
-            trial = replace(plan, items=tuple(items.values()))
             if abs(off := was[n][axis] + by - positions(trial)[n][axis]) > EPS_MM:
-                put(n, axis, _moved(trial, n, axis, off, _reason(reason)))
-    return _next(plan, items=tuple(items.values()))
+                trial = _put(trial, n, _moved(trial, n, axis, off, _reason(reason)))
+    return _next(plan, items=trial.items)
 
 
 def _leads(plan: RoomPlan, name: str, axis: int, held: Collection[str]) -> bool:
@@ -954,6 +953,217 @@ def _moved(plan: RoomPlan, name: str, axis: int, by_mm: float, reason: str) -> S
     x0, y0, x1, y1 = boxes[name]
     box = (x0 + by_mm, y0, x1 + by_mm, y1) if axis == 0 else (x0, y0 + by_mm, x1, y1 + by_mm)
     return replace(_to_walls(plan, it, box, axis), reason=reason)
+
+
+def _put(plan: RoomPlan, name: str, s: Statement) -> RoomPlan:
+    """The plan with ``s`` in place of the item's statement along the same axis, unchecked."""
+    it = plan.item(name)
+    axis = _axis(it.side(s.edge))
+    at = tuple(s if _axis(it.side(o.edge)) == axis else o for o in it.at)
+    return replace(plan, items=_with(plan, replace(it, at=at)))
+
+
+def _behind(plan: RoomPlan, name: str) -> set[str]:
+    """Every item that ``name`` is placed from, in the end."""
+    items, found, left = {i.name: i for i in plan.items}, set(), [name]
+    while left:
+        for s in items[left.pop()].at:
+            if (to := _root(plan, s.to)) in items and to not in found:
+                found.add(to)
+                left.append(to)
+    return found
+
+
+def _arrange(plan: RoomPlan, low: dict[str, float], axis: int,
+             said: Callable[[RoomPlan, str, set[str]], Statement | None], reason: str,
+             ) -> RoomPlan:  # fmt: skip
+    """Put each item's low side at its place in ``low`` along ``axis``. One that others are
+    placed from goes first, so no two are ever placed from each other. ``said`` gives the
+    statement for the next, from those already placed, or None to keep to the one it has."""
+    now, done = plan, set[str]()
+    for n in sorted(low, key=lambda n: len(_behind(plan, n))):
+        s = said(now, n, done)
+        it = now.item(n)
+        off = low[n] - positions(now)[n][axis]
+        has = next(o for o in it.at if _axis(it.side(o.edge)) == axis)
+        if s is None and abs(off) > EPS_MM:
+            s = _moved(now, n, axis, off, reason)
+        elif s is not None and abs(off) <= EPS_MM and _root(now, has.to) in done:
+            s = None  # it is there already, and stands from one of them
+        if s is not None:
+            now = _put(now, n, s)
+        done.add(n)
+    return _next(plan, items=now.items)
+
+
+def _several(plan: RoomPlan, names: Sequence[str], least: int, what: str) -> list[str]:
+    held = list(dict.fromkeys(names))
+    for n in held:
+        plan.item(n)
+    if len(held) < least:
+        raise PlanError(f"Select {least} or more items to {what}.")
+    return held
+
+
+def align(plan: RoomPlan, name: str, others: Sequence[str], edge: str = "front",
+          reason: str = "") -> RoomPlan:  # fmt: skip
+    """Line the ``others`` up with an edge of ``name``, which stays where it is. They say so from
+    then on, such as ``front aligned with R1 front``, so moving the one moves them all. An item
+    that faces the other way lines up its own edge on that side.
+
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 30 in from west wall
+    ... rack R2, generic-2-post-45u
+    ...   rear 31 in from north wall
+    ...   left 60 in from west wall
+    ... ''')
+    >>> print(align(plan, "R1", ["R2"]).item("R2").at[0])
+    front aligned with R1 front
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    name
+        The item to line up with.
+    others
+        The items that move.
+    edge
+        One of its ``EDGES``: ``front``, ``rear``, ``left``, ``right``, or its ``center`` or
+        ``middle`` line.
+    reason
+        Why, for each statement that changes.
+
+    Returns
+    -------
+    RoomPlan
+        The plan with them in line, as one revision. When ``name`` is itself placed from one of
+        the others, that one comes into line and the rest say they are in line with it.
+
+    Raises
+    ------
+    PlanError
+        If one of them doesn't exist or is locked and would move, or there is only one.
+    """
+    held = _several(plan, (name, *others), 2, "line up")
+    side, why = plan.item(name).side(edge), _reason(reason)
+    axis, boxes = _axis(side), positions(plan)
+    line = edge in ("center", "middle")
+
+    def mine(it: Item) -> str:
+        edges = ("center", "middle") if line else SIDES
+        return next(e for e in edges if it.side(e) == side)
+
+    def low(n: str) -> float:
+        a, b = boxes[name], boxes[n]
+        size = b[axis + 2] - b[axis]
+        if line:
+            return (a[axis] + a[axis + 2] - size) / 2
+        return a[axis + 2] - size if COMPASS[side][axis] > 0 else a[axis]
+
+    first = name if not _behind(plan, name) & set(held) else min(
+        held, key=lambda n: len(_behind(plan, n)))  # fmt: skip
+
+    def said(now: RoomPlan, n: str, done: set[str]) -> Statement | None:
+        if n == first or first not in done:
+            return None
+        return Statement(mine(now.item(n)), first, mine(now.item(first)), reason=why)
+
+    return _arrange(plan, {n: low(n) for n in held}, axis, said, why)
+
+
+def space_evenly(plan: RoomPlan, names: Sequence[str], gap: str = "", *, along: str = "",
+                 reason: str = "") -> RoomPlan:  # fmt: skip
+    """Make the space between items the same, in the order they stand. The first and the last
+    stay where they are; with a ``gap`` only the first does, and the rest close up or spread out
+    to it. Each says how far it is from the one beside it, so the row moves as one.
+
+    >>> plan = from_text('''
+    ... room TR-1, 16 ft x 10 ft
+    ... rack R1, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 30 in from west wall
+    ... rack R2, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 54 in from west wall
+    ... rack R3, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 90 in from west wall
+    ... ''')
+    >>> [round(positions(space_evenly(plan, ["R1", "R2", "R3"]))[n][0], 1) for n in ("R2", "R3")]
+    [1524.0, 2286.0]
+    >>> print(space_evenly(plan, ["R1", "R2", "R3"], "6 in").item("R3").at[1])
+    left 6 in from R2 right
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    names
+        The items, in any order: three or more, or two with a ``gap``.
+    gap
+        The space to leave between them, such as ``"6 in"``. Empty shares out the space there is.
+    along
+        ``"east"`` or ``"west"`` for a row from side to side, ``"north"`` or ``"south"`` for one
+        from front to back. Empty takes the way they are spread out most.
+    reason
+        Why, for each statement that changes.
+
+    Returns
+    -------
+    RoomPlan
+        The plan with them spaced, as one revision.
+
+    Raises
+    ------
+    PlanError
+        If there are too few, they don't fit between the first and the last, or one is locked
+        and would move.
+    """
+    held = _several(plan, names, 2 if gap else 3, "space evenly")
+    if along and along not in COMPASS:
+        raise PlanError(f"Space them along one of {', '.join(COMPASS)}.")
+    boxes, why = positions(plan), _reason(reason)
+
+    def mid(n: str, axis: int) -> float:
+        return (boxes[n][axis] + boxes[n][axis + 2]) / 2
+
+    def spread(axis: int) -> float:
+        at = [mid(n, axis) for n in held]
+        return max(at) - min(at)
+
+    axis = _axis(along) if along else int(spread(1) > spread(0))
+    row = sorted(held, key=lambda n: (mid(n, axis), held.index(n)))
+    size = {n: boxes[n][axis + 2] - boxes[n][axis] for n in row}
+    start = boxes[row[0]][axis]
+    if gap:
+        space = length_mm(gap)
+    else:
+        space = (boxes[row[-1]][axis + 2] - start - sum(size.values())) / (len(row) - 1)
+    if space < -EPS_MM:
+        raise PlanError(f"They don't fit between {row[0]} and {row[-1]}: they are "
+                        f"{fmt(-space * (len(row) - 1))} too long together.")  # fmt: skip
+    space = max(space, 0.0)
+    low, at = {}, start
+    for n in row:
+        low[n] = at
+        at += size[n] + space
+    before, after = (("west", "east"), ("north", "south"))[axis]
+
+    def said(now: RoomPlan, n: str, done: set[str]) -> Statement | None:
+        k = row.index(n)
+        for beside, mine, its in ((k - 1, before, after), (k + 1, after, before)):
+            if 0 <= beside < len(row) and row[beside] in done:
+                near = now.item(row[beside])
+                edge = {now.item(n).side(e): e for e in SIDES}[mine]
+                to = {near.side(e): e for e in SIDES}[its]
+                return Statement(edge, near.name, to, round(space, 6), why)
+        return None
+
+    return _arrange(plan, low, axis, said, why)
 
 
 def _to_walls(plan: RoomPlan, it: Item, box: Box, axis: int) -> Statement:
@@ -1107,6 +1317,73 @@ def _from_wall(plan: RoomPlan, axis: int, at: float) -> Statement:
     return Statement("", f"{low if near else high} wall", "", round(at if near else size - at, 6))
 
 
+def _free_name(name: str, taken: Collection[str]) -> str:
+    """The next name like it that isn't in use: ``R3`` after ``R1`` when there is an ``R2``."""
+    m = re.fullmatch(r"(.*?)(\d+)", name)
+    stem, number, wide = (m[1], int(m[2]), len(m[2])) if m else (f"{name}-", 1, 1)
+    number += 1
+    while (new := f"{stem}{number:0{wide}d}") in taken:
+        number += 1
+    return new
+
+
+def copy(plan: RoomPlan, name: str, at: Sequence[str], others: Sequence[str] = (),
+         reason: str = "") -> RoomPlan:  # fmt: skip
+    """Put a copy of an item where ``at`` says, under the next free name, and copies of the
+    ``others`` as far from it as they are from ``name``. What they say about each other, the
+    copies say too. Rules to ``keep``, locks and approvals stay with the originals.
+
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 30 in from west wall
+    ... rack R2, generic-2-post-45u
+    ...   left 6 in from R1 right
+    ...   front aligned with R1 front
+    ... ''')
+    >>> more = copy(plan, "R1", ["rear 72 in from north wall"], ["R2"])
+    >>> [i.name for i in more.items], str(more.item("R4").at[0])
+    (['R1', 'R2', 'R3', 'R4'], 'left 6 in from R3 right')
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    name
+        The item to copy.
+    at
+        Where its copy goes, as for ``place``. It can be placed from the original.
+    others
+        More items to copy with it.
+    reason
+        Why, for each statement that is new.
+
+    Returns
+    -------
+    RoomPlan
+        The plan with the copies last, in the order given, as one revision.
+
+    Raises
+    ------
+    PlanError
+        If one of them doesn't exist, a statement doesn't fit, or the room holds no more items.
+    """
+    held = _several(plan, (name, *others), 1, "copy")
+    names: dict[str, str] = {}
+    for n in held:
+        names[n] = _free_name(n, {*_names(plan), *names.values()})
+
+    def of(s: Statement) -> Statement:
+        return replace(s, to=names.get(s.to, s.to), reason=s.reason.partition(APPROVED)[0])
+
+    new = tuple(replace(plan.item(n), name=names[n], at=tuple(map(of, plan.item(n).at)))
+                for n in held)  # fmt: skip
+    with_them = replace(plan, items=(*plan.items, *new))
+    copies = list(names.values())
+    return place_together(_valid(with_them), copies[0], at, copies[1:], reason)
+
+
 def repeat(plan: RoomPlan, name: str, count: int, *, gap: str = "0 in", side: str = "right",
            ) -> RoomPlan:  # fmt: skip
     """``count`` more like it in a row, each ``gap`` from the last and in line with it."""
@@ -1115,15 +1392,11 @@ def repeat(plan: RoomPlan, name: str, count: int, *, gap: str = "0 in", side: st
         raise PlanError("Repeat to the left or the right.")
     if not 1 <= count <= MAX_ITEMS:
         raise PlanError(f"Repeat an item 1 to {MAX_ITEMS} times.")
-    m = re.fullmatch(r"(.*?)(\d+)", name)
-    stem, number, wide = (m[1], int(m[2]), len(m[2])) if m else (f"{name}-", 1, 1)
     taken = set(_names(plan))
     items, last = list(plan.items), name
     other = "left" if side == "right" else "right"
     for _ in range(count):
-        number += 1
-        while (new := f"{stem}{number:0{wide}d}") in taken:
-            number += 1
+        taken.add(new := _free_name(last, taken))
         at = (Statement(other, last, side, length_mm(gap)), Statement("front", last, "front"))
         items.append(replace(it, name=new, at=at))
         last = new
@@ -2271,6 +2544,9 @@ EDITS: dict[str, Callable[..., RoomPlan]] = {
     "add": add,
     "place": place,
     "place-together": place_together,
+    "align": align,
+    "space-evenly": space_evenly,
+    "copy": copy,
     "remove": remove,
     "rename": rename,
     "repeat": repeat,
