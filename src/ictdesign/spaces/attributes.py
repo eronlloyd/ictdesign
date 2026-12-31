@@ -194,7 +194,7 @@ def _rack(layout: Layout, p: PlacedRack) -> Row:
 def _space(s: Space) -> Row:
     from ..geometry.plan import area_and_centroid
 
-    return _said({**_is(space_key(s), "space"), "name": s.name, "use": s.kind,
+    return _said({**_is(space_key(s), "space"), "name": s.name, "use": s.kind, "block": s.block,
                   "area_m2": round(abs(area_and_centroid(s.outline)[0]) / 1e6, 2)})  # fmt: skip
 
 

@@ -38,6 +38,27 @@ network = {SPINE = 4}                       # racks the pod shares
 mda = 8                                     # racks in an MDA
 mdas = 2
 
+# Several kinds of pod in one hall: leave only the two MDA lines in [pods], and give each kind a block.
+# A block without a count or at_least takes the room that is left.
+# [[block]]
+# name = "GPU"
+# su = ["NET", "GPU1", "GPU2", "GPU3", "GPU4"]
+# sus = 8
+# network = {SPINE = 4}
+# cabinet = "generic-cabinet-45u-800x1200"  # its own cabinet, when it isn't the hall's
+#
+# [[block]]
+# name = "Storage"
+# su = ["DISK"]
+# sus = 20
+# network = {S-NET = 2}
+# count = 1                                 # exactly one, or at_least = 1 for one or more
+#
+# [[block_rule]]
+# keep = "apart"                            # or "together"
+# blocks = ["GPU", "Storage"]
+# why = "One is liquid-cooled and the other isn't"
+
 # The cable assemblies, and which cabinets send how many to which. * stands for any letters.
 [[assembly]]
 name = "MPO cord"

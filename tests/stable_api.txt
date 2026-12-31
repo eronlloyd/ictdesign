@@ -5570,7 +5570,7 @@ ictdesign.spaces.floor.RackGroup(slug, name, color=)
 ictdesign.spaces.floor.RackRole(slug, name, color=)
 ictdesign.spaces.floor.SPACE_KINDS
 ictdesign.spaces.floor.STATUSES
-ictdesign.spaces.floor.Space(kind, name, outline, floor_mm=, ceiling_mm=, parent=, served_by=, min_area_m2=, source_id=, use=, tenant=)
+ictdesign.spaces.floor.Space(kind, name, outline, floor_mm=, ceiling_mm=, parent=, served_by=, min_area_m2=, source_id=, use=, tenant=, block=)
 ictdesign.spaces.floor.Space.abbreviation
 ictdesign.spaces.floor.Space.area_m2
 ictdesign.spaces.floor.Space.holds(b)

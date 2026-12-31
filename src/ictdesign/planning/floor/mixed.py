@@ -26,14 +26,14 @@ The how-to guide
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
 >>> plan = fit_pods(Room(30_000, 24_000), sizes, racks).best
 >>> [(p.number, p.block) for p in plan.pods]
-[(1, 'GPU'), (2, 'GPU'), (3, 'GPU'), (4, 'GPU'), (5, 'GPU'), (6, 'Storage')]
+[(1, 'Storage'), (2, 'GPU'), (3, 'GPU'), (4, 'GPU'), (5, 'GPU'), (6, 'GPU'), (7, 'GPU')]
 """
 
 from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from itertools import permutations
 from typing import TYPE_CHECKING, Literal
@@ -44,7 +44,7 @@ from ...spaces.rack_views import frame
 from ...spaces.racks import Rack
 from .distribution import AreaRules
 from .pods import _MDA_ROLE, _NETWORK_ROLE, _SU_ROLE, PodRacks
-from .rows import _slug
+from .rows import RowPlan, _slug
 from .rules import RuleError
 
 if TYPE_CHECKING:
@@ -66,7 +66,7 @@ class PodBlock:
 
     name: str
     racks: PodRacks
-    cabinet: Rack | None = None
+    cabinet: Rack | None = field(default=None, hash=False)
     count: int | None = None
     at_least: int = 0
     aisle_mm: int = 0
@@ -261,6 +261,22 @@ class MixedRacks(PodRacks):
                 theirs = {n for n, b in enumerate(bands) if {names[i] for i in b.blocks} & mine}
                 every = [o for o in every if _one_run([n in theirs for n in o])]
         return list(dict.fromkeys(every))
+
+    def aisles_mm(self, rows: RowPlan) -> list[int]:
+        """The narrowest aisle beside each line of rows, in the lines' order.
+
+        Parameters
+        ----------
+        rows
+            The rows of a plan made with these blocks.
+
+        Returns
+        -------
+        list[int]
+            For ``mirror.misfits``.
+        """
+        bands = self.bands(rows.spacing.cabinet_mm)
+        return [max(bands[x.band].aisle_mm, rows.spacing.aisle_mm[0]) for x in rows.lines]
 
     def met(self, counts: Sequence[int]) -> bool:
         """Whether so many of each block is what was asked."""

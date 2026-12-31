@@ -22,7 +22,7 @@ sizes, with its rows in bands, can pass.
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
 >>> fit = fit_mixed(Room(30_000, 24_000), sizes, racks)
 >>> fit.most, fit.proven
-((('GPU', 5), ('Storage', 1)), True)
+((('GPU', 6), ('Storage', 1)), True)
 """
 
 from __future__ import annotations
@@ -425,7 +425,7 @@ def _corridors(along: _Stretches, racks: MixedRacks, hold: _Hold) -> dict[Counts
             can = tuple(v for v in hold.beside(*key) if any(v))
             if can and (can not in found or at[0] < found[can][0]):
                 found[can] = at
-        return [(end, along.past(end), 
+        return [(end, along.past(end),
                  (Row(a[0], a[1] // usual, a[1]), Row(b[0], b[1] // usual, b[1])),
                  (a[2], b[2]), list(can))
                 for can, (end, a, b) in found.items()]  # fmt: skip
@@ -535,8 +535,10 @@ def counted(racks: MixedRacks, plan: PodPlan) -> Counts:
 
 
 def _short(racks: MixedRacks, counts: Counts) -> Counts:
-    """How near so many of each block is to what was asked, more being better."""
-    return (sum(min(n, b.least) for n, b in zip(counts, racks.block, strict=False)), *counts)
+    """How near so many of each block is to what was asked, more being better: the kinds that all
+    fit count first."""
+    met = sum(n >= b.least for n, b in zip(counts, racks.block, strict=False))
+    return (met, sum(min(n, b.least) for n, b in zip(counts, racks.block, strict=False)), *counts)
 
 
 def _too_few(racks: MixedRacks, counts: Counts) -> str:

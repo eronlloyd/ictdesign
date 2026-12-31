@@ -67,6 +67,7 @@ from ... import __version__
 from ...spaces.floor import Layout
 from ...spaces.racks import Rack
 from .check_in import CheckInChoice
+from .mixed import MixedRacks
 from .pod_cables import PodCable, PodCabling, PodStretch, cabling
 from .pod_fit import fit_pods
 from .pods import Mda, Pod, PodPlan, PodRacks, PodTrays
@@ -541,15 +542,20 @@ def _judge(ask: _Ask, plans: Sequence[PodPlan], halt: Callable[[], bool],
 
 def _trimmed(t: _Try, wrong: Limit) -> _Try | None:
     """The plan without the pods that add most to the limit its cables break, one after another
-    until they keep it. None when no pod can stay, or it isn't the cables."""
+    until they keep it. None when no pod can stay, or it isn't the cables. A hall that mixes blocks
+    keeps as many of each as it asked for."""
     keep = {p.number for p in t.plan.pods}
+    racks, block = t.plan.racks, {p.number: p.block for p in t.plan.pods}
+    asked = {b.name: b.least for b in racks.block} if isinstance(racks, MixedRacks) else {}
     areas = t.plan.racks.areas
     # The MDA stands by these pods, so they stay, and so do the ones before them.
     stay = max((r.pod for r in areas.rule if isinstance(r.pod, int)), default=0) if areas else 0
     pod = {c.name: c.pod for c in t.plan.cabinets()}
     got = t.cabling
     while len(keep) > 1:
-        adds = {q: v for q, v in _adds(got, wrong, pod).items() if q > stay}
+        have = Counter(block[q] for q in keep)
+        adds = {q: v for q, v in _adds(got, wrong, pod).items()
+                if q > stay and have[block[q]] > asked.get(block[q], 0)}  # fmt: skip
         if not adds:
             return None
         keep.discard(max(adds, key=lambda q: (adds[q], q)))

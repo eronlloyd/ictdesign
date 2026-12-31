@@ -57,6 +57,7 @@ from ...routing.tray_study import (
     worst_fills,
 )
 from ...spaces.floor import Layout
+from ...spaces.racks import RackType
 from .pods import FloorTrays, PodCabinet, PodPlan, TrayLines
 from .rules import RuleError
 
@@ -473,7 +474,7 @@ def cabling(plan: PodPlan, layout: Layout, cables: Iterable[PodCable], *, prefix
     runs: dict[tuple[str, int], list[Laid]] = defaultdict(list)
     laid: dict[str, tuple[list[Leg], float, str]] = {}
     trays = {isinstance(t, FloorTrays): t for t in plan.trays.systems()}
-    levels: dict[bool, tuple[_Ways, float]] = {}
+    levels: dict[bool, tuple[_Ways, dict[str, float]]] = {}
     for x in cables:
         if x.under not in trays:
             raise RuleError(f"{x.assembly.name} from {x.a} to {x.b} runs "
@@ -481,9 +482,8 @@ def cabling(plan: PodPlan, layout: Layout, cables: Iterable[PodCable], *, prefix
                             "trays there.")  # fmt: skip
         if x.under not in levels:
             at = plan.tray_lines(trays[x.under])
-            drops_mm, lead_mm = _drops(cabinets, layout, prefix, at)
-            levels[x.under] = _Ways(plan, prefix, lead_mm, at), drops_mm
-        ways, drops_mm = levels[x.under]
+            levels[x.under] = _levels(plan, cabinets, layout, prefix, at)
+        ways, drop = levels[x.under]
         below = " under the floor" if x.under and len(trays) > 1 else ""
         cable = assemblies.setdefault(x.assembly.name, x.assembly)
         if cable != x.assembly:
@@ -492,8 +492,9 @@ def cabling(plan: PodPlan, layout: Layout, cables: Iterable[PodCable], *, prefix
             route = f"{prefix}{a.name} to {prefix}{b.name}{below}"
             legs, flat_mm, tied = laid.get(route) or ways.between(a, b)
             laid[route] = legs, flat_mm, tied
+            down_mm = (drop[a.name] + drop[b.name]) / 2
             routes[route] = PodRoute(prefix + a.name, prefix + b.name,
-                                     flat_mm + drops_mm + 2 * slack_mm, tied, x.under)  # fmt: skip
+                                     flat_mm + down_mm + 2 * slack_mm, tied, x.under)  # fmt: skip
             held[x.fabric, cable.name, route, x.tray_tier] += x.quantity
             for tray, s, e in legs:
                 runs[tray, x.tray_tier].append((s, e, cable.name, x.quantity, route, x.fabric))
@@ -642,7 +643,8 @@ class _Ways:
     """The shortest way between any two cabinets of a plan, in one set of its trays: the first when
     ``at`` is left out."""
 
-    def __init__(self, plan: PodPlan, prefix: str, lead_mm: float, at: TrayLines | None = None):
+    def __init__(self, plan: PodPlan, prefix: str, lead_mm: float | Mapping[str, float],
+                 at: TrayLines | None = None):  # fmt: skip
         at = at or plan.tray_lines(plan.trays.systems()[0])
         self.lead, self.turns = lead_mm, 0
         rows = plan.rows
@@ -683,12 +685,63 @@ class _Ways:
         flat = sum(abs(s - e) for _, s, e in legs)
         out = []
         for i, (tray, s, e) in enumerate(legs):
-            lo = self.lead if i == 0 else 0
-            hi = self.lead if i == len(legs) - 1 else 0
+            lo = self._lead(a) if i == 0 else 0
+            hi = self._lead(b) if i == len(legs) - 1 else 0
             lo, hi = (s + lo, e - hi) if s < e else (e + hi, s - lo)
             if lo < hi:
                 out.append((tray, lo, hi))
         return out, flat, tied
+
+    def _lead(self, c: PodCabinet) -> float:
+        return self.lead if isinstance(self.lead, int | float) else self.lead[c.name]
+
+
+def _levels(plan: PodPlan, cabinets: Sequence[PodCabinet], layout: Layout, prefix: str,
+            at: TrayLines) -> tuple[_Ways, dict[str, float]]:  # fmt: skip
+    """The ways in one set of trays, and what a cable with both ends at a cabinet like each one
+    would add to its way there."""
+    if not plan.racks.mixed:
+        drops_mm, lead_mm = _drops(cabinets, layout, prefix, at)
+        return _Ways(plan, prefix, lead_mm, at), dict.fromkeys((c.name for c in cabinets), drops_mm)
+    kind = {r.rack.name: r.rack.rack_type for r in layout.racks}
+    alike: dict[RackType, list[PodCabinet]] = {}
+    for c in cabinets:
+        alike.setdefault(kind[prefix + c.name], []).append(c)
+    drops: dict[str, float] = {}
+    leads: dict[str, float] = {}
+    for some in alike.values():
+        pair, there = _twin(some, layout, prefix, at, plan.rows.room.turned)
+        drops_mm, lead_mm = _drops(pair, there, prefix, at)
+        drops |= dict.fromkeys((c.name for c in some), drops_mm)
+        leads |= dict.fromkeys((c.name for c in some), lead_mm)
+    return _Ways(plan, prefix, leads, at), drops
+
+
+def _twin(cabinets: list[PodCabinet], layout: Layout, prefix: str, at: TrayLines,
+          turned: bool) -> tuple[Sequence[PodCabinet], Layout]:  # fmt: skip
+    """Cabinets for ``_drops`` to compare. When no two in a row stand far enough apart, the first
+    gets a twin farther along a longer tray."""
+    rows: dict[tuple[int, int], list[PodCabinet]] = defaultdict(list)
+    for c in cabinets:
+        rows[c.line, c.row].append(c)
+    for some in rows.values():
+        x = [c.box[0] for c in some]
+        if max(x) - min(x) > 3 * (some[0].box[2] - some[0].box[0]):
+            return sorted(some, key=lambda c: c.box[0])[:: len(some) - 1], layout
+    c = cabinets[0]
+    x0, y0, x1, y1 = c.box
+    far = 8 * (x1 - x0)
+    rack = next(r for r in layout.racks if r.rack.name == prefix + c.name)
+    name = f"{c.name} twin"
+    dx, dy = (0, far) if turned else (far, 0)
+    racks = [rack, replace(rack, rack=replace(rack.rack, name=prefix + name),
+                           x_mm=rack.x_mm + dx, y_mm=rack.y_mm + dy)]  # fmt: skip
+    trays = []
+    for w in layout.pathways:
+        (ax, ay), (bx, by) = sorted((w.points[0], w.points[-1]))
+        trays.append(replace(w, points=((ax - dx, ay - dy), (bx + dx, by + dy))))
+    two = [c, replace(c, name=name, box=(x0 + far, y0, x1 + far, y1))]
+    return two, replace(layout, racks=racks, pathways=trays)
 
 
 def _drops(cabinets: Sequence[PodCabinet], layout: Layout, prefix: str,

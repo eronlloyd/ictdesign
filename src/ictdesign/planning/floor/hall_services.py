@@ -75,7 +75,7 @@ if TYPE_CHECKING:
     from ...geometry.plan import Box
     from ...spaces.floor import Layout, Pathway, PlacedRack
     from ...spaces.racks import Rack
-    from .hall_file import HallPods
+    from .hall_file import HallBlock, HallPods
     from .pod_cables import PodCabling
     from .pods import PodPlan
 
@@ -610,7 +610,7 @@ def _row_trays(layout: Layout) -> dict[str, str]:
     return out
 
 
-def pod_cabinets(pods: HallPods) -> dict[str, str]:
+def pod_cabinets(pods: HallPods | HallBlock) -> dict[str, str]:
     """The cabinets of one pod with their kinds, by the names they have in pod 1."""
     out = {f"P01-SU{s:02d}-{k}": k for s in range(1, pods.sus + 1) for k in pods.su}
     out |= {f"P01-{k}{i}": k for k, n in pods.network.items() for i in range(1, n + 1)

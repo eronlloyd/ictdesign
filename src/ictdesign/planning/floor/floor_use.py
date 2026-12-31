@@ -118,9 +118,9 @@ def floor_use(plan: PodPlan) -> FloorUse:
         The parts, which add up to the room.
     """
     rows, room = plan.rows, plan.rows.room
-    s, whole = rows.spacing, (0, 0, room.length_mm, room.width_mm)
-    lines = sorted((x.y_mm, x.y_mm + s.cabinet_mm[1]) for x in rows.lines)
-    along = sorted((r.x_mm, r.x_mm + s.long_mm(r.cabinets)) for r in rows.rows)
+    whole = (0, 0, room.length_mm, room.width_mm)
+    lines = sorted((x.y_mm, x.y_mm + rows.size_mm(x)[1]) for x in rows.lines)
+    along = sorted((r.x_mm, r.x_mm + rows.long_mm(r)) for r in rows.rows)
     x0, x1, y0, y1 = along[0][0], along[-1][1], lines[0][0], lines[-1][1]
     columns = [_shared(c, whole) for c in room.columns]
     areas = [_shared(a, whole) for a in room.areas]
@@ -133,7 +133,8 @@ def floor_use(plan: PodPlan) -> FloorUse:
     in_rows = sum(free((a, c, b, d)) for a, b in along for c, d in lines)
     aisles = sum(free((a, c, b, d)) for a, b in along for (_, c), (d, _) in pairwise(lines))
     corridors = sum(free((a, y0, b, y1)) for (_, a), (b, _) in pairwise(along))
-    cabinets = len(plan.cabinets()) * s.cabinet_mm[0] * s.cabinet_mm[1]
+    boxes = [c.box for c in plan.cabinets()]
+    cabinets = round(sum((x1 - x0) * (y1 - y0) for x0, y0, x1, y1 in boxes))
     held = sum(map(_area, columns)), _without(columns, areas)
     inside = _area(whole) - sum(map(_area, room.missing))
     edge = inside - sum(held) - free((x0, y0, x1, y1))

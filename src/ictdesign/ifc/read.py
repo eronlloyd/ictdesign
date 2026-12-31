@@ -596,7 +596,8 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
         said = _props(e)["ICT_Space"]
         spaces[key] = Space(kind, e.name, out, floor_mm=bottom,
                             ceiling_mm=None if top == ceiling else top, parent=parent,
-                            use=said.get("Use", ""), tenant=said.get("Tenant", ""))  # fmt: skip
+                            use=said.get("Use", ""), tenant=said.get("Tenant", ""),
+                            block=said.get("Block", ""))  # fmt: skip
     keepouts = []
     for e in model.elements:
         k = _props(e).get("ICT_Keepout")

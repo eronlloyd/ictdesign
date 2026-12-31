@@ -37,6 +37,7 @@ shows both.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from fnmatch import fnmatchcase
@@ -46,11 +47,13 @@ from typing import TYPE_CHECKING, Any
 from ..errors import UnknownNameError
 from ..precision import at_least, fmt, within
 from ..spaces.floor import G
+from ..spaces.racks import RackType
 from .floor.floor_use import floor_use, length_steps, most_cabinet_share
 from .floor.hall_file import HallFile
+from .floor.mixed import MixedRacks
 from .floor.pod_cables import PodCabling
 from .floor.pod_fit import PodFit, fit_pods
-from .floor.pods import Mda, Pod, PodPlan
+from .floor.pods import Mda, Pod, PodCabinet, PodPlan
 from .floor.rows import Spacing
 from .floor.rules import Limit, RuleError, RuleSet, Setting, gap_m, measures, walk_m
 from .floor.search import Design, Found
@@ -369,22 +372,35 @@ def score_hall(hall: HallFile, found: Found, layout: int = 0, *, name: str = "",
 
 
 def _yield(plan: PodPlan, su: SuLoad | None, taken: list[Assumption]) -> list[Measure]:
-    sus, room = plan.sus, plan.rows.room
+    sus, room, of = plan.sus, plan.rows.room, ""
+    a_pod = f"{plan.racks.sus} a pod"
+    kinds: list[Measure] = []
+    if isinstance(plan.racks, MixedRacks):  # the SU given is the first block's
+        have = Counter(p.block for p in plan.pods)
+        a_pod = ", ".join(f"{b.racks.sus} a {b.name} pod" for b in plan.racks.block)
+        kinds = [Measure(f"pods:{b.name}", "Yield", f"{b.name} pods", have[b.name], want="most")
+                 for b in plan.racks.block]  # fmt: skip
+        of = plan.racks.block[0].name
+        counted = have[of] * plan.racks.block[0].racks.sus
+    else:
+        counted = sus
     area_m2 = room.length_mm * room.width_mm / 1e6
-    mw = None if su is None else sus * su.it_kw / 1000
+    mw = None if su is None else counted * su.it_kw / 1000
     none = "" if su else "not given: what an SU holds"
     if su:
         taken.append(Assumption("What an SU holds", f"{su.gpus:,} GPUs, {su.it_kw:,g} kW",
                                 su.source, "owner"))  # fmt: skip
-        taken.append(Assumption("IT load", "compute racks alone", "network racks, MDA racks and "
+        taken.append(Assumption("IT load", f"{of or 'compute'} racks alone",
+                                f"{'the other blocks, ' if of else ''}network racks, MDA racks and "
                                 "cooling are not counted", "electrical engineer"))  # fmt: skip
     return [
         Measure("pods", "Yield", "Pods", len(plan.pods), want="most"),
-        Measure("sus", "Yield", "SUs", sus, want="most", note=f"{plan.racks.sus} a pod"),
-        Measure("gpus", "Yield", "GPUs", sus * su.gpus if su else None, want="most",
+        *kinds,
+        Measure("sus", "Yield", "SUs", sus, want="most", note=a_pod),
+        Measure("gpus", "Yield", "GPUs", counted * su.gpus if su else None, want="most",
                 assumed=su is not None, note=none),
         Measure("it_mw", "Yield", "IT load", mw, "MW", "most", assumed=su is not None,
-                note=none or "compute racks alone"),
+                note=none or f"{of or 'compute'} racks alone"),
         Measure("density", "Yield", "IT load over the white space",
                 None if mw is None else mw * 1000 / area_m2, "kW/m²", "most",
                 assumed=su is not None, note=none),
@@ -399,8 +415,9 @@ def _space(plan: PodPlan) -> list[Measure]:
     beside = sum((s[0], s[1]) in used for s in rows.positions())
     stand, holds = len(plan.cabinets()), rows.cabinets
     every = holds + rows.lost
-    wide, depth = rows.spacing.cabinet_mm
-    inside_m2 = stand * wide * (depth + _aisle_mm(plan)) / 1e6
+    aisle = _aisle_mm(plan)
+    sizes = Counter(_size(c) for c in plan.cabinets())
+    inside_m2 = sum(n * wide * (depth + aisle) for (wide, depth), n in sizes.items()) / 1e6
     return [
         Measure("white_space", "Floor", "White space", area_m2, "m²"),
         Measure("white_space_used", "Floor", "White space used", inside_m2 / area_m2 * 100, "%",
@@ -442,8 +459,15 @@ def _floor_use(plan: PodPlan, spacing: Spacing, mda_lines: Sequence[int]) -> lis
 
 def _aisle_mm(plan: PodPlan) -> float:
     """The narrowest aisle between two lines, or the narrowest allowed where there is one line."""
-    ys, s = sorted(x.y_mm for x in plan.rows.lines), plan.rows.spacing
-    return min((b - a - s.cabinet_mm[1] for a, b in pairwise(ys)), default=s.aisle_mm[0])
+    rows = plan.rows
+    ys = sorted((x.y_mm, x.y_mm + rows.size_mm(x)[1]) for x in rows.lines)
+    return min((b - a for (_, a), (b, _) in pairwise(ys)), default=rows.spacing.aisle_mm[0])
+
+
+def _size(c: PodCabinet) -> tuple[float, float]:
+    """The width and depth of a cabinet, in the rows' frame."""
+    x0, y0, x1, y1 = c.box
+    return x1 - x0, y1 - y0
 
 
 def _trays(cabling: PodCabling, taken: list[Assumption]) -> list[Measure]:
@@ -508,37 +532,39 @@ def _walks(cabling: PodCabling, rules: RuleSet | None) -> list[Measure]:
 def _loads(cabling: PodCabling, rack_kg: Mapping[str, float], rating: float | None,
            taken: list[Assumption]) -> list[Measure]:  # fmt: skip
     plan, cabinets = cabling.plan, cabling.plan.cabinets()
-    s = plan.rows.spacing
-    kind = next(p.rack.rack_type for p in cabling.layout.racks
-                if p.rack.name.endswith(cabinets[0].name))  # fmt: skip
-    rated = None
-    if kind.max_weight_kg is not None:
-        rated = kind.max_weight_kg + (kind.weight_kg or 0)
+    types = _types(cabling)
     weigh: dict[str, float | None] = {}
+    size: dict[str, tuple[float, float]] = {}
     for c in cabinets:
         if c.kind not in weigh:
-            weigh[c.kind] = next((kg for k, kg in rack_kg.items() if fnmatchcase(c.kind, k)), rated)
+            weigh[c.kind] = next((kg for k, kg in rack_kg.items() if fnmatchcase(c.kind, k)),
+                                 _rated(types[c.kind]))  # fmt: skip
+            size[c.kind] = _size(c)
     guessed = [k for k in weigh if not any(fnmatchcase(k, x) for x in rack_kg)]
     if given := [f"{x} {kg:,g} kg" for x, kg in rack_kg.items()
                  if any(fnmatchcase(k, x) for k in weigh)]:  # fmt: skip
         taken.append(Assumption("Loaded cabinets, given", ", ".join(given), "as given",
                                 "owner, equipment maker"))  # fmt: skip
-    if guessed:
+    models: dict[RackType, list[str]] = {}
+    for k in guessed:
+        models.setdefault(types[k], []).append(k)
+    for kind, some in models.items():
+        rated = _rated(kind)
         what = "no rating" if rated is None else f"{rated:,g} kg each"
         source = f"all that {kind.model} is rated to hold"
         taken.append(
-            Assumption(f"Loaded cabinets: {', '.join(guessed)}", what, source, "equipment maker")
+            Assumption(f"Loaded cabinets: {', '.join(some)}", what, source, "equipment maker")
         )
     none = "" if rating else "not checked: no floor rating given"
     taken.append(Assumption("Floor rating", f"{rating:g} kN/m²" if rating else "not given",
                             "as given" if rating else "loads are given, not checked",
                             "structural engineer"))  # fmt: skip
     foot = beside = mean = None
-    known = [kg for kg in weigh.values() if kg is not None]
+    known = {k: kg * G / 1000 for k, kg in weigh.items() if kg is not None}
     if len(known) == len(weigh):
-        wide, depth = s.cabinet_mm
-        kn = max(known) * G / 1000
-        foot, beside = kn / (wide * depth / 1e6), kn / (wide * (depth + _aisle_mm(plan)) / 1e6)
+        aisle = _aisle_mm(plan)
+        foot = max(kn / (size[k][0] * size[k][1] / 1e6) for k, kn in known.items())
+        beside = max(kn / (size[k][0] * (size[k][1] + aisle) / 1e6) for k, kn in known.items())
         area_m2 = plan.rows.room.length_mm * plan.rows.room.width_mm / 1e6
         mean = sum(weigh[c.kind] or 0 for c in cabinets) * G / 1000 / area_m2
     ok = None if rating is None or beside is None else within(beside, rating)
@@ -551,6 +577,20 @@ def _loads(cabling: PodCabling, rack_kg: Mapping[str, float], rating: float | No
         Measure("load_hall", "Floor load", "Average over the hall", mean, "kN/m²", assumed=guess,
                 note="cabinets alone"),
     ]  # fmt: skip
+
+
+def _rated(kind: RackType) -> float | None:
+    """A cabinet's own weight and all it is rated to hold."""
+    return None if kind.max_weight_kg is None else kind.max_weight_kg + (kind.weight_kg or 0)
+
+
+def _types(cabling: PodCabling) -> dict[str, RackType]:
+    """The cabinet each kind of rack stands in."""
+    racks, every = cabling.layout.racks, cabling.plan.cabinets()
+    prefix = next(p.rack.name for p in racks if p.rack.name.endswith(every[0].name)
+                  ).removesuffix(every[0].name)  # fmt: skip
+    kind = {prefix + c.name: c.kind for c in every}
+    return {kind[p.rack.name]: p.rack.rack_type for p in racks if p.rack.name in kind}
 
 
 # --- what limited the count ----------------------------------------------------------------
@@ -813,7 +853,7 @@ def _plan(s: Score) -> Drawing:
                 d.items[n] = replace(it, w=it.w * by, h=it.h * by, **at)
     d.layers.setdefault("names", Layer(label="Pod names"))  # over the fills
     named = [(f"MDA {m.letter}", m) for m in plan.mdas] + [
-        (f"Pod {p.number}", p) for p in plan.pods
+        (f"Pod {p.number}" + (f", {p.block}" if p.block else ""), p) for p in plan.pods
     ]
     for name, area in named:
         xs, ys = zip(*plan._outline(area), strict=True)

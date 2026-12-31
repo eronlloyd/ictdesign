@@ -106,13 +106,13 @@ def _middle(b: Box, along: float = 0.5) -> Point:
 def _corridors(made: Finished) -> list[Box]:
     """The corridors between the rows, in the building."""
     rows = made.design.plan.rows
-    room, long_mm = rows.room, rows.spacing.long_mm
+    room = rows.room
     out = []
     boxes = [p.box_mm for p in made.layout.racks]
     whole = (min(b[0] for b in boxes), min(b[1] for b in boxes),
              max(b[2] for b in boxes), max(b[3] for b in boxes))  # fmt: skip
     for a, b in pairwise(rows.rows):
-        x0, y0, x1, y1 = room.in_building((a.x_mm + long_mm(a.cabinets), 0, b.x_mm, 1))
+        x0, y0, x1, y1 = room.in_building((a.x_mm + rows.long_mm(a), 0, b.x_mm, 1))
         if x1 - x0 > y1 - y0:  # the rows run along x
             out.append((x0, whole[1], x1, whole[3]))
         else:
@@ -246,9 +246,8 @@ def _with(value: float | tuple[float, ...], unit: str) -> str:
 def _sizes(made: Finished) -> dict[str, list[float]]:
     """What the layout has of each size a setting limits."""
     rows = made.design.plan.rows
-    long_mm = rows.spacing.long_mm
     across = [w for _, _, _, w, _ in made.layout.aisles()]
-    corridors = [float(b.x_mm - a.x_mm - long_mm(a.cabinets)) for a, b in pairwise(rows.rows)]
+    corridors = [float(b.x_mm - a.x_mm - rows.long_mm(a)) for a, b in pairwise(rows.rows)]
     long = [float(r.cabinets) for r in rows.rows]
     off = [w.off_mm for w in door_ways(made.layout) if w.off_mm is not None]
     return {"aisle-min": across, "aisle-max": across, "corridor-min": corridors,
