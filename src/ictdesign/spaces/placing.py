@@ -37,6 +37,15 @@ There are always cases to design around, so a rule can be loosened or dropped. S
 >>> print(to_text(eased).splitlines()[-1])
 keep R1 front 80 in from south wall, because the lift needs 80 in, not 84
 
+``set_aside`` lists what was kept against a rule, with its reason. A code requirement also needs
+someone's approval: ``approve`` records who gave it, and until then it reads as not approved yet.
+
+>>> near = place(tight, "R1", ["rear 36 in from north wall, because the ladder rack is there"])
+>>> for one in set_aside(near):
+...     print(one)
+R1 front is 69 1/16 in from south wall, 14 15/16 in short of the 84 in you asked to keep. Kept \
+because the ladder rack is there.
+
 A ``guide`` is a line to place things from, like a chalk line on the floor. It is placed from a
 wall, an item or another guide, and what is placed from it follows it:
 
@@ -93,7 +102,7 @@ from dataclasses import dataclass, fields, is_dataclass, replace
 from functools import cache
 from math import hypot
 from textwrap import wrap
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .. import units
 from ..draw import INK, MUTED, Dim, Drawing, Line, Meta, Rect, Text
@@ -104,6 +113,9 @@ from .clearances import SIDES, Clearance, clearance, working_space, zones
 from .rack_views import frame
 from .racks import rack_type
 from .walls import WallOpening, plan_shapes, walls
+
+if TYPE_CHECKING:
+    from ..draw.sheets import Table
 
 __all__ = [
     "Change",
@@ -117,8 +129,10 @@ __all__ = [
     "PlanError",
     "Rule",
     "RoomPlan",
+    "SetAside",
     "Statement",
     "add",
+    "approve",
     "check",
     "compare",
     "drawing",
@@ -138,6 +152,8 @@ __all__ = [
     "remove",
     "rename",
     "repeat",
+    "set_aside",
+    "set_aside_table",
     "snap",
     "statement",
     "to_text",
@@ -1223,6 +1239,188 @@ def _about(r: Rule) -> tuple[str, ...]:
     return r.item, r.statement.edge, r.statement.to, r.statement.to_edge
 
 
+# --- what was set aside --------------------------------------------------------------------
+
+
+APPROVED = ", approved by "
+
+
+@dataclass(frozen=True, slots=True)
+class SetAside:
+    """Something kept against a rule, for a reason: the ``item`` it is about, the ``rule`` as it
+    stands now, the ``reason`` and who it was ``approved_by``. ``requirement`` is true for a code
+    requirement, which needs that approval; ``source`` is where the rule is from."""
+
+    item: str
+    rule: str
+    reason: str
+    approved_by: str = ""
+    requirement: bool = False
+    source: str = ""
+
+    @property
+    def needs_approval(self) -> bool:
+        """Whether it is a code requirement that nobody is said to have approved."""
+        return self.requirement and not self.approved_by
+
+    def __str__(self) -> str:
+        by = f"{APPROVED}{self.approved_by}" if self.approved_by else (
+            "; not approved yet" if self.needs_approval else "")  # fmt: skip
+        return f"{self.rule} Kept because {self.reason}{by}."
+
+
+def _placed_because(plan: RoomPlan, name: str, axis: int) -> tuple[str, Statement] | None:
+    """The statement that gives the reason for where an item stands along ``axis``, and whose it
+    is: the item's own, or that of what it is placed from."""
+    items = {i.name: i for i in plan.items}
+    guides = {g.name: g for g in plan.guides}
+    while name in items or name in guides:
+        if name in guides:
+            s = guides[name].at
+        else:
+            it = items[name]
+            s = next(s for s in it.at if _axis(it.side(s.edge)) == axis)
+        if s.reason:
+            return name, s
+        name = s.to
+    return None
+
+
+def set_aside(plan: RoomPlan) -> list[SetAside]:
+    """What the plan keeps against a rule and gives a reason for: each problem that ``check``
+    finds where the placement has a reason, each rule that was dropped, and each clearance that
+    was set with a reason. Code requirements come first, those with no approval before the rest.
+
+    The reason is the one given for where an item stands, or for what it is placed from. A
+    problem without one isn't here: it is still to be solved, and ``check`` has it. The rule is
+    as it is now, so if something moved since the approval, compare the two.
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+
+    Returns
+    -------
+    list[SetAside]
+        One for each.
+    """
+    out = [one for one, _, _ in _kept(plan)]
+    for r in plan.dropped:
+        if r.statement.reason:
+            out.append(_aside(r.item, f"The rule to keep {r} was dropped.", r.statement.reason))
+    for i in plan.items:
+        if i.reason:
+            what = f"was set to {i.clearance}" if i.clearance else "was taken off"
+            out.append(_aside(i.name, f"{i.name}'s clearance {what}.", i.reason))
+    return sorted(out, key=lambda s: (not s.requirement, not s.needs_approval))
+
+
+def _aside(item: str, rule: str, why: str, requirement: bool = False, source: str = "") -> SetAside:
+    reason, _, by = why.partition(APPROVED)
+    return SetAside(item, rule, reason, by.strip(), requirement, source)
+
+
+def _kept(plan: RoomPlan) -> list[tuple[SetAside, str, Statement]]:
+    """Each problem that was kept for a reason, and the statement that gives it with whose it
+    is."""
+    out = []
+    short = _short(plan, positions(plan))
+    for (kind, *about), p in _found(plan).items():
+        names = [str(r) for r in p.refs]
+        axis = None
+        if kind == "clearance":
+            name, side = about
+            axis = _axis(plan.item(name).side(side))
+            names = [short[name, side][1], name]  # what is in the way first
+        elif kind == "keep":
+            axis = _axis(plan.item(about[0]).side(about[1]))
+            names = [about[0], about[2]]
+        elif kind == "room":
+            axis = _axis(about[1])
+        said = [] if axis is None else [_placed_because(plan, n, axis) for n in names]
+        # Else a reason of their own for where they stand the other way, as a drop in both gives
+        # one. Not that of what they follow: it was given for something else.
+        said += [(n, s) for n in names for i in plan.items if i.name == n for s in i.at if s.reason]
+        if found := next(filter(None, said), None):
+            item = names[-1] if kind == "clearance" else names[0]
+            out.append((_aside(item, p.message, found[1].reason, p.is_error and bool(p.source),
+                               p.source), *found))  # fmt: skip
+    return out
+
+
+def approve(plan: RoomPlan, name: str, by: str) -> RoomPlan:
+    """Record who approved the code requirements that are set aside for an item, as ``set_aside``
+    lists them. It goes with the reason, in place of an earlier approval.
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    name
+        The ``item`` of the ``SetAside``.
+    by
+        Who approved it, such as ``"J. Ruiz, county inspector"``.
+
+    Returns
+    -------
+    RoomPlan
+        The plan with the approval.
+
+    Raises
+    ------
+    PlanError
+        If ``by`` is empty, or no code requirement is set aside for the item.
+    """
+    if not (by := _reason(by)):
+        raise PlanError("Say who approved it.")
+    found = {(whose, s) for one, whose, s in _kept(plan) if one.requirement and one.item == name}
+    if not found:
+        raise PlanError(f"No code requirement is set aside for {name}, so there is nothing to "
+                        "approve. Give the reason for the placement first.")  # fmt: skip
+
+    def signed(whose: str, s: Statement) -> Statement:
+        if (whose, s) not in found:
+            return s
+        return replace(s, reason=_reason(s.reason.partition(APPROVED)[0] + APPROVED + by))
+
+    items = tuple(replace(i, at=tuple(signed(i.name, s) for s in i.at)) for i in plan.items)
+    guides = tuple(replace(g, at=signed(g.name, g.at)) for g in plan.guides)
+    return _next(plan, items=items, guides=guides)
+
+
+def set_aside_table(plan: RoomPlan, *, text_mm: float = 2.0,
+                    title: str = "Rules set aside") -> "Table":  # fmt: skip
+    """What ``set_aside`` finds as a ``draw.sheets.Table``, to place on a sheet of the drawing
+    set.
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    text_mm
+        The text height on paper.
+    title
+        The table's title.
+
+    Returns
+    -------
+    Table
+        A row for each: the item, the rule, the reason, and who approved it.
+    """
+    from ..draw.sheets import Column, Table
+
+    rows: list[tuple[str, ...]] = [
+        (s.item, s.rule, s.reason,
+         s.approved_by or ("Not approved yet" if s.requirement else "Not needed"))
+        for s in set_aside(plan)
+    ]  # fmt: skip
+    cols = [Column("Item", 14), Column("Rule", 62), Column("Reason", 44),
+            Column("Approved by", 32)]  # fmt: skip
+    return Table(title, cols, rows, text_mm, notes=[
+        "A code requirement needs approval by the authority having jurisdiction."])  # fmt: skip
+
+
 # --- comparing two plans -------------------------------------------------------------------
 
 
@@ -1914,6 +2112,7 @@ EDITS: dict[str, Callable[..., RoomPlan]] = {
     "repeat": repeat,
     "keep": keep,
     "unkeep": unkeep,
+    "approve": approve,
     "guide": guide,
     "lock": lock,
     "unlock": unlock,
