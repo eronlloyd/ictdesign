@@ -142,6 +142,8 @@ CHOICES = {
     "structure.above",  # steel, which the list says when the file doesn't
 
     "structure.rack_systems", "structure.kg_per_m", "structure.loads", "cameras.to",
+    "cameras.color_lux", "cameras.mono_lux", "cameras.ir_range_m", "cameras.light_factor",
+    "cameras.lights_off",  # nothing is asked of the light until the file gives these
     "wireless.to", "wireless.anchor", "lights.anchor", "buildout.phase[].pods",
     "buildout.phase[].rest", "buildout.phase[].name", "buildout.phase[].date",
     "buildout.phase[].mdas", "buildout.phase[].doors", "buildout.trays",

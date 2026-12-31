@@ -20,6 +20,11 @@ column, a closed aisle's doors or a tray that hangs lower than it does. Cabinets
 the view whole, though a camera sees a little way over them, so the floor is covered at least as
 well as it says. ``gaps`` is where it is not.
 
+Give the camera's figures for poor light and ``place_cameras`` also says whether it has enough
+(``security.lighting``). It takes the light on the face of a person who looks at the camera, from
+the lights that ``planning.floor.lights`` hung: in the doorway for a door's camera, and at the
+darkest place it covers for any other.
+
 The tasks' pixel densities are planning values from ``data/security_video.toml`` that need
 validation (pending), and the camera is a made-up one: put your own in.
 """
@@ -37,6 +42,8 @@ from ...geometry.plan import Box, Point, bounding_box, inside
 from ...precision import EPS, PARALLEL
 from ...problems import Problem
 from ...security.coverage import GAP, Placement
+from ...security.lighting import Sensitivity
+from ...security.lighting import check as check_light
 from ...security.video import Camera, Mount, target, task, task_range
 from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout
@@ -50,12 +57,14 @@ from .hang import (
     open_points,
     stations,
 )
+from .lights import LightPlan
 from .rules import RuleError
 from .walks import _doorstep, _merged, _whole
 
 __all__ = ["CameraNeeds", "CameraPlan", "HungCamera", "add_cameras", "place_cameras"]
 
 GRID_MM = 500.0  # how far apart the places on the floor are that must be seen
+LIT_MM = 1000.0  # how fine the light on what a camera sees is looked at
 _LOOKS_DEG = tuple(range(0, 360, 45))  # the ways a camera over the floor may face
 _STEP_AWAY_MM = 300.0  # two cameras back to back each hang this far off the middle
 IN_THE_DOORWAY_MM = 300.0  # where a person is identified, inside the wall
@@ -68,7 +77,12 @@ class CameraNeeds:
     """What the cameras must do, and the camera: the task at every ``doors`` and over the ``floor``
     (either may be empty, for none), the share of the open floor it covers, the lens's height, the
     picture's size and how wide it looks. ``to`` names the racks a camera's cable may go to, ``*``
-    standing for any letters, no farther than ``cable_m`` along the trays."""
+    standing for any letters, no farther than ``cable_m`` along the trays.
+
+    ``color_lux`` is the least light the camera gives a usable color picture in, by its data sheet,
+    0 for not asked; ``mono_lux`` the least in black and white, 0 when it has no such mode; and
+    ``ir_range_m`` how far its own infrared reaches. ``light_factor`` multiplies both levels. With
+    ``lights_off`` it must do its task in the dark as well."""
 
     doors: str = "identify"
     floor: str = "observe"
@@ -81,6 +95,11 @@ class CameraNeeds:
     weight_kg: float = 2.0
     to: tuple[str, ...] = ()
     cable_m: float = 90.0
+    color_lux: float = 0.0
+    mono_lux: float = 0.0
+    ir_range_m: float = 0.0
+    light_factor: float = 1.0
+    lights_off: bool = False
 
     def __post_init__(self) -> None:
         for t in (self.doors, self.floor):
@@ -90,6 +109,20 @@ class CameraNeeds:
             raise RuleError("cameras: covered_pct is over 0 and up to 100.")
         if self.height_mm <= target().face_m * 1000:
             raise RuleError("cameras: height_mm is to be over a person's face.")
+        if min(self.color_lux, self.mono_lux, self.ir_range_m) < 0 or self.light_factor <= 0:
+            raise RuleError("cameras: light_factor is over 0, and no figure for light is under.")
+        if not self.color_lux and (self.mono_lux or self.ir_range_m or self.lights_off):
+            raise RuleError("cameras: give color_lux too, to check the light.")
+        if self.mono_lux > self.color_lux:
+            raise RuleError("cameras: mono_lux is no more than color_lux.")
+
+    @property
+    def sensitivity(self) -> Sensitivity | None:
+        """How little light the camera works in; None when it isn't asked."""
+        if not self.color_lux:
+            return None
+        return Sensitivity(color_lux=self.color_lux, mono_lux=self.mono_lux or None,
+                           ir_range_m=self.ir_range_m)  # fmt: skip
 
     def body(self) -> Body:
         """What hangs."""
@@ -109,13 +142,15 @@ class CameraNeeds:
 @dataclass(frozen=True, slots=True)
 class HungCamera:
     """A camera in its place: how it looks (``placement``), where it hangs (``spot``), its ``job``
-    (the door it watches, or ``floor``), and the ``rack`` its cable goes to, ``cable_m`` away."""
+    (the door it watches, or ``floor``), and the ``rack`` its cable goes to, ``cable_m`` away.
+    ``lux`` is the least light on a face it has to see, None when that isn't worked out."""
 
     placement: Placement
     spot: Spot
     job: str
     rack: str = ""
     cable_m: float = 0.0
+    lux: float | None = None
 
     @property
     def name(self) -> str:
@@ -190,7 +225,8 @@ class _View:
     sees: int
 
 
-def place_cameras(layout: Layout, needs: CameraNeeds | None = None) -> CameraPlan:
+def place_cameras(layout: Layout, needs: CameraNeeds | None = None,
+                  lit: LightPlan | None = None) -> CameraPlan:  # fmt: skip
     """Cameras at the doors and over the floor.
 
     Every door gets the camera that looks at it most squarely from where one can hang. The floor
@@ -203,18 +239,22 @@ def place_cameras(layout: Layout, needs: CameraNeeds | None = None) -> CameraPla
         The hall as it is to be built: its aisles closed and its racking up.
     needs
         What the cameras must do; the usual when left out.
+    lit
+        The lights over the hall, for the light on what each camera looks at.
 
     Returns
     -------
     CameraPlan
         The cameras, with a problem for each door that can't be watched, for a floor covered less
-        than asked, for a cable too long and for a support over its rating.
+        than asked, for a cable too long, for a support over its rating and, when ``needs`` has the
+        camera's figures, for too little light.
     """
     needs = needs or CameraNeeds()
     over, body = Overhead(layout), needs.body()
     sight: dict[float, _Sight] = {}
     problems: list[Problem] = []
     chosen: list[tuple[Placement, Spot, str]] = []
+    doorways: list[Point] = []  # where a person stands at each door that has a camera
     floor = list(open_points(layout, GRID_MM))
 
     def see(z: float) -> _Sight:
@@ -232,6 +272,8 @@ def place_cameras(layout: Layout, needs: CameraNeeds | None = None) -> CameraPla
             continue
         over.hang(body, found[1])
         chosen.append((*found, k.name))
+        doorways.append(_doorstep(bounding_box(k.outline), layout.floor.outline,
+                                  IN_THE_DOORWAY_MM)[0])  # fmt: skip
 
     covered, gaps = 100.0, tuple[Point, ...]()
     if needs.floor and floor:
@@ -256,10 +298,63 @@ def place_cameras(layout: Layout, needs: CameraNeeds | None = None) -> CameraPla
         cameras.append(HungCamera(p, s, job, rack, long))
         problems += cable_problems("camera-cable", name, needs.to, rack, long, needs.cable_m)
     problems += check_drops([(c.name, body, c.spot) for c in cameras])
+    if needs.sensitivity:
+        if lit:
+            faces = [[q] for q in doorways]
+            faces += [_thin(floor, _sees(see(c.spot.z_mm), needs, c.placement, floor))
+                      for c in cameras[len(doorways):]]  # fmt: skip
+            cameras = _lit(cameras, faces, lit)
+        problems += _too_dark(cameras, needs)
     devices = [Device(c.name, c.spot.at[0], c.spot.at[1], "camera-fixed", height_mm=c.spot.z_mm)
                for c in cameras]  # fmt: skip
     out = replace(layout, devices=[*layout.devices, *devices])
     return CameraPlan(out, needs, tuple(cameras), covered, gaps, tuple(problems))
+
+
+def _thin(floor: Sequence[Point], sees: int) -> list[Point]:
+    """One of the places a camera sees in each square of ``LIT_MM``."""
+    out: dict[tuple[int, int], Point] = {}
+    for n, q in enumerate(floor):
+        if sees >> n & 1:
+            out.setdefault((math.floor(q[0] / LIT_MM), math.floor(q[1] / LIT_MM)), q)
+    return list(out.values())
+
+
+def _lit(cameras: Sequence[HungCamera], places: Sequence[Sequence[Point]],
+         lit: LightPlan) -> list[HungCamera]:  # fmt: skip
+    """The cameras, each with the least light on a face that looks at it from its places."""
+    z = target().face_m * 1000
+    looks = [(q, z, _bearing(q, c.placement.at))
+             for c, at in zip(cameras, places, strict=True) for q in at]  # fmt: skip
+    levels = iter(lit.on_faces(looks))
+    return [replace(c, lux=min((next(levels) for _ in at), default=None))
+            for c, at in zip(cameras, places, strict=True)]  # fmt: skip
+
+
+def _too_dark(cameras: Sequence[HungCamera], needs: CameraNeeds) -> list[Problem]:
+    """What keeps cameras from their tasks in the light they have, once for all alike."""
+    asked = needs.sensitivity
+    out: list[Problem] = []
+    if asked is None or not cameras:
+        return out
+    if any(c.lux is None for c in cameras) and not needs.lights_off:
+        out.append(Problem("camera-light", "The light for the cameras isn't worked out: no lights "
+                           "are planned.", severity="warning"))  # fmt: skip
+    for off in (False, True) if needs.lights_off else (False,):
+        alike: dict[tuple[str, str], list[Problem]] = {}
+        for c in cameras:
+            lux = 0.0 if off else c.lux
+            if lux is None:
+                continue
+            job = needs.floor if c.job == "floor" else needs.doors
+            for p in check_light(c.placement, asked, lux=lux, task=job, margin=needs.light_factor):
+                alike.setdefault((p.kind, p.message.removeprefix(c.name)), []).append(p)
+        for (kind, said), of in alike.items():
+            more = f" and {len(of) - 1} more" if of[1:] else ""
+            when = "With the lights off, " if off else ""
+            out.append(Problem(f"camera-{kind}", f"{when}{of[0].refs[0]}{more}{said}",
+                               tuple(p.refs[0] for p in of), of[0].severity))  # fmt: skip
+    return out
 
 
 def _edges(outline: Sequence[Point]) -> list[tuple[Point, Point]]:

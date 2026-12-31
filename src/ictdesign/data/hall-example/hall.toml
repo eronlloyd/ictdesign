@@ -220,6 +220,8 @@ tray_tier = 2
 # h_px = 2560
 # v_px = 1440
 # hfov_deg = 90
+# color_lux = 0.5                           # the least light it gives a color picture in: its data sheet
+# mono_lux = 0.05                           # and the least in black and white
 # to = ["MDA-*"]                            # the racks their cables go to
 
 # To place Wi-Fi access points, take the marks off these lines. What a row of cabinets takes from the

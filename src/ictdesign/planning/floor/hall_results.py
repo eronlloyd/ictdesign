@@ -224,7 +224,7 @@ def _with_devices(hall: HallFile, made: Finished) -> Finished:
     clear view; then its access points."""
     lit = hall.light(made.layout)
     layout = lit.layout if lit else made.layout
-    seen = hall.watch(layout)
+    seen = hall.watch(layout, lit)
     layout = seen.layout if seen else layout
     air = hall.cover(layout)
     layout = air.layout if air else layout
@@ -256,7 +256,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         the number of ``posts``, the ``steel_kg``, the ``heaviest_post_kg`` and the supports still
         ``hung``. When it asks for cameras, the best has its ``cameras``: how many are at
         ``doors`` and over the ``floor``, the share of the open floor they cover
-        (``covered_pct``), and where each one hangs and looks (``places``).
+        (``covered_pct``), and where each one hangs and looks (``places``), with the least light
+        on a face it has to see (``face_lux``) when the file gives the camera's ``color_lux``.
         ``wireless`` says the same of its access points, with each one's ``channel``, and ``lights``
         how many there are, what they draw and how bright each aisle and corridor is (``lanes``).
         When the hall has fabrics, ``scenarios`` compares them on the best layout: each
@@ -715,6 +716,7 @@ def _cameras(plan: CameraPlan) -> dict[str, Any]:
             "places": [{"name": c.name, "for": c.job, "x_mm": c.spot.at[0], "y_mm": c.spot.at[1],
                         "height_mm": c.spot.z_mm, "facing_deg": c.placement.facing_deg,
                         "tilt_deg": c.placement.mount.tilt_deg,
+                        **({} if c.lux is None else {"face_lux": c.lux}),
                         **({"rack": c.rack, "cable_m": c.cable_m} if c.rack else {})}
                        for c in plan.cameras]}  # fmt: skip
 
