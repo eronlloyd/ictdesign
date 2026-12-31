@@ -3,8 +3,9 @@
 A ``PodCable`` says what cabinets of one kind send to those of another: which assembly, how many,
 within an SU, a pod or the whole hall, and in which tray tier. ``cabling`` lays them all in the
 trays of a ``planning.floor.pods.PodPlan``, each the shortest way: along its row tray, the backbone
-tray and the nearer cross tray. It gives the fill of every stretch of tray, by the same rule as
-``routing.tray_study``, and every cable's length.
+tray and the nearer cross tray. Where a corridor has two backbone trays, MDA A's trunks take tray A
+and MDA B's tray B, each with a cross tray of its own. It gives the fill of every stretch of tray,
+by the same rule as ``routing.tray_study``, and every cable's length.
 
 The plan's trays are straight, so no search is needed, and a hall of 3,000 cabinets takes under a
 second. ``routing.tray_study`` takes minutes, for it finds each way through any trays, fitting by
@@ -43,6 +44,7 @@ from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from functools import cached_property, lru_cache
 from itertools import pairwise
+from string import ascii_uppercase
 
 from ...draw import Drawing, Layer, Rect, Text, text_width
 from ...routing.graph import Node, build
@@ -58,7 +60,8 @@ from ...routing.tray_study import (
 )
 from ...spaces.floor import Layout
 from ...spaces.racks import RackType
-from .pods import FloorTrays, PodCabinet, PodPlan, TrayLines
+from .pods import FloorTrays, Mda, PodCabinet, PodPlan, TrayLines, _spots
+from .rows import RowPlan
 from .rules import RuleError
 
 __all__ = ["PodCable", "PodCabling", "PodRoute", "PodRun", "PodStretch", "add_fills",
@@ -68,6 +71,7 @@ _like = lru_cache(maxsize=1 << 16)(fnmatchcase)  # a search asks the same of eve
 _WITHIN = ("su", "pod", "hall")
 _BACKBONE = " backbone tray"  # what every backbone tray's name ends with
 Box = tuple[float, float, float, float]
+Point = tuple[float, float]
 Leg = tuple[str, float, float]  # a tray, and from where to where along it
 # from where to where along a tray, the assembly, how many, their route and their fabric
 Laid = tuple[float, float, str, int, str, str]
@@ -84,7 +88,11 @@ class PodCable:
     with ``in_turn`` to one of them: the first to the first, the second to the second, and round
     again. ``fabric`` is the network they belong to, such as production or out-of-band management,
     when a hall has several (``planning.floor.fabrics``). ``under`` puts them in the trays under a
-    raised floor (``planning.floor.pods.FloorTrays``) in place of those overhead."""
+    raised floor (``planning.floor.pods.FloorTrays``) in place of those overhead. ``beside`` keeps
+    to the cabinets ``a`` in the rows beside backbone tray ``"A"`` or ``"B"``, for a plan with two
+    over each main corridor: trunks to MDA A from racks beside tray A, and to MDA B from racks
+    beside tray B, share no tray at all. Half of each pod's ``a`` have to stand there, so that one
+    MDA doesn't get fewer trunks than the other."""
 
     assembly: TrayAssembly
     a: str
@@ -95,8 +103,12 @@ class PodCable:
     tray_tier: int = 1
     fabric: str = ""
     under: bool = False
+    beside: str = ""
 
     def __post_init__(self):
+        if self.beside not in ("", "A", "B"):
+            raise RuleError("beside is the letter of a backbone tray, A or B, not "
+                            f"{self.beside!r}.")  # fmt: skip
         if self.within not in _WITHIN:
             raise RuleError(f"Cables run within an {', a '.join(_WITHIN[:2])} or a {_WITHIN[2]}, "
                             f"not {self.within!r}.")  # fmt: skip
@@ -109,13 +121,15 @@ class PodCable:
 class PodRoute:
     """The way from cabinet ``a`` to cabinet ``b``: its ``length_mm``, with both drops and the
     slack at both ends. Where two cross trays are equally near, routes take them by turns, and
-    ``cross_tray`` names this one's. ``under`` says that it runs under a raised floor."""
+    ``cross_tray`` names this one's. ``under`` says that it runs under a raised floor. ``backbone``
+    is the letter of the backbone tray it takes, where there are two over each main corridor."""
 
     a: str
     b: str
     length_mm: float
     cross_tray: str = ""
     under: bool = False
+    backbone: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -392,8 +406,9 @@ class PodCabling:
                           fill_limit_pct=self.fill_limit_pct)  # fmt: skip
 
     def via(self, route: PodRoute) -> tuple[str, ...]:
-        """Where a route gets on its cross tray, if it could as well have taken another: the tray
-        nodes to give a tray study (``routing.tray_study.TrayRoute.via``).
+        """Where a route gets on its cross tray, if it could as well have taken another, or on and
+        off each backbone and cross tray where there are two backbone trays: the tray nodes to give
+        a tray study (``routing.tray_study.TrayRoute.via``).
 
         Parameters
         ----------
@@ -403,8 +418,10 @@ class PodCabling:
         Returns
         -------
         tuple[str, ...]
-            One node, or none for a route with one shortest way.
+            One node, or none for a route with one shortest way; two for each tray it is kept to.
         """
+        if route.backbone:
+            return self._kept_to(route)
         if not route.cross_tray:
             return ()
         corridor = next(c.row // 2 for c in self.plan.cabinets() if route.a.endswith(c.name))
@@ -412,6 +429,31 @@ class PodCabling:
         at = [n for n in self._ports.get(route.cross_tray, ())
               if f"Corridor {corridor + 1} " in n.id and _BACKBONE in n.id]  # fmt: skip
         return (min(at, key=lambda n: math.dist(n.at[:2], end[:2])).id,)
+
+    def _kept_to(self, route: PodRoute) -> tuple[str, ...]:
+        """The first and the last end of a fitting on each backbone and cross tray of a route."""
+        ways, named = self._two
+        a, b = (named[e] for e in (route.a, route.b))
+        out: list[str] = []
+        for tray, start, end in ways.trunk(a, b)[0]:
+            p, q = (self.plan.rows.room.in_building((*v, *v))[:2] for v in (start, end))
+            long = math.dist(p, q)
+            on = [n for n in self._ports.get(tray, ())
+                  if math.dist(p, n.at[:2]) + math.dist(n.at[:2], q) < long + 1]  # fmt: skip
+            on.sort(key=lambda n: math.dist(p, n.at[:2]))
+            out += [n.id for n in (on[0], on[-1])] if on else []
+        return tuple(dict.fromkeys(out))
+
+    @cached_property
+    def _two(self) -> tuple[_Ways, dict[str, PodCabinet]]:
+        """The ways through two backbone trays, and each cabinet by its name on the layout."""
+        cabinets = self.plan.cabinets()
+        end = next(iter(self.routes.values())).a
+        prefix = next(end.removesuffix(c.name) for c in cabinets if end.endswith(c.name))
+        trays = self.plan.trays.overhead
+        assert trays is not None  # two backbone trays are overhead
+        ways = _Ways(self.plan, prefix, 0, self.plan.tray_lines(trays))
+        return ways, {prefix + c.name: c for c in cabinets}
 
     @cached_property
     def boxes(self) -> dict[str, Box]:
@@ -472,7 +514,7 @@ def cabling(plan: PodPlan, layout: Layout, cables: Iterable[PodCable], *, prefix
     routes: dict[str, PodRoute] = {}
     held: dict[tuple[str, str, str, int], int] = defaultdict(int)
     runs: dict[tuple[str, int], list[Laid]] = defaultdict(list)
-    laid: dict[str, tuple[list[Leg], float, str]] = {}
+    laid: dict[str, tuple[list[Leg], float, str, str]] = {}
     trays = {isinstance(t, FloorTrays): t for t in plan.trays.systems()}
     levels: dict[bool, tuple[_Ways, dict[str, float]]] = {}
     for x in cables:
@@ -484,17 +526,21 @@ def cabling(plan: PodPlan, layout: Layout, cables: Iterable[PodCable], *, prefix
             at = plan.tray_lines(trays[x.under])
             levels[x.under] = _levels(plan, cabinets, layout, prefix, at)
         ways, drop = levels[x.under]
+        if x.beside and not ways.two:
+            raise RuleError(f"{x.assembly.name} from {x.a} to {x.b} starts beside backbone tray "
+                            f"{x.beside}, and one tray runs over each main corridor here: lay two "
+                            "with backbone_trays = 2.")  # fmt: skip
         below = " under the floor" if x.under and len(trays) > 1 else ""
         cable = assemblies.setdefault(x.assembly.name, x.assembly)
         if cable != x.assembly:
             raise RuleError(f"Two assemblies are named {cable.name}.")
         for a, b in _pairs(x, cabinets):
             route = f"{prefix}{a.name} to {prefix}{b.name}{below}"
-            legs, flat_mm, tied = laid.get(route) or ways.between(a, b)
-            laid[route] = legs, flat_mm, tied
+            laid[route] = laid.get(route) or ways.between(a, b)
+            legs, flat_mm, tied, letter = laid[route]
             down_mm = (drop[a.name] + drop[b.name]) / 2
-            routes[route] = PodRoute(prefix + a.name, prefix + b.name,
-                                     flat_mm + down_mm + 2 * slack_mm, tied, x.under)  # fmt: skip
+            routes[route] = PodRoute(prefix + a.name, prefix + b.name, flat_mm + down_mm
+                                     + 2 * slack_mm, tied, x.under, letter)  # fmt: skip
             held[x.fabric, cable.name, route, x.tray_tier] += x.quantity
             for tray, s, e in legs:
                 runs[tray, x.tray_tier].append((s, e, cable.name, x.quantity, route, x.fabric))
@@ -532,12 +578,24 @@ def _pairs(x: PodCable, cabinets: Sequence[PodCabinet]) -> list[tuple[PodCabinet
         return (c.pod, c.su) if c.su else None
 
     ends: dict[tuple[int, ...], tuple[list[PodCabinet], list[PodCabinet]]] = {}
+    pods: dict[int, list[bool]] = {}  # whether each a of a pod is on the side asked for
     for c in cabinets:
         g = group(c)
         if g is not None:
             for k, name in enumerate((x.a, x.b)):
                 if _like(c.kind, name) or _like(c.name, name):
+                    if x.beside and not k:
+                        here = "AB"[c.row % 2] == x.beside
+                        pods.setdefault(c.pod, []).append(here)
+                        if not here:
+                            continue
                     ends.setdefault(g, ([], []))[k].append(c)
+    for pod, there in pods.items():
+        if sum(there) < max(1, len(there) // 2):
+            where = f"pod {pod}" if pod else "the hall"
+            raise RuleError(f"{x.assembly.name} from {x.a} to {x.b}: {where} has {sum(there)} of "
+                            f"its {len(there)} {x.a} beside backbone tray {x.beside}, and half of "
+                            "them have to stand there.")  # fmt: skip
     out = []
     for starts, stops in ends.values():
         for i, a in enumerate(starts if stops else ()):
@@ -650,38 +708,79 @@ class _Ways:
         rows = plan.rows
         used = {(p.corridor, n) for p in plan.pods for n in p.lines}
         used |= {(m.corridor, n) for m in plan.mdas for n in m.lines}
-        self.x, self.y, self.cross = at.corridors, at.lines, at.cross
-        self.backbone = {m: prefix + at.backbone_name(m) for m, _ in used}
+        self.x = [at.over(m) for m in range(len(at.corridors))]  # one or two backbone trays
+        self.two = bool(at.second)
+        self.y, self.cross = at.lines, at.cross
+        self.backbone = {(m, k): prefix + at.backbone_name(m, k)
+                         for m, _ in used for k, _ in enumerate(at.over(m))}  # fmt: skip
         self.row = {(n, 2 * m + side): prefix + at.row_name(rows.row_number(n, 2 * m + side))
                     for m, n in used for side in (0, 1)}  # fmt: skip
         self.over = [prefix + at.cross_name(i) for i, _ in enumerate(self.cross, 1)]
+        # with a wall in the way, the second row's tray may have to reach tray A by itself
+        self.alone = _alone(rows) if self.two and rows.room.missing else set()
+        self.own_cross = _own_cross(plan.mdas) if self.two else {}
 
-    def between(self, a: PodCabinet, b: PodCabinet) -> tuple[list[Leg], float, str]:
-        """The stretch of each tray a cable takes, how far it is between the cabinets, and the cross
-        tray where two would do. The bend of a drop carries the cable some way along before it
-        lies in the tray."""
-        tied = ""
-        (xa, ya), (xb, yb) = ((  # where each cabinet's cables come up
-            (c.box[0] + c.box[2]) / 2, self.y[c.line]) for c in (a, b))  # fmt: skip
-        ra, rb = (a.line, a.row), (b.line, b.row)
-        if ra == rb:
-            legs = [(self.row[ra], xa, xb)]
+    def _lead(self, c: PodCabinet) -> float:
+        return self.lead if isinstance(self.lead, int | float) else self.lead[c.name]
+
+    def tray(self, a: PodCabinet, b: PodCabinet) -> int:
+        """Which backbone tray a cable takes, 0 or 1: its MDA's where one end is in an MDA, or the
+        one beside the row it starts in."""
+        if not self.two:
+            return 0
+        letter = _letter(a) or _letter(b)
+        return ascii_uppercase.index(letter) % 2 if letter else a.row % 2
+
+    def along_row(self, c: PodCabinet, k: int) -> list[Leg]:
+        """From a cabinet along its row tray to backbone tray ``k`` of its main corridor."""
+        row, x = (c.line, c.row), (c.box[0] + c.box[2]) / 2
+        xs = self.x[c.row // 2]
+        if len(xs) == 1 or c.row % 2 == 0 or k == 1 or row in self.alone:
+            return [(self.row[row], x, xs[k])]
+        return [(self.row[row], x, xs[1]), (self.row[c.line, c.row - 1], xs[1], xs[0])]
+
+    def trunk(self, a: PodCabinet, b: PodCabinet) -> tuple[list[tuple[str, Point, Point]], str]:
+        """The backbone and cross trays a cable takes between two lines or main corridors, each from
+        one place to another in the rows' frame, and the cross tray where two would do."""
+        k, m, n = self.tray(a, b), a.row // 2, b.row // 2
+        ya, yb, xm, xn = self.y[a.line], self.y[b.line], self.x[m][k], self.x[n][k]
+        if m == n:
+            return [(self.backbone[m, k], (xm, ya), (xm, yb))], ""
+        tied, letter = "", _letter(a) or _letter(b)
+        if self.two and letter:
+            i = self.own_cross[letter]
         else:
-            m, n = a.row // 2, b.row // 2
-            legs = [(self.row[ra], xa, self.x[m]), (self.row[rb], self.x[n], xb)]
-            if m == n:
-                legs.insert(1, (self.backbone[m], ya, yb))
-            else:
-                far = [abs(ya - at) + abs(yb - at) for at in self.cross]
-                near = [k for k, mm in enumerate(far) if mm - min(far) < 1]
-                k = near[0]
-                if len(near) > 1:
-                    k = near[self.turns % len(near)]
-                    self.turns += 1
-                    tied = self.over[k]
-                at = self.cross[k]
-                legs[1:1] = [(self.backbone[m], ya, at), (self.over[k], self.x[m], self.x[n]),
-                             (self.backbone[n], at, yb)]  # fmt: skip
+            far = [abs(ya - at) + abs(yb - at) for at in self.cross]
+            near = [i for i, mm in enumerate(far) if mm - min(far) < 1]
+            i = near[0]
+            if len(near) > 1 and self.two:  # by the tray, so that a study can be told the same
+                i = near[k % len(near)]
+            elif len(near) > 1:
+                i = near[self.turns % len(near)]
+                self.turns += 1
+                tied = self.over[i]
+        at = self.cross[i]
+        return [(self.backbone[m, k], (xm, ya), (xm, at)), (self.over[i], (xm, at), (xn, at)),
+                (self.backbone[n, k], (xn, at), (xn, yb))], tied  # fmt: skip
+
+    def between(self, a: PodCabinet, b: PodCabinet) -> tuple[list[Leg], float, str, str]:
+        """The stretch of each tray a cable takes, how far it is between the cabinets, the cross
+        tray where two would do, and the letter of its backbone tray where there are two. The bend
+        of a drop carries the cable some way along before it lies in the tray."""
+        tied = letter = ""
+        if (a.line, a.row) == (b.line, b.row):
+            xa, xb = ((c.box[0] + c.box[2]) / 2 for c in (a, b))  # where their cables come up
+            legs = [(self.row[a.line, a.row], xa, xb)]
+        elif a.line == b.line and a.row // 2 == b.row // 2:  # straight over the main corridor
+            legs = [*self.along_row(a, -1), *_back(self.along_row(b, -1))]
+        else:
+            k = self.tray(a, b)
+            letter = ascii_uppercase[k] if self.two else ""
+            trunk, tied = self.trunk(a, b)
+            across = set(self.backbone.values())
+            legs = [*self.along_row(a, k),
+                    *((t, p[t in across], q[t in across]) for t, p, q in trunk),
+                    *_back(self.along_row(b, k))]  # fmt: skip
         flat = sum(abs(s - e) for _, s, e in legs)
         out = []
         for i, (tray, s, e) in enumerate(legs):
@@ -690,10 +789,34 @@ class _Ways:
             lo, hi = (s + lo, e - hi) if s < e else (e + hi, s - lo)
             if lo < hi:
                 out.append((tray, lo, hi))
-        return out, flat, tied
+        return out, flat, tied, letter
 
-    def _lead(self, c: PodCabinet) -> float:
-        return self.lead if isinstance(self.lead, int | float) else self.lead[c.name]
+
+def _back(legs: Iterable[Leg]) -> list[Leg]:
+    """The same way from its far end."""
+    return [(tray, e, s) for tray, s, e in reversed(list(legs))]
+
+
+def _letter(c: PodCabinet) -> str:
+    """The letter of the MDA a cabinet is in, if it is in one."""
+    return c.name.split("-")[1] if c.kind == "MDA" else ""
+
+
+def _alone(rows: RowPlan) -> set[tuple[int, int]]:
+    """The second rows of a main corridor whose first row has no cabinet in that line."""
+    spots = _spots(rows)
+    return {(n, r) for (n, r), here in spots.items() if r % 2 and here and not spots[n, r - 1]}
+
+
+def _own_cross(mdas: Sequence[Mda]) -> dict[str, int]:
+    """The cross tray of each MDA's trunks, 0 or 1: those on backbone tray A take the one at the end
+    of the hall where their MDAs stand, and those on tray B the other."""
+    lines: tuple[list[int], list[int]] = ([], [])
+    trays = {m.letter: ascii_uppercase.index(m.letter) % 2 for m in mdas}
+    for m in mdas:
+        lines[trays[m.letter]].append(min(m.lines))
+    turned = all(lines) and min(lines[1]) < min(lines[0])
+    return {letter: k ^ turned for letter, k in trays.items()}
 
 
 def _levels(plan: PodPlan, cabinets: Sequence[PodCabinet], layout: Layout, prefix: str,

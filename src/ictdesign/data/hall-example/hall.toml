@@ -117,6 +117,13 @@ tray_tier = 2
 # row_in = [12, 4]                          # width and depth
 # backbone_in = [30, 6]
 
+# Where the availability requirement asks for diverse paths to the two MDAs, lay two backbone trays over
+# each main corridor. Then give each trunk above beside = "A" or "B", the tray its spines stand by.
+# [trays]
+# backbone_trays = 2
+# backbone_in = [24, 6]                     # two of these need main corridors 2489 mm wide
+# cross_in = [24, 6]
+
 # To close the hot or the cold aisles, take the marks off these lines. The search is the same.
 # [containment]
 # aisle = "cold"                            # or "hot"

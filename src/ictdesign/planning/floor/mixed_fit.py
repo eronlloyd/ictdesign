@@ -36,7 +36,7 @@ from itertools import groupby, pairwise, product
 from .distribution import runs
 from .mirror import mirror_room
 from .mixed import Band, MixedRacks
-from .pod_fit import PodFit, _Along, _meet, _Way
+from .pod_fit import PodFit, _Along, _main_mm, _meet, _Way
 from .pods import (
     PodPlan,
     PodRacks,
@@ -228,13 +228,13 @@ class _Stretches(_Along):
     it can."""
 
     def __init__(self, room: Room, s: Spacing, bands: Sequence[Band], hit: Sequence[bool],
-                 lines: Sequence[Line] = ()):  # fmt: skip
+                 lines: Sequence[Line] = (), main_mm: int = 0):  # fmt: skip
         self.lines = lines
         self.known: dict[int, dict[tuple[Holds, Holds], tuple[int, Place, Place]]] = {}
         self.after: dict[int, list[tuple[int, int, Counts, Holds]]] = {}
         self.bands, self.hit = [replace(s, cabinet_mm=b.cabinet_mm) for b in bands], hit
         self.at: dict[Key, dict[Counts, list[Span]]] = {}
-        super().__init__(room, s)
+        super().__init__(room, s, main_mm)
 
     def _rows(self, room: Room, columns: list[Span], shut: list[Span]) -> None:
         near = [columns] * len(self.bands)
@@ -303,7 +303,7 @@ class _Stretches(_Along):
             return self.known[start]
         best = self.known[start] = {}
         for x1, long1, loss1 in self.rows_from(start, 0):
-            middle = self.past(x1 + long1)
+            middle = self.past(x1 + long1, main=True)
             if middle is None:
                 continue
             if middle not in self.after:
@@ -319,9 +319,10 @@ class _Stretches(_Along):
     def settled(self, rows: Sequence[Row], losses: Sequence[Counts]) -> tuple[Row, ...] | None:
         """The rows moved along, from the last back, so that no corridor is wider than it may be.
         None when one still is."""
-        least, most = self.s.corridor_mm
+        most = self.s.corridor_mm[1]
         out = [rows[-1]]
         for n in range(len(rows) - 2, -1, -1):
+            least = self.s.corridor_mm[0] if n % 2 else self.main_mm
             row, after = rows[n], out[-1].x_mm
             long = row.long_mm or 0
             latest = max(min(b, after) - least for a, b in self.ways if a + least <= after) - long
@@ -654,6 +655,7 @@ def fit_mixed(room: Room, spacing: Spacing, racks: MixedRacks, trays: PodTrays |
     if spacing.post_gap_mm and len({b.cabinet_mm for b in bands}) > 1:
         raise RuleError("Racking on the floor needs cabinets of one size: its posts stand in line "
                         "from row to row.")  # fmt: skip
+    main_mm = _main_mm(spacing, trays)
     caps = _caps(racks, bands, spacing, mda_lines)
     orders = racks.orders(spacing.cabinet_mm)
     if not orders:
@@ -675,7 +677,7 @@ def fit_mixed(room: Room, spacing: Spacing, racks: MixedRacks, trays: PodTrays |
 
     @cache
     def least(back: bool, hit: tuple[bool, ...]) -> _Stretches:
-        return _Stretches(other if back else room, spacing, bands, hit)
+        return _Stretches(other if back else room, spacing, bands, hit, main_mm=main_mm)
 
     def set_out(made: Made, hold: _Hold, sets: Sequence[tuple[Line, ...]], exact: bool
                 ) -> Iterator[Set]:  # fmt: skip
@@ -683,7 +685,11 @@ def fit_mixed(room: Room, spacing: Spacing, racks: MixedRacks, trays: PodTrays |
         and the columns that stand in them."""
         hit = tuple(n > 0 for n in made[1])
         for there, back in ((room, False), (other, True)):
-            along = _Stretches(there, spacing, bands, hit, sets[0]) if exact else least(back, hit)
+            along = (
+                _Stretches(there, spacing, bands, hit, sets[0], main_mm)
+                if exact
+                else least(back, hit)
+            )
             for counts, way in _corridors(along, racks, hold).items():
                 if not exact:
                     every.add(counts[:-1])

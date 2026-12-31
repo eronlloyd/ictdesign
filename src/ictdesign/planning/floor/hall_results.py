@@ -44,7 +44,7 @@ from .block_totals import said as blocks_said
 from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
 from .columns import assumed_note
-from .diverse_paths import diverse_paths
+from .diverse_paths import diverse_paths, second_tray
 from .door_sheet import add_doors
 from .door_sheet import boxes as door_boxes
 from .door_sheet import notes as security_notes
@@ -341,6 +341,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         paths = diverse_paths(best.cabling)
         limited = any(r.measure == "shared_tray_m" for r in rules.limits)
         notes += [_apart(x, limited=limited) for x in paths]
+        notes += _second(best.cabling)
         notes += _closed(hall, rules, closed)
         notes += _racked(made)
         notes += _distribution(best.plan)
@@ -879,6 +880,16 @@ def _apart(x: SharedPaths, *, limited: bool) -> str:
     wish = "" if limited else (" Diverse paths are preferred; the hall's availability requirement "
                                "says whether they are required.")  # fmt: skip
     return f"the trunks of {x.a} and {x.b} share {_and(what)}. {lost}{wish}"
+
+
+def _second(cabling: PodCabling) -> list[str]:
+    """What the second backbone tray over each main corridor adds, for a plan that has two."""
+    if (more := second_tray(cabling)) is None:
+        return []
+    return [f"the second backbone tray over each main corridor adds "
+            f"{fmt(more.tray_m, 'length_m', places=0)} of tray and "
+            f"{_count(more.supports, 'support')}, and needs main corridors {more.corridor_mm:,} mm "
+            f"wide or wider, where the rules allow {more.was_mm:,} mm."]  # fmt: skip
 
 
 def _and(names: Iterable[str]) -> str:

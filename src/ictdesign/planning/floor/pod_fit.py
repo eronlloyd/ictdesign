@@ -38,6 +38,7 @@ from functools import cache
 from itertools import pairwise, product
 from typing import Any
 
+from ...precision import fmt
 from .mirror import mirror_room
 from .mixed import MixedRacks
 from .pods import PodPlan, PodRacks, PodTrays, pod_plans
@@ -101,8 +102,8 @@ class _Way:
 class _Along:
     """Where rows can stand along the lines of a room."""
 
-    def __init__(self, room: Room, s: Spacing):
-        self.s = s
+    def __init__(self, room: Room, s: Spacing, main_mm: int = 0):
+        self.s, self.main_mm = s, max(main_mm, s.corridor_mm[0])  # the narrowest main corridor
         # every touched line loses at least what the columns common to all bands take
         bands: dict[Span, set[Span]] = {}
         for a, b, c, d in room.columns:
@@ -139,17 +140,19 @@ class _Along:
         i = bisect_left(spans, start, key=lambda s: s[1])
         return max(start, spans[i][0]) if i < len(spans) else None
 
-    def past(self, end: int) -> int | None:
-        """Where the row after a corridor that begins at ``end`` can start at the earliest."""
-        least = self.s.corridor_mm[0]
+    def past(self, end: int, *, main: bool = False) -> int | None:
+        """Where the row after a corridor that begins at ``end`` can start at the earliest: the
+        ``main`` corridor of a pair of rows, or the one between two pairs."""
+        least = self.main_mm if main else self.s.corridor_mm[0]
         return next((max(a, end) + least for a, b in self.ways if max(a, end) + least <= b), None)
 
     def settle(self, way: _Way) -> tuple[Row, ...] | None:
         """The rows moved along, from the last back, so that no corridor is wider than it may be.
         None when one still is."""
-        least, most = self.s.corridor_mm
+        most = self.s.corridor_mm[1]
         out = [way.rows[-1]]
         for row, loss in zip(way.rows[-2::-1], way.losses[-2::-1], strict=True):
+            least = self.main_mm if len(out) % 2 else self.s.corridor_mm[0]
             after, long = out[-1].x_mm, self.s.long_mm(row.cabinets)
             latest = max(min(b, after) - least for a, b in self.ways if a + least <= after) - long
             spans = self.spans[row.cabinets][loss]
@@ -226,7 +229,7 @@ def _corridors(along: _Along, racks: PodRacks, most: _Most) -> dict[int, _Way]:
         new: dict[tuple[int, int], _Way] = {}
         for (pods, mdas), way in todo.items():
             for one, l1 in _rows(along, way.start):
-                middle = along.past(one.x_mm + along.s.long_mm(one.cabinets))
+                middle = along.past(one.x_mm + along.s.long_mm(one.cabinets), main=True)
                 if middle is None:
                     continue
                 for two, l2 in _rows(along, middle):
@@ -266,12 +269,12 @@ def _rows(along: _Along, start: int) -> Iterator[tuple[Row, int]]:
 
 
 def _candidates(room: Room, s: Spacing, racks: PodRacks, mda_lines: Sequence[int],
-                ) -> list[tuple[int, RowPlan | None]]:  # fmt: skip
+                main_mm: int = 0) -> list[tuple[int, RowPlan | None]]:  # fmt: skip
     """The most pods some rows may hold, and the rows (None when a corridor stays too wide), for
     every number of pods, set out from either end of the room."""
     out: list[tuple[int, RowPlan | None]] = []
     other = mirror_room(room, "y" if room.turned else "x")
-    rooms = (_Along(room, s), False), (_Along(other, s), True)
+    rooms = (_Along(room, s, main_mm), False), (_Along(other, s, main_mm), True)
     for lines in fit_lines(room, s):
         touched = sum(x.touched for x in lines)
         most = _Most(racks, mda_lines, len(lines) - touched, touched)
@@ -300,13 +303,14 @@ def _part(room: Room, x0: int, x1: int) -> Room:
 
 
 def _beside_walls(room: Room, s: Spacing, racks: PodRacks, mda_lines: Sequence[int],
-                  ) -> list[tuple[int, RowPlan | None]]:  # fmt: skip
+                  main_mm: int = 0) -> list[tuple[int, RowPlan | None]]:  # fmt: skip
     """Rows set out from each wall across the lines that stands inside the room's bounds, with a
     corridor over it, so that the wall takes no part of a row."""
     out: list[tuple[int, RowPlan | None]] = []
     bare = replace(racks, mdas=0, areas=None)
     for x in sorted({v for g in room.missing for v in (g[0], g[2]) if 0 < v < room.length_mm}):
-        halves = _Along(_part(room, 0, x), s), _Along(_part(room, x, room.length_mm), s)
+        halves = [_Along(p, s, main_mm)
+                  for p in (_part(room, 0, x), _part(room, x, room.length_mm))]  # fmt: skip
         for lines in fit_lines(room, s):
             touched = sum(e.touched for e in lines)
             most = _Most(bare, mda_lines, len(lines) - touched, touched)
@@ -320,6 +324,18 @@ def _beside_walls(room: Room, s: Spacing, racks: PodRacks, mda_lines: Sequence[i
                 if s.corridor_mm[0] <= wide <= s.corridor_mm[1]:
                     out.append((n + m, RowPlan(room, s, lines, rows)))
     return out
+
+
+def _main_mm(spacing: Spacing, trays: PodTrays | None) -> int:
+    """The narrowest main corridor that the trays over it need, 0 when any will do. Refused when
+    that is wider than ``spacing`` allows."""
+    need, most = trays.main_corridor_mm if trays else 0, spacing.corridor_mm[1]
+    if trays and need > most:
+        wide = trays.overhead.widest.backbone_in[0] if trays.overhead else 0
+        raise RuleError(f"Two backbone trays {fmt(wide, 'width_in')} in wide and their fittings "
+                        f"need a main corridor of {need:,} mm, and the widest allowed is "
+                        f"{most:,} mm: allow a wider one, or use narrower trays.")  # fmt: skip
+    return need
 
 
 def fit_pods(room: Room, spacing: Spacing, racks: PodRacks, trays: PodTrays | None = None, *,
@@ -354,14 +370,15 @@ def fit_pods(room: Room, spacing: Spacing, racks: PodRacks, trays: PodTrays | No
         from .mixed_fit import fit_mixed
 
         return fit_mixed(room, spacing, racks, trays, mda_lines=mda_lines)
-    todo = _candidates(room, spacing, racks, mda_lines)
+    main_mm = _main_mm(spacing, trays)
+    todo = _candidates(room, spacing, racks, mda_lines, main_mm)
     if not todo or not todo[0][0]:
         raise RuleError(f"The room can't hold a pod: {racks.sus} SUs of {len(racks.su)} cabinets, "
                         f"each in one row, {racks.network_racks} network racks and "
                         f"{racks.mdas} MDAs.")  # fmt: skip
     at_most = todo[0][0]
     if room.missing:
-        todo = sorted([*_beside_walls(room, spacing, racks, mda_lines), *todo],
+        todo = sorted([*_beside_walls(room, spacing, racks, mda_lines, main_mm), *todo],
                       key=lambda c: -c[0])  # fmt: skip
     found: list[PodPlan] = []
     why: RuleError | None = None

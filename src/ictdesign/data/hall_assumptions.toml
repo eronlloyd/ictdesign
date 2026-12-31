@@ -106,6 +106,14 @@ ask = "telecom designer"
 source = "The library's own default"
 
 [[value]]
+field = "trays.backbone_trays"
+name = "Backbone trays over each main corridor"
+unit = ""
+used = "Whether the trunks to two MDAs can run apart"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
 field = "trays.straight_mm"
 name = "Straight tray between two fittings"
 unit = "mm"

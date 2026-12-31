@@ -39,7 +39,7 @@ from ...draw.chart import Axis, LineChart, Series
 from ...draw.drawing import Drawing
 from ...precision import fmt
 from .floor_use import most_cabinet_share
-from .pod_fit import _Along, _corridors, _end, _Most, fit_pods
+from .pod_fit import _Along, _corridors, _end, _main_mm, _Most, fit_pods
 from .pods import PodPlan, PodRacks, PodTrays
 from .rows import Room, Spacing
 from .rules import RuleError
@@ -223,9 +223,9 @@ Least = tuple[int, int, tuple[int, ...]]  # pods, the least length for them, and
 
 
 def _least(s: Spacing, racks: PodRacks, mda_lines: Sequence[int], most_length_mm: int,
-           most_width_mm: int) -> dict[int, list[Least]]:  # fmt: skip
+           most_width_mm: int, main_mm: int = 0) -> dict[int, list[Least]]:  # fmt: skip
     """For each least width, the shortest rooms: each longer one holds more pods."""
-    along, out = _Along(Room(most_length_mm, most_width_mm), s), {}
+    along, out = _Along(Room(most_length_mm, most_width_mm), s, main_mm), {}
     for lines, width in _widths(s, most_width_mm):
         ways = _corridors(along, racks, _Most(racks, mda_lines, lines, 0))
         rooms = sorted((_end(way, along) + s.wall_mm, -pods, way) for pods, way in ways.items()
@@ -338,7 +338,8 @@ def snug_rooms(spacing: Spacing, racks: PodRacks, trays: PodTrays | None = None,
     RuleError
         No room that small holds a pod with its trays.
     """
-    least = _least(spacing, racks, mda_lines, most_length_mm, most_width_mm)
+    least = _least(spacing, racks, mda_lines, most_length_mm, most_width_mm,
+                   _main_mm(spacing, trays))  # fmt: skip
     line_mm = spacing.aisle_mm[0] + spacing.cabinet_mm[1]
     why: list[RuleError] = []
 

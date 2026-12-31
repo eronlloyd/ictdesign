@@ -782,7 +782,7 @@ class _Kept:
         for nothing in (", hinge='', opens=''", ", uses=(), access=''", ", under=False",
                         ", tier=()", ", upper=()", ", building=None, mirrored_from=''",
                         ", together=()", ", check_in=None", ", joints=()",
-                        ", block=''"):  # fmt: skip
+                        ", block=''", ", backbone_trays=1", ", beside=''"):  # fmt: skip
             text = text.replace(nothing, "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None

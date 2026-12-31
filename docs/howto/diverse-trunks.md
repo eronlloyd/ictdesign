@@ -180,9 +180,118 @@ False
 `ictutils hall-plan` runs the check on the best layout of a hall with two MDAs or more, and its notes name
 the corridors, the length of tray they share and the pods that can lose both.
 
-## What it takes to pass
+## Lay a second backbone tray
 
 The planner lays one backbone tray over each main corridor, so a pod with trunks to both MDAs always shares
 part of it. Where diverse paths are only preferred, that is fine: use the check to compare layouts and to see
-which pods depend on one tray. Where they are required, trunks that share nothing need a second way out of each pod, such as another backbone tray on its own side of the hall, which
-the planner doesn't lay yet.
+which pods depend on one tray. Where they are required, `backbone_trays=2` lays two, A along one side of each
+main corridor and B along the other. It takes three more choices to share nothing:
+
+- **Each MDA at its own end of the hall.** The two cross trays then hang either side of all the pods. The
+  trunks to MDA A leave by one and those to MDA B by the other.
+- **Each spine rack with trunks to one MDA.** `beside` takes the spines in the rows beside tray A for MDA A,
+  and those beside tray B for MDA B. Each has 24 trunks here in place of 12 to both, so a pod has as many as
+  before.
+- **Rows that give each pod as many spines on both sides.** Rows of 22 cabinets at most do that here. The
+  planner refuses a layout where fewer than half of a pod's spines stand beside the tray.
+
+```pycon
+>>> from ictdesign.planning.floor.pods import PodTrays
+>>> from ictdesign.planning.floor.search import search
+>>> # Two 24 in backbone trays, an MDA at each end, and spines for each
+>>> trays = PodTrays(backbone_in=(24, 6), cross_in=(24, 6), backbone_trays=2)
+>>> ends = AreaRules((AreaRule("MDA", "1-2, 27-28"),))
+>>> cables = [replace(c, beside=c.b[4], quantity=24) if c.a == "SPINE" else c for c in ask["cables"]]
+>>> asked = ask | {
+...     "rules": ask["rules"].changed("row-max", 22),
+...     "cables": cables,
+...     "trays": trays,
+...     "racks": replace(ask["racks"], areas=ends),
+... }
+>>> best = search(**asked).best
+>>> [apart] = diverse_paths(best.cabling)
+>>> apart.trays, apart.fittings, apart.cut_off, apart.a_trunks == apart.b_trunks
+((), (), (), True)
+```
+
+```pycon
+>>> # The trays over the plan: none is marked as shared
+>>> d = floor_plan(best.cabling.layout, clearances=False, problems=False)
+>>> d = add_shared_trays(d, best.cabling, [apart])
+```
+
+<!-- output: d as diverse-trunks-two-trays.svg -->
+![The example hall in plan with two backbone trays along the sides of each main corridor, an MDA in the first line and one in the last, and a cross tray outside each. No tray is red or purple](images/diverse-trunks-two-trays.svg)
+
+The routing engine finds no tray and no fitting in common either:
+
+```pycon
+>>> # Ask the routing engine for the same trunks
+>>> study = best.cabling.study("MDA-*")
+>>> a, b = ([r for n, r in study.routes.items() if m in n] for m in ("MDA-A", "MDA-B"))
+>>> shared(a, b, kinds=["tray", "fitting"])
+()
+```
+
+One thing is still shared. Both backbone trays hang over the same main corridor, and the check says so:
+
+```pycon
+>>> # What is left: the corridors themselves
+>>> for p in apart.problems():
+...     print(p)
+warning (mda-corridor): MDA A and MDA B share main corridors 1 and 2: each stands beside them or has trunks there.
+```
+
+Whether two trays over one corridor are enough depends on what the availability requirement asks for. If it
+asks for separate corridors, this layout doesn't meet it. The limit on `shared_tray_m` above passes.
+
+## Weigh what it adds
+
+`second_tray` compares the plan with the same rows under one backbone tray:
+
+```pycon
+>>> from ictdesign.planning.floor.diverse_paths import second_tray
+>>> # The price of the second tray
+>>> more = second_tray(best.cabling)
+>>> round(more.tray_m), more.supports, more.corridor_mm, more.was_mm
+(47, 28, 2489, 1830)
+```
+
+It adds 47 m of tray on 28 more supports. The main corridors have to be 2,489 mm wide or wider, for both trays
+and their fittings, where the rules allow 1,830 mm. Two 30 in trays need 3,098 mm, and the planner says so when
+the rules don't allow a corridor that wide.
+
+The rest of the price is in the layout. This one holds 7 pods where the first held 8, because the MDAs stand at
+the ends of the hall, and its longest cable is longer:
+
+```pycon
+>>> # Pods, and the longest cable in meters: before and after
+>>> for got in (laid, best.cabling):
+...     print(len(got.plan.pods), round(max(r.length_mm for r in got.routes.values()) / 1000, 1))
+8 37.4
+7 48.6
+```
+
+In [a hall's file](plan-a-hall.md), the same choices are:
+
+```toml
+[trays]
+backbone_in = [24, 6]
+cross_in = [24, 6]
+backbone_trays = 2
+
+[[distribution.rule]]
+area = "MDA"
+rows = "1-2, 27-28"
+
+[[cable]]
+assembly = "MPO trunk"
+a = "SPINE"
+b = "MDA-A-*"
+quantity = 24
+within = "hall"
+in_turn = true
+beside = "A"            # and "B" for the trunks to MDA B
+```
+
+`ictutils hall-plan` then notes what the second tray adds.

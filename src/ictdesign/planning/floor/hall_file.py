@@ -330,6 +330,7 @@ class HallCable:
     in_turn: bool = False
     tray_tier: int = 1
     fabric: str = ""
+    beside: Literal["", "A", "B"] = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -1367,7 +1368,7 @@ class HallFile:
             elif (assembly := made[c.assembly]) is not None:
                 try:
                     out.append(PodCable(assembly, c.a, c.b, c.quantity, c.within, c.in_turn,
-                                        c.tray_tier, name))  # fmt: skip
+                                        c.tray_tier, name, beside=c.beside))  # fmt: skip
                 except RuleError as e:
                     wrong.append(f"cable[{i}]: {e}")
         return out, wrong

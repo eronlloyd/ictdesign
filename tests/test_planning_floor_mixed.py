@@ -714,3 +714,22 @@ liquid_pct = {"GPU*" = 80}
     usual = write(tmp_path, powered.replace(named, ""))
     # the same cooling units take fewer places where each is 1,000 mm wide and not 600
     assert 0 < hall.kept_positions() < usual.kept_positions()
+
+
+def test_x7_two_backbone_trays_fit_over_a_mixed_hall_and_its_trunks_split(tmp_path):
+    text = HALL.replace("length_mm = 26000", "length_mm = 56000").replace("mdas = 1", "mdas = 2")
+    hall = write(tmp_path, text.replace("x_mm = 25900", "x_mm = 55900") + """[trays]
+backbone_trays = 2
+backbone_in = [24, 6]
+cross_in = [24, 6]
+""")  # fmt: skip
+    best = search(**hall.request()).best
+    trays = best.plan.trays
+    assert trays.backbone_trays == 2 and best.plan.backbones_clear()
+    rows = best.plan.rows.rows
+    for one, two in zip(rows[::2], rows[1::2], strict=True):  # the main corridors
+        assert two.x_mm - one.x_mm - one.long_mm >= trays.main_corridor_mm
+    routes = best.cabling.routes
+    to = {x: {r.backbone for n, r in routes.items() if f"MDA-{x}" in n} for x in "AB"}
+    assert to == {"A": {"A"}, "B": {"B"}}
+    assert check_blocks(best.plan) == []
