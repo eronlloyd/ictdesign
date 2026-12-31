@@ -175,6 +175,171 @@ The logo is drawn as shapes, so it stays sharp in SVG and PDF and is filled in i
 DXF. Export it with its text turned to outlines: `read_logo` raises an error for text, pictures and
 gradients instead of leaving them out. Pass `logo=False` for a title block with no logo.
 
+## A title block of your own
+
+A firm that issues drawings under its own standard can lay out the whole title block. Describe it in
+a TOML file: its areas from left to right along the bottom, or from the top down the right edge, and
+what each one shows. [`draw.title_block`](../reference/draw/title_block.md) reads it, and the set
+draws every sheet with it:
+
+```python
+from pathlib import Path
+
+from ictdesign.draw import Drawing, Rect
+from ictdesign.draw.logos import ictdesign_logo
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+from ictdesign.draw.store import Revision
+
+# The firm's title block, in a file
+Path("our-title-block.toml").write_text(
+    """
+[title_block]
+name = "Example Design Group"
+side = "bottom"
+size_mm = 32
+
+[[area]]
+width_mm = 62
+[[area.part]]
+show = "logo"
+height_mm = 9
+gap_mm = 4
+end_mm = 2
+[[area.part]]
+text = "{firm}"
+size_mm = 2.6
+[[area.part]]
+text = "{firm_address}"
+color = "muted"
+
+[[area]]
+label = "Project"
+[[area.part]]
+text = "{name}"
+size_mm = 3.5
+[[area.part]]
+text = "{client}"
+[[area.part]]
+text = "{notice}"
+size_mm = 1.8
+y_mm = 29.5
+color = "muted"
+
+[[area]]
+label = "Issued"
+width_mm = 84
+[[area.part]]
+show = "revisions"
+rows = 4
+gap_mm = 2
+
+[[area]]
+at = "end"
+width_mm = 70
+[[area.part]]
+show = "fields"
+row_mm = 7.6
+fields = [
+    { label = "Drawn", value = "{drawn}" },
+    { label = "Checked", value = "{checked}", required = true },
+    { label = "Project no.", value = "{number}" },
+    { label = "Client's drawing no.", value = "{client_drawing}" },
+    { label = "Building", value = "{building}" },
+    { label = "Scale", value = "{scale}" },
+]
+
+[[area]]
+label = "Sheet"
+at = "end"
+width_mm = 72
+[[area.part]]
+text = "{sheet_title}"
+upper = true
+size_mm = 2.8
+lines = 2
+[[area.part]]
+text = "{sheet_number}"
+size_mm = 8
+y_mm = 22
+[[area.part]]
+text = "{page} / {pages}"
+align = "end"
+y_mm = 29
+""",
+    encoding="utf-8",
+)
+# The building is the same on every sheet, and the client numbers each drawing
+project = Project(
+    "Example data center",
+    "P-001",
+    client="Example Owner LLC",
+    firm="Example Design Group",
+    firm_address="100 Main Street, Example City",
+    drawn="CDG",
+    checked="EL",
+    logo=ictdesign_logo(),  # yours goes here: read_logo("our-logo.svg")
+    fields={"building": "B2"},
+)
+plan = Drawing(units="mm").add(Rect(0, 0, 19200, 13200, stroke="#000", width=50.0))
+ss = SheetSet(
+    project,
+    [
+        Sheet(
+            "T-101",
+            "Floor plan, level 1",
+            [View(plan, (30, 30, 440, 300), "1:50", "Floor plan", "1")],
+            fields={"client_drawing": "OWN-2210"},
+        ),
+        Sheet("T-102", "Floor plan, level 2"),
+    ],
+    "A2",
+    [Revision("A", "2026-12-01", note="Issued for review")],
+    cover=False,
+    index_number="",
+    title_block="our-title-block.toml",
+)
+page = ss.pages()[0]
+```
+
+<!-- output: page as sheet-own-title-block.svg -->
+![Sheet T-101 with a title block along the bottom: the logo and firm, the project and its client, one revision, six fields with the building and the client's drawing number, and the sheet's title and number](images/sheet-own-title-block.svg)
+
+A name in braces is filled in from the project and the sheet: `{name}`, `{client}`, `{sheet_number}`,
+`{scale}` and the rest of `title_block.NAMES`. Any other name is a field of your own. Give it in the
+project's `fields`, or in a sheet's, which win over the project's. The set's `check` says what is
+missing, so nothing goes out with a gap in its title block:
+
+```python
+for p in ss.check():
+    print(p.refs[0], p.message)
+```
+
+```text
+T-102 The title block's field Client's drawing no. asks for {client_drawing}, which neither the project nor the sheet gives.
+```
+
+It also reports an empty field of your own, an empty text or field with `required = true`, text that
+doesn't fit its area, and a block that is too big for the paper.
+
+- **An area** has a `label` and one or more parts. Along the bottom, `width_mm` sets its width, and the
+  areas without one share the rest. `at = "end"` holds it at the right, or at the bottom of a block
+  down the side.
+- **A part** is a `text`, or what `show` names: `logo`, `stamps`, `revisions`, `fields`, `key-plan` or
+  `design-stamp`. `gap_mm` is the space above it. `y_mm` puts it at a fixed depth in the area.
+- **Paper sizes:** the same file works on every paper. `share` is the most of the paper the block may
+  take, 0.16 unless you say otherwise. If a block is for some sizes only, name them, such as
+  `papers = ["A1", "A2"]`, and a set on another size raises an error.
+
+The library's own title block is written in the same format. Save a copy and change it:
+
+```python
+from pathlib import Path
+
+from ictdesign.draw.title_block import standard_text
+
+Path("our-title-block.toml").write_text(standard_text(), encoding="utf-8")
+```
+
 ## Your copyright notice
 
 Every sheet carries a notice over its title, "© 2026 ictdesign.dev · CC BY 4.0" with the year of
