@@ -15,6 +15,7 @@ trays: the option says so (``keeps``), and a new search may find wider trays or 
 >>> from ictdesign.planning.floor.pod_cables import cabling
 >>> from ictdesign.planning.floor.pod_fit import fit_pods
 >>> from ictdesign.planning.floor.rows import Room, Spacing
+>>> from ictdesign.precision import fmt
 >>> hall = example()
 >>> rules = hall.ruleset()
 >>> ask = hall.request(rules)
@@ -25,9 +26,9 @@ trays: the option says so (``keeps``), and a new search may find wider trays or 
 ...         m, price=m * 10, priced_on="2026-12-01") for m in (20, 40)), od_mm=od_mm)
 >>> for x in compare_products(hall, laid, {"Slim": {"MPO trunk": trunk(8)},
 ...                                        "Armored": {"MPO trunk": trunk(14)}}):
-...     print(x.name, x.cables, f"{x.at.fill_pct:.1f} % in {x.at.tray}", x.keeps, x.priced.totals)
-Slim 56064 19.7 % in Row 11 tray True {'USD': Decimal('230400.00')}
-Armored 56064 38.2 % in Corridor 2 backbone tray True {'USD': Decimal('230400.00')}
+...     print(x.name, x.cables, fmt(x.at.fill_pct, "fill_pct"), x.at.tray, x.keeps, x.priced.totals)
+Slim 56064 19.7 % Row 11 tray True {'USD': Decimal('230400.00')}
+Armored 56064 38.2 % Corridor 2 backbone tray True {'USD': Decimal('230400.00')}
 """
 
 from __future__ import annotations
