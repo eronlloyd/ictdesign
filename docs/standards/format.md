@@ -201,7 +201,7 @@ Schema of each model.
 | Cable trays | `tray-study` | a hall's trays, cables and routes, to work out how full each tray gets |
 | Network | `topology` | switches, links between them, VLANs |
 | Planning | `graph` | any network of sources, paths and loads, such as power |
-| Types of your own | `rack-type`, `device-type`, `port-template`, `module-type`, `assembly-type` | a rack, device or cable that the library's catalog doesn't have |
+| Types of your own | `rack-type`, `device-type`, `port-template`, `module-type`, `assembly-type`, `cable-product` | a rack, device or cable that the library's catalog doesn't have, or a cable assembly in the lengths it is sold in |
 | An explanation | [`sequence`](#55-an-explanation-sequence) | the steps that explain a drawing of the design: a caption for each, the clauses behind it, and what the parts do |
 | Its history | [`version`](#6-versions) | a name, a date, a purpose, and what every file held then |
 | One of a thing | `rack`, `cable`, `assembly` | a rack with its types written out, one installed cable, one cable assembly |

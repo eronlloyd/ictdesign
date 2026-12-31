@@ -6,6 +6,7 @@
 * ``assemblies``: patch cords, trunks, breakouts and hybrid cables with NetBox cable profiles
 * ``build``: assemblies from one line of text, or built element by element like a schematic
 * ``catalog``: catalogs of assemblies and channel kits, with spec sheets and part numbers
+* ``products``: assemblies as products you can buy, in the lengths they are sold in, at your prices
 * ``constructions``: fiber cables by construction and fiber count, with cross-sections
 * ``osp``: outside plant cable types and where each may go: duct, microduct, lashed,
   self-supporting or buried

@@ -79,6 +79,42 @@ routed lengths, and `notes` says so.
 In a hall with [several fabrics](fabric-maps.md), each line names its fabric, and `total("fabric")` adds
 them up. For one scenario, keep its fabrics first: `cable_bill(laid.on("Production", "OOBM"), ...)`.
 
+## Compare products you can buy
+
+The hall's file gives a cable a line and some lengths. A
+[`cabling.products`](../reference/cabling/products.md) product adds what you know from a data sheet and a
+quote: the real diameter, and a part number and price for each length. The library has no prices, and those
+here are made up.
+
+[`planning.floor.cable_products`](../reference/planning/floor/cable_products.md) lays each set of products in
+the same trays, along the same routes, so only the cables differ:
+
+```pycon
+>>> from ictdesign.cabling.products import CableProduct, SoldLength
+>>> from ictdesign.planning.floor.cable_products import compare_products
+>>> # Two trunks to choose from, each with a price for every length
+>>> def trunk(name, od_mm, prices):
+...     sold = tuple(SoldLength(m, price=p, priced_on="2026-12-01") for m, p in prices.items())
+...     return CableProduct(name, "MPO-12/APC/unpinned -> MPO-12/APC/unpinned, OS2, 60 m", sold, od_mm)
+>>> slim = trunk("Slim trunk", 8.0, {20: 210, 40: 330})
+>>> armored = trunk("Armored trunk", 14.0, {20: 260, 30: 340})
+>>> options = {"Slim": {"MPO trunk": slim}, "Armored": {"MPO trunk": armored}}
+>>> for x in compare_products(hall, laid, options, rules=rules):
+...     left_out = sum(line.quantity for line in x.not_covered)
+...     print(
+...         f"{x.name}: {x.at.fill_pct:.1f} % full at most, {left_out} not covered, {x.priced.totals}"
+...     )
+Slim: 19.7 % full at most, 5184 not covered, {'USD': Decimal('207360.00')}
+Armored: 38.2 % full at most, 5568 not covered, {'USD': Decimal('99840.00')}
+```
+
+The total counts only what has a price, so the armored trunk isn't the cheaper one here: no armored length
+reaches 384 of the trunks, so the total leaves them out. `priced.problems` names each line that has no
+price. The other 5,184 are the cords from above, which neither option changes.
+
+The trays stay as they were planned. If thicker cables overfill them, `keeps` is false. Then give
+`with_products(hall, ...)` to a new search, which can choose other trays or another layout.
+
 ## Print the assembly schedule
 
 The bill counts; a schedule also says what each assembly is.
