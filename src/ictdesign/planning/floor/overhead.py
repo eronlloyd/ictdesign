@@ -94,7 +94,7 @@ TEXT_MM = 80.0  # the lettering, at full size: 3.2 mm at 1:25
 _DEVICE_HIGH_MM = 150.0  # how tall a camera or access point is drawn
 _SIDE_BY_SIDE_MM = 150.0  # things this close, alike and at one height, get one number
 
-_RUNS = ("tray", "power", "coolant")  # what carries something along the hall
+RUNS = ("tray", "power", "coolant")  # what carries something along the hall
 STEEL = ("post", "beam of racking")
 FLOOR = ("door", "working-space", "reserved", POST_KIND)  # keepouts that are floor, not things
 _HOLDS_UP = ("beam", "slab")  # what a rod may run up to or past
@@ -338,8 +338,8 @@ def check_overhead(layout: Layout, over: Sequence[Over] | None = None) -> list[P
         return any(all(n in m for n in names) for m in said)
 
     things = [o for o in over if o.high_mm > 0]
-    runs = [o for o in things if o.kind in _RUNS]
-    fixed = [o for o in things if o.kind not in (*_RUNS, *STEEL, "support", "device")]
+    runs = [o for o in things if o.kind in RUNS]
+    fixed = [o for o in things if o.kind not in (*RUNS, *STEEL, "support", "device")]
     pairs = dict.fromkeys((a.name, b.name) for a in runs for b in fixed if _hits(a, b))
     out += [Problem("overhead-clash", f"{a} runs into {b}.", (a, b)) for a, b in pairs
             if not told(a, b)]  # fmt: skip
@@ -523,7 +523,7 @@ def _in_view(line: SectionLine, v: ElevationView, over: Sequence[Over], span: tu
     out.sort(key=lambda x: (not x[1].cut, x[0]))  # the cut first, then the nearest
     clear: list[_Seen] = []
     for _, s in out:
-        if not any(o.of.kind in _RUNS and not s.cut and _behind(s.page, o.page) for o in clear):
+        if not any(o.of.kind in RUNS and not s.cut and _behind(s.page, o.page) for o in clear):
             clear.append(s)
     return clear[::-1]
 

@@ -249,7 +249,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
     Returns
     -------
     dict
-        ``hall``, the fingerprints of its ``rules`` and ``search``, ``most_pods_possible``, the
+        ``hall``, its ``hall_files`` when one extends another, the fingerprints of its ``rules`` and ``search``, ``most_pods_possible``, the
         ``layouts`` best first (what each goal and limit measures, by its id), ``plans_broken`` (how
         many plans broke each limit) and ``notes`` on the best layout. When the hall's file asks for
         racking, each layout has its ``racking``: the ``frame``, the ``post`` and ``beam`` tubes,
@@ -396,7 +396,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             floor["phases"] = [_phase(built, end) for end in built.ends]
             notes += [p.message for p in built.problems]
             notes += _floor_work(built) if made[0].under else []
-    return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
+    return {"hall": hall.name,
+            **({"hall_files": list(hall.files)} if len(hall.files) > 1 else {}),
+            "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most,
             "layouts": [{"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
                          "left_out": d.left_out, "start": d.start,

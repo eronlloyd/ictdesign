@@ -72,6 +72,9 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   (``{ width_mm = 800, depth_mm = 1200, height_mm = 2200 }``);
 * ``[trays]`` and ``[search]``: what differs from the usual.
 
+A file may hold only what differs from another, which it ``extends``
+(``planning.floor.hall_source``).
+
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
 ``search(**load("hall.toml").request())``. ``ictutils hall-plan`` does the same from a command
 line. The how-to guide
@@ -88,7 +91,7 @@ line. The how-to guide
 from __future__ import annotations
 
 import tomllib
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from functools import lru_cache
@@ -143,6 +146,7 @@ from .hall_services import (
     pod_cabinets,
     serve,
 )
+from .hall_source import Source, lines_of, read_source, where
 from .hall_wifi import WirelessNeeds, WirelessPlan, place_access_points
 from .lights import LightNeeds, LightPlan, place_lights
 from .mixed import BlockRule, PodBlock, mixed
@@ -177,6 +181,9 @@ FORMAT = "ictdesign.hall-layout"
 MAP_FORMAT = "ictdesign.fabric-map"
 SCHEMA = 1
 EXAMPLES = ("hall.toml", "rules.toml")
+NAMES_FILES = ("rules", "fabric_maps", "room.ifc")  # the fields that name other files
+_NOT_SAID = {"folder": "where it stands", "given": "what it has", "files": "where it is from",
+             "places": "where each value is"}  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -459,7 +466,9 @@ class HallSearch:
 class HallFile:
     """A hall to plan, as its file has it. ``rules`` is the rule file's name, from ``folder``, where
     the hall's own file is. ``confirmed`` are the values somebody has agreed to
-    (``planning.floor.assumptions``), and ``given`` the names of all the values the file has."""
+    (``planning.floor.assumptions``), and ``given`` the names of all the values the file has.
+    ``files`` are the file and those it extends, and ``places`` the file and line of each value
+    (``planning.floor.hall_source``)."""
 
     name: str
     rules: str
@@ -498,6 +507,8 @@ class HallFile:
     block_rule: tuple[BlockRule, ...] = ()
     folder: str = "."
     given: tuple[str, ...] = field(default=(), compare=False, repr=False)
+    files: tuple[str, ...] = field(default=(), compare=False, repr=False)
+    places: dict[str, tuple[str, int]] = field(default_factory=dict, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.underfloor and not self.raised_floor:
@@ -1495,8 +1506,17 @@ class HallFile:
         Raises
         ------
         RuleError
-            Something in the file can't be used.
+            Something in the file can't be used. The message gives the file and the line, when it
+            names a field and the hall was read from a file.
         """
+        try:
+            return self._request(rules)
+        except RuleError as e:
+            if at := where(str(e), self.places):
+                raise RuleError(f"{at}: {e}") from None
+            raise
+
+    def _request(self, rules: RuleSet | None) -> dict[str, Any]:
         s, rack = self.search, self.rack()
         r = self.racking
         cables, planned = self.cables(), self.planned()
@@ -1548,7 +1568,8 @@ def load(path: str | Path) -> HallFile:
     Parameters
     ----------
     path
-        The TOML file. The files it names are found from its folder.
+        The TOML file, which may extend another (``planning.floor.hall_source``). The files it
+        names are found from its folder.
 
     Returns
     -------
@@ -1559,14 +1580,12 @@ def load(path: str | Path) -> HallFile:
     ------
     RuleError
         It can't be read, or something in it is missing, unknown or of the wrong kind. The
-        message names the field.
+        message gives the file, the line and the field.
     """
     path = Path(path)
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as e:
-        raise RuleError(f"{path} can't be read: {e}") from None
-    return _read(text, str(path), str(path.parent))
+    source = read_source(path, lambda text, what: _table(text, what, "a hall's file", FORMAT),
+                         NAMES_FILES)  # fmt: skip
+    return _made(source.said, source.where, str(path.parent), source)
 
 
 def loads(text: str) -> HallFile:
@@ -1576,6 +1595,7 @@ def loads(text: str) -> HallFile:
     ----------
     text
         The TOML. A building model or a rule file it names is looked for in the current folder.
+        It can't extend another file: use ``load`` for that.
 
     Returns
     -------
@@ -1635,14 +1655,26 @@ def _table(text: str, what: str, kind: str, form: str) -> dict[str, Any]:
 
 def _read(text: str, what: str, folder: str) -> HallFile:
     d = _table(text, what, "a hall's file", FORMAT)
-    if "folder" in d:
-        raise RuleError(f"{what}: folder is not something the file says; it is where it stands.")
-    if "given" in d:
-        raise RuleError(f"{what}: given is not something the file says; it is what it has.")
+    if "extends" in d:
+        raise RuleError(f"{what} extends a file: read it with load, from its own file.")
+    places = {name: (what, line) for name, line in lines_of(text).items()}
+    return _made(d, lambda message: where(message, places) or what, folder)
+
+
+def _made(d: dict[str, Any], at: Callable[[str], str], folder: str,
+          source: Source | None = None) -> HallFile:  # fmt: skip
+    """The hall in a file's table. ``at`` says where in the file a message is about."""
+    for name, why in _NOT_SAID.items():
+        if name in d:
+            said = f"{name} is not something the file says; it is {why}."
+            raise RuleError(f"{at(name)}: {said}")
     try:
-        return replace(decode(d, HallFile), folder=folder, given=tuple(given_fields(d)))
+        hall = decode(d, HallFile)
     except SerializationError as e:
-        raise RuleError(f"{what}: {e}") from None
+        raise RuleError(f"{at(str(e))}: {e}") from None
+    if source:
+        hall = replace(hall, files=source.files, places=source.places)
+    return replace(hall, folder=folder, given=tuple(given_fields(d)))
 
 
 def _example_folder():

@@ -72,7 +72,8 @@ from .errors import ICTDesignError
 
 __all__ = ["MODELS", "SerializationError", "model_name", "to_dict", "from_dict", "dumps",
            "loads", "save", "load", "json_schema", "schema_file", "canonical",
-           "content_hash", "digest", "decode", "schema_of"]  # fmt: skip
+           "content_hash", "digest", "decode", "schema_of",
+           "json_schema_of"]  # fmt: skip
 
 PREFIX = "ictdesign."
 # Records written before the library was renamed (0.4 and earlier) carry this prefix; they
@@ -704,6 +705,26 @@ def schema_of(hint: Any, owner: tuple[str, str] | None = None) -> dict:
     [{'type': 'number'}, {'type': 'number'}]
     """
     return _schema_of(hint, {}, owner)
+
+
+def json_schema_of(cls: type) -> dict:
+    """The JSON Schema of a class whose data has no ``format`` of ours, such as a file that
+    ``decode`` reads.
+
+    Parameters
+    ----------
+    cls
+        The dataclass.
+
+    Returns
+    -------
+    dict
+        Its ``properties``, the ``required`` ones, and the classes they use, under ``$defs``.
+    """
+    defs: dict[str, dict] = {}
+    props, required = _properties(cls, defs)
+    return {"type": "object", "properties": props, "required": required,
+            "additionalProperties": False, "$defs": dict(sorted(defs.items()))}  # fmt: skip
 
 
 def _properties(cls: type, defs: dict) -> tuple[dict, list]:

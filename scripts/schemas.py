@@ -1,5 +1,5 @@
-"""Write each model's JSON Schema, from ``ictdesign.serialize.json_schema``, into the
-package (``src/ictdesign/schemas``) and the docs site (``docs/schemas``), where its
+"""Write each model's JSON Schema, from ``ictdesign.serialize.json_schema``, and that of a hall's
+file (``planning.floor.hall_schema``) into the package (``src/ictdesign/schemas``) and the docs site (``docs/schemas``), where its
 ``$id`` points.
 
     uv run python scripts/schemas.py          # write them
@@ -10,6 +10,7 @@ import json
 import sys
 from pathlib import Path
 
+from ictdesign.planning.floor.hall_schema import hall_schema
 from ictdesign.serialize import MODELS, json_schema
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,6 +23,8 @@ def texts() -> dict[str, str]:
     for name, (_, schema) in MODELS.items():
         out[f"{name}-{schema}.schema.json"] = json.dumps(json_schema(name), indent=2,
                                                          ensure_ascii=False) + "\n"  # fmt: skip
+    schema = hall_schema()
+    out[schema["$id"].rpartition("/")[2]] = json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
     return out
 
 

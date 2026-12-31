@@ -1,0 +1,2302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/hall-layout-1.schema.json",
+  "title": "A hall to plan, schema 1",
+  "description": "A data hall for ictutils hall-plan: its room, its rules and what goes in it.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "ictdesign.hall-layout"
+    },
+    "schema": {
+      "const": 1
+    },
+    "extends": {
+      "type": "string",
+      "description": "The hall's file that this one differs from."
+    },
+    "leave_out": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What isn't wanted from the file it extends, such as racking."
+    },
+    "name": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "string"
+    },
+    "room": {
+      "$ref": "#/$defs/HallRoom"
+    },
+    "pods": {
+      "$ref": "#/$defs/HallPods"
+    },
+    "assembly": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/HallAssembly"
+      }
+    },
+    "cable": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/HallCable"
+      }
+    },
+    "fabric_maps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scenario": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Scenario"
+      }
+    },
+    "cabinet": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/HallCabinet"
+        }
+      ]
+    },
+    "trays": {
+      "$ref": "#/$defs/PodTrays"
+    },
+    "containment": {
+      "$ref": "#/$defs/HallContainment"
+    },
+    "doors": {
+      "$ref": "#/$defs/HallDoors"
+    },
+    "security": {
+      "$ref": "#/$defs/DoorSecurity"
+    },
+    "equipment": {
+      "$ref": "#/$defs/HallEquipment"
+    },
+    "grid": {
+      "$ref": "#/$defs/HallGrid"
+    },
+    "area": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ReservedArea"
+      }
+    },
+    "distribution": {
+      "$ref": "#/$defs/HallDistribution"
+    },
+    "racking": {
+      "$ref": "#/$defs/HallRacking"
+    },
+    "ceiling": {
+      "$ref": "#/$defs/HallCeiling"
+    },
+    "raised_floor": {
+      "$ref": "#/$defs/HallRaisedFloor"
+    },
+    "underfloor": {
+      "$ref": "#/$defs/HallUnderfloor"
+    },
+    "structure": {
+      "$ref": "#/$defs/HallStructure"
+    },
+    "cameras": {
+      "$ref": "#/$defs/CameraNeeds"
+    },
+    "wireless": {
+      "$ref": "#/$defs/WirelessNeeds"
+    },
+    "lights": {
+      "$ref": "#/$defs/LightNeeds"
+    },
+    "buildout": {
+      "$ref": "#/$defs/HallBuildout"
+    },
+    "power": {
+      "$ref": "#/$defs/HallPower"
+    },
+    "service": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/HallService"
+      }
+    },
+    "way_in": {
+      "$ref": "#/$defs/HallWayIn"
+    },
+    "joint": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/HallJoint"
+      }
+    },
+    "sheets": {
+      "$ref": "#/$defs/HallSheets"
+    },
+    "search": {
+      "$ref": "#/$defs/HallSearch"
+    },
+    "confirmed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Confirmed"
+      }
+    },
+    "block": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/HallBlock"
+      }
+    },
+    "block_rule": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/BlockRule"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "schema"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "extends"
+      ]
+    },
+    {
+      "required": [
+        "name",
+        "rules",
+        "room"
+      ]
+    }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "AccessController": {
+      "type": "object",
+      "title": "AccessController",
+      "description": "The controller the doors are wired to: its reader ports, inputs and outputs, and the `doors` it is licensed for (0 for no limit); its power supply, rated `supply_a` over `supply_outputs` fused outputs, one for each door, with a battery of `battery_ah` for the UL 294 `standby` level. It is in one of the cabinets that `rack` names, `*` standing for any letters, the one with the least cable to the doors; or outside the hall, at the end of `outside_m` of cable from every door.",
+      "properties": {
+        "readers": {
+          "type": "integer"
+        },
+        "inputs": {
+          "type": "integer"
+        },
+        "outputs": {
+          "type": "integer"
+        },
+        "supply_a": {
+          "type": "number"
+        },
+        "supply_outputs": {
+          "type": "integer"
+        },
+        "battery_ah": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "doors": {
+          "type": "integer"
+        },
+        "rack": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outside_m": {
+          "type": "number"
+        },
+        "voltage_v": {
+          "type": "number"
+        },
+        "standby": {
+          "type": "string"
+        },
+        "wire": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "AreaRule": {
+      "type": "object",
+      "title": "AreaRule",
+      "description": "The `rows` an `area` may stand in, by number: `\"1-4, 9\"`.",
+      "properties": {
+        "area": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "string"
+        },
+        "pod": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "alone": {
+          "type": "boolean"
+        },
+        "apart_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "area",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "BlockRule": {
+      "type": "object",
+      "title": "BlockRule",
+      "description": "Which `blocks`, by name with `*` for any letters, stand `together`, with no other block or MDA between them, or `apart`, with no line of rows that has two of them, or only in some `rows` of the hall, by number (`\"1-4, 9\"`); and `why`. Other blocks may use those rows too.",
+      "properties": {
+        "keep": {
+          "type": "string",
+          "enum": [
+            "together",
+            "apart",
+            "rows"
+          ]
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "why": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "keep",
+        "blocks",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    "CameraNeeds": {
+      "type": "object",
+      "title": "CameraNeeds",
+      "description": "What the cameras must do, and the camera: the task at every `doors` and over the `floor` (either may be empty, for none), the share of the open floor it covers, the lens's height, the picture's size and how wide it looks. `to` names the racks a camera's cable may go to, `*` standing for any letters, no farther than `cable_m` along the trays.",
+      "properties": {
+        "doors": {
+          "type": "string"
+        },
+        "floor": {
+          "type": "string"
+        },
+        "covered_pct": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        },
+        "h_px": {
+          "type": "integer"
+        },
+        "v_px": {
+          "type": "integer"
+        },
+        "hfov_deg": {
+          "type": "number"
+        },
+        "size_mm": {
+          "type": "number"
+        },
+        "weight_kg": {
+          "type": "number"
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cable_m": {
+          "type": "number"
+        },
+        "color_lux": {
+          "type": "number"
+        },
+        "mono_lux": {
+          "type": "number"
+        },
+        "ir_range_m": {
+          "type": "number"
+        },
+        "light_factor": {
+          "type": "number"
+        },
+        "lights_off": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Confirmed": {
+      "type": "object",
+      "title": "Confirmed",
+      "description": "A value somebody has confirmed: `what` it is, by its name in the list, the `value` they confirmed, who they are (`by`) and the day (`on`), such as `2027-01-11`.",
+      "properties": {
+        "what": {
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "by": {
+          "type": "string"
+        },
+        "on": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "what",
+        "value",
+        "by",
+        "on"
+      ],
+      "additionalProperties": false
+    },
+    "DoorSecurity": {
+      "type": "object",
+      "title": "DoorSecurity",
+      "description": "How a hall's doors are secured. `door` and `set` are what differs from the usual. A set named as one of ours (`CI`, `EX`, `EQ` or `OP`) takes its place everywhere.",
+      "properties": {
+        "door": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HallDoor"
+          }
+        },
+        "set": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HardwareSet"
+          }
+        },
+        "occupancy": {
+          "type": "string"
+        },
+        "people": {
+          "type": "integer"
+        },
+        "area_per_person_m2": {
+          "type": "number"
+        },
+        "sprinklers": {
+          "type": "boolean"
+        },
+        "reader": {
+          "type": "string",
+          "enum": [
+            "osdp",
+            "wiegand"
+          ]
+        },
+        "hinge": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ]
+        },
+        "door_height_mm": {
+          "type": "number"
+        },
+        "widest_leaf_mm": {
+          "type": "number"
+        },
+        "camera": {
+          "type": "string"
+        },
+        "controller": {
+          "$ref": "#/$defs/AccessController"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "DoorUse": {
+      "type": "object",
+      "title": "DoorUse",
+      "description": "What the doors called `name` are for, and who may use them. `*` stands for any letters; a door's own name goes before a name with `*` in it. `swing` is which way it opens, for the architect's sheet (`planning.floor.handoff`); the plan keeps no floor for it.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "use": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "check-in",
+              "emergency",
+              "equipment"
+            ]
+          }
+        },
+        "access": {
+          "type": "string",
+          "enum": [
+            "restricted",
+            "open"
+          ]
+        },
+        "swing": {
+          "type": "string",
+          "enum": [
+            "",
+            "in",
+            "out",
+            "sliding"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "HallAssembly": {
+      "type": "object",
+      "title": "HallAssembly",
+      "description": "A cable assembly, as `routing.tray_records.StudyAssembly` has it, and the stock lengths it comes in (`lengths_m`). With none, the bill of materials lists its routed lengths.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        },
+        "od_mm": {
+          "type": "number"
+        },
+        "grip_od_mm": {
+          "type": "number"
+        },
+        "min_bend_radius_mm": {
+          "type": "number"
+        },
+        "lengths_m": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "HallBlock": {
+      "type": "object",
+      "title": "HallBlock",
+      "description": "One kind of pod in a hall that mixes several, as `planning.floor.mixed.PodBlock` has it: its `name`, its cabinets as `[pods]` would have them, and the `cabinet` they are, the hall's own when left out. The hall gets `count` of it, or `at_least` so many and more where they fit; with neither, as many as fit. `aisle_mm` is the narrowest aisle beside its rows, where that is wider than the rules'.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "su": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sus": {
+          "type": "integer"
+        },
+        "network": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "cabinet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/HallCabinet"
+            }
+          ]
+        },
+        "count": {
+          "type": "integer"
+        },
+        "at_least": {
+          "type": "integer"
+        },
+        "aisle_mm": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "HallBuildout": {
+      "type": "object",
+      "title": "HallBuildout",
+      "description": "The phases a hall opens in, in order. `trays` says when they are laid: each with the first phase that uses it (`first-use`), or all of them in the first phase (`phase-1`).",
+      "properties": {
+        "phase": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HallPhase"
+          }
+        },
+        "trays": {
+          "type": "string",
+          "enum": [
+            "first-use",
+            "phase-1"
+          ]
+        },
+        "rack_systems": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "it_kw": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "liquid_pct": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallCabinet": {
+      "type": "object",
+      "title": "HallCabinet",
+      "description": "A cabinet by its size, when `data/racks.toml` has none like it: every place in the hall's rows is `width_mm` wide and `depth_mm` deep, and the cabinets are `height_mm` high.",
+      "properties": {
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallCable": {
+      "type": "object",
+      "title": "HallCable",
+      "description": "What cabinets `a` send to cabinets `b`, as `planning.floor.pod_cables.PodCable` has it, with the name of its `assembly`. In a fabric map, `fabric` is the map's.",
+      "properties": {
+        "assembly": {
+          "type": "string"
+        },
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "within": {
+          "type": "string",
+          "enum": [
+            "su",
+            "pod",
+            "hall"
+          ]
+        },
+        "in_turn": {
+          "type": "boolean"
+        },
+        "tray_tier": {
+          "type": "integer"
+        },
+        "fabric": {
+          "type": "string"
+        },
+        "beside": {
+          "type": "string",
+          "enum": [
+            "",
+            "A",
+            "B"
+          ]
+        }
+      },
+      "required": [
+        "assembly",
+        "a",
+        "b",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "HallCeiling": {
+      "type": "object",
+      "title": "HallCeiling",
+      "description": "The makers' ceiling grids to try under the hall's hung trays: `systems` by their slugs in `data/ceiling_grids.toml`, or every one when it is left out, with their ratings brought to `safety_factor`.",
+      "properties": {
+        "systems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "safety_factor": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallCheckIn": {
+      "type": "object",
+      "title": "HallCheckIn",
+      "description": "The doors the check-in door may be, by name (`among`), `*` standing for any letters; the best gets `use`, and the others keep their own, or are emergency exits. With none, a room without a building model gets a new door called `name`, `width_mm` wide.",
+      "properties": {
+        "among": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "use": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "check-in",
+              "emergency",
+              "equipment"
+            ]
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallColumnGrid": {
+      "type": "object",
+      "title": "HallColumnGrid",
+      "description": "The columns to assume where none are known: square, `size_mm` a side with their finishes, and no more than `longest_span_mm` apart or from a wall. `move` lets the planner shift the lines within that span to fit more pods; they stand evenly otherwise.",
+      "properties": {
+        "longest_span_mm": {
+          "type": "number"
+        },
+        "size_mm": {
+          "type": "number"
+        },
+        "move": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallContainment": {
+      "type": "object",
+      "title": "HallContainment",
+      "description": "Which aisles to close, as `spaces.containment.close_aisles` has it: `aisle` is the `cold` or the `hot` one, `height_mm` the roof's height, each aisle's tallest cabinet when left out, and `door_mm` how wide its doors are, the whole aisle when left out.",
+      "properties": {
+        "aisle": {
+          "type": "string",
+          "enum": [
+            "cold",
+            "hot"
+          ]
+        },
+        "height_mm": {
+          "type": "number"
+        },
+        "roof": {
+          "type": "boolean"
+        },
+        "doors": {
+          "type": "boolean"
+        },
+        "swing": {
+          "type": "boolean"
+        },
+        "door_mm": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallDistribution": {
+      "type": "object",
+      "title": "HallDistribution",
+      "description": "The distribution area each kind of rack is in (`racks`), and each `rule` for the rows an area may stand in, as `planning.floor.distribution` has them.",
+      "properties": {
+        "racks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "rule": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AreaRule"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallDoor": {
+      "type": "object",
+      "title": "HallDoor",
+      "description": "How the doors called `name` are secured, where that differs from their use's usual. `*` stands for any letters; a door's own name goes before a name with `*` in it, and then the first that fits. `set` names one of the hall's own hardware sets, which has everything on the door; or `lock` is one of `data/hall_door_security.toml`. `reader` is `osdp`, `wiegand` or `none`. `hinge` is the side its hinges are on, seen from outside the hall.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "set": {
+          "type": "string"
+        },
+        "lock": {
+          "type": "string"
+        },
+        "reader": {
+          "type": "string",
+          "enum": [
+            "",
+            "osdp",
+            "wiegand",
+            "none"
+          ]
+        },
+        "hinge": {
+          "type": "string",
+          "enum": [
+            "",
+            "left",
+            "right"
+          ]
+        },
+        "leaves": {
+          "type": "integer"
+        },
+        "height_mm": {
+          "type": "number"
+        },
+        "fire_rating_min": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "HallDoors": {
+      "type": "object",
+      "title": "HallDoors",
+      "description": "What each `door` is for and who may use it, as `planning.floor.doors.DoorUse` has it, and the sides of the hall that should have no door (`no_doors_on`). `check_in` leaves it to the search which door people check in at.",
+      "properties": {
+        "door": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DoorUse"
+          }
+        },
+        "no_doors_on": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "north",
+              "south",
+              "east",
+              "west"
+            ]
+          }
+        },
+        "check_in": {
+          "$ref": "#/$defs/HallCheckIn"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallEquipment": {
+      "type": "object",
+      "title": "HallEquipment",
+      "description": "What has to get to every cabinet, each a `planning.floor.equipment.Load`, and the `doors` it may use, by name; `*` stands for any letters. When they are left out, it uses those that `[doors]` gives to equipment.",
+      "properties": {
+        "doors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "load": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Load"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallGrid": {
+      "type": "object",
+      "title": "HallGrid",
+      "description": "The floor's tiles, as `planning.floor.areas.FloorGrid` has them: the side of a `tile`, a corner of any real one from the room's top left corner (`start`), and into how many units each side is `split`. A length is a number of millimeters, or text such as `\"2 ft\"`.",
+      "properties": {
+        "tile": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "start": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "split": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallJoint": {
+      "type": "object",
+      "title": "HallJoint",
+      "description": "An expansion joint, or what the file says of one from the model with that `name`; `*` stands for any letters. It goes straight across the hall at `x_mm` (north to south) or `y_mm` (west to east), or along the places of a `line`, all from the room's top left corner. `width_mm`, `moves_mm`, `cover_kn` and `splice_takes_mm` are those of `spaces.building_joints.BuildingJoint`. `is_joint` is false for a likely joint that isn't one.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "line": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "moves_mm": {
+          "type": "number"
+        },
+        "cover_kn": {
+          "type": "number"
+        },
+        "splice_takes_mm": {
+          "type": "number"
+        },
+        "is_joint": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "HallPhase": {
+      "type": "object",
+      "title": "HallPhase",
+      "description": "The `pods` that open in a phase, by number; every pod of the `blocks` it names, in a hall that mixes several; or, with `rest`, every pod no other phase lists. `mdas` are the MDAs that open with it, by letter, and `doors` the doors, by name; those no phase lists are open from the start. `partition` is what stands on the floor while it is built. `name` and `date` are only said on the sheet.",
+      "properties": {
+        "pods": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "rest": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "mdas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "doors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "partition": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Partition"
+          }
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallPods": {
+      "type": "object",
+      "title": "HallPods",
+      "description": "What a pod and an MDA are made of, as `planning.floor.pods.PodRacks` has it: `network` is each kind of shared rack with how many. A hall with `[[block]]`s has only the MDAs here.",
+      "properties": {
+        "su": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sus": {
+          "type": "integer"
+        },
+        "network": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "mda": {
+          "type": "integer"
+        },
+        "mdas": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallPower": {
+      "type": "object",
+      "title": "HallPower",
+      "description": "What the cabinets draw, by kind or by name with `*` for any letters, and how the hall is fed and cooled. `rack_systems` names the rack-scale system some are, and `it_kw` gives the load of others in kW, of which the coolant takes `liquid_pct`; the first that fits counts, systems first. `dc` lists those of them that are fed ±400 V DC.",
+      "properties": {
+        "rack_systems": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "it_kw": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "liquid_pct": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "dc": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "positions": {
+          "type": "integer"
+        },
+        "cdu": {
+          "type": "string"
+        },
+        "power_rack": {
+          "type": "string"
+        },
+        "busway": {
+          "type": "string"
+        },
+        "coolant": {
+          "type": "string"
+        },
+        "rise_c": {
+          "type": "number"
+        },
+        "cdu_spare": {
+          "type": "integer"
+        },
+        "power_rack_spare": {
+          "type": "integer"
+        },
+        "voltage_v": {
+          "type": "number"
+        },
+        "utilization_pct": {
+          "type": "number"
+        },
+        "paths": {
+          "type": "integer"
+        },
+        "spare_paths": {
+          "type": "integer"
+        },
+        "busways_per_path": {
+          "type": "integer"
+        },
+        "pod_feed_kw": {
+          "type": "number"
+        },
+        "hall_feed_kw": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallRacking": {
+      "type": "object",
+      "title": "HallRacking",
+      "description": "What racking to lay out: the `gap_mm` a row keeps for each post, how many cabinets stand between two gaps (`bay_cabinets`) and the `frames`: one racking for each `pod`, or one for all the lines along a main `corridor`, which also has beams over the aisles between pods. Each bay and each frame is tried. `posts` and `beams` are the tubes to choose from (`supports.racking.tubes`), all that fit the gap when left out. On a raised floor the posts go through to the `\"slab\"`; `footing` is `\"panels\"` where a site doesn't allow that. `plate_mm` is each base plate's size along the row and across it; left out, it fills the gap but for 10 mm on each side, or is as narrow as the post, and is 250 mm across the row. `tray_rating_kg_per_m` is the most a meter of the trays bought may hold, from their maker, in place of the typical rating the check takes.",
+      "properties": {
+        "gap_mm": {
+          "type": "integer"
+        },
+        "bay_cabinets": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "corridor",
+              "pod"
+            ]
+          }
+        },
+        "posts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "beams": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "footing": {
+          "type": "string",
+          "enum": [
+            "slab",
+            "panels"
+          ]
+        },
+        "plate_mm": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "tray_rating_kg_per_m": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallRaisedFloor": {
+      "type": "object",
+      "title": "HallRaisedFloor",
+      "description": "The raised floor to lay: its `height` from the slab to the top of the panels (a number of millimeters, or text such as `\"24 in\"`), its `panel` and `understructure` (`spaces.raised_floor.panels`), and what cabinets weigh with everything in them (`weight_kg`): by kind or by name, `*` for any letters, the first that fits. `stronger` is the panel for the tiles that need more than `panel`; the lightest that will do when left out.",
+      "properties": {
+        "height": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "panel": {
+          "type": "string"
+        },
+        "understructure": {
+          "type": "string"
+        },
+        "stronger": {
+          "type": "string"
+        },
+        "weight_kg": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallRoom": {
+      "type": "object",
+      "title": "HallRoom",
+      "description": "The room: an `ifc` file beside this one, and the `space` or `story` of it to plan; or, without a model, its `length_mm` and `width_mm`, its `column`s and its `door`s. A room that isn't a rectangle has an `outline` in place of the two sizes: its corners in order, with every wall square to the building. When the columns aren't known, `column_grid` assumes some from the longest span (`columns.HallColumnGrid`). The floor's rolling load for one wheel, `rolling_kn`, and the load it carries spread evenly, `distributed_kn_m2`, are the structural engineer's to give: a model doesn't have them.",
+      "properties": {
+        "ifc": {
+          "type": "string"
+        },
+        "space": {
+          "type": "string"
+        },
+        "story": {
+          "type": "string"
+        },
+        "length_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "ceiling_mm": {
+          "type": "number"
+        },
+        "column": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HallThing"
+          }
+        },
+        "door": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HallThing"
+          }
+        },
+        "rolling_kn": {
+          "type": "number"
+        },
+        "distributed_kn_m2": {
+          "type": "number"
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "column_grid": {
+          "$ref": "#/$defs/HallColumnGrid"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallSearch": {
+      "type": "object",
+      "title": "HallSearch",
+      "description": "How to search, as `planning.floor.search.search` takes it. `scenario` names the one to plan for; every fabric is on when it is left out.",
+      "properties": {
+        "rows_along": {
+          "type": "string",
+          "enum": [
+            "x",
+            "y",
+            "xy"
+          ]
+        },
+        "mda_lines": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "slack_mm": {
+          "type": "integer"
+        },
+        "standard": {
+          "type": "string"
+        },
+        "keep": {
+          "type": "integer"
+        },
+        "scenario": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallService": {
+      "type": "object",
+      "title": "HallService",
+      "description": "One more thing over or under rows of the hall: its `kind`, how far its middle is behind the cabinets' front (`back_mm`) and how high its underside is, below 0 for one `under` a raised floor, its `size`, and the `rows` it runs over, by number (`\"1-4, 9\"`). Left out, those are the rows with a cabinet that uses it. `name` is said after the row's, and `drip_pan` says that a pipe has one under it.",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "back_mm": {
+          "type": "number"
+        },
+        "elevation_mm": {
+          "type": "number"
+        },
+        "size": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "drip_pan": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "back_mm",
+        "elevation_mm"
+      ],
+      "additionalProperties": false
+    },
+    "HallSheets": {
+      "type": "object",
+      "title": "HallSheets",
+      "description": "What the title blocks of the hall's drawing set say (`planning.floor.hall_set`): the `paper`, the `project` (the hall's name when it is left out), its `number`, `client` and `address`, the `firm` that draws it, what the set is issued for (`issue`), the `date`, who has `drawn`, `checked` and `approved` it, a `notice` of your own in place of ictdesign.dev's, and each `revision` with its `name`, the day it was `issued`, `by` whom and a `note`, oldest first.",
+      "properties": {
+        "paper": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "number": {
+          "type": "string"
+        },
+        "client": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "firm": {
+          "type": "string"
+        },
+        "firm_address": {
+          "type": "string"
+        },
+        "issue": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "drawn": {
+          "type": "string"
+        },
+        "checked": {
+          "type": "string"
+        },
+        "approved": {
+          "type": "string"
+        },
+        "notice": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Revision"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallStructure": {
+      "type": "object",
+      "title": "HallStructure",
+      "description": "What carries the hall, and what stands on it.",
+      "properties": {
+        "floor": {
+          "type": "string"
+        },
+        "concentrated_kn": {
+          "type": "number"
+        },
+        "hanging_kn_m2": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string"
+        },
+        "rack_systems": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "weight_kg": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "kg_per_m": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "impact_factor": {
+          "type": "number"
+        },
+        "loads": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "above": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallThing": {
+      "type": "object",
+      "title": "HallThing",
+      "description": "A column or a door of a made-up room: its `name` and its box, from the room's north-west corner. A door's box is the opening in its wall, and `height_mm` how high it is, if known.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "HallUnderfloor": {
+      "type": "object",
+      "title": "HallUnderfloor",
+      "description": "What runs under the raised floor. `cables` are those that do, by assembly or fabric, `*` for any letters; the others stay overhead. `row_in`, `backbone_in` and `cross_in` are the trays' widths and depths in inches, and `carrier` what they are made of.",
+      "properties": {
+        "cables": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "row_in": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "backbone_in": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "cross_in": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "carrier": {
+          "type": "string"
+        },
+        "heat_kw": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "airflow_panel": {
+          "type": "string"
+        },
+        "pressure_pa": {
+          "type": "number"
+        },
+        "rise_c": {
+          "type": "number"
+        },
+        "bond_every": {
+          "type": "integer"
+        },
+        "busbar_mm": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallWayIn": {
+      "type": "object",
+      "title": "HallWayIn",
+      "description": "How equipment comes into the building: the doors of the `dock`, by name, and the rooms to `avoid`; `*` stands for any letters. A `door`, `lift`, `ramp`, `step` or `floor` says what the building's model doesn't. `people` ride a lift with the load, each `person_kg`, and what moves it adds `mover_kg` and `mover_length_mm` when the load's own size and weight leave it out. `opens` and `shuts` say from which phase of `[buildout]` a door or a room can be used, or no longer can.",
+      "properties": {
+        "dock": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "avoid": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "door": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WayDoor"
+          }
+        },
+        "lift": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WayLift"
+          }
+        },
+        "ramp": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WayRamp"
+          }
+        },
+        "step": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WayStep"
+          }
+        },
+        "floor": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WayFloor"
+          }
+        },
+        "opens": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "shuts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "mover_kg": {
+          "type": "number"
+        },
+        "mover_length_mm": {
+          "type": "number"
+        },
+        "people": {
+          "type": "integer"
+        },
+        "person_kg": {
+          "type": "number"
+        },
+        "door_height_mm": {
+          "type": "number"
+        },
+        "slope_pct": {
+          "type": "number"
+        },
+        "step_mm": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Hardware": {
+      "type": "object",
+      "title": "Hardware",
+      "description": "One line of a hardware set: a `quantity` of a `category`, with a lock `function` for a lock or exit device, a BHMA `grade` (1 to 3) where the category is graded, a BHMA `finish` code, and the user's own `product` (maker and model) when one is chosen. An electrified locking item fails `safe` (unlocked without power) or `secure` (locked without power; the inside still opens). `height_mm` is the height of its operable part above the finished floor, for the accessibility checks.",
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "function": {
+          "type": "string"
+        },
+        "grade": {
+          "type": "integer"
+        },
+        "finish": {
+          "type": "string"
+        },
+        "product": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "fail": {
+          "type": "string"
+        },
+        "height_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "category"
+      ],
+      "additionalProperties": false
+    },
+    "HardwareSet": {
+      "type": "object",
+      "title": "HardwareSet",
+      "description": "A numbered hardware set: the items one or more openings take, listed in `ordered` as a hardware schedule lists them.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hardware"
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "fire_alarm_release": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "LightNeeds": {
+      "type": "object",
+      "title": "LightNeeds",
+      "description": "How bright the hall must be and what lights it.",
+      "properties": {
+        "lux": {
+          "type": "number"
+        },
+        "face_lux": {
+          "type": "number"
+        },
+        "at_mm": {
+          "type": "number"
+        },
+        "least_pct": {
+          "type": "number"
+        },
+        "light_lm": {
+          "type": "number"
+        },
+        "draw_w": {
+          "type": "number"
+        },
+        "kept_pct": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        },
+        "length_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "deep_mm": {
+          "type": "number"
+        },
+        "weight_kg": {
+          "type": "number"
+        },
+        "apart_mm": {
+          "type": "number"
+        },
+        "anchor": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Load": {
+      "type": "object",
+      "title": "Load",
+      "description": "What has to move: its `name`, its size as it moves (`length_mm` the way it goes), its `weight_kg` and the room to keep on each side of it (`side_mm`). One wheel may carry `wheel_share` of the weight: half of it, unless the maker says, as a load that tips crossing a joint stands on fewer wheels than it has. `slope_pct` is the steepest ramp it may go up, when its maker says.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "length_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        },
+        "weight_kg": {
+          "type": "number"
+        },
+        "side_mm": {
+          "type": "number"
+        },
+        "wheel_share": {
+          "type": "number"
+        },
+        "slope_pct": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Partition": {
+      "type": "object",
+      "title": "Partition",
+      "description": "Something that stands on the floor only while a phase is built, such as a dust wall: its `name` and its box, from the room's north-west corner.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "PodTrays": {
+      "type": "object",
+      "title": "PodTrays",
+      "description": "The trays to lay: the width and depth in inches of the row, backbone and cross trays, what they are made of (`carrier`, as `spaces.floor.Pathway` takes it) and the height of their undersides. `cross_trays` is how many have to join the backbone trays, `straight_mm` the straight piece kept between two fittings, and `gap_mm` what a tray keeps from a column. `held_by` hangs them from another support than a trapeze (`pathways.tray_supports`). `tier` lays trays of other sizes stacked over them, `spaces.floor.TIER_MM` apart, with cables in them yet or not. A tray tier below the highest one listed is laid too. `backbone_trays` is how many run over each main corridor: with 2, tray A runs along the side of its first row and tray B along the other, every row tray meets both, and the two cross trays hang either side of all the pods.",
+      "properties": {
+        "row_in": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "backbone_in": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "cross_in": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "carrier": {
+          "type": "string"
+        },
+        "elevation_mm": {
+          "type": "number"
+        },
+        "cross_trays": {
+          "type": "integer"
+        },
+        "straight_mm": {
+          "type": "number"
+        },
+        "gap_mm": {
+          "type": "number"
+        },
+        "held_by": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TraySizes"
+          }
+        },
+        "backbone_trays": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ReservedArea": {
+      "type": "object",
+      "title": "ReservedArea",
+      "description": "An area to keep free: its `name`, and where it is, in one of three ways. `tiles` is a tile or the first and the last of a block (`\"B2:D3\"`); `corner` and `size` are lengths from the room's top left corner, across and down the plan; `near` names a door, for an area with only a `size`. `weight_kg` is what stands on it, if the floor under it is to be checked.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "tiles": {
+          "type": "string"
+        },
+        "corner": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "size": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "near": {
+          "type": "string"
+        },
+        "weight_kg": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Revision": {
+      "type": "object",
+      "title": "Revision",
+      "description": "What an issue of a drawing is: its `name` (`\"B\"`, `\"P03\"`), when it was `issued` (an ISO 8601 date), `by` whom, a `note` on what changed, and the hash of the revision it follows, `parent`, so revisions form a chain.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "issued": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Scenario": {
+      "type": "object",
+      "title": "Scenario",
+      "description": "A `name` for some `fabrics` turned on together.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "fabrics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "TraySizes": {
+      "type": "object",
+      "title": "TraySizes",
+      "description": "The width and depth in inches of the row, backbone and cross trays of one `tray_tier`, from 2 up, where they aren't those of tray tier 1. What is left out is as large as there.",
+      "properties": {
+        "tray_tier": {
+          "type": "integer"
+        },
+        "row_in": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "backbone_in": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "cross_in": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "tray_tier"
+      ],
+      "additionalProperties": false
+    },
+    "WayDoor": {
+      "type": "object",
+      "title": "WayDoor",
+      "description": "The clear size of a door on the way, by its `name`, where the model is wrong or doesn't say.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "WayFloor": {
+      "type": "object",
+      "title": "WayFloor",
+      "description": "What the floor of a `room` is rated for: one wheel and a spread load. `*` in its name stands for any letters; the first that fits counts.",
+      "properties": {
+        "room": {
+          "type": "string"
+        },
+        "rolling_kn": {
+          "type": "number"
+        },
+        "distributed_kn_m2": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "room"
+      ],
+      "additionalProperties": false
+    },
+    "WayLift": {
+      "type": "object",
+      "title": "WayLift",
+      "description": "A lift, by the `name` of its shaft or its room: the clear size of its car and what it is rated for, where the model is wrong or doesn't say.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "car_width_mm": {
+          "type": "number"
+        },
+        "car_depth_mm": {
+          "type": "number"
+        },
+        "car_height_mm": {
+          "type": "number"
+        },
+        "rated_kg": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "WayRamp": {
+      "type": "object",
+      "title": "WayRamp",
+      "description": "A ramp the model doesn't have: the room or the door it is `at`, how far it rises and over what length along the floor.",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "rise_mm": {
+          "type": "number"
+        },
+        "run_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "at",
+        "rise_mm",
+        "run_mm"
+      ],
+      "additionalProperties": false
+    },
+    "WayStep": {
+      "type": "object",
+      "title": "WayStep",
+      "description": "A step the model doesn't have, such as the one onto a raised floor: the room or the door it is `at`, and how high it is.",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "rise_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "at",
+        "rise_mm"
+      ],
+      "additionalProperties": false
+    },
+    "WirelessNeeds": {
+      "type": "object",
+      "title": "WirelessNeeds",
+      "description": "What the access points must do: at least `signal_dbm` in `band` over `covered_pct` of the open floor. `type` is a type of `data/access_points.toml`, hung with its underside at `height_mm`, `size_mm` square and `weight_kg` with its bracket. `to` names the racks its cable may go to, `*` standing for any letters, no farther than `cable_m` along the trays.",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "band": {
+          "type": "string"
+        },
+        "signal_dbm": {
+          "type": "number"
+        },
+        "covered_pct": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        },
+        "row_loss_db": {
+          "type": "number"
+        },
+        "containment_loss_db": {
+          "type": "number"
+        },
+        "channel_mhz": {
+          "type": "integer"
+        },
+        "size_mm": {
+          "type": "number"
+        },
+        "weight_kg": {
+          "type": "number"
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cable_m": {
+          "type": "number"
+        },
+        "anchor": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

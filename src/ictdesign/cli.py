@@ -704,9 +704,9 @@ def _cmd_tray_study(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
     return FAIL if case.problems else PASS
 
 
-def _hall(path: str):
-    """The racks and trays of an IFC model, for ``tray-study``: one the library wrote is read
-    back as it was, and any other as a site."""
+def _hall_model_layout(path: str):
+    """The racks and trays of an IFC model: one the library wrote is read back as it was, and any
+    other as a site."""
     from .errors import ICTDesignError
     from .ifc.read import read_ifc, to_layout
     from .ifc.site import site_layout
@@ -719,6 +719,12 @@ def _hall(path: str):
         hall = to_layout(model)[0] if ours else site_layout(model, racks=True)
     except (ICTDesignError, ValueError, RuntimeError, OSError) as e:
         raise InputError(f"{path} cannot be read as an IFC model: {e}") from None
+    return hall
+
+
+def _hall(path: str):
+    """The racks and trays of an IFC model, for ``tray-study``."""
+    hall = _hall_model_layout(path)
     if not hall.racks or not hall.pathways:
         what = " or ".join(w for w, found in (("racks", hall.racks), ("trays", hall.pathways))
                            if not found)  # fmt: skip
@@ -1041,6 +1047,8 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
         )
     else:
         text = f"No layout found meets every limit. {found.reason}".rstrip()
+    if len(hall.files) > 1:
+        text = f"From {', which extends '.join(hall.files)}.\n\n{text}"
     broke = {x.id: x.name for x in rules.limits}
     if found.broken:
         by = ", ".join(f"{broke[k]} ({n})" for k, n in found.broken.items())
@@ -1345,6 +1353,11 @@ def _cmd_hall_check(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
     from .planning.floor.recheck import recheck, saved_layouts, write_index
     from .serialize import dumps
 
+    if args.columns is not None:
+        if args.building or args.out:
+            raise InputError("--columns checks the layouts in the room they are in: leave --building "
+                             "and --out out")  # fmt: skip
+        return _hall_columns(args, out, stdin)
     if args.out and not args.building:
         raise InputError("--out is for the layouts in a newer model: give that with --building")
     if args.out and Path(args.out).resolve().is_relative_to(Path(args.folder).resolve()):
@@ -1407,6 +1420,43 @@ def _cmd_hall_check(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
     for where, those in written.items():
         write_index(where, those)
     _emit(out, {"layouts": data, "fits": fits}, args.json, text)
+    return PASS if fits else FAIL
+
+
+def _hall_columns(args: argparse.Namespace, out: TextIO, stdin: TextIO) -> int:
+    """What the columns are in the way of, in every layout of a folder, or in one file."""
+    from .errors import ICTDesignError
+    from .planning.floor.column_checks import check_columns
+    from .planning.floor.recheck import saved_layouts
+    from .planning.floor.rules import load
+
+    path = Path(args.folder)
+    try:
+        rules = load(args.columns) if args.columns else None
+        if path.suffix.casefold() == ".ifc":
+            _needs_ifc()
+            layouts = {path.name: _hall_model_layout(args.folder)}
+        elif path.is_file():
+            layouts = {path.name: _layout(args.folder, stdin)}
+        else:
+            layouts = {s.path.relative_to(path).as_posix(): s.layout for s in saved_layouts(path)}
+        found = {name: check_columns(layout, rules=rules) for name, layout in layouts.items()}
+    except (ICTDesignError, OSError) as e:
+        raise InputError(str(e)) from None
+    if not layouts:
+        raise InputError(f"there are no layouts in {args.folder}, such as hall-plan writes")
+    data, lines = [], []
+    for name, hits in found.items():
+        columns = sum(k.kind == "column" for k in layouts[name].floor.keepouts)
+        data.append({"file": name, "columns": columns, "problems": [
+            {"kind": h.kind, "column": h.column, "what": h.what, "distance_mm": h.distance_mm,
+             "keep_mm": h.keep_mm, "message": str(h)} for h in hits]})  # fmt: skip
+        lines += [f"{name}, {_count(columns, 'column')}:",
+                  *(f"- {h}" for h in hits)]  # fmt: skip
+        if not hits:
+            lines[-1] += " nothing is in the way of any." if columns else " nothing to check."
+    fits = not any(found.values())
+    _emit(out, {"layouts": data, "fits": fits}, args.json, "\n".join(lines))
     return PASS if fits else FAIL
 
 
@@ -2528,8 +2578,13 @@ def parser() -> argparse.ArgumentParser:
                    help="also search the hall with one more door in each wall")  # fmt: skip
     p.set_defaults(run=_cmd_hall_brief)
 
-    p = command("hall-check", "List saved hall layouts, or check them in a newer building model.")
-    p.add_argument("folder", help="the folder with the layouts that hall-plan wrote")
+    p = command("hall-check", "List saved hall layouts, or check them against columns or a newer model.")
+    p.add_argument("folder", help="the folder with the layouts that hall-plan wrote; with --columns "
+                   "also one layout, JSON, or an IFC model with cabinets")  # fmt: skip
+    p.add_argument("--columns", nargs="?", const="", metavar="RULES",
+                   help="say which cabinets, trays and aisles the room's columns are in the way of, "
+                   "in a layout made by hand too; RULES is a rule file for the way to keep beside "
+                   "one (default: 1200 mm)")  # fmt: skip
     p.add_argument("--building", metavar="FILE",
                    help="the building's newer IFC file: say what changed in each hall and what no "
                    "longer fits; it is only read")  # fmt: skip

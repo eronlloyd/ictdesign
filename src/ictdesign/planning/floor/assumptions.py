@@ -71,7 +71,8 @@ PEOPLE = {  # who a discipline of spaces.capacity is, on a sheet
     "electrical": "electrical engineer",
     "telecom": "telecom designer",
 }
-_NOT_LISTED = ("confirmed", "folder", "given", "name", "rules")  # the file's own, of HallFile
+# the file's own, of HallFile
+_NOT_LISTED = ("confirmed", "files", "folder", "given", "name", "places", "rules")
 
 Value = bool | int | float | str | tuple[int | float, ...]
 
