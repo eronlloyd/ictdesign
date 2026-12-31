@@ -250,8 +250,8 @@ class Comparison:
 def score(design: Design | PodCabling, *, name: str = "", su: SuLoad | None = None,
           rack_kg: Mapping[str, float] | None = None, floor_rating_kn_m2: float | None = None,
           rules: RuleSet | None = None, room_source: str = "", spacing: Spacing | None = None,
-          mda_lines: Sequence[int] = (1, 2),
-          broken: Mapping[str, int] | None = None) -> Score:  # fmt: skip
+          mda_lines: Sequence[int] = (1, 2), broken: Mapping[str, int] | None = None,
+          test_count: bool = True) -> Score:  # fmt: skip
     """Score one layout.
 
     Parameters
@@ -280,6 +280,9 @@ def score(design: Design | PodCabling, *, name: str = "", su: SuLoad | None = No
         How many lines an MDA may take in that test.
     broken
         How many plans broke each limit in the search that found this one (``Found.broken``).
+    test_count
+        Test what limited the number of pods (``count_limits``), which takes most of the time.
+        Without it, ``limited_by`` and ``limits`` are empty and the measures are the same.
 
     Returns
     -------
@@ -327,12 +330,13 @@ def score(design: Design | PodCabling, *, name: str = "", su: SuLoad | None = No
             problems.append(f"{m.name} is {m.text} {m.unit}; the limit is "
                             f"{_number(m.limit, m.unit)} {m.unit} ({m.note}).")  # fmt: skip
     left_out = design.left_out if isinstance(design, Design) else 0
-    limits = count_limits(plan, spacing=spacing, mda_lines=mda_lines,
-                          left_out=left_out,
-                          broken=broken, rules=rules)  # fmt: skip
+    limits: tuple[CountLimit, ...] = ()
+    if test_count:
+        limits = count_limits(plan, spacing=spacing, mda_lines=mda_lines, left_out=left_out,
+                              broken=broken, rules=rules)  # fmt: skip
     return Score(name or layout.floor.name, cabling, tuple(out),
-                 _limited_by(len(plan.pods), limits, left_out), limits, tuple(problems),
-                 tuple(taken))  # fmt: skip
+                 _limited_by(len(plan.pods), limits, left_out) if limits else "", limits,
+                 tuple(problems), tuple(taken))  # fmt: skip
 
 
 def score_hall(hall: HallFile, found: Found, layout: int = 0, *, name: str = "",
@@ -760,7 +764,8 @@ def _side_tables(s: Score) -> list[Table]:
 
     wide = [Column("Tested", 38), Column("Finding", 148)]
     out = [Table("What limited the number of pods", wide,
-                 [Heading(s.limited_by), *((x.name, x.finding) for x in s.limits)], TEXT_MM,
+                 [Heading(s.limited_by or "Not tested."),
+                  *((x.name, x.finding) for x in s.limits)], TEXT_MM,
                  ["No more than: a number none can pass, not one that is known to fit."]),
           ]  # fmt: skip
     rows = [(str(i), p) for i, p in enumerate(s.problems, 1)]
