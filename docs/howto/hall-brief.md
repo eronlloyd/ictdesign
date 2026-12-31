@@ -126,7 +126,8 @@ Three units carry a pod, and the fourth is its spare.
 
 A hall for other equipment needs four things about each kind of cabinet: how many there are, what one draws,
 how many cables leave it, and where they go. Here are render nodes in cabinets of 800 by 1200 mm. Every eight
-share a leaf cabinet, and every 32 share a pair of core cabinets:
+share a leaf cabinet, and every 32 share a pair of core cabinets. In Python they are described with
+[`planning.floor.hall_cabinets`](../reference/planning/floor/hall_cabinets.md):
 
 ```pycon
 >>> from ictdesign.planning.floor.hall_cabinets import ComputeCabinet, HallCabinets, NetworkCabinet
