@@ -97,10 +97,10 @@ This module is provisional: names may change before it is released.
 """
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, fields, is_dataclass, replace
 from functools import cache
-from math import hypot
+from math import floor, hypot
 from textwrap import wrap
 from typing import TYPE_CHECKING, Literal
 
@@ -131,6 +131,7 @@ __all__ = [
     "RoomPlan",
     "SetAside",
     "Statement",
+    "Target",
     "add",
     "approve",
     "check",
@@ -146,6 +147,7 @@ __all__ = [
     "length_mm",
     "lock",
     "place",
+    "place_together",
     "positions",
     "pull",
     "rate",
@@ -156,6 +158,7 @@ __all__ = [
     "set_aside_table",
     "snap",
     "statement",
+    "targets",
     "to_text",
     "unkeep",
     "unlock",
@@ -853,6 +856,104 @@ def place(plan: RoomPlan, name: str, at: Sequence[str] = (), *, facing: str = ""
         new[axis] = s
     both = kept | new
     return _next(plan, items=_with(plan, replace(it, at=tuple(both[a] for a in sorted(both)))))
+
+
+def place_together(plan: RoomPlan, name: str, at: Sequence[str], others: Sequence[str],
+                   reason: str = "") -> RoomPlan:  # fmt: skip
+    """Move several items as one: ``name`` goes where ``at`` puts it, and the ``others`` go as
+    far as it does. What they say about each other stays: of two racks where the second stands
+    6 in from the first, only the first gets a new place, and the second follows. An item that
+    isn't among them follows too if it is placed from one that is.
+
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 30 in from west wall
+    ... rack R2, generic-2-post-45u
+    ...   left 6 in from R1 right
+    ...   front aligned with R1 front
+    ... ''')
+    >>> moved = place_together(plan, "R2", ["rear 36 in from north wall"], ["R1"])
+    >>> print(moved.item("R1").at[0], "/", moved.item("R2").at[1])
+    rear 36 in from north wall / front aligned with R1 front
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    name
+        The item that is held.
+    at
+        Its new statements, as for ``place``.
+    others
+        The items that go with it.
+    reason
+        Why, for each statement that changes.
+
+    Returns
+    -------
+    RoomPlan
+        The plan with them moved, as one revision.
+
+    Raises
+    ------
+    PlanError
+        If one of them doesn't exist or is locked, or a statement doesn't fit.
+    """
+    held = dict.fromkeys((name, *others))
+    for n in held:
+        plan.item(n)
+    was = positions(plan)
+    alone = place(replace(plan, locks=()), name, at, reason=reason)
+    now, asked = positions(alone), {i.name: i for i in alone.items}[name]
+    items = {i.name: i for i in plan.items}
+
+    def put(n: str, axis: int, s: Statement) -> None:
+        it = items[n]
+        both = tuple(s if _axis(it.side(o.edge)) == axis else o for o in it.at)
+        items[n] = replace(it, at=both)
+
+    for axis in (0, 1):
+        by = now[name][axis] - was[name][axis]
+        if _leads(plan, name, axis, held):
+            put(name, axis, next(s for s in asked.at if _axis(asked.side(s.edge)) == axis))
+        for n in held:
+            if not _leads(plan, n, axis, held):
+                continue  # it follows one that is moved
+            trial = replace(plan, items=tuple(items.values()))
+            if abs(off := was[n][axis] + by - positions(trial)[n][axis]) > EPS_MM:
+                put(n, axis, _moved(trial, n, axis, off, _reason(reason)))
+    return _next(plan, items=tuple(items.values()))
+
+
+def _leads(plan: RoomPlan, name: str, axis: int, held: Collection[str]) -> bool:
+    """Whether nothing in ``held`` is what an item is placed from along ``axis``, in the end."""
+    items = {i.name: i for i in plan.items}
+    guides = {g.name: g for g in plan.guides}
+    at = name
+    while at in items or at in guides:
+        at = guides[at].at.to if at in guides else next(
+            s.to for s in items[at].at if _axis(items[at].side(s.edge)) == axis)  # fmt: skip
+        if at in held:
+            return False
+    return True
+
+
+def _moved(plan: RoomPlan, name: str, axis: int, by_mm: float, reason: str) -> Statement:
+    """Its statement along ``axis`` for a place ``by_mm`` farther: the same one with another
+    distance where that works, else a distance from the nearer wall."""
+    it, boxes = plan.item(name), positions(plan)
+    s = next(s for s in it.at if _axis(it.side(s.edge)) == axis)
+    if s.distance_mm is not None:
+        low = boxes[name][axis]
+        further = replace(s, distance_mm=s.distance_mm + 1.0)
+        way = _start(plan, boxes, it, further)[1] - low
+        if (mm := round(s.distance_mm + by_mm * way, 6)) >= 0:
+            return replace(s, distance_mm=mm, reason=reason)
+    x0, y0, x1, y1 = boxes[name]
+    box = (x0 + by_mm, y0, x1 + by_mm, y1) if axis == 0 else (x0, y0 + by_mm, x1, y1 + by_mm)
+    return replace(_to_walls(plan, it, box, axis), reason=reason)
 
 
 def _to_walls(plan: RoomPlan, it: Item, box: Box, axis: int) -> Statement:
@@ -1699,14 +1800,67 @@ class Inference:
     why: str
 
 
-def infer(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, near: str = "",
-          ) -> tuple[list[Inference], list[Inference]]:  # fmt: skip
-    """The places an item could stop at near (``x_mm``, ``y_mm``), its footprint's north-west
-    corner: east to west, then north to south, the nearest first. With ``near``, only those
-    measured from that item or wall. Items placed from this one can't be used to place it."""
+@dataclass(frozen=True, slots=True)
+class Target:
+    """A place an item could stop at along one ``axis``, wherever it is held: the ``at_mm`` of
+    its footprint's low side, the ``statement`` that puts it there and ``why``. ``rank`` tells
+    which of two equally near ones to take, the lower first. ``across_mm`` is what it is measured
+    from along the other axis, from low to high, and None for a wall, the room or a guide."""
+
+    axis: str
+    at_mm: float
+    rank: int
+    statement: str
+    why: str
+    across_mm: tuple[float, float] | None = None
+
+    def order(self, x_mm: float, y_mm: float) -> tuple[int, int, float, str]:
+        """What to sort by for an item held at (``x_mm``, ``y_mm``), the first being the place it
+        would stop: how far it is, to the nearest mm and a half up; its rank; how far off what it
+        is measured from is, along the other axis; and its statement's text."""
+        along, across = (x_mm, y_mm) if self.axis == "x" else (y_mm, x_mm)
+        lo, hi = self.across_mm or (across, across)
+        far = max(lo - across, across - hi, 0.0)
+        return floor(abs(self.at_mm - along) + 0.5), self.rank, far, self.statement
+
+
+def targets(plan: RoomPlan, name: str, others: Sequence[str] = ()) -> list[Target]:
+    """Every place an item could stop at, for a page that shows them as it is dragged without
+    asking again. They stay the same until the plan changes or the item is turned. ``infer`` puts
+    them in order for one place, and ``snap`` takes the first.
+
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 30 in from west wall
+    ... box B1, 24 in x 24 in
+    ...   rear 0 in from north wall
+    ...   left 0 in from west wall
+    ... ''')
+    >>> held = 1400, 640
+    >>> first = min((t for t in targets(plan, "B1") if t.axis == "x"),
+    ...             key=lambda t: t.order(*held))
+    >>> first.at_mm, first.why
+    (1282.0, "against R1's right")
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    name
+        The item.
+    others
+        The items that move with it (``place_together``), which give none either.
+
+    Returns
+    -------
+    list[Target]
+        The places, in no particular order. Items placed from this one give none.
+    """
     it = plan.item(name)
     boxes = positions(plan)
-    users = {name}
+    users = {name, *others}
     roots = {i.name: {_root(plan, s.to) for s in i.at} for i in plan.items}
     while more := {n for n, r in roots.items() if r & users} - users:
         users |= more
@@ -1749,33 +1903,42 @@ def infer(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, near: str = ""
             theirs = edge if _axis(it.side(edge)) == _axis(other.side(edge)) else (
                 "middle" if edge == "center" else "center")  # fmt: skip
             found.append((4, Statement(edge, o, theirs), f"centered on {o}"))
-    out: tuple[list, list] = ([], [])
+    out = []
     for rank, s, why in found:
-        if near and s.to != near:
-            continue
         axis, at = _start(plan, boxes, it, s)
-        off = abs(at - (x_mm, y_mm)[axis])
         size = (plan.width_mm, plan.depth_mm)[axis] - it.extent_mm[axis]
         if -EPS_MM <= at <= size + EPS_MM:
-            # An alignment with something far off along the other axis matters less.
-            far = 0.0
-            if s.to in boxes:
-                box, across = boxes[s.to], (y_mm, x_mm)[axis]
-                far = max(box[1 - axis] - across, across - box[3 - axis], 0.0)
-            here = Inference("xy"[axis], round(at, 3), round(off, 3), str(s), why)
-            out[axis].append((round(off), rank, far, str(s), here))
-    return tuple([row[-1] for row in sorted(rows, key=lambda r: r[:4])] for rows in out)  # type: ignore[return-value]
+            box = boxes.get(s.to)
+            out.append(Target("xy"[axis], round(at, 3), rank, str(s), why,
+                              box and (box[1 - axis], box[3 - axis])))  # fmt: skip
+    return out
+
+
+def infer(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, near: str = "",
+          others: Sequence[str] = ()) -> tuple[list[Inference], list[Inference]]:  # fmt: skip
+    """The places an item could stop at near (``x_mm``, ``y_mm``), its footprint's north-west
+    corner: east to west, then north to south, the nearest first. With ``near``, only those
+    measured from that item or wall. Items placed from this one can't be used to place it, nor
+    can the ``others`` that move with it."""
+    found = sorted(targets(plan, name, others), key=lambda t: t.order(x_mm, y_mm))
+    if near:
+        found = [t for t in found if statement(t.statement).to == near]
+    return tuple([Inference(axis, t.at_mm, round(abs(t.at_mm - at), 3), t.statement, t.why)
+                  for t in found if t.axis == axis]
+                 for axis, at in (("x", x_mm), ("y", y_mm)))  # type: ignore[return-value]  # fmt: skip
 
 
 def snap(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, reach_mm: float = 75.0,
-         step_mm: float = 25.4) -> tuple[Inference, Inference]:  # fmt: skip
+         step_mm: float = 25.4, others: Sequence[str] = (),
+         ) -> tuple[Inference, Inference]:  # fmt: skip
     """Where an item dropped at (``x_mm``, ``y_mm``) comes to rest: at the nearest inference
-    within ``reach_mm`` on each axis, else a whole ``step_mm`` from the nearer wall."""
+    within ``reach_mm`` on each axis, else a whole ``step_mm`` from the nearer wall. ``others``
+    move with it, so it doesn't stop at them."""
     it = plan.item(name)
     w, d = it.extent_mm
     room = (plan.width_mm, plan.depth_mm)
     out = []
-    for axis, choices in enumerate(infer(plan, name, x_mm, y_mm)):
+    for axis, choices in enumerate(infer(plan, name, x_mm, y_mm, others=others)):
         if choices and choices[0].off_mm <= reach_mm:
             out.append(choices[0])
             continue
@@ -2107,6 +2270,7 @@ def _mark(plan: RoomPlan, boxes: dict[str, Box], it: Item, s: Statement) -> list
 EDITS: dict[str, Callable[..., RoomPlan]] = {
     "add": add,
     "place": place,
+    "place-together": place_together,
     "remove": remove,
     "rename": rename,
     "repeat": repeat,

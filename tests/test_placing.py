@@ -667,3 +667,73 @@ def test_the_table_of_rules_set_aside_says_what_is_not_approved():
     rows = placing.set_aside_table(plan).rows
     assert [(r[0], r[-1]) for r in rows] == [
         ("LP-1", "Not approved yet"), ("R1", "Not needed"), ("R2", "Not needed")]  # fmt: skip
+
+
+@pytest.mark.parametrize("held", [(600, 900), (2130.4, 812.6), (-40, 3000), (1282, 914)])
+def test_a_page_can_pick_the_place_an_item_stops_at_from_its_targets(held):
+    plan = placing.guide(from_text(PLAN), "G1, 50 in from north wall")
+    found = sorted(placing.targets(plan, "R2"), key=lambda t: t.order(*held))
+    for axis, wanted in zip("xy", infer(plan, "R2", *held), strict=True):
+        assert [(t.at_mm, t.statement, t.why) for t in found if t.axis == axis] == [
+            (i.at_mm, i.statement, i.why) for i in wanted
+        ]
+
+
+def test_what_is_placed_from_an_item_gives_it_no_targets():
+    assert not [t for t in placing.targets(from_text(PLAN), "R1") if " R2 " in t.statement]
+    assert [t for t in placing.targets(from_text(PLAN), "R2") if " R1 " in t.statement]
+
+
+def test_of_two_places_as_near_the_lower_rank_is_first_and_halves_round_up():
+    one, two = (placing.Target("x", at, rank, "s", "w") for at, rank in ((10.0, 2), (10.4, 1)))
+    assert min((one, two), key=lambda t: t.order(0, 0)) is two  # both are 10 mm away
+    assert placing.Target("x", 2.5, 0, "s", "w").order(0, 0)[0] == 3
+
+
+def boxes_of(plan):
+    return {n: tuple(round(v, 2) for v in b) for n, b in positions(plan).items()}
+
+
+def shifted(box, dx, dy):
+    return tuple(round(v + d, 2) for v, d in zip(box, (dx, dy, dx, dy), strict=True))
+
+
+@pytest.mark.parametrize(("name", "others"), [("R1", ["R2"]), ("R2", ["R1"])])
+def test_items_moved_together_keep_what_they_say_about_each_other(name, others):
+    plan = from_text(PLAN)
+    was = boxes_of(plan)
+    x, y = was[name][0] + 3 * IN, was[name][1] - 2 * IN
+    at = [f"left {x / IN:g} in from west wall", f"rear {y / IN:g} in from north wall"]
+    now = placing.place_together(plan, name, at, others)
+    after = boxes_of(now)
+    for n in ("R1", "R2"):
+        assert after[n] == pytest.approx(shifted(was[n], 3 * IN, -2 * IN), abs=0.02)
+    assert after["LP-1"] == was["LP-1"]
+    assert now.item("R2").at == plan.item("R2").at  # still 6 in from R1 and in line with it
+    assert now.revision == plan.revision + 1
+
+
+def test_what_is_not_placed_from_the_others_gets_a_place_of_its_own():
+    plan = from_text(PLAN)
+    was = boxes_of(plan)
+    now = placing.place_together(plan, "R1", ["left 34 in from west wall"], ["LP-1"], "shift")
+    after = boxes_of(now)
+    assert after["LP-1"] == pytest.approx(shifted(was["LP-1"], 10 * IN, 0), abs=0.02)
+    assert after["R2"] == pytest.approx(shifted(was["R2"], 10 * IN, 0), abs=0.02)  # it follows
+    assert [p.kind for p in check(now)].count("room") == 1  # the panel is through the wall now
+    back = placing.place_together(now, "R1", ["left 24 in from west wall"], ["LP-1"])
+    assert boxes_of(back) == {n: pytest.approx(b, abs=0.02) for n, b in was.items()}
+
+
+def test_moving_several_respects_a_lock_and_says_what_is_not_there():
+    plan = placing.lock(from_text(PLAN), "LP-1")
+    with pytest.raises(PlanError, match="LP-1 is locked"):
+        placing.place_together(plan, "R1", ["left 34 in from west wall"], ["LP-1"])
+    with pytest.raises(PlanError):
+        placing.place_together(plan, "R1", ["left 34 in from west wall"], ["R9"])
+    stops = placing.targets(plan, "R1", ["LP-1"])
+    assert not [t for t in stops if " LP-1 " in t.statement]
+    x = placing.snap(plan, "R1", 3505.2 - 520, 900, reach_mm=5)[0]
+    assert "LP-1" in x.statement
+    x = placing.snap(plan, "R1", 3505.2 - 520, 900, reach_mm=5, others=["LP-1"])[0]
+    assert "LP-1" not in x.statement
