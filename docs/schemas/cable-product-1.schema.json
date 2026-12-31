@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/cable-product-1.schema.json",
+  "title": "ictdesign cable-product, schema 1",
+  "description": "A cable assembly you can buy: your ``name`` for it, the line it is built from (``build``), the ``lengths`` it is sold in, and its cable's diameter (``od_mm``) and least bend radius from the maker's data sheet, which win over what the line says.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.cable-product",
+        "ictdesigntools.cable-product"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "build": {
+      "type": "string"
+    },
+    "lengths": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SoldLength"
+      }
+    },
+    "od_mm": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "min_bend_radius_mm": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "schema",
+    "name",
+    "build"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "SoldLength": {
+      "type": "object",
+      "title": "SoldLength",
+      "description": "One length a product is sold in, and what you know about buying it: the ``vendor``, their part number, the ``price`` of one in ``currency`` on the day ``priced_on`` (YYYY-MM-DD), and the days it takes to arrive.",
+      "properties": {
+        "length_value": {
+          "type": "number"
+        },
+        "length_unit": {
+          "type": "string"
+        },
+        "vendor": {
+          "type": "string"
+        },
+        "vendor_part": {
+          "type": "string"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "type": "string"
+        },
+        "priced_on": {
+          "type": "string"
+        },
+        "lead_time_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "length_value"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

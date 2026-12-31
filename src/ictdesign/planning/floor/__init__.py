@@ -43,9 +43,10 @@ adds up what each kind needs. ``planning.floor.pod_cables`` lays the pods' cable
 trays and says how full each is.
 ``planning.floor.fabrics`` turns fabrics on and off, such as production and out-of-band management,
 and compares what they do to the trays, and ``planning.floor.cable_bom`` counts the cables to buy
-by stock length. ``planning.floor.pod_bridges`` suggests a cable bridge, an optional accessory,
-where busy flows cross in the trays, and ``planning.floor.diverse_paths`` checks that the trunks of
-two MDAs run apart.
+by stock length. ``planning.floor.cable_products`` puts products you can buy in place of a hall's
+cables, and compares what they cost and how they fill the trays. ``planning.floor.pod_bridges``
+suggests a cable bridge, an optional accessory, where busy flows cross in the trays, and
+``planning.floor.diverse_paths`` checks that the trunks of two MDAs run apart.
 ``planning.floor.floor_use`` splits the floor by what it is used for, and says how much longer a
 room must be to hold more pods. ``planning.floor.room_sizes`` finds the room sizes that suit a pod,
 and ``planning.floor.hall_size`` how big a hall must be for a number of them.
