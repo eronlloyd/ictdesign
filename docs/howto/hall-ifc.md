@@ -8,8 +8,10 @@ summary: "a planned hall as an IFC file that lies exactly on the architect's mod
 
 You read a hall out of the architect's model and planned it. The building team now wants to see your
 cabinets, trays and pods in their own viewer. This recipe writes the layout as an IFC file of its own that
-they open together with theirs, and tells them what changed when the layout does. The architect's file is
-only read. It is all in [`ifc.beside`](../reference/ifc/beside.md), which needs the `ifc` extra:
+they open together with theirs, and tells them what changed when the layout does. For a team that wants one
+file, it also writes [the whole model with the layout in it](#or-write-it-into-the-model). The architect's
+file is only read. It is in [`ifc.beside`](../reference/ifc/beside.md) and
+[`ifc.into`](../reference/ifc/into.md), which need the `ifc` extra:
 
 ```sh
 pip install "ictdesign[ifc]"
@@ -246,6 +248,47 @@ moved | Rack P03-SU01-NET moves 300 mm east. | 1$iOQCp_rNfBUua25uBdYy
 The words come from [`spaces.layout_changes`](../reference/spaces/layout_changes.md). They name whole
 cabinets, trays and pods, not each section and rod.
 
+## Or write it into the model
+
+Some tools take one file. [`write_ifc_into`](../reference/ifc/into.md) writes the architect's whole model to a
+new file with your parts in it:
+
+```pycon
+>>> from ictdesign.ifc.into import write_ifc_into
+>>> # Write the building again, with the hall in it
+>>> done = write_ifc_into(layout, "building-with-hall.ifc", "building.ifc", issued="2026-12-28")
+>>> whole = ifcopenshell.open("building-with-hall.ifc")
+>>> len(whole.by_type("IfcFurniture")), done.updated, done.removed
+(58, 0, 0)
+>>> # Every line of the architect's file is still there, as it was
+>>> all(str(whole.by_id(e.id())) == str(e) for e in ifcopenshell.open("building.ifc"))
+True
+```
+
+The file is added to and never written anew, so the openings in the walls, the other stories and what stands
+on the site all stay. Your parts are in the building's own schema and units, with the same GlobalIds as in
+the file beside it. A measure that the building's project has no unit for, such as a weight, names its own.
+
+Give it the later layout and the file it wrote before, and it brings your parts up to date:
+
+```pycon
+>>> # The cabinet that you gave up is gone, and the rest are where they are now
+>>> done = write_ifc_into(
+...     revised, "building-with-hall-2.ifc", "building-with-hall.ifc", issued="2026-12-29"
+... )
+>>> whole = ifcopenshell.open("building-with-hall-2.ifc")
+>>> len(whole.by_type("IfcFurniture")), done.added
+(57, 0)
+```
+
+Properties that someone else put on a cabinet stay on it. A name or a place that they changed goes back to the
+layout's. It knows your parts by their `IfcOwnerHistory`, which another program may drop when it saves the
+file. Your parts are then still updated by GlobalId, but the ones you gave up stay in. Start again from the
+architect's own file in that case.
+
+`add_to_ifc` does the same to a model that you have open in IfcOpenShell. A building in IFC2X3 has to have
+its layout beside it.
+
 ## With one command
 
 `ictutils hall-plan` keeps [each layout it finds](plan-a-hall.md) as JSON, and `ictutils hall-ifc` writes
@@ -282,6 +325,15 @@ moved    Rack P03-SU02-GPU3 moves 300 mm east.  0LgLRuVlvNwOoXGxIgoHpy
 Written: hall-1.ifc, changes.csv
 ```
 
+`--whole` writes the building's whole model with the layout in it:
+
+```console
+$ ictutils hall-ifc layout-2.json --building building.ifc --whole -o building-with-hall.ifc
+57 cabinets and 9 pathways on Level 1, Data hall 1 of building.ifc
+In the building's whole model: 975 objects added, 0 updated, 0 removed
+Written: building-with-hall.ifc
+```
+
 ## When the building changes too
 
 Read the hall again from the new file and plan on that. If you only write the old layout beside the new
@@ -302,7 +354,6 @@ A column or a door that moved doesn't stop it, so
 
 ## What it doesn't do
 
-- It adds nothing to the architect's own file. That is a separate piece of work
-  ([#945](https://github.com/eronlloyd/ictdesign/issues/945)).
-- It has been tested on made-up buildings only, against IfcOpenShell's validator. Open the pair in the
+- It never changes the architect's own file. Both ways write a new one.
+- It has been tested on made-up buildings only, against IfcOpenShell's validator. Open the result in the
   building team's own software before you rely on it.

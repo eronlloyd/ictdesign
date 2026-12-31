@@ -764,6 +764,7 @@ nav = [
       { "ifc.ids_check" = "reference/ifc/ids_check.md" },
       { "ifc.igz" = "reference/ifc/igz.md" },
       { "ifc.igz_library" = "reference/ifc/igz_library.md" },
+      { "ifc.into" = "reference/ifc/into.md" },
       { "ifc.mapping" = "reference/ifc/mapping.md" },
       { "ifc.mdu" = "reference/ifc/mdu.md" },
       { "ifc.mesh" = "reference/ifc/mesh.md" },

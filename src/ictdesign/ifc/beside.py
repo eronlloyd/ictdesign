@@ -6,7 +6,7 @@ trays, racking and pods you planned, and nothing that the building already has (
 with theirs:
 
 * **only what you added.** Rooms, walls, columns and doors stay in the architect's file, which is
-  read and never written;
+  read and never written (``ifc.into`` writes the parts into a copy of it);
 * **at the same place.** The site, building and story have the architect's names, GlobalIds and
   placements, and the file the same map conversion, true north and latitude, whatever units theirs
   is in;

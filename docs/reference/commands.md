@@ -295,6 +295,7 @@ Write a hall's layout as an IFC file that lies on the architect's.
 | `layout` | the layout, JSON, as hall-plan writes it |
 | `--building` *BUILDING* | the architect's IFC file that the hall was read from; it is only read |
 | `-o`, `--out` *OUT* | the IFC file to write |
+| `--whole` | write the architect's whole model with the layout in it, not the layout alone; parts of it that are there already are brought up to date |
 | `--since` *SINCE* | the layout as it was last issued, JSON: say what changed, and mark it in the model |
 | `--changes` *CHANGES* | with --since, write the changes, CSV |
 | `--story` *STORY* | the story it is on, by name or GlobalId (default: the one its room is on) |

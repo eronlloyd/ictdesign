@@ -22,6 +22,8 @@ thin adapters that hand the result to `IfcOpenShell <https://ifcopenshell.org/>`
   design is planned on, and ``building_from_ifc``, every floor of a building at once.
 * ``ifc.beside``: ``write_ifc_beside``, a design as a file of its own that lies on the architect's
   model with nothing in it twice, and ``part_changes``, what changed between two issues of it.
+* ``ifc.into``: ``add_to_ifc`` and ``write_ifc_into``, the same design written into the architect's
+  own model, which keeps all it has.
 * ``ifc.osp``: ``osp_model``, ``osp_to_ifc`` and ``write_osp_ifc``, a ``spaces.site.Site``'s
   outside plant (structures, poles and guys, ducts, strand, cables and splice closures) on the
   ``IfcSite`` itself.

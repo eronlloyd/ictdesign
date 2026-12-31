@@ -1353,17 +1353,27 @@ def _cmd_hall_ifc(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
 
     from .errors import ICTDesignError
     from .ifc.beside import change_counts, change_rows, part_changes, write_ifc_beside
+    from .ifc.into import write_ifc_into
 
     if args.changes and not args.since:
         raise InputError("--changes lists what changed since a layout: give that one with --since")
+    if args.whole and (args.schema or args.notice):
+        raise InputError("--schema and --notice are for a file of its own: with --whole the model "
+                         "keeps the architect's")  # fmt: skip
     layout = _layout(args.layout, stdin)
     since = _layout(args.since, stdin) if args.since else None
     if not Path(args.building).is_file():
         raise InputError(f"cannot read {args.building}: no such file")
+    written = None
     try:
-        host = write_ifc_beside(layout, args.out, args.building, story=args.story,
-                                scope=args.scope, schema=args.schema or "", since=since,
-                                issued=args.date, notice=args.notice)  # fmt: skip
+        if args.whole:
+            written = write_ifc_into(layout, args.out, args.building, story=args.story,
+                                     scope=args.scope, since=since, issued=args.date)  # fmt: skip
+            host = written.host
+        else:
+            host = write_ifc_beside(layout, args.out, args.building, story=args.story,
+                                    scope=args.scope, schema=args.schema or "", since=since,
+                                    issued=args.date, notice=args.notice)  # fmt: skip
         changes = part_changes(since, layout, host.scope) if since is not None else []
     except (ICTDesignError, ValueError, OSError) as e:
         raise InputError(str(e)) from None
@@ -1371,6 +1381,9 @@ def _cmd_hall_ifc(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
     on = f"{host.story.name}, {host.space}" if host.space else host.story.name
     text = (f"{_count(len(layout.racks), 'cabinet')} and {_count(len(layout.pathways), 'pathway')} "
             f"on {on} of {host.file}")  # fmt: skip
+    if written is not None:
+        text += (f"\nIn the building's whole model: {written.added:,} objects added, "
+                 f"{written.updated:,} updated, {written.removed:,} removed")  # fmt: skip
     if since is not None:
         counts = [f"{part}, {kind}: {n:,}" for (part, kind), n in change_counts(changes).items()]
         text += f"\nSince {args.since}: " + ("; ".join(counts) or "no changes")
@@ -1386,6 +1399,8 @@ def _cmd_hall_ifc(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
         files.append(args.changes)
     data = {"building": host.file, "story": host.story.name, "space": host.space,
             "scope": host.scope, "cabinets": len(layout.racks), "pathways": len(layout.pathways),
+            "objects": None if written is None else {
+                "added": written.added, "updated": written.updated, "removed": written.removed},
             "changes": None if since is None else [asdict(c) for c in changes],
             "files": files}  # fmt: skip
     _emit(out, data, args.json, f"{text}\nWritten: {', '.join(files)}")
@@ -2471,6 +2486,9 @@ def parser() -> argparse.ArgumentParser:
         help="the architect's IFC file that the hall was read from; it is only read",
     )
     p.add_argument("-o", "--out", required=True, metavar="FILE", help="the IFC file to write")
+    p.add_argument("--whole", action="store_true",
+                   help="write the architect's whole model with the layout in it, not the layout "
+                   "alone; parts of it that are there already are brought up to date")  # fmt: skip
     p.add_argument("--since", metavar="LAYOUT",
                    help="the layout as it was last issued, JSON: say what changed, and mark it in "
                    "the model")  # fmt: skip

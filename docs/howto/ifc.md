@@ -152,7 +152,8 @@ its support span (from [`pathways.components.fill`](../reference/pathways/compon
 ![The telecom room in IFC: two cabinets, the runway on trapeze supports, the conduit and the cords](images/ifc-room.svg)
 
 A design planned in an architect's model goes back to them as a file of its own, with none of their parts
-in it: see [Give a hall's layout back to the architect](hall-ifc.md).
+in it, or is written into their model with all of theirs kept: see
+[Give a hall's layout back to the architect](hall-ifc.md).
 
 A raised floor and its bonding grid go in with `raised_floor` and `bonding_grid`: see
 [Fit a cage onto an existing raised floor](raised-floor-retrofit.md#hand-over-a-model).
