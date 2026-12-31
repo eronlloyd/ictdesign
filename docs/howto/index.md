@@ -342,6 +342,8 @@ package covers.
 - [Size a hall for a number of pods](size-a-hall.md): how big a data hall must be for a number of
   pods: room sizes side by side, the least floor first, with what each leaves over and how much
   longer it must be for one more pod.
+- [Keep a placement that breaks a rule](rules-set-aside.md): keep a placement that breaks a rule,
+  say why, record who approved a code requirement, and list it all on a sheet.
 
 ## :ict-power: Power and bonding
 
