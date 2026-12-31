@@ -28,7 +28,7 @@ from typing import Any
 from xml.sax.saxutils import escape, quoteattr
 
 from ..errors import ICTDesignError
-from ..units import MM_PER_IN
+from ..units import MM_PER_IN as _MM_PER_IN
 from .drawing import SEP, Drawing
 from .lower import (
     NO_META,
@@ -626,7 +626,7 @@ class _Renderer:
         name = getattr(source, "style", "")
         for styles in (self.theme or {}, self.d.styles):
             if name in styles and (found := styles[name].scales) is not None:
-                unit = MM_PER_IN if self.d.units == "in" else 1.0
+                unit = _MM_PER_IN if self.d.units == "in" else 1.0
                 return f"{_f(min(found) / unit)} {_f(max(found) / unit)}"
         return ""
 
