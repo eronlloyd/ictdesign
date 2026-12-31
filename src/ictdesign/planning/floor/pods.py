@@ -828,10 +828,11 @@ def _two_trays(plan: RowPlan, trays: PodTrays) -> list[Span]:
         left, right = (_clear(lo + beside, hi - beside, v, half, shut) for v in (lo, hi))
         if left is None or right is None or right - left < apart - COINCIDENT_MM:
             why = "" if hi - lo < trays.main_corridor_mm else ", clear of its columns"
+            wide = fmt(hi - lo, "width_mm", commas=True, places=0)
             raise RuleError(
                 f"Two backbone trays {fmt(t.backbone_in[0], 'width_in')} in wide and their "
                 f"fittings need a main corridor of {trays.main_corridor_mm:,} mm{why}; main "
-                f"corridor {m + 1} is {fmt(hi - lo, 'width_mm', commas=True, places=0)}.")  # fmt: skip
+                f"corridor {m + 1} is {wide}.")  # fmt: skip
         out.append((left, right) if one[0] < two[0] else (right, left))
     return out
 
