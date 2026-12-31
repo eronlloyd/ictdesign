@@ -737,3 +737,114 @@ def test_moving_several_respects_a_lock_and_says_what_is_not_there():
     assert "LP-1" in x.statement
     x = placing.snap(plan, "R1", 3505.2 - 520, 900, reach_mm=5, others=["LP-1"])[0]
     assert "LP-1" not in x.statement
+
+
+ROW = """\
+room TR-1, 20 ft x 12 ft
+rack R1, generic-2-post-45u, facing south
+  rear 36 in from north wall
+  left 24 in from west wall
+rack R2, generic-2-post-45u, facing north
+  rear 60 in from south wall, because the ladder rack is there
+  right 60 in from west wall
+rack R3, generic-2-post-45u, facing south
+  front aligned with R2 rear
+  left 130 in from west wall"""
+
+
+@pytest.mark.parametrize("edge", placing.EDGES)
+def test_items_line_up_with_an_edge_whichever_way_they_face(edge):
+    plan = from_text(ROW)
+    was, side = boxes_of(plan), plan.item("R1").side(edge)
+    axis = 0 if side in ("east", "west") else 1
+    end = axis + 2 if side in ("east", "south") else axis
+    now = boxes_of(placing.align(plan, "R1", ["R2", "R3"], edge))
+    for n in ("R2", "R3"):  # all three are the same size, so any edge will do
+        assert now[n][end] == pytest.approx(was["R1"][end], abs=0.02)
+        assert now[n][1 - axis] == pytest.approx(was[n][1 - axis], abs=0.02)
+    assert now["R1"] == was["R1"]
+
+
+def test_items_in_line_say_so_and_follow():
+    now = placing.align(from_text(ROW), "R1", ["R2", "R3"], reason="one cold aisle")
+    assert str(now.item("R2").at[0]) == "rear aligned with R1 front"
+    assert now.item("R2").at[0].reason == "one cold aisle"
+    assert str(now.item("R3").at[0]) == "front aligned with R2 rear"  # as it did
+    assert now.revision == 2
+    moved = boxes_of(placing.place(now, "R1", ["rear 40 in from north wall"]))
+    assert len({moved[n][3] for n in ("R1", "R2", "R3")}) == 1
+
+
+def test_lining_up_with_an_item_that_is_placed_from_the_others():
+    plan = from_text(PLAN)  # R2 is placed from R1
+    was = boxes_of(plan)
+    now = placing.align(plan, "R2", ["R1"], "left")
+    assert boxes_of(now)["R2"] == was["R2"]
+    assert boxes_of(now)["R1"][0] == was["R2"][0]
+    assert str(now.item("R2").at[0]) == "left aligned with R1 left"
+
+
+def test_items_spaced_evenly_between_the_first_and_the_last():
+    plan = from_text(ROW)
+    was = boxes_of(plan)
+    now = placing.space_evenly(plan, ["R3", "R1", "R2"])
+    boxes = boxes_of(now)
+    assert (boxes["R1"], boxes["R3"]) == (was["R1"], was["R3"])
+    # By hand: R1 ends at 609.6 + 520 and R3 starts at 3302, with R2's 520 between them.
+    assert boxes["R2"][0] - boxes["R1"][2] == pytest.approx((3302 - 1129.6 - 520) / 2, abs=0.02)
+    close = placing.space_evenly(plan, ["R1", "R2", "R3"], "6 in")
+    assert boxes_of(close)["R3"][0] == pytest.approx(609.6 + 2 * (520 + 152.4), abs=0.02)
+    assert str(close.item("R3").at[1]) == "left 6 in from R2 left"
+
+
+def test_what_cannot_be_spaced_or_lined_up_is_refused():
+    plan = from_text(ROW)
+    with pytest.raises(PlanError, match="3 or more"):
+        placing.space_evenly(plan, ["R1", "R2", "R2"])
+    with pytest.raises(PlanError, match="don't fit"):
+        placing.space_evenly(placing.align(plan, "R1", ["R2", "R3"]), ["R1", "R2", "R3"],
+                             along="south")  # fmt: skip
+    with pytest.raises(PlanError, match="along one of"):
+        placing.space_evenly(plan, ["R1", "R2", "R3"], along="up")
+    with pytest.raises(PlanError, match="2 or more"):
+        placing.align(plan, "R1", ["R1"])
+    with pytest.raises(PlanError, match="not an edge"):
+        placing.align(plan, "R1", ["R2"], "top")
+    with pytest.raises(PlanError, match="R2 is locked"):
+        placing.align(placing.lock(plan, "R2"), "R1", ["R2"])
+
+
+def test_a_copy_takes_the_next_free_name_and_leaves_approvals_behind():
+    plan = placing.place(from_text(PLAN), "R1", ["rear 50 in from north wall"], reason="column")
+    for one in placing.set_aside(plan):
+        if one.requirement:
+            plan = placing.approve(plan, one.item, "J. Ruiz")
+    plan = placing.lock(plan, "R1")
+    was = boxes_of(plan)
+    now = placing.copy(plan, "R1", ["left 80 in from west wall"], ["R2"])
+    assert [i.name for i in now.items] == ["R1", "R2", "LP-1", "R3", "R4"]
+    boxes = boxes_of(now)
+    assert {n: boxes[n] for n in was} == was
+    assert boxes["R4"][0] - boxes["R3"][0] == pytest.approx(was["R2"][0] - was["R1"][0], abs=0.02)
+    assert str(now.item("R4").at[0]) == "left 6 in from R3 right"
+    assert "J. Ruiz" not in str(now.item("R3")) + str(now.item("R4"))
+    assert now.item("R3").clearance == now.item("R1").clearance
+    assert (now.rules, now.locks, now.revision) == (plan.rules, plan.locks, plan.revision + 1)
+
+
+def test_a_copy_can_stand_from_its_original_and_the_room_can_be_full():
+    now = placing.copy(from_text(PLAN), "LP-1", ["center 60 in from north wall"])
+    assert now.items[-1].name == "LP-2"
+    full = placing.repeat(from_text(PLAN), "R2", placing.MAX_ITEMS - 3)
+    with pytest.raises(PlanError, match="up to"):
+        placing.copy(full, "R1", ["left 80 in from west wall"])
+
+
+def test_arranging_as_edits_is_one_revision():
+    now = edit(from_text(ROW), [
+        {"op": "align", "name": "R1", "others": ["R2", "R3"]},
+        {"op": "space-evenly", "names": ["R1", "R2", "R3"], "gap": "6 in"},
+        {"op": "copy", "name": "R1", "at": "rear 80 in from north wall", "others": ["R2"]},
+    ])  # fmt: skip
+    assert now.revision == 2
+    assert [i.name for i in now.items] == ["R1", "R2", "R3", "R4", "R5"]
