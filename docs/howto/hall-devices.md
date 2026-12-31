@@ -18,7 +18,7 @@ a `#` in front of every line:
 | Table | What it asks for | Main settings |
 |---|---|---|
 | `[lights]` | An average level down each aisle and corridor, and on the cabinets' fronts and rears | `lux`, `face_lux`, `light_lm`, `height_mm` |
-| `[cameras]` | A person identified at each door and observed over the floor | `doors`, `floor`, `covered_pct`, `h_px`, `hfov_deg`, `to` |
+| `[cameras]` | A person identified at each door and observed over the floor | `doors`, `floor`, `covered_pct`, `h_px`, `hfov_deg`, `color_lux`, `to` |
 | `[wireless]` | A signal over most of the open floor | `type`, `band`, `signal_dbm`, `covered_pct`, `row_loss_db`, `to` |
 
 `to` names the racks their cables may go to. The numbers in the example are made up: they come from no
@@ -94,6 +94,35 @@ that sees most of what is still uncovered:
 
 The purple squares are floor that no camera sees well enough. [Cover a lobby with
 cameras](camera-coverage.md) explains how many pixels it takes to identify or observe a person.
+
+A sharp picture also takes light. Give the figures from the camera's data sheet, and each camera says how
+much light falls on the face of a person who looks at it, at the darkest place it covers:
+
+```pycon
+>>> from ictdesign.planning.floor.cameras import place_cameras
+>>> # The least light for a color picture and for black and white, and the reach of its infrared
+>>> figures = replace(hall.cameras, color_lux=0.5, mono_lux=0.05, ir_range_m=15)
+>>> checked = place_cameras(best.lights.layout, figures, best.lights)
+>>> [(c.name, c.job, c.lux) for c in checked.cameras[:3]]
+[('CAM-01', 'Way in', 344.8), ('CAM-02', 'Exit', 323.0), ('CAM-03', 'floor', 82.0)]
+>>> # An empty result: each has enough light
+>>> checked.problems
+()
+```
+
+This is the light straight from the lights, so a real face gets a little more. If the hall goes dark when
+nobody is in it, ask for that too:
+
+```pycon
+>>> # With the lights off, a camera sees by its own infrared
+>>> dark = place_cameras(best.lights.layout, replace(figures, lights_off=True), best.lights)
+>>> for p in dark.problems:
+...     print(p.message)
+With the lights off, CAM-03 and 22 more: at 0 lx it sees by its own infrared, which reaches 15 m; its observe band runs to 20.46 m. Add infrared or visible light, or move the camera nearer.
+```
+
+In `hall.toml` these are `color_lux`, `mono_lux`, `ir_range_m` and `lights_off` in `[cameras]`. Makers
+state them at their own lens and shutter settings, so `light_factor` can ask for more than the sheet says.
 
 ## Access points
 

@@ -145,18 +145,48 @@ class LightPlan:
         """What all the lights draw."""
         return round(len(self.lights) * self.needs.draw_w, 1)
 
+    def on_faces(self, faces: Iterable[tuple[Point, float, float]]) -> list[float]:
+        """The light on people's faces, or on anything else upright.
+
+        Parameters
+        ----------
+        faces
+            Where each one is in plan, its height in mm, and the way it looks in degrees, 0 east
+            and 90 north.
+
+        Returns
+        -------
+        list[float]
+            The level on each in lux, straight from the lights.
+        """
+        ours = {e.name for e in self.lights}
+        floor = self.layout.floor
+        bare = replace(self.layout, floor=replace(
+            floor, keepouts=[k for k in floor.keepouts if k.name not in ours]))  # fmt: skip
+        faces = list(faces)
+        low = min((z for _, z, _ in faces), default=self.needs.at_mm)
+        shade = _Shade(Overhead(bare), self.needs, low)
+        lamps = [_Lamp(self.needs, e.spot, e.along_x, shade) for e in self.lights]
+        out = []
+        for (x, y), z, look in faces:
+            a = math.radians(look)
+            way = math.cos(a), -math.sin(a)
+            out.append(round(sum(m.lux(x, y, z, way) for m in lamps), 1))
+        return out
+
 
 class _Shade:
     """What casts shadows, as boxes with a bottom and a top."""
 
-    def __init__(self, over: Overhead, needs: LightNeeds):
+    def __init__(self, over: Overhead, needs: LightNeeds, at_mm: float | None = None):
+        at = needs.at_mm if at_mm is None else at_mm
         by_height: dict[tuple[float, float], list[Box]] = {}
         shut = [bounding_box((a, b)) for c in closures(over.layout) if c.containment.doors
                 for a, b, _ in c.ends()]  # fmt: skip
         solids = [(s.low_mm, s.high_mm, s.box_mm) for s in over.solids]
         solids += [(0.0, over.ceiling_mm, b) for b in shut]
         for low, high, box in solids:
-            if low < needs.height_mm - EPS and high > needs.at_mm + EPS:
+            if low < needs.height_mm - EPS and high > at + EPS:
                 by_height.setdefault((low, high), []).append(box)
         self.boxes = [(*b, low, high) for (low, high), of in by_height.items()
                       for b in _merged(iter({_whole(b) for b in of}))]  # fmt: skip

@@ -192,7 +192,7 @@ def test_cameras_in_a_halls_file():
     b = text.index("\n\n", a)
     lines = [line.removeprefix("# ") for line in text[a:b].splitlines()]
     hall = replace(loads(text[:a] + "\n".join(lines) + text[b:]), folder=example().folder)
-    assert hall.cameras == CameraNeeds(to=("MDA-*",))
+    assert hall.cameras == CameraNeeds(to=("MDA-*",), color_lux=0.5, mono_lux=0.05)
     request = hall.request()
     found = search(**request, target_value=8)
     made = finish(hall, found.designs[:1])
@@ -202,8 +202,98 @@ def test_cameras_in_a_halls_file():
     assert cameras["covered_pct"] >= 95
     assert all(c["rack"].startswith("MDA-") for c in cameras["places"])
     assert any("cameras: 2 at doors" in n for n in said["notes"])
+    assert any("no lights are planned" in n for n in said["notes"])  # the file has no [lights]
+    assert not any("face_lux" in c for c in cameras["places"])
     names = {i.text for i in plan(hall, found.designs[0], made[0]).items if hasattr(i, "text")}
     assert {c["name"] for c in cameras["places"]} <= names
+
+
+# --- the light the cameras have ---------------------------------------------------------------
+
+
+def lit(layout, **given):
+    """A hall with its lights, and what the cameras make of them."""
+    lights = place_lights(layout, LightNeeds(**given))
+    return lambda **needs: place_cameras(lights.layout, CameraNeeds(**needs), lights)
+
+
+def test_the_light_on_a_face_by_hand():
+    needs = LightNeeds(lux=1, least_pct=0, length_mm=10, apart_mm=20000)
+    found = place_lights(room(width_mm=9000, depth_mm=9000), needs)
+    assert [e.spot.at for e in found.lights] == [(4500, 4500)]
+    # 3 m west of the light and 1 m under it: the cosine down from the light, and the one to the
+    # upright face, over the distance squared.
+    level = 6000 * 0.8 / math.pi * 1.0 * 3.0 / (1.0**2 + 3.0**2) ** 2
+    east, north, west = found.on_faces([((1500, 4500), 1600, look) for look in (0, 90, 180)])
+    assert east == pytest.approx(level, abs=0.05)
+    assert north == pytest.approx(0, abs=0.05)
+    assert west == 0  # it looks away
+    turned = found.on_faces([((1500, 4500), 1600, 60)])[0]
+    assert turned == pytest.approx(level * math.cos(math.radians(60)), abs=0.05)
+
+
+def test_cabinets_shade_a_face():
+    lay = room(racks=rows())
+    lights = place_lights(lay)
+    open_ = replace(lights, layout=replace(lights.layout, racks=[]))
+    face = [((5000, 4070), 1600, 0)]  # in the aisle, looking along it
+    assert 0 < lights.on_faces(face)[0] < open_.on_faces(face)[0]
+
+
+def test_each_camera_says_how_little_light_its_faces_get():
+    door = Keepout("Way in", rect(0, 3000, 100, 1000), "door")
+    look = lit(room(door, racks=rows()))
+    found = look(color_lux=0.5)
+    assert not [p for p in found.problems if p.kind.startswith("camera-dark")]
+    at_door = found.cameras[0]
+    lights = place_lights(room(door, racks=rows()))
+    # a person stands 300 mm inside the door and looks at the camera
+    assert at_door.lux == lights.on_faces([((300, 3500), 1600, 0)])[0]
+    assert all(c.lux > 0 for c in found.cameras)
+    assert all(c.lux is None for c in look().cameras)  # not asked
+
+
+def test_a_camera_that_needs_more_light_is_named():
+    look = lit(room(racks=rows()))
+    lux = {c.name: c.lux for c in look(doors="", color_lux=0.5).cameras}
+    middle = sorted(lux.values())[len(lux) // 2]
+    needs = {"doors": "", "color_lux": middle / 2, "light_factor": 2.0}
+    dark = [p for p in look(**needs).problems if p.kind == "camera-dark"]
+    assert {n for p in dark for n in p.refs} == {n for n, e in lux.items() if e < middle}
+    # its black and white picture will do
+    assert not look(**needs, mono_lux=min(lux.values()) / 2).problems
+
+
+def test_with_the_lights_off_a_camera_needs_its_own_infrared():
+    look = lit(room(racks=rows()))
+    found = look(doors="", color_lux=0.5, lights_off=True)
+    (dark,) = found.problems  # one for them all
+    assert dark.kind == "camera-dark"
+    assert dark.refs == tuple(c.name for c in found.cameras)
+    assert dark.message.startswith("With the lights off, CAM-01 and ")
+    near = look(doors="", color_lux=0.5, lights_off=True, ir_range_m=5)
+    assert {p.kind for p in near.problems} == {"camera-ir-range"}
+    assert not look(doors="", color_lux=0.5, lights_off=True, ir_range_m=40).problems
+
+
+def test_no_lights_leave_the_light_unknown():
+    (said,) = place_cameras(room(racks=rows()), CameraNeeds(doors="", color_lux=0.5)).problems
+    assert (said.kind, said.severity) == ("camera-light", "warning")
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"color_lux": -1},
+        {"mono_lux": 0.1},
+        {"lights_off": True},
+        {"color_lux": 0.1, "mono_lux": 0.5},
+        {"color_lux": 0.5, "light_factor": 0},
+    ],
+)
+def test_camera_light_figures_that_make_no_sense(bad):
+    with pytest.raises(RuleError):
+        CameraNeeds(**bad)
 
 
 def test_the_drawing_marks_the_gaps():
@@ -310,7 +400,8 @@ def test_light_needs_that_make_no_sense(bad):
 
 
 def test_all_three_in_a_halls_file():
-    hall = replace(example(), cameras=CameraNeeds(), wireless=WirelessNeeds(), lights=LightNeeds())
+    cameras = CameraNeeds(color_lux=0.5)
+    hall = replace(example(), cameras=cameras, wireless=WirelessNeeds(), lights=LightNeeds())
     request = hall.request()
     found = search(**request, target_value=8)
     found = replace(found, designs=found.designs[:2])
@@ -320,6 +411,7 @@ def test_all_three_in_a_halls_file():
     assert best["wireless"]["covered_pct"] >= 95
     assert best["lights"]["count"] == len(made[0].lights.lights)
     assert best["lights"]["draw_w"] == 45 * best["lights"]["count"]
+    assert all(c["face_lux"] > 0 for c in best["cameras"]["places"])
     assert "lights" not in said["layouts"][1]  # only the best is worked out
     assert set(device_plans(made[0])) == {"cameras", "wireless", "lights"}
     # Nothing hangs in a light's place.

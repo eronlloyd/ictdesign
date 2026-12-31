@@ -990,20 +990,22 @@ class HallFile:
         open_ = check_heights(replace(layout, containment=[]))
         return found + [p for p in check_heights(layout) if p not in open_]
 
-    def watch(self, layout: Layout) -> CameraPlan | None:
+    def watch(self, layout: Layout, lit: LightPlan | None = None) -> CameraPlan | None:
         """The cameras ``[cameras]`` asks for over a layout.
 
         Parameters
         ----------
         layout
             A layout found for this hall, with its aisles closed and its racking up.
+        lit
+            Its lights, for the light each camera has.
 
         Returns
         -------
         CameraPlan | None
             The cameras, or None when the file asks for none.
         """
-        return place_cameras(layout, self.cameras) if self.cameras else None
+        return place_cameras(layout, self.cameras, lit) if self.cameras else None
 
     def cover(self, layout: Layout) -> WirelessPlan | None:
         """The access points ``[wireless]`` asks for over a layout.
