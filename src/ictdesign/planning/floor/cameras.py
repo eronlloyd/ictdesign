@@ -35,7 +35,8 @@ import math
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 
-from ...cabling.devices import Device
+from ...cabling.devices import Device, DeviceType, device_type
+from ...copper.poe import pse_type
 from ...draw import Circle, Drawing, Polygon, Rect, Style
 from ...draw.tags import Tag, place
 from ...geometry.plan import Box, Point, bounding_box, inside
@@ -79,6 +80,9 @@ class CameraNeeds:
     picture's size and how wide it looks. ``to`` names the racks a camera's cable may go to, ``*``
     standing for any letters, no farther than ``cable_m`` along the trays.
 
+    ``type`` is a camera of ``data/devices.toml``, which says what power it takes over its cable,
+    from a switch port of the type ``pse`` (``planning.floor.device_power``).
+
     ``color_lux`` is the least light the camera gives a usable color picture in, by its data sheet,
     0 for not asked; ``mono_lux`` the least in black and white, 0 when it has no such mode; and
     ``ir_range_m`` how far its own infrared reaches. ``light_factor`` multiplies both levels. With
@@ -100,8 +104,13 @@ class CameraNeeds:
     ir_range_m: float = 0.0
     light_factor: float = 1.0
     lights_off: bool = False
+    type: str = "camera-fixed"
+    pse: str = "Type 3"
 
     def __post_init__(self) -> None:
+        if self.device_type.kind != "camera":
+            raise RuleError(f"cameras: {self.type} is not a camera.")
+        pse_type(self.pse)
         for t in (self.doors, self.floor):
             if t:
                 task(t)
@@ -115,6 +124,11 @@ class CameraNeeds:
             raise RuleError("cameras: give color_lux too, to check the light.")
         if self.mono_lux > self.color_lux:
             raise RuleError("cameras: mono_lux is no more than color_lux.")
+
+    @property
+    def device_type(self) -> DeviceType:
+        """The kind of camera, with the power it takes."""
+        return device_type(self.type)
 
     @property
     def sensitivity(self) -> Sensitivity | None:
@@ -305,7 +319,7 @@ def place_cameras(layout: Layout, needs: CameraNeeds | None = None,
                       for c in cameras[len(doorways):]]  # fmt: skip
             cameras = _lit(cameras, faces, lit)
         problems += _too_dark(cameras, needs)
-    devices = [Device(c.name, c.spot.at[0], c.spot.at[1], "camera-fixed", height_mm=c.spot.z_mm)
+    devices = [Device(c.name, c.spot.at[0], c.spot.at[1], needs.type, height_mm=c.spot.z_mm)
                for c in cameras]  # fmt: skip
     out = replace(layout, devices=[*layout.devices, *devices])
     return CameraPlan(out, needs, tuple(cameras), covered, gaps, tuple(problems))

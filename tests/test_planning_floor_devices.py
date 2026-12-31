@@ -5,9 +5,11 @@ from dataclasses import replace
 
 import pytest
 
+from ictdesign.cabling.devices import device_types
 from ictdesign.errors import ICTDesignError
 from ictdesign.geometry.plan import bounding_box
 from ictdesign.planning.floor.cameras import CameraNeeds, add_cameras, place_cameras
+from ictdesign.planning.floor.device_power import device_power, power_problems
 from ictdesign.planning.floor.hall_file import example, example_texts, loads
 from ictdesign.planning.floor.hall_results import device_plans, finish, plan, results
 from ictdesign.planning.floor.hall_wifi import WirelessNeeds, place_access_points
@@ -204,6 +206,9 @@ def test_cameras_in_a_halls_file():
     assert any("cameras: 2 at doors" in n for n in said["notes"])
     assert any("no lights are planned" in n for n in said["notes"])  # the file has no [lights]
     assert not any("face_lux" in c for c in cameras["places"])
+    powered = said["device_power"]
+    assert sum(len(r["devices"]) for r in powered) == len(cameras["places"])
+    assert any(n.startswith(f"{len(cameras['places'])} devices powered") for n in said["notes"])
     names = {i.text for i in plan(hall, found.designs[0], made[0]).items if hasattr(i, "text")}
     assert {c["name"] for c in cameras["places"]} <= names
 
@@ -294,6 +299,58 @@ def test_no_lights_leave_the_light_unknown():
 def test_camera_light_figures_that_make_no_sense(bad):
     with pytest.raises(RuleError):
         CameraNeeds(**bad)
+
+
+# --- power over the cables --------------------------------------------------------------------
+
+
+def test_the_power_of_each_rack_by_hand():
+    lay = room(racks=rows())
+    seen = place_cameras(lay, CameraNeeds(doors="", to=("a0",)))
+    (rack,) = device_power(seen)
+    assert (rack.rack, rack.pse, len(rack.ports)) == ("a0", "Type 3", len(seen.cameras))
+    assert rack.reserved_w == 14 * len(seen.cameras)  # class 3
+    assert 10 * len(seen.cameras) < rack.sent_w < rack.reserved_w  # 10 W each, and the losses
+    assert [p.port.length_m for p in rack.ports] == [c.cable_m for c in seen.cameras]
+    assert not power_problems((rack,))
+
+
+def test_cameras_and_access_points_share_a_rack():
+    lay = room(racks=rows())
+    seen = place_cameras(lay, CameraNeeds(doors="", to=("a0",)))
+    air = place_access_points(seen.layout, WirelessNeeds(to=("a0",)))
+    (both,) = device_power(seen, air)
+    assert len(both.ports) == len(seen.cameras) + len(air.points)
+    older = replace(air, needs=replace(air.needs, pse="Type 4"))
+    assert [r.pse for r in device_power(seen, older)] == ["Type 3", "Type 4"]
+
+
+def test_a_port_too_weak_for_its_camera_is_one_problem():
+    needs = CameraNeeds(doors="", to=("a0",), type="camera-ptz", pse="Type 2")
+    seen = place_cameras(room(racks=rows()), needs)
+    assert {d.type for d in seen.layout.devices} == {"camera-ptz"}
+    (weak,) = power_problems(device_power(seen))
+    assert weak.refs == tuple(c.name for c in seen.cameras)
+    assert "classes up to 4, not 6" in weak.message
+
+
+def test_a_cable_too_long_for_its_power_says_so():
+    seen = place_cameras(room(racks=rows()), CameraNeeds(doors="", to=("a0",)))
+    far = replace(seen, cameras=(replace(seen.cameras[0], cable_m=300.0),))
+    (long,) = power_problems(device_power(far))
+    assert "designed for 12.5 ohm" in long.message
+
+
+def test_devices_with_no_rack_take_no_power():
+    assert device_power() == ()
+    assert device_power(place_cameras(room(racks=rows()), CameraNeeds(doors=""))) == ()
+
+
+def test_a_camera_is_a_camera():
+    with pytest.raises(RuleError, match="is not a camera"):
+        CameraNeeds(type=next(t.slug for t in device_types() if t.kind != "camera"))
+    with pytest.raises(ICTDesignError):
+        CameraNeeds(pse="Type 9")
 
 
 def test_the_drawing_marks_the_gaps():

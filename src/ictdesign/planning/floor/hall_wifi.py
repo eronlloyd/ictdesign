@@ -23,6 +23,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 
+from ...copper.poe import pse_type
 from ...draw import Circle, Drawing, Rect, Style, Text
 from ...network.wireless.bands import band
 from ...network.wireless.coverage import Cell, Source, predict
@@ -66,7 +67,8 @@ class WirelessNeeds:
     """What the access points must do: at least ``signal_dbm`` in ``band`` over ``covered_pct`` of
     the open floor. ``type`` is a type of ``data/access_points.toml``, hung with its underside at
     ``height_mm``, ``size_mm`` square and ``weight_kg`` with its bracket. ``to`` names the racks its
-    cable may go to, ``*`` standing for any letters, no farther than ``cable_m`` along the trays."""
+    cable may go to, ``*`` standing for any letters, no farther than ``cable_m`` along the trays,
+    and ``pse`` the type of switch port that powers it (``planning.floor.device_power``)."""
 
     type: str = "wifi6e-tri-band"
     band: str = "5 GHz"
@@ -81,8 +83,10 @@ class WirelessNeeds:
     to: tuple[str, ...] = ()
     cable_m: float = 90.0
     anchor: str = ""
+    pse: str = "Type 3"
 
     def __post_init__(self) -> None:
+        pse_type(self.pse)
         if not 0 < self.covered_pct <= 100:
             raise RuleError("wireless: covered_pct is over 0 and up to 100.")
         if min(self.row_loss_db, self.containment_loss_db) < 0:

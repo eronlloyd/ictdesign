@@ -515,6 +515,7 @@ nav = [
       { "planning.floor.check_in" = "reference/planning/floor/check_in.md" },
       { "planning.floor.circulation" = "reference/planning/floor/circulation.md" },
       { "planning.floor.columns" = "reference/planning/floor/columns.md" },
+      { "planning.floor.device_power" = "reference/planning/floor/device_power.md" },
       { "planning.floor.distribution" = "reference/planning/floor/distribution.md" },
       { "planning.floor.diverse_paths" = "reference/planning/floor/diverse_paths.md" },
       { "planning.floor.door_security" = "reference/planning/floor/door_security.md" },

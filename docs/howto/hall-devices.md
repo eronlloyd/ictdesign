@@ -152,6 +152,40 @@ takes more, say so:
 4
 ```
 
+## Power over their cables
+
+The switches in the racks that `to` names power the cameras and access points over their cables.
+[`planning.floor.device_power`](../reference/planning/floor/device_power.md) checks each one over its own
+length and adds them up by rack:
+
+```pycon
+>>> from ictdesign.planning.floor.device_power import device_power, power_problems
+>>> racks = device_power(best.cameras, best.wireless)
+>>> for r in racks[:3]:
+...     print(r.rack, len(r.ports), "devices,", r.reserved_w, "W kept,", r.sent_w, "W sent")
+MDA-A-02 3 devices, 42.0 W kept, 30.2 W sent
+MDA-A-07 4 devices, 56.0 W kept, 40.3 W sent
+MDA-A-08 5 devices, 101.0 W kept, 67.6 W sent
+>>> # An empty result: each gets its power
+>>> power_problems(racks)
+[]
+```
+
+Choose the switches by the first figure, which they keep for each device's class. The second is what they
+send when every device draws its usual. The devices' power comes from planning rows that need validation,
+so pick the `type` in `[cameras]` and `[wireless]` nearest to yours, and give the switch's ports as `pse`:
+
+```pycon
+>>> # Cameras that turn need more than an older switch gives
+>>> turning = replace(hall.cameras, type="camera-ptz", pse="Type 2")
+>>> for p in power_problems(device_power(place_cameras(best.lights.layout, turning))):
+...     print(p.message)
+CAM-05 and 24 more can't be powered as planned: A Type 2 PSE assigns classes up to 4, not 6. Class 6 needs four-pair power; a Type 2 PSE powers two pairs.
+```
+
+`ictutils hall-plan` says both of the best layout. The cables are taken as 23 AWG with 10 m of cords.
+[`power.poe`](../reference/power/poe.md) works out the heat of cables in a bundle, which this leaves out.
+
 ## What holds them
 
 A light or an access point hangs from the building on two rods with a strut between them. A camera hangs on

@@ -44,6 +44,7 @@ from .block_totals import said as blocks_said
 from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
 from .columns import assumed_note
+from .device_power import device_power, power_problems
 from .diverse_paths import diverse_paths, second_tray
 from .door_sheet import add_doors
 from .door_sheet import boxes as door_boxes
@@ -85,6 +86,7 @@ if TYPE_CHECKING:
     from ..power_cooling import Gear
     from ..structural_loads import HallLoads
     from .cameras import CameraPlan
+    from .device_power import PoweredRack
     from .diverse_paths import SharedPaths
     from .door_security import SecuredHall
     from .equipment import EquipmentRoutes
@@ -260,6 +262,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         on a face it has to see (``face_lux``) when the file gives the camera's ``color_lux``.
         ``wireless`` says the same of its access points, with each one's ``channel``, and ``lights``
         how many there are, what they draw and how bright each aisle and corridor is (``lanes``).
+        When their cables have racks to go to, ``device_power`` says what each ``rack`` gives the
+        ``devices`` on it over them, by the type of its ports (``pse``): what a switch keeps for
+        them (``reserved_w``) and what it sends (``sent_w``).
         When the hall has fabrics, ``scenarios`` compares them on the best layout: each
         ``scenario`` with its ``fabrics``, how many ``cables``, the ``tray`` nearest its limit with
         its ``tray_tier``, ``fill_pct`` and ``limit_pct``, whether every tray ``keeps`` its limit,
@@ -386,6 +391,12 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             doors["security"] = security_said(found_doors)
             notes += security_notes(found_doors)
         notes += _hung(made[0])
+        powered = device_power(made[0].cameras, made[0].wireless)
+        notes += _powered(powered)
+        if powered:
+            floor["device_power"] = [
+                {"rack": r.rack, "pse": r.pse, "devices": [p.port.name for p in r.ports],
+                 "reserved_w": r.reserved_w, "sent_w": r.sent_w} for r in powered]  # fmt: skip
         if hall.confirmed:
             listed = assumptions(hall, made[0], rules)
             floor["assumptions"] = _agreed(listed)
@@ -766,6 +777,19 @@ def _hung(made: Finished) -> list[str]:
                       else "every aisle and corridor has its level."))  # fmt: skip
     return out + [p.message for plan in (made.cameras, made.wireless, made.lights) if plan
                   for p in plan.problems]  # fmt: skip
+
+
+def _powered(racks: Sequence[PoweredRack]) -> list[str]:
+    """What the racks give the cameras and access points over their cables, and who gets none."""
+    if not racks:
+        return []
+    most = max(racks, key=lambda r: r.reserved_w)
+    count = sum(len(r.ports) for r in racks)
+    return [f"{_count(count, 'device')} powered over the cable from "
+            f"{_count(len({r.rack for r in racks}), 'rack')}: the switches keep "
+            f"{sum(r.reserved_w for r in racks):g} W for them, the most in {most.rack}, "
+            f"{most.reserved_w:g} W.",
+            *(p.message for p in power_problems(tuple(racks)))]  # fmt: skip
 
 
 def every_cable(hall: HallFile, design: Design) -> PodCabling:
