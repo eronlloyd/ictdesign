@@ -58,6 +58,18 @@ def test_y2_a_brief_with_three_kinds_makes_a_file_with_a_block_for_each(tmp_path
     assert (hall.block[0].cabinet, hall.block[1].cabinet) == ("", "")
 
 
+def test_y2_a_wider_rack_keeps_its_own_size_cord_and_weight_in_a_mix(tmp_path):
+    blocks = (BriefBlock("Helios", "amd-helios", count=1), *BLOCKS[:2])
+    hall = load(brief_of(*blocks).write(tmp_path / "hall")[0])
+    assert [b.cabinet and b.cabinet.width_mm for b in hall.block] == [1200, "", ""]
+    helios, gb200 = hall.power.rack_systems
+    assert hall.power.rack_systems == {helios: "amd-helios", gb200: "dgx-gb200"}
+    assert hall.structure.weight_kg == {helios: 3946, "DISK*": 1100}
+    builds = {a.name: a.build for a in hall.assembly}
+    assert builds["Helios cord"].startswith("MPO-16")
+    assert builds["GPU cord"].startswith("MPO-12")
+
+
 def test_y2_the_file_is_planned_with_no_change_by_hand(tmp_path):
     (tmp_path / "storage.toml").write_text(DISK.text())
     (tmp_path / "compute.toml").write_text(CPU.text())
