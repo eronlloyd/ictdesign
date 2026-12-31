@@ -44,11 +44,13 @@ from typing import Any, Literal
 from ...errors import ICTDesignError
 from ...network.rail import superpod, superpods
 from ...network.topology import optic as optic_row
+from ...precision import fmt
 from ...units import length_mm
 from .. import power_cooling as cooling_units
+from ..reference import default
 from ..reference import systems as planned
 from ..trays import cord, switch_racks
-from .hall_cabinets import HallCabinets
+from .hall_cabinets import PLACE_MM, HallCabinets
 from .hall_file import EXAMPLES, HallFile, example_texts, loads
 from .hall_services import KEPT, SPARE_POSITIONS
 from .rules import Limit, RuleError, RuleSet, Setting, Value, measures
@@ -80,7 +82,6 @@ DOOR_MM = 1800  # a pair of doors, wide enough for a cabinet on its cart
 WALL_MM = 200  # how deep a door is drawn into its wall
 TRUNKS = 24  # from each top-of-pod cabinet to each distribution area, until the owner says
 GPU, SERVICE = "GPU", KEPT
-PLACE_MM = (600.0, 1070.0, 2000.0)  # a cabinet's size, until it is known
 CORD = "MPO-12/APC/unpinned -> MPO-12/APC/unpinned, {glass}, {{length_m}} m"
 TOP = 3  # the tier of the cabinets a pod shares
 _Thing = tuple[str, float, float, float, float]  # a column or a door: its name and its box
@@ -252,7 +253,7 @@ def _own_fabric(own: HallCabinets, sus: int) -> _Fabric:
     """The same for cabinets of your own."""
     shared = own.shared(sus)
     inside = tuple(own.pattern(n.name) for n in own.network if n.name not in shared)
-    return _Fabric(own.kinds(), shared, tuple(own.cables(sus)), own.compute.gpus,
+    return _Fabric(own.kinds(), shared, tuple(own.cables(sus)), own.compute.gpu_count,
                    own.cord or CORD.format(glass="OS2").format(length_m=30), "", 0,
                    GIVEN, own.compute.name, tuple(shared) or inside)  # fmt: skip
 
@@ -341,8 +342,8 @@ class HallBrief:
     def _weights(self) -> dict[str, float]:
         """What your own cabinets weigh, by what the hall's file calls them."""
         own = self.cabinets
-        return {own.pattern(c.name): c.weight_kg for c in own.every
-                if c.weight_kg is not None} if own else {}  # fmt: skip
+        return {own.pattern(c.name): c.full_kg for c in own.every
+                if c.full_kg is not None} if own else {}  # fmt: skip
 
     @property
     def pod_gpus(self) -> int:
@@ -368,8 +369,8 @@ class HallBrief:
         load, own = cooling_units.RackLoad, self.cabinets
         if not own:
             return [load.of_system(f"*-{GPU}*", self.system), load.network("*")]
-        given = [load(f"*-{c.name}*", c.it_kw, c.liquid_pct / 100, source=GIVEN, assumed=False)
-                 for c in own.every if c.it_kw is not None]  # fmt: skip
+        given = [load(f"*-{c.name}*", c.power_kw, c.liquid_pct / 100, source=GIVEN, assumed=False)
+                 for c in own.every if c.power_kw is not None]  # fmt: skip
         return [*given, load.network("*")]
 
     @property
@@ -476,9 +477,9 @@ class HallBrief:
             out.append(Assumption("inferred", "Cabinets a pod shares", shared,
                                   f"For its {self.pod_sus * f.compute_racks} {c.name}",
                                   "network"))  # fmt: skip
-        if c.gpus:
+        if c.gpu_count:
             out.append(Assumption("inferred", "GPUs in a pod", f"{self.pod_gpus:,}",
-                                  f"{c.gpus} in each {c.name}", "network"))  # fmt: skip
+                                  f"{c.gpu_count} in each {c.name}", "network"))  # fmt: skip
         if not c.size_mm:
             wide, deep, high = PLACE_MM
             out.append(Assumption("recommended", "Size of every cabinet",
@@ -488,10 +489,42 @@ class HallBrief:
             out.append(Assumption("recommended", "Cables between the cabinets",
                                   "MPO-12 cords of OS2 fiber", "Common for a new fabric",
                                   "network"))  # fmt: skip
-        if unsaid := [n.name for n in own.network if n.it_kw is None]:
+        if unsaid := [n.name for n in own.network if n.power_kw is None]:
             load = cooling_units.RackLoad.network("*")
             out.append(Assumption("recommended", f"Power of a {' or '.join(unsaid)} cabinet",
                                   f"{load.it_kw:g} kW", load.source, "electrical"))  # fmt: skip
+        return [*out, *self._from_devices(own)]
+
+    def _from_devices(self, own: HallCabinets) -> list[Assumption]:
+        """What was added up from the devices in your own cabinets."""
+        out, ends = [], own.ends(self.pod_sus)
+        for c in own.every:
+            if not (inside := c.contents):
+                continue
+            each = " and ".join(f"{n} {slug}" for slug, n in c.devices.items())
+            if c.it_kw is None and c.power_kw is not None:
+                kw = default("switch-kw").value
+                why = f"The most that {each} draw" + (
+                    f"; {kw:g} kW is assumed for each {' or '.join(inside.taken_kw)}"
+                    if inside.taken_kw else "")  # fmt: skip
+                out.append(Assumption("recommended" if inside.taken_kw else "inferred",
+                                      f"Power of a {c.name} cabinet", fmt(c.power_kw, "kw"), why,
+                                      "electrical"))  # fmt: skip
+            if c.weight_kg is None:
+                kg, empty = c.full_kg, default("empty-cabinet-kg").value
+                out.append(Assumption(
+                    "inferred", f"Weight of a {c.name} cabinet",
+                    "Not known" if kg is None else fmt(kg, "kg", places=0, commas=True),
+                    f"The library has none for {' or '.join(inside.no_weight)}: give weight_kg"
+                    if kg is None else f"{each}, and {empty:g} kg for the empty cabinet",
+                    "owner"))  # fmt: skip
+            if inside.ports:
+                many = ends[c.name]
+                few = "Too few, unless one port takes several cables" if many > inside.ports else (
+                    f"Those of {each}")  # fmt: skip
+                out.append(Assumption("inferred", f"Ports of a {c.name} cabinet",
+                                      f"{inside.ports:,} for {many:,} cables", few,
+                                      "network"))  # fmt: skip
         return out
 
     def _row_rules(self) -> dict[str, int]:
@@ -673,7 +706,7 @@ rows_along = "xy"
         def table(values: Mapping[str, float]) -> str:
             return "{ " + ", ".join(f'"{k}" = {v:.10g}' for k, v in values.items()) + " }"
 
-        kw = {k: c.it_kw for k, c in every if c.it_kw is not None} | {"*": rest}
+        kw = {k: c.power_kw for k, c in every if c.power_kw is not None} | {"*": rest}
         wet = {k: c.liquid_pct for k, c in every if c.liquid_pct}
         out = f"\n[power]\nit_kw = {table(kw)}\n"
         if wet:

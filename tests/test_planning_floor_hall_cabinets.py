@@ -12,6 +12,7 @@ from ictdesign.cli import main
 from ictdesign.planning.floor.hall_brief import LEAVES_OUT, BriefDoor, HallBrief
 from ictdesign.planning.floor.hall_cabinets import (
     ComputeCabinet,
+    Contents,
     HallCabinets,
     NetworkCabinet,
     load,
@@ -134,6 +135,13 @@ def test_a_description_is_kept_as_a_file(tmp_path):
     (lambda: HallCabinets(RENDER, (LEAF, CORE), "no such cord"), "cord"),
     (lambda: HallCabinets(RENDER, (LEAF, CORE), "", 3.0), "goes with a cord"),
     (lambda: loads(OWN.text().replace("it_kw", "kw")), "kw"),
+    (lambda: ComputeCabinet("NODE", cables={"LEAF": 1}), "NODE: give its it_kw, or the devices"),
+    (lambda: ComputeCabinet("NODE", devices={"nvidia-dgx-rubin-nvl8": 1}, cables={"LEAF": 1}),
+     "no draw for nvidia-dgx-rubin-nvl8"),
+    (lambda: replace(RENDER, devices={"nvidia-dgx-b20": 1}), "such as nvidia-dgx-b200"),
+    (lambda: replace(RENDER, devices={"server-1u": 0}), "1 server-1u or more"),
+    (lambda: HallCabinets(replace(RENDER, devices={"server-2u": 24}), (LEAF, CORE)),
+     "take 48 units, and the cabinet has 47"),
     (lambda: loads("schema = 1"), "ictdesign.hall-cabinets"),
 ])  # fmt: skip
 def test_a_cabinet_that_cannot_be_says_why(make, says):
@@ -158,6 +166,52 @@ def test_the_guide_shows_the_file_its_code_writes():
     shown = re.search(r"```toml\n(.*?)```", GUIDE.read_text(), re.S)
     assert shown
     assert shown[1] == OWN.text()
+
+
+# --- cabinets filled from the device library ----------------------------------------------------
+
+DGX = ComputeCabinet("DGX", devices={"nvidia-dgx-b200": 4}, cables={"LEAF": 32})
+QM = {"nvidia-qm9700": 8}
+FILLED = HallCabinets(DGX, (NetworkCabinet("LEAF", 1, 8, {"CORE": 256}, devices=QM),
+                            NetworkCabinet("CORE", 2, 32, devices=QM)))  # fmt: skip
+
+
+def test_power_weight_and_gpus_are_added_up_from_the_devices():
+    # 4 x 14.3 kW; 4 x 142 kg and 165 kg for the empty cabinet; 4 x 8 GPUs
+    assert (DGX.power_kw, DGX.full_kg, DGX.gpu_count) == (57.2, 733, 32)
+    hall = brief(FILLED).hall()
+    assert hall.power.it_kw == {"DGX*": 57.2, "LEAF": 16, "CORE": 16, "*": 16}
+    assert hall.structure.weight_kg == {"DGX*": 733}  # the switches have no known weight
+    assert brief(FILLED).pod_gpus == 1024
+    assert loads(FILLED.text()) == FILLED
+
+
+def test_the_reference_architecture_fills_every_switch_port():
+    # 128 nodes of 8 ports: 256 down and 256 up at each leaf cabinet, 1,024 over two core cabinets
+    assert FILLED.ends(4) == {"DGX": 32, "LEAF": 512, "CORE": 512}
+    said = {a.name: a for a in brief(FILLED).assumptions()}
+    assert said["Ports of a LEAF cabinet"].value == "512 for 512 cables"
+    few = replace(FILLED, network=(replace(FILLED.network[0], devices={"nvidia-qm9700": 4}),
+                                   FILLED.network[1]))  # fmt: skip
+    short = {a.name: a for a in brief(few).assumptions()}["Ports of a LEAF cabinet"]
+    assert (short.value, short.why[:7]) == ("256 for 512 cables", "Too few")
+
+
+def test_your_own_value_counts_before_the_devices():
+    mine = replace(DGX, it_kw=50, weight_kg=900, gpus=8)
+    assert (mine.power_kw, mine.full_kg, mine.gpu_count) == (50, 900, 8)
+    names = {a.name for a in brief(replace(FILLED, compute=mine)).assumptions()}
+    assert not {"Power of a DGX cabinet", "Weight of a DGX cabinet"} & names
+
+
+def test_a_mix_counts_what_is_passive_and_says_what_is_unknown():
+    mix = Contents.of({"server-2u": 10, "switch-48-1u": 1, "patch-panel-24-1u": 1})
+    assert (mix.u_height, mix.kw, mix.kg) == (22, 14.45, 277.2)
+    assert mix.ports == 10 * 2 + 52
+    # the node's power is known from its reference architecture, and its weight isn't
+    b300 = Contents.of({"nvidia-dgx-b300": 4})
+    assert (b300.kw, b300.kg, b300.no_weight) == (56, None, ("nvidia-dgx-b300",))
+    assert Contents.of(QM).taken_kw == ("nvidia-qm9700",)
 
 
 # --- places of any size, for every hall's file --------------------------------------------------
