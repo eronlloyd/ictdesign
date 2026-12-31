@@ -279,12 +279,13 @@ Write a data hall's file from a short brief.
 
 ## `ictutils hall check`
 
-List saved hall layouts, or check them in a newer building model.
+List saved hall layouts, or check them against columns or a newer model.
 
 | Argument | Description |
 |---|---|
 | `--json` | print JSON instead of text |
-| `folder` | the folder with the layouts that hall-plan wrote |
+| `folder` | the folder with the layouts that hall-plan wrote; with --columns also a layout, JSON, or an IFC model with cabinets |
+| `--columns` *COLUMNS* | say which cabinets, trays and aisles the room's columns are in the way of, in a layout made by hand too; RULES is a rule file for the way to keep beside one (default: 1200 mm) |
 | `--building` *BUILDING* | the building's newer IFC file: say what changed in each hall and what no longer fits; it is only read |
 | `-o`, `--out` *OUT* | with --building, write each layout as it stands in the newer model |
 

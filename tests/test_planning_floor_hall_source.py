@@ -57,7 +57,9 @@ def test_z2_the_text_names_both_files(folder):
 
 
 def test_z2_a_named_thing_changes_by_its_name_and_a_new_one_is_added(folder):
-    path = variation(folder, """
+    path = variation(
+        folder,
+        """
 [[assembly]]
 name = "MPO trunk"
 od_mm = 12.0
@@ -67,7 +69,8 @@ build = "LC/UPC -> LC/UPC, OS2, 20 m"
 od_mm = 3
 [room]
 column = [{name = "A2", x_mm = 20000}]
-""")
+""",
+    )
     was, now = load(folder / "hall.toml"), load(path)
     assert [a.name for a in now.assembly] == ["MPO cord", "MPO trunk", "LC cord"]
     assert (now.assembly[1].od_mm, now.assembly[1].build) == (12.0, was.assembly[1].build)

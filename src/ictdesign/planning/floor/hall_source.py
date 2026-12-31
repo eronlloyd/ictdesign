@@ -1,4 +1,4 @@
-"""Where a hall's file says what it says: a file that extends another, and the file and line of every
+"""Where a hall's file says what it says: a file that extends another, and the file and line of each
 value (#980, #994).
 
 A hall's file may hold only what differs from another one, for a variation or for a second hall of
@@ -43,7 +43,7 @@ from typing import Any
 
 from .rules import RuleError
 
-__all__ = ["Source", "lines_of", "read_source"]
+__all__ = ["Source", "lines_of", "read_source", "where"]
 
 _BARE = re.compile(r"[A-Za-z0-9_-]+")
 _PLAIN = re.compile(r"[^,\]}#\n]+")
@@ -306,8 +306,8 @@ def _leave_out(said: Any, at: _At, name: str) -> bool:
             called = x.get("name") if isinstance(x, dict) else None
             if called == name:
                 del said[n]
-                rest = [at.of[k] for k in range(len(said) + 1) if k != n]
-                at.of = dict(enumerate(rest))
+                left = [at.of[k] for k in range(len(said) + 1) if k != n]
+                at.of = dict(enumerate(left))
                 return True
             if called and name.startswith(f"{called}."):
                 return _leave_out(x, at.of[n], name[len(called) + 1 :])
@@ -327,7 +327,7 @@ def _lay(under: dict[str, Any], under_at: _At, over: dict[str, Any], over_at: _A
         old, at = under.get(k), over_at.of[k]
         if isinstance(old, dict) and isinstance(v, dict):
             _lay(old, under_at.of[k], v, at)
-        elif _named(old) and _named(v):
+        elif isinstance(old, list) and _named(old) and _named(v):
             names, places = [x["name"] for x in old], under_at.of[k]
             for n, x in enumerate(v):
                 if x["name"] in names:

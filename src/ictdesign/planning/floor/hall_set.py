@@ -4,8 +4,11 @@ revision and standard scales.
 ``hall_sheets`` puts the best layout on a ``draw.sheets.SheetSet``:
 
 * **T-000 and T-001**: the cover and the sheet index;
-* **T-101 and on**: the hall plan, the overhead pathways, then a plan of the cameras, the wireless
-  and the lights, if the hall's file asks for them;
+* **T-101 and on**: the hall plan, the overhead pathways, with the fill of each tray
+  tier on a PDF layer of its own if there are several, then a plan of the cameras, the wireless
+  and the lights, if the hall's file asks for them, and then two plans with tables beside them:
+  each area with its size, the way its rows run and its cabinets face, and, if the file has
+  ``[doors]``, the longest walks out and from check-in (``planning.floor.floor_sheets``);
 * **T-301**: the section through what is overhead;
 * **T-501 and on**: the doors' hardware, the way in from the dock and the phases, if it has them;
 * **T-601 and on**: schedules of the cabinets, the trays and the cables;
@@ -26,7 +29,7 @@ uses it.
 >>> best = finish(hall, search(**hall.request(), target_value=4).designs[:1])[0]
 >>> hall_set = hall_sheets(hall, best)
 >>> [f"{s.number} {s.title}" for s in hall_set.sheets][:3]
-['T-101 Hall plan', 'T-102 Overhead pathways', 'T-301 Overhead section']
+['T-101 Hall plan', 'T-102 Overhead pathways', 'T-103 Areas and orientation']
 >>> hall_set.check()
 []
 """
@@ -43,6 +46,7 @@ from ...draw.drawing import text_box
 from ...draw.sheets import NOTES_MM, Column, Project, Sheet, SheetError, SheetSet, Table, View, flow
 from ...geometry.plan import Box, bounding_box, boxes_overlap
 from ...precision import fmt
+from .floor_sheets import area_sheet, walk_sheet
 from .handoff import _GAP, _WIDE_MM, _natural, _Over, _placed, _Sheet, reader_sheets
 from .rules import RuleError
 
@@ -97,7 +101,10 @@ def hall_sheets(hall: HallFile, made: Finished, rules: RuleSet | None = None,
                       said.approved, stamps=(), notice=said.notice or None)  # fmt: skip
     try:
         out = SheetSet(project, [], said.paper, list(said.revision))
+        floor = [s for s in (area_sheet(hall, made), walk_sheet(hall, made)) if s]
         for first, title, drawing, to_scale in _drawings(hall, made):
+            while first > 101 and floor:  # after the other plans, whose numbers stay as they were
+                _reader(out, floor.pop(0), hall.name, 101)
             out.sheets.append(_drawn(out, _next(out, first), title, drawing, to_scale, made))
         for n, placed in enumerate(flow(_schedules(hall, made), out.area, gap=8.0)):
             out.sheets.append(Sheet(_next(out, 601), _more("Schedules", n), tables=placed))
@@ -125,12 +132,14 @@ def _drawings(hall: HallFile, made: Finished) -> Iterable[tuple[int, str, Drawin
     from .hall_results import _bare, device_plans, plan, without_devices
     from .overhead import overhead_section
     from .phase_sheet import phase_sheet
+    from .pod_cables import add_tray_tiers
     from .way_sheet import way_sheet
 
     # what has a plan of its own is left off the hall plan, which would be too full to read
     yield 101, "Hall plan", _without(plan(hall, made.design, without_devices(made)), _TAGS), True
     if any(w.kind == "overhead" for w in made.layout.pathways):  # a row's tray has its name
-        yield 101, "Overhead pathways", _clear(_bare(made), _NAMES | _ROWS), True
+        d = _clear(_bare(made), _NAMES | _ROWS)
+        yield 101, "Overhead pathways", add_tray_tiers(d, made.design.cabling), True
     names = {"cameras": "Camera plan", "wireless": "Wireless plan", "lights": "Lighting plan"}
     for name, d in device_plans(made).items():
         yield 101, names[name], _clear(d, _TAGS), True
@@ -298,7 +307,7 @@ def _drawn(out: SheetSet, number: str, title: str, d: Drawing, to_scale: bool,
     return Sheet(number, title, [view])
 
 
-def _reader(out: SheetSet, sheet: _Sheet, hall: str) -> None:
+def _reader(out: SheetSet, sheet: _Sheet, hall: str, first_number: int = 701) -> None:
     """One reader's sheets: the plan on the left, what it is about and its tables on the right, and
     the tables that are left on the sheets after it."""
     x, y, w, h = out.area
@@ -334,7 +343,7 @@ def _reader(out: SheetSet, sheet: _Sheet, hall: str) -> None:
     else:
         first += [(a, y) for a, _ in columns[1:]]
     for n, placed in enumerate(_placed(sheet.tables, first, columns, y + h)):
-        made = Sheet(_next(out, 701), _more(title, n), tables=placed)
+        made = Sheet(_next(out, first_number), _more(title, n), tables=placed)
         if not n:
             made.views, made.items = views, items
         out.sheets.append(made)

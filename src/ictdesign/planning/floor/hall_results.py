@@ -249,7 +249,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
     Returns
     -------
     dict
-        ``hall``, its ``hall_files`` when one extends another, the fingerprints of its ``rules`` and ``search``, ``most_pods_possible``, the
+        ``hall``, the fingerprints of its ``rules`` and ``search``, ``most_pods_possible``, the
         ``layouts`` best first (what each goal and limit measures, by its id), ``plans_broken`` (how
         many plans broke each limit) and ``notes`` on the best layout. When the hall's file asks for
         racking, each layout has its ``racking``: the ``frame``, the ``post`` and ``beam`` tubes,
@@ -306,7 +306,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         When the file says who confirmed a value, ``assumptions`` counts the values the best layout
         uses that are still ``assumed`` and those ``confirmed``, and lists what ``changed`` since:
         each ``what`` with its ``value``, what it ``was``, and ``by`` whom and ``on`` which day.
-        ``planning.floor.assumptions`` lists them all.
+        ``planning.floor.assumptions`` lists them all. When the hall's file extends another,
+        ``hall_files`` names both.
 
     Raises
     ------

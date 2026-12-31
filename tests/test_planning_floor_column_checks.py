@@ -107,7 +107,10 @@ def test_z6_the_command_reads_a_folder_or_one_layout(tmp_path):
             "drawn.json, 3 columns:", *(f"- {h}" for h in check_columns(two_rows()))]  # fmt: skip
     code, out, _ = run("hall-check", tmp_path, "--columns", "--json")
     found = json.loads(out)["layouts"][0]
-    assert (found["columns"], [p["distance_mm"] for p in found["problems"]]) == (3, [100, 170, 1000])
+    assert (found["columns"], [p["distance_mm"] for p in found["problems"]]) == (
+        3,
+        [100, 170, 1000],
+    )
     code, _, err = run("hall-check", tmp_path, "--columns", "--building", "x.ifc")
     assert (code, "leave --building" in err) == (2, True)
 
@@ -125,7 +128,7 @@ def test_z6_the_command_reads_a_model(tmp_path):
     assert "has 1,000 mm beside column C2: keep 1,200 mm." in out
 
 
-# --- Z7 --------------------------------------------------------------------------------------------
+# --- Z7 -------------------------------------------------------------------------------------------
 
 
 def columns(layout):

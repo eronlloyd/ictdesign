@@ -44,11 +44,11 @@ def hall_schema() -> dict[str, Any]:
         elif name not in listed:
             one["required"] = []
     text = {"type": "string"}
-    return _plain({
+    said: dict[str, Any] = _plain({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": _ID.format(SCHEMA),
         "title": f"A hall to plan, schema {SCHEMA}",
-        "description": "A data hall for ictutils hall-plan: its room, its rules and what goes in it.",
+        "description": "A data hall for ictutils hall-plan: its room, rules and what goes in it.",
         "type": "object",
         "properties": {
             "format": {"const": FORMAT},
@@ -63,6 +63,7 @@ def hall_schema() -> dict[str, Any]:
         "additionalProperties": False,
         "$defs": body["$defs"],
     })  # fmt: skip
+    return said
 
 
 def _listed(x: Any) -> Iterator[str]:

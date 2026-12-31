@@ -175,3 +175,67 @@ This is the drawing the command writes to `layout-1.svg`.
 cooled, and [Check a hall's structural loads](structural-loads.md) what they put on the floor and hang
 overhead. [Open a hall in phases](open-a-hall-in-phases.md) says what to buy and how full the trays are
 as its pods go in. An agent can plan a hall too, with [the `hall_plan` tool](mcp-server.md#plan-a-data-hall).
+
+## Let your editor check the file
+
+The hall's file has [a JSON Schema](../schemas/hall-layout-1.schema.json). An editor that reads TOML schemas, such as
+VS Code with the Even Better TOML extension, then lists the fields as you type and marks a wrong name. Put this
+line at the top of the file:
+
+```toml
+#:schema https://www.ictdesign.dev/schemas/hall-layout-1.schema.json
+```
+
+Without such an editor, the command says where a mistake is:
+
+```pycon
+>>> from pathlib import Path
+>>> from ictdesign.planning.floor.rules import RuleError
+>>> # The example with the number of scalable units misspelled
+>>> text = Path("hall-2/hall.toml").read_text()
+>>> _ = Path("hall-2/typo.toml").write_text(text.replace("\nsus = ", "\nsuz = "))
+>>> # The file, the line and the field
+>>> try:
+...     load("hall-2/typo.toml")
+... except RuleError as e:
+...     print(e)
+hall-2/typo.toml, line 36: pods: unknown field(s) suz for a HallPods.
+```
+
+## Keep a variation in a file of its own
+
+To try a change, or to plan a second hall like the first, name the other file under `extends` and write only what
+differs:
+
+```pycon
+>>> # The same hall with one scalable unit a pod
+>>> _ = Path("hall-2/small-pods.toml").write_text("""
+... format = "ictdesign.hall-layout"
+... schema = 1
+... extends = "hall.toml"
+... name = "Hall 1, one unit a pod"
+...
+... [pods]
+... sus = 1
+... """)
+>>> variation = load("hall-2/small-pods.toml")
+>>> hall.pods.sus, variation.pods.sus
+(8, 1)
+>>> # The rest is as in the file it extends
+>>> variation.cable == hall.cable
+True
+>>> [Path(name).name for name in variation.files]
+['small-pods.toml', 'hall.toml']
+```
+
+`ictutils hall-plan` takes such a file as any other, and its results name both. What a variation gives is laid over the
+other file:
+
+- a table, such as `[pods]`, changes only the fields it gives;
+- in a list of things with names, such as `[[assembly]]` or a room's columns, an entry with the same name changes
+  that one, and a new name adds one;
+- any other list, such as `[[cable]]`, takes the place of the whole list;
+- `leave_out = ["racking", "area.Lift parking"]` drops what the variation doesn't want.
+
+A variation may extend another one.
+[`planning.floor.hall_source`](../reference/planning/floor/hall_source.md) reads them.

@@ -228,6 +228,7 @@ with a `[[sheets.revision]]` for each time the set goes out:
 ...     print(sheet.number, sheet.title)
 T-101 Hall plan
 T-102 Overhead pathways
+T-103 Areas and orientation
 T-301 Overhead section
 T-601 Schedules
 T-701 What the words mean
@@ -256,6 +257,68 @@ The plans and the section are each at the largest standard scale that fits the p
 a cabinet is too small for its name to be read. The plans leave the names out, and the schedule of cabinets on T-601
 gives the first and last name in each row. On paper smaller than A1, labels in this hall start to meet. The command
 ends with what [`SheetSet.check`](../reference/draw/sheets.md) finds, so look there before the set goes out.
+
+### Show one tray tier at a time
+
+When trays are stacked, T-102 has a layer for each tray tier in the PDF, named *Tray tier 1*, *Tray tier 2* and so on.
+They are hidden at first. Open the layers panel of a viewer that has one, such as Adobe Acrobat or Bluebeam Revu, and
+show one to see how full that tray tier is, with its own key.
+[`add_tray_tiers`](../reference/planning/floor/pod_cables.md) puts the same layers on any plan:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.planning.floor.pod_cables import add_tray_tiers
+>>> from ictdesign.spaces.floor import floor_plan
+>>> # The plan with a layer for each tray tier
+>>> plan = floor_plan(best.design.layout, clearances=False, problems=False)
+>>> d = add_tray_tiers(plan, best.design.cabling)
+>>> # Show the second one alone
+>>> d.layers["tray-tiers/2"] = replace(d.layers["tray-tiers/2"], visible=True)
+```
+
+<!-- output: d as hall-tray-tier-2.svg -->
+![The hall's plan with only the trays of the second tray tier colored, by how much of their fill limit is used, and a key that names tray tier 2](images/hall-tray-tier-2.svg)
+
+### See the areas and the walks
+
+*Areas and orientation* gives every part of the floor its size: the areas with cabinets, the aisles, the columns, and
+the corridors and open floor that are left. They add up to the floor. It also says which way each area's rows run,
+and an arrow at each row points the way its cabinets face:
+
+```pycon
+>>> # The sheet of the areas
+>>> d = next(p for p in hall_set.pages() if p.title.startswith("T-103"))
+```
+
+<!-- output: d as hall-sheet-areas.svg -->
+![A numbered sheet with the hall's plan, its cold aisles blue and its hot aisles red, an arrow at every row, and a table of ten numbered areas with their size, share of the floor, the way their rows run and the way their cabinets face](images/hall-sheet-areas.svg)
+
+When the hall's file says [what each door is for](hall-doors.md), *Walking distances* follows: the longest walk to a way
+out and the longest from the check-in door to a pod, each with the length of every leg between its numbered places. The
+totals are those of `hall-plan --json`:
+
+```pycon
+>>> # Say what the doors are for
+>>> uses = """
+... [[doors.door]]
+... name = "Way in"
+... use = ["check-in", "equipment"]
+... [[doors.door]]
+... name = "*"
+... use = ["emergency"]
+... """
+>>> _ = (folder / "hall.toml").write_text(text.replace("[search]", titles + "[search]") + uses)
+>>> hall = load("handoff/hall.toml")
+>>> best = finish(hall, search(**hall.request()).designs)[0]
+>>> # The sheet of the walks
+>>> d = next(p for p in hall_sheets(hall, best).pages() if p.title.startswith("T-104"))
+```
+
+<!-- output: d as hall-sheet-walks.svg -->
+![A numbered sheet with the hall's plan and two walks drawn on it, the longest way out in orange and the longest from check-in in blue, and tables of each leg's direction and length](images/hall-sheet-walks.svg)
+
+[`planning.floor.floor_sheets`](../reference/planning/floor/floor_sheets.md) gives the same as data, with `floor_parts` and
+`legs`.
 
 ## Learn more
 

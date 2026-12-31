@@ -65,7 +65,7 @@ from .rows import RowPlan
 from .rules import RuleError
 
 __all__ = ["PodCable", "PodCabling", "PodRoute", "PodRun", "PodStretch", "add_fills",
-           "cabling", "tray_strip"]  # fmt: skip
+           "add_tray_tiers", "cabling", "tray_strip"]  # fmt: skip
 
 _like = lru_cache(maxsize=1 << 16)(fnmatchcase)  # a search asks the same of every plan
 _WITHIN = ("su", "pod", "hall")
@@ -661,15 +661,48 @@ def add_fills(d: Drawing, cabling: PodCabling, *, tray_tier: int | None = None,
     Drawing
         The plan, with the fills added.
     """
-    from ...routing.density_report import (
-        OVER_COLOR,
-        SHARE_COLORS,
-        limit_share,
-        share_color,
-        share_words,
-    )
-
     d.layers.setdefault(layer, Layer(label="Tray fill"))
+    _add_strips(d, cabling, tray_tier, layer)
+    if bounds := d.bounds():
+        _add_key(d, bounds, layer)
+    return d
+
+
+def add_tray_tiers(d: Drawing, cabling: PodCabling, *, layer: str = "tray-tiers") -> Drawing:
+    """The fill of each tray tier on a layer of its own over a floor plan, hidden at first, so that
+    a reader can show one alone. Nothing is added when the hall has one tray tier.
+
+    Parameters
+    ----------
+    d
+        The plan of the cabling's layout.
+    cabling
+        The cables.
+    layer
+        The layer that holds them: tray tier 2 is on its ``/2``.
+
+    Returns
+    -------
+    Drawing
+        The plan, with the layers added.
+    """
+    tiers = sorted({s.fill.tier for s in cabling.stretches()})
+    bounds = d.bounds()
+    if len(tiers) < 2 or bounds is None:
+        return d
+    d.layers.setdefault(layer, Layer(label="Tray tiers"))
+    for place, n in enumerate(tiers):
+        one = f"{layer}/{n}"
+        d.layers.setdefault(one, Layer(label=f"Tray tier {n}", visible=False))
+        _add_strips(d, cabling, n, one)
+        _add_key(d, bounds, one, f"Tray tier {n}, share of the fill limit in use:", place)
+    return d
+
+
+def _add_strips(d: Drawing, cabling: PodCabling, tray_tier: int | None, layer: str) -> None:
+    """Each stretch of tray in the color of its fill, the fullest on top."""
+    from ...routing.density_report import limit_share, share_color, share_words
+
     shown = [s for s in cabling.stretches() if tray_tier in (None, s.fill.tier)]
     for s in sorted(shown, key=lambda s: (s.fill.status == "over", limit_share(s.fill))):
         f = s.fill
@@ -678,13 +711,16 @@ def add_fills(d: Drawing, cabling: PodCabling, *, tray_tier: int | None = None,
         d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=share_color(share, over), layer=layer,
                    title=f"{f.pathway}, tray tier {f.tier}: {f.cables:,} cables, {f.fill_pct:.1f} "
                          f"% full, {share_words(share)} of its limit"))  # fmt: skip
-    bounds = d.bounds()
-    if bounds is None:
-        return d
+
+
+def _add_key(d: Drawing, bounds: Box, layer: str, says: str = "Share of the fill limit in use:",
+             place: int = 0) -> None:  # fmt: skip
+    """The key of the colors below ``bounds``, under ``place`` others."""
+    from ...routing.density_report import OVER_COLOR, SHARE_COLORS
+
     x, _, right, y = bounds
     size = max((right - x) / 140, 150)
-    y += size * 1.5
-    says = "Share of the fill limit in use:"
+    y += size * 1.5 * (place + 1)
     d.add(Text(x, y + size / 2, says, size, anchor="start", layer=layer))
     x += text_width(says, size) + size
     was = 0.0
@@ -694,7 +730,6 @@ def add_fills(d: Drawing, cabling: PodCabling, *, tray_tier: int | None = None,
         d.add(Text(x + size * 2, y + size / 2, says, size, anchor="start", layer=layer))
         x += size * 3.5 + text_width(says, size)
         was = most
-    return d
 
 
 class _Ways:

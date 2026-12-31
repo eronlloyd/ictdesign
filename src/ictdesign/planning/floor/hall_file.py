@@ -534,10 +534,10 @@ class HallFile:
             raise RuleError("pods: give su and sus, or a [[block]] for each kind of pod.")
         if self.block_rule and not self.block:
             raise RuleError("block_rule: there is no [[block]] for it.")
-        for x, where in self._made_of():
+        for x, says in self._made_of():
             kept = x.network.get(KEPT)
             if self.power and kept is not None and self.power.positions is not None:
-                raise RuleError(f"power.positions: {where} keeps {kept} {KEPT} positions already: "
+                raise RuleError(f"power.positions: {says} keeps {kept} {KEPT} positions already: "
                                 "leave one of the two out.")  # fmt: skip
 
     def _made_of(self) -> list[tuple[HallPods | HallBlock, str]]:

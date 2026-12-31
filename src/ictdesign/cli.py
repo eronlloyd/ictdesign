@@ -1355,7 +1355,7 @@ def _cmd_hall_check(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
 
     if args.columns is not None:
         if args.building or args.out:
-            raise InputError("--columns checks the layouts in the room they are in: leave --building "
+            raise InputError("--columns checks layouts in the room they are in: leave --building "
                              "and --out out")  # fmt: skip
         return _hall_columns(args, out, stdin)
     if args.out and not args.building:
@@ -2578,13 +2578,15 @@ def parser() -> argparse.ArgumentParser:
                    help="also search the hall with one more door in each wall")  # fmt: skip
     p.set_defaults(run=_cmd_hall_brief)
 
-    p = command("hall-check", "List saved hall layouts, or check them against columns or a newer model.")
-    p.add_argument("folder", help="the folder with the layouts that hall-plan wrote; with --columns "
-                   "also one layout, JSON, or an IFC model with cabinets")  # fmt: skip
+    p = command(
+        "hall-check", "List saved hall layouts, or check them against columns or a newer model."
+    )
+    p.add_argument("folder", help="the folder with the layouts that hall-plan wrote; with "
+                   "--columns also a layout, JSON, or an IFC model with cabinets")  # fmt: skip
     p.add_argument("--columns", nargs="?", const="", metavar="RULES",
-                   help="say which cabinets, trays and aisles the room's columns are in the way of, "
-                   "in a layout made by hand too; RULES is a rule file for the way to keep beside "
-                   "one (default: 1200 mm)")  # fmt: skip
+                   help="say which cabinets, trays and aisles the room's columns are in the way "
+                   "of, in a layout made by hand too; RULES is a rule file for the way to keep "
+                   "beside one (default: 1200 mm)")  # fmt: skip
     p.add_argument("--building", metavar="FILE",
                    help="the building's newer IFC file: say what changed in each hall and what no "
                    "longer fits; it is only read")  # fmt: skip

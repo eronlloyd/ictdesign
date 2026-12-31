@@ -11,7 +11,7 @@ spec = importlib.util.spec_from_file_location("links", ROOT / "scripts/check_doc
 links = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(links)
 # a page of the docs site, by its address; reference and release pages are written by the build too
-SITE_LINK = re.compile(r"https://(www|docs)\.ictdesign\.dev/([\w./-]*/)")
+SITE_LINK = re.compile(r"https://(www|docs)\.ictdesign\.dev/([\w./-]*(?:/|\.json))")
 
 
 @pytest.fixture
@@ -72,7 +72,7 @@ def test_links_to_the_site_from_the_code_and_the_change_notes_go_somewhere():
         for host, page in SITE_LINK.findall(file.read_text(encoding="utf-8")):
             path = docs / page.strip("/")
             if host != "www" or not (
-                path.with_suffix(".md").is_file() or (path / "index.md").is_file()
+                path.with_suffix(".md").is_file() or (path / "index.md").is_file() or path.is_file()
             ):
                 dead.append(f"{file.relative_to(ROOT)}: https://{host}.ictdesign.dev/{page}")
     assert not dead

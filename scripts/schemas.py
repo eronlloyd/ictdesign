@@ -1,6 +1,6 @@
 """Write each model's JSON Schema, from ``ictdesign.serialize.json_schema``, and that of a hall's
-file (``planning.floor.hall_schema``) into the package (``src/ictdesign/schemas``) and the docs site (``docs/schemas``), where its
-``$id`` points.
+file (``planning.floor.hall_schema``) into the package (``src/ictdesign/schemas``) and the docs
+site (``docs/schemas``), where its ``$id`` points.
 
     uv run python scripts/schemas.py          # write them
     uv run python scripts/schemas.py --check  # exit 1 if any is out of date

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import TYPE_CHECKING, Literal
 
 from ...geometry.plan import Box, bounding_box, boxes_overlap
@@ -125,7 +126,8 @@ def _into(a: Box, b: Box) -> float:
 
 def _rows(layout: Layout, racks: Iterable[PlacedRack], across: int) -> list[_Row]:
     """The cabinets by the lines they stand in: the same front, and close to the next."""
-    along, lines = 1 - across, {}
+    along = 1 - across
+    lines: dict[tuple[str, int], list[PlacedRack]] = {}
     for p in racks:
         line = (p.facing, round(p.front_edge[0][across]))
         lines.setdefault(line, []).append(p)
@@ -133,9 +135,10 @@ def _rows(layout: Layout, racks: Iterable[PlacedRack], across: int) -> list[_Row
     for some in lines.values():
         some.sort(key=lambda p: p.box_mm[along])
         row = [some[0]]
-        for p in [*some[1:], None]:
-            if p and p.box_mm[along] - row[-1].box_mm[along + 2] < _SAME_ROW_MM:
-                row.append(p)
+        after: list[PlacedRack | None] = [*some[1:], None]
+        for n in after:
+            if n and n.box_mm[along] - row[-1].box_mm[along + 2] < _SAME_ROW_MM:
+                row.append(n)
                 continue
             boxes = [r.box_mm for r in row]
             named = {r.group.name if r.group else "" for r in row}
@@ -144,8 +147,8 @@ def _rows(layout: Layout, racks: Iterable[PlacedRack], across: int) -> list[_Row
                             boxes[0][along], boxes[-1][along + 2],
                             min(b[across] for b in boxes),
                             max(b[across + 2] for b in boxes)))  # fmt: skip
-            if p:
-                row = [p]
+            if n:
+                row = [n]
     return out
 
 
@@ -156,7 +159,7 @@ def _aisle(column: str, at: Box, rows: Iterable[_Row], across: int,
     a, b, near, far = at[1 - across], at[3 - across], at[across], at[across + 2]
     here = sorted((r for r in rows if r.a < b and a < r.b), key=lambda r: r.near)
     out = []
-    for one, other in zip(here, here[1:], strict=False):
+    for one, other in pairwise(here):
         if near >= other.near or far <= one.far or other.near <= one.far:
             continue
         left = max(near - one.far, other.near - far, 0.0)

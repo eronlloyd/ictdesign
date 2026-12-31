@@ -194,7 +194,7 @@ def _defaults(cls, under="", seen=()):
 def test_every_default_of_a_halls_file_is_a_listed_value_or_a_known_choice():
     """A new field with a default goes in data/hall_assumptions.toml, or here if it isn't a value
     that somebody has to confirm."""
-    every = set(_defaults(HallFile))
+    every = set(_defaults(HallFile)) - {"files", "places"}  # where it was read, not what it says
     listed = {r["field"] for r in rows("hall_assumptions", "value")}
     found = {r["what"] for r in rows("hall_assumptions", "found")}  # the results say these
     assert not (listed | found) & CHOICES

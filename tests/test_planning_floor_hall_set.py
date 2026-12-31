@@ -82,7 +82,8 @@ def test_the_set_is_ready_to_issue(which, request):
 def test_the_sheets_are_numbered_by_what_they_show(one, full):
     _, _, small = one
     assert [(s.number, s.title) for s in small.sheets] == [
-        ("T-101", "Hall plan"), ("T-102", "Overhead pathways"), ("T-301", "Overhead section"),
+        ("T-101", "Hall plan"), ("T-102", "Overhead pathways"),
+        ("T-103", "Areas and orientation"), ("T-301", "Overhead section"),
         ("T-601", "Schedules"), ("T-701", "What the words mean"),
         ("T-702", "The limits it is planned to"), ("T-703", "For the architect"),
         ("T-704", "For the structural engineer"),
@@ -91,7 +92,8 @@ def test_the_sheets_are_numbered_by_what_they_show(one, full):
     ]  # fmt: skip
     _, _, big = full
     titles = [s.title for s in big.sheets]
-    for title in ("Camera plan", "Wireless plan", "Lighting plan", "Door hardware", "Phases"):
+    for title in ("Camera plan", "Wireless plan", "Lighting plan", "Door hardware", "Phases",
+                  "Walking distances"):  # fmt: skip
         assert title in titles, title
     numbers = [s.number for s in big.sheets]
     assert numbers == sorted(set(numbers))

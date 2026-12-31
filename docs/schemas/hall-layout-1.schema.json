@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ictdesign.dev/schemas/hall-layout-1.schema.json",
   "title": "A hall to plan, schema 1",
-  "description": "A data hall for ictutils hall-plan: its room, its rules and what goes in it.",
+  "description": "A data hall for ictutils hall-plan: its room, rules and what goes in it.",
   "type": "object",
   "properties": {
     "format": {
