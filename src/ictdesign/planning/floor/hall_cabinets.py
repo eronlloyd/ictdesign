@@ -65,15 +65,15 @@ _PASSIVE = ("blank", "patching", "cable-management", "shelf")  # roles that draw
 
 @dataclass(frozen=True, slots=True)
 class Contents:
-    """What the devices in a cabinet come to: the ``units`` they take, the most they draw
-    (``kw``), what they weigh (``kg``, without the cabinet), their network ``ports`` without those
-    for management, and their ``gpus``.
+    """What the devices in a cabinet come to: the rack units they take (``u_height``), the most they
+    draw (``kw``), what they weigh (``kg``, without the cabinet), their network ``ports`` without
+    those for management, and their ``gpus``.
 
     ``no_draw`` are the devices nobody has given a draw for, and ``kw`` is then None; ``no_weight``
     is the same for ``kg``. ``taken_kw`` are the switches that count at the planning default, as the
     library has no draw for them."""
 
-    units: float
+    u_height: float
     kw: float | None
     kg: float | None
     ports: int
@@ -101,7 +101,7 @@ class Contents:
         RuleError
             There is no such device type, or fewer than one of it.
         """
-        units = watts = kg = 0.0
+        u_height = watts = kg = 0.0
         ports = gpus = 0
         no_draw, no_weight, taken = [], [], []
         for slug, many in devices.items():
@@ -126,12 +126,12 @@ class Contents:
                 no_draw.append(slug)
             if t.weight_kg is None:
                 no_weight.append(slug)
-            units += many * t.u_height
+            u_height += many * t.u_height
             watts += many * (each or 0)
             kg += many * (t.weight_kg or 0)
             ports += many * sum(i.count for i in t.interfaces if not i.mgmt_only)
             gpus += many * node_gpus
-        return cls(units, None if no_draw else watts / 1000, None if no_weight else round(kg, 2),
+        return cls(u_height, None if no_draw else watts / 1000, None if no_weight else round(kg, 2),
                    ports, gpus, tuple(no_draw), tuple(no_weight), tuple(taken))  # fmt: skip
 
 
@@ -292,8 +292,8 @@ class HallCabinets:
                                     f"not {to}; there are: {', '.join(names[1:])}.")  # fmt: skip
         room = HallCabinet(*(self.compute.size_mm or PLACE_MM)).rack_type().u_height
         for c in self.every:
-            if (inside := c.contents) and inside.units > room:
-                raise RuleError(f"{c.name}: its devices take {inside.units:g} units, and the "
+            if (inside := c.contents) and inside.u_height > room:
+                raise RuleError(f"{c.name}: its devices take {inside.u_height:g} units, and the "
                                 f"cabinet has {room}.")  # fmt: skip
         if self.cord_od_mm is not None and not (self.cord and 0 < self.cord_od_mm < math.inf):
             raise RuleError("cord_od_mm is over 0, and goes with a cord.")

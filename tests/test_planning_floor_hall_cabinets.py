@@ -206,7 +206,7 @@ def test_your_own_value_counts_before_the_devices():
 
 def test_a_mix_counts_what_is_passive_and_says_what_is_unknown():
     mix = Contents.of({"server-2u": 10, "switch-48-1u": 1, "patch-panel-24-1u": 1})
-    assert (mix.units, mix.kw, mix.kg) == (22, 14.45, 277.2)
+    assert (mix.u_height, mix.kw, mix.kg) == (22, 14.45, 277.2)
     assert mix.ports == 10 * 2 + 52
     # the node's power is known from its reference architecture, and its weight isn't
     b300 = Contents.of({"nvidia-dgx-b300": 4})

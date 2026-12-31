@@ -44,6 +44,7 @@ from typing import Any, Literal
 from ...errors import ICTDesignError
 from ...network.rail import superpod, superpods
 from ...network.topology import optic as optic_row
+from ...precision import fmt
 from ...units import length_mm
 from .. import power_cooling as cooling_units
 from ..reference import default
@@ -507,13 +508,13 @@ class HallBrief:
                     f"; {kw:g} kW is assumed for each {' or '.join(inside.taken_kw)}"
                     if inside.taken_kw else "")  # fmt: skip
                 out.append(Assumption("recommended" if inside.taken_kw else "inferred",
-                                      f"Power of a {c.name} cabinet", f"{c.power_kw:g} kW", why,
+                                      f"Power of a {c.name} cabinet", fmt(c.power_kw, "kw"), why,
                                       "electrical"))  # fmt: skip
             if c.weight_kg is None:
                 kg, empty = c.full_kg, default("empty-cabinet-kg").value
                 out.append(Assumption(
                     "inferred", f"Weight of a {c.name} cabinet",
-                    "Not known" if kg is None else f"{kg:,.0f} kg",
+                    "Not known" if kg is None else fmt(kg, "kg", places=0, commas=True),
                     f"The library has none for {' or '.join(inside.no_weight)}: give weight_kg"
                     if kg is None else f"{each}, and {empty:g} kg for the empty cabinet",
                     "owner"))  # fmt: skip
