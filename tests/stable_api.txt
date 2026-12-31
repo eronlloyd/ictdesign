@@ -1494,12 +1494,14 @@ ictdesign.draw.sheets.LOGO_MM
 ictdesign.draw.sheets.Legend(title, entries, size=)
 ictdesign.draw.sheets.Legend.draw(x, y, width)
 ictdesign.draw.sheets.Legend.height()
+ictdesign.draw.sheets.M
 ictdesign.draw.sheets.MATCH_STYLE
 ictdesign.draw.sheets.METRIC
 ictdesign.draw.sheets.MM_PER_IN
 ictdesign.draw.sheets.MUTED
 ictdesign.draw.sheets.NOTES_MM
 ictdesign.draw.sheets.NTS
+ictdesign.draw.sheets.OtherSheet(number, title, by, views=, revision=)
 ictdesign.draw.sheets.PAPER
 ictdesign.draw.sheets.PAPER_COLOR
 ictdesign.draw.sheets.Paper(name, width_mm, height_mm, margins_mm, system=)
@@ -1519,7 +1521,7 @@ ictdesign.draw.sheets.SheetError
 ictdesign.draw.sheets.SheetNumber(text, discipline, modifier, type, sequence)
 ictdesign.draw.sheets.SheetNumber.order
 ictdesign.draw.sheets.SheetNumber.type_name
-ictdesign.draw.sheets.SheetSet(project, sheets, paper=, revisions=, cover=, cover_number=, index_number=, min_text_mm=, min_line_mm=, keyplan=, system=, order=, keynotes=, keynote_shape=, pens=, general_number=, general_notes=, abbreviations=, specs=, units=, stamp=, title_block=)
+ictdesign.draw.sheets.SheetSet(project, sheets, paper=, revisions=, cover=, cover_number=, index_number=, min_text_mm=, min_line_mm=, keyplan=, system=, order=, keynotes=, keynote_shape=, pens=, general_number=, general_notes=, abbreviations=, specs=, units=, stamp=, title_block=, others=, index_issues=)
 ictdesign.draw.sheets.SheetSet.GENERAL_TITLE
 ictdesign.draw.sheets.SheetSet.abbreviations_table(used, width, size=)
 ictdesign.draw.sheets.SheetSet.abbreviations_used(pages=)

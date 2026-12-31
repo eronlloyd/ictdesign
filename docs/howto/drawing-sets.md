@@ -1274,6 +1274,63 @@ T-601 off-page Content runs 342 mm past the bottom of the drawing space, from â€
 `Table.split` cuts a long table into pieces that fit. Overlapping views, overlapping or cut
 labels and revision notes cut short are warnings (`p.severity`); the rest are errors.
 
+## The sheet index
+
+The index lists the set's sheets by itself. On a project with several firms, name the sheets that
+others issue too: each `OtherSheet` in the set's `others` goes under a heading for its firm. Its
+`views` give a name to each view a mark of yours points to, with the view's number there, so a
+section mark or a match line can lead to a sheet that isn't in your set. `index_issues` adds a
+column for each revision, with a dot for each sheet sent at it:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.marks import Reference
+from ictdesign.draw.sheets import OtherSheet, Project, Sheet, SheetSet, View
+from ictdesign.draw.store import Revision
+
+plan = Drawing().add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
+    Text(9600, 9000, "Data hall 1", 400),
+)
+# The architect has the section of the stair that this plan cuts
+stair = Reference("section", "stair", at=(2000, 4000), to=(6000, 4000))
+ss = SheetSet(
+    Project("Example data center"),
+    [
+        Sheet(
+            "T-101",
+            "Floor plan",
+            [View(plan, (40, 40, 480, 320), "1:50", "Floor plan", "1", marks=(stair,))],
+        ),
+        Sheet("T-501", "Details", revisions=("A",)),
+        Sheet("T-601", "Rack schedule", revisions=("B",)),
+    ],
+    "A2",
+    [
+        Revision("A", "2026-12-01", note="Issued for review"),
+        Revision("B", "2026-12-15", note="Issued for permit"),
+    ],
+    others=[
+        OtherSheet("A-101", "Floor plan", "Example Architects", revision="3"),
+        OtherSheet("A-301", "Stair sections", "Example Architects", {"stair": "4"}, "2"),
+        OtherSheet("E-101", "Power plan", "Example Engineers"),
+    ],
+    index_issues=True,
+)
+index = ss.pages()[1]
+# What the stair's mark reads: view 4 on the architect's sheet
+print(ss.targets())
+print(ss.check())
+```
+
+<!-- output: index as sheet-index.svg -->
+![Sheet T-001 with a sheet index of five sheets, a column of dots for each of the revisions A and B, and the sheets by Example Architects and Example Engineers under headings of their own](images/sheet-index.svg)
+
+An index too long for its sheet goes on over more, at the next free numbers after `index_number`,
+and a cover without room for it says where it is. `check` reports a sheet by others with a number
+that your set has too, and a view named twice. `revise`, in
+[Issue a set again](#issue-a-set-again), fills in which sheets went out at each issue.
+
 ## Transmittals
 
 An issue of the set goes out with a transmittal: who it goes to and why, the sheets sent, and
