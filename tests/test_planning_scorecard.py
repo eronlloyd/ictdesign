@@ -17,6 +17,7 @@ from ictdesign.planning.floor.search import search
 from ictdesign.planning.reference import PlanningError
 from ictdesign.planning.scorecard import (
     SuLoad,
+    _side_tables,
     compare,
     count_limits,
     score,
@@ -188,6 +189,21 @@ def test_pods_left_out_for_the_cables_are_what_limited_the_count(small):
     assert ("Fullest tray", "It ruled out 1 plan of the search.") in [
         (x.name, x.finding) for x in s.limits
     ]
+
+
+def test_the_count_can_be_left_untested_and_the_measures_stay_the_same(small, monkeypatch):
+    whole = score(small[1].best)
+
+    def never(*args, **kwargs):
+        raise AssertionError("it was tested")
+
+    monkeypatch.setattr("ictdesign.planning.scorecard.count_limits", never)
+    s = score(small[1].best, test_count=False)
+    assert (s.measures, s.problems) == (whole.measures, whole.problems)
+    assert (s.limited_by, s.limits) == ("", ())
+    (limited, _) = _side_tables(s)
+    assert limited.rows[0].text == "Not tested."
+    assert score_sheets(s).ordered()
 
 
 def test_sizes_that_hold_no_pod_say_so(small):
