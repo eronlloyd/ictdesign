@@ -12,7 +12,10 @@ their plans. A pod of a plan says which block it is (``Pod.block``).
   hall, and one band may stand in two parts, either side of the others.
 * An aisle is as wide as the stricter of its two sides needs.
 * A ``BlockRule`` keeps blocks ``together``, with no others between them, or ``apart``, never in
-  one line of rows. ``check_blocks`` says which rule a plan breaks, and why the rule is there.
+  one line of rows, or only in some ``rows`` of the hall. Rules for areas
+  (``planning.floor.distribution``) hold for the pods of every block, and
+  ``planning.floor.mixed_rules`` finds the layouts that keep both. ``check_blocks``
+  says which rule a plan breaks, and why the rule is there.
 
 The how-to guide
 [Mix kinds of block in one hall](https://www.ictdesign.dev/howto/mixed-halls/) uses it.
@@ -42,7 +45,7 @@ from ...problems import Problem
 from ...spaces.floor import RackRole
 from ...spaces.rack_views import frame
 from ...spaces.racks import Rack
-from .distribution import AreaRules
+from .distribution import AreaRules, Dealer, row_numbers
 from .pods import _MDA_ROLE, _NETWORK_ROLE, _SU_ROLE, PodRacks
 from .rows import RowPlan, _slug
 from .rules import RuleError
@@ -95,22 +98,55 @@ class PodBlock:
 @dataclass(frozen=True, slots=True)
 class BlockRule:
     """Which ``blocks``, by name with ``*`` for any letters, stand ``together``, with no other
-    block or MDA between them, or ``apart``, with no line of rows that has two of them; and
-    ``why``."""
+    block or MDA between them, or ``apart``, with no line of rows that has two of them, or only in
+    some ``rows`` of the hall, by number (``"1-4, 9"``); and ``why``. Other blocks may use those
+    rows too."""
 
-    keep: Literal["together", "apart"]
+    keep: Literal["together", "apart", "rows"]
     blocks: tuple[str, ...]
     why: str
+    rows: str = ""
 
     def __post_init__(self) -> None:
-        if self.keep not in ("together", "apart"):
-            raise RuleError(f"block_rule: keep is together or apart, not {self.keep}.")
+        if self.keep not in ("together", "apart", "rows"):
+            raise RuleError(f"block_rule: keep is together, apart or rows, not {self.keep}.")
+        if self.keep == "rows" and not self.numbers:
+            raise RuleError(f"block_rule: rows {self.rows!r} can't be read: give numbers from 1, "
+                            'such as "1-4, 9".')  # fmt: skip
+        if self.keep != "rows" and self.rows:
+            raise RuleError(f'block_rule: rows go with keep = "rows", not {self.keep}.')
         if not self.blocks or not self.why.strip():
             raise RuleError("block_rule: give the blocks it is for, and why.")
 
     def of(self, names: Iterable[str]) -> list[str]:
         """The names it is for."""
         return [n for n in names if any(fnmatchcase(n, like) for like in self.blocks)]
+
+    @property
+    def numbers(self) -> tuple[int, ...]:
+        """The numbers of its rows, in order."""
+        return row_numbers(self.rows)
+
+    @property
+    def name(self) -> str:
+        """The rule in words, for messages."""
+        who = " and ".join(self.blocks)
+        if self.keep == "rows":
+            return f"{who} in row{'s' * (len(self.numbers) > 1)} {self.rows} of the hall"
+        return f"{who} {self.keep}"
+
+
+@dataclass(frozen=True, slots=True)
+class _BlockRacks(PodRacks):
+    """What a block is made of, dealt as the hall's ``rules`` for areas allow and in the rows
+    ``only``."""
+
+    rules: AreaRules = field(default_factory=AreaRules)
+    only: frozenset[int] | None = None
+
+    def dealer(self, across: int) -> Dealer | None:
+        """What keeps its pods to the rules."""
+        return Dealer(self.rules, self.su, self.sus, self.network, across, self.only)
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,22 +187,37 @@ class MixedRacks(PodRacks):
             self.areas.require([k for b in self.block for k in b.racks.su],
                                [k for b in self.block for k, _ in b.racks.network],
                                self.mdas)  # fmt: skip
-        if self.areas and self.areas.rule:
-            raise RuleError("Rules for the rows of a distribution area don't work with several "
-                            "kinds of block: use block rules.")  # fmt: skip
         for r in self.rule:
             if not r.of(names):
                 raise RuleError(f"block_rule: no block is called {' or '.join(r.blocks)}; there "
                                 f"are: {', '.join(names)}.")  # fmt: skip
+        for n in names:
+            if self.only(n) == frozenset():
+                both = " and ".join(r.name for r in self.rule if r.keep == "rows" and r.of([n]))
+                raise RuleError(f"{both} can't all be: they leave {n} no row.")
 
     @property
     def mixed(self) -> bool:
         """Whether the hall mixes several kinds of block."""
         return True
 
+    @property
+    def ruled(self) -> bool:
+        """Whether a rule keeps an area or a block to some of the hall's rows."""
+        return bool(self.areas and self.areas.rule) or any(r.keep == "rows" for r in self.rule)
+
     def of(self, block: str) -> PodRacks:
         """What a block is made of."""
-        return self.block[self.index(block)].racks
+        racks = self.block[self.index(block)].racks
+        if not self.ruled:
+            return racks
+        return _BlockRacks(racks.su, racks.sus, racks.network, racks.mda, 0, None, racks.together,
+                           self.areas or AreaRules(), self.only(block))  # fmt: skip
+
+    def only(self, block: str) -> frozenset[int] | None:
+        """The numbers of the hall's rows that the rules leave a block; None for all of them."""
+        mine = [set(r.numbers) for r in self.rule if r.keep == "rows" and r.of([block])]
+        return frozenset(set.intersection(*mine)) if mine else None
 
     def cabinet(self, block: str, usual: Rack) -> Rack:
         """The cabinet a block stands in: its own, or the hall's ``usual`` one."""
@@ -313,9 +364,9 @@ def mixed(blocks: Sequence[PodBlock], *, mda: int = 16, mdas: int = 2,
     mdas
         How many MDAs it has.
     areas
-        The distribution area of each kind of cabinet. It can't have rules for rows.
+        The distribution area of each kind of cabinet, and which rows each area may stand in.
     rules
-        Which blocks stand together or apart.
+        Which blocks stand together or apart, or only in some rows.
 
     Returns
     -------
@@ -346,8 +397,8 @@ def check_blocks(plan: PodPlan) -> list[Problem]:
     Returns
     -------
     list[Problem]
-        ``block-count``, ``block-together``, ``block-apart`` and ``block-cabinet``, for a pod in
-        rows of another size of cabinet.
+        ``block-count``, ``block-together``, ``block-apart``, ``block-rows`` and
+        ``block-cabinet``, for a pod in rows of another size of cabinet.
     """
     racks = plan.racks
     if not isinstance(racks, MixedRacks):
@@ -377,6 +428,16 @@ def check_blocks(plan: PodPlan) -> list[Problem]:
             on[n].add("the MDA")
     for r in racks.rule:
         mine = set(r.of(names))
+        if r.keep == "rows":
+            stand = {(c.pod, plan.rows.row_number(c.line, c.row)) for c in plan.cabinets()}
+            for p in plan.pods:
+                if p.block in mine and (
+                    off := sorted(n for q, n in stand if q == p.number and n not in r.numbers)
+                ):
+                    out.append(Problem("block-rows", f"Pod {p.number}, {p.block}, stands in "
+                                       f"row{'s' * (len(off) > 1)} {', '.join(map(str, off))}, and "
+                                       f"the rule is {r.name}: {r.why}", (p.block,)))  # fmt: skip
+            continue
         if r.keep == "apart":
             for n, there in enumerate(on, 1):
                 if len(both := sorted(there & mine)) > 1:

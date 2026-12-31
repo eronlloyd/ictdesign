@@ -953,10 +953,10 @@ def _fill(racks: PodRacks, pod: Pod, spots: dict[tuple[int, int], list[Spot]]
     # the kinds mixed evenly, so that no row holds all of one
     kinds = [k for _, _, k in sorted(((i + 0.5) / n, at, k)
              for at, (k, n) in enumerate(racks.network) for i in range(n))]  # fmt: skip
-    if dealer := racks.dealer(1 + max(r for _, r in spots)):
-        long = {r: len(spots[r]) for r in rows}
-        split = dealer.fit(rows, long)
-        assert split is not None  # the pod was dealt onto these lines
+    dealer = racks.dealer(1 + max(r for _, r in spots))
+    long = {r: len(spots[r]) for r in rows}
+    # a pod dealt before the rules changed may no longer keep to them: it stands as without rules
+    if dealer and (split := dealer.fit(rows, long)) is not None:
         net = dict.fromkeys(rows, 0)
         seats = []
         for r in dealer.seat(rows, long, split, kinds):

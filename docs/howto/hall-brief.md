@@ -73,6 +73,7 @@ inches too, such as `"164 ft"`. The other options are:
 |---|---|---|
 | `--system` | `dgx-gb200`, `dgx-gb300` or `dgx-vera-rubin-nvl72` | `dgx-gb200` |
 | `--cabinets` | A file with [your own cabinets](#describe-your-own-cabinets), in place of `--system` | None |
+| `--block` | One of [several kinds of pod](#put-several-kinds-of-pod-in-one-hall), in place of `--system`; repeat it for each | None |
 | `--pod-sus` | The scalable units in a pod | 4 |
 | `--cooling` | Whether the cooling units stand in the `rows` or `outside` them | `rows` |
 | `--mda` | The cabinets in each of the two distribution areas | 8 |
@@ -231,7 +232,7 @@ cooling and the floor with them.
 <!-- output: d as hall-brief-own-cabinets.svg -->
 ![The hall with five pods of wider cabinets either side of its corridors, their network cabinets and cooling units, and two distribution areas](images/hall-brief-own-cabinets.svg)
 
-A hall has one kind of pod and one size of cabinet for now.
+One hall can have several kinds of pod, [each with its own cabinets](#put-several-kinds-of-pod-in-one-hall).
 
 ### Fill a cabinet from the device library
 
@@ -288,6 +289,114 @@ In the file it is one line under `[compute]` or `[[network]]`, such as `devices 
 - **Ports** leave out those for management, and the cables leave out the trunks to the distribution areas. A
   cabinet with too few is listed and not refused, as one port can take several cables.
 - **Your own value** counts first: with `it_kw` or `weight_kg`, that one isn't added up.
+
+## Put several kinds of pod in one hall
+
+GPU pods often share a hall with storage and general compute. Give a `--block` for each kind: a name, then a GPU
+system or the file with your own cabinets, and how many. Describe the cabinets that aren't in a reference
+architecture first:
+
+```pycon
+>>> # Twelve storage cabinets to a pair of leaf cabinets
+>>> disk = ComputeCabinet("DISK", it_kw=12, weight_kg=1100, cables={"LEAF": 8})
+>>> path = HallCabinets(disk, (NetworkCabinet("LEAF", count=2, serves=12),)).save("storage.toml")
+>>> # Ten compute cabinets to a leaf cabinet, and two core cabinets for the pod
+>>> cpu = ComputeCabinet("CPU", it_kw=15, cables={"LEAF": 8})
+>>> leaf = NetworkCabinet("LEAF", count=1, serves=10, cables={"CORE": 32})
+>>> core = NetworkCabinet("CORE", count=2, serves=40)
+>>> path = HallCabinets(cpu, (leaf, core)).save("compute.toml")
+```
+
+```console
+$ ictutils hall-brief mixed-hall --length "50 m" --width "36 m" --door "west 0.8 m" --door "east 33.4 m" --block "GPU=dgx-gb200" --block "Storage=storage.toml, count=1, sus=2" --block "Compute=compute.toml, count=1, sus=2"
+Kind of pod  How many        Cabinets in each  Kept for cooling  GPUs   IT load
+-----------  --------------  ----------------  ----------------  -----  --------
+GPU          As many as fit  42                16                2,304  4,000 kW
+Storage      1               28                0                 0      352 kW
+Compute      1               24                0                 0      364 kW
+
+Kind of pod  How          What                                           Value                                       Confirm with  Rule
+-----------  -----------  ---------------------------------------------  ------------------------------------------  ------------  ------------
+GPU          inferred     Cabinets of a scalable unit                    8 GPU and 2 network                         network
+GPU          inferred     Cabinets a pod shares                          2 CORE                                      network
+GPU          inferred     GPUs in a pod                                  2,304                                       network
+GPU          inferred     Power of a GPU cabinet                         120 kW                                      electrical
+GPU          inferred     Heat the coolant takes                         85%                                         mechanical
+GPU          inferred     Cords from a GPU cabinet                       72 MPO-12                                   network
+GPU          inferred     Longest cord allowed                           50 m                                        network
+GPU          recommended  Scalable units in a pod                        4                                           owner
+GPU          recommended  How many pods                                  As many as fit                              owner
+GPU          recommended  Trunks to the distribution areas               24 to each, from each of 2 CORE             network
+GPU          recommended  Positions kept for cooling units               16 in each pod                              mechanical
+Storage      inferred     Cabinets of a scalable unit                    12 DISK and 2 STORAGELEAF                   network
+Storage      recommended  Size of every cabinet                          600 by 1070 mm, 2,000 mm high               owner
+Storage      recommended  Cables between the cabinets                    MPO-12 cords of OS2 fiber                   network
+Storage      recommended  Power of a STORAGELEAF cabinet                 16 kW                                       electrical
+Storage      recommended  Cabinets with another name                     STORAGELEAF for LEAF                        network
+Storage      recommended  Trunks to the distribution areas               24 to each, from each of STORAGELEAF        network
+Compute      inferred     Cabinets of a scalable unit                    10 CPU and 1 COMPUTELEAF                    network
+Compute      inferred     Cabinets a pod shares                          2 COMPUTECORE                               network
+Compute      recommended  Size of every cabinet                          600 by 1070 mm, 2,000 mm high               owner
+Compute      recommended  Cables between the cabinets                    MPO-12 cords of OS2 fiber                   network
+Compute      recommended  Power of a COMPUTELEAF or COMPUTECORE cabinet  16 kW                                       electrical
+Compute      recommended  Cabinets with another name                     COMPUTELEAF for LEAF, COMPUTECORE for CORE  network
+Compute      recommended  Trunks to the distribution areas               24 to each, from each of 2 COMPUTECORE      network
+The hall     recommended  Distribution areas                             2 of 8 cabinets                             owner
+The hall     recommended  Narrowest aisle                                1,829 mm                                    owner         aisle-min
+The hall     recommended  Widest aisle                                   2,440 mm                                    owner         aisle-max
+The hall     recommended  Narrowest corridor                             1,830 mm                                    owner         corridor-min
+The hall     recommended  Widest corridor                                3,050 mm                                    owner         corridor-max
+The hall     recommended  Shortest row                                   10 cabinets                                 owner         row-min
+The hall     recommended  Longest row                                    26 cabinets                                 owner         row-max
+The hall     recommended  Fullest tray                                   50 %                                        owner         tray-fill
+The hall     recommended  Longest walk to a door                         45 m                                        architect     walk
+
+Written: mixed-hall/hall.toml, mixed-hall/rules.toml
+Next: ictutils hall-plan mixed-hall/hall.toml -o mixed-hall/layouts
+An early plan. It leaves out:
+- Construction documents, or a check against a building code
+- The storage, management and out-of-band networks
+- Raised floors and the way in for equipment
+- Power feeds and the cooling plant
+- A room read from a building model
+- Prices
+```
+
+The list has a column for the kind of pod, so each value still goes to the person who can confirm it. After the
+name, a `--block` can have:
+
+| Key | What it says | When left out |
+|---|---|---|
+| `count` | Exactly how many | As many as fit |
+| `at-least` | So many, and more where they fit | |
+| `sus` | The scalable units in one | 4 |
+| `trunks` | How many go from each of its top network cabinets to each distribution area | Recommended, and listed |
+| `aisle` | The narrowest aisle beside its rows, such as `"2.4 m"` | The hall's |
+
+Storage and compute both have a LEAF cabinet here. The first kind keeps the name, and the next gets its own with
+the block's name before it, so that no cable goes to the wrong one.
+
+```pycon
+>>> from ictdesign.planning.floor.brief_blocks import BriefBlock
+>>> # The same three kinds
+>>> kinds = (
+...     BriefBlock.read("GPU=dgx-gb200"),
+...     BriefBlock.read("Storage=storage.toml, count=1, sus=2"),
+...     BriefBlock.read("Compute=compute.toml, count=1, sus=2"),
+... )
+>>> doors = (BriefDoor.read("west 0.8 m"), BriefDoor.read("east 33.4 m"))
+>>> brief = HallBrief(length_mm=50_000, width_mm=36_000, doors=doors, blocks=kinds)
+>>> found = brief.search()
+>>> [sum(p.block == k.name for p in found.best.plan.pods) for k in kinds]
+[9, 1, 1]
+>>> d = plan(brief.hall(), found.best)
+```
+
+<!-- output: d as hall-brief-mixed.svg -->
+![The hall with green GPU pods, a purple storage block and a pink compute block, two distribution areas, and trays shaded by how full they are](images/hall-brief-mixed.svg)
+
+[Mix kinds of block in one hall](mixed-halls.md) goes on from there: which stand together or apart, which rows
+they may use, and what each one needs.
 
 ## When nothing fits
 

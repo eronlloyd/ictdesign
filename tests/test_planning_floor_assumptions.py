@@ -125,6 +125,7 @@ CHOICES = {
     "room.ifc", "room.space", "room.story", "room.length_mm", "room.width_mm",
     "room.column[].height_mm", "room.door[].height_mm", "room.outline",
     "room.column_grid.move", "pods.network", "pods.su", "pods.sus",
+    "block_rule[].rows",
     "block[].at_least", "block[].cabinet", "block[].count", "block[].network", "block[].aisle_mm",
     "buildout.phase[].blocks", "assembly[].od_mm", "assembly[].grip_od_mm",
     "assembly[].min_bend_radius_mm", "assembly[].lengths_m", "cable[].within",

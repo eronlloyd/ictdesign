@@ -11,7 +11,8 @@ units make a pod, and whether the cooling units stand in the rows. ``HallBrief``
   and the positions each pod keeps for its cooling units (``planning.power_cooling``).
 
 For cabinets of your own, such as another maker's or a mix of servers, ``cabinets`` takes a
-description of them (``planning.floor.hall_cabinets``) in place of a GPU system.
+description of them (``planning.floor.hall_cabinets``) in place of a GPU system. A hall that mixes
+several kinds of pod gives each of them as one of its ``blocks`` (``planning.floor.brief_blocks``).
 
 It is for the first look at a hall. ``GIVES`` says what comes out of it and ``LEAVES_OUT`` what
 doesn't, so that a page or a command can say both up front.
@@ -33,11 +34,14 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 from collections import Counter
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
+from fnmatch import fnmatchcase
 from functools import lru_cache
+from itertools import product
 from pathlib import Path
 from typing import Any, Literal
 
@@ -50,6 +54,7 @@ from .. import power_cooling as cooling_units
 from ..reference import default
 from ..reference import systems as planned
 from ..trays import cord, switch_racks
+from .brief_blocks import BriefBlock, BriefKind, own_names
 from .hall_cabinets import PLACE_MM, HallCabinets
 from .hall_file import EXAMPLES, HallFile, example_texts, loads
 from .hall_services import KEPT, SPARE_POSITIONS
@@ -57,7 +62,8 @@ from .rules import Limit, RuleError, RuleSet, Setting, Value, measures
 from .rules import loads as rules_from
 from .search import Design, Found, Progress, search
 
-__all__ = ["GIVES", "LEAVES_OUT", "Assumption", "BriefDoor", "HallBrief", "systems"]
+__all__ = ["GIVES", "LEAVES_OUT", "Assumption", "BriefBlock", "BriefDoor", "HallBrief",
+           "systems"]  # fmt: skip
 # what a brief gives and what it doesn't, for whoever shows it to say up front
 GIVES = (
     "Early layouts of one hall, ranked: rows, pods, distribution areas and overhead trays",
@@ -85,6 +91,12 @@ GPU, SERVICE = "GPU", KEPT
 CORD = "MPO-12/APC/unpinned -> MPO-12/APC/unpinned, {glass}, {{length_m}} m"
 TOP = 3  # the tier of the cabinets a pod shares
 _Thing = tuple[str, float, float, float, float]  # a column or a door: its name and its box
+TRUNK = """
+[[assembly]]
+name = "MPO trunk"
+build = "MPO-12/APC/unpinned -> MPO-12/APC/unpinned, OS2, 60 m"
+od_mm = 10.7
+"""
 ROWS = "The same length of row as with cabinets 600 mm wide"
 GIVEN = "The description of your cabinets"
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -163,7 +175,8 @@ class Assumption:
     is that, and who should confirm it (``ask``).
 
     ``how`` is ``"inferred"`` from the reference architecture, ``"recommended"``, or ``"given"`` for
-    a rule the brief changed. A rule also has its id, ``rule``, with its ``setting`` in ``unit``."""
+    a rule the brief changed. A rule also has its id, ``rule``, with its ``setting`` in ``unit``.
+    ``block`` is the kind of pod it is for, in a hall with several."""
 
     how: Literal["inferred", "recommended", "given"]
     name: str
@@ -173,6 +186,7 @@ class Assumption:
     rule: str = ""
     setting: Value | None = None
     unit: str = ""
+    block: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -198,6 +212,22 @@ class _Fabric:
     def compute_racks(self) -> int:
         """The compute cabinets of an SU."""
         return sum(x.startswith(self.compute) for x in self.su)
+
+    def renamed(self, names: Mapping[str, str]) -> _Fabric:
+        """The same with other names for its cabinets."""
+
+        def of(kind: str) -> str:
+            name = _base(kind)
+            return names.get(name, name) + kind[len(name) :]
+
+        return replace(self, su=tuple(map(of, self.su)), top=tuple(map(of, self.top)),
+                       shared={of(k): n for k, n in self.shared.items()}, compute=of(self.compute),
+                       cords=tuple((of(a), of(b), n, w) for a, b, n, w in self.cords))  # fmt: skip
+
+
+def _base(kind: str) -> str:
+    """A cabinet's name without its number."""
+    return re.sub(r"[0-9*]+$", "", kind)
 
 
 def _kind(location: str) -> str:
@@ -268,7 +298,10 @@ class HallBrief:
     every ``column_bay_mm`` and ``column_mm`` square. A pod has ``pod_sus`` scalable units.
     ``mda_cabinets`` is the size of each of the two distribution areas. ``cooling`` is ``"rows"``
     when the cooling units stand among the cabinets, and ``"outside"`` when they don't. ``rules``
-    has a value for any rule to change, by its id."""
+    has a value for any rule to change, by its id.
+
+    With ``blocks``, the hall has several kinds of pod, and ``system``, ``pod_sus`` and ``cabinets``
+    don't count."""
 
     length_mm: float
     width_mm: float
@@ -284,8 +317,11 @@ class HallBrief:
     rules: Mapping[str, float] = field(default_factory=dict)
     name: str = "Hall 1"
     cabinets: HallCabinets | None = None
+    blocks: tuple[BriefBlock, ...] = ()
 
     def __post_init__(self) -> None:
+        if self.blocks and self.cabinets:
+            raise RuleError("cabinets: with several kinds of pod, give each its own cabinets.")
         if self.system not in systems():
             raise RuleError(f"A brief knows {', '.join(systems())}, not “{self.system}”. Describe "
                             "your own cabinets for another system.")  # fmt: skip
@@ -308,19 +344,25 @@ class HallBrief:
             if d.at_mm + d.width_mm > along:
                 raise RuleError(f"The {d.wall} door ends {(d.at_mm + d.width_mm) / 1000:g} m along "
                                 f"a wall of {along / 1000:g} m.")  # fmt: skip
+        self._kinds()
         self.ruleset()
 
     # --- what is inferred and recommended -------------------------------------------------------
 
     @property
     def _pod(self) -> _Fabric:
+        """What a pod is made of."""
         if self.cabinets:
             return _own_fabric(self.cabinets, self.pod_sus)
         return _fabric(self.system, self.pod_sus)
 
     @property
     def _place_mm(self) -> tuple[float, float, float]:
-        """The size of a cabinet."""
+        """The size of a cabinet. With several kinds of pod, the one they all have, or the usual
+        one for the distribution areas when they differ."""
+        if self.blocks:
+            every = {k._place_mm for _, k in self._kinds()}
+            return every.pop() if len(every) == 1 else PLACE_MM
         return (self.cabinets and self.cabinets.compute.size_mm) or PLACE_MM
 
     @property
@@ -341,6 +383,8 @@ class HallBrief:
     @property
     def _weights(self) -> dict[str, float]:
         """What your own cabinets weigh, by what the hall's file calls them."""
+        if self.blocks:
+            return {name: kg for _, k in self._kinds() for name, kg in k._weights.items()}
         own = self.cabinets
         return {own.pattern(c.name): c.full_kg for c in own.every
                 if c.full_kg is not None} if own else {}  # fmt: skip
@@ -352,8 +396,11 @@ class HallBrief:
         Returns
         -------
         int
-            The GPUs of a cabinet times the cabinets; 0 when your own have none.
+            The GPUs of a cabinet times the cabinets; 0 when your own have none. With several
+            kinds of pod, those of the kind with the most: ``kinds`` has each.
         """
+        if self.blocks:
+            return max(k.pod_gpus for _, k in self._kinds())
         f = self._pod
         return f.gpus * self.pod_sus * f.compute_racks
 
@@ -367,8 +414,10 @@ class HallBrief:
             The compute cabinets, then all the others as network cabinets.
         """
         load, own = cooling_units.RackLoad, self.cabinets
+        if self.blocks:
+            return [*(x for _, k in self._kinds() for x in k.loads[:-1]), load.network("*")]
         if not own:
-            return [load.of_system(f"*-{GPU}*", self.system), load.network("*")]
+            return [load.of_system(f"*-{self._pod.compute}*", self.system), load.network("*")]
         given = [load(f"*-{c.name}*", c.power_kw, c.liquid_pct / 100, source=GIVEN, assumed=False)
                  for c in own.every if c.power_kw is not None]  # fmt: skip
         return [*given, load.network("*")]
@@ -380,14 +429,21 @@ class HallBrief:
         Returns
         -------
         int
-            0 when the cooling units stand outside the rows.
+            0 when the cooling units stand outside the rows. With several kinds of pod, the most
+            that one of them takes.
         """
         if self.cooling == "outside":
             return 0
+        if self.blocks:
+            return max(k.cooling_positions for _, k in self._kinds())
+        return cooling_units.places_needed(self._cabinets, self.loads, place_mm=self._place_mm[0])
+
+    @property
+    def _cabinets(self) -> list[str]:
+        """Every cabinet of one pod."""
         f = self._pod
         names = [f"P1-SU{s}-{x}" for s in range(1, self.pod_sus + 1) for x in f.su]
-        names += [f"P1-{x}-{i}" for x, n in f.shared.items() for i in range(1, n + 1)]
-        return cooling_units.places_needed(names, self.loads, place_mm=self._place_mm[0])
+        return names + [f"P1-{x}-{i}" for x, n in f.shared.items() for i in range(1, n + 1)]
 
     @property
     def service(self) -> int:
@@ -407,28 +463,23 @@ class HallBrief:
         Returns
         -------
         list[Assumption]
-            The inferred ones first, then the recommended ones and the rules.
+            The inferred ones first, then the recommended ones and the rules. With several kinds
+            of pod, those of each kind in turn, and then the hall's.
         """
-        f = self._pod
-        shared = " and ".join(f"{q} {k}" for k, q in f.shared.items())
-        out = [
-            *(self._from_yours(shared) if self.cabinets else self._from_reference(shared)),
-            Assumption("recommended", "Trunks to the distribution areas",
-                       f"{TRUNKS} to each, from each of "
-                       f"{shared or ' and '.join(x.rstrip('*') for x in f.top)}",
-                       "A placeholder until the owner says what leaves a pod", "network"),
-            Assumption("recommended", "Distribution areas",
-                       f"2 of {_count(self.mda_cabinets, 'cabinet')}",
-                       "Two, so that one can fail", "owner"),
-        ]  # fmt: skip
-        if need := self.cooling_positions:
-            out.append(
-                Assumption("recommended", "Positions kept for cooling units",
-                           f"{self.service} in each pod",
-                           f"{need} for the units and their spare at a 10 °C rise, and "
-                           f"{SPARE_POSITIONS} more, since other cabinets break up the open runs",
-                           "mechanical")
-            )  # fmt: skip
+        areas = Assumption("recommended", "Distribution areas",
+                           f"2 of {_count(self.mda_cabinets, 'cabinet')}",
+                           "Two, so that one can fail", "owner")  # fmt: skip
+        if self.blocks:
+            out = [replace(a, block=b.name) for b, k in self._kinds() for a in k._of_kind(b)]
+            out.append(areas)
+            if any(k._place_mm != self._place_mm for _, k in self._kinds()):
+                wide, deep, high = self._place_mm
+                out.append(Assumption("recommended", "Size of the distribution areas' cabinets",
+                                      f"{wide:g} by {deep:g} mm, {high:,g} mm high",
+                                      "A common server cabinet, as the kinds of pod differ",
+                                      "owner"))  # fmt: skip
+        else:
+            out = [*self._of_pod(), self._trunks_kept(), areas, *self._places_kept()]
         rules, rows = self.ruleset(), self._row_rules()
         every: list[Setting | Limit] = [*rules.settings, *rules.limits]
         for r in every:
@@ -439,11 +490,79 @@ class HallBrief:
                                   r.ask, r.id, number, unit))  # fmt: skip
         return out
 
+    @property
+    def _shared(self) -> str:
+        """The cabinets a pod's scalable units share, in words."""
+        return " and ".join(f"{q} {k}" for k, q in self._pod.shared.items())
+
+    def _of_pod(self) -> list[Assumption]:
+        """What follows from what a pod is made of."""
+        return (self._from_yours if self.cabinets else self._from_reference)(self._shared)
+
+    def _trunks_kept(self) -> Assumption:
+        """The trunks that nobody has counted."""
+        top = " and ".join(x.rstrip("*") for x in self._pod.top)
+        return Assumption("recommended", "Trunks to the distribution areas",
+                          f"{TRUNKS} to each, from each of {self._shared or top}",
+                          "A placeholder until the owner says what leaves a pod",
+                          "network")  # fmt: skip
+
+    def _places_kept(self) -> list[Assumption]:
+        """The positions a pod keeps for cooling units, if it does."""
+        if not (need := self.cooling_positions):
+            return []
+        return [Assumption("recommended", "Positions kept for cooling units",
+                           f"{self.service} in each pod",
+                           f"{need} for the units and their spare at a 10 °C rise, and "
+                           f"{SPARE_POSITIONS} more, since other cabinets break up the open runs",
+                           "mechanical")]  # fmt: skip
+
+    # --- several kinds of pod -------------------------------------------------------------------
+
+    def _kinds(self) -> list[tuple[BriefBlock, _Kind]]:
+        """Each kind of pod with the brief of a hall that has only that one, no two of them with a
+        cabinet of the same name."""
+        alone = []
+        known = {f.name: getattr(self, f.name) for f in fields(self)}
+        for b in self.blocks:
+            what: dict[str, Any] = {"blocks": (), "cabinets": b.cabinets, "pod_sus": b.sus}
+            if b.system:
+                what["system"] = b.system
+            try:
+                kind = _Kind(**{**known, **what})
+                names = dict.fromkeys(map(_base, (kind._pod.compute, *kind._pod.su,
+                                                  *kind._pod.shared)))  # fmt: skip
+            except RuleError as e:
+                raise RuleError(f"{b.name}: {e}") from None
+            alone.append((b, kind, names))
+        if twice := [n for n, k in Counter(b.name for b in self.blocks).items() if k > 1]:
+            raise RuleError(f"Two kinds of pod are called {twice[0]}.")
+        own = own_names([(b.name, names) for b, _, names in alone])
+        return [(b, replace(k, names=n, cabinets=k.cabinets and k.cabinets.renamed(n)))
+                for (b, k, _), n in zip(alone, own, strict=True)]  # fmt: skip
+
+    @property
+    def kinds(self) -> tuple[BriefKind, ...]:
+        """What one pod of each kind comes to, and how many of them the hall gets.
+
+        Returns
+        -------
+        tuple[BriefKind, ...]
+            One for each of ``blocks``; none in a hall with one kind of pod.
+        """
+        out = []
+        for b, k in self._kinds():
+            every = k._cabinets
+            kw = sum(next(x.it_kw for x in k.loads if fnmatchcase(c, x.racks)) for c in every)
+            out.append(BriefKind(b.name, _asked(b), b.count, len(every), k.service, k.pod_gpus,
+                                 round(kw, 3)))  # fmt: skip
+        return tuple(out)
+
     def _from_reference(self, shared: str) -> list[Assumption]:
         """What a GPU system's reference architecture settles."""
         f, plan = self._pod, planned()[self.system]
         ra, title = f"{superpods()[self.system]['name']} reference architecture", plan.name
-        cords = sum(q for a, _, q, _ in f.cords if a == f"{GPU}*")
+        cords = sum(q for a, _, q, _ in f.cords if a == f"{f.compute}*")
         return [
             Assumption("inferred", "Cabinets of a scalable unit",
                        f"{f.compute_racks} GPU and {len(f.su) - f.compute_racks} network", ra,
@@ -529,11 +648,13 @@ class HallBrief:
 
     def _row_rules(self) -> dict[str, int]:
         """The shortest and longest row for places that aren't 600 mm wide, by their rules: as long
-        as the example's, unless the brief gives them."""
-        wide = self._place_mm[0]
-        if math.isclose(wide, PLACE_MM[0]):
+        as the example's, unless the brief gives them. With places of several widths, no kind of
+        pod gets a shorter or a longer one."""
+        widths = {self._place_mm[0], *(k._place_mm[0] for _, k in self._kinds())}
+        if all(math.isclose(wide, PLACE_MM[0]) for wide in widths):
             return {}
-        usual = {r.id: _value(r)[0] * PLACE_MM[0] / wide
+        most = {"row-min": max(widths), "row-max": min(widths)}
+        usual = {r.id: _value(r)[0] * PLACE_MM[0] / most[r.id]
                  for r in rules_from(_example_rules()).settings
                  if r.id in ("row-min", "row-max") and r.id not in self.rules}  # fmt: skip
         out = {k: math.ceil(v) if k == "row-min" else max(1, math.floor(v))
@@ -629,36 +750,12 @@ class HallBrief:
         return "\n".join(out) + "\n"
 
     def _hall_text(self) -> str:
-        f = self._pod
-        shared = f.shared | ({SERVICE: self.service} if self.service else {})
-        kept = "       # SERVICE keeps positions open for cooling units" if self.service else ""
-
         def things(kind: str, every: list[_Thing]) -> str:
             return "".join(
                 f"\n[[room.{kind}]]\nname = {_quoted(n)}\nx_mm = {x:.10g}\ny_mm = {y:.10g}\n"
                 f"width_mm = {w:.10g}\ndepth_mm = {d:.10g}\n" for n, x, y, w, d in every
             )  # fmt: skip
 
-        def cable(assembly: str, a: str, b: str, quantity: int, more: str) -> str:
-            return (f'\n[[cable]]\nassembly = "{assembly}"\na = "{a}"\nb = "{b}"\n'
-                    f"quantity = {quantity}\n{more}")  # fmt: skip
-
-        cords = "".join(cable("MPO cord", a, b, n, f'within = "{w}"\n') for a, b, n, w in f.cords)
-        trunks = "".join(
-            cable("MPO trunk", top, f"MDA-{m}-*", TRUNKS,
-                  'within = "hall"\nin_turn = true\ntray_tier = 2\n')
-            for top in f.top for m in "AB"
-        )  # fmt: skip
-        su = ", ".join(map(_quoted, f.su))
-        own = self.cabinets
-        title = (
-            f"Your own cabinets: {own.compute.name}" if own else superpods()[self.system]["name"]
-        )
-        size = "{{ width_mm = {:.10g}, depth_mm = {:.10g}, height_mm = {:.10g} }}"
-        place = size.format(*own.compute.size_mm) if own and own.compute.size_mm else (
-            '"generic-cabinet-42u-600x1070"')  # fmt: skip
-        od_mm = (own and own.cord_od_mm) or (0 if own and own.cord else cord("mpo12-cord").od_mm)
-        diameter = f"\nod_mm = {od_mm:g}" if od_mm else ""
         return f"""# {self.name}, from a short brief: check what was assumed before relying on it.
 # Plan it with: ictutils hall-plan hall.toml -o layouts
 # © 2026 ictdesign.dev · CC BY 4.0
@@ -667,40 +764,91 @@ format = "ictdesign.hall-layout"
 schema = 1
 name = {_quoted(self.name)}
 rules = "rules.toml"
-cabinet = {place}
+cabinet = {self._place()}
 
 [room]
 length_mm = {self.length_mm:.10g}
 width_mm = {self.width_mm:.10g}
 ceiling_mm = {self.ceiling_mm:.10g}
 {things("column", self._columns())}{things("door", self._doors())}
-# {title}
-[pods]
-su = [{su}]
-sus = {self.pod_sus}
-network = {{{", ".join(f"{k} = {n}" for k, n in shared.items())}}}{kept}
-mda = {self.mda_cabinets}
-mdas = 2
-
-[[assembly]]
-name = "MPO cord"
-build = {_quoted(f.build.format(length_m=30))}{diameter}
-
-[[assembly]]
-name = "MPO trunk"
-build = "MPO-12/APC/unpinned -> MPO-12/APC/unpinned, OS2, 60 m"
-od_mm = 10.7
-{cords}{trunks}{self._loads_text()}
+{self._mix_text() if self.blocks else self._pods_text()}{self._loads_text()}
 [search]
 rows_along = "xy"
 """
 
-    def _loads_text(self) -> str:
-        """What your own cabinets draw and weigh, for the hall's file."""
+    def _place(self) -> str:
+        """The size of a cabinet, as the file has it."""
+        if self._place_mm == PLACE_MM and not (self.cabinets and self.cabinets.compute.size_mm):
+            return '"generic-cabinet-42u-600x1070"'
+        size = "{{ width_mm = {:.10g}, depth_mm = {:.10g}, height_mm = {:.10g} }}"
+        return size.format(*self._place_mm)
+
+    @property
+    def _title(self) -> str:
+        """What a pod is, for the reader."""
         own = self.cabinets
-        if not own:
+        return f"Your own cabinets: {own.compute.name}" if own else superpods()[self.system]["name"]
+
+    def _made_text(self) -> str:
+        """What a pod is made of."""
+        f, kept = self._pod, self.service
+        shared = f.shared | ({SERVICE: kept} if kept else {})
+        network = ", ".join(f"{k} = {n}" for k, n in shared.items())
+        return (f"su = [{', '.join(map(_quoted, f.su))}]\nsus = {self.pod_sus}\n"
+                f"network = {{{network}}}"
+                + ("       # SERVICE keeps positions open for cooling units" if kept else "")
+                + "\n")  # fmt: skip
+
+    def _cord_text(self, name: str) -> str:
+        """The cable between a pod's cabinets."""
+        own = self.cabinets
+        od_mm = (own and own.cord_od_mm) or (0 if own and own.cord else cord("mpo12-cord").od_mm)
+        return (f"\n[[assembly]]\nname = {_quoted(name)}\n"
+                f"build = {_quoted(self._pod.build.format(length_m=30))}\n"
+                + (f"od_mm = {od_mm:g}\n" if od_mm else ""))  # fmt: skip
+
+    def _cables_text(self, name: str, trunks: int = TRUNKS) -> str:
+        """The cables of a pod."""
+        f = self._pod
+
+        def cable(assembly: str, a: str, b: str, quantity: int, more: str) -> str:
+            return (f'\n[[cable]]\nassembly = {_quoted(assembly)}\na = "{a}"\nb = "{b}"\n'
+                    f"quantity = {quantity}\n{more}")  # fmt: skip
+
+        return "".join(cable(name, a, b, n, f'within = "{w}"\n') for a, b, n, w in f.cords) + (
+            "".join(cable("MPO trunk", top, f"MDA-{m}-*", trunks,
+                          'within = "hall"\nin_turn = true\ntray_tier = 2\n')
+                    for top, m in product(f.top, "AB") if trunks))  # fmt: skip
+
+    def _pods_text(self) -> str:
+        """The pods of a hall with one kind of them, and their cables."""
+        return (f"# {self._title}\n[pods]\n{self._made_text()}mda = {self.mda_cabinets}\nmdas = 2\n"
+                f"{self._cord_text('MPO cord')}{TRUNK}{self._cables_text('MPO cord')}")  # fmt: skip
+
+    def _mix_text(self) -> str:
+        """The pods of a hall with several kinds of them, and their cables."""
+        out = [f"[pods]\nmda = {self.mda_cabinets}\nmdas = 2\n"]
+        cords, cables = [], []
+        for b, k in self._kinds():
+            text = f"\n# {k._title}\n[[block]]\nname = {_quoted(b.name)}\n{k._made_text()}"
+            if k._place_mm != self._place_mm:
+                text += f"cabinet = {k._place()}\n"
+            text += f"count = {b.count}\n" if b.count else ""
+            text += f"at_least = {b.at_least}\n" if b.at_least else ""
+            text += f"aisle_mm = {round(b.aisle_mm)}\n" if b.aisle_mm else ""
+            out.append(text)
+            cords.append(k._cord_text(f"{b.name} cord"))
+            cables.append(k._cables_text(f"{b.name} cord", k._trunks_of(b)))
+        return "".join((*out, *cords, TRUNK, *cables))
+
+    def _loads_text(self) -> str:
+        """What the cabinets draw and weigh, for the hall's file: your own, and every one in a hall
+        with several kinds of pod."""
+        alone: list[HallBrief] = [k for _, k in self._kinds()] or [self]
+        if not self.blocks and not self.cabinets:
             return ""
-        every = [(own.pattern(c.name), c) for c in own.every]
+        every = [(own.pattern(c.name), c) for k in alone if (own := k.cabinets) for c in own.every]
+        known = {f"{k._pod.compute}*": k.system for k in alone if not k.cabinets}
         rest = cooling_units.RackLoad.network("*").it_kw
 
         def table(values: Mapping[str, float]) -> str:
@@ -708,7 +856,11 @@ rows_along = "xy"
 
         kw = {k: c.power_kw for k, c in every if c.power_kw is not None} | {"*": rest}
         wet = {k: c.liquid_pct for k, c in every if c.liquid_pct}
-        out = f"\n[power]\nit_kw = {table(kw)}\n"
+        out = "\n[power]\n"
+        if known:
+            said = ", ".join(f'"{k}" = "{v}"' for k, v in known.items())
+            out += f"rack_systems = {{ {said} }}\n"
+        out += f"it_kw = {table(kw)}\n"
         if wet:
             out += f"liquid_pct = {table(wet)}\n"
         if not self.service:
@@ -814,6 +966,49 @@ rows_along = "xy"
                 if not more_than:
                     break
         return best
+
+
+@dataclass(frozen=True, slots=True)
+class _Kind(HallBrief):
+    """One kind of pod of a brief with several, as the brief of a hall that has only that one.
+    ``names`` has what its cabinets are called in the hall, by what they were."""
+
+    names: Mapping[str, str] = field(default_factory=dict)
+
+    @property
+    def _pod(self) -> _Fabric:
+        if self.cabinets:  # these have their names already
+            return _own_fabric(self.cabinets, self.pod_sus)
+        return _fabric(self.system, self.pod_sus).renamed(self.names)
+
+    @staticmethod
+    def _trunks_of(b: BriefBlock) -> int:
+        return TRUNKS if b.trunks is None else b.trunks
+
+    def _of_kind(self, b: BriefBlock) -> list[Assumption]:
+        """What the brief leaves open about this kind of pod."""
+        out = [*self._of_pod()]
+        if new := [(old, name) for old, name in self.names.items() if old != name]:
+            out.append(Assumption("recommended", "Cabinets with another name",
+                                  ", ".join(f"{name} for {old}" for old, name in new),
+                                  "Another kind of pod has a cabinet of that name",
+                                  "network"))  # fmt: skip
+        if b.pod_sus is None:
+            out.append(Assumption("recommended", "Scalable units in a pod", str(self.pod_sus),
+                                  "A starting value: the brief doesn't say", "owner"))  # fmt: skip
+        if b.count is None:
+            out.append(Assumption("recommended", "How many pods", _asked(b),
+                                  "The brief gives no count", "owner"))  # fmt: skip
+        if b.trunks is None:
+            out.append(self._trunks_kept())
+        return [*out, *self._places_kept()]
+
+
+def _asked(b: BriefBlock) -> str:
+    """How many of a kind of pod the hall gets."""
+    if b.count is not None:
+        return f"{b.count}"
+    return f"{b.at_least} or more, as many as fit" if b.at_least else "As many as fit"
 
 
 def _value(rule: Setting | Limit) -> tuple[Any, str]:

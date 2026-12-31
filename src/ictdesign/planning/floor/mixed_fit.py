@@ -28,9 +28,9 @@ sizes, with its rows in bands, can pass.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
-from functools import cache
+from functools import cache, lru_cache
 from itertools import groupby, pairwise, product
 
 from .distribution import runs
@@ -104,7 +104,7 @@ def _aisle(s: Spacing, one: Band, two: Band) -> Span:
 
 
 def fit_bands(room: Room, spacing: Spacing, bands: Sequence[Band], order: Sequence[int],
-              most: Sequence[int | None] | None = None,
+              most: Sequence[int | None] | None = None, *, every: bool = False,
               ) -> dict[Made, tuple[Line, ...]]:  # fmt: skip
     """The lines that fit across a room with their bands in one order.
 
@@ -121,16 +121,19 @@ def fit_bands(room: Room, spacing: Spacing, bands: Sequence[Band], order: Sequen
         parts.
     most
         The most lines worth having of each band; None for no limit.
+    every
+        Give the numbers of lines that another passes in every band too.
 
     Returns
     -------
     dict[Made, tuple[Line, ...]]
         For each number of lines of every band, those no column touches and those one does, the
-        lines nearest the corner. Only numbers that no other passes in every band are there.
+        lines nearest the corner. Only numbers that no other passes in every band are there, unless
+        ``every`` asks for all of them.
     """
     s, posts, none = spacing, _bands(room), (0,) * len(bands)
     most = most or (None,) * len(bands)
-    own = [replace(s, cabinet_mm=b.cabinet_mm) for b in bands]
+    own = [s.of_size(b.cabinet_mm) for b in bands]
     stand = [_standing(room, x, posts) for x in own]
     first = _aisles_from([(0, 0)], posts, s.beside_column_mm, s.wall_mm, room.width_mm)
     behind = _aisle_starts(room.width_mm, posts, s.beside_column_mm, s.wall_mm, room.width_mm)
@@ -167,7 +170,8 @@ def fit_bands(room: Room, spacing: Spacing, bands: Sequence[Band], order: Sequen
                 k2 = (x.clean, x.touched)
                 if k2 not in ends or (got[0][0], x.front) < (ends[k2][1], ends[k2][2].front):
                     ends[k2] = (n, got[0][0], x)
-    return {k: _back(reach, stand, posts, s, bands, order, *ends[k]) for k in _unpassed(ends)}
+    return {k: _back(reach, stand, posts, s, bands, order, *ends[k])
+            for k in (ends if every else _unpassed(ends))}  # fmt: skip
 
 
 def _unpassed(every: Iterable[Made]) -> list[Made]:
@@ -232,7 +236,7 @@ class _Stretches(_Along):
         self.lines = lines
         self.known: dict[int, dict[tuple[Holds, Holds], tuple[int, Place, Place]]] = {}
         self.after: dict[int, list[tuple[int, int, Counts, Holds]]] = {}
-        self.bands, self.hit = [replace(s, cabinet_mm=b.cabinet_mm) for b in bands], hit
+        self.bands, self.hit = [s.of_size(b.cabinet_mm) for b in bands], hit
         self.at: dict[Key, dict[Counts, list[Span]]] = {}
         super().__init__(room, s, main_mm)
 
@@ -244,15 +248,15 @@ class _Stretches(_Along):
                             and c[1] < x.y_mm + b.cabinet_mm[1] + out and c[3] > x.y_mm - out})
                     for n, b in enumerate(self.bands)]  # fmt: skip
         least, most = self.s.row_cabinets
-        widths = {x.cabinet_mm[0] for x in self.bands}
-        for long in sorted({w * k for w in widths for k in range(least, most + 1)}):
-            each = [(x, long // x.cabinet_mm[0]) for x in self.bands]
+        for long in sorted({x.long_mm(k) for x in {b.cabinet_mm[0]: b for b in self.bands}.values()
+                            for k in range(max(1, least), most + 1)}):  # fmt: skip
+            each = [(x, x.fits(long)) for x in self.bands]
             if not all(max(1, least) <= k <= most for _, k in each):
                 continue
             free = _less([(self.first, self.last - long)],
                          [(a - long + 1, b - 1) for a, b in shut])  # fmt: skip
             for side in (0, 1):
-                off = [0 if side else long - k * x.cabinet_mm[0] for x, k in each]
+                off = [0 if side else long - x.long_mm(k) for x, k in each]
                 cuts = {0, room.length_mm + 1}
                 for (x, k), o, at, hit in zip(each, off, near, self.hit, strict=True):
                     if hit:
@@ -276,7 +280,7 @@ class _Stretches(_Along):
         """How many cabinets a line of each band has in a row, untouched and touched."""
         out = []
         for x, n in zip(self.bands, loss, strict=True):
-            k = long // x.cabinet_mm[0]
+            k = x.fits(long)
             out.append((k, k - n))
         return tuple(out)
 
@@ -336,7 +340,10 @@ class _Stretches(_Along):
 def _least(vectors: Iterable[Counts]) -> list[Counts]:
     """The numbers of blocks that no other is as good as in every place."""
     out: list[Counts] = []
-    for v in sorted(set(vectors), key=lambda v: (-sum(v), v)):
+    every = set(vectors)
+    if len(every) < 2:
+        return list(every)
+    for v in sorted(every, key=lambda v: (-sum(v), v)):
         if not any(all(a >= b for a, b in zip(w, v, strict=True)) for w in out):
             out.append(v)
     return out
@@ -344,13 +351,20 @@ def _least(vectors: Iterable[Counts]) -> list[Counts]:
 
 class _Hold:
     """The blocks and the MDA that the lines beside one main corridor can hold, in any order: each
-    a number of every block, with the MDAs last."""
+    a number of every block, with the MDAs last. Where rules place the MDAs, more than one may
+    stand beside a corridor, and all of them then count as soon as one has room: no fewer blocks
+    fit beside them than that."""
 
     def __init__(self, racks: MixedRacks, bands: Sequence[Band], mda_lines: Sequence[int],
                  made: Made):  # fmt: skip
         self.racks, self.bands, self.mda_lines, self.made = racks, bands, mda_lines, made
-        self.beside = cache(self._beside)
+        self.mdas = racks.mdas if racks.areas and racks.areas.of("MDA") else min(1, racks.mdas)
+        self.either = cache(self._beside)
         self.of_band = cache(self._of_band)
+
+    def beside(self, one: Holds, two: Holds) -> list[Counts]:
+        """For two rows, whichever is first: either way round they hold as much."""
+        return self.either(one, two) if one <= two else self.either(two, one)
 
     def _beside(self, one: tuple[Span, ...], two: tuple[Span, ...]) -> list[Counts]:
         """For two rows, each the cabinets of every band's lines, untouched and touched."""
@@ -365,7 +379,7 @@ class _Hold:
 
     def _cap(self, i: int, n: int) -> int:
         if i == len(self.racks.block):
-            return min(n, 1, self.racks.mdas)
+            return min(n, self.mdas)
         most = self.racks.block[i].count
         return n if most is None else min(n, most)
 
@@ -406,23 +420,26 @@ class _Hold:
                 for b in range(max(0, long - clean), min(long, touched) + 1):
                     if ((long - b) * (one[0] + two[0]) + b * (one[1] + two[1])
                             >= self.racks.mda):  # fmt: skip
-                        out += [(*v[:-1], 1) for v in most[clean - long + b, touched - b]]
+                        out += [(*v[:-1], self.mdas) for v in most[clean - long + b, touched - b]]
         return _least(out)
 
 
-def _corridors(along: _Stretches, racks: MixedRacks, hold: _Hold) -> dict[Counts, _Way]:
-    """For each number of blocks, with every MDA, the main corridors that may hold it in the least
-    length."""
-    usual = along.s.cabinet_mm[0]
-    caps = [b.count for b in racks.block]
-    none = (0,) * (len(caps) + 1)
-    reach = {none: _Way(along.first)}
-    todo = dict(reach)
-    done: dict[Counts, _Way] = {}
+@lru_cache(maxsize=128)
+def held(racks: MixedRacks, bands: tuple[Band, ...], mda_lines: tuple[int, ...],
+         made: Made) -> _Hold:  # fmt: skip
+    """What so many lines hold, with all that was worked out for it: a search asks for the same
+    lines in many rooms and under many sizes."""
+    return _Hold(racks, bands, mda_lines, made)
+
+
+Pairs = list[tuple[int, int | None, tuple[Row, Row], tuple[Counts, Counts], list[Counts]]]
+
+
+def _pairs(along: _Stretches, hold: _Hold) -> Callable[[int], Pairs]:
+    usual = along.s.fits
 
     @cache
-    def pairs(start: int) -> list[tuple[int, int | None, tuple[Row, Row], tuple[Counts, Counts],
-                                        list[Counts]]]:  # fmt: skip
+    def pairs(start: int) -> Pairs:
         """Every two rows beside a main corridor that begin at ``start``: where they end, where the
         next may begin, and what they can hold. Of those that hold the same, the shortest."""
         found: dict[tuple[Counts, ...], tuple[int, Place, Place]] = {}
@@ -431,10 +448,66 @@ def _corridors(along: _Stretches, racks: MixedRacks, hold: _Hold) -> dict[Counts
             if can and (can not in found or at[0] < found[can][0]):
                 found[can] = at
         return [(end, along.past(end),
-                 (Row(a[0], a[1] // usual, a[1]), Row(b[0], b[1] // usual, b[1])),
+                 (Row(a[0], usual(a[1]), a[1]), Row(b[0], usual(b[1]), b[1])),
                  (a[2], b[2]), list(can))
                 for can, (end, a, b) in found.items()]  # fmt: skip
 
+    return pairs
+
+
+def _middle(halls: int, mdas: int) -> list[int]:
+    """The main corridors that the MDAs stand beside: those nearest the middle, the first of two
+    that are as near."""
+    return sorted(sorted(range(halls), key=lambda m: (abs(m - (halls - 1) / 2), m))[:mdas])
+
+
+def _about_mdas(along: _Stretches, racks: MixedRacks, hold: _Hold, back: bool = False
+                ) -> list[tuple[Counts, _Way]]:  # fmt: skip
+    """For each number of blocks and of main corridors, those that may hold it in the least length
+    with an MDA beside each of the middle ones. ``back`` says the room is seen from its far end."""
+    caps = [b.count for b in racks.block]
+    pairs = _pairs(along, hold)
+
+    @cache
+    def some(start: int, mda: bool) -> Pairs:
+        """The same with an MDA beside the corridor, or with none."""
+        return [(end, after, rows, losses, got) for end, after, rows, losses, can in pairs(start)
+                for got in [[v[:-1] for v in can if v[-1]] if mda else _least(v[:-1] for v in can)]
+                if any(map(any, got)) or (mda and got)]  # fmt: skip
+
+    s, room_mm = along.s, along.last - along.first
+    least = min(x.long_mm(max(1, s.row_cabinets[0])) for x in along.bands)
+    most = (room_mm + s.corridor_mm[0]) // (2 * least + along.main_mm + s.corridor_mm[0])
+    out: list[tuple[Counts, _Way]] = []
+    for halls in range(max(1, racks.mdas), most + 1):
+        beside = {halls - 1 - m if back else m for m in _middle(halls, racks.mdas)}
+        reach = {(0,) * len(caps): _Way(along.first)}
+        for m in range(halls):
+            last, new = m == halls - 1, dict[Counts, _Way]()
+            for have, way in reach.items():
+                for end, start, rows, losses, can in some(way.start, m in beside):
+                    begin = end if last else start
+                    if begin is None:
+                        continue
+                    for more in can:
+                        n = tuple(x + y if c is None else min(x + y, c)
+                                  for x, y, c in zip(have, more, caps, strict=True))  # fmt: skip
+                        if n not in new or begin < new[n].start:
+                            new[n] = _Way(begin, (*way.rows, *rows), (*way.losses, *losses))
+            reach = new
+        out += reach.items()
+    return out
+
+
+def _corridors(along: _Stretches, racks: MixedRacks, hold: _Hold) -> dict[Counts, _Way]:
+    """For each number of blocks, with every MDA, the main corridors that may hold it in the least
+    length, whichever corridors the MDAs stand beside."""
+    caps = [b.count for b in racks.block]
+    none = (0,) * (len(caps) + 1)
+    reach = {none: _Way(along.first)}
+    todo = dict(reach)
+    done: dict[Counts, _Way] = {}
+    pairs = _pairs(along, hold)
     while todo:
         new: dict[Counts, _Way] = {}
         for have, way in todo.items():
@@ -452,6 +525,14 @@ def _corridors(along: _Stretches, racks: MixedRacks, hold: _Hold) -> dict[Counts
         todo = {k: w for k, w in new.items() if k not in reach or w.start < reach[k].start}
         reach |= todo
     return done
+
+
+def _ways(along: _Stretches, racks: MixedRacks, hold: _Hold, back: bool = False
+          ) -> list[tuple[Counts, _Way]]:  # fmt: skip
+    """The main corridors that may hold each number of blocks. Rules may put the MDAs anywhere."""
+    if not racks.ruled:
+        return _about_mdas(along, racks, hold, back)
+    return [(n[:-1], way) for n, way in _corridors(along, racks, hold).items()]
 
 
 def _end(way: _Way) -> int:
@@ -492,11 +573,15 @@ def mixed_plans(rows: RowPlan, racks: PodRacks, trays: PodTrays | None = None, *
     """
     assert isinstance(racks, MixedRacks)
     spots, center = _spots(rows), _centers(rows)
+    if racks.ruled:
+        from .mixed_rules import ruled_plans
+
+        return ruled_plans(rows, racks, trays, mda_lines=mda_lines)
     lines, halls = rows.numbered, len(rows.rows) // 2
     bands = racks.bands(rows.spacing.cabinet_mm)
     if halls < racks.mdas:
         raise RuleError(f"{racks.mdas} MDAs need a main corridor each, and the room has {halls}.")
-    beside = sorted(sorted(range(halls), key=lambda m: (abs(m - (halls - 1) / 2), m))[: racks.mdas])
+    beside = _middle(halls, racks.mdas)
     stands: list[list[Stand]] = [] if beside else [[]]
     for long, a in product(sorted(set(mda_lines)), range(len(lines)) if beside else ()):
         keep = tuple(range(a, a + long))
@@ -652,9 +737,6 @@ def fit_mixed(room: Room, spacing: Spacing, racks: MixedRacks, trays: PodTrays |
         of them do.
     """
     bands = racks.bands(spacing.cabinet_mm)
-    if spacing.post_gap_mm and len({b.cabinet_mm for b in bands}) > 1:
-        raise RuleError("Racking on the floor needs cabinets of one size: its posts stand in line "
-                        "from row to row.")  # fmt: skip
     main_mm = _main_mm(spacing, trays)
     caps = _caps(racks, bands, spacing, mda_lines)
     orders = racks.orders(spacing.cabinet_mm)
@@ -690,25 +772,32 @@ def fit_mixed(room: Room, spacing: Spacing, racks: MixedRacks, trays: PodTrays |
                 if exact
                 else least(back, hit)
             )
-            for counts, way in _corridors(along, racks, hold).items():
+            for counts, way in _ways(along, racks, hold, back):
                 if not exact:
-                    every.add(counts[:-1])
-                if not racks.met(counts[:-1]):
+                    every.add(counts)
+                if not racks.met(counts):
                     continue
                 rows = along.settled(way.rows, way.losses)
                 if rows and back:
                     rows = tuple(replace(r, x_mm=room.length_mm - r.x_mm - (r.long_mm or 0))
                                  for r in reversed(rows))  # fmt: skip
                 if rows:
-                    yield from ((counts[:-1], lines, rows) for lines in sets)
+                    yield from ((counts, lines, rows) for lines in sets)
 
-    holds = {m: _Hold(racks, bands, mda_lines, m) for m in _unpassed(found)}
+    holds = {m: held(racks, tuple(bands), tuple(mda_lines), m) for m in _unpassed(found)}
     todo = [x for m, hold in holds.items() for x in set_out(m, hold, found[m], False)]
     good = [c for c in every if racks.met(c)]
     if not good:
         near = max(every, key=lambda c: _short(racks, c), default=(0,) * len(racks.block))
         raise RuleError(_too_few(racks, near))
     best = max(good, key=racks.rank)
+    names = [b.name for b in racks.block]
+    most = tuple(zip(names, best, strict=True))
+    if racks.ruled:
+        from .mixed_rules import fit_ruled
+
+        return PodFit(tuple(fit_ruled(room, spacing, racks, trays, mda_lines, best)),
+                      max(map(sum, good)), most)  # fmt: skip
     plans: list[PodPlan] = []
     why: RuleError | None = None
     got: tuple[int, ...] = ()
@@ -740,5 +829,4 @@ def fit_mixed(room: Room, spacing: Spacing, racks: MixedRacks, trays: PodTrays |
         raise why or RuleError("The rows that would hold the blocks leave a corridor wider than "
                                f"{spacing.corridor_mm[1]} mm: allow a wider one.")  # fmt: skip
     plans.sort(key=lambda p: tuple(-n for n in racks.rank(counted(racks, p))))
-    names = [b.name for b in racks.block]
-    return PodFit(tuple(plans), max(map(sum, good)), tuple(zip(names, best, strict=True)))
+    return PodFit(tuple(plans), max(map(sum, good)), most)

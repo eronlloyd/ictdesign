@@ -1094,37 +1094,47 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
 
 def _cmd_hall_size(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .errors import ICTDesignError
+    from .planning.floor.brief_blocks import BriefBlock, BriefKind
     from .planning.floor.columns import HallColumnGrid
     from .planning.floor.hall_brief import HallBrief
     from .planning.floor.hall_file import load
-    from .planning.floor.hall_size import LEAVES_OUT, hall_sizes
+    from .planning.floor.hall_size import LEAVES_OUT, hall_sizes, of_each
     from .planning.floor.search import sizes
     from .planning.scorecard import SuLoad
     from .units import length_mm
 
+    kinds: Sequence[BriefKind] = ()
     named = {"system": args.system, "pod_sus": args.pod_sus, "mda_cabinets": args.mda,
              "cooling": args.cooling, "rules": _rule_values(args.rule)}  # fmt: skip
     named = {k: v for k, v in named.items() if v}
-    if args.hall and named:
-        raise InputError("the hall's file has the pod and the rules: leave out --system, "
+    if args.hall and (named or args.block):
+        raise InputError("the hall's file has the pod and the rules: leave out --system, --block, "
                          "--pod-sus, --mda, --cooling and --rule, or leave out --hall")  # fmt: skip
+    if args.block and (args.system or args.pod_sus):
+        raise InputError("each --block says what its pods are: leave out --system and --pod-sus")
     try:
         if args.hall:
             hall, su = load(args.hall), None
             ask = hall.request()
         else:
             # the room is what we are after: any will do to say what a pod is
-            brief = HallBrief(50_000, 26_000, **named)
-            ask, su = brief.hall().request(brief.ruleset()), SuLoad.of(brief.system)
+            brief = HallBrief(50_000, 26_000, **named,
+                              blocks=tuple(map(BriefBlock.read, args.block)))  # fmt: skip
+            ask = brief.hall().request(brief.ruleset())
+            kinds = brief.kinds
+            su = None if args.block else SuLoad.of(brief.system)
         columns = None
         if args.column_span:
             columns = HallColumnGrid(length_mm(args.column_span), length_mm(args.column_size))
             err.write("Planning every room around its columns: this can take a few minutes\n")
         racks = ask["racks"]
+        if args.pods is None and not racks.mixed:
+            raise InputError("say how many pods the hall must hold: ictutils hall-size 8")
         found = hall_sizes(
             sizes(ask["rules"], ask.get("post_gap_mm", 0), ask.get("bay_cabinets", (4,)),
                   rack=ask["rack"])[0],
-            racks, args.pods, ask["trays"], columns=columns, keep=args.keep,
+            racks, {} if args.pods is None else args.pods, ask["trays"], columns=columns,
+            keep=args.keep,
             step_mm=round(length_mm(args.step)), most_length_mm=round(length_mm(args.longest)),
             most_width_mm=round(length_mm(args.widest)), mda_lines=ask["mda_lines"],
         )  # fmt: skip
@@ -1132,29 +1142,39 @@ def _cmd_hall_size(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
             found.drawing().save(args.out)
     except (ICTDesignError, ValueError, OSError, ImportError) as e:
         raise InputError(str(e)) from None
+    mix = dict(found.kinds)
     data: dict[str, Any] = {
-        "pods": args.pods, "pod_cabinets": racks.racks, "found": found.found,
+        "pods": found.pods, **({"kinds": mix} if mix else {"pod_cabinets": racks.racks}),
+        "found": found.found,
         "options": [{"length_mm": o.length_mm, "width_mm": o.width_mm, "area_m2": o.area_m2,
                      "ratio": round(o.ratio, 2), "pods": o.pods,
+                     **({"kinds": o.kinds, "more_of": o.more_of} if mix else {}),
                      "cabinets_pct": round(o.cabinets_pct, 1), "open": o.open,
                      "more_mm": o.more_mm, "more_pods": o.more_pods} for o in found.options],
         "leaves_out": list(LEAVES_OUT), "files": [args.out] if args.out else [],
     }  # fmt: skip
-    text = f"{_count(args.pods, 'pod')} of {_count(racks.racks, 'cabinet')}"
+    asked = of_each(mix) or _count(found.pods, "pod")
+    text = asked if mix else f"{asked} of {_count(racks.racks, 'cabinet')}"
     if su:
-        data["gpus"] = args.pods * racks.sus * su.gpus
-        data["it_mw"] = args.pods * racks.sus * su.it_kw / 1000
+        data["gpus"] = found.pods * racks.sus * su.gpus
+        data["it_mw"] = found.pods * racks.sus * su.it_kw / 1000
+    elif kinds:
+        data["gpus"] = sum(mix[k.name] * k.gpus for k in kinds)
+        data["it_mw"] = sum(mix[k.name] * k.it_kw for k in kinds) / 1000
+    if su or kinds:
         text += f": {data['gpus']:,} GPUs, "
         text += f"{fmt(data['it_mw'], 'it_mw', places=1)} MW in the compute racks"
     rows = [(n, f"{o.length_mm / 1000:g} x {o.width_mm / 1000:g} m",
              f"{fmt(o.area_m2, 'area_m2', False, commas=True, places=0)} m²",
-             f"{o.ratio:.1f}", o.pods, fmt(o.cabinets_pct, 'cabinets_pct', places=0), o.open,
-             f"{o.more_mm / 1000:g} m longer: {o.more_pods}" if o.more_mm else "none near")
+             f"{o.ratio:.1f}", of_each(o.kinds) or o.pods,
+             fmt(o.cabinets_pct, 'cabinets_pct', places=0), o.open,
+             f"{o.more_mm / 1000:g} m longer: {o.more_pods} {o.more_of}".rstrip() if o.more_mm
+             else "none near")
             for n, o in enumerate(found.options, 1)]  # fmt: skip
     text += "\n\n" + _table(rows, ("", "Along the rows x across", "Floor", "Shape", "Pods",
                                    "Cabinets", "Left over", "More pods"))  # fmt: skip
     text += f"\n\nThe least floor first, {len(rows)} of {_count(found.found, 'size')} that hold "
-    text += f"{_count(args.pods, 'pod')}."
+    text += f"{asked}."
     text += "\nShape: the longer side over the shorter one. Cabinets: the share of the floor under "
     text += "them.\nLeft over: places in the rows that no pod uses."
     if columns:
@@ -1194,6 +1214,9 @@ def _brief_for(o, columns, args) -> str:
     for option in ("system", "pod_sus", "mda", "cooling"):
         if value := getattr(args, option):
             words += [f"--{option.replace('_', '-')}", str(value)]
+    for kind in args.block:
+        many = "count" in kind or "at-least" in kind
+        words += ["--block", kind if many else f"{kind}, at-least={args.pods}"]
     for rule in args.rule:
         words += ["--rule", rule]
     return shlex.join(words)
@@ -1218,6 +1241,7 @@ def _cmd_hall_brief(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
     from dataclasses import asdict
 
     from .errors import ICTDesignError
+    from .planning.floor.brief_blocks import POD_SUS, BriefBlock
     from .planning.floor.hall_brief import SYSTEM, BriefDoor, HallBrief
     from .planning.floor.hall_cabinets import load as load_cabinets
     from .units import length_mm
@@ -1227,21 +1251,34 @@ def _cmd_hall_brief(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
     rules = _rule_values(args.rule)
     if args.system and args.cabinets:
         raise InputError("give a GPU system or your own cabinets: leave out --system or --cabinets")
+    if args.block and (args.system or args.cabinets or args.pod_sus is not None):
+        raise InputError("each --block says what its pods are: leave out --system, --cabinets and "
+                         "--pod-sus")  # fmt: skip
     try:
         brief = HallBrief(
             **{k: length_mm(v) for k, v in sizes.items()},
             column_rows=args.column_rows, doors=tuple(BriefDoor.read(d) for d in args.door),
-            system=args.system or SYSTEM, pod_sus=args.pod_sus, mda_cabinets=args.mda,
+            system=args.system or SYSTEM, pod_sus=POD_SUS if args.pod_sus is None else args.pod_sus,
+            mda_cabinets=args.mda,
             cabinets=load_cabinets(args.cabinets) if args.cabinets else None,
             cooling=args.cooling, rules=rules, name=args.name,
+            blocks=tuple(map(BriefBlock.read, args.block)),
         )  # fmt: skip
         every = brief.assumptions()
         files = [str(p) for p in brief.write(args.folder)]
         more = _another_door(brief, err) if args.another_door else None
     except (ICTDesignError, ValueError, OSError) as e:
         raise InputError(str(e)) from None
-    text = _table([(a.how, a.name, a.value, a.ask, a.rule) for a in every],
-                  ("How", "What", "Value", "Confirm with", "Rule"))  # fmt: skip
+    kinds = [k.row() for k in brief.kinds]
+    rows: list[tuple[str, ...]]
+    rows = [(a.how, a.name, a.value, a.ask, a.rule) for a in every]
+    heads: tuple[str, ...] = ("How", "What", "Value", "Confirm with", "Rule")
+    text = ""
+    if kinds:
+        rows = [(a.block or "The hall", *r) for a, r in zip(every, rows, strict=True)]
+        heads = ("Kind of pod", *heads)
+        text = _kinds_table(kinds) + "\n\n"
+    text += _table(rows, heads)
     text += f"\n\nWritten: {', '.join(files)}\nNext: ictutils hall-plan {files[0]} -o "
     text += str(Path(args.folder) / "layouts")
     text += "\nAn early plan. It leaves out:\n" + "\n".join(
@@ -1249,11 +1286,21 @@ def _cmd_hall_brief(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
     data: dict[str, Any] = {"files": files, "pod_gpus": brief.pod_gpus,
                             "leaves_out": list(brief.leaves_out),
                             "assumptions": [asdict(a) for a in every]}  # fmt: skip
+    if kinds:
+        data["kinds"] = kinds
     if more:
         data |= more[0]
         text += f"\n{more[1]}"
     _emit(out, data, args.json, text)
     return PASS
+
+
+def _kinds_table(kinds: list[dict[str, Any]]) -> str:
+    """What one pod of each kind comes to, and how many the hall gets."""
+    return _table([(k["name"], k["asked"], k["cabinets"], k["kept"], f"{k['gpus']:,}",
+                    fmt(k["it_kw"], "it_kw", commas=True, places=0)) for k in kinds],
+                  ("Kind of pod", "How many", "Cabinets in each", "Kept for cooling", "GPUs",
+                   "IT load"))  # fmt: skip
 
 
 def _another_door(brief, err) -> tuple[dict, str]:
@@ -2408,7 +2455,13 @@ def parser() -> argparse.ArgumentParser:
     p.set_defaults(run=_cmd_hall_plan)
 
     p = command("hall-size", "Say how big a data hall must be for a number of pods.")
-    p.add_argument("pods", type=int, help="how many pods it must hold")
+    p.add_argument("pods", type=int, nargs="?",
+                   help="how many pods it must hold; in a mix, how many of the one kind that has "
+                   "no number of its own")  # fmt: skip
+    p.add_argument("--block", action="append", default=[], metavar="KIND",
+                   help="one kind of pod of a hall that mixes several, and how many: "
+                   "'GPU=dgx-gb200, count=8' or 'Storage=storage.toml, count=1'; repeat it for "
+                   "each kind")  # fmt: skip
     p.add_argument("--system", metavar="NAME",
                    help="the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 "
                    "(default: dgx-gb200)")  # fmt: skip
@@ -2458,7 +2511,11 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--cabinets", metavar="FILE",
                    help="your own cabinets in place of a GPU system: a TOML file with their size, "
                    "power, weight and cables")  # fmt: skip
-    p.add_argument("--pod-sus", type=int, default=4, metavar="N",
+    p.add_argument("--block", action="append", default=[], metavar="KIND",
+                   help="one kind of pod of a hall that mixes several, a GPU system or a file with "
+                   "your own cabinets, and how many: 'GPU=dgx-gb200, count=6' or "
+                   "'Storage=storage.toml, count=1, sus=2'; repeat it for each kind")  # fmt: skip
+    p.add_argument("--pod-sus", type=int, metavar="N",
                    help="the scalable units in a pod (default: 4)")  # fmt: skip
     p.add_argument("--mda", type=int, default=8, metavar="N",
                    help="the cabinets in each of two distribution areas (default: 8)")  # fmt: skip

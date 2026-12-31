@@ -177,10 +177,13 @@ class AreaRules:
 
 class Dealer:
     """Deals pods onto the rows beside one main corridor so that every rack stands where its area
-    may. ``across`` is how many rows a line has. The rows are as ``pods._spots`` gives them."""
+    may. ``across`` is how many rows a line has. The rows are as ``pods._spots`` gives them. With
+    ``only``, the pods keep to the rows of the hall with those numbers."""
 
     def __init__(self, rules: AreaRules, su: Sequence[str], sus: int,
-                 network: Sequence[tuple[str, int]], across: int):  # fmt: skip
+                 network: Sequence[tuple[str, int]], across: int,
+                 only: frozenset[int] | None = None):  # fmt: skip
+        self.only = only
         self.rules, self.sus, self.size, self.across = rules, sus, len(su), across
         self.su_areas = {rules.area(k, True) for k in su}
         self.need: dict[str, int] = {}  # network racks of each area
@@ -198,6 +201,8 @@ class Dealer:
             return r.pod == "*" and first is not None and (
                 2 * (line - first) + row % 2 + 1 in r.numbers)  # fmt: skip
 
+        if self.only is not None and at[0] * self.across + at[1] + 1 not in self.only:
+            return False
         own = [r for r in self.rules.of(area) if area != "MDA" or r.pod is None]
         if own and not any(map(there, own)):
             return False

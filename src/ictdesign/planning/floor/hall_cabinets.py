@@ -38,9 +38,11 @@ from __future__ import annotations
 import json
 import math
 import re
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
 from difflib import get_close_matches
 from pathlib import Path
+from typing import Any
 
 from ...cabling.build import parse
 from ...errors import ICTDesignError
@@ -405,6 +407,26 @@ class HallCabinets:
         several = {self.compute.name} | {n.name for n in self.network
                                          if n.serves == self.unit and n.count > 1}  # fmt: skip
         return f"{name}*" if name in several else name
+
+    def renamed(self, names: Mapping[str, str]) -> HallCabinets:
+        """The same cabinets under other names, with their cables.
+
+        Parameters
+        ----------
+        names
+            What some of them are called now, by what they were.
+
+        Returns
+        -------
+        HallCabinets
+            Them.
+        """
+
+        def of(cabinet: Any) -> Any:
+            cables = {names.get(k, k): n for k, n in cabinet.cables.items()}
+            return replace(cabinet, name=names.get(cabinet.name, cabinet.name), cables=cables)
+
+        return replace(self, compute=of(self.compute), network=tuple(map(of, self.network)))
 
     def text(self) -> str:
         """The description as a TOML file.

@@ -60,6 +60,7 @@ The last line starts [the hall's file](hall-brief.md) for the first room.
 | Option | What it says | When left out |
 |---|---|---|
 | `--system`, `--pod-sus`, `--mda`, `--cooling` | What a pod is made of, as [for a brief](hall-brief.md#write-the-brief) | Four units of `dgx-gb200`, cooled from the rows |
+| `--block "GPU=dgx-gb200, count=8"` | One kind of pod [of a mix](#size-a-hall-for-a-mix); repeat it for each | One kind |
 | `--hall hall.toml` | Take the pod, the trays and the rules from [a hall's file](plan-a-hall.md) | |
 | `--rule aisle-min=2400` | Your own aisle, corridor or row length, by the rule's id | The values a brief recommends |
 | `--column-span "12 m"`, `--column-size` | The longest span between columns, and their size | No columns |
@@ -131,6 +132,67 @@ matter here:
 You can describe any other pod, as [for the most pods in a room](pods-and-trays.md#say-what-a-pod-is-made-of),
 and pass it in place of the brief's.
 
+## Size a hall for a mix
+
+A hall can hold [several kinds of pod](mixed-halls.md), such as GPU pods beside storage. Give a `--block` for each,
+as [for a brief](hall-brief.md#put-several-kinds-of-pod-in-one-hall), with how many. The storage here is described
+in Python first:
+
+```pycon
+>>> from ictdesign.planning.floor.hall_cabinets import ComputeCabinet, HallCabinets, NetworkCabinet
+>>> # Twelve storage cabinets to a pair of leaf cabinets
+>>> disk = ComputeCabinet("DISK", it_kw=12, weight_kg=1100, cables={"LEAF": 8})
+>>> path = HallCabinets(disk, (NetworkCabinet("LEAF", count=2, serves=12),)).save("storage.toml")
+```
+
+```console
+$ ictutils hall-size --block "GPU=dgx-gb200, count=8" --block "Storage=storage.toml, count=1, sus=2" --keep 3
+8 GPU, 1 Storage: 18,432 GPUs, 32.4 MW in the compute racks
+
+   Along the rows x across  Floor     Shape  Pods              Cabinets  Left over  More pods
+-  -----------------------  --------  -----  ----------------  --------  ---------  -------------------
+1  59 x 21 m                1,239 m²  2.8    8 GPU, 1 Storage  26 %      38         5 m longer: 9 GPU
+2  43 x 30 m                1,290 m²  1.4    8 GPU, 1 Storage  25 %      72         10 m longer: 10 GPU
+3  75 x 18 m                1,350 m²  4.2    8 GPU, 1 Storage  24 %      80         5 m longer: 9 GPU
+
+The least floor first, 3 of 9 sizes that hold 8 GPU, 1 Storage.
+Shape: the longer side over the shorter one. Cabinets: the share of the floor under them.
+Left over: places in the rows that no pod uses.
+Not counted:
+- Doors and the ways out: a door that faces a row takes its places, and can cost pods
+- Cables: their lengths, their reach and how full the trays get
+- Power and cooling equipment, but for the places a pod keeps for it in the rows
+- Floor loads, and the space above and below the rows
+- Cost: a longer wall or a wider span may cost more than the floor it saves
+Next, with a door at each end corridor: ictutils hall-brief hall-1 --length '59 m' --width '21 m' --door 'north 7.215 m' --door 'south 46.335 m' --block 'GPU=dgx-gb200, count=8' --block 'Storage=storage.toml, count=1, sus=2'
+```
+
+Every room holds the whole mix. **More pods** is how much longer it must be for one more of the first kind, with the
+others as they are. In Python, say how many of each:
+
+```pycon
+>>> from ictdesign.planning.floor.brief_blocks import BriefBlock
+>>> # The two kinds of pod
+>>> blocks = (
+...     BriefBlock.read("GPU=dgx-gb200"),
+...     BriefBlock.read("Storage=storage.toml, sus=2"),
+... )
+>>> brief = HallBrief(50_000, 26_000, blocks=blocks)
+>>> ask = brief.hall().request(brief.ruleset())
+>>> # Rooms for eight of one and two of the other
+>>> found = hall_sizes(
+...     Spacing.of(ask["rules"]), ask["racks"], {"GPU": 8, "Storage": 2}, ask["trays"], keep=2
+... )
+>>> for o in found.options:
+...     print(f"{o.length_mm / 1000:g} x {o.width_mm / 1000:g} m, {o.kinds}")
+43 x 30 m, {'GPU': 8, 'Storage': 2}
+64 x 21 m, {'GPU': 8, 'Storage': 2}
+>>> d = found.drawing()
+```
+
+<!-- output: d as size-a-mixed-hall.svg -->
+![Two rooms at one scale, each with eight green GPU pods, two purple storage pods and two distribution areas, and under each what is left over and how much longer it must be for more GPU pods](images/size-a-mixed-hall.svg)
+
 ## Put the doors in line with the corridors
 
 A door in line with a corridor takes no places from the rows. One that faces a row takes every place in its
@@ -163,7 +225,6 @@ So `hall-size` puts the doors of its next command in line with the corridors at 
 - **Power and cooling equipment**, but for the places each pod keeps for it in the rows. Units along the walls
   need floor of their own.
 - **Floor loads**, and the space above and below the rows.
-- **Several kinds of pod.** It sizes a hall for one kind: [plan a mix](mixed-halls.md) in a room you give.
 - **Cost.** A longer wall or a wider span may cost more than the floor it saves.
 
 The columns are assumed too: the structural engineer has to confirm where they stand and their size. The
@@ -174,4 +235,5 @@ rooms are rectangles, and the rows run along the first of the two sizes.
 - [Start a hall from a short brief](hall-brief.md): the next step, once you have a size and its doors.
 - [Choose a room size for your pods](choose-a-room-size.md): the lengths that suit a pod, whatever the number,
   and why there is no golden ratio.
+- [Mix kinds of block in one hall](mixed-halls.md): what stands beside what, once you have the room.
 - [Compare two hall layouts](compare-hall-layouts.md): when two sizes are both planned.

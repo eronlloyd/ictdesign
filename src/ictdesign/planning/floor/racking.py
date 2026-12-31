@@ -9,6 +9,10 @@ it. No post stands in a reserved area (``planning.floor.areas``), and beams run 
 goes in wherever a tray needs a support between two beams, and over the end of a closed aisle with
 no beam near it, to hang the doors from.
 
+In a hall that mixes blocks (``planning.floor.mixed``), cabinets of another size may put the gaps
+elsewhere along the row. The racking then splits between the two sizes, and each part has posts of
+its own. What a tray needs over the aisle between two parts hangs from the building.
+
 >>> from dataclasses import replace
 >>> from ictdesign.planning.floor.pods import PodRacks, PodTrays, pod_plans
 >>> from ictdesign.planning.floor.rows import Room, Spacing, row_plans
@@ -202,21 +206,32 @@ def _swap(p: Point) -> Point:
 
 
 class _Group:
-    """One racking in the rows' frame: the lines it stands on, along one main corridor."""
+    """One racking in the rows' frame: where its posts stand along the rows, and before and behind
+    each line of cabinets."""
 
-    def __init__(self, plan: PodPlan, name: str, corridor: int, lines: Sequence[int]):
-        rows = plan.rows
-        s, self.plan, self.name = rows.spacing, plan, name
-        in_order = rows.lines[::-1] if rows.lines_from_far else rows.lines
-        places = rows.rows[::-1] if rows.rows_from_far else rows.rows
-        half = s.post_gap_mm / 2
-        self.xs = sorted(r.x_mm + g + half for r in places[2 * corridor : 2 * corridor + 2]
-                         for g in s.gaps_mm(r.cabinets))  # fmt: skip
-        depth = s.cabinet_mm[1]
-        self.lines = [(in_order[n].y_mm + half, in_order[n].y_mm + depth - half)
-                      for n in sorted(lines)]  # fmt: skip
-        self.lines.sort()
-        self.half = half
+    def __init__(self, plan: PodPlan, name: str, xs: Sequence[float],
+                 lines: Sequence[tuple[float, float]]):  # fmt: skip
+        self.plan, self.name, self.xs, self.lines = plan, name, list(xs), sorted(lines)
+        self.half = plan.rows.spacing.post_gap_mm / 2
+
+    @classmethod
+    def along(cls, plan: PodPlan, name: str, corridor: int, lines: Iterable[int]) -> list[_Group]:
+        """The racking on some lines along one main corridor. Where cabinets of another size put
+        the gaps for the posts elsewhere, another begins: each line's posts stand in its own."""
+        rows, half = plan.rows, plan.rows.spacing.post_gap_mm / 2
+        places = [*range(len(rows.rows))]
+        if rows.rows_from_far:
+            places.reverse()
+        parts: list[tuple[list[float], list[tuple[float, float]]]] = []
+        for line in (rows.numbered[n] for n in sorted(lines)):
+            s = rows.spacing_of(line)
+            xs = sorted(x + g + half for m in places[2 * corridor : 2 * corridor + 2]
+                        for x, k in [rows.stretch(line, m)] for g in s.gaps_mm(k))  # fmt: skip
+            if not parts or parts[-1][0] != xs:
+                parts.append((xs, []))
+            parts[-1][1].append((line.y_mm + half, line.y_mm + s.cabinet_mm[1] - half))
+        return [cls(plan, f"{name}, part {n}" if len(parts) > 1 else name, xs, at)
+                for n, (xs, at) in enumerate(parts, 1)]  # fmt: skip
 
     def apart(self, joint: Door) -> list[_Group]:
         """This racking on the two sides of a joint, or itself when the joint isn't in it. A side
@@ -324,15 +339,17 @@ def _whole_groups(plan: PodPlan, frame: str) -> list[_Group]:
     if frame == "pod":
         areas = [(f"Pod {p.number}", p.corridor, p.lines) for p in plan.pods]
         areas += [(f"MDA {m.letter}", m.corridor, m.lines) for m in plan.mdas]
-        return [_Group(plan, f"{name} racking", m, lines) for name, m, lines in areas]
+        return [
+            g for name, m, lines in areas for g in _Group.along(plan, f"{name} racking", m, lines)
+        ]
     lines: dict[int, set[int]] = {}
     used_by = [(p.corridor, p.lines) for p in plan.pods] + [
         (m.corridor, m.lines) for m in plan.mdas
     ]
     for corridor, over in used_by:
         lines.setdefault(corridor, set()).update(over)
-    return [_Group(plan, f"Corridor {m + 1} racking", m, sorted(used))
-            for m, used in sorted(lines.items())]  # fmt: skip
+    return [g for m, used in sorted(lines.items())
+            for g in _Group.along(plan, f"Corridor {m + 1} racking", m, used)]  # fmt: skip
 
 
 def rackings(plan: PodPlan, layout: Layout, *, frame: Literal["pod", "corridor"] = "corridor",

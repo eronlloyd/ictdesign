@@ -236,7 +236,8 @@ Say how big a data hall must be for a number of pods.
 | Argument | Description |
 |---|---|
 | `--json` | print JSON instead of text |
-| `pods` | how many pods it must hold |
+| `pods` | how many pods it must hold; in a mix, how many of the one kind that has no number of its own |
+| `--block` *BLOCK* | one kind of pod of a hall that mixes several, and how many: 'GPU=dgx-gb200, count=8' or 'Storage=storage.toml, count=1'; repeat it for each kind (default `[]`) |
 | `--system` *SYSTEM* | the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 (default: dgx-gb200) |
 | `--pod-sus` *POD_SUS* | the scalable units in a pod (default: 4) |
 | `--mda` *MDA* | the cabinets in each of two distribution areas (default: 8) |
@@ -268,7 +269,8 @@ Write a data hall's file from a short brief.
 | `--column-size` *COLUMN_SIZE* | a column's side (default: 400 mm) (default `400 mm`) |
 | `--system` *SYSTEM* | the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 (default: dgx-gb200) |
 | `--cabinets` *CABINETS* | your own cabinets in place of a GPU system: a TOML file with their size, power, weight and cables |
-| `--pod-sus` *POD_SUS* | the scalable units in a pod (default: 4) (default `4`) |
+| `--block` *BLOCK* | one kind of pod of a hall that mixes several, a GPU system or a file with your own cabinets, and how many: 'GPU=dgx-gb200, count=6' or 'Storage=storage.toml, count=1, sus=2'; repeat it for each kind (default `[]`) |
+| `--pod-sus` *POD_SUS* | the scalable units in a pod (default: 4) |
 | `--mda` *MDA* | the cabinets in each of two distribution areas (default: 8) (default `8`) |
 | `--cooling` *COOLING* | where the cooling units stand (default: rows) (one of `rows`, `outside`) (default `rows`) |
 | `--rule` *RULE* | your own value for a rule, such as walk=60; repeat it (default `[]`) |
