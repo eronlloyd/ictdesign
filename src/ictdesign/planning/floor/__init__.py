@@ -73,7 +73,8 @@ plans, sections, schedules and those sheets on one numbered drawing set. ``plann
 lists the layouts saved for a building by hall, and checks them in a newer model of it.
 ``planning.floor.hang`` finds where a device can hang over a hall: ``planning.floor.cameras``
 places security cameras there, ``planning.floor.hall_wifi`` Wi-Fi access points and
-``planning.floor.lights`` lights (#1155).
+``planning.floor.lights`` lights, and ``planning.floor.device_power`` adds up the power that goes
+over their cables (#1155).
 
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.

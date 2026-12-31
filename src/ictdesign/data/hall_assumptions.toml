@@ -477,6 +477,30 @@ ask = "security designer"
 source = "The library's own default"
 
 [[value]]
+field = "cameras.type"
+name = "Kind of camera"
+unit = ""
+used = "The power over a camera's cable"
+ask = "security designer"
+source = "The library's own default"
+
+[[value]]
+field = "cameras.pse"
+name = "Switch port that powers a camera"
+unit = ""
+used = "Whether a camera gets its power"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
+field = "wireless.pse"
+name = "Switch port that powers an access point"
+unit = ""
+used = "Whether an access point gets its power"
+ask = "telecom designer"
+source = "The library's own default"
+
+[[value]]
 field = "wireless.type"
 name = "Access point"
 unit = ""

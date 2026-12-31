@@ -24,7 +24,7 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 
 ## `[[value]]`
 
-87 rows.
+90 rows.
 
 | `field` | `name` | `unit` | `used` | `ask` | `when` | Source |
 |---|---|---|---|---|---|---|
@@ -85,6 +85,9 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 | cameras.size_mm | Size of a camera | mm | What it runs into | security designer |  | [1] |
 | cameras.weight_kg | Weight of a camera | kg | Its support | security designer |  | [1] |
 | cameras.cable_m | Longest camera cable | m | Which rack a camera's cable goes to | security designer |  | [1] |
+| cameras.type | Kind of camera |  | The power over a camera's cable | security designer |  | [1] |
+| cameras.pse | Switch port that powers a camera |  | Whether a camera gets its power | telecom designer |  | [1] |
+| wireless.pse | Switch port that powers an access point |  | Whether an access point gets its power | telecom designer |  | [1] |
 | wireless.type | Access point |  | Where access points go | telecom designer |  | [1] |
 | wireless.band | Band the plan is for |  | Where access points go | telecom designer |  | [1] |
 | wireless.signal_dbm | Least signal | dBm | Where access points go | telecom designer |  | [1] |
