@@ -28,6 +28,7 @@ from typing import Any
 from xml.sax.saxutils import escape, quoteattr
 
 from ..errors import ICTDesignError
+from ..units import MM_PER_IN
 from .drawing import SEP, Drawing
 from .lower import (
     NO_META,
@@ -70,6 +71,8 @@ def to_svg(drawing: Drawing, css_class: str = "", *, standalone: bool = False,
     Inkscape layers; ``False`` keeps the content in drawing order, without them.
     ``fonts`` embeds the characters the drawing uses, so it looks the same where the fonts
     aren't installed; a page that holds several drawings can serve the fonts once instead.
+    A shape whose style has ``scales`` is in a group with them as ``data-scales``, in units of the
+    drawing to a millimeter on paper; the interactive script hides it at other scales.
 
     Parameters
     ----------
@@ -602,6 +605,7 @@ class _Renderer:
         self.part = part  # a part's id, to note where it is written (``to_svg_fragment``)
         self.spans: list[tuple[int, int]] = []
         self.used: dict[str, set[str]] = {}  # each font file's characters, to embed
+        self.scales = ""  # the range of the shape being written
 
     def cls(self, source) -> str:
         """The class attribute for a shape's named style, when classes are on."""
@@ -616,8 +620,26 @@ class _Renderer:
     def layer_id(self, name: str) -> str:
         return f"{self.prefix}layer-" + _KEY.sub("-", name.replace(SEP, "--").lower()).strip("-")
 
+    def scales_of(self, source) -> str:
+        """The range of scales that a shape's named style shows it at, as units of the drawing to
+        a millimeter on paper, so a page needn't know the unit; empty for all of them."""
+        name = getattr(source, "style", "")
+        for styles in (self.theme or {}, self.d.styles):
+            if name in styles and (found := styles[name].scales) is not None:
+                unit = MM_PER_IN if self.d.units == "in" else 1.0
+                return f"{_f(min(found) / unit)} {_f(max(found) / unit)}"
+        return ""
+
     def ops(self, ops, out: list[str]) -> None:
         for op in ops:
+            outer, own = self.scales, self.scales_of(getattr(op, "source", None))
+            if own and own != outer:  # a group of its own: the shape can be hidden for other causes
+                out.append(f'<g data-scales="{own}">')
+                self.scales = own
+                self.ops((op,), out)
+                self.scales = outer
+                out.append("</g>")
+                continue
             start = len(out)
             href = _meta_of(op).href
             if href:  # checked when the meta was made: an allowed scheme or an anchor

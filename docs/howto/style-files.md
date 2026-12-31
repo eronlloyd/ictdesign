@@ -234,6 +234,14 @@ A style's `halo`, `background` and `shadow` set text apart from what lies under 
 <!-- output: d as style-labels.svg -->
 ![A tray labeled in a blue box, and four outlets whose labels are placed clear of each other and of the tray](images/style-labels.svg)
 
+## Detail by scale
+
+A style with `scales` shows its shapes in that range of scales only, so a plan can hold more than
+fits one view: bundles from afar, cables up close. `Style(scales=(1, 100))` is drawn at 1:50 and
+1:100 and left out at 1:200, on a [sheet](drawing-sets.md) and on a page alike. On a page the
+[interactive script](../reference/draw/assets.md) does it as a person zooms a drawing marked
+`data-draw-zoom`, counting 96 pixels to an inch of paper, as CSS does.
+
 ## A style file
 
 A style file is TOML. Its `styles` are laid over a drawing's own styles, and its `renderers` give each part a style by its data. A part's data comes from its `Meta`: its kind and fields such as a tray's fill. There are four kinds of renderer:

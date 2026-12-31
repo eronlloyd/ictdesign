@@ -199,7 +199,8 @@ class Style:
 
     ``scales`` (``(a, b)``) shows the shapes on a sheet view only at scales from 1:a to 1:b
     (``(1, 100)``: at 1:100 and larger, as detail that would clutter a 1:200 plan), as
-    QGIS's scale-dependent visibility does; the drawing itself shows them always.
+    QGIS's scale-dependent visibility does. On a page the interactive script does the same as a
+    person zooms, at 96 pixels to an inch of paper; any other drawing shows them always.
     ``material`` (``Material``) gives the parts their look in 3D."""
 
     fill: str | None = None
@@ -222,7 +223,7 @@ class Style:
     halo_width: float | None = None  # text: how far the halo reaches; None for an eighth of size
     background: TextBackground | None = None  # text: a shape behind each label
     shadow: TextShadow | None = None  # text: a drop shadow under each label
-    scales: tuple[float, float] | None = None  # shown on sheet views from 1:a to 1:b only
+    scales: tuple[float, float] | None = None  # shown from 1:a to 1:b only
     material: Material | None = None  # 3D: model views and IFC surface styles
 
     def over(self, base: Style) -> Style:
