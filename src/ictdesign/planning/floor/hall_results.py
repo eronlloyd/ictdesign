@@ -311,7 +311,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         When the file says who confirmed a value, ``assumptions`` counts the values the best layout
         uses that are still ``assumed`` and those ``confirmed``, and lists what ``changed`` since:
         each ``what`` with its ``value``, what it ``was``, and ``by`` whom and ``on`` which day.
-        ``planning.floor.assumptions`` lists them all.
+        ``planning.floor.assumptions`` lists them all. When the hall's file extends another,
+        ``hall_files`` names both.
 
     Raises
     ------
@@ -407,7 +408,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             floor["phases"] = [_phase(built, end) for end in built.ends]
             notes += [p.message for p in built.problems]
             notes += _floor_work(built) if made[0].under else []
-    return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
+    return {"hall": hall.name,
+            **({"hall_files": list(hall.files)} if len(hall.files) > 1 else {}),
+            "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most,
             "layouts": [{"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
                          "left_out": d.left_out, "start": d.start,

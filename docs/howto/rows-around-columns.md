@@ -117,6 +117,47 @@ line it doesn't find doesn't fit. Next, [deal pods, MDAs and trays onto the rows
 
 When the building has a second hall like this one, [mirror the rows into it](mirror-a-hall.md).
 
+## Check a layout you drew yourself
+
+The search keeps clear of every column. A layout you drew by hand, or read from a building model, was never
+searched. [`check_columns`](../reference/planning/floor/column_checks.md) finds each cabinet on a column, each tray, busway
+or pipe that runs into one, and each aisle that is too narrow beside one:
+
+```pycon
+>>> from ictdesign.planning.floor.column_checks import check_columns
+>>> from ictdesign.spaces.floor import Pathway
+>>> # Two rows by hand, with a column in the first and one in the aisle
+>>> columns = [
+...     Keepout("C1", rect(3500, 2800, 400, 400), "column"),
+...     Keepout("C2", rect(6500, 3800, 400, 400), "column"),
+... ]
+>>> mine = Layout(Floor("By hand", rect(0, 0, 9000, 8000), columns))
+>>> for n in range(10):
+...     _ = mine.place(
+...         Rack(cabinet.rack_type, name=f"A{n + 1:02}"), 1500 + n * 600, 2000, facing="south"
+...     )
+...     _ = mine.place(
+...         Rack(cabinet.rack_type, name=f"B{n + 1:02}"), 1500 + n * 600, 4900, facing="north"
+...     )
+>>> # A tray down the middle of the first row
+>>> mine.pathways.append(Pathway("Tray A", ((1500, 2950), (7500, 2950)), 300))
+>>> # What the columns are in the way of
+>>> for hit in check_columns(mine):
+...     print(hit)
+A04 stands 270 mm into column C1.
+Tray A runs 300 mm into column C1.
+The aisle between the row of A01 and the row of B01 has 730 mm beside column C2: keep 1,200 mm.
+>>> # Draw it
+>>> d = floor_plan(mine, clearances=False, problems=False)
+```
+
+<!-- output: d as check-columns.svg -->
+![Two rows of ten cabinets with an aisle between them: one column stands in the first row and under its tray, another in the middle of the aisle](images/check-columns.svg)
+
+The least clear way beside a column is the search's own, 1,200 mm. `beside_column_mm` changes it, and `rules` takes it from
+[a rule file](#keep-the-sizes-in-a-rule-file). `ictutils hall-check layout.json --columns` does the same for a saved layout, or for
+a building model: its exit code is 1 when a column is in the way.
+
 ## Count something other than cabinets
 
 A row may only be worth the whole units it holds. `worth` says what a row of so many cabinets

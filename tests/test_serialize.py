@@ -108,11 +108,10 @@ def validate(data, schema: dict, root: dict | None = None, path: str = "") -> li
     root = root or schema
     if "$ref" in schema:
         return validate(data, root["$defs"][schema["$ref"].split("/")[-1]], root, path)
-    if "anyOf" in schema:
-        if any(not validate(data, s, root, path) for s in schema["anyOf"]):
-            return []
-        return [f"{path}: matches no option"]
     errors = []
+    options = schema.get("anyOf", [])
+    if options and all(validate(data, s, root, path) for s in options):
+        errors.append(f"{path}: matches no option")
     kinds = {"string": str, "integer": int, "number": (int, float), "boolean": bool,
              "array": list, "object": dict, "null": type(None)}  # fmt: skip
     kind = schema.get("type")
