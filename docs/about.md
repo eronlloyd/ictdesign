@@ -70,6 +70,9 @@ export a function of that model. The full argument is in
   byte for byte, so a revision can be tested and reviewed as a diff.
 - **One model, many views.** Plans, elevations, schedules, loss budgets and NetBox objects all
   come from the same description, so they can't disagree.
+- **Deliver data, and make the documents from it.** A project should hand over a design that can be
+  checked, from its requirements to the proof that they were met. That is the library's
+  [general objective](roadmap.md#objective-designs-delivered-as-data).
 - **Every value has a source.** Each row of [reference data](topics/data.md) names its standard
   or data sheet, and the ones still being checked against it are marked provisional.
 - **AI proposes, the library decides.** An agent can write a design; tested code calculates,
