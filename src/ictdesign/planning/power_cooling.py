@@ -674,9 +674,10 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
 
 def places_needed(racks: Sequence[str], loads: Sequence[RackLoad],
                   services: Services | None = None, *,
-                  kinds: Mapping[str, str] | None = None) -> int:  # fmt: skip
-    """The cabinet positions, 600 mm wide, that the CDUs and power racks of one pod take, spares
-    included, before anything is placed.
+                  kinds: Mapping[str, str] | None = None,
+                  place_mm: float = 600) -> int:  # fmt: skip
+    """The cabinet positions, ``place_mm`` wide, that the CDUs and power racks of one pod take,
+    spares included, before anything is placed.
 
     >>> gpus = [f"GPU{i}" for i in range(16)]
     >>> places_needed(gpus, [RackLoad.of_system("GPU*", "dgx-gb200")])
@@ -688,16 +689,18 @@ def places_needed(racks: Sequence[str], loads: Sequence[RackLoad],
         The pod's racks, by name.
     loads, services, kinds
         As for ``power_and_cooling``.
+    place_mm
+        How wide a position is.
 
     Returns
     -------
     int
         The positions; 0 for a pod that air cools and the busways feed.
     """
-    kind = rack_type("generic-cabinet-42u-600x1070")
-    floor = Floor("Pod", rect(0, 0, len(racks) * 600, 5000))
+    kind = replace(rack_type("generic-cabinet-42u-600x1070"), outer_width_mm=place_mm)
+    floor = Floor("Pod", rect(0, 0, len(racks) * place_mm, 5000))
     row = RackGroup("row", "Row 1")
-    pod = Layout(floor, racks=[PlacedRack(Rack(kind, name=n), i * 600, 1200, group=row)
+    pod = Layout(floor, racks=[PlacedRack(Rack(kind, name=n), i * place_mm, 1200, group=row)
                                for i, n in enumerate(racks)])  # fmt: skip
     return power_and_cooling(pod, loads, (), services, kinds=kinds).pods[0].places_needed
 

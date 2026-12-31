@@ -68,7 +68,9 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   is on A1 in the hall's name;
 * ``[[confirmed]]``: a value the plan uses that somebody has agreed to: what it is, the value, by
   whom and on which day (``planning.floor.assumptions``);
-* ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
+* ``cabinet``: the cabinet in every place, by its slug in ``data/racks.toml``, or by its size
+  (``{ width_mm = 800, depth_mm = 1200, height_mm = 2200 }``);
+* ``[trays]`` and ``[search]``: what differs from the usual.
 
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
 ``search(**load("hall.toml").request())``. ``ictutils hall-plan`` does the same from a command
@@ -110,7 +112,15 @@ from ...spaces.building_joints import sure_joints
 from ...spaces.containment import check_containment, close_aisles, closures, uneven_rows
 from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
 from ...spaces.hall import check_heights
-from ...spaces.racks import Rack, rack_type
+from ...spaces.rack_views import frame
+from ...spaces.racks import (
+    FRAME_ALLOWANCE_MM,
+    RACK_UNIT_MM,
+    Rack,
+    RackType,
+    rack_type,
+    roof_openings,
+)
 from ...supports.makers_grids import GridCheck, choose
 from ...supports.strut import SupportError
 from .areas import FloorGrid, ReservedArea, _mm, check_areas, place_near, reserve
@@ -157,9 +167,10 @@ if TYPE_CHECKING:
     from .building_ways import BuildingFloor
     from .pod_cables import PodCabling
 
-__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallBlock", "HallCable",
-           "HallCeiling", "HallContainment", "HallDistribution", "HallDoors", "HallEquipment",
-           "HallFile", "HallGrid", "HallPods", "HallRoom", "HallSearch", "HallThing", "example",
+__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallBlock",
+           "HallCabinet", "HallCable", "HallCeiling", "HallContainment", "HallDistribution",
+           "HallDoors", "HallEquipment", "HallFile", "HallGrid", "HallPods", "HallRoom",
+           "HallSearch", "HallThing", "example",
            "example_texts", "load", "load_map", "loads", "write_example"]  # fmt: skip
 
 FORMAT = "ictdesign.hall-layout"
@@ -179,6 +190,35 @@ class HallThing:
     width_mm: float
     depth_mm: float
     height_mm: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HallCabinet:
+    """A cabinet by its size, when ``data/racks.toml`` has none like it: every place in the hall's
+    rows is ``width_mm`` wide and ``depth_mm`` deep, and the cabinets are ``height_mm`` high."""
+
+    width_mm: float
+    depth_mm: float
+    height_mm: float
+
+    def __post_init__(self) -> None:
+        for name in ("width_mm", "depth_mm"):
+            v = getattr(self, name)
+            if not 300 <= v <= 3000 or v != int(v):
+                raise RuleError(f"a cabinet's {name} is a whole number from 300 to 3000, "
+                                f"not {v:g}")  # fmt: skip
+        if not 500 <= self.height_mm <= 4000:
+            raise RuleError(f"a cabinet's height_mm is from 500 to 4000, not {self.height_mm:g}")
+
+    def rack_type(self) -> RackType:
+        """The generic cabinet, at this size, with as many units as its height leaves room for."""
+        units = int((self.height_mm - FRAME_ALLOWANCE_MM) // RACK_UNIT_MM)
+        w, d, h = (f"{x:g}" for x in (self.width_mm, self.depth_mm, self.height_mm))
+        return RackType(f"Cabinet, {units}U, {w} × {d} mm", units, outer_width_mm=self.width_mm,
+                        outer_height_mm=self.height_mm, outer_depth_mm=self.depth_mm,
+                        openings=roof_openings(["corners"], self.width_mm, self.depth_mm),
+                        slug=f"cabinet-{w}x{d}x{h}".replace(".", "-"),
+                        source="The hall's file")  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -263,7 +303,7 @@ class HallBlock:
     su: tuple[str, ...]
     sus: int
     network: dict[str, int] = field(default_factory=dict)
-    cabinet: str = ""
+    cabinet: str | HallCabinet = ""
     count: int | None = None
     at_least: int = 0
     aisle_mm: int = 0
@@ -428,7 +468,7 @@ class HallFile:
     cable: tuple[HallCable, ...] = ()
     fabric_maps: tuple[str, ...] = ()
     scenario: tuple[Scenario, ...] = ()
-    cabinet: str = "generic-cabinet-42u-600x1070"
+    cabinet: str | HallCabinet = "generic-cabinet-42u-600x1070"
     trays: PodTrays = field(default_factory=PodTrays)
     containment: HallContainment | None = None
     doors: HallDoors | None = None
@@ -506,6 +546,21 @@ class HallFile:
                     has = f"has phases 1 to {n}" if n else "has no [buildout]"
                     raise RuleError(f"way_in.{what}: {name} has phase {phase}; the hall {has}.")
 
+    def rack(self) -> Rack:
+        """The empty cabinet that stands in every place.
+
+        Returns
+        -------
+        Rack
+            It, by its slug or its size.
+
+        Raises
+        ------
+        RuleError
+            There is no such cabinet.
+        """
+        return _cabinet(self.cabinet, "cabinet")
+
     def kept_positions(self) -> int:
         """The cabinet positions each pod keeps for its cooling units and power racks: those its
         ``[pods]`` or its ``[power]`` asks for, or as many as they need, side by side. With area
@@ -528,8 +583,19 @@ class HallFile:
         if self.power.positions is not None:
             return self.power.positions
         kinds = pod_cabinets(pod)
-        n = self.power.needed(list(kinds), kinds)
+        n = self.power.needed(list(kinds), kinds, place_mm=self._place_mm(pod))
         return n + SPARE_POSITIONS if n and self.distribution and not self.block else n
+
+    def _place_mm(self, pod: HallPods | HallBlock) -> float:
+        """How wide a place in the rows of one kind of pod is."""
+        own = self._own(pod) if isinstance(pod, HallBlock) else None
+        return frame((own or self.rack()).rack_type).width_mm
+
+    def _own(self, block: HallBlock) -> Rack | None:
+        """The cabinet of a block's own, when it isn't the hall's."""
+        if not block.cabinet or block.cabinet == self.cabinet:
+            return None
+        return _cabinet(block.cabinet, f"block {block.name}: cabinet")
 
     def _racks(self, *, kept: bool = True) -> PodRacks:
         """What each pod and MDA has, with the places kept or without."""
@@ -539,14 +605,11 @@ class HallFile:
             return self._pod(p, kept, p.mda, p.mdas, areas)
         blocks = []
         for b in self.block:
-            cabinet = None
-            if b.cabinet and b.cabinet != self.cabinet:
-                cabinet = _cabinet(b.cabinet, f"block {b.name}: cabinet")
             try:
                 made = self._pod(b, kept, p.mda, 0, None)
             except RuleError as e:
                 raise RuleError(f"block {b.name}: {e}") from None
-            blocks.append(PodBlock(b.name, made, cabinet, b.count, b.at_least, b.aisle_mm))
+            blocks.append(PodBlock(b.name, made, self._own(b), b.count, b.at_least, b.aisle_mm))
         return mixed(blocks, mda=p.mda, mdas=p.mdas, areas=areas, rules=self.block_rule)
 
     def _pod(self, pod: HallPods | HallBlock, kept: bool, mda: int, mdas: int,
@@ -555,7 +618,7 @@ class HallFile:
         network = {k: n for k, n in pod.network.items() if kept or k != KEPT}
         if kept and self.power and (n := self._kept(pod)):
             network[KEPT] = n
-        run = self.power.unit_positions() if self.power else 0
+        run = self.power.unit_positions(self._place_mm(pod)) if self.power else 0
         together = ((KEPT, run),) if run > 1 and network.get(KEPT) else ()
         return PodRacks(pod.su, pod.sus, tuple(network.items()), mda, mdas, areas, together)
 
@@ -576,7 +639,8 @@ class HallFile:
         if not self.kept_positions():
             return 0, 0
         ask = self.request(rules)
-        s = sizes(ask["rules"], ask.get("post_gap_mm", 0), ask.get("bay_cabinets", (4,)))[0]
+        s = sizes(ask["rules"], ask.get("post_gap_mm", 0), ask.get("bay_cabinets", (4,)),
+                  rack=ask["rack"])[0]  # fmt: skip
         most = []
         for racks in (ask["racks"], self._racks(kept=False)):
             found = 0
@@ -1429,8 +1493,7 @@ class HallFile:
         RuleError
             Something in the file can't be used.
         """
-        s = self.search
-        rack = _cabinet(self.cabinet, "cabinet")
+        s, rack = self.search, self.rack()
         r = self.racking
         cables, planned = self.cables(), self.planned()
         self.stock_lengths()  # say what is wrong with them before the search
@@ -1449,7 +1512,7 @@ class HallFile:
             {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
         )
         if self.room.column_grid and self.room.column_grid.move:
-            every = [x for size in sizes(rules, **gaps) for _, x in starts(size)]
+            every = [x for size in sizes(rules, **gaps, rack=rack) for _, x in starts(size)]
             room = settle(room, self.room.column_grid, every, racks, trays,
                           rows_along=s.rows_along, mda_lines=s.mda_lines)  # fmt: skip
         return {"room": room, "rules": rules, "racks": racks,
@@ -1459,10 +1522,10 @@ class HallFile:
                 **({"check_in": choice} if choice else {})}  # fmt: skip
 
 
-def _cabinet(slug: str, where: str) -> Rack:
-    """An empty cabinet of a kind in the library."""
+def _cabinet(c: str | HallCabinet, where: str) -> Rack:
+    """An empty cabinet, by its slug in the library or its size."""
     try:
-        return Rack(rack_type(slug))
+        return Rack(c.rack_type() if isinstance(c, HallCabinet) else rack_type(c))
     except (KeyError, ValueError) as e:
         raise RuleError(f"{where}: {e.args[0] if e.args else e}") from None
 

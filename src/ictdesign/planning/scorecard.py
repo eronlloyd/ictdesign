@@ -367,7 +367,7 @@ def score_hall(hall: HallFile, found: Found, layout: int = 0, *, name: str = "",
     rules = hall.ruleset()
     return score(found.designs[layout], name=name or f"{hall.name}, layout {layout + 1}", su=su,
                  rack_kg=rack_kg, floor_rating_kn_m2=floor_rating_kn_m2, rules=rules,
-                 room_source=hall.room.ifc, spacing=Spacing.of(rules),
+                 room_source=hall.room.ifc, spacing=Spacing.of(rules, hall.rack()),
                  mda_lines=hall.search.mda_lines, broken=found.broken)  # fmt: skip
 
 

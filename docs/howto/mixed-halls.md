@@ -22,7 +22,7 @@ In [the hall's file](plan-a-hall.md), leave only the MDAs in `[pods]` and add a 
 |---|---|
 | `name` | What the plan, the legend and the tables call it |
 | `su`, `sus`, `network` | What one is made of, as in `[pods]`. Each kind of cabinet needs a name of its own across the blocks |
-| `cabinet` | The cabinet it stands in, when that isn't the hall's |
+| `cabinet` | The cabinet it stands in, when that isn't the hall's: its name in the library, or [its size](hall-brief.md#describe-your-own-cabinets), such as `{width_mm = 750, depth_mm = 1200, height_mm = 2300}` |
 | `count` | Exactly how many |
 | `at_least` | So many, and more where they fit |
 | `aisle_mm` | The narrowest aisle its rows may have beside them, when that is wider than the hall's |

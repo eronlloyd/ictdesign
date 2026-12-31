@@ -693,3 +693,24 @@ def test_module_examples(module):
 
 def test_the_file_type_has_blocks():
     assert {"block", "block_rule"} <= set(HallFile.__dataclass_fields__)
+
+
+def test_x9_a_block_has_a_cabinet_of_its_own_size_and_its_places_are_that_wide(tmp_path):
+    sized = "{width_mm = 1000, depth_mm = 1200, height_mm = 2300}"
+    named = f'cabinet = "{BIG.rack_type.slug}"'
+    powered = (
+        HALL
+        + """[power]
+it_kw = {"GPU*" = 40, "*" = 6}
+liquid_pct = {"GPU*" = 80}
+"""
+    )
+    assert named in HALL
+    hall = write(tmp_path, powered.replace(named, f"cabinet = {sized}"))
+    gpu, disks, _ = hall.request()["racks"].block
+    f = gpu.cabinet.rack_type
+    assert (f.outer_width_mm, f.outer_depth_mm, f.outer_height_mm) == (1000, 1200, 2300)
+    assert disks.cabinet is None
+    usual = write(tmp_path, powered.replace(named, ""))
+    # the same cooling units take fewer places where each is 1,000 mm wide and not 600
+    assert 0 < hall.kept_positions() < usual.kept_positions()

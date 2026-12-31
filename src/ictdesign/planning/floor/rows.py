@@ -254,7 +254,7 @@ class Spacing:
         return cabinets * self.cabinet_mm[0] + gaps * self.post_gap_mm
 
     @classmethod
-    def of(cls, rules: RuleSet) -> Spacing:
+    def of(cls, rules: RuleSet, rack: Rack | None = None) -> Spacing:
         """The sizes a rule file sets. ``aisle-min``, ``aisle-max``, ``corridor-min``,
         ``corridor-max``, ``row-min`` and ``row-max`` must be there; ``beside-column``, ``wall``,
         ``door-swing``, ``column-gap``, ``tray-gap`` and ``beside-area`` may be.
@@ -263,6 +263,8 @@ class Spacing:
         ----------
         rules
             The rules, from ``rules.load``.
+        rack
+            The cabinet for every place; one of 600 by 1070 mm by default.
 
         Returns
         -------
@@ -272,7 +274,8 @@ class Spacing:
         Raises
         ------
         RuleError
-            A setting is missing, in another unit, or not one whole number.
+            A setting is missing, in another unit, or not one whole number; or the cabinet's size
+            isn't whole millimeters.
         """
         have = {s.id: s for s in rules.settings}
         needed = {"aisle-min", "aisle-max", "corridor-min", "corridor-max", "row-min", "row-max"}
@@ -290,10 +293,18 @@ class Spacing:
                 bad.append(f"{i}: give one whole number")
             else:
                 got[i] = int(s.value)
+        size = {}
+        if rack:
+            f = frame(rack.rack_type)
+            wide, deep = int(f.width_mm), int(f.depth_mm)
+            if (wide, deep) != (f.width_mm, f.depth_mm):
+                bad.append(f"{rack.label}: the rows need a cabinet of whole millimeters, not "
+                           f"{f.width_mm:g} by {f.depth_mm:g} mm")  # fmt: skip
+            size["cabinet_mm"] = (wide, deep)
         if bad:
             raise RuleError("\n".join(bad))
         return cls((got["aisle-min"], got["aisle-max"]), (got["corridor-min"], got["corridor-max"]),
-                   (got["row-min"], got["row-max"]),
+                   (got["row-min"], got["row-max"]), **size,  # type: ignore[arg-type]
                    **{name: got[i] for i, name in more.items() if i in got})  # type: ignore[arg-type]  # fmt: skip
 
 

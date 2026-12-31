@@ -250,7 +250,7 @@ def advise(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     def most(under: RuleSet) -> tuple[int, str]:
         """The most pods any layout holds under some sizes, and why there are none."""
         out, why = 0, ""
-        every = sizes(under, how.get("post_gap_mm", 0), how.get("bay_cabinets", (4,)))
+        every = sizes(under, how.get("post_gap_mm", 0), how.get("bay_cabinets", (4,)), rack)
         for axis, spacing in product(dict.fromkeys(rows_along), every):
             try:
                 fit = fit_pods(Room.of(room, axis), spacing, racks, trays or PodTrays(),
