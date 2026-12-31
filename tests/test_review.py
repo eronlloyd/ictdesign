@@ -23,6 +23,8 @@ ELSEWHERE = {  # checks of a layout that ``review`` doesn't name, and why
     "planning.floor.recheck.recheck_in": "compares a layout with its room as it is now",
     "planning.floor.doors.check_in_doors": "names the check-in doors",
     "planning.floor.rules.check_in_walk_m": "measures a walk",
+    "planning.floor.column_checks.check_columns": "keeps the planner's own way beside a column: "
+    "the floor and overhead checks run here",
     "planning.floor.raised.check_raised": "lays out a raised floor too, for the hall planner",
     "planning.floor.underfloor.check_under": "lays out a raised floor too, for the hall planner",
 }
