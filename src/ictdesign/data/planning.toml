@@ -11,8 +11,9 @@
 #   power and weight of one node (``node_kw``, ``node_weight_kg``), or the power of a whole
 #   rack-scale system (``rack_kw``), the share of the heat removed by liquid (none for an
 #   air-cooled system, which has no liquid_fraction), and the rack's
-#   footprint. A rack's weight here is its nodes only, without the frame, power shelves or
-#   switches; give the loaded weight from the maker when the floor rating matters.
+#   footprint. ``node_weight_kg`` is the nodes only, without the frame, power shelves or
+#   switches; ``rack_weight_kg`` is the whole rack, loaded, where the maker gives it. Give the
+#   loaded weight from the maker when the floor rating matters.
 # [[default]]: planning defaults, each a ``value`` in the unit its slug names. They are a
 #   starting point for an early study and not values from a standard: a plan built from them
 #   carries them as assumed parameters, so they show in its register until the design basis
@@ -164,6 +165,17 @@ liquid_fraction = 0.85
 width_mm = 600
 depth_mm = 1068
 source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture: each SU of eight DGX Vera Rubin NVL72 racks requires a TDP of about 2 MW (250 kW a rack); footprint as DGX GB200 (assumed); the 0.85 liquid share is assumed as for GB200, as no maker states it"
+
+[[system]]
+slug = "amd-helios"
+name = "AMD Helios rack"
+rack_kw = 256
+liquid_fraction = 0.89
+rack_weight_kg = 3946
+width_mm = 1200
+depth_mm = 1300
+height_mm = 2288
+source = "HPE QuickSpecs, AMD Helios AI Rack by HPE (a50014674enw, version 1, 7 December 2026); 245 kW at the 50 V busbar, 256 kW AC input, typical load 232.6 kW; about 89 % of the heat to liquid; Open Rack Wide, 44 OU, 1,200 × 1,300 × 2,288 mm; about 3,946 kg loaded and wetted; https://www.hpe.com/int/en/collaterals/collateral.a50014674enw.html. 1,470 mm deep with security doors. Another maker's rack may differ"
 
 [[default]]
 slug = "racks-per-row"

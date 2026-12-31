@@ -88,7 +88,7 @@ DOOR_MM = 1800  # a pair of doors, wide enough for a cabinet on its cart
 WALL_MM = 200  # how deep a door is drawn into its wall
 TRUNKS = 24  # from each top-of-pod cabinet to each distribution area, until the owner says
 GPU, SERVICE = "GPU", KEPT
-CORD = "MPO-12/APC/unpinned -> MPO-12/APC/unpinned, {glass}, {{length_m}} m"
+CORD = "MPO-{fibers}/APC/unpinned -> MPO-{fibers}/APC/unpinned, {glass}, {{length_m}} m"
 TOP = 3  # the tier of the cabinets a pod shares
 _Thing = tuple[str, float, float, float, float]  # a column or a door: its name and its box
 TRUNK = """
@@ -114,7 +114,7 @@ def systems() -> dict[str, str]:
     Examples
     --------
     >>> list(systems())
-    ['dgx-gb200', 'dgx-gb300', 'dgx-vera-rubin-nvl72']
+    ['dgx-gb200', 'dgx-gb300', 'dgx-vera-rubin-nvl72', 'amd-helios']
     """
     whole = {s for s, x in planned().items() if x.rack_kw and x.liquid_fraction}
     return {s: r["name"] for s, r in superpods().items() if s in whole}
@@ -274,7 +274,8 @@ def _fabric(slug: str, sus: int) -> _Fabric:
     return _Fabric(
         (*map(_kind, own), *(f"{GPU}{i}" for i in range(1, gpus + 1))), shared, tuple(cords),
         row["nodes_per_rack"] * row["gpus_per_node"],
-        CORD.format(glass=glass), optic["name"], optic["reach_m"], row["source"], GPU,
+        CORD.format(glass=glass, fibers=optic["fibers_per_connector"]), optic["name"],
+        optic["reach_m"], row["source"], GPU,
         tuple(shared),
     )  # fmt: skip
 
@@ -284,7 +285,7 @@ def _own_fabric(own: HallCabinets, sus: int) -> _Fabric:
     shared = own.shared(sus)
     inside = tuple(own.pattern(n.name) for n in own.network if n.name not in shared)
     return _Fabric(own.kinds(), shared, tuple(own.cables(sus)), own.compute.gpu_count,
-                   own.cord or CORD.format(glass="OS2").format(length_m=30), "", 0,
+                   own.cord or CORD.format(glass="OS2", fibers=12).format(length_m=30), "", 0,
                    GIVEN, own.compute.name, tuple(shared) or inside)  # fmt: skip
 
 
@@ -358,12 +359,18 @@ class HallBrief:
 
     @property
     def _place_mm(self) -> tuple[float, float, float]:
-        """The size of a cabinet. With several kinds of pod, the one they all have, or the usual
-        one for the distribution areas when they differ."""
+        """The size of a cabinet: a system's own when no common cabinet has its width. With several
+        kinds of pod, the one they all have, or the usual one for the distribution areas when they
+        differ."""
         if self.blocks:
             every = {k._place_mm for _, k in self._kinds()}
             return every.pop() if len(every) == 1 else PLACE_MM
-        return (self.cabinets and self.cabinets.compute.size_mm) or PLACE_MM
+        if self.cabinets:
+            return self.cabinets.compute.size_mm or PLACE_MM
+        s = planned()[self.system]
+        if math.isclose(s.width_mm, PLACE_MM[0]):
+            return PLACE_MM
+        return s.width_mm, s.depth_mm, s.height_mm or PLACE_MM[2]
 
     @property
     def leaves_out(self) -> tuple[str, ...]:
@@ -382,12 +389,15 @@ class HallBrief:
 
     @property
     def _weights(self) -> dict[str, float]:
-        """What your own cabinets weigh, by what the hall's file calls them."""
+        """What the cabinets weigh, by what the hall's file calls them, where it is known."""
         if self.blocks:
             return {name: kg for _, k in self._kinds() for name, kg in k._weights.items()}
         own = self.cabinets
+        if not own:
+            kg = planned()[self.system].rack_weight_kg
+            return {f"{self._pod.compute}*": kg} if kg else {}
         return {own.pattern(c.name): c.full_kg for c in own.every
-                if c.full_kg is not None} if own else {}  # fmt: skip
+                if c.full_kg is not None}  # fmt: skip
 
     @property
     def pod_gpus(self) -> int:
@@ -561,26 +571,43 @@ class HallBrief:
     def _from_reference(self, shared: str) -> list[Assumption]:
         """What a GPU system's reference architecture settles."""
         f, plan = self._pod, planned()[self.system]
-        ra, title = f"{superpods()[self.system]['name']} reference architecture", plan.name
+        row, title, maker = superpods()[self.system], plan.name, plan.source.partition(";")[0]
+        guess = row["source"].startswith("Provisional")
+        how: Literal["inferred", "recommended"] = "recommended" if guess else "inferred"
+        ra = f"{row['name']} reference architecture"
+        if guess:
+            ra = "The library's own assumption: no reference architecture is published"
         cords = sum(q for a, _, q, _ in f.cords if a == f"{f.compute}*")
-        return [
-            Assumption("inferred", "Cabinets of a scalable unit",
+        out = [
+            Assumption(how, "Cabinets of a scalable unit",
                        f"{f.compute_racks} GPU and {len(f.su) - f.compute_racks} network", ra,
                        "network"),
-            Assumption("inferred", "Cabinets a pod shares", shared,
+            Assumption(how, "Cabinets a pod shares", shared,
                        f"What the switches of {self.pod_sus} scalable units fill, with room for "
                        "patch panels", "network"),
             Assumption("inferred", "GPUs in a pod", f"{self.pod_gpus:,}",
                        f"{f.gpus} in each {title}", "network"),
             Assumption("inferred", "Power of a GPU cabinet", f"{plan.rack_kw:g} kW",
-                       plan.source.partition(";")[0], "electrical"),
+                       maker, "electrical"),
             Assumption("inferred", "Heat the coolant takes", f"{plan.liquid_fraction:.0%}",
-                       "No maker states it: the library's own assumption", "mechanical"),
-            Assumption("inferred", "Cords from a GPU cabinet", f"{cords} MPO-12",
+                       "No maker states it: the library's own assumption"
+                       if "no maker states it" in plan.source else maker, "mechanical"),
+            Assumption(how, "Cords from a GPU cabinet", f"{cords} {f.build.partition('/')[0]}",
                        f"Its ports on the compute fabric, each {f.optic}", "network"),
             Assumption("inferred", "Longest cord allowed", f"{f.reach_m:g} m",
                        "The reach of that optic", "network"),
         ]  # fmt: skip
+        if self._place_mm != PLACE_MM:
+            wide, deep, high = self._place_mm
+            out.append(Assumption("inferred", "Size of every cabinet",
+                                  f"{wide:g} by {deep:g} mm, {high:,g} mm high",
+                                  f"{maker}. The network cabinets take a place of this size too",
+                                  "owner"))  # fmt: skip
+        if plan.rack_weight_kg:
+            out.append(Assumption("inferred", "Weight of a GPU cabinet",
+                                  fmt(plan.rack_weight_kg, "kg", places=0, commas=True),
+                                  maker, "owner"))  # fmt: skip
+        return out
 
     def _from_yours(self, shared: str) -> list[Assumption]:
         """What follows from the description of your own cabinets, and what it leaves open."""
@@ -778,7 +805,7 @@ rows_along = "xy"
 
     def _place(self) -> str:
         """The size of a cabinet, as the file has it."""
-        if self._place_mm == PLACE_MM and not (self.cabinets and self.cabinets.compute.size_mm):
+        if self._place_mm == PLACE_MM:
             return '"generic-cabinet-42u-600x1070"'
         size = "{{ width_mm = {:.10g}, depth_mm = {:.10g}, height_mm = {:.10g} }}"
         return size.format(*self._place_mm)
@@ -844,16 +871,17 @@ rows_along = "xy"
     def _loads_text(self) -> str:
         """What the cabinets draw and weigh, for the hall's file: your own, and every one in a hall
         with several kinds of pod."""
-        alone: list[HallBrief] = [k for _, k in self._kinds()] or [self]
-        if not self.blocks and not self.cabinets:
-            return ""
-        every = [(own.pattern(c.name), c) for k in alone if (own := k.cabinets) for c in own.every]
-        known = {f"{k._pod.compute}*": k.system for k in alone if not k.cabinets}
-        rest = cooling_units.RackLoad.network("*").it_kw
 
         def table(values: Mapping[str, float]) -> str:
             return "{ " + ", ".join(f'"{k}" = {v:.10g}' for k, v in values.items()) + " }"
 
+        kg = f"\n[structure]\nweight_kg = {table(self._weights)}\n" if self._weights else ""
+        if not self.blocks and not self.cabinets:
+            return kg
+        alone: list[HallBrief] = [k for _, k in self._kinds()] or [self]
+        every = [(own.pattern(c.name), c) for k in alone if (own := k.cabinets) for c in own.every]
+        known = {f"{k._pod.compute}*": k.system for k in alone if not k.cabinets}
+        rest = cooling_units.RackLoad.network("*").it_kw
         kw = {k: c.power_kw for k, c in every if c.power_kw is not None} | {"*": rest}
         wet = {k: c.liquid_pct for k, c in every if c.liquid_pct}
         out = "\n[power]\n"
@@ -865,9 +893,7 @@ rows_along = "xy"
             out += f"liquid_pct = {table(wet)}\n"
         if not self.service:
             out += "positions = 0  # no cooling units in the rows\n"
-        if self._weights:
-            out += f"\n[structure]\nweight_kg = {table(self._weights)}\n"
-        return out
+        return out + kg
 
     def _columns(self) -> list[_Thing]:
         side, out, i = self.column_mm, [], 1

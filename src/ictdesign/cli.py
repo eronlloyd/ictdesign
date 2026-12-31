@@ -2463,7 +2463,7 @@ def parser() -> argparse.ArgumentParser:
                    "'GPU=dgx-gb200, count=8' or 'Storage=storage.toml, count=1'; repeat it for "
                    "each kind")  # fmt: skip
     p.add_argument("--system", metavar="NAME",
-                   help="the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 "
+                   help="the GPU system: dgx-gb200, dgx-gb300, dgx-vera-rubin-nvl72 or amd-helios "
                    "(default: dgx-gb200)")  # fmt: skip
     p.add_argument("--pod-sus", type=int, metavar="N",
                    help="the scalable units in a pod (default: 4)")  # fmt: skip
@@ -2506,7 +2506,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--column-size", default="400 mm", metavar="SIZE",
                    help="a column's side (default: 400 mm)")  # fmt: skip
     p.add_argument("--system", metavar="NAME",
-                   help="the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 "
+                   help="the GPU system: dgx-gb200, dgx-gb300, dgx-vera-rubin-nvl72 or amd-helios "
                    "(default: dgx-gb200)")  # fmt: skip
     p.add_argument("--cabinets", metavar="FILE",
                    help="your own cabinets in place of a GPU system: a TOML file with their size, "

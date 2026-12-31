@@ -46,7 +46,7 @@ def test_class_labels_and_errors():
         availability_class("F5")
 
 
-def test_systems_cover_superpods_and_give_a_rack_load():
+def test_systems_cover_superpods_and_give_a_rack_load(monkeypatch):
     from ictdesign.network.rail import superpods
 
     assert set(systems()) <= set(superpods())
@@ -54,6 +54,10 @@ def test_systems_cover_superpods_and_give_a_rack_load():
         assert (s.rack_kw is None) != (s.node_kw is None), s.slug
         assert 0 <= s.liquid_fraction <= 1
     assert system("dgx-gb200").rack_kw == 120
+    helios = system("amd-helios")
+    assert (helios.rack_kw, helios.rack_weight_kg, helios.height_mm) == (256, 3946, 2288)
+    unknown = {k: v for k, v in systems().items() if k != "amd-helios"}
+    monkeypatch.setattr("ictdesign.planning.reference.systems", lambda: unknown)
     with pytest.raises(PlanningError, match="it_kw"):
         system("amd-helios")
 
@@ -140,7 +144,7 @@ def test_class_f0_has_no_ups_and_f4_doubles_it():
     assert sum(s.kind == "entrance-room" for s in f4.plan.spaces) == 2
 
 
-def test_modules_take_their_own_settings():
+def test_modules_take_their_own_settings(monkeypatch):
     plan = compose(Requirement("x", system="dgx-gb300", gpus=720),
                    [Compute(it_kw=135, liquid_fraction=0.9, weight_kg=1500),
                     Network(switches_per_rack=4), Power(block_kw=1000)])  # fmt: skip
@@ -148,6 +152,8 @@ def test_modules_take_their_own_settings():
     assert (p.it_kw.value, p.liquid_fraction.value, p.weight_kg.value) == (135, 0.9, 1500)
     assert "set on Compute" in p.it_kw.source
     assert plan.spaces[0].power_kw.value == 2000  # 10 racks × 135 kW in 1 MW blocks
+    unknown = {k: v for k, v in systems().items() if k != "amd-helios"}
+    monkeypatch.setattr("ictdesign.planning.reference.systems", lambda: unknown)
     with pytest.raises(PlanningError, match="it_kw"):
         compose(Requirement("x", system="amd-helios", gpus=720))
 
