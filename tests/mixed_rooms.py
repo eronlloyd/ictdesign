@@ -122,3 +122,60 @@ def every_count(length: int, width: int, columns: Sequence[Column], sizes: Seque
                 ways = {(a + c, b + d) for (a, b), (c, d) in product(ways, deal(across, m))}
             best |= ways
     return best
+
+
+def ruled_count(length: int, width: int, columns: Sequence[Column], sizes: Sequence[Size],
+                need: Sequence[Need], own: Sequence[int], mda: tuple[int, set[int]],
+                keep: set[int], *, aisle: Size = (2, 3), corridor: Size = (2, 3),
+                cabinets: Size = (2, 6)) -> set[Size]:  # fmt: skip
+    """The same with an MDA of so many cabinets of the first kind's size, in rows of its own from
+    those numbered, and the second kind of block only in the rows ``keep`` (Y6 of #994)."""
+    places, first = mda
+    best: set[Size] = set()
+    lines_of = _across(width, columns, sizes, aisle, own)
+    for rows in _along(length, columns, sizes, corridor, cabinets):
+        across = len(rows)
+        for lines in lines_of:
+
+            def room(n: int, row: int, lines: tuple = lines, rows: tuple = rows) -> int:
+                (kind, hit), (x, long) = lines[n], rows[row]
+                wide = sizes[kind][0]
+                k = long // wide
+                start = x if row % 2 else x + long - k * wide
+                return sum(all(c[0] >= start + (i + 1) * wide or c[2] <= start + i * wide
+                               for c in hit) for i in range(k))  # fmt: skip
+
+            def deal(m: int, a: int, lines: tuple = lines, across: int = across) -> set[Size]:
+                """Every number of blocks beside a corridor from a line on."""
+                if a >= len(lines):
+                    return {(0, 0)}
+                out = set(deal(m, a + 1))
+                kind = lines[a][0]
+                su, sus, network = need[kind]
+                whole = there = 0
+                for z in range(a, len(lines)):
+                    if lines[z][0] != kind or z * across + 2 * m + 1 in first:
+                        break
+                    for side in (0, 1):
+                        number = z * across + 2 * m + side + 1
+                        if kind == 0 or number in keep:
+                            whole += room(z, 2 * m + side) // su
+                            there += room(z, 2 * m + side)
+                    if whole >= sus and there >= su * sus + network:
+                        out |= {(p + (kind == 0), q + (kind == 1)) for p, q in deal(m, z + 1)}
+                        break
+                return out
+
+            ways = {(0, 0)}
+            for m in range(across // 2):
+                ways = {(a + c, b + d) for (a, b), (c, d) in product(ways, deal(m, 0))}
+            if best and all(any(a <= c and b <= d for c, d in best) for a, b in ways):
+                continue
+            # the MDA's rows are its own whether it uses them or not, so any place does
+            if any(sum(room(n, 2 * m + side) for n in range(a, z) for side in (0, 1)) >= places
+                   for m in range(across // 2) for a in range(len(lines))
+                   for z in range(a + 1, len(lines) + 1)
+                   if all(lines[n][0] == 0 and {n * across + 2 * m + 1, n * across + 2 * m + 2}
+                          <= first for n in range(a, z))):  # fmt: skip
+                best |= ways
+    return best

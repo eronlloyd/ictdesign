@@ -11,7 +11,7 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 * ``[pods]``: what an SU, a pod and an MDA are made of;
 * ``[[block]]``: each kind of pod, when the hall mixes several, with its own cabinet and how many of
   it to place (``planning.floor.mixed``), and ``[[block_rule]]``: which of them stand together or
-  apart. ``[pods]`` then has only the MDAs;
+  apart, or only in some rows. ``[pods]`` then has only the MDAs;
 * ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``), and the
   stock lengths it comes in, for the bill of materials (``planning.floor.cable_bom``);
 * ``[[cable]]``: which cabinets send how many of them to which, and in which ``fabric`` when the
@@ -585,7 +585,8 @@ class HallFile:
             return self.power.positions
         kinds = pod_cabinets(pod)
         n = self.power.needed(list(kinds), kinds, place_mm=self._place_mm(pod))
-        return n + SPARE_POSITIONS if n and self.distribution and not self.block else n
+        ruled = self.distribution and (not self.block or self.distribution.rule)
+        return n + SPARE_POSITIONS if n and ruled else n
 
     def _place_mm(self, pod: HallPods | HallBlock) -> float:
         """How wide a place in the rows of one kind of pod is."""

@@ -14,6 +14,10 @@ Pods of one block are all alike. A pod that is made differently is a block of it
 The blocks are read by [`planning.floor.mixed`](../reference/planning/floor/mixed.md) and fitted by
 [`planning.floor.mixed_fit`](../reference/planning/floor/mixed_fit.md).
 
+If you know the kinds and how many you want, and not yet their files,
+[start from a short brief](hall-brief.md#put-several-kinds-of-pod-in-one-hall): it writes the file below for
+you.
+
 ## Name the blocks
 
 In [the hall's file](plan-a-hall.md), leave only the MDAs in `[pods]` and add a `[[block]]` for each kind:
@@ -190,6 +194,77 @@ block-together | Compute and Storage stand together, and GPU stands among them: 
 
 The search only returns layouts that keep every rule.
 
+## Give a block its rows
+
+Rows have numbers, counted along each line from the room's corner, and a rule can go by them. With
+`keep = "rows"`, a block stands only in the `rows` you name. [Rules for areas](area-rules.md) hold in a mixed
+hall too, for the MDA and for the network cabinets of every block. Here the MDA has the first two rows to itself,
+and the storage stands next to it:
+
+```pycon
+>>> # The MDA in the first line of rows, and the storage in the second
+>>> ROWS = """
+... [distribution]
+... racks = {SPINE = "HDA", S-NET = "HDA", C-NET = "HDA"}
+... [[distribution.rule]]
+... area = "MDA"
+... rows = "1-2"
+... [[block_rule]]
+... keep = "rows"
+... rows = "3-4"
+... blocks = ["Storage"]
+... why = "Its trunks to the MDA stay short"
+... """
+>>> hall = loads(TEXT + ROWS)
+>>> found = search(**hall.request(rules))
+>>> # Which rows each block has now
+>>> best = found.best.plan
+>>> for name in ("GPU", "Storage", "Compute"):
+...     mine = {p.number for p in best.pods if p.block == name}
+...     cabinets = [c for c in best.cabinets() if c.pod in mine]
+...     print(name, len(mine), sorted({best.rows.row_number(c.line, c.row) for c in cabinets}))
+GPU 3 [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+Storage 1 [3, 4]
+Compute 1 [5, 6]
+>>> d = plan(hall, found.best)
+```
+
+<!-- output: d as mixed-hall-rows.svg -->
+![The same room with rows from north to south: the blue MDA cabinets in the first line at the west, then purple Storage, pink Compute and three green GPU pods](images/mixed-hall-rows.svg)
+
+Other blocks may use rows 3 and 4 as well, where the storage leaves some. When a rule leaves too little room, the
+message names the rule and the block that falls short.
+
+## Carry the trays on racking
+
+[Racking that stands on the floor](hall-racking.md) has its posts in gaps in the rows. Cabinets of 800 mm stand in
+bays of three where those of 600 mm stand in bays of four, so that both bays are 2,400 mm long. In rows of the
+same length the posts then line up, and one frame goes over both sizes. Where they don't line up, the racking
+splits between the two sizes, and each part has its own posts:
+
+```pycon
+>>> # The first hall again, with its cable trays on racking, and its power and cooling left out
+>>> trays = TEXT.partition("[power]")[0]
+>>> hall = loads(trays + "[racking]\nbay_cabinets = [4]\nframes = ['corridor']\n")
+>>> found = search(**hall.request(rules))
+>>> made = finish(hall, found.designs[:1], rules)[0]
+>>> for frame in made.racking.layout.racking:
+...     print(frame.name, "|", len(frame.posts), "posts")
+Corridor 1 racking, part 1 | 88 posts
+Corridor 1 racking, part 2 | 66 posts
+>>> # Whether it carries every tray at its full rated load, and what still hangs from the building
+>>> made.racking.works, made.racking.hung
+(True, 1)
+>>> d = plan(hall, found.best, made)
+```
+
+<!-- output: d as mixed-hall-racking.svg -->
+![The plan with square posts at the front and the back of every row, in one frame over the GPU rows and another over the rows of ordinary cabinets, with no beams across the aisle between the two](images/mixed-hall-racking.svg)
+
+The one support left over is that of the backbone tray over the aisle between the two parts, which hangs from the
+building. Busways and coolant pipes over the rows hang from it as well. The parts list has the
+posts, beams and plates of both.
+
 ## What else follows the blocks
 
 | Part of the plan | What it does in a mixed hall |
@@ -203,9 +278,8 @@ The search only returns layouts that keep every rule.
 
 `ictutils hall-plan` prints a column for each block and the totals of the best layout.
 
+No room yet? [Size a hall for the mix](size-a-hall.md#size-a-hall-for-a-mix).
+
 ## What it doesn't do yet
 
-- [Area rules](area-rules.md) for rows, and [racking on the floor](hall-racking.md) under blocks with
-  different cabinets, stop with a message.
-- [`ictutils hall-size`](size-a-hall.md) sizes a hall for one kind of pod.
 - [The scorecard](compare-hall-layouts.md) counts scalable units for the first block only.

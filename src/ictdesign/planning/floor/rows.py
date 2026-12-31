@@ -253,6 +253,29 @@ class Spacing:
         gaps = len(self.bays(cabinets)) + 1 if self.post_gap_mm else 0
         return cabinets * self.cabinet_mm[0] + gaps * self.post_gap_mm
 
+    def fits(self, long_mm: int) -> int:
+        """The most cabinets that stand in a row of this length, with its gaps for posts."""
+        k = max(0, long_mm) // self.cabinet_mm[0]
+        while k and self.long_mm(k) > long_mm:
+            k -= 1
+        return k
+
+    def of_size(self, cabinet_mm: tuple[int, int]) -> Spacing:
+        """The same sizes to keep for cabinets of another size. A bay between two gaps for posts
+        then has as many as fit where ``bay_cabinets`` of the first stood, and one at least: beams
+        stay about as long, and posts line up from one size to the next where they can.
+
+        >>> s = Spacing((1829, 2440), (1830, 3050), (10, 26), post_gap_mm=120, bay_cabinets=4)
+        >>> wide = s.of_size((800, 1200))
+        >>> wide.bay_cabinets, s.gaps_mm(12), wide.gaps_mm(9)
+        (3, (0, 2520, 5040, 7560), (0, 2520, 5040, 7560))
+        """
+        if cabinet_mm == self.cabinet_mm:
+            return self
+        bay = max(1, self.bay_cabinets * self.cabinet_mm[0] // cabinet_mm[0])
+        return replace(self, cabinet_mm=cabinet_mm, bay_cabinets=bay if self.post_gap_mm
+                       else self.bay_cabinets)  # fmt: skip
+
     @classmethod
     def of(cls, rules: RuleSet, rack: Rack | None = None) -> Spacing:
         """The sizes a rule file sets. ``aisle-min``, ``aisle-max``, ``corridor-min``,
@@ -743,9 +766,7 @@ class RowPlan:
 
     def spacing_of(self, line: Line) -> Spacing:
         """The sizes to keep in a line: the plan's, with the line's own cabinets."""
-        if line.cabinet_mm in (None, self.spacing.cabinet_mm):
-            return self.spacing
-        return replace(self.spacing, cabinet_mm=line.cabinet_mm)
+        return self.spacing.of_size(line.cabinet_mm) if line.cabinet_mm else self.spacing
 
     def long_mm(self, row: Row) -> int:
         """How long a row is, with its gaps for posts."""
@@ -758,9 +779,9 @@ class RowPlan:
         r = self.rows[row]
         if r.long_mm is None:
             return r.x_mm, r.cabinets
-        wide = self.size_mm(line)[0]
-        k = r.long_mm // wide
-        return (r.x_mm if row % 2 else r.x_mm + r.long_mm - k * wide), k
+        s = self.spacing_of(line)
+        k = s.fits(r.long_mm)
+        return (r.x_mm if row % 2 else r.x_mm + r.long_mm - s.long_mm(k)), k
 
     def _in_the_walls(self, spots: list[tuple[int, int, int, Box]]
                       ) -> list[tuple[int, int, int, Box]]:  # fmt: skip
@@ -772,10 +793,12 @@ class RowPlan:
         gone = {(n, m, i) for n, m, i, (x0, y0, x1, y1) in spots for a, b, c, d in keep
                 if x0 < c and x1 > a and y0 < d and y1 > b}  # fmt: skip
         if s.post_gap_mm:
-            bay = [[n for n, long in enumerate(s.bays(row.cabinets)) for _ in range(long)]
-                   for row in self.rows]  # fmt: skip
-            shut = {(n, m, bay[m][i]) for n, m, i in gone}
-            return [x for x in spots if (x[0], x[1], bay[x[1]][x[2]]) not in shut]
+            bay = {(n, m): [b for b, long in enumerate(self.spacing_of(line).bays(k))
+                            for _ in range(long)]
+                   for n, line in enumerate(self.lines) for m in range(len(self.rows))
+                   for _, k in [self.stretch(line, m)]}  # fmt: skip
+            shut = {(n, m, bay[n, m][i]) for n, m, i in gone}
+            return [x for x in spots if (*x[:2], bay[x[:2]][x[2]]) not in shut]
         return [x for x in spots if x[:3] not in gone]
 
     def _clear_of(self, area: Box, spots: list[tuple[int, int, int, Box]]

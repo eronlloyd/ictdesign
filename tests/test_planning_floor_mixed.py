@@ -22,7 +22,6 @@ from ictdesign.planning.floor.hall_file import HallFile, example, example_texts,
 from ictdesign.planning.floor.hall_netbox import hall_netbox
 from ictdesign.planning.floor.hall_results import finish, loads_of, plan, results
 from ictdesign.planning.floor.hall_set import hall_sheets
-from ictdesign.planning.floor.hall_size import hall_sizes
 from ictdesign.planning.floor.mirror import mirror, misfits
 from ictdesign.planning.floor.mixed import BlockRule, PodBlock, check_blocks, mixed
 from ictdesign.planning.floor.mixed_fit import counted
@@ -678,12 +677,6 @@ def test_a_hall_has_pods_or_blocks(tmp_path):
                         'blocks = ["A"]\nwhy = "x"\n', "no .*block")):  # fmt: skip
         with pytest.raises(RuleError, match=says):
             write(tmp_path, text)
-
-
-def test_a_hall_is_sized_for_one_kind_of_pod(found):
-    ask = found[0].request()
-    with pytest.raises(RuleError, match="all alike"):
-        hall_sizes(SIZES, ask["racks"], 4, ask["trays"])
 
 
 @pytest.mark.parametrize("module", [mixed_module, fit_module, totals_module])

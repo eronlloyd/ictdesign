@@ -133,6 +133,9 @@ rows = "1-4"
 pod = 1
 ```
 
+The rules hold in [a hall that mixes kinds of pod](mixed-halls.md#give-a-block-its-rows) too, where a kind can also
+have rows of its own.
+
 A kind of rack that `racks` leaves out has the usual area: a pod's shared network racks are HDA, and the
 cabinets of an SU are EDA. The notes under the results say which those are, and which rows each ruled
 area got. A rule that puts too many cables in one tray is named too, with the fill and the limit, and
