@@ -167,6 +167,7 @@ nav = [
         { "Work on a raised floor in a live room" = "howto/raised-floor-work.md" },
         { "Choose a room size for your pods" = "howto/choose-a-room-size.md" },
         { "Size a hall for a number of pods" = "howto/size-a-hall.md" },
+        { "Keep a placement that breaks a rule" = "howto/rules-set-aside.md" },
       ] },
       { "Power and bonding" = [
         { "Size an IDF UPS from the closet's PoE budget" = "howto/idf-ups.md" },

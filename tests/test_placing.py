@@ -592,3 +592,78 @@ def test_a_fire_rating_that_makes_no_sense_is_refused(line):
 def test_a_rating_that_is_not_there_cant_be_taken_away():
     with pytest.raises(PlanError, match="no fire rating"):
         rate(from_text("room TR-1, 12 ft x 10 ft"), "north", 0)
+
+
+R3 = "rack R3, generic-2-post-45u, facing south"
+
+
+def near_the_panel(why: str = "") -> placing.RoomPlan:
+    return placing.add(
+        from_text(PLAN), R3, [f"right 30 in from LP-1 front{why}", "front aligned with R1 front"]
+    )
+
+
+def test_a_rule_set_aside_has_its_reason_and_a_code_requirement_its_approval():
+    assert placing.set_aside(near_the_panel()) == []  # no reason: still to be solved
+    one = placing.set_aside(near_the_panel(", because the conduits land here"))[0]
+    assert (one.item, one.reason, one.requirement) == ("LP-1", "the conduits land here", True)
+    assert one.needs_approval
+    assert str(one).endswith("Kept because the conduits land here; not approved yet.")
+    plan = near_the_panel(", because the conduits land here, approved by J. Ruiz, inspector")
+    for p in (plan, from_text(to_text(plan))):  # it is kept in the plan's text
+        one = placing.set_aside(p)[0]
+        assert (one.reason, one.approved_by) == ("the conduits land here", "J. Ruiz, inspector")
+        assert not one.needs_approval
+
+
+def test_an_approval_can_come_later():
+    plan = near_the_panel(", because the conduits land here")
+    done = placing.edit(plan, [{"op": "approve", "name": "LP-1", "by": "J. Ruiz"}])
+    assert placing.set_aside(done)[0].approved_by == "J. Ruiz"
+    assert positions(done) == positions(plan)
+    again = placing.approve(done, "LP-1", "P. Okafor.")  # in place of the first
+    assert again.item("R3").at[0].reason == "the conduits land here, approved by P. Okafor"
+    assert placing.approve(placing.lock(plan, "R3"), "LP-1", "J. Ruiz")  # it moves nothing
+
+
+def test_an_approval_needs_a_name_and_something_to_approve():
+    plan = near_the_panel(", because the conduits land here")
+    with pytest.raises(PlanError, match="Say who"):
+        placing.approve(plan, "LP-1", " ")
+    with pytest.raises(PlanError, match="nothing to approve"):
+        placing.approve(plan, "R1", "J. Ruiz")
+    with pytest.raises(PlanError, match="nothing to approve"):
+        placing.approve(near_the_panel(), "LP-1", "J. Ruiz")  # no reason yet
+
+
+def test_a_reason_covers_what_follows_the_item_but_only_for_that_direction():
+    plan = placing.place(
+        near_the_panel(), "R1", ["rear 20 in from north wall, because the lift needs room"]
+    )
+    found = placing.set_aside(plan)
+    # R3 is in line with R1 too, but R1's reason isn't why R3 stands in front of the panel.
+    assert [(s.item, s.reason, s.requirement) for s in found] == [
+        ("R1", "the lift needs room", False),
+        ("R2", "the lift needs room", False),
+    ]
+
+
+def test_dropped_rules_and_set_clearances_are_listed_with_their_reasons():
+    kept = placing.keep(from_text(PLAN), "R1 front 40 in from south wall")
+    plan = placing.unkeep(kept, "R1 front 40 in from south wall", "no lift is used")
+    plan = placing.place(plan, "R2", clearance="front 30 in", reason="it is shallow")
+    assert [(s.item, s.rule, s.reason) for s in placing.set_aside(plan)] == [
+        ("R1", "The rule to keep R1 front 40 in from south wall was dropped.", "no lift is used"),
+        ("R2", "R2's clearance was set to front 30 in.", "it is shallow"),
+    ]
+
+
+def test_the_table_of_rules_set_aside_says_what_is_not_approved():
+    plan = placing.place(
+        near_the_panel(", because the conduits land here"),
+        "R1",
+        ["rear 20 in from north wall, because the lift needs room"],
+    )
+    rows = placing.set_aside_table(plan).rows
+    assert [(r[0], r[-1]) for r in rows] == [
+        ("LP-1", "Not approved yet"), ("R1", "Not needed"), ("R2", "Not needed")]  # fmt: skip

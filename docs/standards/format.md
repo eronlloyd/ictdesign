@@ -273,8 +273,9 @@ A **fire rating** has the `wall` it is about, `rating_h` in hours and a `reason`
 
 **D-2. A plan always works out.** Names of items, doors and guides MUST be unique in the room, and
 use only letters, digits, dots, dashes and underscores, 40 at most. An item or guide MUST NOT be
-placed from something that depends on it. A reason MUST be one line. A reader MUST refuse a room
-plan that breaks this rule.
+placed from something that depends on it. A reason MUST be one line. It MAY end in `, approved by` and
+who approved it; a reader that doesn't know this reads it as part of the reason. A reader MUST refuse a
+room plan that breaks this rule.
 
 A room plan can break a clearance or a rule and still be read. That is a problem to show the
 designer, not a damaged file.
