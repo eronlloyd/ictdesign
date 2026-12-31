@@ -2,7 +2,18 @@
 
 import pytest
 
-from ictdesign.draw import Drawing, Group, Line, Meta, Polyline, Rect, Style
+from ictdesign.draw import (
+    Drawing,
+    Group,
+    Line,
+    Meta,
+    Polyline,
+    Rect,
+    Style,
+    Text,
+    to_svg,
+    to_svg_fragment,
+)
 from ictdesign.draw.lower import lower
 from ictdesign.draw.sheets import fold
 from ictdesign.draw.store import dumps, loads
@@ -84,6 +95,34 @@ def test_scale_dependent_visibility_on_sheet_views():
     at_200 = fold(d, Transform(1 / 200, 0, 0, 1 / 200), {})
     assert len(at_50) == 2 and len(at_200) == 1  # the detail drops out at 1:200
     assert len(fold(d, Transform(1 / 100, 0, 0, 1 / 100), {})) == 2  # 1:100 is in the range
+
+
+def test_an_svg_carries_the_scales_for_a_page_to_zoom_by():
+    detail = {"detail": Style(scales=(100, 1))}
+    d = Drawing(view=(0, 0, 10, 10), styles=detail)
+    part = Line(0, 5, 10, 5, style="detail", meta=Meta("cord"))
+    d.add(Line(0, 0, 10, 0), part, Text(1, 1, "Rack", 2, style="detail"))
+    svg = to_svg(d)
+    assert svg.count("data-scales") == 2  # the line and the text, each in a group of its own
+    assert '<g data-scales="1 100"><line x1="0" y1="5" x2="10" y2="5"' in svg
+    assert "data-scales" not in to_svg_fragment(d, "cord")  # the group stays when a part is swapped
+    inches = Drawing(view=(0, 0, 10, 10), units="in", styles=detail).add(part)
+    assert 'data-scales="0.0394 3.937"' in to_svg(inches)  # of its units to a mm of paper
+    themed = to_svg(d, theme={"detail": Style(scales=(1, 50))})
+    assert 'data-scales="1 50"' in themed
+
+
+def test_a_shape_drawn_in_parts_has_one_range():
+    fx = (DropShadow("#a0aec0", 1, 1), SimpleFill("#2d3748"))
+    d = Drawing(view=(0, 0, 10, 10), styles={"rack": Style(scales=(1, 100), symbol=fx)})
+    assert to_svg(d.add(Rect(1, 1, 5, 5, style="rack"))).count("data-scales") == 1
+
+
+def test_a_sheet_view_settles_the_scales():
+    d = Drawing(styles={"detail": Style(scales=(1, 100))}).add(Line(0, 5, 10, 5, style="detail"))
+    styles = {}
+    fold(d, Transform(1 / 50, 0, 0, 1 / 50), styles)
+    assert styles["detail"].scales is None  # so the sheet doesn't hide it at the sheet's own scale
 
 
 def test_style_files_carry_effects_and_scales():

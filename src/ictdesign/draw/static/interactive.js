@@ -7,7 +7,8 @@
  *     "draw:select" CustomEvent with detail {id, kind, data} (null detail when cleared);
  *     Escape clears the selection;
  *   - with data-draw-zoom on the <svg>, the wheel zooms about the pointer, dragging pans and a
- *     double click resets the view;
+ *     double click resets the view; shapes whose style has "scales" come and go with the scale on
+ *     the screen, counted as CSS does, at 96 pixels to an inch of paper;
  *   - hover or focus shows a small tooltip (one shared <div class="draw-tooltip"
  *     role="tooltip">) with the part's title and its data, in place of the browser's <title>
  *     hover text; data-draw-tooltip="off" on the <svg> keeps the browser's instead.
@@ -95,11 +96,24 @@
     if (tip) tip.hidden = true;
   }
 
+  // Shows what belongs at the scale on the screen now: data-scales is "<from> <to>", in units of the
+  // drawing to a millimeter on paper. A little wider than asked, so ranges that meet leave no gap.
+  function detail(svg) {
+    const matrix = svg.getScreenCTM();
+    if (!matrix || !matrix.a) return; // not on the screen
+    const now = 96 / 25.4 / Math.hypot(matrix.a, matrix.b);
+    svg.querySelectorAll("[data-scales]").forEach((el) => {
+      const [from, to] = el.dataset.scales.split(" ").map(Number);
+      el.style.display = now >= from * 0.98 && now <= to * 1.02 ? "" : "none";
+    });
+  }
+
   function zoomable(svg) {
     const start = svg.getAttribute("viewBox").split(/[ ,]+/).map(Number);
     let view = start.slice();
     let drag = null;
-    const apply = () => svg.setAttribute("viewBox", view.join(" "));
+    const apply = () => { svg.setAttribute("viewBox", view.join(" ")); detail(svg); };
+    new ResizeObserver(() => detail(svg)).observe(svg); // also once now
     const point = (event) => {
       const box = svg.getBoundingClientRect();
       return [view[0] + ((event.clientX - box.left) / box.width) * view[2],
@@ -198,12 +212,13 @@
     if (host && host.dataset.drawReady) {
       if (root.matches("[data-id]")) setup(host, root);
       root.querySelectorAll("[data-id]").forEach((part) => setup(host, part));
+      if ("drawZoom" in host.dataset) detail(host);
       return;
     }
     root.querySelectorAll("svg[data-draw-interactive]").forEach(init);
   }
 
-  window.ictDraw = { init, initAll };
+  window.ictDraw = { init, initAll, detail };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => initAll());
   else initAll();
   document.addEventListener("htmx:load", (e) => initAll(e.target)); // htmx 2

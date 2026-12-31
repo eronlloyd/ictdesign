@@ -532,6 +532,8 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
                 mine = replace(mine, symbol=symbol, pattern=pattern)
             if k != 1:
                 mine = scale_label(mine, k)
+            if mine.scales:  # settled here, by the view's scale
+                mine = replace(mine, scales=None)
             new, i = name, 1
             while new in styles and styles[new] != mine:
                 i += 1
