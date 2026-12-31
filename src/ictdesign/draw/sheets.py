@@ -58,7 +58,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
 
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM, at_least, fmt, within
@@ -141,6 +141,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 
 Box = tuple[float, float, float, float]  # x, y, width, height on the sheet, mm
+M = TypeVar("M", Reference, MatchLine)
 
 
 class SheetError(ICTDesignError):
@@ -1664,6 +1665,19 @@ def key_outlines(drawing: Drawing, area: str | Box) -> list[tuple[tuple[float, f
 # --- the project, the sheet and the set ------------------------------------------------------
 
 
+def _following(number: str, taken: Iterable[str]) -> list[str]:
+    """The free sheet numbers after ``number`` in its series."""
+    try:
+        parse_number(number)
+    except SheetError:
+        return []
+    digits = len(number) - len(number.rstrip("0123456789"))
+    head, n = number[: len(number) - digits], int(number[len(number) - digits :])
+    last = min((n // 100 + 1) * 100, 10**digits)
+    out = [f"{head}{i:0{digits}d}" for i in range(n + 1, last)]
+    return [i for i in out if i not in set(taken)]
+
+
 def _anchor(number: str) -> str:
     """A sheet number as the page's anchor (``Drawing.anchor``), or ``""`` when a page can't
     be named by it."""
@@ -1795,7 +1809,33 @@ def _quoted(texts: list[str]) -> str:
 _PAST_MM = 0.5  # content this far past the drawing space is reported, as for a view and its box
 _VIEW_OVERLAP_MM = 0.5  # and views that share a strip wider than this
 LOGO_MM = 16.0  # the tallest a logo is drawn in it, on ARCH D and larger
+_INDEX_GAP_MM = 10.0  # between parts of a sheet index side by side
+_MAX_LAID = 16  # layouts of the index kept
+_SENT = "●"  # a sheet sent at an issue, in the index
 NOTES_MM = 120.0  # the sheet notes column, left of the title block
+
+
+@dataclass(frozen=True, slots=True)
+class OtherSheet:
+    """A sheet of the project that another firm issues (``SheetSet.others``): the sheet index names
+    it under the firm, and marks on the set's own sheets can point to it. ``views`` are the views on
+    it that they point to: the name a mark gives as its ``target``, and the view's number there.
+    ``revision`` is the one it was last seen at.
+
+    >>> stairs = OtherSheet("A-301", "Stair sections", "Example Architects", {"stair-2": "4"})
+    >>> stairs.views["stair-2"]
+    '4'
+    """
+
+    number: str
+    title: str
+    by: str
+    views: Mapping[str, str] = field(default_factory=dict)
+    revision: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.number or not self.by:
+            raise SheetError("A sheet by others needs its number and who issues it (by).")
 
 
 @dataclass
@@ -1803,7 +1843,9 @@ class SheetSet:
     """The sheets of ``project`` on ``paper``, with the set's ``revisions`` (oldest first).
     ``cover`` and ``index`` add a cover sheet and a sheet index (``index_number``, which may
     also carry general notes and a legend of its own: pass a ``Sheet`` with that number and it
-    gets the index added).
+    gets the index added). An index too long for its sheet goes on over sheets of its own, at the
+    next free numbers. It names the sheets ``others`` issue after the set's, and with
+    ``index_issues`` it has a column for each revision that marks the sheets sent at it.
 
     ``units`` shows the set's lengths in feet and inches (``"ft-in"``) or in millimeters
     (``"mm"``), or in both, the first one first (``"ft-in+mm"``, ``"mm+ft-in"``),
@@ -1835,6 +1877,12 @@ class SheetSet:
     stamp: DesignStamp | None = None  # in every title block: a QR link and id (draw.stamp)
     # the title block's layout, or its file (draw.title_block); None is the library's
     title_block: TitleBlock | str | Path | None = None
+    others: list[OtherSheet] = field(default_factory=list)  # sheets of the project by other firms
+    index_issues: bool = False  # a column in the sheet index for each revision
+    _whole: SheetSet | None = field(default=None, init=False, repr=False, compare=False)
+    # the index as laid out, by what is in it: every page and every mark asks for it
+    _laid_index: dict[Any, list[list[tuple[Table, float, float]]]] = field(
+        default_factory=dict, init=False, repr=False, compare=False)  # fmt: skip
 
     GENERAL_TITLE = "General notes, symbols and abbreviations"
 
@@ -1880,6 +1928,7 @@ class SheetSet:
         if not sheet.paper and sheet.keyplan is None:
             return self
         out = copy.copy(self)
+        out._whole = self._whole or self
         if sheet.paper:
             out.paper = paper(sheet.paper)
         out.keyplan = sheet.keyplan or self.keyplan
@@ -1954,8 +2003,26 @@ class SheetSet:
 
     # the set
     def ordered(self) -> list[Sheet]:
-        """Every sheet in set order: the cover, the index, the general sheet, then by
-        discipline and number."""
+        """Every sheet in set order: the cover, the index and the sheets it goes on over, the
+        general sheet, then by discipline and number."""
+        whole = self._whole or self
+        sheets = whole._given()
+        at = next((i for i, s in enumerate(sheets) if s.number == self.index_number), None)
+        if at is None:
+            return sheets
+        index = sheets[at]
+        free = _following(index.number, {s.number for s in sheets})
+        more: list[Sheet] = []
+        while True:  # a sheet more of index is a row more in it
+            table = whole._index([*sheets, *more])
+            need = len(whole._index_boxes(index, table)) - 1
+            if need <= len(more) or not free:
+                return [*sheets[: at + 1], *more, *sheets[at + 1 :]]
+            more.append(Sheet(free.pop(0), f"{index.title} (continued)", revisions=index.revisions,
+                              fields=index.fields, paper=index.paper))  # fmt: skip
+
+    def _given(self) -> list[Sheet]:
+        """The sheets in set order, with the index as one sheet."""
         given = {s.number: s for s in self.sheets}
         out = []
         if self.cover:
@@ -1967,15 +2034,16 @@ class SheetSet:
             out.append(given.pop(n) if n in given else Sheet(n, self.GENERAL_TITLE))
         rest = list(given.values())
 
-        def key(s: Sheet):
-            try:
-                n = parse_number(s.number)
-            except SheetError:
-                return (2, 0, (s.number,))
-            first = self.order.find(n.discipline)
-            return (0, first, n.order) if first >= 0 else (1, 0, n.order)
+        return out + sorted(rest, key=self._place)
 
-        return out + sorted(rest, key=key)
+    def _place(self, sheet: Sheet | OtherSheet) -> tuple[Any, ...]:
+        """What sheets are sorted by: discipline, then number."""
+        try:
+            n = parse_number(sheet.number)
+        except SheetError:
+            return (2, 0, (sheet.number,))
+        first = self.order.find(n.discipline)
+        return (0, first, n.order) if first >= 0 else (1, 0, n.order)
 
     # keynotes
     def sheet_keynotes(self, sheet: Sheet) -> list[str]:
@@ -2029,36 +2097,124 @@ class SheetSet:
         marks read: ``{"S1": ("3", "T-301")}``. The first view of a ref wins; ``check``
         reports the rest."""
         out: dict[str, tuple[str, str]] = {}
-        for s in self.ordered():
+        for s in self._given():
             for v in s.views:
                 if v.ref and v.ref not in out:
                     out[v.ref] = (v.number, s.number)
+        for other in self.others:
+            for ref, number in other.views.items():
+                out.setdefault(ref, (number, other.number))
         return out
 
+    def _led(self, mark: M) -> tuple[M, str, str, str]:
+        """A mark, the view and sheet number it reads, and its link: none to a sheet by others,
+        which isn't in the file, so its hover text says whose it is."""
+        number, on = self.targets().get(mark.target, ("", ""))
+        if any(s.number == on for s in self._given()):
+            return mark, number, on, f"#{on}" if _anchor(on) else ""
+        by = next((o.by for o in self.others if o.number == on), "")
+        if by and not mark.title:
+            what = "Match line, continued on" if isinstance(mark, MatchLine) else mark.kind.title()
+            mark = replace(mark, title=f"{what} {number or '?'}/{on}, by {by}")
+        return mark, number, on, ""
+
     def index_rows(self) -> list[tuple[str, ...]]:
+        """The rows of the sheet index for the set's own sheets, in set order."""
+        return self._rows(self.ordered())
+
+    def _rows(self, sheets: list[Sheet]) -> list[tuple[str, ...]]:
+        whole = self._whole or self
+        names = tuple(r.name for r in self.revisions)
+        mixed = whole._mixed(sheets)
         rows: list[tuple[str, ...]] = []
-        latest = self.revisions[-1].name if self.revisions else ""
-        for s in self.ordered():
-            revs = s.revisions or tuple(r.name for r in self.revisions)
-            rows.append((s.number, s.title, revs[-1] if revs else latest))
-        if self._mixed():
-            return [(*r, self.on(s)._paper.name)
-                    for r, s in zip(rows, self.ordered(), strict=True)]  # fmt: skip
+        for s in sheets:
+            sent = s.revisions or names
+            rows.append((s.number, s.title, sent[-1] if sent else "",
+                         *([whole.on(s)._paper.name] if mixed else []),
+                         *([_SENT if n in sent else "" for n in names]
+                           if self.index_issues else [])))  # fmt: skip
         return rows
 
-    def _mixed(self) -> bool:
+    def _mixed(self, sheets: list[Sheet]) -> bool:
         """Whether the sheets are on more than one size of paper."""
-        return len({self.on(s)._paper.name for s in self.ordered()}) > 1
+        return len({self.on(s)._paper.name for s in sheets}) > 1
 
     def index_table(self, size: float = 2.2) -> Table:
         """The sheet index, each row linked to its sheet (``#<number>``) where the number is
-        one a page can be named by."""
+        one a page can be named by. The sheets by others follow, under a heading for each firm.
+
+        Parameters
+        ----------
+        size
+            The text height (mm).
+
+        Returns
+        -------
+        Table
+            The whole index, however many sheets it takes.
+        """
+        return self._index(self.ordered(), size)
+
+    def _index(self, sheets: list[Sheet], size: float = 2.2) -> Table:
+        whole = self._whole or self
         cols = [Column("Sheet", 22), Column("Sheet title", 86), Column("Rev", 12, "middle")]
-        if self._mixed():
+        if whole._mixed(sheets):
             cols.append(Column("Paper", 20))
-        rows = self.index_rows()
-        links = [f"#{r[0]}" if _anchor(r[0]) else "" for r in rows]
-        return Table("Sheet index", cols, rows, size, links=links)
+        notes: list[str] = []
+        if self.index_issues:
+            for r in self.revisions:
+                wide = max(8.0, math.ceil(text_width(r.name.upper(), size) + 3.0))
+                cols.append(Column(r.name, wide, "middle"))
+                if said := " · ".join(t for t in (r.issued, r.note) if t):
+                    notes.append(f"{r.name}: {said}")
+        rows: list[tuple[str, ...] | Heading] = [*self._rows(sheets)]
+        links = [f"#{s.number}" if _anchor(s.number) else "" for s in sheets]
+        for by in dict.fromkeys(o.by for o in self.others):
+            rows.append(Heading(f"By others: {by}"))
+            for o in sorted((o for o in self.others if o.by == by), key=self._place):
+                rows.append((o.number, o.title, o.revision, *[""] * (len(cols) - 3)))
+        links += [""] * (len(rows) - len(links))
+        return Table("Sheet index", cols, rows, size, notes, links)
+
+    def _index_on(self, sheet: Sheet) -> list[tuple[Table, float, float]]:
+        """What a sheet has of the sheet index."""
+        whole = self._whole or self
+        sheets = whole.ordered()
+        at = next((i for i, s in enumerate(sheets) if s.number == self.index_number), None)
+        mine = next((i for i, s in enumerate(sheets) if s.number == sheet.number), None)
+        if at is None or mine is None or mine < at:
+            return []
+        boxes = whole._index_boxes(sheets[at], whole._index(sheets))
+        more = len(sheets) - len(whole._given())
+        if mine == at + more and boxes[more:]:  # with no free number left, the rest runs off it
+            x, y = boxes[more][0][1:]
+            rest = [t for page in boxes[more:] for t, _, _ in page]
+            return [(t, x + i * (t.width + _INDEX_GAP_MM), y) for i, t in enumerate(rest)]
+        return boxes[mine - at] if mine < at + more else []
+
+    def _index_boxes(self, index: Sheet, table: Table) -> list[list[tuple[Table, float, float]]]:
+        """The sheet index on its sheets: on each, the parts of it side by side."""
+        here = self.on(index)
+        x, y, wide, high = here.area
+        # its own notes column, on the first sheet
+        first = here.notes_box()[0] - x if index.notes or index.legend else wide
+        key = (tuple(table.rows), tuple(table.columns), tuple(table.links), tuple(table.notes),
+               table.size, here.area, first)  # fmt: skip
+        if key in self._laid_index:
+            return self._laid_index[key]
+        parts = [table]
+        if table.height() > high:
+            parts = table.split(high - table._notes_h())
+        step = table.width + _INDEX_GAP_MM
+        out: list[list[tuple[Table, float, float]]] = []
+        while parts:
+            fit = max(1, int(((wide if out else first) + _INDEX_GAP_MM) / step))
+            out.append([(t, x + i * step, y) for i, t in enumerate(parts[:fit])])
+            parts = parts[fit:]
+        if len(self._laid_index) >= _MAX_LAID:
+            self._laid_index.clear()
+        self._laid_index[key] = out
+        return out
 
     def pages(self) -> list[Drawing]:
         """Every sheet as a page, in set order, numbered n of N. The general sheet is drawn
@@ -2215,12 +2371,8 @@ class SheetSet:
         if n == 1 and self.cover:
             d.add(*self._cover(sheet, styles))
             return self._snapped(d)
-        if sheet.number == self.index_number:
-            x, y, _, h = self.area
-            t = self.index_table()
-            for part in t.split(h):
-                d.add(*part.draw(x, y))
-                x += part.width + 10
+        for table, tx, ty in self._index_on(sheet):
+            d.add(*table.draw(tx, ty))
         if self.general_number and sheet.number == self.general_number:
             d.add(*self._general(abbreviations or {}, specs or {}))
         views, legend = self._views(sheet)
@@ -2246,10 +2398,8 @@ class SheetSet:
                 d.add(*draw_tags(refs, vt.apply, notes=notes, shape=self.keynote_shape))
             if v.marks:
                 vt, _, _ = v.transform(self.system)
-                targets = self.targets()
-                for m in v.marks:
-                    number, on = targets.get(m.target, ("", ""))
-                    href = f"#{on}" if on and _anchor(on) else ""
+                for mark in v.marks:
+                    m, number, on, href = self._led(mark)
                     if v.turn_deg:
                         m = replace(m, look_deg=m.look_deg + v.turn_deg,
                                     bubble_deg=m.bubble_deg + v.turn_deg)  # fmt: skip
@@ -2257,10 +2407,8 @@ class SheetSet:
             if v.match_lines:
                 vt, _, _ = v.transform(self.system)
                 styles.setdefault(MATCH_STYLE, match_style())
-                targets = self.targets()
-                for ml in v.match_lines:
-                    number, on = targets.get(ml.target, ("", ""))
-                    href = f"#{on}" if on and _anchor(on) else ""
+                for line in v.match_lines:
+                    ml, number, on, href = self._led(line)
                     d.add(*draw_match_line(ml, vt.apply, number, on, href))
             if v.north_deg is not None:
                 bx, by, bw, _ = v.box
@@ -2361,7 +2509,7 @@ class SheetSet:
 
     def _cover(self, sheet: Sheet, styles: dict[str, Style]) -> list:
         pr = self.project
-        x, y, w, _ = self.area
+        x, y, w, h = self.area
         out: list = [
             Text(x + 10, y + 30, pr.name.upper(), 12.0, color=INK, anchor="start"),
             Text(x + 10, y + 44, pr.division.upper(), 6.0, color=INK, anchor="start"),
@@ -2385,7 +2533,13 @@ class SheetSet:
                                   graphic=v.graphic_scale)  # fmt: skip
         t = self.index_table(2.4)
         tx = x + w - t.width - 4
-        out += t.draw(tx, y + 110)
+        if self.index_number and t.height() > h - 110:  # it is on sheets of its own
+            words = Text(tx, y + 113, f"SHEET INDEX: SEE {self.index_number}", 3.2, color=INK,
+                         anchor="start")  # fmt: skip
+            href = f"#{self.index_number}" if _anchor(self.index_number) else ""
+            out.append(Group((words,), title="Sheet index", meta=Meta(href=href)))
+        else:
+            out += t.draw(tx, y + 110)
         if sheet.notes:
             shapes, _ = notes_block(sheet.notes_title, sheet.notes, x + 10, y + 110,
                                     min(260.0, tx - x - 30))  # fmt: skip
@@ -2646,6 +2800,18 @@ class SheetSet:
                                        f"the first."))  # fmt: skip
                     continue
                 where[v.ref] = s.number
+        listed = {s.number: "in the set" for s in self._given()}
+        for o in self.others:
+            if o.number in listed:
+                out.append(_on(o.number, "numbering", f"Sheet {o.number} by {o.by} is also "
+                               f"{listed[o.number]}."))  # fmt: skip
+            listed.setdefault(o.number, f"listed as by {o.by}")
+            for ref in o.views:
+                if ref in where:
+                    out.append(_on(o.number, "reference", f"View ref {ref!r} is used twice, on "
+                                   f"{where[ref]} and {o.number}: marks point to the "
+                                   "first."))  # fmt: skip
+                where.setdefault(ref, o.number)
         targets = self.targets()
         shown = {v.ref: v for s in reversed(self.sheets) for v in s.views if v.ref}
         for s in self.sheets:
@@ -2661,8 +2827,8 @@ class SheetSet:
                     name = f"{what} on {v.title or 'a view'}"
                     if target not in targets:
                         out.append(_on(s.number, "reference", f"{name} points to view "
-                                           f"{target!r}, which no sheet in the set "
-                                           "has."))  # fmt: skip
+                                           f"{target!r}, which no sheet in the set, or by "
+                                           "others, has."))  # fmt: skip
                     elif not targets[target][0]:
                         out.append(_on(s.number, "reference", f"{name} points to view "
                                            f"{target!r}, which has no view number for "

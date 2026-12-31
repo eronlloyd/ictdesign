@@ -263,6 +263,9 @@ def test_check_finds_content_off_the_page():
     assert "past the right" in _found(_with(items=[Rect(700, 50, 150, 20)]))["off-page"]
     many = _set()
     many.sheets += [Sheet(f"T-{200 + n}", "Details") for n in range(200)]
+    # the cover points to the index's own sheets, and has nowhere to point to without them
+    assert _found(many, "T-000") == {}
+    many.index_number = ""
     assert "past the bottom" in _found(many, "T-000")["off-page"]
 
 
