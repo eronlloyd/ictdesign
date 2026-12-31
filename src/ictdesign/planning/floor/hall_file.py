@@ -110,7 +110,14 @@ from ...spaces.containment import check_containment, close_aisles, closures
 from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
 from ...spaces.hall import check_heights
 from ...spaces.rack_views import frame
-from ...spaces.racks import FRAME_ALLOWANCE_MM, RACK_UNIT_MM, Rack, RackType, _openings, rack_type
+from ...spaces.racks import (
+    FRAME_ALLOWANCE_MM,
+    RACK_UNIT_MM,
+    Rack,
+    RackType,
+    rack_type,
+    roof_openings,
+)
 from ...supports.makers_grids import GridCheck, choose
 from ...supports.strut import SupportError
 from .areas import FloorGrid, ReservedArea, _mm, check_areas, place_near, reserve
@@ -203,10 +210,9 @@ class HallCabinet:
         """The generic cabinet, at this size, with as many units as its height leaves room for."""
         units = int((self.height_mm - FRAME_ALLOWANCE_MM) // RACK_UNIT_MM)
         w, d, h = (f"{x:g}" for x in (self.width_mm, self.depth_mm, self.height_mm))
-        size = {"outer_width_mm": self.width_mm, "outer_depth_mm": self.depth_mm}
         return RackType(f"Cabinet, {units}U, {w} × {d} mm", units, outer_width_mm=self.width_mm,
                         outer_height_mm=self.height_mm, outer_depth_mm=self.depth_mm,
-                        openings=_openings({"openings": ["corners"], **size}),
+                        openings=roof_openings(["corners"], self.width_mm, self.depth_mm),
                         slug=f"cabinet-{w}x{d}x{h}".replace(".", "-"),
                         source="The hall's file")  # fmt: skip
 

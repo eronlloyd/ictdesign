@@ -1027,16 +1027,32 @@ def _length(row, key):
     return value(row, key, LENGTH_MM)
 
 
-def _openings(row) -> tuple[Opening, ...]:
-    """The openings a rack type's ``openings`` patterns of ``data/racks.toml`` put in its roof:
-    one at each side, at each of a pattern's ends."""
+def roof_openings(patterns: Sequence[str], width_mm: float, depth_mm: float
+                  ) -> tuple[Opening, ...]:  # fmt: skip
+    """The openings that patterns of ``data/racks.toml`` put in a cabinet's roof: one at each side,
+    at each of a pattern's ends.
+
+    >>> [o.name for o in roof_openings(["corners"], 800, 1200)]
+    ['front left', 'front right', 'rear left', 'rear right']
+
+    Parameters
+    ----------
+    patterns
+        The patterns' slugs, such as ``corners``.
+    width_mm, depth_mm
+        The cabinet's outer size.
+
+    Returns
+    -------
+    tuple[Opening, ...]
+        The openings.
+    """
     out = []
-    for slug in row.get("openings", ()):
+    for slug in patterns:
         p = by_slug("racks", "openings")[slug]
         w, d, side, end = (_length(p, k) for k in ("width", "depth", "side_edge", "end_edge"))
-        wide, deep = _length(row, "outer_width"), _length(row, "outer_depth")
-        ys = {"front": end + d / 2, "rear": deep - end - d / 2}
-        xs = {"left": side + w / 2, "right": wide - side - w / 2}
+        ys = {"front": end + d / 2, "rear": depth_mm - end - d / 2}
+        xs = {"left": side + w / 2, "right": width_mm - side - w / 2}
         out += [Opening(f"{at} {name}", x, ys[at], w, d, tuple(p["takes"]))
                 for at in p["ends"] for name, x in xs.items()]  # fmt: skip
     return tuple(out)
@@ -1073,7 +1089,8 @@ def rack_types() -> dict[str, RackType]:
             weight_kg=value(r, "weight", WEIGHT_KG),
             max_weight_kg=value(r, "max_weight", WEIGHT_KG),
             slug=r["slug"], source=r["source"], unit_mm=r.get("unit_mm", RACK_UNIT_MM),
-            openings=_openings(r),
+            openings=roof_openings(r.get("openings", ()), _length(r, "outer_width"),
+                                   _length(r, "outer_depth")),
         ), r)  # fmt: skip
     return out
 
@@ -1570,7 +1587,7 @@ __all__ = ["RackError",
     "PortMapping", "PortTemplate", "PowerPortTemplate", "PowerOutletTemplate", "FEED_LEGS",
     "Problem",
     "InstalledModule", "ModuleBayTemplate", "ModuleType", "Rack", "RackReport",
-    "RackHeight", "FRAME_ALLOWANCE_MM", "OPEN_U_MM", "UNIT_PITCHES_MM", "rack_height",
+    "RackHeight", "roof_openings", "FRAME_ALLOWANCE_MM", "OPEN_U_MM", "UNIT_PITCHES_MM", "rack_height",
     "Opening", "OPENING_FACES", "OPENING_SERVICES", "VerticalManager", "with_managers",
     "RackType", "Role", "rack_report", "check", "device_type", "device_types", "elevation",
     "module_type", "module_types",
