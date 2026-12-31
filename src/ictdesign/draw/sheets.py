@@ -50,6 +50,7 @@ a sheet was issued at can be the one ``draw.store`` saved and ``draw.diff`` comp
 from __future__ import annotations
 
 import contextlib
+import copy
 import itertools
 import math
 import re
@@ -452,7 +453,9 @@ def _unit_mm(src: Drawing) -> float:
 
 
 def _axis_aligned(t: Transform) -> bool:
-    return abs(t.b) < 1e-9 and abs(t.c) < 1e-9
+    """Whether a box is still a box: ``t`` turns by quarter turns, if at all."""
+    least = 1e-9 * t.scale_factor
+    return max(abs(t.b), abs(t.c)) < least or max(abs(t.a), abs(t.d)) < least
 
 
 def _look(src: Drawing, it) -> Style:
@@ -1130,6 +1133,10 @@ class View:
     whose ``Meta`` data names a keynote is tagged too. ``match_lines`` mark where a plan cut
     into views continues (``draw.marks.MatchLine``).
 
+    ``turn_deg`` turns the drawing that many degrees counterclockwise, with its marks and its north
+    arrow. Its text turns too, and stays the right way up: none reads upside down. ``box`` and the
+    view's title stay straight, and at an angle a ``crop`` shows what its corners reach.
+
     ``changes`` are the places that changed since the last issue (``DrawingDiff.clouds``), each
     drawn in a revision cloud with its revision in a triangle, over the plan in its own colors.
 
@@ -1154,6 +1161,7 @@ class View:
     match_lines: tuple[
         MatchLine, ...
     ] = ()  # where the plan continues in other views  # tag parts whose Meta data names a keynote
+    turn_deg: float = 0.0  # how far the drawing is turned, counterclockwise as seen on the page
     changes: tuple[ChangeCloud, ...] = ()  # what changed since the last issue, clouded
     as_drawn: tuple[str, ...] = ()  # the drawing's own page parts to keep: draw.drawing.PAGE_PARTS
 
@@ -1202,10 +1210,20 @@ class View:
             return shown.view
         return (b[0], b[1], b[2] - b[0], b[3] - b[1])
 
+    def across(self) -> tuple[float, float]:
+        """How wide and high what is shown is on the page, in the drawing's units, turned as the
+        view turns it."""
+        _, _, w, h = self.frame()
+        if not self.turn_deg:
+            return w, h
+        t = math.radians(self.turn_deg)
+        cos, sin = abs(math.cos(t)), abs(math.sin(t))
+        return w * cos + h * sin, w * sin + h * cos
+
     def resolved(self, system: str) -> Scale:
         _, _, w, h = self.box
         room = h - (self.TITLE_MM if self.title else 0)
-        _, _, fw, fh = self.frame()
+        fw, fh = self.across()
         if self.scale == "fit":
             u = _unit_mm(self.drawing)
             return fit_scale(fw * u, fh * u, w, room, system=system)
@@ -1225,6 +1243,8 @@ class View:
                      min_text=self.min_text_mm)  # fmt: skip
         if self.min_text_mm:
             items = [_legible(it, self.min_text_mm) for it in items]
+        if self.turn_deg:
+            items = [_upright(it) for it in items]
         return items, s, placed
 
     def keynote_refs(self) -> list[KeynoteRef]:
@@ -1239,10 +1259,35 @@ class View:
         room = h - (self.TITLE_MM if self.title else 0)
         fx, fy, fw, fh = self.frame()
         s = self.resolved(system)
-        k = min(w / fw, room / fh) if s.nts else _unit_mm(self.drawing) / s.ratio
-        pw, ph = fw * k, fh * k
+        wide, high = self.across()
+        k = min(w / wide, room / high) if s.nts else _unit_mm(self.drawing) / s.ratio
+        pw, ph = wide * k, high * k
         ox, oy = x + (w - pw) / 2, y + (room - ph) / 2
-        return Transform(k, 0, 0, k, ox - fx * k, oy - fy * k), s, (ox, oy, pw, ph)
+        box = (ox, oy, pw, ph)
+        if self.turn_deg:
+            middle = Transform.translate(x + w / 2, y + room / 2)
+            turned = Transform.rotate(self.turn_deg) @ Transform.scale(k)
+            return middle @ turned @ Transform.translate(-fx - fw / 2, -fy - fh / 2), s, box
+        return Transform(k, 0, 0, k, ox - fx * k, oy - fy * k), s, box
+
+
+def _upright(it: Any) -> Any:
+    """A placed shape whose text reads left to right or upward: one that a turned view leaves upside
+    down is turned over where it is."""
+    if isinstance(it, Group):
+        return replace(it, items=tuple(_upright(i) for i in it.items))
+    if not isinstance(it, Text):
+        return it
+    angle = (it.rotate + 180) % 360 - 180
+    if -90 + _TURN_DEG < angle <= 90 + _TURN_DEG:
+        return it
+    b = shape_bounds(it, IDENTITY, it.size)
+    if b is None:
+        return it
+    return replace(it, x=b[0] + b[2] - it.x, y=b[1] + b[3] - it.y, rotate=(it.rotate + 180) % 360)
+
+
+_TURN_DEG = 0.01  # angles this close are the same
 
 
 def _segment(a, b, box: Box):
@@ -1712,7 +1757,7 @@ class Sheet:
     plan shades on this sheet: ``Meta`` ids of the key plan's areas, or boxes (x, y, width,
     height) in its units, such as a view's ``crop`` (``key_outlines``). ``fields`` are what this
     sheet's title block says instead of the project: a field of your own, or one such as
-    ``drawn``."""
+    ``drawn``. ``paper`` is a size of its own, and ``keyplan`` a key plan of its own."""
 
     number: str
     title: str
@@ -1725,6 +1770,8 @@ class Sheet:
     revisions: tuple[str, ...] = ()
     key_areas: tuple[str | Box, ...] = ()  # what the key plan shades: Meta ids or boxes
     fields: dict[str, str] = field(default_factory=dict)  # the title block's, over the project's
+    paper: Paper | str = ""  # its own size; the set's when empty
+    keyplan: Drawing | None = None  # its own key plan; the set's when None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1814,6 +1861,28 @@ class SheetSet:
         """``paper`` as a ``Paper``, also after it was set to a size's name."""
         return paper(self.paper)
 
+    def on(self, sheet: Sheet) -> SheetSet:
+        """The set as it is for ``sheet``: with the sheet's own ``paper`` and ``keyplan``, when it
+        has them. Its ``area``, ``split`` and ``notes_box`` are where that sheet has room.
+
+        Parameters
+        ----------
+        sheet
+            The sheet.
+
+        Returns
+        -------
+        SheetSet
+            The set itself when the sheet has neither, else a copy to measure with.
+        """
+        if not sheet.paper and sheet.keyplan is None:
+            return self
+        out = copy.copy(self)
+        if sheet.paper:
+            out.paper = paper(sheet.paper)
+        out.keyplan = sheet.keyplan or self.keyplan
+        return out
+
     @property
     def _block(self) -> TitleBlock:
         if isinstance(self.title_block, str | Path):  # set after the set was made
@@ -1868,7 +1937,7 @@ class SheetSet:
             return sheet.views, None
         legend = Legend("Legend", [(sample, text) for text, sample in
                                    {text: sample for sample, text in own}.items()])  # fmt: skip
-        x, y, w, h = self.notes_box()
+        x, y, w, h = self.on(sheet).notes_box()
         taken = [v.box for v in sheet.views]
         taken += [(tx, ty, t.in_units(self.units).width, 1.0) for t, tx, ty in sheet.tables]
         if b := Drawing(items=list(sheet.items)).bounds():
@@ -1970,12 +2039,21 @@ class SheetSet:
         for s in self.ordered():
             revs = s.revisions or tuple(r.name for r in self.revisions)
             rows.append((s.number, s.title, revs[-1] if revs else latest))
+        if self._mixed():
+            return [(*r, self.on(s)._paper.name)
+                    for r, s in zip(rows, self.ordered(), strict=True)]  # fmt: skip
         return rows
+
+    def _mixed(self) -> bool:
+        """Whether the sheets are on more than one size of paper."""
+        return len({self.on(s)._paper.name for s in self.ordered()}) > 1
 
     def index_table(self, size: float = 2.2) -> Table:
         """The sheet index, each row linked to its sheet (``#<number>``) where the number is
         one a page can be named by."""
         cols = [Column("Sheet", 22), Column("Sheet title", 86), Column("Rev", 12, "middle")]
+        if self._mixed():
+            cols.append(Column("Paper", 20))
         rows = self.index_rows()
         links = [f"#{r[0]}" if _anchor(r[0]) else "" for r in rows]
         return Table("Sheet index", cols, rows, size, links=links)
@@ -2117,6 +2195,11 @@ class SheetSet:
 
     def _page(self, sheet: Sheet, n: int, total: int, abbreviations: dict[str, str] | None = None,
               specs: dict[str, str] | None = None) -> Drawing:  # fmt: skip
+        """A sheet as a page, on its own paper."""
+        return self.on(sheet)._drawn(sheet, n, total, abbreviations, specs)
+
+    def _drawn(self, sheet: Sheet, n: int, total: int, abbreviations: dict[str, str] | None,
+               specs: dict[str, str] | None) -> Drawing:  # fmt: skip
         p = self._paper
         styles: dict[str, Style] = {}
         d = Drawing(view=(0, 0, p.width_mm, p.height_mm), units="mm", stroke=0.25, font=2.5,
@@ -2165,6 +2248,9 @@ class SheetSet:
                 for m in v.marks:
                     number, on = targets.get(m.target, ("", ""))
                     href = f"#{on}" if on and _anchor(on) else ""
+                    if v.turn_deg:
+                        m = replace(m, look_deg=m.look_deg + v.turn_deg,
+                                    bubble_deg=m.bubble_deg + v.turn_deg)  # fmt: skip
                     d.add(*draw_reference(m, vt.apply, vt.scale_factor, number, on, href))
             if v.match_lines:
                 vt, _, _ = v.transform(self.system)
@@ -2176,10 +2262,10 @@ class SheetSet:
                     d.add(*draw_match_line(ml, vt.apply, number, on, href))
             if v.north_deg is not None:
                 bx, by, bw, _ = v.box
-                d.add(*north_arrow(bx + bw - 10, by + 12, v.north_deg))
+                d.add(*north_arrow(bx + bw - 10, by + 12, v.north_deg + v.turn_deg))
             elif v.left_to_sheet("north-arrow"):  # clear of the plan, by the view's title
                 bx, by, bw, bh = v.box
-                d.add(*north_arrow(bx + bw - 5, by + bh - 4, 0.0, 6.0))
+                d.add(*north_arrow(bx + bw - 5, by + bh - 4, v.turn_deg, 6.0))
             if v.title:
                 bx, by, _, bh = v.box
                 d.add(*_view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
@@ -2325,12 +2411,13 @@ class SheetSet:
         out: list[Problem] = (self._check_references() + self._check_keynotes()
                               + self._check_specs() + self._check_layout())  # fmt: skip
         for s in self.sheets:
-            if s.key_areas and self.keyplan is None:
+            keyplan = self.on(s).keyplan
+            if s.key_areas and keyplan is None:
                 out.append(_on(s.number, "keyplan", "The sheet shades key areas but the set "
                                    "has no key plan."))  # fmt: skip
                 continue
             for area in s.key_areas:
-                if self.keyplan is not None and not key_outlines(self.keyplan, area):
+                if keyplan is not None and not key_outlines(keyplan, area):
                     out.append(_on(s.number, "keyplan", f"Key area {area!r} is no rectangle "
                                        "or polygon of the key plan."))  # fmt: skip
         seen: set[str] = set()
@@ -2359,7 +2446,7 @@ class SheetSet:
                     continue
                 if sc.nts:
                     continue
-                fw, fh = (side * _unit_mm(v.drawing) for side in v.frame()[2:])
+                fw, fh = (side * _unit_mm(v.drawing) for side in v.across())
                 _, _, w, h = v.box
                 room = h - (View.TITLE_MM if v.title else 0)
                 if sc.paper(fw) > w + 0.5 or sc.paper(fh) > room + 0.5:
@@ -2380,7 +2467,8 @@ class SheetSet:
                     for it in page.items):  # fmt: skip
                 out.append(_on(number, "stamp", "The design stamp has no room in the title "
                                    "block, so it is left out."))  # fmt: skip
-            out += self._check_page(page, number)
+            sheet = next((s for s in self.ordered() if s.number == number), None)
+            out += (self.on(sheet) if sheet else self)._check_page(page, number)
             small, thin, off = 0, 0, 0
             smallest, thinnest = math.inf, math.inf
             for it, t, _ in page.walk():
@@ -2423,7 +2511,12 @@ class SheetSet:
             out += [_on(s.number, "revision", f"The sheet is issued at revision {name}, which is "
                         "not one of the set's revisions.")
                     for name in s.revisions if name not in known]  # fmt: skip
-            laid = self._title_block(s, 1, len(self.sheets), {})
+            here = self.on(s)
+            meant = [paper(p).name for p in self._block.papers]
+            if meant and here._paper.name not in meant:
+                out.append(_on(s.number, "title-block", f"The title block {self._block.name} is "
+                               f"for {', '.join(meant)}, not {here._paper.name}."))  # fmt: skip
+            laid = here._title_block(s, 1, len(self.sheets), {})
             out += [_on(s.number, "title-block", e) for e in laid.errors]
             out += [Problem("title-block", e, (s.number,), severity="warning")
                     for e in laid.warnings]  # fmt: skip
@@ -2514,7 +2607,7 @@ class SheetSet:
     def _too_wide(self, sheet: Sheet) -> list[tuple[str, float]]:
         """The tables, with their widths, that ``units`` widens past the drawing area or into a
         view or another table."""
-        ax, _, aw, _ = self.area
+        ax, _, aw, _ = self.on(sheet).area
         shown = [(t.in_units(self.units), x, y) for t, x, y in sheet.tables]
         boxes = [v.box for v in sheet.views] + [(x, y, t.width, t.height()) for t, x, y in shown]
         out = []
@@ -2552,8 +2645,14 @@ class SheetSet:
                     continue
                 where[v.ref] = s.number
         targets = self.targets()
+        shown = {v.ref: v for s in reversed(self.sheets) for v in s.views if v.ref}
         for s in self.sheets:
             for v in s.views:
+                for ml in v.match_lines:
+                    if (there := shown.get(ml.target)) and (said := self._unlike(v, there)):
+                        name = f"Match line on {v.title or 'a view'}"
+                        out.append(_on(s.number, "match-line", f"{name}: the plan continues "
+                                       f"{said}, so the two don't meet."))  # fmt: skip
                 named = [(f"{m.kind.title()} mark", m.target) for m in v.marks]
                 named += [("Match line", ml.target) for ml in v.match_lines]
                 for what, target in named:
@@ -2567,6 +2666,16 @@ class SheetSet:
                                            f"{target!r}, which has no view number for "
                                            "it to show."))  # fmt: skip
         return out
+
+    def _unlike(self, v: View, there: View) -> str:
+        """How the view a match line leads to differs from the one it is on, if they don't meet."""
+        if abs((v.turn_deg - there.turn_deg + 180) % 360 - 180) > _TURN_DEG:
+            return "turned another way"
+        try:
+            scales = v.resolved(self.system), there.resolved(self.system)
+        except SheetError:  # reported by check
+            return ""
+        return "" if scales[0] == scales[1] else f"at {scales[1].label}"
 
     def part_map(self, pages: list[Drawing] | None = None) -> PartMap:
         """Where every part landed on every sheet (``draw.partmap``), with each sheet's views:

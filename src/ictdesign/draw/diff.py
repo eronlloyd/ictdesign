@@ -279,9 +279,9 @@ def draw_clouds(clouds: Iterable[ChangeCloud], place: Callable[[float, float],
     """
     placed: list[tuple[Box, str, tuple[str, ...]]] = []
     for c in clouds:
-        (ax, ay), (bx, by) = place(c.area[0], c.area[1]), place(c.area[2], c.area[3])
-        box = (min(ax, bx) - _PAD_MM, min(ay, by) - _PAD_MM,
-               max(ax, bx) + _PAD_MM, max(ay, by) + _PAD_MM)  # fmt: skip
+        corners = [place(x, y) for x in (c.area[0], c.area[2]) for y in (c.area[1], c.area[3])]
+        xs, ys = [x for x, _ in corners], [y for _, y in corners]
+        box = (min(xs) - _PAD_MM, min(ys) - _PAD_MM, max(xs) + _PAD_MM, max(ys) + _PAD_MM)
         if within:
             box = (max(box[0], within[0]), max(box[1], within[1]),
                    min(box[2], within[2]), min(box[3], within[3]))  # fmt: skip

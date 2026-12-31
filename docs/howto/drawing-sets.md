@@ -670,6 +670,49 @@ print(ss.targets())
 target with no view number for the bubble to read; the bubble of a mark that points nowhere
 draws question marks, so the page shows it too.
 
+## Turn a view, or give a sheet its own paper
+
+A long, narrow building drawn along the page may only fit a sheet upright, or run up it. `turn_deg`
+turns a view that many degrees counterclockwise at the same scale. Its marks and north arrow turn
+with it, and no text ends up upside down. A sheet that needs more room, or less, takes a `paper` of
+its own; the others keep the set's:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+# A corridor 40 m long, drawn up the page
+corridor = Drawing().add(
+    Rect(0, 0, 3600, 40000, stroke="#000", width=50.0),
+    Text(1800, 20000, "Corridor 1", 400, rotate=90, anchor="middle"),
+)
+hall = Drawing().add(
+    Rect(0, 0, 38400, 13200, stroke="#000", width=50.0),
+    Text(19200, 6600, "Data hall 1", 400, anchor="middle"),
+)
+ss = SheetSet(Project("Example data center"), [], "A3", cover=False)
+# The corridor lies along an A3 sheet once it is turned a quarter
+along = View(corridor, (30, 40, 280, 100), "1:200", "Corridor", "1", north_deg=0, turn_deg=90)
+# The hall is on a larger sheet
+large = View(hall, (30, 40, 560, 400), "1:75", "Data hall 1", "1", north_deg=0)
+ss.sheets += [
+    Sheet("T-101", "Corridor", [along]),
+    Sheet("T-102", "Data hall 1", [large], paper="A1"),
+]
+turned = ss.pages()[1]
+for row in ss.index_rows():
+    print(row)
+print(ss.check())
+```
+
+<!-- output: turned as sheet-turned-view.svg -->
+![Sheet T-101 with a long corridor lying along the page, its name reading left to right and its north arrow pointing left](images/sheet-turned-view.svg)
+
+The PDF has a page of each size, and the index names each sheet's paper when they differ. To lay out
+a sheet with its own paper, measure with `ss.on(sheet)`: its `area`, `split` and `notes_box` are
+where that sheet has room. `check` looks at each sheet on its own paper, and reports a
+[title block of your own](#a-title-block-of-your-own) that isn't meant for that size.
+
 ## Match lines
 
 A plan too big for one sheet is cut into views, each showing part of it with `crop`, and a match
@@ -945,6 +988,42 @@ print(ss.check())
 
 `check` reports a key area that isn't a rectangle or polygon of the key plan, and key areas on a
 set with no key plan.
+
+## Split a large plan
+
+[`draw.split`](../reference/draw/split.md) does the last two steps for you. Give `split_plan` the
+plan, a scale and the first sheet's number, and it adds the sheets: as few as fit, each with its
+part of the plan, match lines that name the sheets beside it, and a key plan with that part shaded.
+It moves each cut a little to go round labels and equipment, and so that no match line runs along a
+wall, where it can:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.sheets import Project, SheetSet
+from ictdesign.draw.split import split_plan
+
+# A floor with six rooms, too large for one sheet at 1:50
+floor = Drawing().add(Rect(0, 0, 57600, 26400, stroke="#000", width=80.0))
+for n in range(6):
+    x, y = 19200 * (n % 3), 13200 * (n // 3)
+    floor.add(
+        Rect(x, y, 19200, 13200, stroke="#000", width=50.0),
+        Text(x + 9600, y + 6600, f"Data hall {n + 1}", 400, anchor="middle"),
+    )
+ss = SheetSet(Project("Example data center"), [], "A2", cover=False, index_number="")
+for sheet in split_plan(ss, floor, "1:50", "Floor plan", "T-101"):
+    print(sheet.number, sheet.title, [m.target for m in sheet.views[0].match_lines])
+split_page = ss.pages()[0]
+print(ss.check())
+```
+
+<!-- output: split_page as sheet-split-plan.svg -->
+![Sheet T-101 with part of a floor of six data halls, match lines on its right and lower edges naming the sheets that continue it, and a key plan with area A shaded](images/sheet-split-plan.svg)
+
+`paper` puts these sheets on a size of their own, `turn_deg` turns the plan by quarter turns, and
+`crop` splits part of it. A plan that fits stays on one sheet. The sheets are ordinary ones, so you
+can add notes, marks or tables to them. `check` reports a match line that leads to a view at another
+scale, or turned another way, where the two halves wouldn't meet.
 
 ## Keynotes
 
