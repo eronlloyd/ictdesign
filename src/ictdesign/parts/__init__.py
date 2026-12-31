@@ -17,4 +17,6 @@ optical PMD), with each one's latest revision, link and status (active, maintena
 or superseded).
 
 ``prices``: a bill of materials priced from a price list of your own.
+
+``products``: parts and assemblies as products you can buy, in the packs they are sold in.
 """
