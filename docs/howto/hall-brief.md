@@ -71,7 +71,7 @@ inches too, such as `"164 ft"`. The other options are:
 
 | Option | What it says | When left out |
 |---|---|---|
-| `--system` | `dgx-gb200`, `dgx-gb300` or `dgx-vera-rubin-nvl72` | `dgx-gb200` |
+| `--system` | `dgx-gb200`, `dgx-gb300`, `dgx-vera-rubin-nvl72` or `amd-helios` | `dgx-gb200` |
 | `--cabinets` | A file with [your own cabinets](#describe-your-own-cabinets), in place of `--system` | None |
 | `--pod-sus` | The scalable units in a pod | 4 |
 | `--cooling` | Whether the cooling units stand in the `rows` or `outside` them | `rows` |
@@ -84,6 +84,9 @@ inches too, such as `"164 ft"`. The other options are:
 What the reference architecture settles is **inferred**: how many cabinets a scalable unit has, which
 switches fill the pod's own cabinets, and every cord between them. What it leaves open is
 **recommended**. Nobody has confirmed either, so take the list to the people in its fourth column.
+
+For `amd-helios` the fabric is recommended too, because no reference architecture is published for it. Its
+power, size and weight come from a maker's product sheet.
 
 The one that surprises most is the positions for cooling units. They stand in the same rows as the
 cabinets, and a hall planned without them holds pods that

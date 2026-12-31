@@ -15,6 +15,7 @@ from ictdesign.planning import (
     sweep,
     table,
 )
+from ictdesign.planning.reference import systems
 from ictdesign.planning.sweep import csv
 
 NEED = Requirement("B200", system="dgx-b200", sus=4, utility_kw=3000)
@@ -55,10 +56,12 @@ def test_misspelled_settings_and_objectives_are_errors():
         sweep(NEED, {"phases": [1]}, objectives=["cost"])
 
 
-def test_an_option_that_cannot_be_composed_or_fails_its_checks_is_infeasible():
+def test_an_option_that_cannot_be_composed_or_fails_its_checks_is_infeasible(monkeypatch):
     o = evaluate(NEED, {"utility_kw": 1000})
     assert not o.feasible
     assert "power" in [p.kind for p in o.problems]
+    unknown = {k: v for k, v in systems().items() if k != "amd-helios"}
+    monkeypatch.setattr("ictdesign.planning.reference.systems", lambda: unknown)
     bad = evaluate(Requirement("x", system="amd-helios", gpus=72), {})
     assert not bad.feasible and "it_kw" in bad.error and bad.plan is None
     assert not evaluate(NEED, {"floor_area_m2": 100}).feasible  # spaces over the floor
