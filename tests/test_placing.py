@@ -667,3 +667,24 @@ def test_the_table_of_rules_set_aside_says_what_is_not_approved():
     rows = placing.set_aside_table(plan).rows
     assert [(r[0], r[-1]) for r in rows] == [
         ("LP-1", "Not approved yet"), ("R1", "Not needed"), ("R2", "Not needed")]  # fmt: skip
+
+
+@pytest.mark.parametrize("held", [(600, 900), (2130.4, 812.6), (-40, 3000), (1282, 914)])
+def test_a_page_can_pick_the_place_an_item_stops_at_from_its_targets(held):
+    plan = placing.guide(from_text(PLAN), "G1, 50 in from north wall")
+    found = sorted(placing.targets(plan, "R2"), key=lambda t: t.order(*held))
+    for axis, wanted in zip("xy", infer(plan, "R2", *held), strict=True):
+        assert [(t.at_mm, t.statement, t.why) for t in found if t.axis == axis] == [
+            (i.at_mm, i.statement, i.why) for i in wanted
+        ]
+
+
+def test_what_is_placed_from_an_item_gives_it_no_targets():
+    assert not [t for t in placing.targets(from_text(PLAN), "R1") if " R2 " in t.statement]
+    assert [t for t in placing.targets(from_text(PLAN), "R2") if " R1 " in t.statement]
+
+
+def test_of_two_places_as_near_the_lower_rank_is_first_and_halves_round_up():
+    one, two = (placing.Target("x", at, rank, "s", "w") for at, rank in ((10.0, 2), (10.4, 1)))
+    assert min((one, two), key=lambda t: t.order(0, 0)) is two  # both are 10 mm away
+    assert placing.Target("x", 2.5, 0, "s", "w").order(0, 0)[0] == 3
