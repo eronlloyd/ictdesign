@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/part-product-1.schema.json",
+  "title": "ictdesign part-product, schema 1",
+  "description": "A part or an assembly you can buy: your ``name`` for it, the slug of the ``part`` it is, the ``unit`` that part is counted in (``each`` or ``m``) and the ``packs`` it is sold in.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.part-product",
+        "ictdesigntools.part-product"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "part": {
+      "type": "string"
+    },
+    "unit": {
+      "type": "string"
+    },
+    "packs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Pack"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "schema",
+    "name",
+    "part"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Pack": {
+      "type": "object",
+      "title": "Pack",
+      "description": "One way a product is sold: how much of the part is in it (``quantity``: 50 for a box of 50, 3 for a 3 m length), and what you know about buying it: the ``vendor``, their part number, the ``price`` of the pack in ``currency`` on the day ``priced_on`` (YYYY-MM-DD), and the days it takes to arrive.",
+      "properties": {
+        "quantity": {
+          "type": "number"
+        },
+        "vendor": {
+          "type": "string"
+        },
+        "vendor_part": {
+          "type": "string"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "type": "string"
+        },
+        "priced_on": {
+          "type": "string"
+        },
+        "lead_time_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

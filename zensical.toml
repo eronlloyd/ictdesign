@@ -580,6 +580,7 @@ nav = [
       { "parts.joins" = "reference/parts/joins.md" },
       { "parts.plugs" = "reference/parts/plugs.md" },
       { "parts.prices" = "reference/parts/prices.md" },
+      { "parts.products" = "reference/parts/products.md" },
       { "parts.specifications" = "reference/parts/specifications.md" },
     ] },
     { "Networks" = [

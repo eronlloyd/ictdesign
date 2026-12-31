@@ -106,6 +106,50 @@ Bought as prefabricated radius kits instead, the turns no longer use up straight
     2 each generic:basket-radius-kit
 ```
 
+## Order it in whole packs
+
+The bill counts nuts one by one and rod by the meter, and a shop sells boxes and lengths. A
+[`PartProduct`](../reference/parts/products.md) names the part it is, by the slug on the bill, and
+the packs you can buy, with your own part numbers and prices. The library ships none of either, so
+these are made up:
+
+```pycon
+>>> from ictdesign.parts.products import Pack, PartProduct, buy
+>>> # What you can buy, and at what price
+>>> products = [
+...     PartProduct(
+...         "Hex nut 3/8",
+...         "generic:hex-nut-3-8",
+...         packs=(
+...             Pack(50, vendor_part="N-50", price=9, priced_on="2026-12-01"),
+...             Pack(1, vendor_part="N-1", price=0.4, priced_on="2026-12-01"),
+...         ),
+...     ),
+...     PartProduct(
+...         "Threaded rod 3/8",
+...         "generic:rod-3-8",
+...         unit="m",
+...         packs=(Pack(3, vendor_part="R-3M", price=11.5, priced_on="2026-12-01"),),
+...     ),
+... ]
+>>> order = buy(bom(lay), products)
+>>> for x in order.lines:
+...     print(x.packs, "x", x.pack.vendor_part, f"for {x.quantity:.4g}", x.product.unit)
+7 x R-3M for 19.36 m
+2 x N-50 for 56 each
+>>> # The total leaves out what has no product yet
+>>> order.priced.totals, len(order.unmatched)
+({'USD': Decimal('98.50')}, 7)
+```
+
+`buy` takes the cheapest pack when each has a price, two boxes of 50 here rather than 56 single
+nuts. Rod is taken end to end, so buy more where the offcuts are too short to use.
+
+An assembly that comes built is a product too. [`needs`](../reference/parts/products.md) counts the
+same pieces but keeps such an assembly whole, so you can compare it with its parts. Cable
+assemblies have [products of their own](cable-bom.md#compare-products-you-can-buy), because the length is
+part of what they are.
+
 ## The schedule
 
 `bom_drawing` draws the same list as a schedule for a sheet, and `bom_table(lay).csv()` writes

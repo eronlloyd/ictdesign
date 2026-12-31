@@ -34,6 +34,7 @@ from typing import Any
 
 from ..errors import ICTDesignError
 from ..parts.prices import Price, PriceList
+from ..parts.products import purchase_problems
 from ..precision import close
 from ..problems import Problem
 from ..serialize import from_dict, to_dict
@@ -179,11 +180,11 @@ class CableProduct:
         if self.od_mm is None and self.assembly().od_mm is None:
             found.append(Problem("diameter", "The cable's diameter isn't known: give it (od_mm) to "
                                  "use the product in a hall.", (), "warning"))  # fmt: skip
-        return [*found, *self._lengths_wrong()]
+        return [*found, *self._lengths_wrong(),
+                *purchase_problems(self.lengths)]  # fmt: skip
 
     def _lengths_wrong(self) -> Iterable[Problem]:
         seen: list[float] = []
-        parts: set[str] = set()
         for i, s in enumerate(self.lengths):
             try:
                 self.assembly(s)
@@ -193,26 +194,6 @@ class CableProduct:
             if any(close(s.length_m, m) for m in seen):
                 yield Problem("length", f"{s} is there twice.", (i,))
             seen.append(s.length_m)
-            if s.vendor_part and s.vendor_part in parts:
-                yield Problem("part", f"{s}: another length has the part number {s.vendor_part}.",
-                              (i,))  # fmt: skip
-            parts.add(s.vendor_part)
-            if s.lead_time_days is not None and s.lead_time_days < 0:
-                yield Problem("lead-time", f"{s}: the lead time can't be negative.", (i,))
-            if s.price is None:
-                continue
-            if s.price < 0:
-                yield Problem("price", f"{s}: a price can't be negative.", (i,))
-            if not s.currency:
-                yield Problem("price", f"{s}: give the currency of its price.", (i,))
-            if not s.priced_on:
-                yield Problem("price-date", f"{s}: give the day of its price (priced_on).", (i,))
-                continue
-            try:
-                date.fromisoformat(s.priced_on)
-            except ValueError:
-                yield Problem("price-date", f"{s}: write the day of its price as YYYY-MM-DD, not "
-                              f"{s.priced_on}.", (i,))  # fmt: skip
 
     def to_dict(self) -> dict[str, Any]:
         """The product as plain data (``serialize.to_dict``)."""
