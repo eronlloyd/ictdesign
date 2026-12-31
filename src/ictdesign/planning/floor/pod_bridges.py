@@ -41,7 +41,7 @@ from .pod_cables import PodCabling, _Ways
 
 __all__ = ["HallBridge", "add_bridges", "bridges"]
 
-_TRAY = re.compile(r"(.*?)(Row \d+ tray|Corridor \d+ backbone tray|Cross tray \d+)")
+_TRAY = re.compile(r"(.*?)(Row \d+ tray|Corridor \d+ backbone tray(?: [AB])?|Cross tray \d+)")
 TOUCH_MM = 1.0
 
 
@@ -116,16 +116,17 @@ def _places(cabling: PodCabling) -> Iterator[
         return
     prefix = found[1]
     ways = _Ways(cabling.plan, prefix, 0)
-    for m, backbone in ways.backbone.items():
+    for (m, k), backbone in ways.backbone.items():
+        x, which = ways.x[m][k], f" tray {'AB'[k]}" if ways.two else ""
         for n, y in enumerate(ways.y):
             rows = tuple(ways.row[n, 2 * m + s] for s in (0, 1) if (n, 2 * m + s) in ways.row)
             if rows:
                 numbers = " and ".join(r.removeprefix(prefix)[4:-5] for r in rows)
-                name = f"{prefix}Corridor {m + 1} at Rows {numbers}"
-                yield name, (ways.x[m], y), rows, backbone
+                name = f"{prefix}Corridor {m + 1}{which} at Rows {numbers}"
+                yield name, (x, y), rows, backbone
         for over, y in zip(ways.over, ways.cross, strict=True):
-            name = f"{prefix}Corridor {m + 1} at {over.removeprefix(prefix)}"
-            yield name, (ways.x[m], y), (over,), backbone
+            name = f"{prefix}Corridor {m + 1}{which} at {over.removeprefix(prefix)}"
+            yield name, (x, y), (over,), backbone
 
 
 def _cross(name: str, along: Pathway, backbone: Pathway, turned: bool) -> Cross:

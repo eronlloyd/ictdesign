@@ -7,7 +7,11 @@ trunks run apart. ``diverse_paths`` compares every two MDAs of a plan whose cabl
 from one MDA to the other joins the two, so it counts for neither. Two MDAs **share a tray** where
 trunks of both lie side by side in it, in any tray tier, since the tiers hang from the same hangers.
 They **share a corridor** when each stands beside it or has trunks over it. A pod is **cut off**
-by a stretch of tray, or by one fitting, that all its trunks to both MDAs go through.
+by a stretch of tray, or by one fitting, that all its trunks to both MDAs go through, turning there
+or straight on.
+
+One backbone tray over each main corridor is always shared by the trunks of the pods beside it.
+``PodTrays(backbone_trays=2)`` lays two, for a hall that has to have diverse paths.
 
 Diverse paths are preferred. The hall's availability requirement says whether they are required, so
 what two MDAs share is a warning, and an error only when ``SharedPaths.problems`` is told that they
@@ -34,14 +38,16 @@ them. A rule file limits or ranks the shared length with the measure ``shared_tr
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 from itertools import combinations, pairwise
 from typing import TYPE_CHECKING, Literal
 
 from ...draw import Drawing, Layer, Rect, Text, text_width
+from ...pathways.components import components
 from ...precision import EPS, fmt
 from ...problems import Problem
 from .pod_cables import PodCabling, tray_strip
@@ -49,9 +55,10 @@ from .rules import gap_m
 
 if TYPE_CHECKING:
     from ...routing.tray_study import TrayStudy
-    from .pods import PodCabinet
+    from .pods import PodCabinet, PodPlan, TrayLines
 
-__all__ = ["SharedPaths", "SharedTray", "add_shared_trays", "diverse_paths", "shared_m"]
+__all__ = ["SecondTray", "SharedPaths", "SharedTray", "add_shared_trays", "diverse_paths",
+           "second_tray", "shared_m"]  # fmt: skip
 
 _SHARED_COLOR = "#7a5cd0"
 _CUT_OFF_COLOR = "#d03b3b"
@@ -181,8 +188,10 @@ def diverse_paths(cabling: PodCabling) -> tuple[SharedPaths, ...]:
         for c, far in (ends, ends[::-1]):
             if c.kind == "MDA" and _area(c) != _area(far):
                 trunks[c.name.split("-")[1]][name] = prefix + _area(far)
-    over = {prefix + plan.tray_lines(t).backbone_name(m): m + 1 for t in plan.trays.systems()
-            for m in range(len(plan.rows.rows) // 2)}  # fmt: skip
+    lines = [plan.tray_lines(t) for t in plan.trays.systems()]
+    over = {prefix + at.backbone_name(m, k): m + 1 for at in lines
+            for m in range(len(plan.rows.rows) // 2) for k, _ in enumerate(at.over(m))}  # fmt: skip
+    places = _places(plan, lines, prefix)
     out = []
     for one, two in combinations(plan.mdas, 2):
         names = [f"{prefix}MDA {m.letter}" for m in (one, two)]
@@ -194,6 +203,7 @@ def diverse_paths(cabling: PodCabling) -> tuple[SharedPaths, ...]:
         cuts = _cuts(laid, *mine)
         whole = {p for at in cuts.values() for p, (lo, hi) in at if hi - lo > EPS}
         meet = {p: t for t, at in cuts.items() for p, _ in at if p not in whole}
+        meet = {p: t for p, t in _crossed(laid, places, *mine).items() if p not in whole} | meet
         fittings = tuple(sorted(meet.items(), key=lambda x: _by_number(x[0])))
         trays = []
         for tray, start, end in _both(*spans):
@@ -211,6 +221,48 @@ def diverse_paths(cabling: PodCabling) -> tuple[SharedPaths, ...]:
             names[0], names[1], apart, have[0], have[1], tuple(sorted(beside[0] & beside[1])),
             tuple(trays), fittings))  # fmt: skip
     return tuple(out)
+
+
+@dataclass(frozen=True, slots=True)
+class SecondTray:
+    """What a second backbone tray over each main corridor adds to a plan: ``tray_m`` of tray, held
+    by so many more ``supports``, and main corridors at least ``corridor_mm`` wide in place of
+    ``was_mm``."""
+
+    tray_m: float
+    supports: int
+    corridor_mm: int
+    was_mm: int
+
+
+def second_tray(cabling: PodCabling) -> SecondTray | None:
+    """What the second backbone tray adds, to weigh against the paths it keeps apart: the plan's
+    trays against the same rows and cross trays with one backbone tray over each main corridor.
+
+    The longer trunks are not in it: they go out by the cross trays either side of all the pods,
+    and a plan with one backbone tray has them nearer.
+
+    Parameters
+    ----------
+    cabling
+        The plan's cables, as laid.
+
+    Returns
+    -------
+    SecondTray | None
+        The difference; None for a plan with one backbone tray over each main corridor.
+    """
+    plan, two = cabling.plan, cabling.plan.trays.overhead
+    if two is None or two.backbone_trays == 1:
+        return None
+    long_m, held = [], []
+    for trays in (replace(two, backbone_trays=1), two):
+        ways = replace(plan, trays=trays).pathways()
+        long_m.append(sum(math.dist(*w.points) for w in ways) / 1000)
+        parts = components(replace(cabling.layout, pathways=ways))
+        held.append(sum(c.kind == "support" for c in parts))
+    was = plan.rows.spacing.corridor_mm[0]
+    return SecondTray(long_m[1] - long_m[0], held[1] - held[0], max(was, two.main_corridor_mm), was)
 
 
 def shared_m(study: TrayStudy | PodCabling, a: str, b: str) -> float:
@@ -348,6 +400,43 @@ def _cuts(laid: Mapping[str, Mapping[str, Span]], one: Mapping[str, str], two: M
                 if at[1] - at[0] > -EPS:
                     out[tray].append((pod, at))
     return out
+
+
+Place = tuple[str, int]  # a backbone tray, and how far along it another tray meets it
+
+
+def _places(plan: PodPlan, lines: Iterable[TrayLines], prefix: str
+            ) -> dict[str, list[tuple[float, Place]]]:  # fmt: skip
+    """Each fitting where a row or cross tray meets a backbone tray, on every tray that goes through
+    it: how far along that tray it is."""
+    out: dict[str, list[tuple[float, Place]]] = defaultdict(list)
+    used = {(p.corridor, n) for p in plan.pods for n in p.lines}
+    used |= {(m.corridor, n) for m in plan.mdas for n in m.lines}
+    for at in lines:
+        across = [(prefix + at.cross_name(i), y) for i, y in enumerate(at.cross, 1)]
+        for m in sorted({m for m, _ in used}):
+            rows = [(prefix + at.row_name(plan.rows.row_number(n, 2 * m + side)), at.lines[n])
+                    for c, n in used if c == m for side in (0, 1)]  # fmt: skip
+            for k, x in enumerate(at.over(m)):
+                backbone = prefix + at.backbone_name(m, k)
+                for tray, y in (*rows, *across):
+                    out[tray].append((x, (backbone, round(y))))
+                    out[backbone].append((y, (backbone, round(y))))
+    return out
+
+
+def _crossed(laid: Mapping[str, Mapping[str, Span]],
+             places: Mapping[str, list[tuple[float, Place]]], one: Mapping[str, str],
+             two: Mapping[str, str]) -> dict[str, str]:  # fmt: skip
+    """The pods whose every trunk to both MDAs goes through one fitting, whichever of its trays it
+    is in, and the backbone tray that fitting is on."""
+    through: dict[str, set[Place]] = {}
+    for r, pod in (*one.items(), *two.items()):
+        here = {p for tray, (lo, hi) in laid.get(r, {}).items() for v, p in places.get(tray, ())
+                if lo - EPS <= v <= hi + EPS}  # fmt: skip
+        through[pod] = through[pod] & here if pod in through else here
+    both = set(one.values()) & set(two.values())
+    return {pod: min(at)[0] for pod, at in through.items() if at and pod in both}
 
 
 def _area(c: PodCabinet) -> str:

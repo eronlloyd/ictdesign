@@ -45,7 +45,7 @@ from ...spaces.floor import Floor, Layout, rect
 from .columns import HallColumnGrid, column_grid, columns_in
 from .floor_use import floor_use
 from .hall_services import KEPT
-from .pod_fit import _Along, _corridors, _Most, fit_pods
+from .pod_fit import _Along, _corridors, _main_mm, _Most, fit_pods
 from .pods import PodCabinet, PodPlan, PodRacks, PodTrays
 from .room_sizes import _least
 from .rows import Room, Spacing, fit_lines
@@ -240,8 +240,9 @@ class _Rooms:
                  columns: HallColumnGrid | None, mda_lines: Sequence[int]):  # fmt: skip
         self.spacing, self.racks, self.trays = spacing, racks, trays
         self.columns, self.mda_lines = columns, mda_lines
+        main_mm = _main_mm(spacing, trays)
         # columns along the rows depend on the length alone, and those across them on the width
-        self._along = cache(lambda length: _Along(self.of(length, length), spacing))
+        self._along = cache(lambda length: _Along(self.of(length, length), spacing, main_mm))
         self._most = cache(self._count)
         self.plan = cache(self._planned)
 

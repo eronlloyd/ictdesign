@@ -138,9 +138,9 @@ A data hall has one check-in door for people; its other doors are emergency exit
 The trunks of a hall's two MDAs preferably run on diverse paths, with no tray, fitting or main corridor in common. The hall's availability requirement says whether that is required.
 
 - **Basis:** convention, reported as warning by default
-- **Exceptions:** Where the availability requirement asks for diverse paths, each is an error (problems(required=True)), or the hall's rule file limits shared_tray_m to 0.
+- **Exceptions:** Where the availability requirement asks for diverse paths, each is an error (problems(required=True)), or the hall's rule file limits shared_tray_m to 0. The planner then lays two backbone trays over each main corridor (PodTrays.backbone_trays = 2); they still share the corridor.
 - **Problem kinds:** `mda-corridor`, `mda-tray`, `mda-fitting`, `mda-trunks`
-- **Enforced by:** `ictdesign.planning.floor.diverse_paths.diverse_paths`, `tests/test_planning_floor_diverse_paths.py::test_shared_paths_warn_unless_they_are_required`, `tests/test_planning_floor_diverse_paths.py::test_the_measure_is_the_checks_length`
+- **Enforced by:** `ictdesign.planning.floor.diverse_paths.diverse_paths`, `tests/test_planning_floor_diverse_paths.py::test_shared_paths_warn_unless_they_are_required`, `tests/test_planning_floor_diverse_paths.py::test_the_measure_is_the_checks_length`, `tests/test_planning_floor_diverse_paths.py::test_two_backbone_trays_can_share_no_tray_and_no_fitting`
 - **Source:** ictdesign design convention
 
 ## Trays and pathways

@@ -111,7 +111,9 @@ short straight piece between them.
 []
 ```
 
-`PodTrays` sets the trays' sizes, height and kind, and whether one cross tray is enough.
+`PodTrays` sets the trays' sizes, height and kind, and whether one cross tray is enough. Where the
+hall has to have diverse paths, `backbone_trays=2` lays
+[a second backbone tray](diverse-trunks.md#lay-a-second-backbone-tray) over each main corridor.
 
 No cable has been routed yet, so a tray in this plan can still be too full:
 [fill the trays](#fill-the-trays) to find out. The layout is an ordinary one, so the
