@@ -21,6 +21,7 @@ one access point can serve.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 from ...copper.poe import pse_type
@@ -45,6 +46,7 @@ from .hang import (
     Body,
     Overhead,
     Spot,
+    blocked_place,
     cable_problems,
     check_drops,
     nearest_rack,
@@ -55,7 +57,7 @@ from .rules import RuleError
 from .walks import _merged, _whole
 
 __all__ = ["HungAccessPoint", "WirelessNeeds", "WirelessPlan", "add_access_points",
-           "place_access_points"]  # fmt: skip
+           "check_access_points", "place_access_points"]  # fmt: skip
 
 CELL_MM = 1000.0  # how fine the floor is looked at
 _PERSON_M = 1.0  # how high a laptop or a handheld is
@@ -169,52 +171,101 @@ def place_access_points(layout: Layout, needs: WirelessNeeds | None = None) -> W
         and for a support over its rating.
     """
     needs = needs or WirelessNeeds()
-    over, body, kind = Overhead(layout), needs.body(), needs.ap_type
+    over, body, hear = Overhead(layout), needs.body(), _hearing(layout, needs)
     over.keep_clear_of_devices()
-    b = band(needs.band)
-    mhz = (b.low_mhz + b.high_mhz) / 2
-    radio = next(r for r in kind.radios if r.band == b.slug)
-    walls, model = _in_the_way(layout, needs), PathModel("multi-wall")
-    floor = {(math.floor(x / CELL_MM), math.floor(y / CELL_MM))
-             for x, y in open_points(layout, CELL_MM / 2)}  # fmt: skip
-
-    tries: list[tuple[Spot, tuple[Cell, ...], int]] = []
+    tries: list[_Try] = []
     seen = set()
     for at in stations(layout):
         spot = over.near(body, at, over.under_roof(body, at, needs.height_mm))
         if spot is None or spot in seen:
             continue
         seen.add(spot)
+        tries.append(hear(spot))
+
+    picked, covered = _pick(tries, needs.covered_pct, over, body)
+    return _judged(layout, needs, [(f"AP-{n:02d}", t) for n, t in enumerate(picked, 1)], covered,
+                   [])  # fmt: skip
+
+
+def check_access_points(layout: Layout, needs: WirelessNeeds,
+                        points: Sequence[HungAccessPoint]) -> WirelessPlan:  # fmt: skip
+    """What access points do from where they hang already, such as after the layout under them
+    changed.
+
+    Parameters
+    ----------
+    layout
+        The hall, without the access points.
+    needs
+        What they must do.
+    points
+        The access points. None is moved, added or taken away; their cables and channels are found
+        again.
+
+    Returns
+    -------
+    WirelessPlan
+        The access points, with the problems ``place_access_points`` gives, and one for each with
+        something in its place.
+    """
+    over, body, hear = Overhead(layout), needs.body(), _hearing(layout, needs)
+    over.keep_clear_of_devices()
+    problems, named = list[Problem](), list[tuple[str, _Try]]()
+    for p in points:
+        if why := over.why_not(body, p.spot.at, p.spot.z_mm):
+            problems.append(blocked_place(p.name, why))
+        over.hang(body, p.spot)
+        named.append((p.name, hear(p.spot)))
+    have = 0
+    for _, t in named:
+        have |= t[2]
+    count = len(named[0][1][1]) if named else 0
+    covered = math.floor(1000 * have.bit_count() / count) / 10 if count else 0.0
+    return _judged(layout, needs, named, covered, problems)
+
+
+def _hearing(layout: Layout, needs: WirelessNeeds) -> Callable[[Spot], _Try]:
+    """What the open floor hears of an access point at a place."""
+    kind, b = needs.ap_type, band(needs.band)
+    mhz = (b.low_mhz + b.high_mhz) / 2
+    radio = next(r for r in kind.radios if r.band == b.slug)
+    walls, model = _in_the_way(layout, needs), PathModel("multi-wall")
+    floor = {(math.floor(x / CELL_MM), math.floor(y / CELL_MM))
+             for x, y in open_points(layout, CELL_MM / 2)}  # fmt: skip
+
+    def hear(spot: Spot) -> _Try:
         placed = PlacedAntenna("AP", *spot.at, height_m=spot.z_mm / 1000)
         cells = tuple(c for c in predict(
             [Source("AP", radio.antenna(kind.mounting), placed, radio.tx_dbm)], mhz=mhz,
             outline=layout.floor.outline, walls=walls, model=model, cell_mm=CELL_MM,
             rx_height_m=_PERSON_M)
             if (math.floor(c.x_mm / CELL_MM), math.floor(c.y_mm / CELL_MM)) in floor)  # fmt: skip
-        hears = sum(1 << n for n, c in enumerate(cells) if c.dbm >= needs.signal_dbm)
-        tries.append((spot, cells, hears))
+        return spot, cells, sum(1 << n for n, c in enumerate(cells) if c.dbm >= needs.signal_dbm)
 
-    picked, covered = _pick(tries, needs.covered_pct, over, body)
-    problems: list[Problem] = []
+    return hear
+
+
+def _judged(layout: Layout, needs: WirelessNeeds, named: Sequence[tuple[str, _Try]],
+            covered: float, problems: list[Problem]) -> WirelessPlan:  # fmt: skip
+    """The plan for named access points in their places."""
+    body = needs.body()
     if covered < needs.covered_pct:
         problems.append(Problem(
             "wifi-gap", f"{covered:g} % of the open floor has {needs.signal_dbm:g} dBm or more at "
             f"{needs.band}; {needs.covered_pct:g} % is asked for.", (needs.band,)))  # fmt: skip
-    names = [f"AP-{n:02d}" for n in range(1, len(picked) + 1)]
     out = replace(layout, devices=[*layout.devices, *(
         AccessPoint(name, *spot.at, type=needs.type, height_mm=spot.z_mm)
-        for name, (spot, _, _) in zip(names, picked, strict=True))])  # fmt: skip
-    channels = assign_channels(out, needs.band, needs.channel_mhz) if picked else None
+        for name, (spot, _, _) in named)])  # fmt: skip
+    channels = assign_channels(out, needs.band, needs.channel_mhz) if named else None
     points = []
-    for name, (spot, _, _) in zip(names, picked, strict=True):
+    for name, (spot, _, _) in named:
         rack, long = nearest_rack(layout, needs.to, spot)
         number = channels.channels[name].number if channels else 0
         points.append(HungAccessPoint(name, spot, number, rack, long))
         problems += cable_problems("wifi-cable", name, needs.to, rack, long, needs.cable_m)
     problems += check_drops([(p.name, body, p.spot) for p in points], anchor=needs.anchor,
                             above=layout.floor.structure.above)  # fmt: skip
-    heard = [[replace(c, server=name) for c in cells]
-             for name, (_, cells, _) in zip(names, picked, strict=True)]  # fmt: skip
+    heard = [[replace(c, server=name) for c in cells] for name, (_, cells, _) in named]
     best = tuple(max(same, key=lambda c: c.dbm) for same in zip(*heard, strict=True))
     return WirelessPlan(out, needs, tuple(points), covered, best, channels, tuple(problems))
 

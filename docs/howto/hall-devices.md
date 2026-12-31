@@ -278,3 +278,41 @@ with theirs. [`planning.floor.hall_parts`](../reference/planning/floor/hall_part
 
 The camera and access point cables are counted as Category 6A. Cameras, access points and lights carry no
 product name: put in the ones you buy.
+
+## When the layout changes
+
+Rows shift and doors move after the devices are placed.
+[`planning.floor.device_moves`](../reference/planning/floor/device_moves.md) takes the devices along: a camera
+goes with its door, a device over an aisle with the aisle, and the others with the nearest cabinet. It then
+checks them all again. Here the architect moves the exit 3 m north and adds a column:
+
+```pycon
+>>> from ictdesign.geometry.plan import rect
+>>> from ictdesign.planning.floor.device_moves import move_devices
+>>> from ictdesign.spaces.floor import Keepout
+>>> # The hall with its exit moved and one more column
+>>> floor = best.layout.floor
+>>> things = [Keepout("A4", rect(20300, 9700, 400, 400), "column")]
+>>> for k in floor.keepouts:
+...     if k.name == "Exit":
+...         k = replace(k, outline=tuple((x, y - 3000) for x, y in k.outline))
+...     things.append(k)
+>>> changed = replace(best.layout, floor=replace(floor, keepouts=things))
+>>> # What goes along, and what no longer holds
+>>> after = move_devices(changed, cameras=best.cameras, wireless=best.wireless, lights=best.lights)
+>>> for move in after.moves:
+...     print(move)
+L-066 is left out: A4 is in the way, and nothing near is clear.
+CAM-02 goes 0.3 m east and 3 m north with door Exit, clear of Row 28 tray.
+>>> for p in after.problems[1:]:
+...     print(p.message)
+0.4 % of the open floor gets less than 200 lux; the darkest place, 20.5 m east and 10.5 m south of the plan's corner, gets 110.
+```
+
+The devices keep their names, and none is added, so a drawing or a cable list already sent out still fits. To
+have the fewest devices for the new layout, run `ictutils hall-plan` again. `after` has the new plans, so
+`replace(best, layout=after.layout, lights=after.lights, cameras=after.cameras, wireless=after.wireless)`
+gives the drawings and the parts list above for the changed hall.
+
+[Check your layouts when the building changes](building-changes.md) does the same for the cabinets and trays
+when a newer building model arrives.

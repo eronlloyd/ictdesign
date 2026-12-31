@@ -58,8 +58,8 @@ from .open_floor import _corridors
 from .rules import RuleError
 from .walks import _merged, _whole
 
-__all__ = ["Body", "Overhead", "Solid", "Spot", "cable_problems", "check_drops", "drop",
-           "drop_loads", "nearest_rack", "open_points", "stations"]  # fmt: skip
+__all__ = ["Body", "Overhead", "Solid", "Spot", "blocked_place", "cable_problems", "check_drops",
+           "drop", "drop_loads", "nearest_rack", "open_points", "stations"]  # fmt: skip
 
 CLEAR_MM = 100.0  # the least room beside a device and its rods, to reach the nuts
 DEVICE_MM = 250.0  # a device whose size its type does not give
@@ -283,6 +283,19 @@ class Overhead:
         """The lowest roof of a closed aisle over a place."""
         over = [r for r in self.roofs if r.low_mm > z_mm and _over(r, at)]
         return min(over, key=lambda r: r.low_mm, default=None)
+
+
+def blocked_place(name: str, why: str) -> Problem:
+    """The problem of a device that hangs where something else is.
+
+    Parameters
+    ----------
+    name
+        The device's name.
+    why
+        What is in the way, as ``Overhead.why_not`` says.
+    """
+    return Problem("device-blocked", f"{name}: {why} is in the way where it hangs.", (name,))
 
 
 def open_points(layout: Layout, grid_mm: float) -> Iterator[Point]:
