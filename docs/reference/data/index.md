@@ -112,7 +112,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`outlets.toml`](outlets.md) | faceplate, mounting, work_area, link_rule | 19 |  |
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
 | [`pens.toml`](pens.md) | pen, layer | 22 |  |
-| [`planning.toml`](planning.md) | availability_class, system, default | 43 |  |
+| [`planning.toml`](planning.md) | availability_class, system, default | 44 |  |
 | [`plugs.toml`](plugs.md) | plug, polish, rf_plug | 23 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |

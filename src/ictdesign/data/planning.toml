@@ -271,6 +271,11 @@ value = 4
 source = "Planning default, from OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 18.7 and 18.8: four feeds with their own UPS over each row, of which three carry the load; set 2 for A and B feeds"
 
 [[default]]
+slug = "empty-cabinet-kg"
+value = 165
+source = "Planning default: a little over the heavier of two server cabinets with their doors and side panels, APC NetShelter SX AR3355B2 (45U, 750 × 1200 mm, 161.32 kg) and AR3100 (42U, 600 × 1070 mm, 125.09 kg), net weights from their product data sheets; set from the maker's data for the cabinet you use"
+
+[[default]]
 slug = "power-spare-paths"
 value = 1
 source = "Planning default, from OCP Project Deschutes, version 1.0.0 (26 February 2026), section 18.8: 3+1 feed redundancy, so the load is carried with one path lost"

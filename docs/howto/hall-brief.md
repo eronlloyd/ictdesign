@@ -233,6 +233,62 @@ cooling and the floor with them.
 
 A hall has one kind of pod and one size of cabinet for now.
 
+### Fill a cabinet from the device library
+
+You may know which servers and switches stand in a cabinet, and not what it draws. Give its `devices` then, by
+their names in the library's [device types](../reference/spaces/racks.md), and leave out the power, the weight
+and the GPUs. This suits servers cooled by air that share a cabinet, such as four DGX B200:
+
+```pycon
+>>> # Four servers to a cabinet, with eight fabric cables from each one
+>>> dgx = ComputeCabinet(
+...     "DGX", devices={"nvidia-dgx-b200": 4}, size_mm=(600, 1200, 2000), cables={"LEAF": 32}
+... )
+>>> # What they come to
+>>> print(f"{dgx.power_kw} kW, {dgx.full_kg:g} kg, {dgx.gpu_count} GPUs")
+57.2 kW, 733 kg, 32 GPUs
+>>> # Eight switches in each network cabinet
+>>> switches = {"nvidia-qm9700": 8}
+>>> leaf = NetworkCabinet("LEAF", count=1, serves=8, devices=switches, cables={"CORE": 256})
+>>> core = NetworkCabinet("CORE", count=2, serves=32, devices=switches)
+>>> own = HallCabinets(dgx, (leaf, core))
+>>> brief = HallBrief(length_mm=50_000, width_mm=26_000, column_rows=1, doors=doors, cabinets=own)
+>>> # What was added up, for someone to confirm
+>>> for a in brief.assumptions():
+...     if a.name.startswith(("Power", "Weight", "Ports")):
+...         print(f"{a.name}: {a.value}")
+Power of a DGX cabinet: 57.2 kW
+Weight of a DGX cabinet: 733 kg
+Ports of a DGX cabinet: 48 for 32 cables
+Power of a LEAF cabinet: 16 kW
+Weight of a LEAF cabinet: Not known
+Ports of a LEAF cabinet: 512 for 512 cables
+Power of a CORE cabinet: 16 kW
+Weight of a CORE cabinet: Not known
+Ports of a CORE cabinet: 512 for 512 cables
+>>> # Find the layouts
+>>> found = brief.search()
+>>> found.best.goals["pods"], f"{found.best.goals['pods'] * brief.pod_gpus:,} GPUs"
+(9, '9,216 GPUs')
+>>> d = plan(brief.hall(), found.best)
+```
+
+<!-- output: d as hall-brief-devices.svg -->
+![The hall with nine pods of air-cooled server cabinets either side of its corridors, each with its leaf and core cabinets, and two distribution areas](images/hall-brief-devices.svg)
+
+All the heat of these cabinets goes into the room's air, 57 kW from each server cabinet. The brief leaves out
+the cooling plant, so ask a mechanical engineer whether the room can take that away.
+
+In the file it is one line under `[compute]` or `[[network]]`, such as `devices = { nvidia-dgx-b200 = 4 }`.
+
+- **Power** is the most that each device draws. A switch whose draw the library doesn't know counts as 2 kW, and
+  the list says so. For any other device without one, give `it_kw`.
+- **Weight** is the devices and 165 kg for the empty cabinet. When a device's weight isn't known, nor is the
+  cabinet's: give `weight_kg`.
+- **Ports** leave out those for management, and the cables leave out the trunks to the distribution areas. A
+  cabinet with too few is listed and not refused, as one port can take several cables.
+- **Your own value** counts first: with `it_kw` or `weight_kg`, that one isn't added up.
+
 ## When nothing fits
 
 A long hall with one door often has no layout, because the far cabinets are too long a walk from it.
