@@ -180,6 +180,8 @@ def _defaults(cls, under="", seen=()):
         for t in inner:
             if t not in seen:
                 yield from _defaults(t, f"{under}{f.name}{many}.", (*seen, t))
+        if isinstance(f.default, str) and inner:  # a name, or a table of one's own in its place
+            yield under + f.name
         if not inner and (f.default is not MISSING or f.default_factory is not MISSING):
             yield under + f.name
 

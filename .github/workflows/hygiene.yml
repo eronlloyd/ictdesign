@@ -7,10 +7,8 @@ on:
     types: [opened, synchronize, reopened, edited]
 permissions:
   contents: read
-# A newer event on the pull request (a push, an edit, a label) cancels its older runs.
-concurrency:
-  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+# No concurrency group: private-links is a required check, and a run canceled by an edit of the
+# description blocks the merge, even when a newer run on the same commit passes.
 jobs:
   private-links:
     runs-on: ubuntu-latest

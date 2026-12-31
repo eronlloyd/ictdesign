@@ -1113,7 +1113,8 @@ def _cmd_hall_size(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
             err.write("Planning every room around its columns: this can take a few minutes\n")
         racks = ask["racks"]
         found = hall_sizes(
-            sizes(ask["rules"], ask.get("post_gap_mm", 0), ask.get("bay_cabinets", (4,)))[0],
+            sizes(ask["rules"], ask.get("post_gap_mm", 0), ask.get("bay_cabinets", (4,)),
+                  rack=ask["rack"])[0],
             racks, args.pods, ask["trays"], columns=columns, keep=args.keep,
             step_mm=round(length_mm(args.step)), most_length_mm=round(length_mm(args.longest)),
             most_width_mm=round(length_mm(args.widest)), mda_lines=ask["mda_lines"],
@@ -1208,17 +1209,21 @@ def _cmd_hall_brief(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
     from dataclasses import asdict
 
     from .errors import ICTDesignError
-    from .planning.floor.hall_brief import LEAVES_OUT, BriefDoor, HallBrief
+    from .planning.floor.hall_brief import SYSTEM, BriefDoor, HallBrief
+    from .planning.floor.hall_cabinets import load as load_cabinets
     from .units import length_mm
 
     sizes = {"length_mm": args.length, "width_mm": args.width, "ceiling_mm": args.ceiling,
              "column_bay_mm": args.column_bay, "column_mm": args.column_size}  # fmt: skip
     rules = _rule_values(args.rule)
+    if args.system and args.cabinets:
+        raise InputError("give a GPU system or your own cabinets: leave out --system or --cabinets")
     try:
         brief = HallBrief(
             **{k: length_mm(v) for k, v in sizes.items()},
             column_rows=args.column_rows, doors=tuple(BriefDoor.read(d) for d in args.door),
-            system=args.system, pod_sus=args.pod_sus, mda_cabinets=args.mda,
+            system=args.system or SYSTEM, pod_sus=args.pod_sus, mda_cabinets=args.mda,
+            cabinets=load_cabinets(args.cabinets) if args.cabinets else None,
             cooling=args.cooling, rules=rules, name=args.name,
         )  # fmt: skip
         every = brief.assumptions()
@@ -1230,9 +1235,10 @@ def _cmd_hall_brief(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
                   ("How", "What", "Value", "Confirm with", "Rule"))  # fmt: skip
     text += f"\n\nWritten: {', '.join(files)}\nNext: ictutils hall-plan {files[0]} -o "
     text += str(Path(args.folder) / "layouts")
-    text += "\nAn early plan. It leaves out:\n" + "\n".join(f"- {x}" for x in LEAVES_OUT)
+    text += "\nAn early plan. It leaves out:\n" + "\n".join(
+        f"- {x}" for x in brief.leaves_out)  # fmt: skip
     data: dict[str, Any] = {"files": files, "pod_gpus": brief.pod_gpus,
-                            "leaves_out": list(LEAVES_OUT),
+                            "leaves_out": list(brief.leaves_out),
                             "assumptions": [asdict(a) for a in every]}  # fmt: skip
     if more:
         data |= more[0]
@@ -2437,9 +2443,12 @@ def parser() -> argparse.ArgumentParser:
                    help="from one column to the next (default: 12.5 m)")  # fmt: skip
     p.add_argument("--column-size", default="400 mm", metavar="SIZE",
                    help="a column's side (default: 400 mm)")  # fmt: skip
-    p.add_argument("--system", default="dgx-gb200", metavar="NAME",
+    p.add_argument("--system", metavar="NAME",
                    help="the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 "
                    "(default: dgx-gb200)")  # fmt: skip
+    p.add_argument("--cabinets", metavar="FILE",
+                   help="your own cabinets in place of a GPU system: a TOML file with their size, "
+                   "power, weight and cables")  # fmt: skip
     p.add_argument("--pod-sus", type=int, default=4, metavar="N",
                    help="the scalable units in a pod (default: 4)")  # fmt: skip
     p.add_argument("--mda", type=int, default=8, metavar="N",

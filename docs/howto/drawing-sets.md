@@ -175,6 +175,171 @@ The logo is drawn as shapes, so it stays sharp in SVG and PDF and is filled in i
 DXF. Export it with its text turned to outlines: `read_logo` raises an error for text, pictures and
 gradients instead of leaving them out. Pass `logo=False` for a title block with no logo.
 
+## A title block of your own
+
+A firm that issues drawings under its own standard can lay out the whole title block. Describe it in
+a TOML file: its areas from left to right along the bottom, or from the top down the right edge, and
+what each one shows. [`draw.title_block`](../reference/draw/title_block.md) reads it, and the set
+draws every sheet with it:
+
+```python
+from pathlib import Path
+
+from ictdesign.draw import Drawing, Rect
+from ictdesign.draw.logos import ictdesign_logo
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+from ictdesign.draw.store import Revision
+
+# The firm's title block, in a file
+Path("our-title-block.toml").write_text(
+    """
+[title_block]
+name = "Example Design Group"
+side = "bottom"
+size_mm = 32
+
+[[area]]
+width_mm = 62
+[[area.part]]
+show = "logo"
+height_mm = 9
+gap_mm = 4
+end_mm = 2
+[[area.part]]
+text = "{firm}"
+size_mm = 2.6
+[[area.part]]
+text = "{firm_address}"
+color = "muted"
+
+[[area]]
+label = "Project"
+[[area.part]]
+text = "{name}"
+size_mm = 3.5
+[[area.part]]
+text = "{client}"
+[[area.part]]
+text = "{notice}"
+size_mm = 1.8
+y_mm = 29.5
+color = "muted"
+
+[[area]]
+label = "Issued"
+width_mm = 84
+[[area.part]]
+show = "revisions"
+rows = 4
+gap_mm = 2
+
+[[area]]
+at = "end"
+width_mm = 70
+[[area.part]]
+show = "fields"
+row_mm = 7.6
+fields = [
+    { label = "Drawn", value = "{drawn}" },
+    { label = "Checked", value = "{checked}", required = true },
+    { label = "Project no.", value = "{number}" },
+    { label = "Client's drawing no.", value = "{client_drawing}" },
+    { label = "Building", value = "{building}" },
+    { label = "Scale", value = "{scale}" },
+]
+
+[[area]]
+label = "Sheet"
+at = "end"
+width_mm = 72
+[[area.part]]
+text = "{sheet_title}"
+upper = true
+size_mm = 2.8
+lines = 2
+[[area.part]]
+text = "{sheet_number}"
+size_mm = 8
+y_mm = 22
+[[area.part]]
+text = "{page} / {pages}"
+align = "end"
+y_mm = 29
+""",
+    encoding="utf-8",
+)
+# The building is the same on every sheet, and the client numbers each drawing
+project = Project(
+    "Example data center",
+    "P-001",
+    client="Example Owner LLC",
+    firm="Example Design Group",
+    firm_address="100 Main Street, Example City",
+    drawn="CDG",
+    checked="EL",
+    logo=ictdesign_logo(),  # yours goes here: read_logo("our-logo.svg")
+    fields={"building": "B2"},
+)
+plan = Drawing(units="mm").add(Rect(0, 0, 19200, 13200, stroke="#000", width=50.0))
+ss = SheetSet(
+    project,
+    [
+        Sheet(
+            "T-101",
+            "Floor plan, level 1",
+            [View(plan, (30, 30, 440, 300), "1:50", "Floor plan", "1")],
+            fields={"client_drawing": "OWN-2210"},
+        ),
+        Sheet("T-102", "Floor plan, level 2"),
+    ],
+    "A2",
+    [Revision("A", "2026-12-01", note="Issued for review")],
+    cover=False,
+    index_number="",
+    title_block="our-title-block.toml",
+)
+page = ss.pages()[0]
+```
+
+<!-- output: page as sheet-own-title-block.svg -->
+![Sheet T-101 with a title block along the bottom: the logo and firm, the project and its client, one revision, six fields with the building and the client's drawing number, and the sheet's title and number](images/sheet-own-title-block.svg)
+
+A name in braces is filled in from the project and the sheet: `{name}`, `{client}`, `{sheet_number}`,
+`{scale}` and the rest of `title_block.NAMES`. Any other name is a field of your own. Give it in the
+project's `fields`, or in a sheet's, which win over the project's. The set's `check` says what is
+missing, so nothing goes out with a gap in its title block:
+
+```python
+for p in ss.check():
+    print(p.refs[0], p.message)
+```
+
+```text
+T-102 The title block's field Client's drawing no. asks for {client_drawing}, which neither the project nor the sheet gives.
+```
+
+It also reports an empty field of your own, an empty text or field with `required = true`, text that
+doesn't fit its area, and a block that is too big for the paper.
+
+- **An area** has a `label` and one or more parts. Along the bottom, `width_mm` sets its width, and the
+  areas without one share the rest. `at = "end"` holds it at the right, or at the bottom of a block
+  down the side.
+- **A part** is a `text`, or what `show` names: `logo`, `stamps`, `revisions`, `fields`, `key-plan` or
+  `design-stamp`. `gap_mm` is the space above it. `y_mm` puts it at a fixed depth in the area.
+- **Paper sizes:** the same file works on every paper. `share` is the most of the paper the block may
+  take, 0.16 unless you say otherwise. If a block is for some sizes only, name them, such as
+  `papers = ["A1", "A2"]`, and a set on another size raises an error.
+
+The library's own title block is written in the same format. Save a copy and change it:
+
+```python
+from pathlib import Path
+
+from ictdesign.draw.title_block import standard_text
+
+Path("our-title-block.toml").write_text(standard_text(), encoding="utf-8")
+```
+
 ## Your copyright notice
 
 Every sheet carries a notice over its title, "© 2026 ictdesign.dev · CC BY 4.0" with the year of
@@ -505,6 +670,49 @@ print(ss.targets())
 target with no view number for the bubble to read; the bubble of a mark that points nowhere
 draws question marks, so the page shows it too.
 
+## Turn a view, or give a sheet its own paper
+
+A long, narrow building drawn along the page may only fit a sheet upright, or run up it. `turn_deg`
+turns a view that many degrees counterclockwise at the same scale. Its marks and north arrow turn
+with it, and no text ends up upside down. A sheet that needs more room, or less, takes a `paper` of
+its own; the others keep the set's:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+# A corridor 40 m long, drawn up the page
+corridor = Drawing().add(
+    Rect(0, 0, 3600, 40000, stroke="#000", width=50.0),
+    Text(1800, 20000, "Corridor 1", 400, rotate=90, anchor="middle"),
+)
+hall = Drawing().add(
+    Rect(0, 0, 38400, 13200, stroke="#000", width=50.0),
+    Text(19200, 6600, "Data hall 1", 400, anchor="middle"),
+)
+ss = SheetSet(Project("Example data center"), [], "A3", cover=False)
+# The corridor lies along an A3 sheet once it is turned a quarter
+along = View(corridor, (30, 40, 280, 100), "1:200", "Corridor", "1", north_deg=0, turn_deg=90)
+# The hall is on a larger sheet
+large = View(hall, (30, 40, 560, 400), "1:75", "Data hall 1", "1", north_deg=0)
+ss.sheets += [
+    Sheet("T-101", "Corridor", [along]),
+    Sheet("T-102", "Data hall 1", [large], paper="A1"),
+]
+turned = ss.pages()[1]
+for row in ss.index_rows():
+    print(row)
+print(ss.check())
+```
+
+<!-- output: turned as sheet-turned-view.svg -->
+![Sheet T-101 with a long corridor lying along the page, its name reading left to right and its north arrow pointing left](images/sheet-turned-view.svg)
+
+The PDF has a page of each size, and the index names each sheet's paper when they differ. To lay out
+a sheet with its own paper, measure with `ss.on(sheet)`: its `area`, `split` and `notes_box` are
+where that sheet has room. `check` looks at each sheet on its own paper, and reports a
+[title block of your own](#a-title-block-of-your-own) that isn't meant for that size.
+
 ## Match lines
 
 A plan too big for one sheet is cut into views, each showing part of it with `crop`, and a match
@@ -780,6 +988,42 @@ print(ss.check())
 
 `check` reports a key area that isn't a rectangle or polygon of the key plan, and key areas on a
 set with no key plan.
+
+## Split a large plan
+
+[`draw.split`](../reference/draw/split.md) does the last two steps for you. Give `split_plan` the
+plan, a scale and the first sheet's number, and it adds the sheets: as few as fit, each with its
+part of the plan, match lines that name the sheets beside it, and a key plan with that part shaded.
+It moves each cut a little to go round labels and equipment, and so that no match line runs along a
+wall, where it can:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.sheets import Project, SheetSet
+from ictdesign.draw.split import split_plan
+
+# A floor with six rooms, too large for one sheet at 1:50
+floor = Drawing().add(Rect(0, 0, 57600, 26400, stroke="#000", width=80.0))
+for n in range(6):
+    x, y = 19200 * (n % 3), 13200 * (n // 3)
+    floor.add(
+        Rect(x, y, 19200, 13200, stroke="#000", width=50.0),
+        Text(x + 9600, y + 6600, f"Data hall {n + 1}", 400, anchor="middle"),
+    )
+ss = SheetSet(Project("Example data center"), [], "A2", cover=False, index_number="")
+for sheet in split_plan(ss, floor, "1:50", "Floor plan", "T-101"):
+    print(sheet.number, sheet.title, [m.target for m in sheet.views[0].match_lines])
+split_page = ss.pages()[0]
+print(ss.check())
+```
+
+<!-- output: split_page as sheet-split-plan.svg -->
+![Sheet T-101 with part of a floor of six data halls, match lines on its right and lower edges naming the sheets that continue it, and a key plan with area A shaded](images/sheet-split-plan.svg)
+
+`paper` puts these sheets on a size of their own, `turn_deg` turns the plan by quarter turns, and
+`crop` splits part of it. A plan that fits stays on one sheet. The sheets are ordinary ones, so you
+can add notes, marks or tables to them. `check` reports a match line that leads to a view at another
+scale, or turned another way, where the two halves wouldn't meet.
 
 ## Keynotes
 

@@ -1505,22 +1505,21 @@ ictdesign.draw.sheets.PAPER_COLOR
 ictdesign.draw.sheets.Paper(name, width_mm, height_mm, margins_mm, system=)
 ictdesign.draw.sheets.Paper.border
 ictdesign.draw.sheets.Problem(kind, message, refs=, severity=, source=)
-ictdesign.draw.sheets.Project(name, number=, client=, address=, firm=, firm_address=, issue=, date=, drawn=, checked=, approved=, stamps=, division=, notice=, url=, logo=)
+ictdesign.draw.sheets.Project(name, number=, client=, address=, firm=, firm_address=, issue=, date=, drawn=, checked=, approved=, stamps=, division=, notice=, url=, logo=, fields=)
 ictdesign.draw.sheets.Project.about(title)
 ictdesign.draw.sheets.Project.notice_text()
 ictdesign.draw.sheets.Project.title_logo()
 ictdesign.draw.sheets.RowChange(kind, key, columns=)
 ictdesign.draw.sheets.SHEET_UNITS
-ictdesign.draw.sheets.STAMP_MM
 ictdesign.draw.sheets.Scale(ratio, label)
 ictdesign.draw.sheets.Scale.nts
 ictdesign.draw.sheets.Scale.paper(model)
-ictdesign.draw.sheets.Sheet(number, title, views=, notes=, notes_title=, legend=, tables=, items=, revisions=, key_areas=)
+ictdesign.draw.sheets.Sheet(number, title, views=, notes=, notes_title=, legend=, tables=, items=, revisions=, key_areas=, fields=, paper=, keyplan=)
 ictdesign.draw.sheets.SheetError
 ictdesign.draw.sheets.SheetNumber(text, discipline, modifier, type, sequence)
 ictdesign.draw.sheets.SheetNumber.order
 ictdesign.draw.sheets.SheetNumber.type_name
-ictdesign.draw.sheets.SheetSet(project, sheets, paper=, revisions=, cover=, cover_number=, index_number=, min_text_mm=, min_line_mm=, keyplan=, system=, order=, keynotes=, keynote_shape=, pens=, general_number=, general_notes=, abbreviations=, specs=, units=, stamp=)
+ictdesign.draw.sheets.SheetSet(project, sheets, paper=, revisions=, cover=, cover_number=, index_number=, min_text_mm=, min_line_mm=, keyplan=, system=, order=, keynotes=, keynote_shape=, pens=, general_number=, general_notes=, abbreviations=, specs=, units=, stamp=, title_block=)
 ictdesign.draw.sheets.SheetSet.GENERAL_TITLE
 ictdesign.draw.sheets.SheetSet.abbreviations_table(used, width, size=)
 ictdesign.draw.sheets.SheetSet.abbreviations_used(pages=)
@@ -1530,6 +1529,7 @@ ictdesign.draw.sheets.SheetSet.index_rows()
 ictdesign.draw.sheets.SheetSet.index_table(size=)
 ictdesign.draw.sheets.SheetSet.keynote_usage()
 ictdesign.draw.sheets.SheetSet.notes_box()
+ictdesign.draw.sheets.SheetSet.on(sheet)
 ictdesign.draw.sheets.SheetSet.ordered()
 ictdesign.draw.sheets.SheetSet.pages()
 ictdesign.draw.sheets.SheetSet.part_map(pages=)
@@ -1554,8 +1554,9 @@ ictdesign.draw.sheets.Table.split(height)
 ictdesign.draw.sheets.Table.width
 ictdesign.draw.sheets.TableDiff(table, changes)
 ictdesign.draw.sheets.TableDiff.counts()
-ictdesign.draw.sheets.View(drawing, box, scale=, title=, number=, crop=, graphic_scale=, min_text_mm=, ref=, marks=, north_deg=, keynotes=, model_keynotes=, match_lines=, changes=, as_drawn=)
+ictdesign.draw.sheets.View(drawing, box, scale=, title=, number=, crop=, graphic_scale=, min_text_mm=, ref=, marks=, north_deg=, keynotes=, model_keynotes=, match_lines=, turn_deg=, changes=, as_drawn=)
 ictdesign.draw.sheets.View.TITLE_MM
+ictdesign.draw.sheets.View.across()
 ictdesign.draw.sheets.View.content()
 ictdesign.draw.sheets.View.frame()
 ictdesign.draw.sheets.View.keynote_refs()
@@ -5767,6 +5768,7 @@ ictdesign.spaces.racks.rack_report(rack)
 ictdesign.spaces.racks.rack_type(slug)
 ictdesign.spaces.racks.rack_types()
 ictdesign.spaces.racks.roles()
+ictdesign.spaces.racks.roof_openings(patterns, width_mm, depth_mm)
 ictdesign.spaces.racks.with_managers(rack_type, width_mm, depth_mm, *, outside=, face=, inset_mm=)
 ictdesign.spaces.routes.Drop(rack, pathway, point, vertical_mm, index=)
 ictdesign.spaces.routes.END_REACH_MM

@@ -8,7 +8,8 @@ summary: "the size of a room, its doors and a GPU system turned into the two fil
 
 [The hall planner](plan-a-hall.md) reads a file that names every cabinet, cable and rule. At the start of
 a job you know less than that. `ictutils hall-brief` takes the room, its doors and the GPU system, works
-out or recommends the rest, and writes the file for you. In Python it is
+out or recommends the rest, and writes the file for you. It also takes
+[your own cabinets](#describe-your-own-cabinets). In Python it is
 [`planning.floor.hall_brief`](../reference/planning/floor/hall_brief.md).
 
 This is a work in progress, and it is for the first look at a hall:
@@ -71,6 +72,7 @@ inches too, such as `"164 ft"`. The other options are:
 | Option | What it says | When left out |
 |---|---|---|
 | `--system` | `dgx-gb200`, `dgx-gb300` or `dgx-vera-rubin-nvl72` | `dgx-gb200` |
+| `--cabinets` | A file with [your own cabinets](#describe-your-own-cabinets), in place of `--system` | None |
 | `--pod-sus` | The scalable units in a pod | 4 |
 | `--cooling` | Whether the cooling units stand in the `rows` or `outside` them | `rows` |
 | `--mda` | The cabinets in each of the two distribution areas | 8 |
@@ -119,6 +121,117 @@ True
 ```
 
 Three units carry a pod, and the fourth is its spare.
+
+## Describe your own cabinets
+
+A hall for other equipment needs four things about each kind of cabinet: how many there are, what one draws,
+how many cables leave it, and where they go. Here are render nodes in cabinets of 800 by 1200 mm. Every eight
+share a leaf cabinet, and every 32 share a pair of core cabinets. In Python they are described with
+[`planning.floor.hall_cabinets`](../reference/planning/floor/hall_cabinets.md):
+
+```pycon
+>>> from ictdesign.planning.floor.hall_cabinets import ComputeCabinet, HallCabinets, NetworkCabinet
+>>> # The cabinet the hall is for, and how many cables go from it to each kind of network cabinet
+>>> render = ComputeCabinet(
+...     "RENDER",
+...     it_kw=40,
+...     liquid_pct=70,
+...     weight_kg=1400,
+...     size_mm=(800, 1200, 2200),
+...     cables={"LEAF": 16},
+... )
+>>> # The network cabinets: how many, for how many of those
+>>> leaf = NetworkCabinet("LEAF", count=1, serves=8, it_kw=12, cables={"CORE": 64})
+>>> core = NetworkCabinet("CORE", count=2, serves=32)
+>>> own = HallCabinets(render, (leaf, core))
+>>> # Keep the description for this hall and the next
+>>> path = own.save("render.toml")
+```
+
+The file says the same, so you can also write it by hand:
+
+```toml
+format = "ictdesign.hall-cabinets"
+schema = 1
+
+[compute]
+name = "RENDER"
+it_kw = 40
+cables = { LEAF = 16 }
+liquid_pct = 70
+weight_kg = 1400
+size_mm = [800, 1200, 2200]
+
+[[network]]
+name = "LEAF"
+count = 1
+serves = 8
+cables = { CORE = 64 }
+it_kw = 12
+
+[[network]]
+name = "CORE"
+count = 2
+serves = 32
+```
+
+- **The scalable unit** is what the smallest network cabinet serves: here eight render cabinets and their leaf.
+- **Cables** count from one cabinet to all of a kind. The 64 from a leaf cabinet are 32 to each core cabinet.
+- **The size** is that of every place in the hall, so the network cabinets get it too.
+- **Left out**, the weight isn't checked, and the size, the cable and a network cabinet's power are
+  recommended and listed. `cord` names another cable, such as `"LC/UPC -> LC/UPC, OS2, 20 m"`.
+
+Give the file in place of a GPU system:
+
+```console
+$ ictutils hall-brief render-hall --length "50 m" --width "26 m" --column-rows 1 --door "west 0.8 m" --door "east 23.4 m" --cabinets render.toml
+How          What                              Value                            Confirm with  Rule
+-----------  --------------------------------  -------------------------------  ------------  ------------
+inferred     Cabinets of a scalable unit       8 RENDER and 1 LEAF              network
+inferred     Cabinets a pod shares             2 CORE                           network
+recommended  Cables between the cabinets       MPO-12 cords of OS2 fiber        network
+recommended  Power of a CORE cabinet           16 kW                            electrical
+recommended  Trunks to the distribution areas  24 to each, from each of 2 CORE  network
+recommended  Distribution areas                2 of 8 cabinets                  owner
+recommended  Positions kept for cooling units  10 in each pod                   mechanical
+recommended  Narrowest aisle                   1,829 mm                         owner         aisle-min
+recommended  Widest aisle                      2,440 mm                         owner         aisle-max
+recommended  Narrowest corridor                1,830 mm                         owner         corridor-min
+recommended  Widest corridor                   3,050 mm                         owner         corridor-max
+recommended  Shortest row                      8 cabinets                       owner         row-min
+recommended  Longest row                       19 cabinets                      owner         row-max
+recommended  Fullest tray                      50 %                             owner         tray-fill
+recommended  Longest walk to a door            45 m                             architect     walk
+
+Written: render-hall/hall.toml, render-hall/rules.toml
+Next: ictutils hall-plan render-hall/hall.toml -o render-hall/layouts
+An early plan. It leaves out:
+- Construction documents, or a check against a building code
+- The storage, management and out-of-band networks
+- Raised floors and the way in for equipment
+- Power feeds and the cooling plant
+- A room read from a building model
+- Prices
+```
+
+The longest row is 19 cabinets here and not 26, because these are wider: the row is as long as before.
+`hall.toml` also has the power of the cabinets and the weights you gave, so `ictutils hall-plan` checks the
+cooling and the floor with them.
+
+```pycon
+>>> # The same hall, with these cabinets in place of a GPU system
+>>> brief = HallBrief(length_mm=50_000, width_mm=26_000, column_rows=1, doors=doors, cabinets=own)
+>>> found = brief.search()
+>>> # The pods it holds, and the places each one needs for its cooling units
+>>> found.best.goals["pods"], brief.cooling_positions
+(5, 6)
+>>> d = plan(brief.hall(), found.best)
+```
+
+<!-- output: d as hall-brief-own-cabinets.svg -->
+![The hall with five pods of wider cabinets either side of its corridors, their network cabinets and cooling units, and two distribution areas](images/hall-brief-own-cabinets.svg)
+
+A hall has one kind of pod and one size of cabinet for now.
 
 ## When nothing fits
 

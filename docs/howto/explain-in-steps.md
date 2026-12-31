@@ -143,6 +143,28 @@ for a reader who can't watch the animation:
 A step can also cite what it rests on, as `cites=(Cite("ANSI/TIA-942-C", "6.3"),)` with the document
 and the clause you used, and `script` writes that after the caption.
 
+## Ask about it
+
+A question can be answered on the drawing itself: a person picks the parts, and
+[`draw.questions`](../reference/draw/questions.md) says whether they are the right ones. The answer is
+given the way a step names its parts, so it still holds after the design changes. `among` says what
+kind of part can be picked:
+
+```pycon
+>>> from ictdesign.draw.questions import Question, answer
+>>> mda = Question(
+...     "mda",
+...     "Where are the main distribution areas?",
+...     parts=("space:MDA*",),
+...     kind="space",  # not what stands in them
+...     among="space",
+... )
+>>> given = answer(mda, drawing, ["space:MDA A"])
+>>> given.right, given.missed
+(False, ('space:MDA B',))
+
+```
+
 ## Keep it with the design
 
 A sequence is a [record](../standards/records.md) of its own. In a [package](../standards/format.md)

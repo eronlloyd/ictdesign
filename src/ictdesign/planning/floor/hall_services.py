@@ -185,11 +185,12 @@ class HallPower:
                         self.utilization_pct, self.paths, self.spare_paths, self.busways_per_path,
                         self.pod_feed_kw, self.hall_feed_kw)  # fmt: skip
 
-    def unit_positions(self) -> int:
-        """The cabinet positions, of 600 mm, that one cooling unit takes side by side."""
-        return math.ceil(round(equipment(self.cdu).size_mm()[0] / 600, 3))
+    def unit_positions(self, place_mm: float = 600) -> int:
+        """The cabinet positions, ``place_mm`` wide, that one cooling unit takes side by side."""
+        return math.ceil(round(equipment(self.cdu).size_mm()[0] / place_mm, 3))
 
-    def needed(self, cabinets: Sequence[str], kinds: Mapping[str, str] | None = None) -> int:
+    def needed(self, cabinets: Sequence[str], kinds: Mapping[str, str] | None = None, *,
+               place_mm: float = 600) -> int:  # fmt: skip
         """The positions that the cooling units and power racks of some cabinets take, with their
         spares.
 
@@ -199,11 +200,13 @@ class HallPower:
             The cabinets of one pod, by name.
         kinds
             The kind of each, by its name.
+        place_mm
+            How wide a position is.
 
         Returns
         -------
         int
-            The positions, of 600 mm.
+            The positions.
 
         Raises
         ------
@@ -211,7 +214,8 @@ class HallPower:
             Something in ``[power]`` can't be used.
         """
         try:
-            return places_needed(cabinets, self.loads(), self.services(), kinds=kinds)
+            return places_needed(cabinets, self.loads(), self.services(), kinds=kinds,
+                                 place_mm=place_mm)  # fmt: skip
         except PlanningError as e:
             raise RuleError(f"power: {e}") from None
 
