@@ -54,8 +54,10 @@ from .doors import door_ways, pod_walks
 from .equipment import add_route
 from .fabrics import add_fabrics, compare
 from .hall_joints import Crossing, check_building_joints, crossings, joints_said
+from .hall_parts import hung
 from .hall_services import KEPT
 from .hall_wifi import add_access_points
+from .hang import drop_loads
 from .lights import add_lights
 from .mixed import MixedRacks, check_blocks
 from .open_floor import floor_left_m2
@@ -83,6 +85,7 @@ if TYPE_CHECKING:
     from ...problems import Problem
     from ...spaces.floor import Layout
     from ...supports.makers_grids import GridCheck
+    from ...supports.makers_grids import Hung as HungLoad
     from ..power_cooling import Gear
     from ..structural_loads import HallLoads
     from .cameras import CameraPlan
@@ -108,6 +111,7 @@ __all__ = [
     "Finished",
     "bill",
     "crossed",
+    "device_loads",
     "device_plans",
     "every_cable",
     "finish",
@@ -356,8 +360,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         overhead, said = _overhead(closed)
         notes += said
         if hall.ceiling:
-            ceilings = hall.ceilings(closed)
-            notes += _ceiling(ceilings)
+            devices = device_loads(made[0])
+            ceilings = hall.ceilings(closed, devices)
+            notes += _ceiling(ceilings, "the trays and devices" if devices else "the trays")
         built = made[0].buildout
         routes = built.routes if built else hall.equipment_routes(closed)
         notes += _moved(hall, routes)
@@ -632,6 +637,22 @@ def _add_walks(d: Drawing, layout: Layout) -> None:
              visible=False)  # fmt: skip
 
 
+def device_loads(made: Finished) -> list[HungLoad]:
+    """What the cameras, access points and lights of a layout hang from the structure above.
+
+    Parameters
+    ----------
+    made
+        A design, as ``finish`` made it.
+
+    Returns
+    -------
+    list[supports.makers_grids.Hung]
+        A point for each rod and pole (``planning.floor.hang.drop_loads``).
+    """
+    return drop_loads((h.name, h.body, h.spot) for h in hung(made))
+
+
 def loads_of(hall: HallFile, made: Finished, routes: Sequence[EquipmentRoutes] | None = None,
              up: RaisedHall | None = None) -> HallLoads | None:  # fmt: skip
     """What a layout puts on the structure, with the cables of every fabric in its trays.
@@ -657,7 +678,8 @@ def loads_of(hall: HallFile, made: Finished, routes: Sequence[EquipmentRoutes] |
     return hall.check_loads(made.design.plan, made.layout, routes=routes, raised=up,
                             cabling=every_cable(hall, made.design) if hall.cables() else None,
                             racking=made.racking,
-                            gear=made.served.gear if made.served else ())  # fmt: skip
+                            gear=made.served.gear if made.served else (),
+                            hung=device_loads(made))  # fmt: skip
 
 
 def loads_plan(hall: HallFile, made: Finished) -> Drawing | None:
@@ -1090,14 +1112,14 @@ def _grid(c: GridCheck) -> dict[str, Any]:
             "hangers": c.hangers, "used_pct": c.used_pct}  # fmt: skip
 
 
-def _ceiling(ceilings: Sequence[GridCheck]) -> list[str]:
+def _ceiling(ceilings: Sequence[GridCheck], what: str = "the trays") -> list[str]:
     if not ceilings:
-        return ["none of the ceiling grids holds the trays at their full rated load: use "
+        return [f"none of the ceiling grids holds {what}, every tray at its full rated load: use "
                 "racking, or more supports for each tray."]  # fmt: skip
     c = ceilings[0]
-    return [f"{c.rating.name} holds the trays at their full rated load, on {c.hangers:,} hangers, "
-            f"with {fmt(c.used_pct, 'pct', places=0)} of its rating used. The structural engineer "
-            "confirms it."]  # fmt: skip
+    return [f"{c.rating.name} holds {what}, every tray at its full rated load, on "
+            f"{c.hangers:,} hangers, with {fmt(c.used_pct, 'pct', places=0)} of its rating "
+            "used. The structural engineer confirms it."]  # fmt: skip
 
 
 def _tiles(names: Sequence[str]) -> str:
