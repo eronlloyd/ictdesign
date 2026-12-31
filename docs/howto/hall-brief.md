@@ -218,8 +218,10 @@ The longest row is 19 cabinets here and not 26, because these are wider: the row
 cooling and the floor with them.
 
 ```pycon
+>>> # The same hall, with these cabinets in place of a GPU system
 >>> brief = HallBrief(length_mm=50_000, width_mm=26_000, column_rows=1, doors=doors, cabinets=own)
 >>> found = brief.search()
+>>> # The pods it holds, and the places each one needs for its cooling units
 >>> found.best.goals["pods"], brief.cooling_positions
 (5, 6)
 >>> d = plan(brief.hall(), found.best)
