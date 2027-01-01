@@ -1033,9 +1033,12 @@ for the same 9.6 MW of GB300 in basket, and says what each trunk asks of the hal
 ...         print("   ", note)
 cord                           5,680 cables 36 in tray on 2 tray tiers
 edge-mtp-trunk-144               316 cables 36 in tray on 2 tray tiers
+    the patch field at each of the spine racks takes 16U: with 9 switches of 4U that is 52U, more than a 42U rack: give the field racks of its own (trunk_pairs)
     MDA trunked: up to 18 links of 8 lit fibers a trunk, one set for each of 32 network-rack and spine-rack pairs, patched at both ends: 2 more mated pairs, 1 dB at 0.5 dB a connection, against the optic's channel budget
     edge-mtp-trunk-144 bends no tighter than 62.5 mm installed: check the tray's fittings
 corning-rocketribbon-xd-1728      37 cables 24 in tray on 1 tray tier
+    the patch field at each of the network racks takes 12U: with 8 switches of 4U that is 44U, more than a 42U rack: give the field racks of its own (trunk_pairs)
+    the patch field at each of the spine racks takes 24U: with 9 switches of 4U that is 60U, more than a 42U rack: give the field racks of its own (trunk_pairs)
     MDA trunked: up to 216 links of 8 lit fibers a trunk, one set for each of 32 network-rack and spine-rack pairs, patched at both ends: 2 more mated pairs, 1 dB at 0.5 dB a connection, against the optic's channel budget
     corning-rocketribbon-xd-1728 is not listed for indoor use: a hall tray needs an OFNR or OFNP cable (NEC 770.113)
     corning-rocketribbon-xd-1728 bends no tighter than 302 mm installed: check the tray's fittings
@@ -1164,11 +1167,11 @@ The rack loads are design maxima; a hall planned on average load gets more MW pe
 
 ## What's next
 
-The fiber scaling factor, `Derating`, `switch_racks()`, the pulling grip check and the
+The fiber scaling factor, `Derating`, `switch_racks()`, the pulling grip check, the
+[patch fields](../../howto/tray-capacity.md#size-the-patch-fields) at both ends of a trunk and the
 per-route planner ship in 0.7, with a tray capacity planner on the tools site to follow. Next on
-the list: patch fields' rack units and ports at both ends of a trunk, and a follow-up post on
-what co-packaged optics do to the factor, as switches shed their transceivers and NVLink starts to
-leave the rack on fiber. See the [roadmap](../../roadmap.md).
+the list: a follow-up post on what co-packaged optics do to the factor, as switches shed their
+transceivers and NVLink starts to leave the rack on fiber. See the [roadmap](../../roadmap.md).
 
 ## Learn more
 
