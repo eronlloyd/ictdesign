@@ -180,12 +180,12 @@ other:
 ```
 
 <!-- output: d as row-crossing-section.svg -->
-![A section across two rows of cabinets and the hot aisle between them. Three trays hang at 2,700 mm, and the row crossing passes over all three at 3,000 mm. The hangers of the three trays run through it, and three warnings under the drawing say so](images/row-crossing-section.svg)
+![A section across two rows of cabinets and the hot aisle between them. Three trays hang at 2,700 mm, and the row crossing passes over all three at 3,000 mm. The hangers of the three trays stand behind the crossing, clear of it, and the drawing says that no problems were found](images/row-crossing-section.svg)
 
-The three warnings are work that is left to do: the hangers of the trays under the crossing run up through
-it, so those trays have to hang from other places there, or from the crossing's own trapezes.
-[The overhead section](overhead-section.md) explains the drawing and its checks, which also name a ceiling
-or a busway in the crossing's way.
+The trays under the crossing hang either side of it, because their rods can't go up through it. Each hanger
+moves the least it can along its own tray, and where that leaves too long a span, one more goes in between.
+[The overhead section](overhead-section.md) explains the drawing and its checks, which name a hanger that
+has no room to move, and a ceiling or a busway in the crossing's way.
 
 ## Find the most pods the hall can hold
 

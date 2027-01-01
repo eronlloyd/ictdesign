@@ -33,7 +33,8 @@ conduit as ``conduit:emt-27``, a type of ``pathways.conduit`` and its metric des
   Every fitting kind is a row of ``data/tray_fittings.toml`` (``fitting_kinds``);
 * ``support`` under each segment, at most one support span apart (a trapeze hung from the
   ceiling over the floor, a stand on the slab under a raised floor), and ``riser-support``
-  behind or beside a riser that stands by a wall, fixed to it;
+  behind or beside a riser that stands by a wall, fixed to it. Trapezes stand clear of a
+  waterfall, and of a pathway that passes over theirs at an angle;
 * ``jhook`` along a J-hook pathway, at its spacing and at each turn, instead of segments;
 * ``waterfall`` on an open tray's edge over each rack that drops out of it, one a rack
   (``spaces.routes.drops``), on the edge toward the rack front, where its cables are
@@ -1023,7 +1024,12 @@ def _falls_past(w: Pathway, o: Pathway, p) -> bool:
 def _passes_over(w: Pathway, o: Pathway) -> bool:
     """Whether tray ``w`` crosses over tray ``o`` at an angle with no fitting between them: it is
     clear above it, and neither ends on the other."""
-    if w.service != o.service or w.elevation_mm < o.elevation_mm + o.depth_mm - _EPS:
+    return w.service == o.service and _clear_over(w, o)
+
+
+def _clear_over(w: Pathway, o: Pathway) -> bool:
+    """Whether ``w`` is clear above ``o``, of any service, and neither ends on the other."""
+    if w.elevation_mm < o.elevation_mm + o.depth_mm - _EPS:
         return False
     for one, other in ((w, o), (o, w)):
         for end in (one.points[0], one.points[-1]):
@@ -2170,7 +2176,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         if any(a in END_PIECES for a in fitted[w.name]):
             start = [(*w.points[0], w.elevation_mm)] if w.name in foot_radius else []
             out += _open_ends(w, *carriers[w.name], [*met, *start])
-    return _one_hook_each(layout, _clear_waterfalls(out)), short
+    return _one_hook_each(layout, _clear_hangers(out, layout.pathways, layout.pathways)), short
 
 
 _PLAIN = (
@@ -2249,16 +2255,51 @@ def _keeps_span(q: float, before: float | None, after: float | None, span: float
             and (after is None or after - q <= span + _EPS))  # fmt: skip
 
 
-def _clear_waterfalls(parts: list[Component]) -> list[Component]:
-    """Supports moved along their run, the least distance, so their hanger rods miss the
-    waterfalls on the tray's edges; one with no room either side stays, for
-    ``check_supports`` to report."""
+def _shut_by(c: Component, over: Sequence[Pathway], a: tuple[float, float], beside_mm: float
+             ) -> list[tuple[float, float]]:  # fmt: skip
+    """The stretches of support ``c``'s run, from ``a`` on, where its rods would go up within
+    ``beside_mm`` of a pathway of ``over``. One that goes the same way is left out: a support
+    can't get past it, and ``planning.floor.overhead`` says so."""
+    (ux, uy), (x, y, _) = c.arms[0], c.points[0]
+    middle = (y - a[1]) * ux - (x - a[0]) * uy
+    reach = c.width_mm / 2 + OVERHANG_MM
+    out = []
+    for o in over:
+        for (p, q), (x0, y0, x1, y1) in zip(pairwise(o.points), o.boxes(), strict=True):
+            vx, vy = _unit(p, q)
+            if abs(ux * vy - uy * vx) <= PARALLEL:
+                continue
+            at = [(i - a[0], j - a[1]) for i in (x0, x1) for j in (y0, y1)]
+            off = [j * ux - i * uy - middle for i, j in at]
+            if min(off) < reach and max(off) > -reach:
+                ts = [i * ux + j * uy for i, j in at]
+                out.append((min(ts) - beside_mm, max(ts) + beside_mm))
+    return out
+
+
+def _clear_hangers(parts: list[Component], pathways: Sequence[Pathway],
+                   over: Sequence[Pathway]) -> list[Component]:  # fmt: skip
+    """Supports of ``pathways`` moved along their run, the least distance, so their hanger rods
+    miss the waterfalls on the tray's edges and whatever in ``over`` passes over it at an angle.
+    Where a move leaves more than a span between two supports, one more goes between them. One with
+    no room either side stays, for ``check_supports`` and ``planning.floor.overhead`` to report."""
+    from ..geometry.plan import boxes_overlap
+
     falls: dict[str, list[Component]] = {}
     for c in parts:
         if c.kind == "waterfall":
             falls.setdefault(c.pathway, []).append(c)
-    if not falls:
+    above: dict[str, list[Pathway]] = {}
+    for w in pathways:
+        if w.kind == "overhead":
+            high = [o for o in over if o.kind == "overhead" and o is not w and _clear_over(o, w)]
+            if found := [
+                o for o in high if any(boxes_overlap(p, q) for p in w.boxes() for q in o.boxes())
+            ]:
+                above[w.name] = found  # fmt: skip
+    if not falls and not above:
         return parts
+    most = {w.name: w.support_mm or math.inf for w in pathways}
     spans: dict[str, tuple[float, float, tuple[float, float]]] = {}
     for c in parts:
         if c.kind == "segment":
@@ -2272,14 +2313,15 @@ def _clear_waterfalls(parts: list[Component]) -> list[Component]:
             spans[run] = (min(lo, t0), max(hi, t1), a)
     placed: dict[str, list[Component]] = {}
     extra: dict[str, int] = {}  # supports added to a run, numbered after its own
+    crossed: set[str] = set()  # the runs with a support moved out from under another pathway
     for c in parts:
         if c.kind == "support":
             placed.setdefault(c.key.rsplit(":support:", 1)[0], []).append(c)
     out = []
     moved = {"trapeze", *(s.slug for s in _tray_supports() if s.mount in ("rod", "c"))}
     for c in parts:
-        if (c.kind != "support" or c.mount not in moved or c.pathway not in falls
-                or c.key.startswith("riser:")):  # fmt: skip
+        if (c.kind != "support" or c.mount not in moved or c.key.startswith("riser:")
+                or (c.pathway not in falls and c.pathway not in above)):  # fmt: skip
             out.append(c)
             continue
         run = c.key.rsplit(":support:", 1)[0]
@@ -2287,7 +2329,7 @@ def _clear_waterfalls(parts: list[Component]) -> list[Component]:
         lo, hi, a = spans.get(run, (-math.inf, math.inf, c.points[0][:2]))
         t = (c.points[0][0] - a[0]) * ux + (c.points[0][1] - a[1]) * uy
         blocked = []
-        for f in falls[c.pathway]:
+        for f in falls.get(c.pathway, ()):
             fx, fy, _ = f.points[0]
             ft = (fx - a[0]) * ux + (fy - a[1]) * uy
             off = (
@@ -2299,15 +2341,25 @@ def _clear_waterfalls(parts: list[Component]) -> list[Component]:
                 continue
             blocked.append((ft - f.width_mm / 2 - ROD_CLEARANCE_MM,
                             ft + f.width_mm / 2 + ROD_CLEARANCE_MM))  # fmt: skip
-        if not any(b0 < t < b1 for b0, b1 in blocked):
+        higher = above.get(c.pathway, ())
+        through = _shut_by(c, higher, a, ROD_CLEARANCE_MM)
+        if not any(b0 < t < b1 for b0, b1 in blocked + through):
             out.append(c)
             continue
+        if any(b0 < t < b1 for b0, b1 in through):
+            crossed.add(run)
+        # out from under one, it goes clear of the strut that holds that one too
+        shut = (_shut_by(c, higher, a, OVERHANG_MM + 2 * ROD_CLEARANCE_MM)
+                if run in crossed else through)  # fmt: skip
+        blocked += shut
         free = [q for b in blocked for q in b
                 if lo <= q <= hi and not any(b0 < q < b1 for b0, b1 in blocked)]  # fmt: skip
         if not free:
             out.append(c)
             continue
         span = c.product.span_m * 1000
+        if run in crossed:
+            span = min(span, most[c.pathway])
         others = [(o.points[0][0] - a[0]) * ux + (o.points[0][1] - a[1]) * uy
                   for o in placed.get(run, ()) if o is not c]  # fmt: skip
         before = max((o for o in others if o < t), default=None)
@@ -2315,7 +2367,10 @@ def _clear_waterfalls(parts: list[Component]) -> list[Component]:
 
         q = min(free, key=lambda q: (not _keeps_span(q, before, after, span), abs(q - t)))
         dx, dy = ux * (q - t), uy * (q - t)
-        out.append(replace(c, points=tuple(_pt(x + dx, y + dy, z) for x, y, z in c.points)))
+        there = replace(c, points=tuple(_pt(x + dx, y + dy, z) for x, y, z in c.points))
+        out.append(there)
+        if run in crossed:  # the next one is judged by where this one went
+            placed[run] = [there if o is c else o for o in placed[run]]
         if _keeps_span(q, before, after, span):
             continue
         # no room either way within a span of its neighbors: one more support in the gap
@@ -2327,6 +2382,8 @@ def _clear_waterfalls(parts: list[Component]) -> list[Component]:
             mid = min((v for b in blocked for v in b if lo_n < v < hi_n
                        and not any(b0 < v < b1 for b0, b1 in blocked)),
                       key=lambda v: abs(v - mid), default=mid)  # fmt: skip
+        if any(b0 < mid < b1 for b0, b1 in shut):
+            continue
         n = len(placed[run]) + extra.get(run, 0) + 1
         extra[run] = extra.get(run, 0) + 1
         dx, dy = ux * (mid - t), uy * (mid - t)
