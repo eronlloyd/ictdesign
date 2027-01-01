@@ -162,6 +162,7 @@ _CHECKS = (
     _Check("tray-supports", "pathways.tray_supports.check",
            lambda x: any(p.held_by for p in x.pathways), _no("trays on wall arms or hangers")),
     _Check("fittings", "pathways.components.check_fittings", _pathways, _no("pathways")),
+    _Check("tray-ends", "pathways.components.check_ends", _pathways, _no("pathways")),
     _Check("tray-widths", "pathways.components.check_widths", _pathways, _no("pathways")),
     _Check("waterfalls", "pathways.components.check_waterfalls", _pathways, _no("pathways")),
     _Check("power-trays", "pathways.components.check_power_trays",
