@@ -35,7 +35,7 @@ from dataclasses import dataclass, fields, replace
 from functools import cache
 from itertools import pairwise
 
-from .pod_fit import fit_pods
+from .pod_fit import _holds, fit_pods
 from .pods import PodPlan, PodRacks, PodTrays
 from .rows import Box, Room, Spacing
 from .rules import RuleError
@@ -194,22 +194,29 @@ def length_steps(plan: PodPlan, *, spacing: Spacing | None = None,
 @cache  # two layouts of a room share it, and it takes seconds
 def _steps(room: Room, sizes: Spacing, racks: PodRacks, trays: PodTrays,
            mda_lines: tuple[int, ...], within_mm: int) -> LengthSteps:  # fmt: skip
-    def pods(length_mm: int) -> int:
+    def at(length_mm: int) -> Room:
         kept = tuple(c for c in room.columns if c[0] < length_mm)
         # what is missing beside the wall that moves stays missing beside it
         gone = tuple((a, b, length_mm if c == room.length_mm else min(c, length_mm), d)
                      for a, b, c, d in room.missing if a < length_mm)  # fmt: skip
         there: Room = replace(room, length_mm=length_mm, columns=kept, missing=gone)
+        return there
+
+    def pods(length_mm: int) -> int:
         try:
-            return len(fit_pods(there, sizes, racks, trays, mda_lines=mda_lines).best.pods)
+            fit = fit_pods(at(length_mm), sizes, racks, trays, mda_lines=mda_lines)
         except RuleError:
             return 0
+        return len(fit.best.pods)
+
+    def holds(length_mm: int, count: int) -> bool:
+        return _holds(at(length_mm), sizes, racks, trays, count, mda_lines=mda_lines)
 
     now, size = pods(room.length_mm), room.length_mm
     # a reserved area keeps its place, so the room can't end before it does
     least = max(size - within_mm, sizes.cabinet_mm[0], *(a[2] for a in room.areas), 0)
-    spare = _change(size - least, lambda mm: pods(size - mm) < now) if now else None
-    more = _change(within_mm, lambda mm: pods(size + mm) > now)
+    spare = _change(size - least, lambda mm: not holds(size - mm, now)) if now else None
+    more = _change(within_mm, lambda mm: holds(size + mm, now + 1))
     return LengthSteps(now, size - least if spare is None else max(spare - STEP_MM, 0),
                        more or 0, pods(size + more) if more else 0)  # fmt: skip
 

@@ -30,9 +30,9 @@ routed here, so neither the plans nor the limit know how full a tray gets. The h
 
 from __future__ import annotations
 
-from bisect import bisect_left, bisect_right
+from bisect import bisect_right
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from itertools import pairwise, product
@@ -52,7 +52,7 @@ from .rows import (
     _gaps,
     _join,
     _less,
-    _taken,
+    _lost,
     _turns,
     fit_lines,
 )
@@ -118,6 +118,9 @@ class _Along:
         # spans[cabinets][loss]: the starts of a row that loses no more than that, off the doors
         self.spans: dict[int, dict[int, list[Span]]] = {}
         self._rows(room, columns, doors)
+        # the same starts come up again and again, from one way to the next and between line plans
+        self.rows_known = cache(self._from)
+        self.past_known = cache(self.past)
 
     def _rows(self, room: Room, columns: list[Span], doors: list[Span]) -> None:
         """Work out where a row of each length can start."""
@@ -127,18 +130,25 @@ class _Along:
             free = _less([(self.first, self.last - long)],
                          [(a - long + 1, b - 1) for a, b in doors])  # fmt: skip
             cuts = [0, *(at for at in _turns(room, columns, s, k) if at), room.length_mm + 1]
-            lost = [(a, b - 1, len(_taken(columns, s, a, k))) for a, b in pairwise(cuts)]
+            taken = _lost(tuple(columns), s, k)
+            lost = [(a, b - 1, taken[a]) for a, b in pairwise(cuts)]
             self.spans[k] = {}
             for most in sorted({n for *_, n in lost}):
                 may = _join((a, b) for a, b, n in lost if n <= most)
                 self.spans[k][most] = _meet(free, may)
 
-    def next(self, k: int, loss: int, start: int) -> int | None:
-        """The first start from ``start`` on for a row of ``k`` cabinets that loses no more than
-        ``loss``."""
-        spans = self.spans[k][loss]
-        i = bisect_left(spans, start, key=lambda s: s[1])
-        return max(start, spans[i][0]) if i < len(spans) else None
+    def _from(self, start: int) -> tuple[tuple[Row, int, int], ...]:
+        """Every length of row from ``start`` on: where it can first stand for each loss, that
+        loss, and where the row ends."""
+        out = []
+        for k, spans in self.spans.items():
+            before, long = None, self.s.long_mm(k)
+            for loss, free in spans.items():
+                x = next((max(start, a) for a, b in free if b >= start), None)
+                if x is not None and x != before:
+                    out.append((Row(x, k), loss, x + long))
+                    before = x
+        return tuple(out)
 
     def past(self, end: int, *, main: bool = False) -> int | None:
         """Where the row after a corridor that begins at ``end`` can start at the earliest: the
@@ -224,48 +234,42 @@ def _corridors(along: _Along, racks: PodRacks, most: _Most) -> dict[int, _Way]:
     # (pods, MDAs) so far: the way that lets the next row start earliest
     reach = {(0, 0): _Way(along.first)}
     todo = dict(reach)
-    done: dict[int, _Way] = {}
+    done: dict[int, tuple[int, _Way]] = {}  # where its last row ends, and the way
     while todo:
         new: dict[tuple[int, int], _Way] = {}
         for (pods, mdas), way in todo.items():
-            for one, l1 in _rows(along, way.start):
-                middle = along.past(one.x_mm + along.s.long_mm(one.cabinets), main=True)
+            for one, l1, stop in along.rows_known(way.start):
+                middle = along.past_known(stop, main=True)
                 if middle is None:
                     continue
-                for two, l2 in _rows(along, middle):
-                    k1, k2 = one.cabinets, two.cabinets
-                    whole = (k1 // size + k2 // size, k1 + k2)
-                    less = ((k1 - l1) // size + (k2 - l2) // size, k1 + k2 - l1 - l2)
-                    rows, losses = (*way.rows, one, two), (*way.losses, l1, l2)
-                    end = two.x_mm + along.s.long_mm(k2)
-                    start = along.past(end)
+                k1 = one.cabinets
+                su1, left1 = k1 // size, (k1 - l1) // size
+                for two, l2, end in along.rows_known(middle):
+                    k2 = two.cabinets
+                    whole = (su1 + k2 // size, k1 + k2)
+                    less = (left1 + (k2 - l2) // size, k1 + k2 - l1 - l2)
+                    start = along.past_known(end)
                     for m, more in enumerate(most.pods(whole, less), mdas):
                         if more is None or m > racks.mdas:
                             continue
                         n = pods + more
-                        if m == racks.mdas and (n not in done or end < _end(done[n], along)):
-                            done[n] = _Way(end, rows, losses)
-                        if start is not None and (
-                                (n, m) not in new or start < new[n, m].start):  # fmt: skip
+                        ends = m == racks.mdas and (n not in done or end < done[n][0])
+                        on = start is not None and (
+                            (n, m) not in new or start < new[n, m].start)  # fmt: skip
+                        if not ends and not on:
+                            continue
+                        rows, losses = (*way.rows, one, two), (*way.losses, l1, l2)
+                        if ends:
+                            done[n] = end, _Way(end, rows, losses)
+                        if start is not None and on:
                             new[n, m] = _Way(start, rows, losses)
         todo = {k: w for k, w in new.items() if k not in reach or w.start < reach[k].start}
         reach |= todo
-    return done
+    return {n: way for n, (_, way) in done.items()}
 
 
 def _end(way: _Way, along: _Along) -> int:
     return way.rows[-1].x_mm + along.s.long_mm(way.rows[-1].cabinets)
-
-
-def _rows(along: _Along, start: int) -> Iterator[tuple[Row, int]]:
-    """Every length of row from ``start`` on: where it can first stand for each loss."""
-    for k, spans in along.spans.items():
-        before = None
-        for loss in spans:
-            x = along.next(k, loss, start)
-            if x is not None and x != before:
-                yield Row(x, k), loss
-                before = x
 
 
 def _candidates(room: Room, s: Spacing, racks: PodRacks, mda_lines: Sequence[int],
@@ -370,6 +374,27 @@ def fit_pods(room: Room, spacing: Spacing, racks: PodRacks, trays: PodTrays | No
         from .mixed_fit import fit_mixed
 
         return fit_mixed(room, spacing, racks, trays, mda_lines=mda_lines)
+    return _fit(room, spacing, racks, trays, mda_lines)
+
+
+def _holds(room: Room, spacing: Spacing, racks: PodRacks, trays: PodTrays | None, pods: int, *,
+           mda_lines: Sequence[int] = (1, 2)) -> bool:  # fmt: skip
+    """Whether ``fit_pods`` finds a plan with that many pods, without looking for the best one: the
+    limit alone often says no, and the first plan that is good enough says yes."""
+    try:
+        if isinstance(racks, MixedRacks):
+            fit = fit_pods(room, spacing, racks, trays, mda_lines=mda_lines)
+        else:
+            fit = _fit(room, spacing, racks, trays, mda_lines, enough=pods)
+    except RuleError:
+        return pods <= 0
+    return bool(fit.plans) and len(fit.best.pods) >= pods
+
+
+def _fit(room: Room, spacing: Spacing, racks: PodRacks, trays: PodTrays | None,
+         mda_lines: Sequence[int], enough: int | None = None) -> PodFit:  # fmt: skip
+    """``fit_pods`` for one kind of pod. With ``enough``, it stops at a plan with that many pods,
+    and gives no plans when the limit is lower."""
     main_mm = _main_mm(spacing, trays)
     todo = _candidates(room, spacing, racks, mda_lines, main_mm)
     if not todo or not todo[0][0]:
@@ -377,6 +402,9 @@ def fit_pods(room: Room, spacing: Spacing, racks: PodRacks, trays: PodTrays | No
                         f"each in one row, {racks.network_racks} network racks and "
                         f"{racks.mdas} MDAs.")  # fmt: skip
     at_most = todo[0][0]
+    if enough is not None and at_most < enough:
+        return PodFit((), at_most)
+    want = at_most if enough is None else min(enough, at_most)
     if room.missing:
         todo = sorted([*_beside_walls(room, spacing, racks, mda_lines, main_mm), *todo],
                       key=lambda c: -c[0])  # fmt: skip
@@ -392,12 +420,13 @@ def fit_pods(room: Room, spacing: Spacing, racks: PodRacks, trays: PodTrays | No
 
     seen: list[RowPlan] = []
     for pods, rows in todo:
-        if pods <= max((len(p.pods) for p in found), default=0):
+        best = max((len(p.pods) for p in found), default=0)
+        if pods <= best or (enough is not None and best >= want):
             break
         if rows and rows not in seen:
             seen.append(rows)
             deal(rows)
-    if not found or max(len(p.pods) for p in found) < at_most:
+    if not found or max(len(p.pods) for p in found) < want:
         for rows in _row_plans(room, spacing, pairs=True, worth=racks.worth):
             deal(rows)
     if not found:

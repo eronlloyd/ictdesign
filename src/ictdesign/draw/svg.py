@@ -487,6 +487,22 @@ _INKSCAPE = "http://www.inkscape.org/namespaces/inkscape"
 _SODIPODI = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
 
 
+_MARKUP = re.compile(r"""[&<>"\n\r\t]""")  # what ``quoteattr`` has to do something about
+
+
+def _quoted(text: str) -> str:
+    """``quoteattr``, quicker for the names and numbers that hold nothing to escape. A drawing of
+    racks has over 100,000 of them."""
+    return quoteattr(text) if _MARKUP.search(text) else f'"{text}"'
+
+
+@functools.lru_cache(maxsize=1024)
+def _data_name(key: str) -> str:
+    """What follows ``data-`` for a key of a part's data, empty for one that isn't written."""
+    name = _KEY.sub("-", key.lower()).strip("-")
+    return "" if name in ("id", "kind", "state", "state-label") else name
+
+
 def _meta_attrs(meta: Meta) -> str:
     """``data-`` attributes for a part's meta.
 
@@ -504,13 +520,12 @@ def _meta_attrs(meta: Meta) -> str:
         return ""
     attrs = []
     if meta.id:
-        attrs.append(f" data-id={quoteattr(meta.id)}")
+        attrs.append(f" data-id={_quoted(meta.id)}")
     if meta.kind:
-        attrs.append(f" data-kind={quoteattr(meta.kind)}")
+        attrs.append(f" data-kind={_quoted(meta.kind)}")
     for key, value in meta.data:
-        name = _KEY.sub("-", key.lower()).strip("-")
-        if name and name not in ("id", "kind", "state", "state-label"):
-            attrs.append(f" data-{name}={quoteattr(value)}")
+        if name := _data_name(key):
+            attrs.append(f" data-{name}={_quoted(value)}")
     if meta.state:
         attrs.append(f" data-state={quoteattr(meta.state)}")
         attrs.append(f" data-state-label={quoteattr(meta.state_label or meta.state)}")

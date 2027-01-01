@@ -732,10 +732,9 @@ def _contents(design: Design) -> list[Problem]:
 
     lines = _lines(design)
     paths = [p for _, p in lines]
-    found = patching.diagnose("\n".join(t for t, _ in lines))
-    if found:
+    xc, found = patching._checked("\n".join(t for t, _ in lines))
+    if xc is None:
         return [_from_line(e, paths) for e in found]
-    xc = patching.parse("\n".join(t for t, _ in lines))
     for i, rack in enumerate(xc.racks):
         for p in rack_report(rack).problems:
             if p.severity == "warning":

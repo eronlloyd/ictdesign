@@ -63,9 +63,9 @@ def strip(text: str, start: int, end: int) -> Word:
     Word
         The words and where they are.
     """
-    s = text[start:end]
-    lead = len(s) - len(s.lstrip())
-    return Word(s.strip(), start + lead, start + lead + len(s.strip()))
+    words = text[start:end].strip()
+    start = text.index(words, start) if words else max(start, min(end, len(text)))
+    return Word(words, start, start + len(words))
 
 
 def cut(text: str, at: str) -> list[Word]:
@@ -92,6 +92,11 @@ def cut(text: str, at: str) -> list[Word]:
 
 def _cut(text: str, at: str) -> tuple[list[Word], bool]:
     out, start, quoted = [], 0, False
+    if '"' not in text:  # most lines: nothing to look at one character at a time
+        while (i := text.find(at, start)) >= 0:
+            out.append(strip(text, start, i))
+            start = i + 1
+        return [*out, strip(text, start, len(text))], quoted
     for i, ch in enumerate(text):
         if ch == '"':
             quoted = not quoted and not text[max(i - 1, 0)].isdigit()

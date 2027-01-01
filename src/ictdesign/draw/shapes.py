@@ -55,7 +55,7 @@ class Meta:
         keywords ``state``, ``state_label`` and ``href`` set those fields instead."""
         state, label = str(data.pop("state", "")), str(data.pop("state_label", ""))
         href = str(data.pop("href", ""))
-        return Meta(id, kind, tuple((k, str(v)) for k, v in data.items()), state, label, href)
+        return Meta(id, kind, tuple([(k, str(v)) for k, v in data.items()]), state, label, href)
 
     def __bool__(self) -> bool:
         return bool(self.id or self.kind or self.data or self.state or self.href)

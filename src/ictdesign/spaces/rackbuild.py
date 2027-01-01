@@ -285,14 +285,15 @@ def _device(text: str, own: dict[str, DeviceType] | None = None) -> Device:
                          "type.", text, (0, len(text)),
                          "Write it as: U40 SW-A01-1, switch-48-1u")  # fmt: skip
     kind = fields[-1]
-    known = {**device_types(), **(own or {})}
-    if kind.text not in known:
+    found = (own or {}).get(kind.text) or device_types().get(kind.text)
+    if found is None:
+        known = {**device_types(), **(own or {})}
         raise BuildError(f"“{kind.text}” is not a device type.", text, (kind.start, kind.end),
                          _suggest(kind.text, list(known)) or
                          "Name a device type from racks.device_types(), or write a type "
                          "line for it.")  # fmt: skip
     name = _unquote(fields[0].text) if len(fields) == 2 else ""
-    return Device(known[kind.text], position, face, name)  # type: ignore[arg-type]
+    return Device(found, position, face, name)  # type: ignore[arg-type]
 
 
 def _is_type(text: str) -> bool:
@@ -374,6 +375,14 @@ def _problems(rack: Rack, texts: list[str], lines: list[int] | None = None) -> l
     return out
 
 
+def _checked(text: str) -> tuple[Rack | None, list[BuildError]]:
+    """The rack the text describes and every problem with it, from one reading of the text."""
+    rack, texts, errors, lines = _read(text)
+    if errors or rack is None:
+        return None, errors
+    return rack, _problems(rack, texts, lines)
+
+
 def diagnose(text: str) -> list[BuildError]:
     """Every problem with a rack's text, each a ``BuildError`` naming its ``line`` (from 1, the
     rack line first) with the line's text, a span in it and a hint; empty when the rack is
@@ -390,10 +399,7 @@ def diagnose(text: str) -> list[BuildError]:
     list[LineError]
         Every problem found.
     """
-    rack, texts, errors, lines = _read(text)
-    if errors or rack is None:
-        return errors
-    return _problems(rack, texts, lines)
+    return _checked(text)[1]
 
 
 def parse(text: str) -> Rack:
@@ -416,10 +422,10 @@ def parse(text: str) -> Rack:
     BuildError
         A line does not read, or the rack does not pass ``racks.rack_report``.
     """
-    found = [e for e in diagnose(text) if getattr(e, "kind", "") != "airflow"]
+    rack, problems = _checked(text)
+    found = [e for e in problems if getattr(e, "kind", "") != "airflow"]
     if found:
         raise found[0]
-    rack, _, _, _ = _read(text)
     assert rack is not None
     return rack
 

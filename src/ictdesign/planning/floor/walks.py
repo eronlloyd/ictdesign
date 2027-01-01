@@ -91,7 +91,7 @@ class Walks:
         """The racks with no place in front of them that a walk reaches, by name. A column before a
         rack doesn't cut it off while there is a way beside the column."""
         return tuple(rack_name(self.layout, r) for r in self.layout.racks
-                     if self._floor.front(r, self._found.labels) is None)  # fmt: skip
+                     if not self._floor.reached(r, self._found.labels))  # fmt: skip
 
     def walk(self, x_mm: float, y_mm: float) -> Walk:
         """The walk from a place on the floor to the nearest door.
@@ -350,6 +350,15 @@ class _Open(Grid):
     def front(self, r: PlacedRack, far: dict[Spot, float]) -> Point | None:
         """The place a walk reaches that is nearest to half a way before the middle of a rack's
         front: no farther to either side of the rack than a way, nor than two before it."""
+        return min(self._before(r, far), default=(0.0, None))[1]
+
+    def reached(self, r: PlacedRack, far: dict[Spot, float]) -> bool:
+        """Whether a walk reaches the front of a rack at all: the first place found will do."""
+        return next(self._before(r, far), None) is not None
+
+    def _before(self, r: PlacedRack, far: dict[Spot, float]) -> Iterator[tuple[float, Point]]:
+        """The nearest place in each piece of floor before a rack, after how far it is from half a
+        way before the middle of its front."""
         a, b, c, d = _whole(r.box_mm)
         h, x, y = self.half, (a + c) / 2, (b + d) / 2
         middle, zone = {
@@ -358,14 +367,12 @@ class _Open(Grid):
             "east": ((c + h, y), (c, b - 2 * h, c + 4 * h, d + 2 * h)),
             "west": ((a - h, y), (a - 4 * h, b - 2 * h, a, d + 2 * h)),
         }[r.facing]
-        near = []
         for corners in self._pieces(far, zone):
             lo = [max(u, v) for u, v in zip(self.at(corners[0]), zone[:2], strict=True)]
             hi = [min(u, v) for u, v in zip(self.at(corners[-1]), zone[2:], strict=True)]
             if lo[0] <= hi[0] and lo[1] <= hi[1]:
                 px, py = (min(max(m, u), v) for m, u, v in zip(middle, lo, hi, strict=True))
-                near.append((_apart((px, py), middle), (px, py)))
-        return min(near)[1] if near else None
+                yield _apart((px, py), middle), (px, py)
 
     def length(self, at: Point, far: dict[Spot, float]) -> float:
         """How long the walk is from a place that a walk reaches."""
