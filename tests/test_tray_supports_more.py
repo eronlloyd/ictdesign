@@ -6,13 +6,16 @@ from dataclasses import replace
 
 import pytest
 
+from ictdesign.cabling.cables import CableLine
 from ictdesign.draw.svg import svg_file
-from ictdesign.ifc import ifc_model, write_ifc
+from ictdesign.ifc import ifc_model
+from ictdesign.ifc.view import model_view
 from ictdesign.pathways.assemblies import bom
 from ictdesign.pathways.components import Component, check_supports, components, rods
 from ictdesign.pathways.detail import pathway_plan
 from ictdesign.pathways.elevation import route_elevation
 from ictdesign.pathways.fitting_supports import fitting_rule, needs_support, without_support
+from ictdesign.pathways.routing import Cable, route_cables
 from ictdesign.pathways.trapezes import carried_mm, check_trapezes, tributaries_mm
 from ictdesign.pathways.tray_supports import cabinet_under, check, rod_at, spacing_m, support
 from ictdesign.pathways.underfloor import bracket_loads, brackets, check_brackets, on_posts
@@ -56,7 +59,7 @@ def parts(layout) -> dict[str, float]:
 
 def ifc_kinds(layout) -> set[str]:
     model = ifc_model(layout, detail="fine")
-    write_ifc(model)
+    assert model_view(model).items
     return {e.name for e in model.elements}
 
 
@@ -186,9 +189,20 @@ def test_a_tray_is_clamped_to_the_pedestals_beside_it():
 def test_they_are_drawn_and_modeled(slug, z):
     lay = laid(slug, z=z)
     assert support(slug).name in {c.type.name for c in _occurrences(lay)}
-    assert svg_file(pathway_plan(lay)) and svg_file(route_elevation(lay, "T1"))
+    assert svg_file(pathway_plan(lay))
     want = {"wire-rope": "Wire rope", "basket-c-bracket": "Threaded rod", "roof-base": "Bracket"}
     assert want[slug] in ifc_kinds(lay)
+
+
+@pytest.mark.parametrize("slug", ["wire-rope", "basket-c-bracket"])
+def test_a_route_in_elevation_shows_what_holds_its_tray(slug):
+    lay = laid(slug)
+    for name, x in (("A", 900), ("B", 4500)):
+        lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name=name), x, 465)
+    plan = route_cables(lay, [Cable("C", "A", "B", CableLine.of("cat6a", 24))])
+    drawn = [i for i in route_elevation(lay, plan, "C").items
+             if ":support:" in (getattr(i, "title", "") or "")]  # fmt: skip
+    assert drawn
 
 
 def _occurrences(lay):
