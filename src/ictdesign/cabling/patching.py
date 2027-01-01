@@ -507,13 +507,13 @@ def _read(text: str) -> _Read:
         return out
     for block in blocks:
         numbers = [n for n, _ in block]
-        found = [e for e in rackbuild.diagnose("\n".join(t for _, t in block))
-                 if getattr(e, "kind", "") != "airflow"]  # fmt: skip
+        rack, problems = rackbuild._checked("\n".join(t for _, t in block))
+        found = [e for e in problems if getattr(e, "kind", "") != "airflow"]
         for e in found:
             k = numbers[getattr(e, "line", 1) - 1]
             out.errors.append(_error(k, e))
-        if not found:
-            out.racks.append(rackbuild.parse("\n".join(t for _, t in block)))
+        if rack is not None and not found:
+            out.racks.append(rack)
     if out.errors:
         return out
     seen: dict[str, int] = {}
@@ -542,6 +542,16 @@ def _read(text: str) -> _Read:
     return out
 
 
+def _checked(text: str) -> tuple[CrossConnect | None, list[LineError]]:
+    """The cross-connect the text describes, or every problem with it, from one reading of the
+    text."""
+    r = _read(text)
+    errors = r.errors or _problems(r)
+    if errors or r.plant is None:
+        return None, errors
+    return CrossConnect(r.racks, r.plant, r.name, r.texts), []
+
+
 def diagnose(text: str) -> list[LineError]:
     """Every problem with a cross-connect's text, each a ``LineError`` with its ``line``
     (from 1, counting the lines that hold something), its words and a hint; empty when it is
@@ -558,10 +568,7 @@ def diagnose(text: str) -> list[LineError]:
     list[LineError]
         Every problem found.
     """
-    r = _read(text)
-    if r.errors:
-        return r.errors
-    return _problems(r)
+    return _checked(text)[1]
 
 
 def parse(text: str) -> CrossConnect:
@@ -583,12 +590,10 @@ def parse(text: str) -> CrossConnect:
     LineError
         A line does not read, or the plant has a problem.
     """
-    found = diagnose(text)
-    if found:
+    xc, found = _checked(text)
+    if xc is None:
         raise found[0]
-    r = _read(text)
-    assert r.plant is not None
-    return CrossConnect(r.racks, r.plant, r.name, r.texts)
+    return xc
 
 
 # --- writing ---------------------------------------------------------------------------------

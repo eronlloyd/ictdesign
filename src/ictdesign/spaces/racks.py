@@ -29,7 +29,7 @@ import math
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from functools import cache
+from functools import cache, lru_cache
 from typing import Any, Literal, get_args
 
 from .._compat import renamed_function
@@ -238,6 +238,12 @@ class RackType:
         return _from_dict(data, cls)
 
 
+@lru_cache(maxsize=1024)
+def _port_names(name: str, count: int) -> tuple[str, ...]:
+    """A template's port names. Kept, because reading and drawing a cable ask for all of them."""
+    return tuple(name.format(n=n, module="{module}") for n in range(1, count + 1))
+
+
 @dataclass(frozen=True, slots=True)
 class PortTemplate:
     """A NetBox front or rear port template: ``count`` ports of a NetBox port ``type`` (such as
@@ -261,7 +267,7 @@ class PortTemplate:
 
     def names(self) -> list[str]:
         """The ports' names, from ``name`` with ``{n}`` counted from 1."""
-        return [self.name.format(n=n, module="{module}") for n in range(1, self.count + 1)]
+        return list(_port_names(self.name, self.count))
 
     def to_netbox(self, device_type: str) -> list[dict]:
         """The request bodies for NetBox's front or rear port templates
@@ -340,7 +346,7 @@ class InterfaceTemplate:
         return "8p8c" if _TWISTED_PAIR.search(self.type) else ""
 
     def names(self) -> list[str]:
-        return [self.name.format(n=n, module="{module}") for n in range(1, self.count + 1)]
+        return list(_port_names(self.name, self.count))
 
     def cages(self) -> list[str]:
         """The module bays, one per cage, in order (none for fixed ports)."""
@@ -1368,7 +1374,8 @@ def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: st
         label_mm = _PORT_LABEL_MM + sum(shares[:k])
         right = RACK_WIDTH_MM - 2 * RAIL_MM - label_mm - share
         footprint: Any = c if c.slug.startswith("cage-") else c.slug
-        known = _known_places(dev.device_type, side, names, dt.u_height * RACK_UNIT_MM, c)
+        height_mm = dt.u_height * RACK_UNIT_MM
+        known = list(_known_places(dev.device_type, side, tuple(names), height_mm, c))
         if known:
             if kind != "interface":
                 out += [replace(u, layer=_PORTS) for u in adapters(known, c.slug, dx=x0, dy=y)]
@@ -1390,21 +1397,24 @@ def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: st
     return out
 
 
-def _known_places(dt: DeviceType, side: str, names: list[str], height_mm: float, c) -> list:
+@lru_cache(maxsize=1024)
+def _known_places(
+    dt: DeviceType, side: str, names: tuple[str, ...], height_mm: float, c
+) -> tuple[Any, ...]:  # of cabling.connectors.PortPlace
     """Where ``spaces.device_faces`` has these ports of a device, for a type with a layout that
-    has them all; else none."""
+    has them all; else none. Kept, because a design has many devices of one type."""
     from ..cabling.connectors import PortPlace
     from .device_faces import face_layout
 
     layout = face_layout(dt, "rear" if side == "rear" else "front")
     if layout.schematic:
-        return []
+        return ()
     by_cage = {f.names()[k * f.per_cage]: cage for f in dt.interfaces if f.cage
                for k, cage in enumerate(f.cages())}  # fmt: skip
     spots = layout.places("port")
     found = [spots.get(by_cage.get(n, n)) for n in names]
     if None in found:
-        return []
+        return ()
     at = [(p.x_mm, height_mm - p.z_mm) for p in found if p]
     out = []
     for n, (x, y) in enumerate(at):
@@ -1413,7 +1423,7 @@ def _known_places(dt: DeviceType, side: str, names: list[str], height_mm: float,
         out.append(PortPlace(n + 1, x, y, k // c.per_adapter + 1,
                              sum(g[0] for g in group) / len(group),
                              sum(g[1] for g in group) / len(group)))  # fmt: skip
-    return out
+    return tuple(out)
 
 
 def _port_uses(key: str, dev: Device, y: float, x0: float, row: _PortRow, places: list,
