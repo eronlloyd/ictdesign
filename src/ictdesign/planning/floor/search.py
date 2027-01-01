@@ -61,7 +61,7 @@ from dataclasses import asdict, dataclass, replace
 from fnmatch import fnmatchcase
 from multiprocessing.pool import AsyncResult
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ... import __version__
 from ...spaces.floor import Layout
@@ -74,6 +74,9 @@ from .pods import Mda, Pod, PodPlan, PodRacks, PodTrays
 from .rows import Line, Room, Row, RowPlan, Spacing
 from .rules import Goal, Limit, RuleError, RuleSet, _take
 
+if TYPE_CHECKING:
+    from .hall_services import OverRows
+
 __all__ = ["Design", "Found", "Progress", "search", "starts"]
 
 VERSION = 1  # a change that finds other layouts for the same request takes the next number
@@ -85,6 +88,7 @@ _OF_DOORS = (
 )  # those the doors' uses and places change
 OF_LAYOUT = ("racks", "areas", "gap_m", "walk_m", "check_in_walk_m", "open_floor_m2")
 Start = tuple[str, str, Spacing]  # its name, the axis its rows run along, and its sizes
+PAST_COLUMNS = "services-past-columns"  # counts the plans ``over_rows`` left out
 FILLS = ("tray_fill_pct", "limit_used_pct")
 
 
@@ -125,8 +129,9 @@ class Progress:
 class Found:
     """What a search found: its ``designs``, best first. No layout under these sizes holds more
     than ``at_most`` pods. ``finished`` is False when the search was stopped, and ``done`` of its
-    ``total`` starts had ended. ``broken`` counts the plans that broke each limit, by its id; a
-    plan that could not have been among the best isn't measured.
+    ``total`` starts had ended. ``broken`` counts the plans that broke each limit, by its id, and
+    under ``services-past-columns`` those where a column leaves a busway or a pipe over a row no
+    way past; a plan that could not have been among the best isn't measured.
     ``why`` is the first reason a plan couldn't be measured. ``crowded`` names the area rule
     (``planning.floor.distribution``) or the fabrics (``planning.floor.fabrics``) that first put
     too many cables in a tray, with the fill and the limit; it is empty when none did. ``digest``
@@ -238,7 +243,8 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
            keep: int = 5, target_value: float | None = None,
            post_gap_mm: int = 0, bay_cabinets: Sequence[int] = (4,),
            fabrics: Sequence[str] = (), check_in: CheckInChoice | None = None,
-           workers: int = 1, folder: str | Path | None = None,
+           over_rows: OverRows | None = None, workers: int = 1,
+           folder: str | Path | None = None,
            progress: Callable[[Progress], object] | None = None,
            stop: Callable[[], bool] | None = None) -> Found:  # fmt: skip
     """Find the best layouts of a room.
@@ -280,6 +286,10 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     check_in
         How to choose the check-in door of each layout (``planning.floor.check_in``), when the
         room leaves it open.
+    over_rows
+        What runs over the rows besides trays (``planning.floor.hall_services.OverRows``). A plan
+        where a column leaves one of them no way past, or too little room, is left out, and
+        ``Found.broken`` counts it under ``services-past-columns``.
     workers
         How many processes to run. With more than one, a script that is run directly keeps its own
         work under ``if __name__ == "__main__":``.
@@ -308,7 +318,7 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         raise RuleError(f"{room.floor.name} has no door: nobody could get in, or out.")
     ask = _Ask(room, rules, racks, tuple(cables), rack, trays or PodTrays(),
                tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value,
-               post_gap_mm, tuple(fabrics), check_in)  # fmt: skip
+               post_gap_mm, tuple(fabrics), check_in, over_rows)  # fmt: skip
     bays = {s: f", a post every {s.bay_cabinets} cabinets" if post_gap_mm else ""
             for s in sizes(rules, post_gap_mm, bay_cabinets, rack)}  # fmt: skip
     todo = [(f"rows along {axis}, {name}{bay}", axis, x) for axis in dict.fromkeys(rows_along)
@@ -363,6 +373,7 @@ class _Ask:
     post_gap_mm: int = 0
     fabrics: tuple[str, ...] = ()
     check_in: CheckInChoice | None = None
+    over_rows: OverRows | None = None
 
     def doors(self, layout: Layout) -> Layout:
         """A layout with its check-in door chosen, when that is left open."""
@@ -522,6 +533,11 @@ def _judge(ask: _Ask, plans: Sequence[PodPlan], halt: Callable[[], bool],
             out["why"] = out["why"] or str(e)
             rule = str(e).partition(":")[0]
             broken.update([rule] if rule in {x.id for x in ask.rules.limits} else [])
+            continue
+        if wrong is None and ask.over_rows and (
+                said := ask.over_rows.stopped(t.plan, t.layout, t.cabling)):  # fmt: skip
+            out["why"] = out["why"] or said
+            broken[PAST_COLUMNS] += 1
             continue
         if wrong is None:
             out["found"].append(
@@ -782,7 +798,8 @@ class _Kept:
         for nothing in (", hinge='', opens=''", ", uses=(), access=''", ", under=False",
                         ", tier=()", ", upper=()", ", building=None, mirrored_from=''",
                         ", together=()", ", check_in=None", ", joints=()",
-                        ", block=''", ", backbone_trays=1", ", beside=''"):  # fmt: skip
+                        ", block=''", ", backbone_trays=1", ", beside=''",
+                        ", over_rows=None"):  # fmt: skip
             text = text.replace(nothing, "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None

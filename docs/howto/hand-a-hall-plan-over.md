@@ -54,7 +54,7 @@ The same in Python. This hall gives its cabinets a load, so its power and coolin
 >>> # Who has to confirm how many values
 >>> for who, values in listed.by_person().items():
 ...     print(who, len(values))
-electrical engineer 8
+electrical engineer 9
 mechanical engineer 5
 owner 7
 structural engineer 5
@@ -125,7 +125,7 @@ A load over an assumed rating is a question for the engineer, not yet a fault of
 ```
 
 <!-- output: d as handoff-mechanical.svg -->
-![The mechanical and electrical engineers' sheet: the plan shaded by heat with its cooling units in blue, and tables of each pod's load, heat and coolant, the feed, what each unit connects to and each row's busways](images/handoff-mechanical.svg)
+![The mechanical and electrical engineers' sheet: the plan shaded by heat with its cooling units in blue, and tables of each pod's load, heat and coolant, the feed, what each unit connects to and each row's busways, with the tap boxes on them](images/handoff-mechanical.svg)
 
 Everybody else with something to confirm, such as the owner or the telecom designer, gets a sheet with just their
 values.
@@ -148,7 +148,7 @@ A sheet comes back with one of two answers. When the value is right, say who con
 >>> hall = load("handoff/hall.toml")
 >>> listed = assumptions(hall, best)
 >>> len(listed.assumed), [(v.what, v.by, v.on) for v in listed.confirmed]
-(37, [('trays.elevation_mm', 'A. Mason', '2027-01-15')])
+(38, [('trays.elevation_mm', 'A. Mason', '2027-01-15')])
 ```
 
 When it is another value, put that in its own place in the file. The structural engineer rated what hangs from the
@@ -163,7 +163,7 @@ structure above, so it goes under `[structure]`, and the checks use it:
 >>> # The check uses it, and it is off the list
 >>> hung = structural(hall, best).checks[-1]
 >>> print(f"{hung.load_value} of {hung.rating_value} {hung.unit}")
-1.41 of 2.4 kN/m²
+1.44 of 2.4 kN/m²
 >>> hung.assumed
 False
 >>> "structure.hanging_kn_m2" in assumptions(hall, best)
@@ -236,8 +236,9 @@ T-702 The limits it is planned to
 T-703 For the architect
 T-704 For the structural engineer
 T-705 For the mechanical and electrical engineers
-T-706 For the owner
-T-707 For the telecom designer
+T-706 For the mechanical and electrical engineers (continued)
+T-707 For the owner
+T-708 For the telecom designer
 >>> # Nothing overlaps, runs off a sheet or prints too small
 >>> hall_set.check()
 []

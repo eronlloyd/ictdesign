@@ -151,15 +151,10 @@ def test_z7_layouts_of_the_engine_have_nothing_in_the_way(tmp_path):
         assert found.designs
         for made in finish(hall_, found.designs, rules):
             assert columns(made.layout)
-            hits = check_columns(made.layout, rules=rules)
-            # Busways are laid over the rows once they stand, so one may meet a column. The plan
-            # says so itself, and this check finds the same ones.
-            busways = [h for h in hits if " busway " in h.what]
-            assert [h for h in hits if h not in busways] == []
+            assert check_columns(made.layout, rules=rules) == []
             said = [p.message for p in check_overhead(made.layout) if " runs into " in p.message]
-            assert {f"{h.what} runs into {h.column.removeprefix('column ')}." for h in busways} == {
-                m for m in said if m.split(" runs into ")[1].rstrip(".") in columns(made.layout)
-                and not m.startswith("Trapeze")}  # fmt: skip
+            assert not [m for m in said if m.split(" runs into ")[1].rstrip(".")
+                        in columns(made.layout) and not m.startswith("Trapeze")]  # fmt: skip
 
 
 def test_z7_a_tighter_rule_finds_the_columns_the_engine_stood_rows_by():

@@ -1007,3 +1007,43 @@ name = "Spread load that the floors on the way in carry"
 unit = "kN/m²"
 used = "The floors on the way in"
 source = "Each value has its own: see data/way_in.toml and data/structural_loads.toml"
+
+[[found]]
+key = "mains"
+what = "coolant mains"
+name = "Size of the coolant mains"
+unit = ""
+used = "The mains at the rows' ends, and what they weigh"
+source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"
+
+[[found]]
+key = "tap_box"
+what = "power.tap_box"
+name = "Tap boxes of the busways, one for each circuit"
+unit = ""
+used = "The room under the busways, and what hangs from the ceiling"
+source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"
+
+[[found]]
+key = "air_handler_spare"
+what = "power.air_handler_spare"
+name = "Spare air handlers in the hall"
+unit = ""
+used = "The places kept along the walls"
+source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"
+
+[[found]]
+key = "air_handler_mm"
+what = "power.air_handler_mm"
+name = "Width, depth and height of an air handler"
+unit = "mm"
+used = "The places kept along the walls"
+source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"
+
+[[found]]
+key = "air_handler_kg"
+what = "power.air_handler_kg"
+name = "An air handler in service"
+unit = "kg"
+used = "The floor load checks"
+source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"

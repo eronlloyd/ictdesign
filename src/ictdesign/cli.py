@@ -1021,6 +1021,7 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
     from .planning.floor.block_totals import BlockTotals, block_table
     from .planning.floor.hall_results import results
     from .planning.floor.rules import measures
+    from .planning.floor.search import PAST_COLUMNS
 
     data = results(hall, rules, found, made)
     unit = {m.name: "" if m.unit in ("areas", "racks") else f" ({m.unit})"
@@ -1049,7 +1050,7 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
         text = f"No layout found meets every limit. {found.reason}".rstrip()
     if len(hall.files) > 1:
         text = f"From {', which extends '.join(hall.files)}.\n\n{text}"
-    broke = {x.id: x.name for x in rules.limits}
+    broke = {x.id: x.name for x in rules.limits} | {PAST_COLUMNS: "no way past a column over a row"}
     if found.broken:
         by = ", ".join(f"{broke[k]} ({n})" for k, n in found.broken.items())
         text += f"\nPlans ruled out by a limit: {by}."

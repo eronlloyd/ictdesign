@@ -192,6 +192,36 @@ basis = "convention"
 source = "ictdesign design convention, for planned halls (#994)"
 
 [[term]]
+slug = "tap-box"
+term = "tap box"
+means = "The box that plugs into a busway and holds the breaker of one circuit to a cabinet."
+not = "A whip: the cable from it to the cabinet."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "coolant-main"
+term = "coolant main"
+means = "A pipe across the rows' ends that joins a pod's cooling units to the pipes over its rows. A pod has one for supply and one for return."
+not = "The building's water, on the other side of the cooling units."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "air-handler"
+term = "air handler"
+means = "A unit along the hall's walls that takes heat out of the room's air: what the cabinets don't give to their coolant."
+not = "A cooling unit (CDU)."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
 slug = "cooling-unit"
 term = "cooling unit (CDU)"
 means = "A coolant distribution unit: it moves heat from the cabinets' coolant to the building's water, and keeps the two apart."

@@ -150,7 +150,7 @@ class Overhead:
         if self.clear_mm < 0:
             raise RuleError("The room beside a device can't be negative.")
         self.roofs = _roofs(self.layout)
-        self.solids = [*_solids(self.layout), *self.roofs]
+        self.solids = [*solids_over(self.layout), *self.roofs]
         self.ceiling_mm = float(self.layout.floor.ceiling_mm)
         self.beams = [_keepout(k, self.ceiling_mm, 0.0) for k in self.layout.floor.keepouts
                       if k.kind == "beam"]  # fmt: skip
@@ -472,12 +472,16 @@ def _roofs(layout: Layout) -> list[Solid]:
     return out
 
 
-def _solids(layout: Layout) -> list[Solid]:
+def solids_over(layout: Layout) -> list[Solid]:
+    """Everything that fills some of a layout's room: its cabinets, trays, services, closed aisles
+    and racking, and what the floor's keepouts say hangs there."""
     out = [Solid(rack_name(layout, r), r.box_mm, 0.0, top_mm(r)) for r in layout.racks]
     out += [Solid(w.name, b, w.elevation_mm, w.elevation_mm + w.depth_mm)
             for w in layout.unstacked().pathways for b in w.boxes()]  # fmt: skip
     out += [Solid(s.name, s.box_mm, s.elevation_mm, s.elevation_mm + s.height_mm)
             for s in layout.service_runs]  # fmt: skip
+    out += [Solid(b.name, b.box_mm, b.elevation_mm, b.elevation_mm + b.height_mm)
+            for b in layout.tap_boxes]  # fmt: skip
     for c in closures(layout):
         high = c.containment.top_mm(layout)
         out += [Solid(name, box, 0.0, high) for box, name in c.barriers()]

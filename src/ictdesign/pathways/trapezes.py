@@ -79,6 +79,7 @@ from .components import (
 )
 from .conduit_parts import empty_kg_per_m
 from .services import as_pathways
+from .tap_boxes import tap_kg_per_m
 
 if TYPE_CHECKING:
     from ..spaces.floor import Layout
@@ -169,17 +170,28 @@ def _together(a: Component, b: Component) -> bool:
 def _groups(hung: list[Component], share: bool) -> list[list[Component]]:
     if not share:
         return [[c] for c in hung]
-    left = list(hung)
-    out = []
-    while left:
-        group = [left.pop(0)]
+    # those that can hang together are in squares of the floor that touch
+    square = GAP_MM + _LINE_UP_MM + max((c.width_mm for c in hung), default=0.0)
+    at = [(math.floor(c.points[0][0] / square), math.floor(c.points[0][1] / square)) for c in hung]
+    left: dict[tuple[int, int], list[int]] = {}
+    for n, where in enumerate(at):
+        left.setdefault(where, []).append(n)
+    out, taken = [], set()
+    for first in range(len(hung)):
+        if first in taken:
+            continue
+        taken.add(first)
+        group = [first]
         for c in group:  # grows as it is read
             # Every support stays near the first, so a chain of them can't drift along the run.
-            near = [o for o in left if _together(c, o)
-                    and abs(_offsets(group[0], o)[1]) <= _LINE_UP_MM]  # fmt: skip
+            i, j = at[c]
+            near = sorted(n for x in (i - 1, i, i + 1) for y in (j - 1, j, j + 1)
+                          for n in left.get((x, y), ()) if n not in taken
+                          and _together(hung[c], hung[n])
+                          and abs(_offsets(hung[first], hung[n])[1]) <= _LINE_UP_MM)  # fmt: skip
             group += near
-            left = [o for o in left if o not in near]
-        out.append(group)
+            taken.update(near)
+        out.append([hung[n] for n in group])
     return out
 
 
@@ -490,9 +502,9 @@ def check_trapezes(
     Each support carries its pathway from halfway to the support before it to halfway to the
     next, or what it takes of a tray that runs on over them, if that is more (``carried_mm``),
     spread over the pathway's width. The pathway's own weight is in it (``own_kg_per_m``). A busway
-    that names its product (``busway:track-1000a``) counts at its own weight, without its tap boxes,
-    and so does each of the layout's ``service_runs``, a pipe full of coolant. ``supports.checks``
-    says what is checked and what is not.
+    that names its product (``busway:track-1000a``) counts at its own weight, with that of the
+    layout's ``tap_boxes`` on it, and so does each of its ``service_runs``, a pipe full of coolant.
+    ``supports.checks`` says what is checked and what is not.
 
     Parameters
     ----------
@@ -507,8 +519,8 @@ def check_trapezes(
         As for ``trapezes``.
     kg_per_m
         By a pathway's name, the weight of a tray itself, in place of our assumption
-        (``own_kg_per_m``), or of the cables in a conduit or the tap boxes on a busway, whose own
-        weight is always counted.
+        (``own_kg_per_m``), or of the cables in a conduit or the tap boxes on a busway, in place of
+        the layout's, whose own weight is always counted.
     rated_kg_per_m
         The most a pathway may hold in each meter, by its name, from its maker. Without it a tray
         counts at the typical rating of its kind (``rated_kg_per_m``), which a stronger tray, or one
@@ -527,7 +539,7 @@ def check_trapezes(
         ``plan`` and no ``kg_per_m`` for its cables, is a ``load-unknown`` warning in it.
     """
     layout, parts = with_services(layout, parts)
-    more = kg_per_m or {}
+    more = {**tap_kg_per_m(layout), **(kg_per_m or {})}
     most = rated_kg_per_m or {}
     unknown = sorted({*more, *most} - {w.name for w in layout.pathways})
     if unknown:

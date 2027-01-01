@@ -291,7 +291,7 @@ class Buildout:
     @cached_property
     def of_service(self) -> dict[str, int]:
         """The phase each busway, pipe, busbar and power tray over a row goes in with, by its name:
-        that of the row's first cabinets."""
+        that of the row's first cabinets, and for a coolant main its pod's."""
         if not self.made.served:
             return {}
         rows: dict[str, int] = {}
@@ -299,15 +299,21 @@ class Buildout:
             if r.group and r.rack.name in self.of_cabinet:
                 n = self.of_cabinet[r.rack.name]
                 rows[r.group.name] = min(rows.get(r.group.name, n), n)
-        return {k: rows.get(row, 1) for k, row in self.made.served.row_of.items()}
+        return ({k: rows.get(row, 1) for k, row in self.made.served.row_of.items()}
+                | {m.name: self._areas.get(m.pod, 1) for m in self.made.served.mains})  # fmt: skip
+
+    @cached_property
+    def _areas(self) -> dict[str, int]:
+        """The phase of each pod and each MDA, by its name."""
+        areas = {f"Pod {p}": n for p, n in self.of_pod.items()}
+        return areas | {f"MDA {m}": n for m, n in self.of_mda.items()}
 
     @cached_property
     def of_gear(self) -> dict[str, int]:
-        """The phase each cooling unit and power rack goes in with, by its name: its pod's."""
-        areas = {f"Pod {p}": n for p, n in self.of_pod.items()}
-        areas |= {f"MDA {m}": n for m, n in self.of_mda.items()}
+        """The phase each cooling unit, power rack and air handler goes in with, by its name: its
+        pod's, or the first for an air handler, which is the whole hall's."""
         gear = self.made.served.gear if self.made.served else ()
-        return {g.name: areas.get(g.pod, 1) for g in gear}
+        return {g.name: self._areas.get(g.pod, 1) for g in gear}
 
     def _in(self, cabling: PodCabling, phase: int, *, pulled: bool = True) -> PodCabling:
         return cabling.only(lambda r: self.of_route(r) <= phase,
@@ -366,6 +372,9 @@ class Buildout:
             service_runs=[r for r in whole.service_runs if laid.get(r.name, 1) <= phase],
             connections=[
                 c for c in whole.connections if laid.get(c.run, 1) <= phase and c.rack in there
+            ],
+            tap_boxes=[
+                b for b in whole.tap_boxes if laid.get(b.run, 1) <= phase and b.rack in there
             ],
             containment=[c for c in whole.containment if c.a in rows and c.b in rows],
         )

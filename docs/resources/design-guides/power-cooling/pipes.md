@@ -25,7 +25,10 @@ library's branch lines are sized at 2.3 m/s. Here are its two row headers:
 >>> def speed_m_per_s(lpm, pipe):
 ...     bore_m = (pipe["od_in"] - 2 * pipe["wall_in"]) * 0.0254
 ...     return lpm / 60_000 / (pi / 4 * bore_m**2)
+>>> # The larger sizes are mains, which join the rows
 >>> for pipe in rows("row_services", "pipe"):
+...     if pipe.get("main"):
+...         continue
 ...     od_mm = pipe["od_in"] * 25.4
 ...     print(f"{pipe['slug']}: {od_mm:.0f} mm across, {speed_m_per_s(row_lpm, pipe):.1f} m/s")
 dn100: 114 mm across, 5.5 m/s

@@ -99,6 +99,7 @@ _WHERE = {
     "pathways.guide_lines": ("GuideLine",),
     "pathways.services": ("ServiceRun",),
     "pathways.systems": ("PathwaySystem",),
+    "pathways.tap_boxes": ("TapBox",),
     "routing.rules": ("Plenum",),
     "spaces.backboards": ("Backboard",),
     "spaces.backbone": ("Riser",),

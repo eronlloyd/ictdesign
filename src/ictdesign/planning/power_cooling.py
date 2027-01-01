@@ -16,8 +16,8 @@ A hall full of racks at 120 kW or more is short of power and cooling before it i
 ``PowerCooling.check`` compares all of it with what feeds it and says what is missing, and
 ``PowerCooling.layout`` is a layout like any other to draw, check and export. Whatever you leave out
 of ``Services`` comes from ``data/planning.toml``, and ``assumptions`` lists every such value with
-its source and who settles it. Air handlers, pipes, tap boxes and the rooms upstream are not
-placed. A how-to guide,
+its source and who settles it. The pipes, tap boxes and air handlers of a planned hall come from
+``planning.floor.hall_services``; the rooms upstream are not placed. A how-to guide,
 [Put power and cooling on a hall plan](https://www.ictdesign.dev/howto/power-and-cooling/), goes
 with it.
 
@@ -55,6 +55,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from ..data import LENGTH_MM, WEIGHT_KG_PER_M, by_slug, required
 from ..draw import Drawing, Layer, Rect, Style, Text, text_width
 from ..geometry.plan import Box, bounding_box, box_inside, boxes_overlap
+from ..pathways.services import column_boxes, service_rule
 from ..pathways.trapezes import Trapeze, fit_trapezes, is_over
 from ..power.circuits import Feed
 from ..precision import EPS, within
@@ -262,7 +263,9 @@ class Gear:
 class RowPower:
     """What a row draws from its busways, ``load_kw``, and what feeds it: the ``paths``, how many
     can be lost, the busways on each and the most one busway may carry. ``hung_kg_per_m`` is all of
-    them together, without tap boxes; ``top_mm`` the top of the highest."""
+    them together, without tap boxes; ``top_mm`` the top of the highest. ``crowded`` says that a
+    column leaves room for fewer of them side by side, so that more hang over others, where the
+    whips to the cabinets often find no way down."""
 
     name: str
     load_kw: float
@@ -272,6 +275,7 @@ class RowPower:
     busway_kw: float
     hung_kg_per_m: float
     top_mm: float
+    crowded: bool = False
 
     @property
     def feed_kw(self) -> float:
@@ -573,7 +577,8 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
                       places: Iterable[OpenPlace] = (),
                       services: Services | None = None, *,
                       kinds: Mapping[str, str] | None = None,
-                      own: Mapping[str, RowBusways] | None = None) -> PowerCooling:  # fmt: skip
+                      own: Mapping[str, RowBusways] | None = None,
+                      under_mm: float = 0.0) -> PowerCooling:  # fmt: skip
     """Put CDUs, power racks and busways on a hall's plan, and work out each row's and pod's load.
 
     Parameters
@@ -595,6 +600,8 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
     own
         The busways some rows have already, by the row's name. Those rows get no others, and their
         load is checked against these.
+    under_mm
+        The room to leave under each busway for its tap boxes, where the ceiling is high enough.
 
     Returns
     -------
@@ -656,7 +663,8 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
     made = [_service(n, s, cdu, power_rack, bays) for n in needs]
     pods, gear = [p for p, _ in made], [g for _, every in made for g in every]
     trays = [w for w in layout.pathways if w.service != "power" and w.kind == "overhead"]
-    rows, busways = _busways(layout, draws, gear, trays, s, track, assumed, own or {})
+    rows, busways = _busways(layout, draws, gear, trays, s, track, assumed, own or {},
+                             under_mm)  # fmt: skip
     things = [Keepout(g.name, _outline(g.box_mm),
                     "equipment" if g.item is cdu else "electrical", 0.0, g.item.size_mm()[1])
             for g in gear]  # fmt: skip
@@ -824,10 +832,10 @@ def _center(b: Box) -> tuple[float, float]:
 
 def _busways(layout: Layout, draws: list[_Draw], gear: list[Gear], trays: list[Pathway],
              s: Services, track: dict[str, Any], assumed: dict[str, Parameter],
-             own: Mapping[str, RowBusways]
+             own: Mapping[str, RowBusways], under_mm: float
              ) -> tuple[tuple[RowPower, ...], list[Pathway]]:  # fmt: skip
-    """The busways over each row: side by side across the cabinets, one layer above another, over
-    whatever tray crosses the row."""
+    """The busways over each row: side by side across the cabinets and clear of the columns, one
+    layer above another, over whatever tray crosses the row."""
     assert s.paths is not None
     assert s.spare_paths is not None
     assert s.voltage_v is not None
@@ -866,6 +874,7 @@ def _busways(layout: Layout, draws: list[_Draw], gear: list[Gear], trays: list[P
         boxes.setdefault(g.row, []).append(g.box_mm)
         tall[g.row] = max(tall.get(g.row, 0.0), g.item.size_mm()[1])
     facing = {d.rack.group.name: d.rack.facing for d in draws if d.rack.group}
+    columns, aside = column_boxes(layout), service_rule("service-gap-mm")
     rows, out = [], []
     for name, kw in load.items():
         if kw <= 0:
@@ -891,29 +900,90 @@ def _busways(layout: Layout, draws: list[_Draw], gear: list[Gear], trays: list[P
                  if boxes_overlap(r.box_mm, box)]  # fmt: skip
         base = max([*over, tall[name]]) + clear
         lo, hi = box[1 - along], box[3 - along]
-        step = wide + gap.value
-        abreast = max(1, math.floor((hi - lo + gap.value) / step + EPS))
         total = s.paths * many
+        step = wide + gap.value
+        by = [c for c in columns if c[along] < box[along + 2] + aside
+              and c[along + 2] > box[along] - aside]  # fmt: skip
+        beside = [(c[1 - along] - aside, c[3 - along] + aside) for c in by]
+        abreast = _abreast(lo, hi, wide, gap.value, beside)
+        full = _lanes(lo, hi, wide, gap.value, beside, min(abreast, total))
+        fewer = len(full) < min(_abreast(lo, hi, wide, gap.value, ()), total)
+        layers = math.ceil(total / abreast)
+        for under, apart in ((under_mm, max(gap.value, under_mm)), (under_mm, gap.value),
+                             (0.0, gap.value)):  # fmt: skip
+            top = base + under + layers * high + (layers - 1) * apart
+            if top <= layout.ceiling():
+                break
         for i in range(total):
             layer, n = divmod(i, abreast)
             across = min(abreast, total - layer * abreast)
-            c = (lo + hi) / 2 + (n - (across - 1) / 2) * step
+            c = _layer(full, across, step)[n]
             ends = ((box[0], c), (box[2], c)) if along == 0 else ((c, box[1]), (c, box[3]))
             path, k = i % s.paths, i // s.paths
             label = f"{name} busway {'ABCDEFGH'[path] if s.paths <= 8 else path + 1}{k + 1}"
             out.append(Pathway(label, ends, round(wide, 1), product=f"busway:{track['slug']}",
-                               elevation_mm=round(base + layer * (high + gap.value), 1),
+                               elevation_mm=round(base + under + layer * (high + apart), 1),
                                service="power", depth_mm=round(high, 1)))  # fmt: skip
-        layers = math.ceil(total / abreast)
-        top = base + layers * high + (layers - 1) * gap.value
         rows.append(RowPower(name, round(kw, 1), s.paths, s.spare_paths, many, round(each, 1),
-                             round(total * heavy, 1), round(top, 1)))  # fmt: skip
+                             round(total * heavy, 1), round(top, 1), fewer))  # fmt: skip
     return tuple(rows), out
+
+
+def _stretches(lo: float, hi: float, shut: Sequence[tuple[float, float]]
+               ) -> list[tuple[float, float]]:  # fmt: skip
+    """What the columns leave of a row's depth."""
+    out = []
+    for a, b in sorted(shut):
+        if a > lo:
+            out.append((lo, min(a, hi)))
+        lo = max(lo, b)
+    return [(a, b) for a, b in [*out, (lo, hi)] if b > a]
+
+
+def _abreast(lo: float, hi: float, wide: float, gap: float,
+             shut: Sequence[tuple[float, float]]) -> int:  # fmt: skip
+    """How many busways hang side by side over a row, clear of its columns: at least one."""
+    return max(1, sum(math.floor((b - a + gap) / (wide + gap) + EPS)
+                      for a, b in _stretches(lo, hi, shut)))  # fmt: skip
+
+
+def _lanes(lo: float, hi: float, wide: float, gap: float, shut: Sequence[tuple[float, float]],
+           many: int) -> list[float]:  # fmt: skip
+    """The middles of ``many`` busways side by side: about the middle of the row, or as near to it
+    as the columns let them, in one group when a clear stretch holds them all."""
+    step, mid = wide + gap, (lo + hi) / 2
+    rooms = [(a, b, math.floor((b - a + gap) / step + EPS)) for a, b in _stretches(lo, hi, shut)]
+    if not shut or not any(n for *_, n in rooms):
+        return [mid + (n - (many - 1) / 2) * step for n in range(many)]
+
+    def group(a: float, b: float, n: int) -> list[float]:
+        half = ((n - 1) * step + wide) / 2
+        c = min(max(mid, a + half), b - half)
+        return [c + (i - (n - 1) / 2) * step for i in range(n)]
+
+    whole = [group(a, b, many) for a, b, n in rooms if n >= many]
+    if whole:
+        return min(whole, key=lambda g: abs(sum(g) / many - mid))
+    out: list[float] = []
+    for a, b, n in sorted(rooms, key=lambda r: -r[2]):
+        if n := min(n, many - len(out)):
+            out += group(a, b, n)
+    return sorted(out)
+
+
+def _layer(full: list[float], many: int, step: float) -> list[float]:
+    """The middles of the busways of one layer: about the middle of a full one, or over some of it
+    where a column parts that."""
+    mid = sum(full) / len(full)
+    if full[-1] - full[0] > (len(full) - 1) * step + EPS:
+        return sorted(sorted(full, key=lambda v: abs(v - mid))[:many])
+    return [mid + (n - (many - 1) / 2) * step for n in range(many)]
 
 
 # --- drawing -------------------------------------------------------------------------------
 
-GEAR_COLORS = {"cdu": ("#1f6fb5", "CDU"), "power-rack": ("#6b3fa0", "Power rack")}
+GEAR_COLORS = {"cdu": ("#1f6fb5", "CDU"), "power-rack": ("#6b3fa0", "Power rack"),
+               "air-handler": ("#0b7285", "Air handler")}  # fmt: skip
 TAGS = "pathways/labels"  # the layer of a floor plan's pathway tags
 _HEAT_COLORS = ("#fdeecb", "#f9c97c", "#f0975a", "#d9574a", "#a02a4c")  # light to dark: more heat
 
@@ -969,8 +1039,9 @@ def add_heat(d: Drawing, plan: PowerCooling, *, layer: str = "heat") -> Drawing:
         d.add(Rect(x0, y0, x1 - x0, y1 - y0, style=f"heat-{g.item.kind}", layer=layer,
                    title=f"{g.name}: {g.item.name}"))  # fmt: skip
         wide, deep = max(x1 - x0, y1 - y0), min(x1 - x0, y1 - y0)
-        fit = min(0.8 * wide * size / text_width(g.pod, size), 0.5 * deep, size)
-        d.add(Text(*_center(g.box_mm), g.pod, fit, rotate=90.0 if y1 - y0 > x1 - x0 else 0.0,
+        says = g.pod or g.name.rpartition(" ")[2]
+        fit = min(0.8 * wide * size / text_width(says, size), 0.5 * deep, size)
+        d.add(Text(*_center(g.box_mm), says, fit, rotate=90.0 if y1 - y0 > x1 - x0 else 0.0,
                    color="#ffffff", layer=layer))  # fmt: skip
     for lines, box, aisles in told:
         _tell(d, lines, box, aisles, size, layer)

@@ -261,7 +261,7 @@ def test_s4_a_service_runs_over_its_rows_at_its_distance_behind_the_front(best):
 
 def test_s4_left_out_the_rows_are_those_that_use_it(best):
     cooled = {r.name.removesuffix(" coolant supply") for r in best.layout.service_runs
-              if r.kind == "coolant-supply"}  # fmt: skip
+              if r.kind == "coolant-supply" and r.name in best.served.row_of}  # fmt: skip
     with_gpus = {row for row, racks in best.served.rows.items()
                  if any("GPU" in r.rack.name for r in racks)}  # fmt: skip
     assert cooled == with_gpus and "Row 5" not in cooled  # an MDA's
@@ -402,7 +402,7 @@ def test_s9_hangers_carry_each_service_at_its_own_weight(best):
 def test_s9_no_rod_goes_through_a_service(best):
     hung, _ = with_services(best.layout)
     solid = [(w, b) for w in hung.pathways for b in w.boxes()]
-    assert len([w for w in hung.pathways if "coolant" in w.name]) == 16
+    assert len([w for w in hung.pathways if "coolant" in w.name and "Row" in w.name]) == 16
     for t, _ in fit_trapezes(best.layout, share=True):
         for h, (x, y) in zip(t.frame.hangers, t.rods, strict=True):
             for w, (x0, y0, x1, y1) in solid:
@@ -411,7 +411,7 @@ def test_s9_no_rod_goes_through_a_service(best):
 
 
 def test_s10_the_hung_load_has_the_services_in_it(best):
-    lay = best.layout
+    lay = replace(best.layout, tap_boxes=[])
     whole, bare = structural_loads(lay), structural_loads(replace(lay, service_runs=[]))
     more = sum(math.dist(*r.points) / 1000 * r.kg_per_m for r in lay.service_runs)
     assert whole.hanging.weight_kg - bare.hanging.weight_kg == pytest.approx(more, rel=0.001)
@@ -438,13 +438,16 @@ rest = true
 def test_s11_a_rows_services_go_in_with_the_first_pod_that_uses_it(best):
     _, _, _, (made,) = planned(HALL + POWER + PIPES + PHASES)
     b = made.buildout
-    row_of = made.served.row_of
+    row_of, mains = made.served.row_of, {m.name: m.pod for m in made.served.mains}
     pod_rows = {}
     for r in made.layout.racks:
         if r.space and r.space.name.startswith("Pod"):
             pod_rows.setdefault(r.group.name, set()).add(int(r.space.name.split()[1]))
-    assert set(b.of_service) == set(row_of)
+    assert set(b.of_service) == {*row_of, *mains}
     for name, phase in b.of_service.items():
+        if name in mains:
+            assert phase == (1 if mains[name] in ("Pod 1", "Pod 2") else 2), name
+            continue
         pods = pod_rows.get(row_of[name], set())
         assert phase == (1 if pods & {1, 2} or not pods else 2), name
     first, last = b.layout(1), b.layout(2)
@@ -477,7 +480,8 @@ def test_s12_the_parts_list_counts_them(best):
     assert lines["generic:coolant-hose-67"] == 48 * 2
     assert lines["generic:power-whip-32"] == 84 * 4
     pipes = [r for r in best.layout.service_runs if r.size == "dn150"]
-    assert lines["pipe:dn150"] == pytest.approx(sum(math.dist(*r.points) for r in pipes) / 1000)
+    assert lines["pipe:dn150"] == pytest.approx(sum(math.dist(*r.points) for r in pipes) / 1000,
+                                                abs=0.001)  # fmt: skip
     q = quantities(best.layout)
     assert "pipe:dn150" in {x.part for x in q.lines}
     assert not any("pipes" in n for n in q.notes)

@@ -47,7 +47,8 @@ data sheet with sizes for one was found.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from itertools import combinations
@@ -55,8 +56,8 @@ from typing import TYPE_CHECKING
 
 from ..data import LENGTH_MM, WEIGHT_KG_PER_M, by_slug, required
 from ..errors import ICTDesignError, pick
-from ..geometry.plan import Point, boxes_overlap, grow_box
-from ..precision import fmt
+from ..geometry.plan import Point, bounding_box, boxes_overlap, grow_box
+from ..precision import COINCIDENT_MM, fmt
 from ..problems import Problem
 
 if TYPE_CHECKING:
@@ -64,7 +65,8 @@ if TYPE_CHECKING:
     from ..spaces.floor import Layout, Pathway, PlacedRack
 
 __all__ = ["SERVICES", "ServiceError", "RowService", "ServiceRun", "service_rule", "run_of",
-           "over_row", "as_pathways", "service_parts", "check_services"]  # fmt: skip
+           "over_row", "column_boxes", "nearest_lane", "clear_of_columns", "as_made", "as_pathways",
+           "service_parts", "check_services"]  # fmt: skip
 
 SERVICES = {"telecom-tray": "telecom", "power-tray": "power", "ac-busway": "power",
             "dc-busbar": "power", "coolant-supply": "coolant",
@@ -262,6 +264,131 @@ def over_row(layout: Layout, row: str, services: Sequence[RowService], *,
                    service_runs=[*layout.service_runs, *runs])  # fmt: skip
 
 
+def column_boxes(layout: Layout) -> list[Box]:
+    """The boxes a layout's columns cover in plan.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+
+    Returns
+    -------
+    list[Box]
+        One for each column among its floor's keepouts.
+    """
+    return [bounding_box(k.outline) for k in layout.floor.keepouts if k.kind == "column"]
+
+
+def nearest_lane(want_mm: float, half_mm: float, within: tuple[float, float],
+                 shut: Iterable[tuple[float, float]]) -> float | None:  # fmt: skip
+    """The place nearest the one wanted where a run's middle keeps out of every shut stretch.
+
+    >>> nearest_lane(500, 50, (0, 1000), [(420, 700)])
+    370
+    >>> nearest_lane(500, 50, (300, 760), [(330, 700)]) is None
+    True
+
+    Parameters
+    ----------
+    want_mm
+        Where the run's middle is meant to be, across its length.
+    half_mm
+        Half of its width.
+    within
+        The stretch it stays in.
+    shut
+        The stretches it keeps out of, with their clearances.
+
+    Returns
+    -------
+    float | None
+        The place for its middle, or None when there is none.
+    """
+    lo, hi = within[0] + half_mm, within[1] - half_mm
+    bars = [(a - half_mm, b + half_mm) for a, b in shut]
+    ends = [min(max(want_mm, lo), hi), *(b for _, b in bars), *(a for a, _ in bars)]
+    free = [v for v in ends if lo - COINCIDENT_MM <= v <= hi + COINCIDENT_MM
+            and not any(a + COINCIDENT_MM < v < b - COINCIDENT_MM for a, b in bars)]  # fmt: skip
+    return min(free, key=lambda v: (abs(v - want_mm), v), default=None)
+
+
+def clear_of_columns(layout: Layout, within: Mapping[str, tuple[float, float]]) -> Layout:
+    """A layout with each overhead service that a column stands in the way of moved aside: to the
+    nearest place that is clear of the columns and keeps its gap to every tray and service at its
+    height. One with no such place stays where it is.
+
+    Parameters
+    ----------
+    layout
+        The layout. It is left as it is.
+    within
+        The services that may move, by name, each with the stretch across its row that it stays in.
+
+    Returns
+    -------
+    Layout
+        A copy with them in their places, or the same layout when none has to move.
+    """
+    gap, columns = service_rule("service-gap-mm"), column_boxes(layout)
+    if not columns:
+        return layout
+    every = {w.name: as_made(w) for w in [*layout.pathways, *as_pathways(layout)]
+             if w.elevation_mm >= 0}  # fmt: skip
+
+    def hit(w: Pathway) -> bool:
+        return any(boxes_overlap(b, grow_box(c, gap)) for b in w.boxes() for c in columns)
+
+    movers = [n for n in within if n in every and hit(every[n])]
+    if not movers:
+        return layout
+    there = [w for n, w in every.items() if n not in movers]
+    at: dict[str, tuple[Point, ...]] = {}
+    for name in movers:
+        w = every[name]
+        k = 1 if w.points[0][1] == w.points[1][1] else 0  # the axis it may move along
+        lo, hi = sorted((w.points[0][1 - k], w.points[1][1 - k]))
+        boxes = [*columns, *(b for o in there for b in o.boxes()
+                             if o.elevation_mm < w.elevation_mm + w.depth_mm + gap
+                             and w.elevation_mm < o.elevation_mm + o.depth_mm + gap)]  # fmt: skip
+        shut = [(b[k] - gap, b[k + 2] + gap) for b in boxes
+                if b[1 - k] < hi + gap and b[3 - k] > lo - gap]  # fmt: skip
+        v = nearest_lane(w.points[0][k], w.width_mm / 2, within[name], shut)
+        if v is not None:
+            at[name] = tuple((v, q[1]) if k == 0 else (q[0], v) for q in w.points)
+            w = replace(w, points=at[name])
+        there.append(w)
+    return replace(
+        layout,
+        pathways=[replace(w, points=at[w.name]) if w.name in at else w for w in layout.pathways],
+        service_runs=[replace(r, points=(at[r.name][0], at[r.name][1])) if r.name in at else r
+                      for r in layout.service_runs])  # fmt: skip
+
+
+def as_made(w: Pathway) -> Pathway:
+    """A pathway as large as its product is, when it has one of the catalog.
+
+    Parameters
+    ----------
+    w
+        The pathway.
+
+    Returns
+    -------
+    Pathway
+        A copy with its product's width and depth, or the same one.
+    """
+    from .components import ComponentError, product
+
+    if not w.product:
+        return w
+    try:
+        made = product(w.product)
+    except ComponentError:
+        return w
+    return replace(w, width_mm=made.width_mm or w.width_mm, depth_mm=made.depth_mm or w.depth_mm)
+
+
 def as_pathways(layout: Layout) -> list[Pathway]:
     """A layout's ``service_runs`` as pathways, for working out what holds them: each has the
     product ``pathways.components.product`` knows its size and weight by.
@@ -286,11 +413,11 @@ def as_pathways(layout: Layout) -> list[Pathway]:
 
 
 def service_parts(layout: Layout) -> list[tuple[float, str, str, str, str]]:
-    """What a layout's ``service_runs`` take, and the hoses and whips that join its services to
-    their cabinets, as lines of a bill of materials.
+    """What a layout's ``service_runs`` take, its ``tap_boxes``, and the hoses and whips that join
+    its services to their cabinets, as lines of a bill of materials.
 
     Bundles of cables aren't parts: their cables are counted with the cabling. Fittings, valves and
-    joints aren't counted.
+    joints aren't counted, nor are the short pipes between a row's pipe and its main.
 
     Parameters
     ----------
@@ -313,6 +440,9 @@ def service_parts(layout: Layout) -> list[tuple[float, str, str, str, str]]:
         name = by_slug(*table)[slug]["name"]
         m = sum(v for (k, _), v in length.items() if k == product)
         out.append((round(m, 3), "m", product, name, "element"))
+    boxes = Counter(b.size for b in layout.tap_boxes)
+    out += [(n, "each", f"busway:{size}", by_slug("busway", "tap_box")[size]["name"], "accessory")
+            for size, n in sorted(boxes.items())]  # fmt: skip
     joins: dict[tuple[str, float, bool], list[float]] = {}
     for c in layout.connections:
         if c.service != "telecom":
@@ -326,6 +456,17 @@ def service_parts(layout: Layout) -> list[tuple[float, str, str, str, str]]:
                     f"{'under the floor' if below else 'overhead'}",
                     "accessory"))  # fmt: skip
     return out
+
+
+def _one_line(a: ServiceRun, b: ServiceRun) -> bool:
+    """Whether two runs of one kind lie end to end on one line."""
+    if (a.kind, a.elevation_mm) != (b.kind, b.elevation_mm):
+        return False
+    for k in (0, 1):
+        if a.points[0][k] == a.points[1][k] and b.points[0][k] == b.points[1][k]:
+            return abs(a.points[0][k] - b.points[0][k]) < COINCIDENT_MM and not boxes_overlap(
+                a.box_mm, b.box_mm)  # fmt: skip
+    return False
 
 
 def _apart(a: Box, b: Box, up: float) -> float:
@@ -373,6 +514,8 @@ def check_services(layout: Layout, *, gap_mm: float | None = None) -> list[Probl
     for a, b in combinations(things, 2):
         if a[5] is None and b[5] is None:
             continue  # two trays: ``pathways.components`` checks those
+        if a[5] and b[5] and _one_line(a[5], b[5]):
+            continue  # one pipe goes on where the other ends
         beside = any(boxes_overlap(p, q) for p in a[2] for q in b[2])
         if beside and a[3] < b[4] and b[3] < a[4]:
             out.append(Problem("service-clash", f"{a[0]} runs into {b[0]}.", (a[0], b[0])))

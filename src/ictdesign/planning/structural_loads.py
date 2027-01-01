@@ -50,6 +50,7 @@ from ..draw import Drawing, Layer, Polyline, Rect, Style, Text, text_width
 from ..geometry.plan import Box
 from ..pathways.components import components
 from ..pathways.racking import load_kg_per_m
+from ..pathways.tap_boxes import tap_kg_per_m
 from ..pathways.trapezes import rated_kg_per_m, tributaries_mm
 from ..precision import EPS, fmt, within
 from ..problems import Problem
@@ -412,7 +413,7 @@ def _gear(layout: Layout, gear: Sequence[Gear], racks: Sequence[RackAtRest], fee
             max(r.weight_kg for r in out), "mechanical", "assumed", gear[0].item.source,
             f"{', '.join(kinds)}, on {feet} feet each")  # fmt: skip
     if unknown:
-        problems.append(Problem("weight-unknown", f"{len(unknown):,} cooling units and power racks "
+        problems.append(Problem("weight-unknown", f"{len(unknown):,} of the units on the floor "
                                 f"have no weight and are left out, such as {unknown[0]}.",
                                 tuple(unknown), "warning"))  # fmt: skip
     return out
@@ -506,6 +507,7 @@ def _strips(layout: Layout, cabling: PodCabling | None, kg_per_m: Mapping[str, f
     for c in parts:
         if c.kind == "support":
             by[c.pathway].append(c)
+    taps = tap_kg_per_m(layout)
     out: list[OverheadLoad] = []
     strips: list[tuple[Box, float]] = []
     unknown, weak, unweighed = [], [], False
@@ -522,7 +524,7 @@ def _strips(layout: Layout, cabling: PodCabling | None, kg_per_m: Mapping[str, f
             unknown.append(w.name)
             continue
         if w.service == "power" and not tray:  # a busway: its weight, and nothing laid in it
-            own, one, rated = given or 0.0, 0.0, None
+            own, one, rated = (given or 0.0) + taps.get(w.name, 0.0), 0.0, None
         else:
             own = load_kg_per_m(first, given) - (rated or 0.0)
             unweighed |= given is None
@@ -555,10 +557,11 @@ def _strips(layout: Layout, cabling: PodCabling | None, kg_per_m: Mapping[str, f
             continue  # under a raised floor: on the slab, and nothing hangs
         on = any(k.levels_mm[-1] + 1.0 >= r.elevation_mm and _meet(k.box_mm, r.box_mm)
                  for k in layout.racking)  # fmt: skip
-        kg = r.kg_per_m * math.dist(*r.points) / 1000
+        each_m = r.kg_per_m + taps.get(r.name, 0.0)
+        kg = each_m * math.dist(*r.points) / 1000
         if not on:
             strips.append((r.box_mm, kg))
-        out.append(OverheadLoad(r.name, 1, round(r.kg_per_m, 1), 0.0, round(r.kg_per_m, 1), None,
+        out.append(OverheadLoad(r.name, 1, round(each_m, 1), 0.0, round(each_m, 1), None,
                                 0.0, not on))  # fmt: skip
     if weak:
         _, name, one, rated = max(weak)

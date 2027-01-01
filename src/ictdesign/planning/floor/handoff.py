@@ -33,6 +33,7 @@ guide [Hand a hall plan over](https://www.ictdesign.dev/howto/hand-a-hall-plan-o
 
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter
 from collections.abc import Iterable, Sequence
@@ -42,6 +43,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from ...conventions import glossary
+from ...data import by_slug
 from ...draw import Circle, Dim, Drawing, Group, Layer, Line, Polygon, Rect, Text, text_width, wrap
 from ...draw.sheets import Column, Table, fold
 from ...draw.transform import Transform
@@ -64,6 +66,7 @@ if TYPE_CHECKING:
     from ..structural_loads import HallLoads
     from .hall_file import HallFile
     from .hall_results import Finished
+    from .hall_services import Served
 
 __all__ = ["HallTerm", "LimitRow", "handoff_pages", "handoff_pdf", "limit_rows", "terms"]
 
@@ -162,10 +165,17 @@ def _places(made: Finished) -> dict[str, Point]:
         out["tray-tier"] = _on(stacked[0].points, 0.6)
     if power := [w for w in layout.pathways if w.product.startswith("busway:")]:
         out["busway"] = _on(power[len(power) // 2].points, 0.4)
-    if pipes := [r for r in layout.service_runs if r.service == "coolant"]:
+    row_of = made.served.row_of if made.served else {}
+    if pipes := [r for r in layout.service_runs if r.service == "coolant" and r.name in row_of]:
         out["coolant-pipe"] = _on(pipes[-1].points, 0.2)
+    if made.served and made.served.mains:
+        first = made.served.mains[0].name
+        out["coolant-main"] = _on(next(r.points for r in layout.service_runs if r.name == first),
+                                  0.5)  # fmt: skip
+    if boxes := layout.tap_boxes:
+        out["tap-box"] = _middle(boxes[len(boxes) // 2].box_mm)
     for g in made.served.gear if made.served else ():
-        slug = "cooling-unit" if g.item.kind == "cdu" else "power-rack"
+        slug = {"cdu": "cooling-unit"}.get(g.item.kind, g.item.kind)
         out.setdefault(slug, _middle(g.box_mm))
     if closed := closures(layout):
         out["closed-aisle"] = _middle(closed[-1].box_mm, 0.7)
@@ -213,8 +223,9 @@ def terms(made: Finished) -> list[HallTerm]:
     known = {t.slug: t for t in glossary()}
     order = ("aisle", "cold-aisle", "hot-aisle", "closed-aisle", "corridor", "row", "scalable-unit",
              "pod", "mda", "row-tray", "backbone-tray", "cross-tray", "row-crossing", "tray-tier",
-             "busway", "coolant-pipe", "cooling-unit", "power-rack", "racking", "raised-floor",
-             "reserved-area", "check-in-door", "emergency-exit", "equipment-door")  # fmt: skip
+             "busway", "tap-box", "coolant-pipe", "coolant-main", "cooling-unit", "power-rack",
+             "air-handler", "racking", "raised-floor", "reserved-area", "check-in-door",
+             "emergency-exit", "equipment-door")  # fmt: skip
     return [HallTerm(known[s].term, known[s].means, known[s].not_.split(" Never ")[0], at[s])
             for s in order if s in at]  # fmt: skip
 
@@ -595,7 +606,8 @@ def _count(values: Iterable[HallValue]) -> str:
 
 def _bare(layout: Layout) -> Layout:
     """The room, the cabinets and the doors, with nothing overhead."""
-    return replace(layout, pathways=[], service_runs=[], connections=[], pathway_items=[])
+    return replace(layout, pathways=[], service_runs=[], connections=[], pathway_items=[],
+                   tap_boxes=[])  # fmt: skip
 
 
 def _plan(layout: Layout) -> Drawing:
@@ -622,8 +634,7 @@ def _plain(d: Drawing) -> Drawing:
 
 
 def _colors(made: Finished) -> list[tuple[str, str]]:
-    """What the plan's legend says of the cabinets' colors, and that of the cooling units and power
-    racks."""
+    """What the plan's legend says of the cabinets' colors, and that of the units on the floor."""
     d = floor_plan(_bare(made.layout), clearances=False, problems=False)
     out = []
     for a, b in pairwise(d.items):
@@ -632,8 +643,11 @@ def _colors(made: Finished) -> list[tuple[str, str]]:
             if a.layer == "notes" and color:
                 out.append((color, b.text))
     kinds = {g.item.kind for g in made.served.gear} if made.served else set()
-    cooling = {"cdu"} & kinds
-    for some, style, says in ((cooling, "keepout-equipment", "Cooling unit"),
+    cooling = {"cdu", "air-handler"} & kinds
+    cools = {"cdu": "Cooling unit", "air-handler": "Air handler"}
+    both = "Cooling unit or air handler"
+    for some, style, says in ((cooling, "keepout-equipment", both if len(cooling) > 1 else
+                               cools[min(cooling)] if cooling else ""),
                               (kinds - cooling, "keepout", "Power rack")):  # fmt: skip
         if some and (color := d.styles[style].fill):
             out.append((color, says))
@@ -651,13 +665,16 @@ def _one_row(made: Finished) -> Layout:
     row_of = made.served.row_of if made.served else {}
     power = [w.name for w in layout.pathways if w.product.startswith("busway:")]
     bus = power[len(power) // 2] if power else ""
-    pipes = [r.name for r in layout.service_runs if r.service == "coolant"]
+    pipes = [r.name for r in layout.service_runs if r.service == "coolant" and r.name in row_of]
     rows = {row_of.get(bus, ""), row_of.get(pipes[-1], "") if pipes else ""}
     return replace(layout, connections=[], pathway_items=[],
                    pathways=[w for w in layout.pathways
                              if w.service != "power" or row_of.get(w.name) == row_of.get(bus)],
-                   service_runs=[r for r in layout.service_runs
-                                 if row_of.get(r.name) in rows])  # fmt: skip
+                   tap_boxes=[b for b in layout.tap_boxes if row_of.get(b.run) in rows],
+                   service_runs=[r for r in layout.service_runs if row_of.get(r.name) in rows or
+                                 (made.served and r.name in {m.name for m in made.served.mains
+                                                             if m.pod == made.served.mains[0].pod})]
+                   )  # fmt: skip
 
 
 def _terms(hall: str, made: Finished) -> _Sheet:
@@ -869,6 +886,9 @@ def _structural(hall: HallFile, made: Finished, loads: HallLoads,
                     for r in loads.racks)  # fmt: skip
     stands = [(what, f"{n:,}", fmt(kg, "mass_kg", commas=True, places=0), f"{foot:g} kN")
               for (kg, foot, what), n in sorted(heavy.items(), reverse=True)]  # fmt: skip
+    airs = bool(made.served and made.served.air)
+    what_stands = ("Cabinets and the units on the floor" if airs else
+                   "Cabinets, cooling units and power racks")  # fmt: skip
     tables = [_table("Loads and ratings", (("Load", 52), ("Is", 22, "end"),
                                            ("Rating", 20, "end"), ("Used", 18, "end"),
                                            ("Within", 16)), checks,
@@ -876,7 +896,7 @@ def _structural(hall: HallFile, made: Finished, loads: HallLoads,
                        if any(c.assumed for c in loads.checks) else [])),
               _table("Ratings", (("What it carries", 48), ("Rating", 42),
                                  ("Name in the file", 38)), ratings),
-              _table("Cabinets, cooling units and power racks", (
+              _table(what_stands, (
                   ("What", 52), ("How many", 20, "end"), ("Each, full", 25, "end"),
                   ("On one of its feet", 31, "end")), stands),
               *_steel(made), *_building_joints(hall, made),
@@ -955,6 +975,7 @@ def _services(hall: HallFile, made: Finished, asked: Sequence[HallValue]) -> _Sh
                 joins,
             )
         )
+    tables += _mains_taps_air(found, made.layout)
     if units:
         tables.append(
             _table(
@@ -984,11 +1005,60 @@ def _services(hall: HallFile, made: Finished, asked: Sequence[HallValue]) -> _Sh
                   _heat(made), [*tables, *_asked(asked)], layout=made.layout)  # fmt: skip
 
 
+def _mains_taps_air(found: Served, layout: Layout) -> list[Table]:
+    """The coolant mains, the tap boxes and the air handlers, for their engineers to size."""
+    out = []
+
+    def lpm(v: float) -> str:
+        return fmt(v, "flow_lpm", False, commas=True, places=0)
+
+    if found.mains:
+        pipes = by_slug("row_services", "pipe")
+        alike: dict[tuple[str, ...], list[str]] = {}
+        long = {r.name: math.dist(*r.points) / 1000 for r in layout.service_runs}
+        for m in found.mains:
+            kind = m.kind.removeprefix("coolant-")
+            key = m.pod, kind, pipes[m.size]["name"], lpm(m.flow_lpm), lpm(m.nominal_lpm)
+            alike.setdefault(key, []).append(m.name)
+        out.append(_table("Coolant mains", (
+            ("Pod", 13), ("Way", 13), ("Size", 47), ("Length", 17, "end"),
+            ("Flow, L/min", 19, "end"), ("Meant for, L/min", 19, "end")),
+            [(pod, way, size, fmt(sum(long[n] for n in names), "length_m", places=1), flow, most)
+             for (pod, way, size, flow, most), names in alike.items()],
+            "Each is as large as the whole pod's flow needs. Valves, joints and the short pipes up "
+            "to a main from each row aren't drawn or counted."))  # fmt: skip
+    if boxes := Counter(b.size for b in layout.tap_boxes):
+        sizes = by_slug("busway", "tap_box")
+        out.append(_table("Tap boxes on the busways", (
+            ("Size", 56), ("How many", 18, "end"), ("Length", 18, "end"), ("Each", 18, "end"),
+            ("Rated", 18, "end")),
+            [(sizes[k]["name"], f"{n:,}", fmt(sizes[k]["length_mm"], "length_mm", places=0),
+              fmt(sizes[k]["weight_kg"], "mass_kg", places=1), f"{sizes[k]['amperage_a']:g} A")
+             for k, n in sorted(boxes.items())],
+            "One for each circuit to a cabinet."))  # fmt: skip
+    if a := found.air:
+        size = " x ".join(fmt(v, "size_mm", unit=False, commas=True, places=0)
+                          for v in a.item.size_mm())  # fmt: skip
+        kg = a.item.weight_kg or a.item.max_weight_kg
+        rows_ = [("Heat left to the room's air", fmt(a.heat_kw, "heat_kw", commas=True, places=0)),
+                 ("One takes", fmt(a.each_kw, "heat_kw", commas=True, places=0)),
+                 ("Needed, and spare", f"{a.needed} and {a.spare}"),
+                 ("With a place along the walls", f"{len(a.units)}"),
+                 ("Each, width x height x depth", f"{size} mm"),
+                 ("Each, in service", _BLANK if kg is None
+                  else fmt(kg, "mass_kg", commas=True, places=0)),
+                 ("Its water, supply and return", _BLANK),
+                 ("Power of its fans, which the feed leaves out", _BLANK)]  # fmt: skip
+        out.append(_table("Air handlers", (("What", 74), ("Is", 54, "end")), rows_))
+    return out
+
+
 def _heat(made: Finished) -> Drawing:
-    """The plan shaded by heat, with the cooling units and without what is over the rows."""
+    """The plan shaded by heat, with the units on the floor and without what is over the rows."""
     assert made.served is not None
     assert made.served.power is not None
-    p = replace(made.served.power, layout=_bare(made.layout), assumptions={})
+    p = replace(made.served.power, layout=_bare(made.layout), assumptions={},
+                gear=made.served.gear)  # fmt: skip
     return add_heat(_plan(p.layout), p)
 
 
