@@ -57,7 +57,7 @@ def test_a_cross_adds_the_ways_that_pass_over_each_other():
     assert cross.over and all(f.fill_pct <= f.limit_pct for f in done.fills)
     (p,) = check(done, lay)
     assert (p.kind, p.warning, p.refs) == ("fitting-fill", True, (cross.key, "East", "South"))
-    assert "71% full, over its 50% limit" in p.message
+    assert "70.7 % full, over its 50 % limit" in p.message
     assert not check(done, lay, fill_limit_pct=80)
 
 

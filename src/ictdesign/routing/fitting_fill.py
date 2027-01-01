@@ -39,8 +39,8 @@ widen the fitting or split the crossing between two tray tiers.
 [39]
 >>> for f in fitting_fills(done, hall):
 ...     if f.kind == "cross":
-...         print(f"{f.key}: {f.fill_pct:.0f}% of {f.limit_pct:.0f}%")
-fitting:East:r1+South:r1: 79% of 50%
+...         print(f.key, round(f.fill_pct), f.limit_pct)
+fitting:East:r1+South:r1 79 50.0
 """
 
 from __future__ import annotations
@@ -167,7 +167,8 @@ def check(assignment: Assignment, layout: Layout, *, standard: str = "tia",
         where = f"{_NAMES.get(f.kind, f.kind.replace('-', ' '))} {f.key}"
         if f.fill_pct is not None and f.limit_pct is not None and f.fill_pct > f.limit_pct:
             kind = "fitting-fill"
-            what = f"is {f.fill_pct:.0f}% full, over its {f.limit_pct:g}% limit"
+            what = (f"is {fmt(f.fill_pct, 'pct')} full, over its "
+                    f"{fmt(f.limit_pct, 'pct')} limit")  # fmt: skip
         else:
             kind = "fitting-depth"
             what = (f"has cables {fmt(f.depth_mm or 0.0, 'mm')} deep, over "
