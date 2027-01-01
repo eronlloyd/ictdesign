@@ -6,6 +6,7 @@ import hashlib
 
 import pytest
 
+from ictdesign.draw import Polygon
 from ictdesign.spaces.floor import (
     Floor,
     Keepout,
@@ -294,3 +295,20 @@ def test_a_model_with_no_rooms_lists_none(tmp_path):
 
     building(spaces=False).write(str(tmp_path / "empty.ifc"))
     assert rooms_in(tmp_path / "empty.ifc") == []
+
+
+def test_a_plan_of_one_room_stops_by_its_walls(tmp_path):
+    """The north wall and the duct run the whole building: the plan shows a meter of them."""
+    pytest.importorskip("ifcopenshell")
+    from ictdesign.ifc.site import site_from_ifc
+
+    from .ifc_building import building
+
+    path = tmp_path / "campus.ifc"
+    building().write(str(path))
+    hall = site_from_ifc(path, space="Data hall 1")
+    kept = ("keepout", "keepout-overhead")
+    assert max(x for k in hall.floor.keepouts for x, _ in k.outline) > 40_000
+    drawn = floor_plan(hall, clearances=False)
+    walls = [p for p, *_ in drawn.walk() if isinstance(p, Polygon) and p.style in kept]
+    assert 20_000 < max(x for p in walls for x, _ in p.points) <= 21_000
