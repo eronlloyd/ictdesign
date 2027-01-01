@@ -39,8 +39,8 @@ The sheets are filed by subject, from fiber and copper to power, wireless and do
 ...     print(n, category)
 11 Fiber and optical
 10 Connectors and pluggables
+10 Pathways and spaces
 9 Physical security and A/V
-9 Pathways and spaces
 6 Copper
 6 Testing and OTDR
 6 Wireless and DAS
@@ -83,7 +83,7 @@ whether the copy on the wall is the current one:
 ```pycon
 >>> # How often sheets have changed
 >>> sorted({s.revision for s in sheets})
-[3, 4, 5]
+[1, 3, 4, 5]
 >>> # What still has to be verified
 >>> s.verify
 ('ANSI/TIA-568.2-D (#136)', 'IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)')
