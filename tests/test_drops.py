@@ -160,7 +160,7 @@ def test_schedule_lists_every_element():
                                      ("R-1", "surface raceway"), ("S-1", "sleeve"),
                                      ("S-2", "poke-through")]  # fmt: skip
     assert rows[3][5] == 4 and rows[3][8] == "yes"
-    assert schedule_csv(lay).startswith("Tag,Element,Barrier")
+    assert schedule_csv(lay).startswith("Id,Tag,Element,Barrier")
     assert len(schedule_table(lay).rows) == 5
 
 

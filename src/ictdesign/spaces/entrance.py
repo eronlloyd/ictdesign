@@ -27,8 +27,6 @@ each protector bonded to a busbar of ``spaces.bonding``.
 ['bond']
 """
 
-import csv
-import io
 import itertools
 from dataclasses import dataclass
 from functools import cache
@@ -39,6 +37,7 @@ from ..data import rows
 from ..errors import ICTDesignError
 from ..precision import fmt
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw.sheets import Table
@@ -448,11 +447,11 @@ def schedule_csv(layout: "Layout") -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(layout))
-    return buffer.getvalue()
+    from .keys import item_key
+
+    order = (EntranceConduit, EntranceCable, Protector, Demarc)  # as in schedule
+    parts = [it for kind in order for it in _items(layout, kind)]
+    return csv_text(SCHEDULE_HEADER, schedule(layout), map(item_key, parts))
 
 
 def schedule_table(

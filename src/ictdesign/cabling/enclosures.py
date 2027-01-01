@@ -23,8 +23,6 @@ served from a space that may serve it (``spaces.floor.SERVED_BY``).
 ['ports']
 """
 
-import csv
-import io
 from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING
@@ -32,6 +30,7 @@ from typing import TYPE_CHECKING
 from ..data import rows
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw.sheets import Table
@@ -345,11 +344,9 @@ def schedule_csv(layout: "Layout") -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(layout))
-    return buffer.getvalue()
+    from ..spaces.keys import item_key
+
+    return csv_text(SCHEDULE_HEADER, schedule(layout), map(item_key, layout.enclosures))
 
 
 def schedule_table(

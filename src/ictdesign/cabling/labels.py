@@ -29,13 +29,12 @@ pathway C-1 2
 ['Outlet 2-101 jack 2 has no cable, so no label.']
 """
 
-import csv
-import io
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw.sheets import Table
@@ -63,6 +62,7 @@ class Label:
     copies: int
     x_mm: float
     y_mm: float
+    id: str = ""  # the element's id (``spaces.keys``), as on the plan
 
 
 def _p(prefix: str, tag: str) -> str:
@@ -86,38 +86,64 @@ def labels(layout: "Layout", prefix: str = "") -> list[Label]:
     """
     from ..pathways.drops import SurfaceRaceway
     from ..spaces.entrance import EntranceCable, EntranceConduit
+    from ..spaces.keys import (
+        item_key,
+        link_key,
+        outlet_key,
+        part_key,
+        pathway_key,
+        served_device_key,
+    )
 
     out: list[Label] = []
     for o in layout.outlets:
-        out.append(Label("outlet", o.tag, _p(prefix, o.tag), 1, o.x_mm, o.y_mm))
+        out.append(Label("outlet", o.tag, _p(prefix, o.tag), 1, o.x_mm, o.y_mm, outlet_key(o)))
         for n, j in enumerate(o.jacks, 1):
             if j.link:
-                out.append(Label("jack", f"{o.tag} jack {n}", j.link, 1, o.x_mm, o.y_mm))
-                out.append(Label("cable", f"{o.tag} jack {n}", j.link, 2, o.x_mm, o.y_mm))
+                out.append(
+                    Label(
+                        "jack",
+                        f"{o.tag} jack {n}",
+                        j.link,
+                        1,
+                        o.x_mm,
+                        o.y_mm,
+                        part_key(outlet_key(o), "jack", n),
+                    )
+                )
+                out.append(
+                    Label("cable", f"{o.tag} jack {n}", j.link, 2, o.x_mm, o.y_mm, link_key(j.link))
+                )
     for c in layout.consolidation_points:
-        out.append(Label("consolidation-point", c.tag, _p(prefix, c.tag), 1, c.x_mm, c.y_mm))
+        out.append(
+            Label("consolidation-point", c.tag, _p(prefix, c.tag), 1, c.x_mm, c.y_mm, item_key(c))
+        )
     for w in layout.pathways:
         x, y = w.points[0]
-        out.append(Label("pathway", w.name, _p(prefix, w.name), 2, x, y))
+        out.append(Label("pathway", w.name, _p(prefix, w.name), 2, x, y, pathway_key(w)))
     for it in layout.pathway_items:
         x, y = it.points[0] if isinstance(it, SurfaceRaceway) else (it.x_mm, it.y_mm)
         two = 2 if type(it).__name__ == "Sleeve" else 1  # each side of the wall or floor
-        out.append(Label("pathway-item", it.tag, _p(prefix, it.tag), two, x, y))
+        out.append(Label("pathway-item", it.tag, _p(prefix, it.tag), two, x, y, item_key(it)))
     if layout.barriers:
         from ..pathways.firestop import penetrations
 
         for p in penetrations(layout):
             out.append(Label("firestop", p.tag, f"{_p(prefix, p.tag)} {p.category}", 2, p.x_mm,
-                             p.y_mm))  # fmt: skip
+                             p.y_mm, item_key(p)))  # fmt: skip
     if layout.bonding:
         from ..spaces.bonding import Busbar, bond_path
 
         for b in layout.bonding:
             if isinstance(b, Busbar):
-                out.append(Label("busbar", b.tag, _p(prefix, b.tag), 1, b.x_mm, b.y_mm))
+                out.append(
+                    Label("busbar", b.tag, _p(prefix, b.tag), 1, b.x_mm, b.y_mm, item_key(b))
+                )
             else:
                 x, y = (bond_path(layout, b) or ((0.0, 0.0),))[0]
-                out.append(Label("bond", b.tag, f"{_p(prefix, b.busbar)} / {b.to}", 2, x, y))
+                out.append(
+                    Label("bond", b.tag, f"{_p(prefix, b.busbar)} / {b.to}", 2, x, y, item_key(b))
+                )
     for e in layout.entrance:
         if isinstance(e, EntranceCable):
             continue  # a cable is labeled by its provider
@@ -125,11 +151,17 @@ def labels(layout: "Layout", prefix: str = "") -> list[Label]:
             kind, (x, y) = "entrance", e.points[0]
         else:
             kind, x, y = type(e).__name__.lower(), e.x_mm, e.y_mm
-        out.append(Label(kind, e.tag, _p(prefix, e.tag), 2 if kind == "entrance" else 1, x, y))
+        out.append(
+            Label(kind, e.tag, _p(prefix, e.tag), 2 if kind == "entrance" else 1, x, y, item_key(e))
+        )
     for box in layout.enclosures:
-        out.append(Label("enclosure", box.tag, _p(prefix, box.tag), 1, box.x_mm, box.y_mm))
+        out.append(
+            Label("enclosure", box.tag, _p(prefix, box.tag), 1, box.x_mm, box.y_mm, item_key(box))
+        )
     for d in layout.devices:
-        out.append(Label("device", d.tag, _p(prefix, d.tag), 1, d.x_mm, d.y_mm))
+        out.append(
+            Label("device", d.tag, _p(prefix, d.tag), 1, d.x_mm, d.y_mm, served_device_key(d))
+        )
     return out
 
 
@@ -218,11 +250,9 @@ def label_csv(layout: "Layout", prefix: str = "") -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(LABEL_HEADER)
-    writer.writerows(label_rows(layout, prefix))
-    return buffer.getvalue()
+    return csv_text(
+        LABEL_HEADER, label_rows(layout, prefix), [lb.id for lb in labels(layout, prefix)]
+    )
 
 
 def label_table(
