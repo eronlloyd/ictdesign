@@ -209,7 +209,8 @@
           "enum": [
             "rack",
             "panel",
-            "box"
+            "box",
+            "tray"
           ]
         },
         "rack_type": {
@@ -241,6 +242,12 @@
         },
         "reason": {
           "type": "string"
+        },
+        "carrier": {
+          "type": "string"
+        },
+        "elevation_mm": {
+          "type": "number"
         }
       },
       "required": [

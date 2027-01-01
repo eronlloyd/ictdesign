@@ -84,7 +84,7 @@ from ..geometry.plan import (
     rect,
     signed_area,
 )
-from .floor import Grid, Keepout, Layout, PlacedRack, Space
+from .floor import Grid, Keepout, Layout, Pathway, PlacedRack, Space
 from .placing import (
     _LEAST_TILE_MM,
     _WALL,
@@ -101,11 +101,11 @@ from .placing import (
     Rule,
     Statement,
     Tiles,
-    _axis,
     _cap,
     _clearance,
     _free_name,
     _from_wall,
+    _from_walls,
     _guide_at,
     _runs,
     _shift,
@@ -270,12 +270,16 @@ def from_layout(layout: Layout, space: str) -> RoomStart:
     if len(items) > MAX_ITEMS:
         raise PlanError(f"{room.name} has {len(items)} things on its floor, and a room plan holds "
                         f"up to {MAX_ITEMS}.")  # fmt: skip
+    crossing = [w for w in layout.pathways if any(_in(b, room) for b in w.boxes())]
+    planned += [w.name for w in crossing if w.source_id.startswith(_OURS)]
     if planned:
         left_out.append(f"Placed from a room plan already: {', '.join(planned)}. Go on with that "
                         "plan to change them.")  # fmt: skip
     others = [p for p in layout.racks if not p.source_id.startswith(_OURS)]
     if racks := [p.rack.name for p in others if _in(p.box_mm, room)]:
         left_out.append(f"Racks that stand in the room already: {', '.join(racks)}.")
+    if runs := [w.name for w in crossing if not w.source_id.startswith(_OURS)]:
+        left_out.append(f"Pathways that cross the room already: {', '.join(runs)}.")
     tiles, missing = _tiles(layout, box)
     left_out += missing
     plan = replace(bare, doors=tuple(doors), items=tuple(items), tiles=tiles)
@@ -315,9 +319,9 @@ def to_layout(plan: RoomPlan, start: RoomStart, layout: Layout, *,
               heights_mm: Mapping[str, float] | None = None) -> RoomPlaced:  # fmt: skip
     """Put what was placed in a room plan back in the layout that the room came from.
 
-    A rack is a ``PlacedRack`` in the room's space. A panel is an ``electrical`` keepout, with its
-    NEC working space as another, and any other box an ``equipment`` keepout. Rules, guides, locks
-    and reasons stay with the plan.
+    A rack is a ``PlacedRack`` in the room's space, and a tray a ``Pathway`` over it. A panel is an
+    ``electrical`` keepout, with its NEC working space as another, and any other box an
+    ``equipment`` keepout. Rules, guides, locks and reasons stay with the plan.
 
     Parameters
     ----------
@@ -368,10 +372,12 @@ def to_layout(plan: RoomPlan, start: RoomStart, layout: Layout, *,
     tag = f"{_OURS}{start.source_id or start.space}/"
     had = {p.source_id: p for p in out.racks if p.source_id.startswith(tag)}
     things = [k for k in out.floor.keepouts if k.source_id.startswith(tag)]
-    before = {p.rack.name for p in had.values()} | {
+    runs = {w.source_id: w for w in out.pathways if w.source_id.startswith(tag)}
+    before = {p.rack.name for p in had.values()} | {w.name for w in runs.values()} | {
         k.name for k in things if k.kind != "working-space"}  # fmt: skip
     placed: dict[str, PlacedRack] = {}
     keepouts: list[Keepout] = []
+    trays: dict[str, Pathway] = {}
     for it in plan.items:
         if it.name in theirs:
             continue
@@ -380,6 +386,9 @@ def to_layout(plan: RoomPlan, start: RoomStart, layout: Layout, *,
         if it.kind == "rack":
             placed[key] = _rack(it, given.get(it.name) or had.get(key), _mm(x0 + ox), _mm(y0 + oy),
                                 space, key)  # fmt: skip
+            continue
+        if it.is_tray:
+            trays[key] = _pathway(it, boxes[it.name], start.origin_mm, runs.get(key), key)
             continue
         if it.name not in heights:
             to_verify.append(f"{it.name} has no height in the plan and is taken to reach the "
@@ -403,6 +412,8 @@ def to_layout(plan: RoomPlan, start: RoomStart, layout: Layout, *,
     out.racks += placed.values()
     out.floor.keepouts[:] = [k for k in out.floor.keepouts if not k.source_id.startswith(tag)]
     out.floor.keepouts += keepouts
+    out.pathways[:] = [w for w in out.pathways if w.source_id not in runs]
+    out.pathways += trays.values()
     ours = [i.name for i in plan.items if i.name not in theirs]
     return RoomPlaced(out, tuple(n for n in ours if n not in before),
                       tuple(n for n in ours if n in before), tuple(sorted(before.difference(ours))),
@@ -554,8 +565,8 @@ def _on_walls(plan: RoomPlan, room: RoomPlan, called: dict[str, str]) -> RoomPla
 
     def item(i: Item) -> Item:
         return replace(i, at=tuple(
-            named(s) or replace(_to_walls(room, i, boxes[i.name], _axis(i.side(s.edge))),
-                                reason=s.reason) for s in i.at))  # fmt: skip
+            named(s) or replace(_from_walls(room, i, boxes[i.name], s), reason=s.reason)
+            for s in i.at))  # fmt: skip
 
     def rules(rows: tuple[Rule, ...]) -> tuple[Rule, ...]:
         return tuple(replace(r, statement=s) for r in rows if (s := named(r.statement)))
@@ -592,6 +603,20 @@ def _not_ours(plan: RoomPlan, start: RoomStart, boxes: dict[str, Box]) -> list[s
             "The plan's room is another shape or size. Its walls are the building's, so they stay."
         )
     return out
+
+
+def _pathway(it: Item, box: Box, origin: Point, known: Pathway | None, key: str) -> Pathway:
+    """A tray of the plan as a pathway of the layout, from its rear end to its front. What the
+    plan doesn't say of one that was placed before, such as its product, stays."""
+    x0, y0, x1, y1 = (_mm(v + origin[k % 2]) for k, v in enumerate(box))
+    mx, my = _mm((x0 + x1) / 2), _mm((y0 + y1) / 2)
+    ends = ((x0, my), (x1, my)) if it.facing in ("east", "west") else ((mx, y0), (mx, y1))
+    points = ends if it.facing in ("east", "south") else ends[::-1]
+    run = known or Pathway(it.name, points, source_id=key)
+    if run.carrier != it.carrier:
+        run = replace(run, product="")
+    return replace(run, points=points, width_mm=_mm(it.width_mm), carrier=it.carrier,
+                   elevation_mm=_mm(it.elevation_mm))  # fmt: skip
 
 
 def _rack(it: Item, known: Rack | PlacedRack | None, x: float, y: float, space: Space,

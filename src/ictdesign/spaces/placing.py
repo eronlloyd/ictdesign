@@ -1,7 +1,7 @@
 """Racks laid out in a room by statements: a position said as a person says it, and kept.
 
-A ``RoomPlan`` is a room, its doors, and the racks, panels and other boxes in it.
-Each ``Item`` stands where two statements put it, one side to side and one front to back:
+A ``RoomPlan`` is a room, its doors, the racks, panels and other boxes in it, and the trays over
+them. Each ``Item`` stands where two statements put it, one side to side and one front to back:
 
 >>> plan = from_text('''
 ... room TR-1, 12 ft x 10 ft
@@ -87,6 +87,15 @@ can say which. Wall 1 runs from the first corner to the second:
 ... ''')
 >>> [p.message for p in check(el)]
 ['R1 has 30 in clear at its front, up to wall 3: 6 in short of the 36 in clearance.']
+
+A ``tray`` is a straight run of ladder rack or cable tray over the floor, facing the way it runs.
+It has a statement for each end and one across it, so it gets longer as the racks move apart:
+
+>>> over = add(plan, "tray T1, ladder, 12 in wide, 90 in above floor, facing east",
+...            ["rear 0 in from west wall", "front aligned with R2 left",
+...             "center aligned with R1 middle"])
+>>> [round(v, 1) for v in positions(over)["T1"]]
+[0.0, 647.2, 1434.4, 952.0]
 
 ``rate`` flags a wall as fire rated, so that nobody runs a cable through it without firestop:
 
@@ -211,7 +220,7 @@ COMPASS = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
 RIGHT = {"south": "east", "north": "west", "east": "north", "west": "south"}
 _OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
 EDGES = ("front", "rear", "left", "right", "center", "middle")
-KINDS = ("rack", "panel", "box")
+KINDS = ("rack", "panel", "box", "tray")
 MAX_ITEMS = 200
 _FIRE = "#b42318"  # as on a floor plan
 _MAX_CORNERS = 64
@@ -284,7 +293,14 @@ class Item:
     """Something standing on the floor: a ``rack`` of a ``rack_type``, an electrical ``panel``
     or any other ``box``, the last two with their own width and depth. ``clearance`` is a slug of
     ``clearances.toml`` or sides, such as ``front 36 in, rear 24 in``, and ``reason`` says why it
-    is that."""
+    is that.
+
+    A ``tray`` hangs over the floor instead: one straight run of ladder rack, cable tray or another
+    ``carrier`` of ``pathways.components.CARRIERS``, ``width_mm`` wide, its underside
+    ``elevation_mm`` above the finished floor. It runs the way it is ``facing``, and has three
+    statements: one for its ``front`` end, one for its ``rear`` end and one across it, so its
+    length follows from what it runs between. Its left and right are seen from its front end, as a
+    rack's are."""
 
     name: str
     kind: str = "rack"
@@ -295,10 +311,25 @@ class Item:
     clearance: str = ""
     at: tuple[Statement, ...] = ()
     reason: str = ""
+    carrier: str = ""
+    elevation_mm: float = 0.0
+
+    @property
+    def is_tray(self) -> bool:
+        """Whether it hangs over the floor."""
+        return self.kind == "tray"
+
+    def _places(self, s: Statement) -> str:
+        """What a statement settles: where it is along an axis (``x`` or ``y``), or for a tray one
+        of its ends."""
+        if self.is_tray and s.edge in ("front", "rear"):
+            return s.edge
+        return "xy"[_axis(self.side(s.edge))]
 
     @property
     def size_mm(self) -> tuple[float, float]:
-        """Its width across the front and its depth."""
+        """Its width across the front and its depth. A tray's length is not its own: it is what
+        ``positions`` gives."""
         return _rack_size(self.rack_type) if self.kind == "rack" else (
             self.width_mm, self.depth_mm)  # fmt: skip
 
@@ -629,9 +660,33 @@ def _tiles(text: str) -> Tiles:
     return replace(tiles, first=first, x_mm=length_mm(found[0][0]), y_mm=length_mm(found[1][0]))
 
 
+def _tray(name: str, parts: list[str], reason: str) -> Item:
+    from ..pathways.components import CARRIERS
+
+    it = Item(name, "tray", reason=reason)
+    for p in parts:
+        if p in CARRIERS:
+            it = replace(it, carrier=p)
+        elif p.endswith(" wide"):
+            it = replace(it, width_mm=length_mm(p.removesuffix(" wide")))
+        elif p.endswith(" above floor"):
+            it = replace(it, elevation_mm=length_mm(p.removesuffix(" above floor")))
+        elif p.startswith("facing ") and p[7:] in COMPASS:
+            it = replace(it, facing=p[7:])
+        else:
+            raise PlanError(f"{name}: “{p}” doesn't read. Its carrier is one of "
+                            f"{', '.join(CARRIERS)}.")  # fmt: skip
+    if not it.carrier or it.width_mm <= 0 or it.elevation_mm <= 0:
+        raise PlanError(f"Tray {name} should read as “tray {name}, ladder, 12 in wide, 90 in above "
+                        "floor, facing east”, facing the way it runs.")  # fmt: skip
+    return it
+
+
 def _item(kind: str, rest: str) -> Item:
     said, reason = _split_reason(rest)
     name, *parts = [p.strip() for p in said.split(",")]
+    if kind == "tray":
+        return _tray(name, parts, reason)
     if not parts:
         what = "its rack type" if kind == "rack" else "its size, such as 20 in x 6 in"
         raise PlanError(f"{kind.capitalize()} {name}: give {what}.")
@@ -812,7 +867,7 @@ def from_text(text: str) -> RoomPlan:
                 plan = replace(plan, dropped=(*plan.dropped, _rule(rest)))
             else:
                 raise PlanError(f"“{word}” is not one of room, outline, door, tiles, guide, rack, "
-                                "panel, box, keep, dropped, fire-rated or lock.")  # fmt: skip
+                                "panel, box, tray, keep, dropped, fire-rated or lock.")  # fmt: skip
         except PlanError as e:
             raise PlanError(f"Line {n}: {e}") from None
     if plan is None:
@@ -837,6 +892,14 @@ def _door_said(d: Door) -> str:
             f"from {d.from_wall} {end}, swings {d.swing}, hinge {d.hinge}")  # fmt: skip
 
 
+def _what(it: Item, *, exact: bool = False) -> str:
+    """An item's rack type or its size."""
+    if it.is_tray:
+        return (f"{it.carrier}, {fmt(it.width_mm, exact=exact)} wide, "
+                f"{fmt(it.elevation_mm, exact=exact)} above floor")  # fmt: skip
+    return it.rack_type or f"{fmt(it.width_mm, exact=exact)} x {fmt(it.depth_mm, exact=exact)}"
+
+
 def _outline_said(outline: Sequence[Point]) -> str:
     return ", ".join(f"{fmt(x, exact=True)} x {fmt(y, exact=True)}" for x, y in outline)
 
@@ -853,8 +916,7 @@ def to_text(plan: RoomPlan) -> str:
     out += [f"tiles {plan.tiles}"] if plan.tiles else []
     out += [f"guide {g.name}, {g}{_because(g.at.reason)}" for g in plan.guides]
     for i in plan.items:
-        what = i.rack_type if i.kind == "rack" else (
-            f"{fmt(i.width_mm, exact=True)} x {fmt(i.depth_mm, exact=True)}")  # fmt: skip
+        what = _what(i, exact=True)
         extra = f", clearance {i.clearance}" if i.clearance else ""
         out.append(f"{i.kind} {i.name}, {what}, facing {i.facing}{extra}{_because(i.reason)}")
         out += [f"  {s}{_because(s.reason)}" for s in i.at]
@@ -1077,11 +1139,20 @@ def _line(plan: RoomPlan, boxes: dict[str, Box], s: Statement, axis: int) -> tup
 
 def _start(plan: RoomPlan, boxes: dict[str, Box], it: Item, s: Statement) -> tuple[int, float]:
     """The axis a statement places ``it`` along, and its box's low side there."""
+    axis, at, mine = _edge_at(plan, boxes, it, s)
+    size = boxes[it.name][axis + 2] - boxes[it.name][axis] if it.name in boxes else (
+        it.extent_mm[axis])  # fmt: skip
+    return axis, at - {1: size, -1: 0.0, 0: size / 2}[mine]
+
+
+def _edge_at(plan: RoomPlan, boxes: dict[str, Box], it: Item,
+             s: Statement) -> tuple[int, float, int]:  # fmt: skip
+    """The axis a statement places ``it`` along, where the edge it is about goes, and which side of
+    the item that is: 1 for the high one, -1 for the low one and 0 for its center."""
     side = it.side(s.edge)
     axis = _axis(side)
     at, faces = _line(plan, boxes, s, axis)
     mine = 0 if s.edge in ("center", "middle") else COMPASS[side][axis]
-    size = it.extent_mm[axis]
     if s.distance_mm is not None:
         if _is_line(plan, s.to):
             faces = -mine  # a line has no face: the edge looks at it
@@ -1090,7 +1161,27 @@ def _start(plan: RoomPlan, boxes: dict[str, Box], it: Item, s: Statement) -> tup
             raise PlanError(f"{it.name}: “{s}” doesn't say which way. Measure between two faces "
                             "that look at each other, or use “aligned with”.")  # fmt: skip
         at += faces * s.distance_mm
-    return axis, at - {1: size, -1: 0.0, 0: size / 2}[mine]
+    return axis, at, mine
+
+
+def _run(plan: RoomPlan, boxes: dict[str, Box], it: Item) -> Box:
+    """A tray's footprint, from its two ends and where it is across."""
+    found = {it._places(s): _edge_at(plan, boxes, it, s) for s in it.at}
+    across = "y" if it.facing in ("east", "west") else "x"
+    if len(it.at) != 3 or set(found) != {"front", "rear", across}:
+        raise PlanError(f"Tray {it.name} needs three statements: one for its front end, one for "
+                        "its rear end and one across it, such as “center aligned "
+                        "with G1”.")  # fmt: skip
+    front, rear = found["front"][1], found["rear"][1]
+    if (front - rear) * sum(COMPASS[it.facing]) < EPS_MM:
+        raise PlanError(f"Tray {it.name} would end before it starts: its front is its {it.facing} "
+                        "end.")  # fmt: skip
+    _, at, mine = found[across]
+    low = at - {1: it.width_mm, -1: 0.0, 0: it.width_mm / 2}[mine]
+    lo, hi = sorted((front, rear))
+    if across == "y":
+        return lo, low, hi, low + it.width_mm
+    return low, lo, low + it.width_mm, hi
 
 
 def positions(plan: RoomPlan) -> dict[str, Box]:
@@ -1105,6 +1196,9 @@ def positions(plan: RoomPlan) -> dict[str, Box]:
             raise PlanError(f"{names} are placed from each other in a circle. Place one of them "
                             "from the room.")  # fmt: skip
         for it in ready:
+            if it.is_tray:
+                out[it.name] = _run(plan, out, it)
+                continue
             found = [_start(plan, out, it, s) for s in it.at]
             axes = sorted(a for a, _ in found)
             if axes != [0, 1]:
@@ -1145,7 +1239,8 @@ def _touched(before: RoomPlan, after: RoomPlan, names: set[str]) -> list[tuple[s
                 out.append((n, "remove"))
                 continue
             a, b = first[n], last[n]
-            same = (a.kind, a.size_mm, a.facing) == (b.kind, b.size_mm, b.facing)
+            same = (a.kind, a.size_mm, a.facing, a.carrier, a.elevation_mm) == (
+                b.kind, b.size_mm, b.facing, b.carrier, b.elevation_mm)  # fmt: skip
             if not same or _clearance(a) != _clearance(b):
                 out.append((n, "change"))
             elif any(abs(x - y) > EPS_MM for x, y in zip(was[n], now[n], strict=True)):
@@ -1164,10 +1259,10 @@ def _with(plan: RoomPlan, it: Item) -> tuple[Item, ...]:
 
 def add(plan: RoomPlan, line: str, at: Sequence[str]) -> RoomPlan:
     """Add an item: its line, such as ``rack R1, generic-2-post-45u, facing south``, and its
-    two statements."""
+    two statements, or three for a ``tray``."""
     word, _, rest = line.strip().partition(" ")
-    if word not in ("rack", "panel", "box"):
-        raise PlanError("An item's line starts with rack, panel or box.")
+    if word not in KINDS:
+        raise PlanError(f"An item's line starts with {', '.join(KINDS[:-1])} or {KINDS[-1]}.")
     it = replace(_item(word, rest), at=tuple(statement(s) for s in at))
     return _next(plan, items=(*plan.items, it))
 
@@ -1175,28 +1270,29 @@ def add(plan: RoomPlan, line: str, at: Sequence[str]) -> RoomPlan:
 def place(plan: RoomPlan, name: str, at: Sequence[str] = (), *, facing: str = "",
           clearance: str | None = None, reason: str = "") -> RoomPlan:  # fmt: skip
     """Change where an item is: a new statement takes the place of the old one along the same
-    axis. ``facing`` turns it, and ``clearance`` changes the space it needs. ``reason`` is why:
-    for the clearance when that is given, else for the statements that don't say."""
+    axis, or of the same end of a tray. ``facing`` turns it, and ``clearance`` changes the space it
+    needs. ``reason`` is why: for the clearance when that is given, else for the statements that
+    don't say."""
     it = plan.item(name)
     if facing:
         if facing not in COMPASS:
             raise PlanError(f"Facing should be one of {', '.join(COMPASS)}.")
-        if facing != it.facing and len(at) < 2:
-            raise PlanError(f"Turning {name} turns its edges: give both its statements again.")
+        if facing != it.facing and len(at) < len(it.at):
+            every = "all" if it.is_tray else "both"
+            raise PlanError(f"Turning {name} turns its edges: give {every} its statements again.")
         it = replace(it, facing=facing)
     reason = _reason(reason)
     if clearance is not None:
         it = replace(it, clearance=clearance, reason=reason)
-    kept = {_axis(it.side(s.edge)): s for s in it.at} if len(at) < 2 else {}
-    new: dict[int, Statement] = {}
+    kept = {it._places(s): s for s in it.at} if len(at) < len(it.at) else {}
+    new: dict[str, Statement] = {}
     for text in at:
         s = statement(text)
         if clearance is None:
             s = replace(s, reason=s.reason or reason)
-        axis = _axis(it.side(s.edge))
-        if axis in new:
-            raise PlanError(f"“{new[axis]}” and “{s}” both place {name} the same way.")
-        new[axis] = s
+        if (way := it._places(s)) in new:
+            raise PlanError(f"“{new[way]}” and “{s}” both place {name} the same way.")
+        new[way] = s
     both = kept | new
     return _next(plan, items=_with(plan, replace(it, at=tuple(both[a] for a in sorted(both)))))
 
@@ -1206,7 +1302,8 @@ def place_together(plan: RoomPlan, name: str, at: Sequence[str], others: Sequenc
     """Move several items as one: ``name`` goes where ``at`` puts it, and the ``others`` go as
     far as it does. What they say about each other stays: of two racks where the second stands
     6 in from the first, only the first gets a new place, and the second follows. An item that
-    isn't among them follows too if it is placed from one that is.
+    isn't among them follows too if it is placed from one that is. A tray that runs to a wall still
+    does.
 
     >>> plan = from_text('''
     ... room TR-1, 12 ft x 10 ft
@@ -1253,53 +1350,72 @@ def place_together(plan: RoomPlan, name: str, at: Sequence[str], others: Sequenc
     trial = plan
 
     for axis in (0, 1):
-        by = now[name][axis] - was[name][axis]
-        if _leads(plan, name, axis, held):
-            trial = _put(
-                trial, name, next(s for s in asked.at if _axis(asked.side(s.edge)) == axis)
-            )
+        # A tray that only gets longer moves nothing with it.
+        by = min((now[name][k] - was[name][k] for k in (axis, axis + 2)), key=abs)
+        for s in _along(asked, axis):
+            if not _follows(plan, name, asked._places(s), held):
+                trial = _put(trial, name, s)
         for n in held:
-            if not _leads(plan, n, axis, held):
-                continue  # it follows one that is moved
-            if abs(off := was[n][axis] + by - positions(trial)[n][axis]) > EPS_MM:
-                trial = _put(trial, n, _moved(trial, n, axis, off, _reason(reason)))
+            for s in _along(plan.item(n), axis):
+                way = plan.item(n)._places(s)
+                if _follows(plan, n, way, held):
+                    continue  # it follows one that is moved
+                if plan.item(n).is_tray and (n == name or (way in SIDES and _WALL.match(s.to))):
+                    continue  # its ends are where they were asked to be, or run to a wall
+                side = axis if _low(plan.item(n), s) else axis + 2
+                if abs(off := was[n][side] + by - positions(trial)[n][side]) > EPS_MM:
+                    trial = _put(trial, n, _moved(trial, n, way, off, _reason(reason)))
     return _next(plan, items=trial.items)
 
 
-def _leads(plan: RoomPlan, name: str, axis: int, held: Collection[str]) -> bool:
-    """Whether nothing in ``held`` is what an item is placed from along ``axis``, in the end."""
+def _along(it: Item, axis: int) -> list[Statement]:
+    """Its statements along ``axis``: one, or one for each end of a tray."""
+    return [s for s in it.at if _axis(it.side(s.edge)) == axis]
+
+
+def _low(it: Item, s: Statement) -> bool:
+    """Whether a statement is best followed by the low side of the item's box: all but one about a
+    tray's high end."""
+    side = it.side(s.edge)
+    return not (it.is_tray and s.edge in ("front", "rear") and sum(COMPASS[side]) > 0)
+
+
+def _follows(plan: RoomPlan, name: str, way: str, held: Collection[str]) -> bool:
+    """Whether one of ``held`` is what the statement of an item for ``way`` comes from, in the
+    end."""
     items = {i.name: i for i in plan.items}
-    guides = {g.name: g for g in plan.guides}
-    at = name
-    while at in items or at in guides:
-        at = guides[at].at.to if at in guides else next(
-            s.to for s in items[at].at if _axis(items[at].side(s.edge)) == axis)  # fmt: skip
-        if at in held:
-            return False
-    return True
+    it = items[name]
+    left = [(it, s) for s in it.at if it._places(s) == way]
+    while left:
+        it, s = left.pop()
+        axis, at = _axis(it.side(s.edge)), _root(plan, s.to)
+        if s.to in held or at in held:
+            return True
+        if at in items:
+            left += [(items[at], o) for o in _along(items[at], axis)]
+    return False
 
 
-def _moved(plan: RoomPlan, name: str, axis: int, by_mm: float, reason: str) -> Statement:
-    """Its statement along ``axis`` for a place ``by_mm`` farther: the same one with another
+def _moved(plan: RoomPlan, name: str, way: str, by_mm: float, reason: str) -> Statement:
+    """Its statement for ``way`` for a place ``by_mm`` farther: the same one with another
     distance where that works, else a distance from the nearer wall."""
     it, boxes = plan.item(name), positions(plan)
-    s = next(s for s in it.at if _axis(it.side(s.edge)) == axis)
+    s = next(s for s in it.at if it._places(s) == way)
+    axis, at, _ = _edge_at(plan, boxes, it, s)
     if s.distance_mm is not None:
-        low = boxes[name][axis]
         further = replace(s, distance_mm=s.distance_mm + 1.0)
-        way = _start(plan, boxes, it, further)[1] - low
-        if (mm := round(s.distance_mm + by_mm * way, 6)) >= 0:
+        out = _edge_at(plan, boxes, it, further)[1] - at
+        if (mm := round(s.distance_mm + by_mm * out, 6)) >= 0:
             return replace(s, distance_mm=mm, reason=reason)
     x0, y0, x1, y1 = boxes[name]
     box = (x0 + by_mm, y0, x1 + by_mm, y1) if axis == 0 else (x0, y0 + by_mm, x1, y1 + by_mm)
-    return replace(_to_walls(plan, it, box, axis), reason=reason)
+    return replace(_from_walls(plan, it, box, s), reason=reason)
 
 
 def _put(plan: RoomPlan, name: str, s: Statement) -> RoomPlan:
-    """The plan with ``s`` in place of the item's statement along the same axis, unchecked."""
+    """The plan with ``s`` in place of the item's statement for the same, unchecked."""
     it = plan.item(name)
-    axis = _axis(it.side(s.edge))
-    at = tuple(s if _axis(it.side(o.edge)) == axis else o for o in it.at)
+    at = tuple(s if it._places(s) == it._places(o) else o for o in it.at)
     return replace(plan, items=_with(plan, replace(it, at=at)))
 
 
@@ -1327,7 +1443,7 @@ def _arrange(plan: RoomPlan, low: dict[str, float], axis: int,
         off = low[n] - positions(now)[n][axis]
         has = next(o for o in it.at if _axis(it.side(o.edge)) == axis)
         if s is None and abs(off) > EPS_MM:
-            s = _moved(now, n, axis, off, reason)
+            s = _moved(now, n, "xy"[axis], off, reason)
         elif s is not None and abs(off) <= EPS_MM and _root(now, has.to) in done:
             s = None  # it is there already, and stands from one of them
         if s is not None:
@@ -1339,7 +1455,9 @@ def _arrange(plan: RoomPlan, low: dict[str, float], axis: int,
 def _several(plan: RoomPlan, names: Sequence[str], least: int, what: str) -> list[str]:
     held = list(dict.fromkeys(names))
     for n in held:
-        plan.item(n)
+        if plan.item(n).is_tray and what != "copy":
+            raise PlanError(f"{n} is a tray, and its ends stay where its statements put them. Say "
+                            f"where it runs with “place” to {what} it.")  # fmt: skip
     if len(held) < least:
         raise PlanError(f"Select {least} or more items to {what}.")
     return held
@@ -1513,6 +1631,21 @@ def _to_walls(plan: RoomPlan, it: Item, box: Box, axis: int) -> Statement:
     return Statement(edge, _wall_name(plan, wall), "", round(off, 6))
 
 
+def _from_walls(plan: RoomPlan, it: Item, box: Box, s: Statement) -> Statement:
+    """What a statement settles, as a distance from a wall instead: for an end of a tray, the wall
+    it runs toward."""
+    side = it.side(s.edge)
+    axis = _axis(side)
+    if it._places(s) not in SIDES:
+        return _to_walls(plan, it, box, axis)
+    for wall in _walls(plan):
+        if wall.side == side and _square(wall) == axis:
+            at = box[axis + 2] if COMPASS[side][axis] > 0 else box[axis]
+            if (off := (wall.start[axis] - at) * COMPASS[side][axis]) >= -EPS_MM:
+                return Statement(s.edge, _wall_name(plan, wall), "", round(max(off, 0.0), 6))
+    raise PlanError(f"There is no straight wall {side} of {it.name} to measure its {s.edge} from.")
+
+
 def guide(plan: RoomPlan, text: str, reason: str = "") -> RoomPlan:
     """Draw a guide, such as ``G1, 48 in from north wall``, ``G2, 6 in from R1 right``, ``G3,
     aligned with R1 front`` or ``G4, 24 in south of G1``. One with that name already is moved,
@@ -1590,7 +1723,7 @@ def remove(plan: RoomPlan, name: str) -> RoomPlan:
     items = []
     for i in plan.items:
         if i.name != name:
-            at = tuple(_to_walls(plan, i, boxes[i.name], _axis(i.side(s.edge)))
+            at = tuple(_from_walls(plan, i, boxes[i.name], s)
                        if s.to == name else s for s in i.at)  # fmt: skip
             items.append(replace(i, at=at))
     guides = tuple(
@@ -1753,6 +1886,8 @@ def repeat(plan: RoomPlan, name: str, count: int, *, gap: str = "0 in", side: st
            ) -> RoomPlan:  # fmt: skip
     """``count`` more like it in a row, each ``gap`` from the last and in line with it."""
     it = plan.item(name)
+    if it.is_tray:
+        raise PlanError(f"{name} is a tray: copy it to where the next one runs.")
     if side not in ("left", "right"):
         raise PlanError("Repeat to the left or the right.")
     if not 1 <= count <= MAX_ITEMS:
@@ -1832,6 +1967,8 @@ def _clearance(it: Item) -> Clearance:
 
 def _zones(it: Item, box: Box) -> list[tuple[str, Box]]:
     """Its clearance zones in plan, by side."""
+    if it.is_tray:
+        return []
     w, d = it.size_mm
     c = _clearance(it)
     out = []
@@ -1951,17 +2088,49 @@ def _to_wall(plan: RoomPlan, box: Box, side: str) -> tuple[float, str]:
     return min(found, default=(inf, "no wall"))
 
 
+def _on_floor(plan: RoomPlan, boxes: dict[str, Box]) -> dict[str, Box]:
+    """The footprints of what stands on the floor: all but the trays over it."""
+    return {i.name: boxes[i.name] for i in plan.items if not i.is_tray}
+
+
+def _under(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, ...], Problem]:
+    """The trays that are too low for what is under them: a rack's top, or the height that a
+    clearance such as NEC working space needs."""
+    out: dict[tuple[str, ...], Problem] = {}
+    for tray in (i for i in plan.items if i.is_tray):
+        b, low = boxes[tray.name], tray.elevation_mm
+        for it in plan.items:
+            if it.kind == "rack" and boxes_overlap(b, boxes[it.name]):
+                top = frame(rack_type(it.rack_type)).height_mm
+                if low < top - EPS_MM:
+                    out["overlap", tray.name, it.name] = Problem(
+                        "overlap", f"{tray.name} is {fmt(low)} above the floor and runs into "
+                        f"{it.name}, which is {fmt(top)} tall.",
+                        (tray.name, it.name))  # fmt: skip
+            c = _clearance(it)
+            if c.height_mm and low < c.height_mm - EPS_MM and any(
+                    boxes_overlap(b, z) for _, z in _zones(it, boxes[it.name])):  # fmt: skip
+                rule = "NEC working space" if c.slug.startswith(NEC) else c.name
+                out["headroom", tray.name, it.name] = Problem(
+                    "clearance", f"{tray.name} is {fmt(low)} above the floor in front of "
+                    f"{it.name}: {fmt(c.height_mm - low)} short of the {fmt(c.height_mm)} height "
+                    f"of its {rule}.", (tray.name, it.name),
+                    "error" if c.slug.startswith(NEC) else "warning", c.source)  # fmt: skip
+    return out
+
+
 def _short(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple[float, str]]:
     """Each clearance with something in it, by item and side: how much is clear, and up to what.
     Anything overlapping the item itself is left to the overlap check."""
     out = {}
+    floor = _on_floor(plan, boxes)
     for it in plan.items:
         box, c = boxes[it.name], _clearance(it)
         for side, zone in _zones(it, box):
             need, compass = c.side(side), it.side(side)
             mm, wall = _to_wall(plan, box, compass)
             found = [(min(mm, need), wall)]
-            found += [(_free(box, compass, b), n) for n, b in boxes.items()
+            found += [(_free(box, compass, b), n) for n, b in floor.items()
                       if n != it.name and boxes_overlap(zone, b)]  # fmt: skip
             have, by = min(found)
             if -EPS_MM < have < need - EPS_MM:
@@ -1991,13 +2160,16 @@ def _found(plan: RoomPlan) -> dict[tuple[str, ...], Problem]:
         elif o.swing == "in":
             swings += [(o.name, s) for s in opening.swings(w)]
     names = list(boxes)
+    floor = _on_floor(plan, boxes)
     for n, name in enumerate(names):
         b = boxes[name]
         for side, mm in _past(plan, b).items():
             where = f"{fmt(mm)} through {_the_wall(side)}" if side else "outside the room"
             out["room", name, side] = Problem("room", f"{name} is {where}.", (name,))
+        if name not in floor:
+            continue
         for other in names[n + 1 :]:
-            if boxes_overlap(b, boxes[other]):
+            if other in floor and boxes_overlap(b, boxes[other]):
                 pair = sorted((name, other))
                 out["overlap", *pair] = Problem(
                     "overlap", f"{name} overlaps {other}.", (name, other))  # fmt: skip
@@ -2005,6 +2177,7 @@ def _found(plan: RoomPlan) -> dict[tuple[str, ...], Problem]:
             if swing.hits(b):
                 out["swing", name, door] = Problem(
                     "door", f"{name} is in the swing of {door}.", (name, door))  # fmt: skip
+    out |= _under(plan, boxes)
     for (name, side), (have, by) in _short(plan, boxes).items():
         it = plan.item(name)
         c = _clearance(it)
@@ -2074,7 +2247,7 @@ def _placed_because(plan: RoomPlan, name: str, axis: int) -> tuple[str, Statemen
             s = guides[name].at
         else:
             it = items[name]
-            s = next(s for s in it.at if _axis(it.side(s.edge)) == axis)
+            s = max(_along(it, axis), key=lambda s: bool(s.reason))
         if s.reason:
             return name, s
         name = s.to
@@ -2257,6 +2430,7 @@ def _shift(dx: float, dy: float) -> str:
 def _clear(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple[float, str]]:
     """How far it is from each side that needs clearance to the first thing in front of it."""
     out = {}
+    floor = _on_floor(plan, boxes)
     for it in plan.items:
         box, c = boxes[it.name], _clearance(it)
         for side in SIDES:
@@ -2265,7 +2439,7 @@ def _clear(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple
             compass = it.side(side)
             axis = _axis(compass)
             found = [_to_wall(plan, box, compass)]
-            for n, b in boxes.items():
+            for n, b in floor.items():
                 beside = min(box[3 - axis], b[3 - axis]) - max(box[1 - axis], b[1 - axis])
                 if n != it.name and beside > EPS_MM and _free(box, compass, b) > -EPS_MM:
                     found.append((_free(box, compass, b), n))
@@ -2289,7 +2463,10 @@ def _item_changes(a: Item, b: Item) -> list[Change]:
     """How an item itself is different, wherever it stands."""
     out = []
     n = b.name
-    if a.size_mm != b.size_mm or (a.kind, a.rack_type) != (b.kind, b.rack_type):
+    if b.is_tray or a.is_tray:
+        if (a.kind, _what(a)) != (b.kind, _what(b)):
+            out.append(Change("resized", n, f"{n} becomes {b.kind} {_what(b)}."))
+    elif a.size_mm != b.size_mm or (a.kind, a.rack_type) != (b.kind, b.rack_type):
         now = b.rack_type or f"a {b.kind} {fmt(b.width_mm)} by {fmt(b.depth_mm)}"
         out.append(Change("resized", n, f"{n} becomes {now}."))
     if a.facing != b.facing:
@@ -2299,10 +2476,10 @@ def _item_changes(a: Item, b: Item) -> list[Change]:
         less = any(_clearance(b).side(e) < _clearance(a).side(e) - EPS_MM for e in SIDES)
         text = f"{n}'s clearance goes from {was} to {now}."
         out.append(Change("relaxed" if less else "rule", n, text, reason=b.reason))
-    if a.facing == b.facing:
-        old = {_axis(a.side(s.edge)): s for s in a.at}
+    if a.facing == b.facing and a.is_tray == b.is_tray:
+        old = {a._places(s): s for s in a.at}
         for s in b.at:
-            o = old[_axis(b.side(s.edge))]
+            o = old[b._places(s)]
             if (o.to, o.to_edge) != (s.to, s.to_edge):
                 out.append(Change("placed", n, f"{n} is now {s}. It was {o}."))
     return out
@@ -2457,6 +2634,16 @@ def compare(before: RoomPlan, after: RoomPlan) -> Comparison:
     # Centers, so that turning a rack in place is not also a move.
     shift = {n: tuple((now[n][k] + now[n][k + 2] - was[n][k] - was[n][k + 2]) / 2 for k in (0, 1))
              for n in new if n in old}  # fmt: skip
+    longer = {}
+    for n in shift:
+        if new[n].is_tray and old[n].is_tray and new[n].facing == old[n].facing:
+            k = _axis(new[n].facing)
+            long, before_mm = (b[n][k + 2] - b[n][k] for b in (now, was))
+            if abs(long - before_mm) > EPS_MM:  # an end moved, not all of it
+                longer[n] = f"{n} is {fmt(long)} long now, not {fmt(before_mm)}."
+                ends = [now[n][e] - was[n][e] for e in (k, k + 2)]
+                by = min(ends, key=abs) if ends[0] * ends[1] > 0 else 0.0
+                shift[n] = (by, shift[n][1]) if k == 0 else (shift[n][0], by)
     moved = {n for n, by in shift.items() if _shift(*by)}
     moved |= {c.item for c in _guide_changes(before, after) if " moves " in c.message}
     for n, it in new.items():
@@ -2464,13 +2651,17 @@ def compare(before: RoomPlan, after: RoomPlan) -> Comparison:
             out.append(Change("added", n, f"{n} is added: {' and '.join(map(str, it.at))}."))
             continue
         if n in moved:
-            leads = [s.to for s in it.at if s.to in moved]
+            leads = [s.to for s in it.at
+                     if s.to in moved
+                     and abs(shift[n][_axis(it.side(s.edge))]) > EPS_MM]  # fmt: skip
             follows = (
                 f", following {leads[0]}"
                 if leads and [*map(str, it.at)] == [*map(str, old[n].at)]
                 else ""
             )
             out.append(Change("moved", n, f"{n} moves {_shift(*shift[n])}{follows}."))
+        if n in longer:
+            out.append(Change("resized", n, longer[n]))
         out += _item_changes(old[n], it)
     out += _guide_changes(before, after)
     out += _rating_changes(before, after)
@@ -2576,13 +2767,16 @@ def targets(plan: RoomPlan, name: str, others: Sequence[str] = ()) -> list[Targe
     """
     it = plan.item(name)
     boxes = positions(plan)
+    # A tray's ends stay where its statements put them, so it is dragged across its run alone.
+    edges = ("left", "right") if it.is_tray else SIDES
+    lines = ("center",) if it.is_tray else ("center", "middle")
     users = {name, *others}
     roots = {i.name: {_root(plan, s.to) for s in i.at} for i in plan.items}
     while more := {n for n, r in roots.items() if r & users} - users:
         users |= more
     c = _clearance(it)
     found: list[tuple[int, Statement, str]] = []
-    for edge in SIDES:
+    for edge in edges:
         side = it.side(edge)
         for w in _walls(plan):
             if w.side != side or _square(w) is None:
@@ -2594,11 +2788,12 @@ def targets(plan: RoomPlan, name: str, others: Sequence[str] = ()) -> list[Targe
                 found.append((1, Statement(edge, wall, "", c.side(edge)),
                               f"{fmt(c.side(edge))} {edge} clearance to {the}"))  # fmt: skip
     found += [(4, Statement(e, "room", "center"), "centered in the room")
-              for e in ("center", "middle")]  # fmt: skip
+              for e in lines]  # fmt: skip
     found += [(0 if e in SIDES else 3, Statement(e, g.name), f"on guide {g.name}")
               for g in plan.guides if _root(plan, g.name) not in users
-              for e in EDGES if _axis(it.side(e)) == _guide_at(plan, boxes, g.name)[0]]  # fmt: skip
-    for e in SIDES:  # its west side goes to the west side of a tile
+              for e in (*edges, *lines)
+              if _axis(it.side(e)) == _guide_at(plan, boxes, g.name)[0]]  # fmt: skip
+    for e in edges:  # its west side goes to the west side of a tile
         side = it.side(e)
         axis = _axis(side)
         found += [(3, Statement(e, f"tile {n}", side), f"on the {side} of tile "
@@ -2610,7 +2805,7 @@ def targets(plan: RoomPlan, name: str, others: Sequence[str] = ()) -> list[Targe
         if other.name in users:
             continue
         o, oc = other.name, _clearance(other)
-        for edge in SIDES:
+        for edge in edges if it.is_tray == other.is_tray else ():
             for theirs in SIDES:
                 a, b = it.side(edge), other.side(theirs)
                 if a == b:
@@ -2625,14 +2820,16 @@ def targets(plan: RoomPlan, name: str, others: Sequence[str] = ()) -> list[Targe
                                       f"{fmt(aisle)} clear between it and {o}"))  # fmt: skip
                     found += [(1, Statement(edge, o, theirs, g), f"{fmt(g)} from {o}, the gap "
                                "used elsewhere") for g in gaps if g != aisle]  # fmt: skip
-        for edge in ("center", "middle"):
+        for edge in lines:
             theirs = edge if _axis(it.side(edge)) == _axis(other.side(edge)) else (
                 "middle" if edge == "center" else "center")  # fmt: skip
+            if other.is_tray and theirs != "center":
+                continue  # along it, where nothing is centered on purpose
             found.append((4, Statement(edge, o, theirs), f"centered on {o}"))
     out = []
     for rank, s, why in found:
         axis, at = _start(plan, boxes, it, s)
-        size = (plan.width_mm, plan.depth_mm)[axis] - it.extent_mm[axis]
+        size = (plan.width_mm, plan.depth_mm)[axis] - (boxes[name][axis + 2] - boxes[name][axis])
         if -EPS_MM <= at <= size + EPS_MM:
             span = (box := boxes.get(s.to)) and (box[1 - axis], box[3 - axis])
             if plan.outline and _WALL.match(s.to):  # one of several walls that face this way
@@ -2664,7 +2861,8 @@ def snap(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, reach_mm: float
     within ``reach_mm`` on each axis, else a whole ``step_mm`` from the nearer wall. ``others``
     move with it, so it doesn't stop at them."""
     it = plan.item(name)
-    w, d = it.extent_mm
+    boxes = positions(plan)
+    w, d = (boxes[name][k + 2] - boxes[name][k] for k in (0, 1))
     room = (plan.width_mm, plan.depth_mm)
     out = []
     for axis, choices in enumerate(infer(plan, name, x_mm, y_mm, others=others)):
@@ -2674,9 +2872,15 @@ def snap(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, reach_mm: float
         size = (w, d)[axis]
         at = min(max((x_mm, y_mm)[axis], 0.0), max(room[axis] - size, 0.0))
         box = (at, y_mm, at + w, y_mm + d) if axis == 0 else (x_mm, at, x_mm + w, at + d)
+        if it.is_tray and axis == _axis(it.facing):  # its ends stay where they are
+            s = next(s for s in it.at if it._places(s) == "rear")
+            low = boxes[name][axis]
+            out.append(Inference("xy"[axis], round(low, 3), round(abs(low - (x_mm, y_mm)[axis]), 3),
+                                 str(s), "its end stays where it is"))  # fmt: skip
+            continue
         s = _to_walls(plan, it, box, axis)
         s = replace(s, distance_mm=round((s.distance_mm or 0.0) / step_mm) * step_mm)
-        _, low = _start(plan, {}, it, s)
+        _, low = _start(plan, boxes, it, s)
         out.append(Inference("xy"[axis], round(low, 3), round(abs(low - (x_mm, y_mm)[axis]), 3),
                              str(s), f"{fmt(s.distance_mm or 0.0)} from the {s.to}"))  # fmt: skip
     return out[0], out[1]
@@ -2826,7 +3030,7 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
     held = {k.name for k in plan.locks}
     for g in plan.guides:
         out.add(*_guide_marks(plan, boxes, g, g.name in held))
-    for it in plan.items:
+    for it in sorted(plan.items, key=lambda i: i.is_tray):  # what hangs overhead last
         x0, y0, x1, y1 = boxes[it.name]
         data: tuple[tuple[str, str], ...] = (
             ("name", it.name),
@@ -2835,6 +3039,9 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
         )
         if it.name in held:
             data = (*data, ("locked", "yes"))
+        if it.is_tray:
+            out.add(*_tray_marks(it, boxes[it.name], data, it.name in bad))
+            continue
         fill = {"rack": "#e9ecef", "panel": "#ffe8cc", "box": "#f1f3f5"}[it.kind]
         line = "#c92a2a" if it.name in bad else INK
         out.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=fill, stroke=line, width=10, layer="equipment",
@@ -2884,6 +3091,38 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
         out.add(Text(0, d + 640, "\n".join(["Reasons", *lines]), size, color=INK, anchor="start",
                      valign="top", layer="notes"))  # fmt: skip
     out.fit(120)
+    return out
+
+
+def _tray_marks(it: Item, box: Box, data: tuple[tuple[str, str], ...], bad: bool) -> list:
+    """A tray overhead: its sides and rungs in dashed lines, see-through, its name and size beside
+    it, and an arrow at its front."""
+    x0, y0, x1, y1 = box
+    ink, layer = "#c92a2a" if bad else "#0b6e4f", "pathways"
+    along = _axis(it.facing)
+    lo, hi = box[along], box[along + 2]
+    out: list = [Rect(x0, y0, x1 - x0, y1 - y0, stroke=ink, width=14, dash=True, layer=layer,
+                      title=f"{it.name} · {_what(it)} · runs {it.facing}",
+                      meta=Meta(id=f"item-{it.name}", kind="item", data=data))]  # fmt: skip
+    rungs = max(int((hi - lo) / 300.0), 1)
+    for n in range(1, rungs):
+        at = lo + (hi - lo) * n / rungs
+        ends = (at, y0, at, y1) if along == 0 else (x0, at, x1, at)
+        out.append(Line(*ends, stroke=ink, width=4, layer=layer))
+    dx, dy = COMPASS[it.facing]
+    tx, ty = (x1 if dx > 0 else x0, (y0 + y1) / 2) if dx else ((x0 + x1) / 2, y1 if dy > 0 else y0)
+    head = min(80.0, it.width_mm / 2, (hi - lo) / 2)
+    out += [Line(tx, ty, tx - head * (dx - turn * dy), ty - head * (dy + turn * dx), stroke=ink,
+                 width=14, layer=layer) for turn in (0.8, -0.8)]  # fmt: skip
+    wide, up = fmt(it.width_mm), fmt(it.elevation_mm)
+    text = f"{it.name}, {it.carrier}\n{wide} wide, {up} up"
+    # In the tray near its rear end, clear of its arrow, or beside one too narrow to write in.
+    off = min(420.0, (hi - lo) / 2)
+    at = lo + off if sum(COMPASS[it.facing]) > 0 else hi - off
+    beside = 0.0 if it.width_mm >= 150 else it.width_mm / 2 + 90
+    x, y = (at, (y0 + y1) / 2 - beside) if along == 0 else ((x0 + x1) / 2 - beside, at)
+    out.append(Text(x, y, text, 50, color=ink, rotate=0.0 if along == 0 else 90.0, halo="#ffffff",
+                    layer=f"{layer}/labels"))  # fmt: skip
     return out
 
 
