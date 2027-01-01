@@ -71,6 +71,7 @@ from .components import (
     Component,
     ComponentError,
     Product,
+    _clear_hangers,
     components,
     product,
     runs,
@@ -337,6 +338,7 @@ def with_services(layout: Layout, parts: Sequence[Component] | None = None
         return layout, parts
     ways = as_pathways(layout)
     more = components(replace(layout, pathways=ways, service_runs=[]))
+    more = _clear_hangers(more, ways, layout.pathways)  # the layout's trays may pass over them
     whole = replace(layout, pathways=[*layout.pathways, *ways], service_runs=[])
     return whole, [*parts, *more]
 
