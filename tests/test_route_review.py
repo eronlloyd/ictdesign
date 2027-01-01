@@ -42,7 +42,8 @@ def test_every_issue_is_in_its_place():
     issues = route(lay, ["Main", "Branch"]).review(Carried(kg_per_m={"Main": 110, "Branch": 30}))
     found = {(i.problem.kind, i.shape) for i in issues}
     assert found == {("tray-obstructed", "area"), ("sleeve", "point"), ("tray-load", "line"),
-                     ("tray-angle", "area"), ("anchor-load", "point")}  # fmt: skip
+                     ("tray-angle", "area"), ("anchor-load", "point"),
+                     ("tray-near-miss", "point")}  # Branch ends 46 mm short of Other  # fmt: skip
     assert [i.number for i in issues] == list(range(1, len(issues) + 1))
     severities = [i.problem.severity for i in issues]
     assert severities == sorted(severities)  # errors first
