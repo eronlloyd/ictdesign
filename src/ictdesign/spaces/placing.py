@@ -1,6 +1,6 @@
 """Racks laid out in a room by statements: a position said as a person says it, and kept.
 
-A ``RoomPlan`` is a rectangular room, its doors, and the racks, panels and other boxes in it.
+A ``RoomPlan`` is a room, its doors, and the racks, panels and other boxes in it.
 Each ``Item`` stands where two statements put it, one side to side and one front to back:
 
 >>> plan = from_text('''
@@ -73,6 +73,21 @@ to something it is placed from.
 ...     print(e)
 R2 is locked, and this would move it. Work around it, or unlock it first.
 
+A room that isn't a rectangle has an ``outline``: its corners, east and south of the northwest
+corner of the rectangle around it. Its walls are numbered, so that a statement, a door or a rating
+can say which. Wall 1 runs from the first corner to the second:
+
+>>> el = from_text('''
+... room TR-2, 16 ft x 12 ft
+... outline 0 in x 0 in, 16 ft x 0 in, 16 ft x 7 ft, 10 ft x 7 ft, 10 ft x 12 ft, 0 in x 12 ft
+... door D1, wall 4, 36 in, 12 in from south end, swings in, hinge south
+... rack R1, generic-2-post-45u, facing south, clearance front 36 in
+...   front 30 in from wall 3
+...   right 0 in from east wall
+... ''')
+>>> [p.message for p in check(el)]
+['R1 has 30 in clear at its front, up to wall 3: 6 in short of the 36 in clearance.']
+
 ``rate`` flags a wall as fire rated, so that nobody runs a cable through it without firestop:
 
 >>> print(to_text(rate(plan, "north", 2, reason="stair behind it")).splitlines()[1])
@@ -110,19 +125,30 @@ import re
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, fields, is_dataclass, replace
 from functools import cache
-from math import ceil, floor, hypot
+from math import atan2, ceil, degrees, floor, hypot, inf
 from textwrap import wrap
 from typing import TYPE_CHECKING, Literal
 
 from .. import units
-from ..draw import INK, MUTED, Dim, Drawing, Line, Meta, Rect, Text
+from ..draw import INK, MUTED, Dim, Drawing, Line, Meta, Polygon, Rect, Text
 from ..errors import ICTDesignError
-from ..geometry.plan import Box, boxes_overlap, rect
+from ..geometry.plan import (
+    Box,
+    Point,
+    bounding_box,
+    boxes_overlap,
+    clip_to_box,
+    grow_box,
+    inside,
+    offset_curve,
+    rect,
+)
+from ..precision import EPS
 from ..problems import Problem
 from .clearances import SIDES, Clearance, clearance, working_space, zones
 from .rack_views import frame
 from .racks import rack_type
-from .walls import WallOpening, plan_shapes, walls
+from .walls import Wall, WallOpening, plan_shapes, walls
 
 if TYPE_CHECKING:
     from ..draw.sheets import Table
@@ -188,6 +214,7 @@ EDGES = ("front", "rear", "left", "right", "center", "middle")
 KINDS = ("rack", "panel", "box")
 MAX_ITEMS = 200
 _FIRE = "#b42318"  # as on a floor plan
+_MAX_CORNERS = 64
 _MAX_RATING_H = 4  # the longest rating building codes ask of a wall
 _LEAST_TILE_MM = 100.0
 NEC = "nec-110-26"
@@ -233,11 +260,11 @@ class Statement:
 
     ``edge`` is the item's ``front``, ``rear``, ``left`` or ``right``, its ``center`` line (half
     way from left to right) or its ``middle`` (half way from front to rear). ``to`` is ``"north
-    wall"`` (or south, east, west), ``"room"`` for its center, or an item's name with its edge in
-    ``to_edge``, or a guide's name alone. It can also be floor tiles, with the compass side of them
-    in ``to_edge`` or ``center``: ``"tile AC"`` for a column, ``"tile 05"`` for a row or ``"tile
-    AC05"`` for one tile. ``reason`` is why, for whoever comes next; ``str``
-    leaves it out."""
+    wall"`` (or south, east, west), ``"wall 3"`` in a room with an ``outline``, ``"room"`` for its
+    center, or an item's name with its edge in ``to_edge``, or a guide's name alone. It can also be
+    floor tiles, with the compass side of them in ``to_edge`` or ``center``: ``"tile AC"`` for a
+    column, ``"tile 05"`` for a row or ``"tile AC05"`` for one tile. ``reason`` is why, for
+    whoever comes next; ``str`` leaves it out."""
 
     edge: str
     to: str
@@ -302,8 +329,9 @@ class Item:
 
 @dataclass(frozen=True, slots=True)
 class Door:
-    """A door in a wall: its ``wall``, its width, how far it is from the adjoining wall
-    ``from_wall``, the side its hinges are on and whether it swings ``in`` or ``out``."""
+    """A door in a wall: its ``wall``, a compass side or, in a room with an ``outline``, ``wall 3``;
+    its width, how far it is from the adjoining wall or that end, ``from_wall``, the side its hinges
+    are on and whether it swings ``in`` or ``out``."""
 
     name: str
     wall: str
@@ -352,7 +380,8 @@ class Lock:
 
 @dataclass(frozen=True, slots=True)
 class FireRating:
-    """A wall of the room that is fire rated, for how many hours, and why or by what."""
+    """A ``wall`` of the room that is fire rated, named as a ``Door`` has it, for how many hours,
+    and why or by what."""
 
     wall: str
     rating_h: float
@@ -397,7 +426,10 @@ class RoomPlan:
     """A room, the ``guides`` across it and what stands in it. ``width_mm`` is east to west and
     ``depth_mm`` north to south. ``dropped`` has the rules that were dropped for a reason: they
     are not checked. ``fire_ratings`` flags the walls that are fire rated, and ``tiles`` are the
-    floor tiles to line things up with. Every edit gives a new plan, one ``revision`` on, and
+    floor tiles to line things up with. ``outline`` has the corners of a room that isn't a
+    rectangle, in order, east and south of the northwest corner of the rectangle around it, which
+    ``width_mm`` and ``depth_mm`` are the size of; wall 1 runs from the first corner to the second.
+    Every edit gives a new plan, one ``revision`` on, and
     can't change what ``locks`` hold."""
 
     name: str
@@ -412,6 +444,7 @@ class RoomPlan:
     revision: int = 1
     fire_ratings: tuple[FireRating, ...] = ()
     tiles: Tiles | None = None
+    outline: tuple[Point, ...] = ()
 
     def item(self, name: str) -> Item:
         for i in self.items:
@@ -438,7 +471,7 @@ def _rack_size(slug: str) -> tuple[float, float]:
 
 # --- text ----------------------------------------------------------------------------------
 
-_WALL = re.compile(r"^(north|south|east|west) wall$")
+_WALL = re.compile(r"^(?:(north|south|east|west) wall|wall ([1-9][0-9]?))$")
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$")
 _TILE = re.compile(r"^(?:tile )?([A-Z]{2})?([0-9]{2,3})?$")
 
@@ -462,6 +495,22 @@ def _split_reason(text: str) -> tuple[str, str]:
 
 def _because(reason: str) -> str:
     return f", because {reason}" if reason else ""
+
+
+def _wall_said(wall: str) -> str:
+    """A door's or a rating's wall as the text says it: ``north wall``, or ``wall 3``."""
+    return f"{wall} wall" if wall in COMPASS else wall
+
+
+def _the_wall(wall: str) -> str:
+    """A wall in a sentence: ``the north wall``, or ``wall 3``."""
+    return f"the {_wall_said(wall)}" if wall in COMPASS else wall
+
+
+def _wall_read(text: str) -> str:
+    """The wall that ``north wall`` or ``wall 3`` is, as a door or a rating keeps it, or ``""``."""
+    m = _WALL.match(text.strip())
+    return (m[1] or text.strip()) if m else ""
 
 
 def _target(text: str) -> tuple[str, str]:
@@ -533,26 +582,26 @@ def _guide(text: str) -> Guide:
                                  reason))  # fmt: skip
 
 
-def _by(text: str) -> tuple[float, float]:
-    a, found, b = text.partition(" x ")
+def _by(text: str, least: float | None = None) -> tuple[float, float]:
+    a, found, b = text.strip().partition(" x ")
     if not found:
         raise PlanError(f"“{text}” should be two lengths, such as 12 ft x 10 ft.")
     size = length_mm(a), length_mm(b)
-    if min(size) <= 0:
+    if min(size) <= 0 if least is None else min(size) < least:
         raise PlanError(f"“{text}” should be larger than zero.")
     return size
 
 
 def _door(name: str, parts: list[str]) -> Door:
-    wall = parts[0].removesuffix(" wall") if parts else ""
-    if wall not in COMPASS or len(parts) < 3:
+    wall = _wall_read(parts[0]) if parts else ""
+    if not wall or len(parts) < 3:
         raise PlanError(f"Door {name} should read as “door {name}, south wall, 36 in, 12 in from "
                         "west wall, swings in, hinge west”.")  # fmt: skip
     distance, _, corner = parts[2].partition(" from ")
-    corner = corner.removesuffix(" wall")
-    if corner not in COMPASS or COMPASS[corner][0] * COMPASS[wall][0] or (
-            COMPASS[corner][1] * COMPASS[wall][1]):  # fmt: skip
-        raise PlanError(f"Door {name}: measure along the {wall} wall from a wall beside it.")
+    corner = corner.removesuffix(" end" if wall not in COMPASS else " wall")
+    if corner not in COMPASS or (wall in COMPASS and _axis(corner) == _axis(wall)):
+        beside = "a wall beside it" if wall in COMPASS else "one of its ends, such as its west end"
+        raise PlanError(f"Door {name}: measure along {_the_wall(wall)} from {beside}.")
     swing: Literal["in", "out"] = "in"
     hinge = corner
     for p in parts[3:]:
@@ -614,9 +663,10 @@ def _standing(plan: RoomPlan) -> set[str]:
 
 def _fire_rating(text: str) -> FireRating:
     said, reason = _split_reason(text)
-    m = re.fullmatch(r"(\w+) wall, ([0-9.]+) h", said.strip())
+    wall, _, hours = said.partition(",")
+    m = re.fullmatch(r"([0-9.]+) h", hours.strip())
     try:
-        return FireRating(m[1], float(m[2]), reason) if m else FireRating("", 0.0)
+        return FireRating(_wall_read(wall), float(m[1]), reason) if m else FireRating("", 0.0)
     except ValueError:
         return FireRating("", 0.0)
 
@@ -624,6 +674,53 @@ def _fire_rating(text: str) -> FireRating:
 def _names(plan: RoomPlan) -> list[str]:
     return ([i.name for i in plan.items] + [d.name for d in plan.doors]
             + [g.name for g in plan.guides])  # fmt: skip
+
+
+def _cap(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def _check_outline(plan: RoomPlan) -> None:
+    """Refuse an outline that isn't the walls of one room, or that nothing can be placed in."""
+    if not (pts := plan.outline):
+        return
+    if not 3 <= len(pts) <= _MAX_CORNERS:
+        raise PlanError(f"An outline has 3 to {_MAX_CORNERS} corners.")
+    size = bounding_box(pts)
+    if any(abs(a - b) > EPS_MM for a, b in zip(size, (0.0, 0.0, plan.width_mm, plan.depth_mm),
+                                               strict=True)):  # fmt: skip
+        w, d = fmt(size[2] - size[0], exact=True), fmt(size[3] - size[1], exact=True)
+        raise PlanError("The outline's corners are measured from the northwest corner of the "
+                        f"rectangle around the room, and the room is that size. It is {w} x {d}, "
+                        f"from {fmt(size[0])} east and {fmt(size[1])} south.")  # fmt: skip
+    edges = list(zip(pts, (*pts[1:], pts[0]), strict=True))
+    if any(hypot(b[0] - a[0], b[1] - a[1]) < EPS_MM for a, b in edges):
+        raise PlanError("The outline has the same corner twice in a row. Leave one out.")
+    for n, e in enumerate(edges):
+        for m in range(n + 1, len(edges)):
+            beside = m == n + 1 or (n == 0 and m == len(edges) - 1)
+            if not beside and _meet(*e, *edges[m]):
+                raise PlanError(f"The outline's walls {n + 1} and {m + 1} cross.")
+    if not {0, 1} <= {_square(w) for w in _walls(plan)}:
+        raise PlanError("The room needs a wall that runs north to south and one that runs east to "
+                        "west, to measure from. Turn it square to the plan.")  # fmt: skip
+
+
+def _meet(a: Point, b: Point, c: Point, d: Point) -> bool:
+    """Whether two lengths of wall touch."""
+
+    def turn(p: Point, q: Point, at: Point) -> float:
+        """How far ``at`` is off the line from ``p`` to ``q``, to its right."""
+        off = (q[0] - p[0]) * (at[1] - p[1]) - (q[1] - p[1]) * (at[0] - p[0])
+        return off / hypot(q[0] - p[0], q[1] - p[1])
+
+    ways = turn(a, b, c), turn(a, b, d), turn(c, d, a), turn(c, d, b)
+    if max(map(abs, ways)) < EPS_MM:  # all on one line
+        k = 0 if abs(b[0] - a[0]) > abs(b[1] - a[1]) else 1
+        return max(min(a[k], b[k]), min(c[k], d[k])) <= min(max(a[k], b[k]), max(c[k], d[k]))
+    (p, q), (u, v) = ways[:2], ways[2:]
+    return min(p, q) <= EPS_MM and max(p, q) >= -EPS_MM and (
+        min(u, v) <= EPS_MM and max(u, v) >= -EPS_MM)  # fmt: skip
 
 
 def _valid(plan: RoomPlan) -> RoomPlan:
@@ -639,6 +736,11 @@ def _valid(plan: RoomPlan) -> RoomPlan:
         raise PlanError(f"A room holds up to {MAX_ITEMS} guides.")
     if min(plan.width_mm, plan.depth_mm) <= 0:
         raise PlanError("Give the room a width and a depth.")
+    _check_outline(plan)
+    for o in plan.doors:
+        wall = _one_wall(plan, o.wall)
+        if _axis(o.from_wall) != _runs(wall) or _axis(o.hinge or o.from_wall) != _runs(wall):
+            raise PlanError(f"Door {o.name}: {_the_wall(o.wall)} has no {o.from_wall} end.")
     for i in plan.items:
         _clearance(i)
     if t := plan.tiles:
@@ -654,13 +756,13 @@ def _valid(plan: RoomPlan) -> RoomPlan:
             raise PlanError(f"Guide {g.name} would be outside the room.")
     for r in plan.rules:
         _measure(plan, boxes, r)
-    rated = [f.wall for f in plan.fire_ratings]
+    rated = [_one_wall(plan, f.wall) for f in plan.fire_ratings if f.wall]
     for f in plan.fire_ratings:
-        if f.wall not in COMPASS or not 0 < f.rating_h <= _MAX_RATING_H:
+        if not f.wall or not 0 < f.rating_h <= _MAX_RATING_H:
             raise PlanError("A fire rating should read as “fire-rated north wall, 1 h”, with up to "
                             f"{_MAX_RATING_H} hours.")  # fmt: skip
-        if rated.count(f.wall) > 1:
-            raise PlanError(f"The {f.wall} wall has two fire ratings.")
+        if rated.count(_one_wall(plan, f.wall)) > 1:
+            raise PlanError(f"{_cap(_the_wall(f.wall))} has two fire ratings.")
     for k in plan.locks:
         if k.name not in _standing(plan):
             raise PlanError(f"There is no item or guide “{k.name}” to lock.")
@@ -687,6 +789,8 @@ def from_text(text: str) -> RoomPlan:
                 plan = RoomPlan(name, *_by(parts[0]))
             elif plan is None:
                 raise PlanError("Start with the room, such as “room TR-1, 12 ft x 10 ft”.")
+            elif word == "outline":
+                plan = replace(plan, outline=tuple(_by(c, least=0.0) for c in rest.split(",")))
             elif word == "door":
                 plan = replace(plan, doors=(*plan.doors, _door(name, parts)))
             elif word == "tiles":
@@ -707,8 +811,8 @@ def from_text(text: str) -> RoomPlan:
             elif word == "dropped":
                 plan = replace(plan, dropped=(*plan.dropped, _rule(rest)))
             else:
-                raise PlanError(f"“{word}” is not one of room, door, tiles, guide, rack, panel, "
-                                "box, keep, dropped, fire-rated or lock.")  # fmt: skip
+                raise PlanError(f"“{word}” is not one of room, outline, door, tiles, guide, rack, "
+                                "panel, box, keep, dropped, fire-rated or lock.")  # fmt: skip
         except PlanError as e:
             raise PlanError(f"Line {n}: {e}") from None
     if plan is None:
@@ -728,16 +832,23 @@ def _alike(a: object, b: object) -> bool:
 
 
 def _door_said(d: Door) -> str:
-    return (f"{d.wall} wall, {fmt(d.width_mm, exact=True)}, {fmt(d.offset_mm, exact=True)} from "
-            f"{d.from_wall} wall, swings {d.swing}, hinge {d.hinge}")  # fmt: skip
+    end = "wall" if d.wall in COMPASS else "end"
+    return (f"{_wall_said(d.wall)}, {fmt(d.width_mm, exact=True)}, {fmt(d.offset_mm, exact=True)} "
+            f"from {d.from_wall} {end}, swings {d.swing}, hinge {d.hinge}")  # fmt: skip
+
+
+def _outline_said(outline: Sequence[Point]) -> str:
+    return ", ".join(f"{fmt(x, exact=True)} x {fmt(y, exact=True)}" for x, y in outline)
 
 
 def to_text(plan: RoomPlan) -> str:
     """The plan as text that ``from_text`` reads back the same (the revision is not in it)."""
     w, d = fmt(plan.width_mm, exact=True), fmt(plan.depth_mm, exact=True)
     out = [f"room {plan.name}, {w} x {d}"]
+    if plan.outline:
+        out.append(f"outline {_outline_said(plan.outline)}")
     out += [f"door {o.name}, {_door_said(o)}" for o in plan.doors]
-    out += [f"fire-rated {f.wall} wall, {f.rating_h:g} h{_because(f.reason)}"
+    out += [f"fire-rated {_wall_said(f.wall)}, {f.rating_h:g} h{_because(f.reason)}"
             for f in plan.fire_ratings]  # fmt: skip
     out += [f"tiles {plan.tiles}"] if plan.tiles else []
     out += [f"guide {g.name}, {g}{_because(g.at.reason)}" for g in plan.guides]
@@ -758,6 +869,91 @@ def to_text(plan: RoomPlan) -> str:
 
 def _axis(side: str) -> int:
     return 0 if COMPASS[side][0] else 1
+
+
+@cache
+def _walls_of(outline: tuple[Point, ...]) -> tuple[Wall, ...]:
+    return walls(outline)
+
+
+def _walls(plan: RoomPlan) -> tuple[Wall, ...]:
+    """The room's walls, numbered from 1 as the outline has them."""
+    return _walls_of(plan.outline or rect(0, 0, plan.width_mm, plan.depth_mm))
+
+
+def _runs(wall: Wall) -> int:
+    """The axis a wall runs along, or is nearest to."""
+    (x0, y0), (x1, y1) = wall.start, wall.end
+    return 0 if abs(x1 - x0) >= abs(y1 - y0) else 1
+
+
+def _square(wall: Wall) -> int | None:
+    """The axis a distance from a wall is measured along, or None for one at an angle."""
+    run = _runs(wall)
+    return 1 - run if abs(wall.start[1 - run] - wall.end[1 - run]) <= EPS_MM else None
+
+
+def _walls_named(plan: RoomPlan, name: str) -> list[Wall]:
+    """The walls that ``north``, ``north wall`` or ``wall 3`` is: more than one where a room has
+    several on its north side, which are all on one line."""
+    found = _walls(plan)
+    if plan.outline:
+        m = _WALL.match(name)
+        if m and m[2]:
+            if int(m[2]) > len(found):
+                raise PlanError(f"There is no {name}: {plan.name} has {len(found)} walls.")
+            return [found[int(m[2]) - 1]]
+    elif name.startswith("wall "):
+        raise PlanError(f"{plan.name} is a rectangle: use the north, south, east or west wall.")
+    side = name.removesuffix(" wall")
+    far = (plan.width_mm, plan.depth_mm)
+    axis = _axis(side)
+    edge = far[axis] if COMPASS[side][axis] > 0 else 0.0
+    found = tuple(w for w in found if w.side == side and _square(w) == axis
+                  and abs(w.start[axis] - edge) <= EPS_MM)  # fmt: skip
+    if not found:
+        raise PlanError(f"{plan.name} has no straight wall all the way {side}. Use a wall's "
+                        "number, such as wall 3.")  # fmt: skip
+    return list(found)
+
+
+def _one_wall(plan: RoomPlan, name: str) -> Wall:
+    """The wall that a door or a rating is in."""
+    found = _walls_named(plan, name)
+    if len(found) > 1:
+        which = " and ".join(w.name for w in found)
+        raise PlanError(f"{plan.name} has more than one {name} wall. Say which: {which}.")
+    return found[0]
+
+
+def _wall_name(plan: RoomPlan, wall: Wall) -> str:
+    """What a statement calls a wall: ``north wall`` where it is the only one all the way north,
+    else ``wall 3``."""
+    if not plan.outline:
+        return f"{wall.side} wall"
+    try:
+        alone = _walls_named(plan, f"{wall.side} wall") == [wall]
+    except PlanError:
+        alone = False
+    return f"{wall.side} wall" if alone else wall.name
+
+
+def _nearest_wall(plan: RoomPlan, axis: int, low: float, high: float,
+                  across: tuple[float, float] | None = None) -> tuple[Wall, float]:  # fmt: skip
+    """The wall to measure from along ``axis`` for what is between ``low`` and ``high``, and how
+    far it is: the nearest that faces it, and is beside it where ``across`` says how it lies the
+    other way."""
+    found = []
+    for w in _walls(plan):
+        if _square(w) != axis:
+            continue
+        at, after = w.start[axis], COMPASS[w.side][axis] > 0
+        off = at - high if after else low - at
+        ends = sorted((w.start[1 - axis], w.end[1 - axis]))
+        beside = across is None or min(ends[1], across[1]) - max(ends[0], across[0]) > EPS_MM
+        found.append(((off < -EPS_MM, not beside, abs(off), after), w, off))
+    _, wall, off = min(found, key=lambda row: row[0])
+    return wall, off
 
 
 def _is_guide(plan: RoomPlan, name: str) -> bool:
@@ -840,7 +1036,8 @@ def _guide_at(plan: RoomPlan, boxes: dict[str, Box], name: str) -> tuple[int, fl
             s.to_edge == "center" and bool(re.match("tile [A-Z]", s.to)))  # fmt: skip
         axis = 0 if across else 1
     else:
-        axis = _axis(m[1] if m else plan.item(s.to).side(s.to_edge))
+        axis = (_axis(plan.item(s.to).side(s.to_edge)) if not m
+                else _axis(_walls_named(plan, s.to)[0].side))  # fmt: skip
     at, faces = _line(plan, boxes, s, axis)
     return axis, at + faces * (s.distance_mm or 0.0)
 
@@ -848,11 +1045,14 @@ def _guide_at(plan: RoomPlan, boxes: dict[str, Box], name: str) -> tuple[int, fl
 def _line(plan: RoomPlan, boxes: dict[str, Box], s: Statement, axis: int) -> tuple[float, int]:
     """Where the edge a statement refers to is along ``axis``, and which way it faces (0 for a
     center line)."""
-    if m := _WALL.match(s.to):
-        if _axis(m[1]) != axis:
-            raise PlanError(f"“{s}”: the {s.to} is not on that side.")
-        n = COMPASS[m[1]][axis]
-        return ((plan.width_mm, plan.depth_mm)[axis] if n > 0 else 0.0), -n  # it faces inward
+    if _WALL.match(s.to):
+        wall = _walls_named(plan, s.to)[0]
+        if _square(wall) is None:
+            raise PlanError(f"“{s}”: {s.to} is at an angle. Measure from a wall that is square to "
+                            "the plan, or from a guide.")  # fmt: skip
+        if _axis(wall.side) != axis:
+            raise PlanError(f"“{s}”: {_the_wall(s.to.removesuffix(' wall'))} is not on that side.")
+        return wall.start[axis], -COMPASS[wall.side][axis]  # it faces inward
     if s.to == "room":
         return (plan.width_mm, plan.depth_mm)[axis] / 2, 0
     if s.to.startswith("tile "):
@@ -1308,12 +1508,9 @@ def space_evenly(plan: RoomPlan, names: Sequence[str], gap: str = "", *, along: 
 
 def _to_walls(plan: RoomPlan, it: Item, box: Box, axis: int) -> Statement:
     """Its place along ``axis`` as a distance from the nearer wall."""
-    size = (plan.width_mm, plan.depth_mm)[axis]
-    low = box[axis] <= size - box[axis + 2]
-    side = (("west", "east"), ("north", "south"))[axis][0 if low else 1]
-    edge = next(e for e in SIDES if it.side(e) == side)
-    return Statement(edge, f"{side} wall", "",
-                     round(box[axis] if low else size - box[axis + 2], 6))  # fmt: skip
+    wall, off = _nearest_wall(plan, axis, box[axis], box[axis + 2], (box[1 - axis], box[3 - axis]))
+    edge = next(e for e in SIDES if it.side(e) == wall.side)
+    return Statement(edge, _wall_name(plan, wall), "", round(off, 6))
 
 
 def guide(plan: RoomPlan, text: str, reason: str = "") -> RoomPlan:
@@ -1345,11 +1542,15 @@ def unlock(plan: RoomPlan, name: str) -> RoomPlan:
 def rate(plan: RoomPlan, wall: str, hours: float, reason: str = "") -> RoomPlan:
     """Flag a wall as fire rated for some ``hours``; 0 takes the flag away. ``reason`` is why, or
     where the rating is from."""
-    wall = wall.removesuffix(" wall")
-    rest = tuple(f for f in plan.fire_ratings if f.wall != wall)
+    if (name := wall.removesuffix(" wall")) in COMPASS:
+        wall = name
+    if not _WALL.match(_wall_said(wall)):
+        raise PlanError(f"“{wall}” is not a wall: use north wall, or a wall's number.")
+    it = _one_wall(plan, wall)
+    rest = tuple(f for f in plan.fire_ratings if _one_wall(plan, f.wall) != it)
     if not hours:
         if rest == plan.fire_ratings:
-            raise PlanError(f"The {wall} wall has no fire rating.")
+            raise PlanError(f"{_cap(_the_wall(wall))} has no fire rating.")
         return _next(plan, fire_ratings=rest)
     return _next(plan, fire_ratings=(*rest, FireRating(wall, float(hours), _reason(reason))))
 
@@ -1477,10 +1678,8 @@ def _renamed(before: RoomPlan, after: RoomPlan) -> dict[str, str]:
 
 def _from_wall(plan: RoomPlan, axis: int, at: float) -> Statement:
     """A guide's place as a distance from the nearer wall."""
-    size = (plan.width_mm, plan.depth_mm)[axis]
-    low, high = (("west", "east"), ("north", "south"))[axis]
-    near = at <= size - at
-    return Statement("", f"{low if near else high} wall", "", round(at if near else size - at, 6))
+    wall, off = _nearest_wall(plan, axis, at, at)
+    return Statement("", _wall_name(plan, wall), "", round(off, 6))
 
 
 def _free_name(name: str, taken: Collection[str]) -> str:
@@ -1651,14 +1850,12 @@ def _zones(it: Item, box: Box) -> list[tuple[str, Box]]:
 
 def _openings(plan: RoomPlan) -> list[tuple[Door, WallOpening]]:
     """The doors as the openings ``spaces.walls`` draws and swings."""
-    by_side = {w.side: w for w in walls(rect(0, 0, plan.width_mm, plan.depth_mm))}
     out = []
     for o in plan.doors:
-        w = by_side[o.wall]
+        w = _one_wall(plan, o.wall)
         axis = _axis(o.from_wall)
-        # Walls run around the room: does this one start at the corner measured from?
-        corner = (plan.width_mm, plan.depth_mm)[axis] if COMPASS[o.from_wall][axis] > 0 else 0.0
-        starts = abs(w.start[axis] - corner) < EPS_MM
+        # Walls run around the room: does this one start at the end measured from?
+        starts = (w.start[axis] - w.end[axis]) * COMPASS[o.from_wall][axis] > 0
         offset = o.offset_mm if starts else w.length_mm - o.offset_mm - o.width_mm
         near = (o.hinge or o.from_wall) == o.from_wall
         out.append((o, WallOpening(w.number, o.width_mm, 2134.0, name=o.name, offset_mm=offset,
@@ -1691,10 +1888,67 @@ def _free(box: Box, side: str, other: Box) -> float:
 
 
 def _past(plan: RoomPlan, b: Box) -> dict[str, float]:
-    """How far a box goes through each wall it goes through."""
-    over = {"west": -b[0], "north": -b[1], "east": b[2] - plan.width_mm,
-            "south": b[3] - plan.depth_mm}  # fmt: skip
-    return {side: mm for side, mm in over.items() if mm > EPS_MM}
+    """How far a box goes through each wall it goes through, and infinitely far through ``""`` when
+    it isn't in the room at all."""
+    if not plan.outline:
+        over = {"west": -b[0], "north": -b[1], "east": b[2] - plan.width_mm,
+                "south": b[3] - plan.depth_mm}  # fmt: skip
+        return {side: mm for side, mm in over.items() if mm > EPS_MM}
+    core = grow_box(b, -EPS_MM)
+    found: dict[int, float] = {}
+    for w in _walls(plan):
+        if _within(w.start, w.end, core):
+            nx, ny = w.outward
+            found[w.number] = max((x - w.start[0]) * nx + (y - w.start[1]) * ny
+                                  for x in b[::2] for y in b[1::2])  # fmt: skip
+    if not found:
+        middle = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        return {} if inside(middle, plan.outline) else {"": inf}
+    every = _walls(plan)
+    for n, w in enumerate(every):
+        after = every[(n + 1) % len(every)]
+        (ax, ay), (bx, by) = w.outward, after.end
+        # Where the two stand out into the room, moving clear of one of them is enough.
+        out = (bx - w.end[0]) * ax + (by - w.end[1]) * ay > EPS_MM
+        if out and w.number in found and after.number in found:
+            del found[max(w.number, after.number, key=lambda k: found[k])]
+    return {_wall_name(plan, every[n - 1]).removesuffix(" wall"): mm for n, mm in found.items()}
+
+
+def _within(a: Point, b: Point, box: Box) -> bool:
+    """Whether any of a straight line is inside a box."""
+    lo, hi = 0.0, 1.0
+    for k in (0, 1):
+        by = b[k] - a[k]
+        if abs(by) < EPS:
+            if not box[k] < a[k] < box[k + 2]:
+                return False
+            continue
+        t0, t1 = sorted(((box[k] - a[k]) / by, (box[k + 2] - a[k]) / by))
+        lo, hi = max(lo, t0), min(hi, t1)
+    return lo < hi
+
+
+def _to_wall(plan: RoomPlan, box: Box, side: str) -> tuple[float, str]:
+    """How far it is straight out from a ``side`` of a box to the nearest wall there, and which."""
+    axis, way = _axis(side), COMPASS[side][_axis(side)]
+    face = box[axis + 2] if way > 0 else box[axis]
+    if not plan.outline:
+        far = (plan.width_mm, plan.depth_mm)[axis] if way > 0 else 0.0
+        return (far - face) * way, f"the {side} wall"
+    found = []
+    lo, hi = box[1 - axis] + EPS_MM, box[3 - axis] - EPS_MM
+    for w in _walls(plan):
+        if w.outward[axis] * way <= 0:
+            continue  # it faces the other way
+        (a, at), (b, bt) = ((p[1 - axis], p[axis]) for p in (w.start, w.end))
+        if a == b or max(min(a, b), lo) >= min(max(a, b), hi):
+            continue
+        ends = [(at + (bt - at) * (min(max(v, min(a, b)), max(a, b)) - a) / (b - a) - face) * way
+                for v in (lo, hi)]  # fmt: skip
+        if min(ends) > -EPS_MM:
+            found.append((min(ends), _the_wall(_wall_name(plan, w).removesuffix(" wall"))))
+    return min(found, default=(inf, "no wall"))
 
 
 def _short(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple[float, str]]:
@@ -1705,7 +1959,8 @@ def _short(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple
         box, c = boxes[it.name], _clearance(it)
         for side, zone in _zones(it, box):
             need, compass = c.side(side), it.side(side)
-            found = [(need - _past(plan, zone).get(compass, 0.0), f"the {compass} wall")]
+            mm, wall = _to_wall(plan, box, compass)
+            found = [(min(mm, need), wall)]
             found += [(_free(box, compass, b), n) for n, b in boxes.items()
                       if n != it.name and boxes_overlap(zone, b)]  # fmt: skip
             have, by = min(found)
@@ -1726,21 +1981,21 @@ def _found(plan: RoomPlan) -> dict[tuple[str, ...], Problem]:
     boxes = positions(plan)
     out: dict[tuple[str, ...], Problem] = {}
 
-    by_side = {w.number: w for w in walls(rect(0, 0, plan.width_mm, plan.depth_mm))}
     swings = []
     for o, opening in _openings(plan):
-        w = by_side[opening.wall]
+        w = _walls(plan)[opening.wall - 1]
         if not opening.fits(w, 1e9):
             out["door", o.name] = Problem(
-                "door", f"{o.name} runs past the end of the {o.wall} wall.", (o.name,))  # fmt: skip
+                "door", f"{o.name} runs past the end of {_the_wall(o.wall)}.",
+                (o.name,))  # fmt: skip
         elif o.swing == "in":
             swings += [(o.name, s) for s in opening.swings(w)]
     names = list(boxes)
     for n, name in enumerate(names):
         b = boxes[name]
         for side, mm in _past(plan, b).items():
-            out["room", name, side] = Problem(
-                "room", f"{name} is {fmt(mm)} through the {side} wall.", (name,))  # fmt: skip
+            where = f"{fmt(mm)} through {_the_wall(side)}" if side else "outside the room"
+            out["room", name, side] = Problem("room", f"{name} is {where}.", (name,))
         for other in names[n + 1 :]:
             if boxes_overlap(b, boxes[other]):
                 pair = sorted((name, other))
@@ -1877,7 +2132,7 @@ def _kept(plan: RoomPlan) -> list[tuple[SetAside, str, Statement]]:
             axis = _axis(plan.item(about[0]).side(about[1]))
             names = [about[0], about[2]]
         elif kind == "room":
-            axis = _axis(about[1])
+            axis = _axis(_one_wall(plan, about[1]).side) if about[1] else None
         said = [] if axis is None else [_placed_because(plan, n, axis) for n in names]
         # Else a reason of their own for where they stand the other way, as a drop in both gives
         # one. Not that of what they follow: it was given for something else.
@@ -2002,7 +2257,6 @@ def _shift(dx: float, dy: float) -> str:
 def _clear(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple[float, str]]:
     """How far it is from each side that needs clearance to the first thing in front of it."""
     out = {}
-    size = plan.width_mm, plan.depth_mm
     for it in plan.items:
         box, c = boxes[it.name], _clearance(it)
         for side in SIDES:
@@ -2010,8 +2264,7 @@ def _clear(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple
                 continue
             compass = it.side(side)
             axis = _axis(compass)
-            to_wall = size[axis] - box[axis + 2] if COMPASS[compass][axis] > 0 else box[axis]
-            found = [(to_wall, f"the {compass} wall")]
+            found = [_to_wall(plan, box, compass)]
             for n, b in boxes.items():
                 beside = min(box[3 - axis], b[3 - axis]) - max(box[1 - axis], b[1 - axis])
                 if n != it.name and beside > EPS_MM and _free(box, compass, b) > -EPS_MM:
@@ -2103,14 +2356,14 @@ def _lock_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
 
 def _rating_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
     was, now = ({f.wall: f for f in p.fire_ratings} for p in (before, after))
-    out = [Change("relaxed", "", f"The {w} wall is no longer flagged as fire rated.")
+    out = [Change("relaxed", "", f"{_cap(_the_wall(w))} is no longer flagged as fire rated.")
            for w in was if w not in now]  # fmt: skip
     for w, f in now.items():
         old = was[w].rating_h if w in was else 0.0
         if f.rating_h != old:
             said = f", not {old:g} h" if old else ""
             out.append(Change("relaxed" if f.rating_h < old else "rating", "",
-                              f"The {w} wall is fire rated for {f.rating_h:g} h{said}.",
+                              f"{_cap(_the_wall(w))} is fire rated for {f.rating_h:g} h{said}.",
                               reason=f.reason))  # fmt: skip
     return out
 
@@ -2196,6 +2449,9 @@ def compare(before: RoomPlan, after: RoomPlan) -> Comparison:
     if (before.width_mm, before.depth_mm) != (after.width_mm, after.depth_mm):
         out.append(Change("room", "", f"The room becomes {fmt(after.width_mm)} by "
                           f"{fmt(after.depth_mm)}."))  # fmt: skip
+    if not _alike(before.outline, after.outline):
+        corners = f"now goes by {_outline_said(after.outline)}" if after.outline else "is gone"
+        out.append(Change("room", "", f"The room's outline {corners}."))
     out += _door_changes(before, after) + _tile_changes(before, after)
     out += [Change("removed", n, f"{n} is removed.") for n in old if n not in new]
     # Centers, so that turning a rack in place is not also a move.
@@ -2328,11 +2584,15 @@ def targets(plan: RoomPlan, name: str, others: Sequence[str] = ()) -> list[Targe
     found: list[tuple[int, Statement, str]] = []
     for edge in SIDES:
         side = it.side(edge)
-        wall = f"{side} wall"
-        found.append((3, Statement(edge, wall, "", 0.0), f"against the {wall}"))
-        if c.side(edge):
-            found.append((1, Statement(edge, wall, "", c.side(edge)),
-                          f"{fmt(c.side(edge))} {edge} clearance to the {wall}"))  # fmt: skip
+        for w in _walls(plan):
+            if w.side != side or _square(w) is None:
+                continue
+            wall = _wall_name(plan, w)
+            the = _the_wall(wall.removesuffix(" wall"))
+            found.append((3, Statement(edge, wall, "", 0.0), f"against {the}"))
+            if c.side(edge):
+                found.append((1, Statement(edge, wall, "", c.side(edge)),
+                              f"{fmt(c.side(edge))} {edge} clearance to {the}"))  # fmt: skip
     found += [(4, Statement(e, "room", "center"), "centered in the room")
               for e in ("center", "middle")]  # fmt: skip
     found += [(0 if e in SIDES else 3, Statement(e, g.name), f"on guide {g.name}")
@@ -2374,9 +2634,12 @@ def targets(plan: RoomPlan, name: str, others: Sequence[str] = ()) -> list[Targe
         axis, at = _start(plan, boxes, it, s)
         size = (plan.width_mm, plan.depth_mm)[axis] - it.extent_mm[axis]
         if -EPS_MM <= at <= size + EPS_MM:
-            box = boxes.get(s.to)
-            out.append(Target("xy"[axis], round(at, 3), rank, str(s), why,
-                              box and (box[1 - axis], box[3 - axis])))  # fmt: skip
+            span = (box := boxes.get(s.to)) and (box[1 - axis], box[3 - axis])
+            if plan.outline and _WALL.match(s.to):  # one of several walls that face this way
+                w = _walls_named(plan, s.to)[0]
+                low, high = sorted((w.start[1 - axis], w.end[1 - axis]))
+                span = low, high
+            out.append(Target("xy"[axis], round(at, 3), rank, str(s), why, span))
     return out
 
 
@@ -2410,7 +2673,7 @@ def snap(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, reach_mm: float
             continue
         size = (w, d)[axis]
         at = min(max((x_mm, y_mm)[axis], 0.0), max(room[axis] - size, 0.0))
-        box = (at, at, at + size, at + size)
+        box = (at, y_mm, at + w, y_mm + d) if axis == 0 else (x_mm, at, x_mm + w, at + d)
         s = _to_walls(plan, it, box, axis)
         s = replace(s, distance_mm=round((s.distance_mm or 0.0) / step_mm) * step_mm)
         _, low = _start(plan, {}, it, s)
@@ -2438,8 +2701,8 @@ def pull(plan: RoomPlan, start: tuple[float, float], end: tuple[float, float], *
             return replace(g, at=replace(s, edge=high if off >= 0 else low, distance_mm=abs(off)))
         axis = _guide_at(plan, boxes, name)[0]
     else:
-        sides = [(_from_segment(start, 0, plan.width_mm, plan.depth_mm, side), f"{side} wall", "")
-                 for side in COMPASS]  # fmt: skip
+        sides = [(_from_line(start, w.start, w.end), _wall_name(plan, w), "")
+                 for w in _walls(plan) if _square(w) is not None]  # fmt: skip
         for i in plan.items:
             x0, y0, x1, y1 = boxes[i.name]
             near = start[0] - x0, start[1] - y0
@@ -2449,7 +2712,7 @@ def pull(plan: RoomPlan, start: tuple[float, float], end: tuple[float, float], *
         taken = set(_names(plan))
         n = next(n for n in range(1, len(taken) + 2) if f"G{n}" not in taken)
         g = Guide(f"G{n}", Statement("", to, edge))
-        side = plan.item(to).side(edge) if edge else to.removesuffix(" wall")
+        side = plan.item(to).side(edge) if edge else _walls_named(plan, to)[0].side
         axis = _axis(side)
     at, faces = _line(plan, boxes, g.at, axis)
     if not faces:
@@ -2459,6 +2722,12 @@ def pull(plan: RoomPlan, start: tuple[float, float], end: tuple[float, float], *
     off = min(max(round((end[axis] - at) * faces / step_mm) * step_mm, 0.0), max(room, 0.0))
     aligned = off < EPS_MM and bool(g.at.to_edge)
     return replace(g, at=replace(g.at, distance_mm=None if aligned else off))
+
+
+def _from_line(p: Point, a: Point, b: Point) -> float:
+    """How far a point is from a wall that is square to the plan."""
+    (x0, x1), (y0, y1) = sorted((a[0], b[0])), sorted((a[1], b[1]))
+    return hypot(p[0] - min(max(p[0], x0), x1), p[1] - min(max(p[1], y0), y1))
 
 
 def _from_segment(p: tuple[float, float], o: float, w: float, d: float, side: str) -> float:
@@ -2483,8 +2752,13 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
     out = Drawing(title=plan.name, desc=f"Floor plan of {plan.name}, {fmt(w)} by {fmt(d)}.",
                   font=70.0, stroke=8.0)  # fmt: skip
     t = 100.0  # the walls, drawn outside the room so nothing against one is hidden
-    out.add(Rect(-t, -t, w + 2 * t, d + 2 * t, fill="#495057", layer="spaces/walls"))
-    out.add(Rect(0, 0, w, d, fill="#ffffff", layer="spaces/walls"))
+    if plan.outline:
+        out.add(Polygon(tuple(offset_curve(plan.outline, t, closed=True)), fill="#495057",
+                        layer="spaces/walls"))  # fmt: skip
+        out.add(Polygon(plan.outline, fill="#ffffff", layer="spaces/walls"))
+    else:
+        out.add(Rect(-t, -t, w + 2 * t, d + 2 * t, fill="#495057", layer="spaces/walls"))
+        out.add(Rect(0, 0, w, d, fill="#ffffff", layer="spaces/walls"))
     bad = {r for p in check(plan) if p.severity == "error" for r in p.refs}
     short = _short(plan, boxes)
     for it in plan.items:
@@ -2497,40 +2771,58 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
             tight = (it.name, side) in short
             fill, color = ("#fbdcdc", "#c92a2a") if tight else ("#e7f1fb", "#1c7ed6")
             what = f"{it.name}: {fmt(c.side(side))} {side} clearance"
-            out.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=fill, stroke=color, width=6, dash=True,
-                         layer="spaces/clearances", title=what))  # fmt: skip
+            zone: Polygon | Rect = Rect(x0, y0, x1 - x0, y1 - y0)
+            if plan.outline:
+                zone = Polygon(tuple(clip_to_box(plan.outline, (x0, y0, x1, y1))))
+                if len(zone.points) < 3:
+                    continue
+            out.add(replace(zone, fill=fill, stroke=color, width=6, dash=True,
+                            layer="spaces/clearances", title=what))  # fmt: skip
             if tight:
                 text = f"{fmt(short[it.name, side][0])} clear,\n{fmt(c.side(side))} needed"
                 out.add(Text(x0 + (x1 - x0) * 0.6, y0 + (y1 - y0) * 0.6, text, 50, color=color,
                              layer="spaces/clearances/labels"))  # fmt: skip
     out.add(*_tile_marks(plan))
-    outline = walls(rect(0, 0, w, d))
+    outline = _walls(plan)
     for f in plan.fire_ratings:
-        dx, dy = COMPASS[f.wall]
-        far = dx + dy > 0
-        parts = _solid(plan, f.wall)
+        wall = _one_wall(plan, f.wall)
+        (nx, ny), run = wall.outward, _runs(wall)
+        flip = wall.start[run] > wall.end[run]  # the same way along whichever way it runs
+        size = wall.length_mm
+
+        def at(along: float, off: float, wall: Wall = wall, flip: bool = flip) -> Point:
+            x, y = wall.point_at(wall.length_mm - along if flip else along)
+            return x + wall.outward[0] * off, y + wall.outward[1] * off
+
+        parts = _solid(plan, wall, flip)
         for lo, hi in parts:  # along the middle of the wall, but not across its doors
-            mid = ((d if dy else w) + t / 2) if far else -t / 2
-            ends = (lo, mid, hi, mid) if dy else (mid, lo, mid, hi)
-            out.add(Line(*ends, stroke=_FIRE, width=40, dash=True, layer="spaces/fire-rated",
-                         title=f"{f.wall} wall · {f.rating_h:g} h fire rated"))  # fmt: skip
-        lo, hi = max(parts, key=lambda p: p[1] - p[0], default=(0.0, w if dy else d))
+            out.add(Line(*at(lo, t / 2), *at(hi, t / 2), stroke=_FIRE, width=40, dash=True,
+                         layer="spaces/fire-rated",
+                         title=f"{_wall_said(f.wall)} · {f.rating_h:g} h fire rated"))  # fmt: skip
+        lo, hi = max(parts, key=lambda p: p[1] - p[0], default=(0.0, size))
         # A quarter along, clear of the dimensions in the middle.
-        run, off = lo + (hi - lo) / 4, (t + 50 + (d if dy else w)) if far else -t - 50
-        out.add(Text(run if dy else off, off if dy else run, f"{f.rating_h:g} HR", 70, color=_FIRE,
-                     rotate=90.0 if dx else 0.0, halo="#ffffff",
+        out.add(Text(*at(lo + (hi - lo) / 4, t + 50), f"{f.rating_h:g} HR", 70, color=_FIRE,
+                     rotate=_turn(wall), halo="#ffffff",
                      layer="spaces/fire-rated/labels"))  # fmt: skip
     fits = [o for _, o in _openings(plan) if o.fits(outline[o.wall - 1], 1e9)]
     for o in fits:
         wall = outline[o.wall - 1]
         (ax, ay), (bx, by) = o.jambs(wall)
         nx, ny = wall.outward
-        xs, ys = sorted((ax, bx + nx * t)), sorted((ay, by + ny * t))
-        out.add(Rect(xs[0], ys[0], xs[1] - xs[0], ys[1] - ys[0], fill="#ffffff",
-                     layer="spaces/walls"))  # fmt: skip
+        if _square(wall) is None:
+            far = (bx + nx * t, by + ny * t), (ax + nx * t, ay + ny * t)
+            out.add(Polygon(((ax, ay), (bx, by), *far), fill="#ffffff", layer="spaces/walls"))
+        else:
+            xs, ys = sorted((ax, bx + nx * t)), sorted((ay, by + ny * t))
+            out.add(Rect(xs[0], ys[0], xs[1] - xs[0], ys[1] - ys[0], fill="#ffffff",
+                         layer="spaces/walls"))  # fmt: skip
         x, y = o.tag_point(wall, inset_mm=-170)
         out.add(Text(x, y, f"{o.name}, {fmt(o.width_mm)}", 70, color=INK, layer="spaces/labels"))
     out.add(*(s for s in plan_shapes(outline, fits) if s.layer.endswith("doors")))
+    for wall in outline if plan.outline else ():
+        (x, y), (nx, ny) = wall.point_at(wall.length_mm * 0.9), wall.outward
+        out.add(Text(x + nx * (t + 50), y + ny * (t + 50), wall.name, 55, color=MUTED,
+                     rotate=_turn(wall), halo="#ffffff", layer="spaces/labels"))  # fmt: skip
     held = {k.name for k in plan.locks}
     for g in plan.guides:
         out.add(*_guide_marks(plan, boxes, g, g.name in held))
@@ -2641,16 +2933,24 @@ def _guide_marks(plan: RoomPlan, boxes: dict[str, Box], g: Guide, locked: bool) 
     ]  # fmt: skip
 
 
-def _solid(plan: RoomPlan, wall: str) -> list[tuple[float, float]]:
-    """The parts of a wall between its doors, along it from the west or the north."""
-    size = plan.width_mm if COMPASS[wall][1] else plan.depth_mm
+def _turn(wall: Wall) -> float:
+    """How far to turn text that runs along a wall, so that it reads from the south or the east."""
+    (x0, y0), (x1, y1) = wall.start, wall.end
+    turn = degrees(atan2(y0 - y1, x1 - x0))
+    return round((turn + 90 - EPS_MM) % 180 - 90 + EPS_MM, 6) + 0.0
+
+
+def _solid(plan: RoomPlan, wall: Wall, flip: bool) -> list[tuple[float, float]]:
+    """The parts of a wall between its doors, along it from its start, or from its end with
+    ``flip``."""
+    size = wall.length_mm
     out, at = [], 0.0
     spans = []
-    for o in plan.doors:
-        if o.wall == wall:
-            start = o.offset_mm
-            if sum(COMPASS[o.from_wall]) > 0:  # measured from the east or the south
-                start = size - o.offset_mm - o.width_mm
+    for _, o in _openings(plan):
+        if o.wall == wall.number:
+            start = o.start_mm(wall)
+            if flip:
+                start = size - start - o.width_mm
             spans.append((start, start + o.width_mm))
     for lo, hi in [*sorted(spans), (size, size)]:
         if lo - at > EPS_MM:
@@ -2667,7 +2967,7 @@ def _reasons(plan: RoomPlan) -> list[str]:
             what = f"clearance {i.clearance}" if i.clearance else "no clearance"
             out.append(f"{i.name}, {what}: {i.reason}")
         out += [f"{i.name} {s}: {s.reason}" for s in i.at if s.reason]
-    out += [f"{f.wall.capitalize()} wall, {f.rating_h:g} h fire rated: {f.reason}"
+    out += [f"{_cap(_wall_said(f.wall))}, {f.rating_h:g} h fire rated: {f.reason}"
             for f in plan.fire_ratings if f.reason]  # fmt: skip
     out += [f"Guide {g.name}, {g}: {g.at.reason}" for g in plan.guides if g.at.reason]
     out += [f"{k.name} locked: {k.reason}" for k in plan.locks if k.reason]

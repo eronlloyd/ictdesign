@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ictdesign.dev/schemas/room-plan-1.schema.json",
   "title": "ictdesign room-plan, schema 1",
-  "description": "A room, the ``guides`` across it and what stands in it. ``width_mm`` is east to west and ``depth_mm`` north to south. ``dropped`` has the rules that were dropped for a reason: they are not checked. ``fire_ratings`` flags the walls that are fire rated, and ``tiles`` are the floor tiles to line things up with. Every edit gives a new plan, one ``revision`` on, and can't change what ``locks`` hold.",
+  "description": "A room, the ``guides`` across it and what stands in it. ``width_mm`` is east to west and ``depth_mm`` north to south. ``dropped`` has the rules that were dropped for a reason: they are not checked. ``fire_ratings`` flags the walls that are fire rated, and ``tiles`` are the floor tiles to line things up with. ``outline`` has the corners of a room that isn't a rectangle, in order, east and south of the northwest corner of the rectangle around it, which ``width_mm`` and ``depth_mm`` are the size of; wall 1 runs from the first corner to the second. Every edit gives a new plan, one ``revision`` on, and can't change what ``locks`` hold.",
   "type": "object",
   "properties": {
     "format": {
@@ -77,6 +77,22 @@
           "type": "null"
         }
       ]
+    },
+    "outline": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
     }
   },
   "required": [
@@ -91,19 +107,13 @@
     "Door": {
       "type": "object",
       "title": "Door",
-      "description": "A door in a wall: its ``wall``, its width, how far it is from the adjoining wall ``from_wall``, the side its hinges are on and whether it swings ``in`` or ``out``.",
+      "description": "A door in a wall: its ``wall``, a compass side or, in a room with an ``outline``, ``wall 3``; its width, how far it is from the adjoining wall or that end, ``from_wall``, the side its hinges are on and whether it swings ``in`` or ``out``.",
       "properties": {
         "name": {
           "type": "string"
         },
         "wall": {
-          "type": "string",
-          "enum": [
-            "north",
-            "south",
-            "west",
-            "east"
-          ]
+          "type": "string"
         },
         "width_mm": {
           "type": "number"
@@ -150,16 +160,10 @@
     "FireRating": {
       "type": "object",
       "title": "FireRating",
-      "description": "A wall of the room that is fire rated, for how many hours, and why or by what.",
+      "description": "A ``wall`` of the room that is fire rated, named as a ``Door`` has it, for how many hours, and why or by what.",
       "properties": {
         "wall": {
-          "type": "string",
-          "enum": [
-            "north",
-            "south",
-            "west",
-            "east"
-          ]
+          "type": "string"
         },
         "rating_h": {
           "type": "number"
