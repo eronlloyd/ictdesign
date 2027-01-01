@@ -27,6 +27,7 @@ or the other, and the engine would mix them. ``ictutils hall-plan --study`` writ
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from fnmatch import fnmatchcase
@@ -37,6 +38,7 @@ from ...routing.tray_records import (
     StudyAssembly,
     StudyCable,
     StudyEnd,
+    StudyPod,
     StudyRack,
     StudyRoute,
     StudyTray,
@@ -136,7 +138,14 @@ def _records(hall: HallFile, cabling: PodCabling, notes: Iterable[str],
         routes=tuple(StudyRoute(k, r.a, r.b, cabling.via(r)) for k, r in cabling.routes.items()),
         ceiling_mm=lay.floor.ceiling_mm, slack_mm=cabling.slack_mm, standard=cabling.standard,
         fill_limit_pct=cabling.fill_limit_pct, notes=tuple(notes),
+        pods=_pods([p.rack.name for p in lay.racks]),
     )  # fmt: skip
+
+
+def _pods(racks: Iterable[str]) -> tuple[StudyPod, ...]:
+    """The hall's pods, by the number each of their cabinets' names starts with (``P01-``)."""
+    found = sorted({m[1] for r in racks if (m := re.match(r"P(\d+)-", r))}, key=int)
+    return tuple(StudyPod(f"Pod {int(n)}", (f"P{n}-*",)) for n in found)
 
 
 def _tray(w: Pathway, x0: float, y0: float) -> StudyTray:

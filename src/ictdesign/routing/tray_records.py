@@ -16,7 +16,7 @@ racks and trays can come from a model of the hall instead: a ``Layout``, such as
 **Optional, and what each adds**: ``devices`` and a cable's ``ports`` add the length down to the
 rack unit and find a port used twice; ``routes`` say which way cables go (the shortest way when
 left out) and how many tray tiers are stacked; ``phase`` shows the buildout; ``coils`` count
-slack left in a tray.
+slack left in a tray; ``pods`` group the racks, for the report's page of pod doors.
 
 Cables with the same assembly, route, tray tier and phase are counted together, so a file may
 list each cable, or one row with a ``quantity`` where the ports are not known yet.
@@ -43,7 +43,9 @@ list each cable, or one row with a ``quantity`` where the ports are not known ye
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, replace
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
+from fnmatch import fnmatchcase
 from typing import TYPE_CHECKING, Literal
 
 from ..errors import ICTDesignError
@@ -55,8 +57,8 @@ from .tray_study import Load, TrayAssembly, TrayRoute, TrayStudy, tray_study
 if TYPE_CHECKING:
     from ..spaces.floor import Layout
 
-__all__ = ["StudyAssembly", "StudyCable", "StudyCoil", "StudyDevice", "StudyEnd", "StudyRack",
-           "StudyRoute", "StudyTray", "TrayRecords", "Reach", "TrayCase", "example",
+__all__ = ["StudyAssembly", "StudyCable", "StudyCoil", "StudyDevice", "StudyEnd", "StudyPod",
+           "StudyRack", "StudyRoute", "StudyTray", "TrayRecords", "Reach", "TrayCase", "example",
            "example_text", "layout_of", "run"]  # fmt: skip
 
 
@@ -179,14 +181,25 @@ class StudyCoil:
 
 
 @dataclass(frozen=True)
+class StudyPod:
+    """Racks that are built and looked after together: a pod, a row or a tenant's cage. ``racks``
+    are their names, with ``*`` for any letters (``P01-*``). The density report shows the tray at
+    each one's door."""
+
+    name: str
+    racks: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class TrayRecords:
     """All a tray study reads: its ``name``, the ``assemblies`` and ``cables``, the floor
     (``width_mm`` east by ``depth_mm`` south, ``ceiling_mm``) with its ``racks`` and ``trays``,
     which may come from a model of the hall instead (``run``'s ``hall``), and optionally the
-    ``devices``, ``routes`` and ``coils``. ``starts`` names the racks to follow cables from (the
-    one with the most cables when left out), ``slack_mm`` is left at each end of every cable, and
-    ``standard`` or ``fill_limit_pct`` sets the fill limit. ``notes`` are what a reader of the
-    study should know, such as the cables that were left out; the results repeat them."""
+    ``devices``, ``routes``, ``coils`` and ``pods``. ``starts`` names the racks to follow cables
+    from (the one with the most cables when left out), ``slack_mm`` is left at each end of every
+    cable, and ``standard`` or ``fill_limit_pct`` sets the fill limit. ``notes`` are what a
+    reader of the study should know, such as the cables that were left out; the results repeat
+    them."""
 
     name: str
     assemblies: tuple[StudyAssembly, ...]
@@ -204,6 +217,7 @@ class TrayRecords:
     standard: str = "tia"
     fill_limit_pct: float | None = None
     notes: tuple[str, ...] = ()
+    pods: tuple[StudyPod, ...] = ()
 
     def to_dict(self) -> dict:
         """The records as plain data, ready for ``json.dumps``."""
@@ -247,8 +261,8 @@ class Reach:
 @dataclass(frozen=True)
 class TrayCase:
     """A file's study, run: the ``study``, the racks to follow cables from (``starts``), its
-    ``piles`` of coils, each cable's reach (``reaches``), what is wrong (``problems``) and what
-    was taken for granted (``notes``)."""
+    ``piles`` of coils, each cable's reach (``reaches``), what is wrong (``problems``), what
+    was taken for granted (``notes``) and the racks of each pod by name (``pods``)."""
 
     records: TrayRecords
     study: TrayStudy
@@ -257,6 +271,7 @@ class TrayCase:
     reaches: tuple[Reach, ...]
     problems: tuple[str, ...]
     notes: tuple[str, ...]
+    pods: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     def to_data(self) -> dict:
         """The results as plain data: ``trays``, a row for each tray tier as each phase leaves
@@ -408,6 +423,7 @@ def run(records: TrayRecords, hall: Layout | None = None) -> TrayCase:
     cables, inside = known.cables()
     assemblies = known.assemblies()
     routes, named = _routes(records, cables, known.wrong)
+    pods = known.pods()
     _stop(known.wrong)
     if not cables:
         raise RoutingError("cables: none runs between two racks, so there is nothing to study.")
@@ -430,7 +446,8 @@ def run(records: TrayRecords, hall: Layout | None = None) -> TrayCase:
     made = len(routes) - len(records.routes)
     return TrayCase(records, study, starts, piles, reaches,
                     tuple(_problems(study, piles, reaches, known)),
-                    (*records.notes, *_notes(records, cables, inside, made, starts)))  # fmt: skip
+                    (*records.notes, *_notes(records, cables, inside, made, starts)),
+                    pods)  # fmt: skip
 
 
 def _said(e: Exception) -> str:
@@ -468,6 +485,7 @@ class _Known:
         self.wrong = _twice("devices", [d.name for d in records.devices])
         self.wrong += _twice("assemblies", [a.name for a in records.assemblies])
         self.wrong += _twice("routes", [r.name for r in records.routes])
+        self.wrong += _twice("pods", [q.name for q in records.pods])
         self.wrong += _twice("cables", [c.id for c in records.cables if c.id])
         for i, d in enumerate(records.devices):
             self.look(f"devices[{i}].rack", d.rack, self.racks)
@@ -518,6 +536,23 @@ class _Known:
             elif a and b:
                 out.append((i, c, a, b))
         return out, inside
+
+    def pods(self) -> dict[str, tuple[str, ...]]:
+        """The racks of each pod."""
+        out: dict[str, tuple[str, ...]] = {}
+        of: dict[str, str] = {}
+        for i, q in enumerate(self.records.pods):
+            got: dict[str, None] = {}
+            for j, asked in enumerate(q.racks):
+                hits = [n for n in self.racks if fnmatchcase(n, asked)]
+                if not hits:
+                    self.look(f"pods[{i}].racks[{j}]", asked, self.racks)
+                got.update(dict.fromkeys(hits))
+            for n in got:
+                if of.setdefault(n, q.name) != q.name:
+                    self.wrong.append(f"pods[{i}]: {n} is in {of[n]} already.")
+            out[q.name] = tuple(got)
+        return out
 
     def assemblies(self) -> list[TrayAssembly]:
         from ..cabling.build import parse

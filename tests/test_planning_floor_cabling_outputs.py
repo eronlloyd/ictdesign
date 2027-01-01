@@ -277,6 +277,9 @@ def test_q8_a_study_of_one_pod_says_that_it_is_part_of_the_hall(planned):
     assert case.notes[0] == records.notes[0]
     assert records.notes[0] in density_pages(case)[1].desc  # and the report, under its headline
     assert study_files(h, whole)[OVERHEAD].notes == ()
+    every = {r.name for r in records.racks}
+    assert records.pods[0].name == "Pod 1" and records.pods[0].racks == ("P01-*",)
+    assert all(any(r.startswith(q.racks[0][:-1]) for r in every) for q in records.pods)
     with pytest.raises(RuleError, match="No cable starts or ends at P99"):
         study_files(h, whole, "P99-*")
     code, _, err = command("hall-plan", folder / "hall.toml", "--quiet", "-o", folder / "none",
