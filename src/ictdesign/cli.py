@@ -32,7 +32,7 @@ import sys
 import tempfile
 import time
 import tomllib
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -744,6 +744,7 @@ def _cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
 
     if args.workers < 1 or args.together < 1:
         raise InputError("--workers and --together are 1 or more")
+    say: Callable[[str], str] = str
     try:
         if args.example:
             files = [str(p) for p in write_example(args.example)]
@@ -759,6 +760,7 @@ def _cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
         if args.assemblies or args.handoff or args.sheets:
             _needs_pdf()
         hall = load(args.hall)
+        say = hall.located
         if hall.template and args.target is not None:
             raise InputError("--target tries other layouts, and this hall keeps the one in its "
                              "[template]: leave one of the two out")  # fmt: skip
@@ -788,7 +790,7 @@ def _cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
             )  # fmt: skip
             found = advice.now
     except (ICTDesignError, OSError) as e:
-        raise InputError(str(e)) from None
+        raise InputError(say(str(e))) from None
     try:
         made = finish(hall, found.designs, how["rules"])
         data, text = _hall_data(hall, how["rules"], found, made, advice)

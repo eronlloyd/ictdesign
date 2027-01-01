@@ -39,7 +39,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   its tiles, by a corner and a size, or by a size and the door it is near
   (``planning.floor.areas``);
 * ``[distribution]``: which distribution area (MDA, IDA, HDA, ZDA or EDA) each kind of rack is in,
-  and which rows each area may stand in (``planning.floor.distribution``);
+  which rows each area may stand in, and where an MDA is fixed
+  (``planning.floor.distribution``);
 * ``[racking]``: racking that stands on the floor to carry the trays and frame the closed aisles
   (``planning.floor.racking``); leave it out and they hang from the building;
 * ``[ceiling]``: makers' structural ceilings to try the hung trays' load on
@@ -110,6 +111,7 @@ from ...draw.store import Revision
 from ...errors import ICTDesignError
 from ...geometry.plan import bounding_box
 from ...pathways.grids import hung_from
+from ...precision import round_down, within
 from ...problems import Problem
 from ...routing.tray_records import StudyAssembly
 from ...routing.tray_study import TrayAssembly
@@ -131,12 +133,12 @@ from ...spaces.racks import (
 )
 from ...supports.makers_grids import GridCheck, Hung, choose
 from ...supports.strut import SupportError
-from .areas import FloorGrid, ReservedArea, _mm, check_areas, place_near, reserve
+from .areas import FloorGrid, Length, ReservedArea, _mm, check_areas, place_near, reserve
 from .assumptions import CONFIRMED, Confirmed, confirm_power, given_fields, marked
 from .cameras import CameraNeeds, CameraPlan, place_cameras
 from .check_in import CheckInChoice, HallCheckIn
 from .columns import HallColumnGrid, column_grid, columns_in, settle
-from .distribution import AreaRule, AreaRules
+from .distribution import AreaRule, AreaRules, MdaPlace
 from .door_security import DoorSecurity, SecuredHall, secure
 from .doors import DoorLimits, DoorUse, Wall, check_doors, with_uses
 from .equipment import EquipmentRoutes, Load, equipment_routes
@@ -180,7 +182,7 @@ if TYPE_CHECKING:
 
 __all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallBlock",
            "HallCabinet", "HallCable", "HallCeiling", "HallContainment", "HallDistribution",
-           "HallDoors", "HallEquipment", "HallFile", "HallGrid", "HallPods", "HallRoom",
+           "HallDoors", "HallEquipment", "HallFile", "HallGrid", "HallMda", "HallPods", "HallRoom",
            "HallSearch", "HallTemplateFile", "HallThing", "example",
            "example_texts", "load", "load_map", "loads", "write_example"]  # fmt: skip
 
@@ -324,7 +326,9 @@ class HallBlock:
     its ``name``, its cabinets as ``[pods]`` would have them, and the ``cabinet`` they are, the
     hall's own when left out. The hall gets ``count`` of it, or ``at_least`` so many and more where
     they fit; with neither, as many as fit. ``aisle_mm`` is the narrowest aisle beside its rows,
-    where that is wider than the rules'."""
+    where that is wider than the rules'. ``su_gpus`` and ``su_kw`` are the GPUs in one SU, 0 for
+    storage, and what its cabinets draw: the scorecard counts the hall's yield from them, and
+    takes the load from ``[power]`` when ``su_kw`` is left out."""
 
     name: str
     su: tuple[str, ...]
@@ -334,6 +338,12 @@ class HallBlock:
     count: int | None = None
     at_least: int = 0
     aisle_mm: int = 0
+    su_gpus: int | None = None
+    su_kw: float | None = None
+
+    def __post_init__(self) -> None:
+        if min(self.su_gpus or 0, self.su_kw or 0) < 0:
+            raise RuleError(f"block {self.name}: su_gpus and su_kw are 0 or more.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -426,12 +436,55 @@ class HallGrid:
 
 
 @dataclass(frozen=True, slots=True)
+class HallMda:
+    """Where one MDA stands, by its letter (``name``): beside the main ``corridor`` of that number,
+    in the hall's ``rows`` of those numbers, or with every cabinet inside the part of the room from
+    ``corner`` on, both it and ``size`` across and down the plan from the room's top left corner."""
+
+    name: str
+    corridor: int | None = None
+    rows: str = ""
+    corner: tuple[Length, Length] | None = None
+    size: tuple[Length, Length] | None = None
+
+    def place(self) -> MdaPlace:
+        """It as the search takes it."""
+        if (self.corner is None) != (self.size is None):
+            raise RuleError("give corner and size together.")
+        if self.corner is None or self.size is None:
+            return MdaPlace(self.name, self.corridor, self.rows)
+        x, y, wide, deep = (_mm(v, f"MDA {self.name}") for v in (*self.corner, *self.size))
+        return MdaPlace(self.name, self.corridor, self.rows, (x, y, x + wide, y + deep))
+
+
+@dataclass(frozen=True, slots=True)
 class HallDistribution:
-    """The distribution area each kind of rack is in (``racks``), and each ``rule`` for the rows an
-    area may stand in, as ``planning.floor.distribution`` has them."""
+    """The distribution area each kind of rack is in (``racks``), each ``rule`` for the rows an
+    area may stand in, as ``planning.floor.distribution`` has them, and the place of each ``mda``
+    that has one."""
 
     racks: dict[str, str] = field(default_factory=dict)
     rule: tuple[AreaRule, ...] = ()
+    mda: tuple[HallMda, ...] = ()
+
+    def areas(self) -> AreaRules:
+        """The rules as ``planning.floor.pods.PodRacks`` takes them.
+
+        Raises
+        ------
+        RuleError
+            They can't all be. The message says which.
+        """
+        places: list[MdaPlace] = []
+        racks = tuple(self.racks.items())
+        made = AreaRules(self.rule, racks)
+        for i, m in enumerate(self.mda):  # one at a time, to say which is wrong
+            try:
+                places.append(m.place())
+                made = AreaRules(self.rule, racks, tuple(places))
+            except RuleError as e:
+                raise RuleError(f"distribution.mda[{i}]: {e}") from None
+        return made
 
 
 @dataclass(frozen=True, slots=True)
@@ -658,7 +711,8 @@ class HallFile:
             return self.power.positions
         kinds = pod_cabinets(pod)
         n = self.power.needed(list(kinds), kinds, place_mm=self._place_mm(pod))
-        ruled = self.distribution and (not self.block or self.distribution.rule)
+        d = self.distribution
+        ruled = d and (d.rule or not (self.block or d.mda))
         return n + SPARE_POSITIONS if n and ruled else n
 
     def _place_mm(self, pod: HallPods | HallBlock) -> float:
@@ -675,7 +729,7 @@ class HallFile:
     def _racks(self, *, kept: bool = True) -> PodRacks:
         """What each pod and MDA has, with the places kept or without."""
         p, d = self.pods, self.distribution
-        areas = AreaRules(d.rule, tuple(d.racks.items())) if d else None
+        areas = d.areas() if d else None
         if not self.block:
             return self._pod(p, kept, p.mda, p.mdas, areas)
         blocks = []
@@ -1468,6 +1522,25 @@ class HallFile:
             raise RuleError("\n".join(wrong))
         return self.underfloor.split(out) if self.underfloor else out
 
+    def _check_mdas(self, room: Layout, racks: PodRacks, rack: Rack) -> None:
+        """Refuse a place for an MDA that no layout of the room can give it, before the search."""
+        x0, y0, x1, y1 = room.floor.bounds
+        size = frame(rack.rack_type)
+        for i, p in enumerate(racks.areas.place if racks.areas else ()):
+            if p.box_mm is None:
+                continue
+            a, b, c, d = p.box_mm
+            if a < 0 or b < 0 or not (within(c, x1 - x0) and within(d, y1 - y0)):
+                raise RuleError(f"distribution.mda[{i}]: {p.says}: its part of the room goes "
+                                "outside it.")  # fmt: skip
+            most = max(
+                round_down((c - a) / w) * round_down((d - b) / h)
+                for w, h in ((size.width_mm, size.depth_mm), (size.depth_mm, size.width_mm))
+            )
+            if most < racks.mda:
+                raise RuleError(f"distribution.mda[{i}]: {p.says}: its part of the room holds "
+                                f"{most} cabinets at most, and it needs {racks.mda}.")  # fmt: skip
+
     def _cables(self, assemblies: Sequence[HallAssembly], cables: Sequence[HallCable],
                 fabric: str) -> tuple[list[PodCable], list[str]]:  # fmt: skip
         """The cables of this file, or of one fabric's map, and what is wrong with them."""
@@ -1632,6 +1705,26 @@ class HallFile:
                 raise RuleError(f"{at}: {e}") from None
             raise
 
+    def located(self, message: str) -> str:
+        """What a search says of an MDA's place, with the file and the line that fix it.
+
+        Parameters
+        ----------
+        message
+            The message, such as one that starts with ``MDA A:``.
+
+        Returns
+        -------
+        str
+            It with the file and the line before it, or as it was when it says nothing of an MDA
+            that the file places.
+        """
+        for i, m in enumerate(self.distribution.mda if self.distribution else ()):
+            if message.startswith(f"MDA {m.name}: ") and (
+                    at := where(f"distribution.mda[{i}]: ", self.places)):  # fmt: skip
+                return f"{at}: {message}"
+        return message
+
     def _request(self, rules: RuleSet | None) -> dict[str, Any]:
         s, rack = self.search, self.rack()
         r = self.racking
@@ -1641,6 +1734,7 @@ class HallFile:
         on = {"fabrics": planned.fabrics} if planned and some else {}
         rules, room = self._sized(rules or self.ruleset()), self.layout()
         racks = self._racks()
+        self._check_mdas(room, racks, rack)
         choice = self.check_in_choice()
         if self.equipment and (self.equipment.doors or not (choice and
                                "equipment" in choice.want.use)):  # fmt: skip

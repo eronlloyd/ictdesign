@@ -36,7 +36,7 @@ with it.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import combinations, pairwise, product
 from math import ceil, floor, hypot
@@ -118,7 +118,7 @@ class PodRacks:
     def dealer(self, across: int) -> Dealer | None:
         """What keeps the pods to the area rules on lines of ``across`` rows; None when there are
         no rules to keep to."""
-        if not self.areas or not self.areas.rule:
+        if not self.areas or not (self.areas.rule or self.areas.place):
             return None
         return Dealer(self.areas, self.su, self.sus, self.network, across)
 
@@ -526,7 +526,8 @@ class PodPlan:
         spots, center = _spots(self.rows), _centers(self.rows)
         out = []
         for m in self.mdas:
-            near = _nearest(spots, m.corridor, m.lines, center[m.corridor])[: self.racks.mda]
+            near = _mda_spots(self.rows, self.racks, spots, center, m.letter, (m.corridor, m.lines))
+            near = near[: self.racks.mda]
             out += [PodCabinet(f"MDA-{m.letter}-{i:02d}", "MDA", 0, 0, *s)
                     for i, s in enumerate(near, 1)]  # fmt: skip
         for p in self.pods:
@@ -988,6 +989,21 @@ def _nearest(spots: dict[tuple[int, int], list[Spot]], corridor: int, lines: Ite
     return sorted(found, key=lambda s: (abs((s[3][0] + s[3][2]) / 2 - center), s[0], s[1]))
 
 
+def _mda_spots(rows: RowPlan, racks: PodRacks, spots: dict[tuple[int, int], list[Spot]],
+               center: Sequence[float], letter: str, stand: tuple[int, Iterable[int]]
+               ) -> list[Spot]:  # fmt: skip
+    """The positions of an MDA's lines, nearest the backbone tray first: those inside its part of
+    the room, when it has one."""
+    corridor, lines = stand
+    near = _nearest(spots, corridor, lines, center[corridor])
+    place = racks.areas.place_of(letter) if racks.areas else None
+    if place is None or place.box_mm is None:
+        return near
+    x, y = rows.room.origin_mm
+    return [s for s in near for a, b, c, d in [rows.room.in_building(s[3])]
+            if place.holds((a - x, b - y, c - x, d - y))]  # fmt: skip
+
+
 # --- dealing -------------------------------------------------------------------------------
 
 
@@ -1267,7 +1283,7 @@ class _ByRule:
         self.long = {k: len(v) for k, v in spots.items()}
         self.kept: dict[tuple[int, frozenset[int]], list[tuple[int, ...]]] = {}
         assert racks.areas
-        self.rules = racks.areas.of("MDA")
+        self.rows, self.rules, self.places = rows, racks.areas.of("MDA"), racks.areas.place
         self.others = [r for r in racks.areas.rule if r.area != "MDA" and r.is_alone]
 
     def deal(self, taken: Iterable[tuple[int, int]]) -> Dealt:
@@ -1318,6 +1334,22 @@ class _ByRule:
                 open_[at] = open_.get(at, False) or r.is_alone
         return open_, begin
 
+    def _placed(self, open_: Mapping[tuple[int, int], bool], mda_lines: Sequence[int]
+                ) -> list[list[Stand]]:  # fmt: skip
+        """Every way to stand the MDAs where some have a place of their own. The others stand on
+        lines the rules leave them, by any main corridor when there is no rule."""
+
+        def may(m: int, lines: Iterable[int]) -> bool:
+            if self.there and not self.there[m].issuperset(lines):
+                return False
+            if self.rules and any((m, n) not in open_ for n in lines):
+                return False
+            return all(self.dealer.may("MDA", (n, 2 * m + side)) for n in lines for side in (0, 1))
+
+        runs_ = [(m, tuple(range(a, a + n))) for m in range(self.halls)
+                 for n in sorted(set(mda_lines)) for a in range(self.count - n + 1)]  # fmt: skip
+        return stand_mdas(self.rows, self.racks, self.spots, self.center, runs_, may)
+
     def choices(self, mda_lines: Sequence[int]) -> list[tuple[list[Stand], Dealt]]:
         open_, begin = self.lines()
         mine = {k for k, v in open_.items() if v}
@@ -1325,10 +1357,11 @@ class _ByRule:
                  for m in range(self.halls) for alone in (True, False)
                  for run in runs(n for (c, n), v in open_.items() if c == m and v == alone)
                  ]  # fmt: skip
-        fits = list(self._stands(parts, self.racks.mdas))
+        fits = self._placed(open_, mda_lines) if self.places else list(
+            self._stands(parts, self.racks.mdas))  # fmt: skip
         if not fits:
             raise RuleError(self._too_few(open_))
-        apart = max(r.apart_mm for r in self.rules)
+        apart = max((r.apart_mm for r in self.rules), default=0)
         if apart and self.racks.mdas > 1:
             gaps = [self._gap_mm(s) for s in fits]
             fits = [s for s, g in zip(fits, gaps, strict=True) if g >= apart - COINCIDENT_MM]
@@ -1347,6 +1380,14 @@ class _ByRule:
             raise RuleError(f"{left.name}: the rows that follow beside that main corridor have no "
                             f"room for pod {left.pod}.")  # fmt: skip
         out.sort(key=lambda x: -sum(map(len, x[1].values())))
+        if self.places:  # of those with as many pods, the free MDAs nearest the middle first
+            out.sort(
+                key=lambda x: (
+                    -sum(map(len, x[1].values())),
+                    sum(len(n) for _, n in x[0]),
+                    sum(abs(n[0] + n[-1] - self.count + 1) for _, n in x[0]),
+                )
+            )
         return out[:_MOST_PLACES]
 
     def _stands(self, parts: Sequence[tuple[int, tuple[int, ...], list[int] | None]], many: int
@@ -1382,8 +1423,9 @@ class _ByRule:
 
     def _gap_mm(self, stands: Sequence[Stand]) -> float:
         """The least distance between the cabinets of two MDAs."""
-        boxes = [[s[3] for s in _nearest(self.spots, m, x, self.center[m])[: self.racks.mda]]
-                 for m, x in stands]  # fmt: skip
+        boxes = [[s[3] for s in _mda_spots(self.rows, self.racks, self.spots, self.center, name,
+                                           at)[: self.racks.mda]]
+                 for name, at in zip(ascii_uppercase, stands, strict=False)]  # fmt: skip
         return min(hypot(max(q[0] - p[2], p[0] - q[2], 0), max(q[1] - p[3], p[1] - q[3], 0))
                    for one, two in combinations(boxes, 2) for p in one for q in two)  # fmt: skip
 
@@ -1396,8 +1438,75 @@ class _ByRule:
                 and pods[r.pod - 1][1][0] > first)  # fmt: skip
 
 
+def stand_mdas(rows: RowPlan, racks: PodRacks, spots: Spots, center: Sequence[float],
+               runs: Sequence[Stand], may: Callable[[int, Iterable[int]], bool]
+               ) -> list[list[Stand]]:  # fmt: skip
+    """Every way to stand the MDAs in the order of their letters, where some have a place of their
+    own: none on lines that another has, and those with none of their own beside another main
+    corridor where there is one.
+
+    Parameters
+    ----------
+    rows, racks
+        The rows, and what the MDAs are made of.
+    spots, center
+        The positions of each row, and where the main corridors' backbone trays run.
+    runs
+        The lines an MDA may take where its rows aren't given, each with its main corridor.
+    may
+        Whether an MDA may stand on some lines beside a main corridor.
+
+    Raises
+    ------
+    RuleError
+        An MDA's place can't be. The message says which and why.
+    """
+    assert racks.areas
+    across, halls = len(rows.rows), len(rows.rows) // 2
+    each: list[list[Stand]] = []
+    fixed = []
+    for letter in ascii_uppercase[: racks.mdas]:
+        place = racks.areas.place_of(letter)
+        mine = list(runs)
+        says = f"MDA {letter}"
+        if place:
+            if place.corridor is not None and place.corridor > halls:
+                raise RuleError(f"{says}: there is no main corridor {place.corridor}; the rows "
+                                f"have {halls}.")  # fmt: skip
+            if at := place.lines(across, len(rows.lines)):
+                mine = [at]
+            elif place.corridor is not None:
+                mine = [x for x in mine if x[0] == place.corridor - 1]
+        open_ = [x for x in mine if may(*x)]
+        if not open_:
+            raise RuleError(f"{says}: no MDA may stand there: a rule or another kind of cabinet "
+                            "has those rows.")  # fmt: skip
+        have = [len(_mda_spots(rows, racks, spots, center, letter, x)) for x in open_]
+        good = [x for x, n in zip(open_, have, strict=True) if n >= racks.mda]
+        if not good:
+            where = f"rows {place.rows}" if place and place.rows else "the lines it may take"
+            if place and place.box_mm:
+                where += ", inside its part of the room,"
+            raise RuleError(f"{says}: {where} have {max(have)} positions at most, clear of "
+                            "columns, doors and reserved areas, and it needs "
+                            f"{racks.mda}.")  # fmt: skip
+        each.append(good)
+        fixed.append(place is not None)
+    out: list[list[Stand]] = [[]]
+    for good, is_fixed in sorted(zip(each, fixed, strict=True), key=lambda x: not x[1]):
+        out = [[*some, x] for some in out for x in good
+               if not any(x[0] == m and set(x[1]) & set(n) for m, n in some)]  # fmt: skip
+        if not is_fixed:
+            own = [s for s in out if s[-1][0] not in {m for m, _ in s[:-1]}]
+            out = own or out
+    if not out:
+        raise RuleError("MDA places: two MDAs need the same rows.")
+    order = sorted(range(len(each)), key=lambda i: not fixed[i])  # back to the letters' order
+    return [[s[order.index(i)] for i in range(len(each))] for s in out]
+
+
 def _said(areas: AreaRules) -> str:
-    return " and ".join(r.name for r in areas.rule)
+    return " and ".join([*(r.name for r in areas.rule), *(p.says for p in areas.place)])
 
 
 def _tray_fits(rows: RowPlan, trays: PodTrays) -> None:
@@ -1489,7 +1598,7 @@ def pod_plans(rows: RowPlan, racks: PodRacks, trays: PodTrays | None = None, *,
     _tray_fits(rows, laid)
     spots, center = _spots(rows), _centers(rows)
     dealer = racks.dealer(len(rows.rows))
-    ruled = bool(racks.areas and racks.areas.of("MDA"))
+    ruled = bool(racks.areas and racks.areas.for_mda)
     every = count * len(rows.rows)
     for r in racks.areas.rule if racks.areas else ():
         if r.pod is None and r.numbers[-1] > every:

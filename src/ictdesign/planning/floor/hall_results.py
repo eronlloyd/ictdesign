@@ -989,6 +989,13 @@ def _distribution(plan: PodPlan) -> list[str]:
     notes = [f"{a} racks stand in rows {', '.join(map(str, sorted(rows[a])))} "
              f"(asked for: {' and '.join(r.name for r in areas.of(a))})."
              for a in dict.fromkeys(r.area for r in areas.rule)]  # fmt: skip
+    for p in areas.place:
+        stand = next((m for m in plan.mdas if m.letter == p.name), None)
+        its = sorted({plan.rows.row_number(n, 2 * stand.corridor + side)
+                      for n in stand.lines for side in (0, 1)}) if stand else []  # fmt: skip
+        notes.append(f"{p.says} stands in rows {', '.join(map(str, its))} beside main corridor "
+                     f"{stand.corridor + 1 if stand else '-'}, where the hall's file "
+                     "puts it.")  # fmt: skip
     given = {k for k, _ in areas.racks}
     kinds = [k for k in racks.kinds() if k not in given | {KEPT, "MDA"}]
     if kinds:

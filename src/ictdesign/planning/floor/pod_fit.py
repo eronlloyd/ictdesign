@@ -197,7 +197,7 @@ class _Most:
     def __init__(self, racks: PodRacks, mda_lines: Sequence[int], clean: int, touched: int):
         self.racks, self.mda_lines, self.clean, self.touched = racks, mda_lines, clean, touched
         # area rules may put more than one MDA beside a corridor
-        self.ruled = bool(racks.areas and racks.areas.of("MDA"))
+        self.ruled = bool(racks.areas and racks.areas.for_mda)
         self.pods = cache(self._pods)
 
     def _pods(self, whole: Side, less: Side) -> tuple[int | None, ...]:

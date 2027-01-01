@@ -50,7 +50,7 @@ from ..spaces.floor import G
 from ..spaces.racks import RackType
 from .floor.floor_use import floor_use, length_steps, most_cabinet_share
 from .floor.hall_file import HallFile
-from .floor.mixed import MixedRacks
+from .floor.mixed import KEPT, MixedRacks
 from .floor.pod_cables import PodCabling
 from .floor.pod_fit import PodFit, fit_pods
 from .floor.pods import Mda, Pod, PodCabinet, PodPlan
@@ -63,8 +63,8 @@ if TYPE_CHECKING:
     from ..draw import Drawing
     from ..draw.sheets import SheetSet, Table
 
-__all__ = ["Assumption", "Comparison", "CountLimit", "Measure", "Row", "Score", "SuLoad",
-           "compare", "count_limits", "score", "score_hall", "score_sheets"]  # fmt: skip
+__all__ = ["Assumption", "BlockLoad", "Comparison", "CountLimit", "Measure", "Row", "Score",
+           "SuLoad", "compare", "count_limits", "score", "score_hall", "score_sheets"]  # fmt: skip
 
 DIGITS = {
     "m": 1,
@@ -123,6 +123,16 @@ class SuLoad:
         else:
             raise PlanningError(f"No power for {s.name} in data/planning.toml.")
         return cls(nodes * row["gpus_per_node"], kw, f"{row['name']}, {each}")
+
+
+@dataclass(frozen=True, slots=True)
+class BlockLoad:
+    """What all the pods of one block in a layout hold together: their ``gpus`` and their ``it_kw``,
+    each None when nobody gave it, and the ``source`` of what there is."""
+
+    gpus: int | None = None
+    it_kw: float | None = None
+    source: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,7 +261,8 @@ def score(design: Design | PodCabling, *, name: str = "", su: SuLoad | None = No
           rack_kg: Mapping[str, float] | None = None, floor_rating_kn_m2: float | None = None,
           rules: RuleSet | None = None, room_source: str = "", spacing: Spacing | None = None,
           mda_lines: Sequence[int] = (1, 2), broken: Mapping[str, int] | None = None,
-          test_count: bool = True) -> Score:  # fmt: skip
+          test_count: bool = True,
+          blocks: Mapping[str, BlockLoad] | None = None) -> Score:  # fmt: skip
     """Score one layout.
 
     Parameters
@@ -261,7 +272,8 @@ def score(design: Design | PodCabling, *, name: str = "", su: SuLoad | None = No
     name
         What to call it; the room's name by default.
     su
-        What an SU holds. Without it, GPUs and megawatts are left out.
+        What an SU holds. Without it, GPUs and megawatts are left out. In a hall that mixes blocks
+        it is an SU of the first block.
     rack_kg
         What each kind of cabinet weighs loaded, by the names of ``PodCabinet.kind`` (``"GPU*"``,
         ``"MDA"``); the first that fits counts. Any other kind is assumed to carry all its cabinet
@@ -283,6 +295,9 @@ def score(design: Design | PodCabling, *, name: str = "", su: SuLoad | None = No
     test_count
         Test what limited the number of pods (``count_limits``), which takes most of the time.
         Without it, ``limited_by`` and ``limits`` are empty and the measures are the same.
+    blocks
+        What the pods of each block hold, by the block's name, in a hall that mixes blocks. A block
+        left out is named as not counted.
 
     Returns
     -------
@@ -320,7 +335,7 @@ def score(design: Design | PodCabling, *, name: str = "", su: SuLoad | None = No
             told = {x.measure for x in rules.limits if x.id in {p.kind for p in found}}
         except RuleError as e:
             problems.append(str(e))
-    out = [*_yield(plan, su, taken), *_space(plan),
+    out = [*_yield(plan, su, taken, blocks or {}), *_space(plan),
            *_floor_use(plan, spacing or plan.rows.spacing, mda_lines),
            *_trays(cabling, taken), *_lengths(cabling), *_walks(cabling, rules),
            *_loads(cabling, rack_kg or {}, floor_rating_kn_m2, taken)]  # fmt: skip
@@ -373,39 +388,124 @@ def score_hall(hall: HallFile, found: Found, layout: int = 0, *, name: str = "",
                  rack_kg=rack_kg, floor_rating_kn_m2=floor_rating_kn_m2, rules=rules,
                  room_source=hall.room.ifc or hall.room.saved,
                  spacing=Spacing.of(rules, hall.rack()),
-                 mda_lines=hall.search.mda_lines, broken=found.broken)  # fmt: skip
+                 mda_lines=hall.search.mda_lines, broken=found.broken,
+                 blocks=_block_loads(hall, found.designs[layout].plan))  # fmt: skip
 
 
-def _yield(plan: PodPlan, su: SuLoad | None, taken: list[Assumption]) -> list[Measure]:
-    sus, room, of = plan.sus, plan.rows.room, ""
-    a_pod = f"{plan.racks.sus} a pod"
-    kinds: list[Measure] = []
-    if isinstance(plan.racks, MixedRacks):  # the SU given is the first block's
-        have = Counter(p.block for p in plan.pods)
-        a_pod = ", ".join(f"{b.racks.sus} a {b.name} pod" for b in plan.racks.block)
-        kinds = [Measure(f"pods:{b.name}", "Yield", f"{b.name} pods", have[b.name], want="most")
-                 for b in plan.racks.block]  # fmt: skip
-        of = plan.racks.block[0].name
-        counted = have[of] * plan.racks.block[0].racks.sus
-    else:
-        counted = sus
+def _block_loads(hall: HallFile, plan: PodPlan) -> dict[str, BlockLoad]:
+    """What the hall's file says the pods of each block hold: what each SU does, or else the power
+    of every cabinet."""
+    out: dict[str, BlockLoad] = {}
+    pods = Counter(p.block for p in plan.pods)
+    loads = hall.power.loads() if hall.power else ()
+    drawn: dict[str, list[float | None]] = {}
+    for c in plan.cabinets() if loads else ():
+        if c.pod and c.kind != KEPT:
+            kw = next(
+                (
+                    x.it_kw
+                    for x in loads
+                    if fnmatchcase(c.name, x.racks) or fnmatchcase(c.kind, x.racks)
+                ),
+                None,
+            )
+            drawn.setdefault(plan.pods[c.pod - 1].block, []).append(kw)
+    for b in hall.block:
+        sus = pods[b.name] * b.sus
+        gpus = None if b.su_gpus is None else sus * b.su_gpus
+        known = drawn.get(b.name, [] if loads and not sus else [None])
+        if b.su_kw is not None:
+            kw, source = sus * b.su_kw, "the hall's file: what each SU draws"
+        elif None not in known:
+            kw = sum(x for x in known if x is not None)
+            source = "the hall's file: the power of every cabinet, network cabinets included"
+        else:
+            kw, source = None, "the hall's file"
+        out[b.name] = BlockLoad(gpus, kw, source)
+    return out
+
+
+def _not_counted(names: Sequence[str]) -> str:
+    return f"not counted: {' and '.join(names)}, whose SUs nobody described" if names else ""
+
+
+def _mixed_yield(plan: PodPlan, racks: MixedRacks, su: SuLoad | None, taken: list[Assumption],
+                 blocks: Mapping[str, BlockLoad]) -> list[Measure]:  # fmt: skip
+    """The yield of a hall that mixes blocks: each block's, and the sum of those that are known."""
+    if extra := sorted(set(blocks) - {b.name for b in racks.block}):
+        raise RuleError(f"The hall has no block called {extra[0]}; it has: "
+                        f"{', '.join(b.name for b in racks.block)}.")  # fmt: skip
+    have = Counter(p.block for p in plan.pods)
+    sus = {b.name: have[b.name] * b.racks.sus for b in racks.block}
+    held = {n: blocks.get(n, BlockLoad()) for n in sus}
+    if su:
+        first = racks.block[0].name
+        held[first] = BlockLoad(sus[first] * su.gpus, sus[first] * su.it_kw, su.source)
+    for n, x in held.items():
+        what = [*([f"{x.gpus:,} GPUs"] if x.gpus is not None else []),
+                *([f"{x.it_kw:,.5g} kW"] if x.it_kw is not None else [])]  # fmt: skip
+        if what:
+            taken.append(Assumption(f"What the {n} pods hold", ", ".join(what), x.source,
+                                    "owner"))  # fmt: skip
+    gpus = [x.gpus for x in held.values() if x.gpus is not None]
+    kw = [x.it_kw for x in held.values() if x.it_kw is not None]
+    no_gpus = _not_counted([n for n, x in held.items() if x.gpus is None])
+    no_kw = _not_counted([n for n, x in held.items() if x.it_kw is None])
+    if kw:
+        left = "MDA racks and cooling are not counted" + (f"; {no_kw}" if no_kw else "")
+        taken.append(Assumption("IT load", "the blocks' own cabinets", left,
+                                "electrical engineer"))  # fmt: skip
+    room, mw = plan.rows.room, sum(kw) / 1000 if kw else None
+    none = "not given: what an SU holds"
+    each: list[Measure] = []
+    for n, x in held.items():
+        each += [
+            Measure(f"sus:{n}", "Yield", f"SUs in {n} pods", sus[n], want="most"),
+            Measure(f"gpus:{n}", "Yield", f"GPUs in {n} pods", x.gpus, want="most",
+                    assumed=x.gpus is not None, note="" if x.gpus is not None else none),
+            Measure(f"it_mw:{n}", "Yield", f"IT load of {n} pods",
+                    None if x.it_kw is None else x.it_kw / 1000, "MW", "most",
+                    assumed=x.it_kw is not None, note="" if x.it_kw is not None else none),
+        ]  # fmt: skip
+    return [
+        Measure("pods", "Yield", "Pods", len(plan.pods), want="most"),
+        *(Measure(f"pods:{n}", "Yield", f"{n} pods", have[n], want="most") for n in sus),
+        Measure("sus", "Yield", "SUs", plan.sus, want="most",
+                note=", ".join(f"{b.racks.sus} a {b.name} pod" for b in racks.block)),
+        Measure("gpus", "Yield", "GPUs", sum(gpus) if gpus else None, want="most",
+                assumed=bool(gpus), note=no_gpus if gpus else none),
+        Measure("it_mw", "Yield", "IT load", mw, "MW", "most", assumed=bool(kw),
+                note=no_kw if kw else none),
+        Measure("density", "Yield", "IT load over the white space",
+                None if mw is None else mw * 1e9 / (room.length_mm * room.width_mm), "kW/m²",
+                "most", assumed=bool(kw), note=no_kw if kw else none),
+        *each,
+    ]  # fmt: skip
+
+
+def _yield(plan: PodPlan, su: SuLoad | None, taken: list[Assumption],
+           blocks: Mapping[str, BlockLoad]) -> list[Measure]:  # fmt: skip
+    if isinstance(plan.racks, MixedRacks):
+        return _mixed_yield(plan, plan.racks, su, taken, blocks)
+    if blocks:
+        raise RuleError("This hall's pods are all alike: say what an SU holds with su.")
+    sus, room = plan.sus, plan.rows.room
     area_m2 = room.length_mm * room.width_mm / 1e6
-    mw = None if su is None else counted * su.it_kw / 1000
+    mw = None if su is None else sus * su.it_kw / 1000
     none = "" if su else "not given: what an SU holds"
     if su:
         taken.append(Assumption("What an SU holds", f"{su.gpus:,} GPUs, {su.it_kw:,g} kW",
                                 su.source, "owner"))  # fmt: skip
-        taken.append(Assumption("IT load", f"{of or 'compute'} racks alone",
-                                f"{'the other blocks, ' if of else ''}network racks, MDA racks and "
-                                "cooling are not counted", "electrical engineer"))  # fmt: skip
+        taken.append(Assumption("IT load", "compute racks alone",
+                                "network racks, MDA racks and cooling are not counted",
+                                "electrical engineer"))  # fmt: skip
     return [
         Measure("pods", "Yield", "Pods", len(plan.pods), want="most"),
-        *kinds,
-        Measure("sus", "Yield", "SUs", sus, want="most", note=a_pod),
-        Measure("gpus", "Yield", "GPUs", counted * su.gpus if su else None, want="most",
+        Measure("sus", "Yield", "SUs", sus, want="most", note=f"{plan.racks.sus} a pod"),
+        Measure("gpus", "Yield", "GPUs", sus * su.gpus if su else None, want="most",
                 assumed=su is not None, note=none),
         Measure("it_mw", "Yield", "IT load", mw, "MW", "most", assumed=su is not None,
-                note=none or f"{of or 'compute'} racks alone"),
+                note=none or "compute racks alone"),
         Measure("density", "Yield", "IT load over the white space",
                 None if mw is None else mw * 1000 / area_m2, "kW/m²", "most",
                 assumed=su is not None, note=none),

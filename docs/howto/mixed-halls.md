@@ -30,6 +30,7 @@ In [the hall's file](plan-a-hall.md), leave only the MDAs in `[pods]` and add a 
 | `count` | Exactly how many |
 | `at_least` | So many, and more where they fit |
 | `aisle_mm` | The narrowest aisle its rows may have beside them, when that is wider than the hall's |
+| `su_gpus`, `su_kw` | The GPUs in one SU, 0 for storage, and what its cabinets draw, for [the scorecard](#count-what-each-block-yields) |
 
 A block with neither `count` nor `at_least` takes the room that is left. If several do, the first one
 listed goes first.
@@ -150,6 +151,42 @@ MDA 0 4 24 0.0 24.0 0
 Only the GPU pods keep places for coolant distribution units. The others are cooled by air, so no pipe
 or unit goes to their rows. [Power and cool a planned hall](power-and-cool-a-planned-hall.md)
 shows the rest.
+
+## Count what each block yields
+
+[The scorecard](compare-hall-layouts.md) gives the SUs, the GPUs and the IT load of each block and of the
+hall, and its load density. Say what one SU holds in the block:
+
+```toml
+[[block]]
+name = "GPU"
+su_gpus = 96
+su_kw = 130                                 # from [power] when left out
+```
+
+`ictutils hall-score` reads that from the file. With no `su_kw`, the load is that of every cabinet in
+`[power]`, network cabinets too, as here. Give [`score`](../reference/planning/scorecard.md) the totals
+yourself when there is no file:
+
+```pycon
+>>> from ictdesign.planning.scorecard import BlockLoad, score
+>>> # What the pods of each block hold together; nobody said how many GPUs the Compute block has
+>>> gpus = {"GPU": 4 * 6 * 96, "Storage": 0}
+>>> held = {t.block: BlockLoad(gpus.get(t.block), t.it_kw, "the hall's file")
+...         for t in block_totals(made.design.plan, made.served) if t.block != "MDA"}
+>>> card = score(made.design, blocks=held)
+>>> for id in ("gpus", "gpus:GPU", "gpus:Compute", "it_mw", "it_mw:Storage", "density"):
+...     m = card[id]
+...     print(f"{m.name}: {m.text} {m.unit} {m.note}".rstrip())
+GPUs: 2,304  not counted: Compute, whose SUs nobody described
+GPUs in GPU pods: 2,304
+GPUs in Compute pods: -  not given: what an SU holds
+IT load: 3.7 MW
+IT load of Storage pods: 0.2 MW
+IT load over the white space: 4.55 kW/m²
+```
+
+A block that nobody described is named, and the totals leave it out. Nothing is guessed.
 
 ## Ask for more than fits
 
@@ -275,11 +312,8 @@ posts, beams and plates of both.
 | [Mirroring](mirror-a-hall.md) and [a newer model](building-changes.md) | Each pod keeps its block, and a check names the block of a cabinet that no longer fits |
 | [NetBox](hall-netbox.md), [IFC](hall-ifc.md) and the parts list | Each pod, space and cabinet says which block it belongs to |
 | [Drawing set](hand-a-hall-plan-over.md#issue-the-hall-as-a-drawing-set) | A table by block, and the block beside each pod |
+| [A fixed MDA](area-rules.md#fix-where-one-mda-stands) | A `[[distribution.mda]]` puts an MDA beside a corridor, in rows or in a part of the room, and the blocks take what is left |
 
 `ictutils hall-plan` prints a column for each block and the totals of the best layout.
 
 No room yet? [Size a hall for the mix](size-a-hall.md#size-a-hall-for-a-mix).
-
-## What it doesn't do yet
-
-- [The scorecard](compare-hall-layouts.md) counts scalable units for the first block only.
