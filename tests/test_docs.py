@@ -420,7 +420,8 @@ def test_commands_in_the_scorecard_guide_print_what_they_show(tmp_path, monkeypa
 
 
 @pytest.mark.parametrize("name", ["check-a-hall-against-ocp", "hall-brief", "hall-ifc",
-                                  "hall-netbox", "validate-a-design"])  # fmt: skip
+                                  "hall-netbox", "layout-as-a-template",
+                                  "validate-a-design"])  # fmt: skip
 def test_commands_in_a_guide_that_makes_its_files_print_what_they_show(name, tmp_path, monkeypatch):
     """The page's own Python writes the files that its commands read."""
     if name == "hall-ifc":

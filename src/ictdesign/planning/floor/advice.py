@@ -223,6 +223,9 @@ def advise(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     RuleError
         The request can't be read, as for ``search``, or ``together`` is under 1.
     """
+    if how.get("template"):
+        raise RuleError("A template keeps its rows where they are, so no change to the rules finds "
+                        "others: give advice on the hall without it.")  # fmt: skip
     if together < 1:
         raise RuleError("Change at least one rule: together is 1 or more.")
     halt = stop or (lambda: False)

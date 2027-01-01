@@ -146,6 +146,9 @@
     "search": {
       "$ref": "#/$defs/HallSearch"
     },
+    "template": {
+      "$ref": "#/$defs/HallTemplateFile"
+    },
     "confirmed": {
       "type": "array",
       "items": {
@@ -1345,7 +1348,7 @@
     "HallRoom": {
       "type": "object",
       "title": "HallRoom",
-      "description": "The room: an `ifc` file beside this one, and the `space` or `story` of it to plan; or the empty room that was read from one, `saved` as JSON (`serialize.dumps`) beside this file; or, without a model, its `length_mm` and `width_mm`, its `column`s and its `door`s. A room that isn't a rectangle has an `outline` in place of the two sizes: its corners in order, with every wall square to the building. When the columns aren't known, `column_grid` assumes some from the longest span (`columns.HallColumnGrid`). The floor's rolling load for one wheel, `rolling_kn`, and the load it carries spread evenly, `distributed_kn_m2`, are the structural engineer's to give: a model doesn't have them.",
+      "description": "The room: an `ifc` file beside this one, and the `space` or `story` of it to plan; or the empty room that was read from one, `saved` as JSON (`serialize.dumps`) beside this file; or, without a model, its `length_mm` and `width_mm`, its `column`s and its `door`s. A room that isn't a rectangle has an `outline` in place of the two sizes: its corners in order. Its walls may slant; cabinets, rows and trays stay square to the building. When the columns aren't known, `column_grid` assumes some from the longest span (`columns.HallColumnGrid`). The floor's rolling load for one wheel, `rolling_kn`, and the load it carries spread evenly, `distributed_kn_m2`, are the structural engineer's to give: a model doesn't have them.",
       "properties": {
         "ifc": {
           "type": "string"
@@ -1578,6 +1581,25 @@
         },
         "above": {
           "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "HallTemplateFile": {
+      "type": "object",
+      "title": "HallTemplateFile",
+      "description": "A saved layout to start from, in place of a search: `layout` is its file, such as the `layout-1.json` of `ictutils hall-plan`. `keep` is `\"pods\"` for its rows, pods and MDAs as they stand, or `\"rows\"` to deal the hall's own pods and MDAs onto its rows.",
+      "properties": {
+        "layout": {
+          "type": "string"
+        },
+        "keep": {
+          "type": "string",
+          "enum": [
+            "pods",
+            "rows"
+          ]
         }
       },
       "required": [],

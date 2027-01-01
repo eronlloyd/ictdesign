@@ -3,6 +3,7 @@ what is placed; the fill of the trays comes with the search)."""
 
 import dataclasses
 import itertools
+import math
 import random
 from collections import Counter
 
@@ -11,21 +12,25 @@ import pytest
 from ictdesign.cabling.cables import CableLine
 from ictdesign.draw import Text, text_width
 from ictdesign.draw.parts import leaf_shapes
-from ictdesign.pathways.components import check_fittings, check_waterfalls
+from ictdesign.pathways.components import check_fittings, check_waterfalls, components
 from ictdesign.planning.floor.mirror import mirror_room, row_plans_for_both
+from ictdesign.planning.floor.overhead import check_overhead
 from ictdesign.planning.floor.pod_fit import fit_pods
 from ictdesign.planning.floor.pods import (
     FloorTrays,
     PodRacks,
     PodTrays,
+    TraySizes,
     _cross_places,
     _deal,
     pod_plans,
 )
 from ictdesign.planning.floor.rows import Door, Line, Room, Row, RowPlan, row_plans
 from ictdesign.planning.floor.rules import RuleError
+from ictdesign.routing.graph import build
+from ictdesign.routing.search import shortest
 from ictdesign.routing.tray_study import Load, TrayAssembly, TrayRoute, tray_study
-from ictdesign.spaces.floor import Floor, Keepout, Layout, Space, floor_plan, rect
+from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, Space, floor_plan, rect
 from ictdesign.spaces.racks import Rack, rack_type
 
 from .test_planning_floor_rows import SIZES, broken, hall
@@ -290,6 +295,124 @@ def test_a_row_crossing_is_asked_for_once_and_where_it_makes_sense():
     one = pod_plans(two_lines(3000), PodRacks(("A",), 5, mdas=0))[0]
     with pytest.raises(RuleError, match="has one line"):
         one.with_row_crossing(1, 0)
+
+
+def over_rows(columns=(), **trays):
+    """The same pods of two lines, with these columns and trays."""
+    racks = PodRacks(("A", "B"), 16, (("N", 2),), mdas=0)
+    return pod_plans(two_lines(3000, list(columns)), racks, PodTrays(**trays))[0]
+
+
+def crossing_of(plan):
+    return next(w for w in plan.pathways() if "row crossing" in w.name)
+
+
+def test_e18_a_row_crossing_meets_the_row_trays_unless_asked():
+    plan = over_rows()
+    assert plan.with_row_crossing(1, 1) == plan.with_row_crossing(1, 1, tray_tier=1)
+    assert crossing_of(plan.with_row_crossing(1, 1)).elevation_mm == 2700
+
+
+def test_e19_one_on_its_own_tray_tier_passes_over_with_no_fitting():
+    plan = over_rows().with_row_crossing(1, 1, tray_tier=2)
+    w = crossing_of(plan)
+    # from the far side of the first row's tray to the far side of the last's
+    assert (w.elevation_mm, w.points) == (3000, ((12_300, 6100.2), (12_300, 11_039.8)))
+    assert crossing_of(over_rows().with_row_crossing(1, 1, tray_tier=3)).elevation_mm == 3300
+    placed = plan.place(open_hall(4500), CABINET)
+    assert check_fittings(placed) == []
+    level = crossing_of(over_rows().with_row_crossing(1, 1))
+    joined = over_rows().with_row_crossing(1, 1).place(open_hall(4500), CABINET)
+    fittings = [c for c in components(placed) if c.kind in ("tee", "cross")]
+    assert not [c for c in fittings if w.name in (c.pathway, *c.pathways)]
+    assert [c for c in components(joined) if level.name in c.pathways]
+
+
+def test_e20_a_tray_tier_it_cannot_have_is_named():
+    with pytest.raises(RuleError, match=r"use tray tier 1: .* tray tier 2 or up"):
+        over_rows().with_row_crossing(1, 1, tray_tier=0)
+    stacked = over_rows(tier=(TraySizes(2),))
+    with pytest.raises(RuleError, match=r"use tray tier 2: .* tray tier 3 or up"):
+        stacked.with_row_crossing(1, 1, tray_tier=2)
+    w = crossing_of(stacked.with_row_crossing(1, 1, tray_tier=3))
+    assert (w.elevation_mm, w.upper) == (3300, ())  # one tray, not a stack
+    # 300 mm from tray to tray, less a 41.3 mm strut: a 10 in tray fits and a 12 in one doesn't
+    over_rows(row_in=(24, 10)).with_row_crossing(1, 1, tray_tier=2)
+    deep = over_rows(row_in=(24, 12))
+    with pytest.raises(RuleError, match=r"row trays are 305 mm deep, .* leaves them 259 mm"):
+        deep.with_row_crossing(1, 1, tray_tier=2)
+    assert crossing_of(deep.with_row_crossing(1, 1, tray_tier=3)).elevation_mm == 3300
+
+
+def test_e21_it_keeps_50_mm_from_a_column_and_needs_no_room_for_fittings():
+    """By hand: half a 24 in tray and the gap are 354.8 mm, as in E16."""
+    for start, at in ((355, 12_300), (354, 12_299.2)):
+        plan = over_rows([(12_300 + start, 8400, 12_700 + start, 8600)])
+        assert plan.with_row_crossing(1, 1, tray_tier=2).crossings[0].x_mm == pytest.approx(at)
+    # columns leave only the row's first 800 mm free, too near the backbone tray's fittings
+    near = over_rows([(x, 8400, x + 300, 8600) for x in range(10_100, 15_400, 900)])
+    got = near.with_row_crossing(1, 1, tray_tier=2).crossings[0].x_mm
+    assert got == pytest.approx(10_100 - 354.8)
+    with pytest.raises(RuleError, match="fittings are in its way"):
+        near.with_row_crossing(1, 1)
+    full = over_rows([(x, 8400, x + 300, 8600) for x in range(8900, 15_400, 900)])
+    with pytest.raises(RuleError, match="no place for a row crossing"):
+        full.with_row_crossing(1, 1, tray_tier=2)
+
+
+def open_hall(ceiling_mm):
+    return Layout(Floor("Hall", rect(0, 0, 35_000, 17_140), ceiling_mm=ceiling_mm))
+
+
+def test_e22_what_it_hits_is_named():
+    plan = over_rows().with_row_crossing(1, 1, tray_tier=2)
+    said = [p.message for p in check_overhead(plan.place(open_hall(3200), CABINET))]
+    assert any("Pod 1 row crossing B leaves 47.6 mm to the ceiling" in m for m in said)
+    across = ((9000, 8500), (15_000, 8500))
+    placed = plan.place(open_hall(4500), CABINET)
+    placed.pathways.append(Pathway("Busway 1", across, 150, 3050, service="power", depth_mm=100))
+    said = [p.message for p in check_overhead(placed)]
+    assert any("Busway 1" in m and "Pod 1 row crossing B" in m for m in said)
+
+
+def test_e23_a_cable_between_two_cabinets_under_it():
+    """By hand: a row tray covers its cabinets to 709.8 mm behind their fronts, which leaves
+    360.2 mm, so a cable leaves the crossing 889.9 mm behind them, and the two ends are
+    5,140 - 2 x 889.9 = 3,360.2 mm apart. Each end sweeps off at half the tray, 304.8 mm, falls
+    over a 101.6 mm waterfall and drops the rest of 1,000 mm."""
+    plan = over_rows().with_row_crossing(1, 1, tray_tier=2)
+    placed = plan.place(open_hall(4500), CABINET)
+    under = [r.rack.name for r in placed.racks if abs(r.x_mm - 12_300) < 300]
+    graph = build(placed)
+    route = shortest(graph, *(f"rack:{n}" for n in under))
+    end = (304.8 + 101.6) * math.pi / 2 + 1000 - 101.6
+    assert len(under) == 2
+    assert route.length_mm == pytest.approx(3360.2 - 2 * 304.8 + 2 * end, abs=3)
+    name = crossing_of(plan).name
+    assert {e.pathway for e in route.edges} == {name}
+    of = {n for e in graph.edges if e.pathway == name for n in (e.a, e.b)}
+    others = {n for e in graph.edges if e.pathway != name for n in (e.a, e.b)}
+    assert of & others  # the cabinets under it, and nothing else
+    assert all(n.startswith("rack:") and "@" not in n for n in of & others)
+    # both cabinets either side of it, in both rows, whichever tray comes first in the layout
+    for ways in (placed.pathways, placed.pathways[::-1]):
+        drawn = components(dataclasses.replace(placed, pathways=ways))
+        falls = [c for c in drawn if c.kind == "waterfall" and c.pathway == name]
+        assert sorted((*c.points[0][:2], c.width_mm) for c in falls) == [
+            (11_995.2, 6889.9, 300), (11_995.2, 10_250.1, 300),
+            (12_604.8, 6889.9, 300), (12_604.8, 10_250.1, 300)]  # fmt: skip
+
+
+def test_e20_row_trays_too_wide_for_its_cables_to_come_down():
+    """By hand: a tray in the middle of a 1,070 mm cabinet leaves
+    and 115.9 mm at 33 in; 36 in leaves 77.8 mm, and its cables need 100 mm."""
+    rows = two_lines(3000)
+    rows = dataclasses.replace(rows, spacing=dataclasses.replace(rows.spacing, tray_mm=(10, 1060)))
+    racks = PodRacks(("A", "B"), 16, (("N", 2),), mdas=0)
+    plans = {w: pod_plans(rows, racks, PodTrays(row_in=(w, 6)))[0] for w in (33, 36)}
+    assert plans[33].with_row_crossing(1, 1, tray_tier=2).crossings
+    with pytest.raises(RuleError, match=r"36 in wide leave 78 mm .* need 100 mm"):
+        plans[36].with_row_crossing(1, 1, tray_tier=2)
 
 
 def test_one_main_corridor_needs_no_cross_tray():

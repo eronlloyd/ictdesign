@@ -56,7 +56,7 @@ from ...supports.racking import tube
 from ...supports.strut import anchor_for
 from .open_floor import _corridors
 from .rules import RuleError
-from .walks import _merged, _whole
+from .walks import _merged, _stands, _whole
 
 __all__ = ["Body", "Overhead", "Solid", "Spot", "blocked_place", "cable_problems", "check_drops",
            "drop", "drop_loads", "hung_key", "nearest_rack", "open_points", "stations"]  # fmt: skip
@@ -153,8 +153,9 @@ class Overhead:
         self.roofs = _roofs(self.layout)
         self.solids = [*solids_over(self.layout), *self.roofs]
         self.ceiling_mm = float(self.layout.floor.ceiling_mm)
-        self.beams = [_keepout(k, self.ceiling_mm, 0.0) for k in self.layout.floor.keepouts
-                      if k.kind == "beam"]  # fmt: skip
+        self.beams = [_keepout(k, box, self.ceiling_mm, 0.0)
+                      for k in self.layout.floor.keepouts if k.kind == "beam"
+                      for box in _stands(k)]  # fmt: skip
 
     def why_not(self, body: Body, at: Point, z_mm: float) -> str:
         """What keeps a device from hanging at a place.
@@ -339,8 +340,9 @@ def open_points(layout: Layout, grid_mm: float) -> Iterator[Point]:
     """
     x0, y0, x1, y1 = layout.floor.bounds
     solid = _merged(_whole(r.box_mm) for r in layout.racks)
-    solid += [bounding_box(k.outline) for k in layout.floor.keepouts
-              if k.on_floor and k.kind not in ("door", "working-space", "reserved")]  # fmt: skip
+    solid += [b for k in layout.floor.keepouts
+              if k.on_floor and k.kind not in ("door", "working-space", "reserved")
+              for b in _stands(k)]  # fmt: skip
     solid = [grow_box(b, BESIDE_MM) for b in solid]
     for j in range(math.ceil((y1 - y0) / grid_mm)):
         for i in range(math.ceil((x1 - x0) / grid_mm)):
@@ -535,12 +537,14 @@ def solids_over(layout: Layout) -> list[Solid]:
         out += [Solid(name, grow_box(bounding_box((a, b)), beam / 2), z - beam, z)
                 for name, a, b, z in lines]  # fmt: skip
     keep = (layout.heights or Heights()).below_sprinkler_mm
-    return out + [_keepout(k, float(layout.floor.ceiling_mm), keep) for k in layout.floor.keepouts
-                  if k.kind not in _ON_THE_FLOOR or k.z_max_mm is not None]  # fmt: skip
+    return out + [_keepout(k, box, float(layout.floor.ceiling_mm), keep)
+                  for k in layout.floor.keepouts
+                  if k.kind not in _ON_THE_FLOOR or k.z_max_mm is not None
+                  for box in _stands(k)]  # fmt: skip
 
 
-def _keepout(k: Keepout, ceiling_mm: float, sprinkler_mm: float) -> Solid:
-    box, high = bounding_box(k.outline), ceiling_mm if k.z_max_mm is None else k.z_max_mm
+def _keepout(k: Keepout, box: Box, ceiling_mm: float, sprinkler_mm: float) -> Solid:
+    high = ceiling_mm if k.z_max_mm is None else k.z_max_mm
     if k.kind == "sprinkler":
         return Solid(k.name, grow_box(box, sprinkler_mm), k.z_min_mm - sprinkler_mm, high)
     return Solid(k.name, box, k.z_min_mm, high)

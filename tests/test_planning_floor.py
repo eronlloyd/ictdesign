@@ -2,8 +2,18 @@
 
 import pytest
 
+from ictdesign import serialize
 from ictdesign.draw import Dim, Drawing, Rect, Text
-from ictdesign.planning.floor import HallTemplate, annotate, check, deal, lane_share, pod_box
+from ictdesign.planning.floor import (
+    HallError,
+    HallTemplate,
+    annotate,
+    check,
+    deal,
+    lane_share,
+    pod_box,
+)
+from ictdesign.spaces.floor import Layout
 
 
 @pytest.fixture(scope="module")
@@ -159,3 +169,28 @@ def test_every_cord_routes(gb300):
     assert [p for p in done.assignment.placed if p.route is None] == []
     backbone = max(f.fill_pct for f in done.assignment.fills if f.pathway.startswith("Backbone"))
     assert backbone == pytest.approx(28.1, abs=0.1)  # 30 in carries it
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        HallTemplate(),
+        HallTemplate(name="Hall B", rows=7, network_row=3, corridor_mm=2400, row_tray_in=(30, 6)),
+        HallTemplate(corridor_trays=2, backbone_tray_in=(24, 6), corridor_bend_radius_mm=200),
+        HallTemplate(positions=23, rack_width_mm=800, rack_depth_mm=1200, row_pitch_mm=3100.5,
+                     rack="generic-cabinet-45u-800x1200", wall_margin_mm=1500, ceiling_mm=5000),
+    ],
+)  # fmt: skip
+def test_a_template_comes_back_from_a_saved_layout(template):
+    layout = serialize.loads(serialize.dumps(deal(template, "dgx-gb300", 8).layout))
+    assert HallTemplate.from_layout(layout) == template
+    assert HallTemplate.from_layout(layout, row_tray_tiers=2).row_tray_tiers == 2
+
+
+def test_a_layout_that_is_no_dealt_hall_is_refused(gb300):
+    with pytest.raises(HallError, match="no rows of racks"):
+        HallTemplate.from_layout(Layout(gb300.layout.floor))
+    moved = gb300.layout.copy()
+    moved.racks[20].x_mm += 100
+    with pytest.raises(HallError, match="doesn't stand in a position"):
+        HallTemplate.from_layout(moved)

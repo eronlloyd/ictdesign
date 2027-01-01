@@ -51,7 +51,7 @@ from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout
 from .hang import Body, Overhead, Spot, blocked_place, check_drops, hung_key, open_points
 from .open_floor import _corridors
-from .outline import along_inner_walls, inside_parts, outside
+from .outline import along_inner_walls, inside_parts, outside, slanted
 from .rules import RuleError
 from .walks import _merged, _whole
 
@@ -74,6 +74,7 @@ PART_MM = 300.0  # a light is worked out in parts no longer than this
 FAR_MM = 12000.0  # a light farther away than this adds too little to count
 FACE_MM = 10.0  # how far in front of a cabinet its face is looked at
 _OPEN = "the open floor"  # what a light that is in no line is up for
+_COARSE_MM = 1200.0  # the steps a slanted wall is followed in: about a light's own length
 _NARROW_MM = 600.0  # no lane is narrower
 LAYER = "lighting"
 
@@ -382,9 +383,10 @@ def _lanes(layout: Layout) -> list[_Lane]:
     between = [(max(p, a), max(q, b), min(r, c), min(s, d))
                for p, q, r, s in _corridors(layout, room, math.inf)]  # fmt: skip
     around += [(f"corridor {n}", box) for n, box in enumerate(dict.fromkeys(between), 1)]
-    if gone := outside(layout.floor.outline):
+    if gone := outside(layout.floor.outline, step_mm=_COARSE_MM):
         around += [(f"the inner {side} side", box)
-                   for side, _, box in along_inner_walls(gone, room, boxes)]  # fmt: skip
+                   for side, _, box in along_inner_walls(
+                       gone, room, boxes, slanted(layout.floor.outline))]  # fmt: skip
         around = [(name, part) for name, box in around for part in inside_parts(
             box, gone, 0 if box[2] - box[0] > box[3] - box[1] else 1)]  # fmt: skip
     for name, box in around:

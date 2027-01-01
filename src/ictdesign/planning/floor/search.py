@@ -67,6 +67,7 @@ from ... import __version__
 from ...spaces.floor import Layout
 from ...spaces.racks import Rack
 from .check_in import CheckInChoice
+from .layout_template import KEEPS, Keep, LayoutTemplate
 from .mixed import MixedRacks
 from .pod_cables import PodCable, PodCabling, PodStretch, cabling
 from .pod_fit import fit_pods
@@ -245,7 +246,8 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
            keep: int = 5, target_value: float | None = None,
            post_gap_mm: int = 0, bay_cabinets: Sequence[int] = (4,),
            fabrics: Sequence[str] = (), check_in: CheckInChoice | None = None,
-           over_rows: OverRows | None = None, behind_mm: int = 0, workers: int = 1,
+           over_rows: OverRows | None = None, behind_mm: int = 0,
+           template: LayoutTemplate | None = None, template_keep: Keep = "pods", workers: int = 1,
            folder: str | Path | None = None,
            progress: Callable[[Progress], object] | None = None,
            stop: Callable[[], bool] | None = None) -> Found:  # fmt: skip
@@ -294,6 +296,13 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         ``Found.broken`` counts it under ``services-past-columns``.
     behind_mm
         The floor every row keeps behind its cabinets for rear-door coolers; 0 for none.
+    template
+        A saved layout to start from in place of looking for rows
+        (``planning.floor.layout_template``). Its rows run as they did, whatever ``rows_along``
+        says, and ``Found.at_most`` is the most pods on them.
+    template_keep
+        What of the template to keep: ``"pods"`` for all of it, and ``"rows"`` to deal pods and
+        MDAs onto its rows anew.
     workers
         How many processes to run. With more than one, a script that is run directly keeps its own
         work under ``if __name__ == "__main__":``.
@@ -312,7 +321,8 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     Raises
     ------
     RuleError
-        No pod fits the room, it has no door, or the request can't be read. The message says why.
+        No pod fits the room, the template doesn't, it has no door, or the request can't be read.
+        The message says why.
     """
     if not rules.goals:
         raise RuleError(f"{rules.name}: a search needs a goal to tell a better layout by.")
@@ -320,13 +330,19 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         raise RuleError('Rows run along "x", "y" or "xy", and a search keeps and runs at least 1.')
     if not check_in and not any(k.kind == "door" for k in room.floor.keepouts):
         raise RuleError(f"{room.floor.name} has no door: nobody could get in, or out.")
+    if template_keep not in KEEPS:
+        raise RuleError(f'template_keep is "pods" or "rows", not {template_keep}.')
     ask = _Ask(room, rules, racks, tuple(cables), rack, trays or PodTrays(),
                tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value,
-               post_gap_mm, tuple(fabrics), check_in, over_rows, behind_mm)  # fmt: skip
+               post_gap_mm, tuple(fabrics), check_in, over_rows, behind_mm, template,
+               template_keep, tuple(bay_cabinets) if template else ())  # fmt: skip
     bays = {s: f", a post every {s.bay_cabinets} cabinets" if post_gap_mm else ""
             for s in sizes(rules, post_gap_mm, bay_cabinets, rack, behind_mm)}  # fmt: skip
     todo = [(f"rows along {axis}, {name}{bay}", axis, x) for axis in dict.fromkeys(rows_along)
             for s, bay in bays.items() for name, x in starts(s)]  # fmt: skip
+    if template:
+        axis = "y" if template.turned else "x"
+        todo = [(f"rows along {axis}, as in {template.name}", axis, next(iter(bays)))]
     kept = _Kept(Path(folder) if folder else None, ask)
     done: dict[str, dict] = {k: v for k, v in kept.read().items() if k in {t[0] for t in todo}}
     partial: dict[str, dict] = {}
@@ -379,6 +395,9 @@ class _Ask:
     check_in: CheckInChoice | None = None
     over_rows: OverRows | None = None
     behind_mm: int = 0
+    template: LayoutTemplate | None = None
+    template_keep: Keep = "pods"
+    template_bays: tuple[int, ...] = ()
 
     def doors(self, layout: Layout) -> Layout:
         """A layout with its check-in door chosen, when that is left open."""
@@ -493,6 +512,13 @@ def _order(goals: Sequence[Goal], got: Mapping[str, float]) -> tuple[float, ...]
 def _fit(ask: _Ask, axis: str, spacing: Spacing) -> tuple[tuple[PodPlan, ...], int, str]:
     """The plans of one start, the most pods any could have, and why there are none."""
     try:
+        if ask.template:
+            each = sizes(ask.rules, ask.post_gap_mm, ask.template_bays or (4,), ask.rack,
+                         ask.behind_mm)  # fmt: skip
+            plans = ask.template.plans(Room.of(ask.room, axis), each, ask.rules, ask.racks,
+                                       ask.trays, mda_lines=ask.mda_lines,
+                                       keep=ask.template_keep)  # fmt: skip
+            return tuple(plans), max(len(p.pods) for p in plans), ""
         fit = fit_pods(Room.of(ask.room, axis), spacing, ask.racks, ask.trays,
                        mda_lines=ask.mda_lines)  # fmt: skip
     except RuleError as e:
@@ -786,7 +812,9 @@ def _data(plan: PodPlan) -> dict:
         "pods": [[p.corridor, list(p.lines), *([p.block] if p.block else [])] for p in plan.pods],
         "mdas": [[m.letter, m.corridor, list(m.lines)] for m in plan.mdas],
         "cross_mm": list(plan.cross_mm),
-    }
+        **({"mirrored": [plan.rows.lines_from_far, plan.rows.rows_from_far, plan.rows.mirror_of]}
+           if plan.rows.lines_from_far or plan.rows.rows_from_far or plan.rows.mirror_of else {}),
+    }  # fmt: skip
 
 
 def _plan(ask: _Ask, start: str, x: dict) -> PodPlan:
@@ -795,7 +823,7 @@ def _plan(ask: _Ask, start: str, x: dict) -> PodPlan:
     rows = RowPlan(Room.of(ask.room, axis), Spacing(**sizes),
                    tuple(Line(y, front, hit, tuple(own[0]) if own else None, *own[1:])
                          for y, front, hit, *own in x["lines"]),
-                   tuple(Row(*v) for v in x["rows"]))  # fmt: skip
+                   tuple(Row(*v) for v in x["rows"]), *x.get("mirrored", ()))  # fmt: skip
     return PodPlan(rows, ask.racks, ask.trays,
                    tuple(Pod(n, m, tuple(at), *block)
                          for n, (m, at, *block) in enumerate(x["pods"], 1)),
@@ -819,7 +847,8 @@ class _Kept:
                         ", block=''", ", backbone_trays=1", ", beside=''",
                         ", over_rows=None", ", behind_mm=0", ", rear_door=()",
                         ", rear_door_kw=None", ", rear_door_rise_c=None", ", rear_door_mm=None",
-                        ", rear_door_kg=None", ", building_rise_c=None"):  # fmt: skip
+                        ", rear_door_kg=None", ", building_rise_c=None",
+                        ", template=None, template_keep='pods', template_bays=()"):  # fmt: skip
             text = text.replace(nothing, "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None

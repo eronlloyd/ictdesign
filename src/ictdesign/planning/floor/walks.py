@@ -37,12 +37,14 @@ from functools import cached_property
 from itertools import pairwise, product
 
 from ...draw import Circle, Drawing, Layer, Polyline, Text
-from ...geometry.plan import Box, Point, bounding_box, inside
+from ...geometry.plan import Box, Point, bounding_box, clip_to_box, inside, polygon_area
+from ...precision import COINCIDENT_MM
 from ...routing.core import Found, search
 from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout, PlacedRack
 from ...spaces.keys import rack_name
 from .circulation import Grid, Spot
+from .outline import STEP_MM, outside, slanted
 from .rules import RuleError
 
 __all__ = ["OPEN_KINDS", "Walk", "Walks", "add_walk", "walks"]
@@ -271,12 +273,16 @@ class _Open(Grid):
         x0, y0, x1, y1 = _whole(bounding_box(outline), out=False)
         solid = _outside(outline)
         solid += _merged(_whole(r.box_mm) for r in layout.racks)
-        solid += [_whole(bounding_box(k.outline)) for k in layout.floor.keepouts
-                  if k.on_floor and k.kind not in OPEN_KINDS]  # fmt: skip
+        solid += [_whole(b) for k in layout.floor.keepouts
+                  if k.on_floor and k.kind not in OPEN_KINDS for b in _stands(k)]  # fmt: skip
         solid += [_whole(box) for c in closures(layout) for box, _ in c.barriers()]
         solid = [(a - half, b - half, c + half, d + half) for a, b, c, d in solid]
-        self.doors = [(k.name, *_doorstep(_whole(bounding_box(k.outline)), outline, half))
-                      for k in doors]  # fmt: skip
+        self.doors = []
+        for k in doors:
+            box = _whole(bounding_box(k.outline))
+            s = _slope(_wall_of(box, outline))  # as far inside as the way is clear of the wall
+            deep = math.ceil(half * (1 + s) + STEP_MM + 2) if s else half
+            self.doors.append((k.name, *_doorstep(box, outline, deep)))
         self.gates = [(a, b) for c in closures(layout) if c.containment.doors
                       for a, b, _ in c.ends()]  # fmt: skip
         super().__init__((x0 + half, y0 + half, x1 - half, y1 - half), solid,
@@ -286,16 +292,18 @@ class _Open(Grid):
     def search(self, doors: Sequence[str]) -> Found:
         """The way from every spot to the nearest of the doors."""
         starts = []
-        for name, step, _ in self.doors:
+        for name, step, at in self.doors:
             if name in doors and (spot := self.find(step)):
-                starts.append((spot, self.half))
+                starts.append((spot, _apart(step, at)))
         return search(starts, self.steps)
 
-    def _path(self, spot: Spot, far: dict[Spot, float], step: Point) -> list[Point]:
-        """A shortest way to a door from a spot, straight on where it can be. ``step`` is the way
-        the walk was going when it got there."""
+    def _path(self, spot: Spot, far: dict[Spot, float], step: Point,
+              doors: Sequence[str]) -> list[Point]:  # fmt: skip
+        """A shortest way to one of the doors from a spot, straight on where it can be. ``step`` is
+        the way the walk was going when it got there."""
         out = [self.at(spot)]
-        while far[spot] > self.half:
+        ends = {step: _apart(step, at) for name, step, at in self.doors if name in doors}
+        while far[spot] != ends.get(self.at(spot)):
             x, y = out[-1]
             on = [q for q, long, _ in self.steps(spot, far[spot]) if far[q] + long == 2 * far[spot]]
             ways = [(self.xs[i] - x, self.ys[j] - y) for i, j in on]
@@ -396,7 +404,7 @@ class _Open(Grid):
         _, long, here, spot = min(map(by, self._pieces(far)))
         x, y = self.at(spot)
         step = (0.0, y - here[1]) if y != here[1] else (x - here[0], 0.0)
-        spots = self._path(spot, far, step)
+        spots = self._path(spot, far, step, doors)
         name, end = next((n, end) for n, step, end in self.doors
                          if n in doors and step == spots[-1])  # fmt: skip
         points = [here]
@@ -452,6 +460,38 @@ def _merged(boxes: Iterator[Box]) -> list[Box]:
     return out
 
 
+def _stands(k: Keepout) -> list[Box]:
+    """The floor a keepout takes, as boxes: a wall that isn't square to the building in strips."""
+    if k.kind == "wall" and slanted(k.outline):
+        return _footprint(k.outline)
+    return [bounding_box(k.outline)]
+
+
+def _footprint(outline: Sequence[Point]) -> list[Box]:
+    """What stands on an outline, as boxes: whole, cut at its corners, or in strips when a side
+    isn't square to the building."""
+    whole = bounding_box(outline)
+    wide, deep = whole[2] - whole[0], whole[3] - whole[1]
+    if len(outline) == 4 and wide * deep - polygon_area(outline) < COINCIDENT_MM * (wide + deep):
+        return [whole]
+    sides = [*pairwise(outline), (outline[-1], outline[0])]
+    if all(min(abs(p[0] - q[0]), abs(p[1] - q[1])) <= 1 for p, q in sides):
+        xs, ys = (sorted({p[k] for p in outline}) for k in (0, 1))
+        cells = [(a, b, c, d) for a, c in pairwise(xs) for b, d in pairwise(ys)
+                 if inside(((a + c) / 2, (b + d) / 2), outline)]  # fmt: skip
+        return _merged(iter(cells))
+    k = 0 if whole[2] - whole[0] >= whole[3] - whole[1] else 1
+    out = []
+    n = math.ceil((whole[k + 2] - whole[k]) / STEP_MM)
+    for i in range(n):
+        a = whole[k] + i * STEP_MM
+        z = min(a + STEP_MM, whole[k + 2])
+        strip = (a, whole[1], z, whole[3]) if k == 0 else (whole[0], a, whole[2], z)
+        if len(part := clip_to_box(outline, strip)) > 2:
+            out.append(bounding_box(part))
+    return out
+
+
 def _walls(outline: Sequence[Point]) -> list[tuple[Point, Point]]:
     around = [*outline, outline[0]]
     return [(p, q) for p, q in pairwise(around) if p != q]
@@ -459,24 +499,62 @@ def _walls(outline: Sequence[Point]) -> list[tuple[Point, Point]]:
 
 def _outside(outline: Sequence[Point]) -> list[Box]:
     """What a room's bounds take in that the room doesn't."""
-    if any(min(abs(p[0] - q[0]), abs(p[1] - q[1])) > 1 for p, q in _walls(outline)):
-        raise RuleError("Walks need a room whose walls are square to the axes.")
+    if slanted(outline):
+        return [_whole(b) for b in outside(outline)]
     xs, ys = (sorted({round(p[k]) for p in outline}) for k in (0, 1))
     return [(a, b, c, d) for a, c in pairwise(xs) for b, d in pairwise(ys)
             if not inside(((a + c) / 2, (b + d) / 2), outline)]  # fmt: skip
 
 
-def _doorstep(door: Box, outline: Sequence[Point], half: float) -> tuple[Point, Point]:
-    """The middle of a door, half a way inside it and in the wall it stands in."""
+def _wall_of(door: Box, outline: Sequence[Point]) -> tuple[Point, Point]:
+    """The wall a door stands in: the nearest to its middle."""
     a, b, c, d = door
     mx, my = (a + c) / 2, (b + d) / 2
 
     def off(wall: tuple[Point, Point]) -> float:
         (x0, y0), (x1, y1) = wall
-        x, y = min(max(mx, min(x0, x1)), max(x0, x1)), min(max(my, min(y0, y1)), max(y0, y1))
-        return math.hypot(mx - x, my - y)
+        u, v = x1 - x0, y1 - y0
+        t = min(max(((mx - x0) * u + (my - y0) * v) / (u * u + v * v), 0), 1)
+        return round(math.hypot(mx - x0 - t * u, my - y0 - t * v), 6)
 
-    (x0, y0), (x1, y1) = min(_walls(outline), key=off)
+    return min(_walls(outline), key=off)
+
+
+def _slope(wall: tuple[Point, Point]) -> float:
+    """How far a wall goes across the way a door in it faces for each length along: 0 when square,
+    1 at 45 degrees."""
+    u, v = sorted((abs(wall[0][0] - wall[1][0]), abs(wall[0][1] - wall[1][1])))
+    return u / v if slanted(wall) else 0.0
+
+
+def _width(k: Keepout, outline: Sequence[Point]) -> float:
+    """How wide a door is, along the wall it stands in."""
+    box = bounding_box(k.outline)
+    (x0, y0), (x1, y1) = wall = _wall_of(box, outline)
+    if not _slope(wall):
+        across = 1 if abs(x0 - x1) < abs(y0 - y1) else 0
+        return box[across + 2] - box[across]
+    long = math.dist(*wall)
+    u, v = (x1 - x0) / long, (y1 - y0) / long
+    if slanted(k.outline):  # it is drawn along the wall
+        along = [x * u + y * v for x, y in k.outline]
+        return max(along) - min(along)
+    return min((box[2] - box[0]) / abs(u), (box[3] - box[1]) / abs(v))
+
+
+def _doorstep(door: Box, outline: Sequence[Point], half: float) -> tuple[Point, Point]:
+    """The middle of a door, half a way inside it and in the wall it stands in. In a slanted wall,
+    inside is straight along x or y, whichever is nearer to square to the wall."""
+    a, b, c, d = door
+    mx, my = (a + c) / 2, (b + d) / 2
+    wall = (x0, y0), (x1, y1) = _wall_of(door, outline)
+    if _slope(wall):
+        k = 0 if abs(x0 - x1) < abs(y0 - y1) else 1
+        at = (mx, my)[1 - k]
+        t = min(max((at - wall[0][1 - k]) / (wall[1][1 - k] - wall[0][1 - k]), 0), 1)
+        on = round(wall[0][k] + t * (wall[1][k] - wall[0][k]))
+        ahead = half if inside((on + 2, at) if k == 0 else (at, on + 2), outline) else -half
+        return ((on + ahead, at), (on, at)) if k == 0 else ((at, on + ahead), (at, on))
     if abs(x0 - x1) < abs(y0 - y1):
         inward = half if inside((x0 + 2, (y0 + y1) / 2), outline) else -half
         return (round(x0) + inward, my), (round(x0), my)
