@@ -163,7 +163,9 @@ own, beside these service systems: see [Work with a pathway system](pathway-syst
 ## The same ids on the floor plan
 
 The [floor plan](floor-plan.md) names each rack, space, keepout and pathway run by the same key,
-and carries its GlobalId as `ifc_guid` data. In the SVG they are `data-id` and `data-ifc-guid`,
+and carries its GlobalId as `ifc_guid` data. The model has the key itself too, in the
+property set `ICT_Id`, as do [a hall's NetBox records and its list of
+parts](hall-netbox.md#find-a-part-in-every-output). In the SVG they are `data-id` and `data-ifc-guid`,
 so a click on a cabinet in the plan can select it in a BIM viewer, and
 [`draw.diff`](../reference/draw/diff.md) groups a revision's changes by them. A run lists the
 segments it is cut into, at fittings and into its sections (two here, the first one above):

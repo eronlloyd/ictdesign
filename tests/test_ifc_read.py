@@ -63,7 +63,7 @@ def test_what_comes_back():
 
 def _expected(m):
     """The model as the reader gives it back: keys become GlobalIds, solids meshes."""
-    from ictdesign.ifc.write import _mesh
+    from ictdesign.ifc.write import _mesh, _with_id
 
     def k(key):
         return f"ifc:{global_id(key)}" if key else ""
@@ -83,7 +83,7 @@ def _expected(m):
                           assigned_to=tuple(map(k, e.assigned_to)),
                           supports=tuple(map(k, e.supports)), tag="" if spatial else e.tag,
                           geometry=tuple(geo(g) for g in e.geometry),
-                          psets=tuple((n, p) for n, p in e.psets if p),
+                          psets=tuple((n, p) for n, p in _with_id(e.key, e.psets) if p),
                           ports=tuple(dc.replace(p, key=k(p.key)) for p in e.ports))  # fmt: skip
 
     types = [dc.replace(t, key=k(t.key), geometry=tuple(geo(g) for g in t.geometry),

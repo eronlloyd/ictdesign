@@ -34,7 +34,7 @@ from ...spaces.keys import rack_name
 from ...supports.poles import Pole, choose, poles
 from ...supports.strut import anchor_for
 from ...units import in_to_mm
-from .hang import Body, Spot, drop
+from .hang import Body, Spot, drop, hung_key
 from .rows import _slug
 
 if TYPE_CHECKING:
@@ -80,6 +80,11 @@ class Hung:
     anchor: str = ""
     rack: str = ""
     cable_m: float = 0.0
+
+    @property
+    def key(self) -> str:
+        """Its id (``hang.hung_key``)."""
+        return hung_key(self.kind, self.name)
 
     @property
     def frame(self) -> Frame | None:
@@ -137,7 +142,7 @@ def _occurrences(devices: Iterable[Hung]) -> list[Occurrence]:
         if pole := h.pole:
             lines += [Line(PartType(f"generic:{pole.slug}", pole.name, "pole", "accessory",
                                     source=pole.source)), Line(_POLE_ANCHOR, 4)]  # fmt: skip
-        out.append(Occurrence(f"hung:{h.name}", AssemblyType(f"hung:{h.name}", h.name, h.kind,
+        out.append(Occurrence(h.key, AssemblyType(h.key, h.name, h.kind,
                                                              tuple(lines)),
                               Placement(*h.spot.at, h.spot.z_mm)))  # fmt: skip
     return out
@@ -319,6 +324,12 @@ def _door_parts(made: Finished) -> list[tuple[Any, ...]]:
               for spec, mm in lengths.items())]  # fmt: skip
 
 
+def _their_doors(made: Finished) -> dict[str, str]:
+    """The GlobalId of each door that the architect's model has, by its name."""
+    return {k.name: k.source_id[4:] for k in made.layout.floor.keepouts
+            if k.kind == "door" and k.source_id.startswith("ifc:")}  # fmt: skip
+
+
 def _door_elements(made: Finished, schema: str) -> list[Element]:
     """Each door with its hardware, a reader beside its lock, and the controller in its cabinet. A
     door of the architect's model stays there: only its hardware is new, with the door's own
@@ -327,8 +338,7 @@ def _door_elements(made: Finished, schema: str) -> list[Element]:
 
     if (found := made.secured) is None:
         return []
-    theirs = {k.name: k.source_id[4:] for k in made.layout.floor.keepouts
-              if k.kind == "door" and k.source_id.startswith("ifc:")}  # fmt: skip
+    theirs = _their_doors(made)
     fed = found.want.controller is not None  # by the controller's supply, so with none of their own
     out: list[Element] = []
     for d in found.doors:
@@ -338,6 +348,10 @@ def _door_elements(made: Finished, schema: str) -> list[Element]:
         items = tuple(h for h in d.hardware.items if not (fed and h.category == "power-supply"))
         new = door(d.opening, replace(d.hardware, items=items), at=(x, -y, 0.0), x_axis=along,
                    schema=schema, space=d.opening.to_space)  # fmt: skip
+        own = f"keepout:{d.name}"  # the door's id in the layout and on the plan
+        was = new[0].key
+        new = [replace(e, key=own + e.key.removeprefix(was), parent=own if e.parent else "")
+               for e in new]  # fmt: skip
         if ident := theirs.get(d.name):
             at = "ICTD_AtDoor", (("Door", ("IfcLabel", d.name)), ("GlobalId", ("IfcLabel", ident)))
             new = [replace(e, parent="", tag=d.name, psets=(*e.psets, at)) for e in new[1:]]
@@ -406,7 +420,7 @@ def elements(devices: Iterable[Hung], *, schema: str = "IFC4X3_ADD2") -> list[El
                                      *((("CableTo", ("IfcLabel", h.rack)),) if h.rack else ()))),
                  )  # fmt: skip
         box = (-b.width_mm / 2, -b.depth_mm / 2, 0.0, b.width_mm, b.depth_mm, b.height_mm)
-        out.append(Element(f"hung:{h.name}", cls, predefined, object_type, h.name,
+        out.append(Element(h.key, cls, predefined, object_type, h.name,
                            (x, -y, h.spot.z_mm), tag=h.name, style=h.kind, psets=psets,
                            geometry=(Geometry("box", box),)))  # fmt: skip
         if h.on_pole:
@@ -414,7 +428,7 @@ def elements(devices: Iterable[Hung], *, schema: str = "IFC4X3_ADD2") -> list[El
         if not (frame := h.frame):
             continue
         [bar] = frame.members
-        sec, key, at = bar.section, f"hung:{h.name}:support", (x, -y, bar.z_mm)
+        sec, key, at = bar.section, f"{h.key}:support", (x, -y, bar.z_mm)
         along = (1.0, 0.0) if b.width_mm >= b.depth_mm else (0.0, 1.0)
         out.append(Element(key, "IfcElementAssembly", ap, ao, f"Support, {h.name}", at, along))
         shapes = [("strut", "Strut channel", (
@@ -436,7 +450,7 @@ def _pole(h: Hung, assembly: tuple[str, str], member: tuple[str, str]) -> list[E
     """A device's pole, from its top up to a plate at the ceiling."""
     from ...ifc.model import Element, Geometry
 
-    (x, y), key, long = h.spot.at, f"hung:{h.name}:support", h.spot.rod_mm
+    (x, y), key, long = h.spot.at, f"{h.key}:support", h.spot.rod_mm
     radius = (h.pole or poles()[0]).od_mm / 2
     at = x, -y, h.spot.z_mm + h.body.height_mm
     w, d, thick = _PLATE_MM
@@ -476,8 +490,12 @@ def model(
     from ...pathways.trapezes import fit_trapezes
 
     devices, floor = hung(made), made.layout.floor
-    # a light and a cooling unit are keepouts of the layout too: draw each once, as what it is
+    # a light, a cooling unit and a secured door of ours are keepouts of the layout too: draw each
+    # once, as what it is
     names = {h.name for h in devices} | {g.name for g in _gear(made)}
+    names |= (
+        {d.name for d in made.secured.doors} - set(_their_doors(made)) if made.secured else set()
+    )
     clear = replace(floor, keepouts=[k for k in floor.keepouts if k.name not in names])
     if made.raised:
         kw = {"raised_floor": made.raised.floor,
@@ -506,6 +524,6 @@ def _gear_elements(gear: Iterable[Gear], schema: str) -> list[Element]:
         said = (("Kind", g.item.kind), ("Item", g.item.name), ("Pod", g.pod), ("Row", g.row))
         psets = (("ICT_FloorEquipment", tuple((k, ("IfcLabel", v)) for k, v in said if v)),)
         box = Geometry("box", (0.0, 0.0, 0.0, x1 - x0, y1 - y0, g.item.size_mm()[1]))
-        out.append(Element(f"gear:{g.name}", cls, pre, obj, g.name, (x0, -y1, 0.0), tag=g.name,
+        out.append(Element(f"keepout:{g.name}", cls, pre, obj, g.name, (x0, -y1, 0.0), tag=g.name,
                            style=look, psets=psets, geometry=(box,)))  # fmt: skip
     return out

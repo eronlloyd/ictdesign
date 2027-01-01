@@ -38,7 +38,7 @@ from dataclasses import dataclass, replace
 
 from ...cabling.devices import Device, DeviceType, device_type
 from ...copper.poe import pse_type
-from ...draw import Circle, Drawing, Polygon, Rect, Style
+from ...draw import Circle, Drawing, Group, Meta, Polygon, Rect, Style
 from ...draw.tags import Tag, place
 from ...geometry.plan import Box, Point, bounding_box, inside
 from ...precision import EPS, PARALLEL
@@ -56,6 +56,7 @@ from .hang import (
     blocked_place,
     cable_problems,
     check_drops,
+    hung_key,
     nearest_rack,
     open_points,
     stations,
@@ -604,7 +605,9 @@ def add_cameras(d: Drawing, plan: CameraPlan, *, fans: bool = True, avoid: Seque
         ux, uy = math.cos(a), -math.sin(a)
         nose = tuple((x + ux * f - uy * s, y + uy * f + ux * s)
                      for f, s in ((0, 0), (520, 260), (520, -260)))  # fmt: skip
-        d.add(Polygon(nose, fill=color, layer=LAYER), Circle(x, y, 170, fill=color, layer=LAYER))
+        d.add(Group((Polygon(nose, fill=color, layer=LAYER),
+                     Circle(x, y, 170, fill=color, layer=LAYER)),
+                    title=c.name, meta=Meta.of(hung_key("camera", c.name), "camera")))  # fmt: skip
         symbols.append((x - 170, y - 170, x + 170, y + 170))
     tags = [Tag(c.placement.at, c.name, shape="box", layer=LAYER) for c in plan.cameras]
     for t in place(tags, size=260, obstacles=(*symbols, *avoid), rings=12):

@@ -207,6 +207,7 @@ def test_what_is_not_given_is_listed_as_assumed():
     plan = power_and_cooling(lay, [GPU], places)
     assert {"rise_c", "cdu_spare", "voltage_v", "paths", "it_kw of GPU*"} <= set(plan.assumptions)
     assert "power_rack_spare" not in plan.assumptions
+    assert not any(p.dc_kw for p in plan.pods)
     assert all(a.status == "assumed" and a.note for a in plan.assumptions.values())
     known = [RackLoad("GPU*", 120, 0.85, assumed=False)]
     plan = power_and_cooling(lay, known, places, Services(rise_c=10, paths=4))
