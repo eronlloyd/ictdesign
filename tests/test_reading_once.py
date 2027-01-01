@@ -1,6 +1,7 @@
 """Work that a design of many racks would repeat is done once. Counted, not timed, so that a busy
 machine can't fail it."""
 
+import math
 import random
 from xml.sax.saxutils import quoteattr
 
@@ -9,6 +10,7 @@ import pytest
 from ictdesign import design, lines
 from ictdesign.cabling import patching
 from ictdesign.draw.svg import _quoted
+from ictdesign.geometry import plan
 from ictdesign.spaces import racks
 
 TEXT = """rack A, generic-2-post-45u
@@ -65,3 +67,18 @@ def test_words_and_cuts_are_where_they_were():
 @pytest.mark.parametrize("text", ["", "PP-1", "a & b", "3' 6\"", '"', "<a>", "a\nb\tc\rd", "é·"])
 def test_attributes_are_escaped_as_before(text):
     assert _quoted(text) == quoteattr(text)
+
+
+def test_a_point_is_looked_at_along_one_ray(monkeypatch):
+    """Not along a full turn of them, for each point of a floor."""
+    walls = [((2000.0, 1000.0), (2000.0, 4000.0)), ((3000.0, 0.0), (3000.0, 2000.0))]
+    rng, rays, hit = random.Random(2), [], plan._hit
+    monkeypatch.setattr(plan, "_hit", lambda *a: rays.append(a) or hit(*a))
+    for _ in range(300):
+        at = (0.0, 2500.0)
+        x, y = rng.uniform(1, 6000), rng.uniform(0, 5000)
+        d, angle = math.hypot(x, y - 2500), math.degrees(math.atan2(2500 - y, x))
+        fan = plan.visibility(at, walls, radius_mm=d + 1, start_deg=angle, end_deg=angle)
+        rays.clear()
+        assert plan._reach(at, angle, walls, d + 1) == fan[0][1]
+        assert len(rays) == len(walls)

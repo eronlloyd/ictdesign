@@ -27,6 +27,7 @@ import itertools
 import math
 from collections.abc import Iterable, Sequence
 from math import atan2, ceil, cos, degrees, inf, radians, sin
+from typing import Any
 
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM, EPS
@@ -617,10 +618,14 @@ def visibility(
     segs = [tuple(s) for s in segments]
     out = []
     for a in _angles(origin, segs, start_deg, end_deg, step_deg):
-        d = _direction(a)
-        reach = min([radius_mm, *(_hit(origin, d, s) for s in segs)])  # type: ignore[arg-type]
-        out.append((a, reach))
+        out.append((a, _reach(origin, a, segs, radius_mm)))
     return out
+
+
+def _reach(origin: Point, angle_deg: float, segments: Iterable[Any], radius_mm: float) -> float:
+    """How far is visible along one ray, as ``visibility`` has it for each of a fan."""
+    d = _direction(angle_deg)
+    return min([radius_mm, *(_hit(origin, d, s) for s in segments)])
 
 
 def fan_polygon(

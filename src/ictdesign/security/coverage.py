@@ -49,7 +49,7 @@ from ..draw import Circle, Drawing, Line, Polygon, Rect, Text
 from ..draw.drawing import INK, annotation, standard_layers
 from ..draw.fans import fan_bands
 from ..draw.tags import Tag, place
-from ..geometry.plan import Point, inside, visibility
+from ..geometry.plan import Point, _reach, inside, visibility
 from ..problems import Problem as BaseProblem
 from .video import DORI, Camera, Mount, VideoError, slant_m, target, task, task_range, view
 
@@ -145,9 +145,8 @@ def _sees(p: Placement, q: Point, occluders, near_mm: float, far_mm: float) -> b
     off = (angle - p.start_deg) % 360
     if off > p.camera.hfov_deg:
         return False
-    (_, reach), *_ = visibility(p.at, occluders, radius_mm=d + 1, start_deg=angle,
-                                end_deg=angle, step_deg=1)  # fmt: skip
-    return reach >= d - 1
+    # One ray: a fan with no width is read as a full turn.
+    return _reach(p.at, angle, occluders, d + 1) >= d - 1
 
 
 def pixel_density(
