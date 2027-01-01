@@ -19,8 +19,6 @@ and a TR or equipment room to the least clear height.
 ['TR-2 is 3 m x 2 m; a TR serving 420 m² is at least 3 m x 2.2 m.']
 """
 
-import csv
-import io
 from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING
@@ -28,6 +26,7 @@ from typing import TYPE_CHECKING
 from ..data import rows
 from ..geometry.plan import bounding_box, inside
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw.sheets import Table
@@ -297,11 +296,11 @@ def schedule_csv(layout: "Layout") -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(layout))
-    return buffer.getvalue()
+    from .keys import space_key
+
+    return csv_text(
+        SCHEDULE_HEADER, schedule(layout), [space_key(s) for s in layout.spaces if s.kind in SIZED]
+    )
 
 
 def schedule_table(

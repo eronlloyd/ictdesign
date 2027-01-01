@@ -103,7 +103,7 @@ def test_schedule():
     assert rows[1][3] == "spare" or rows[1][3].endswith("spare")
     assert rows[2] == ("OSP-1", "Cable in EC-1", "Telco",
                        "Copper twisted-pair, 100 pairs, unlisted OSP", "2.5", "PR-1")  # fmt: skip
-    assert schedule_csv(lay).splitlines()[0] == "Tag,Item,Provider,Detail,Inside (m),Ends at"
+    assert schedule_csv(lay).splitlines()[0] == "Id,Tag,Item,Provider,Detail,Inside (m),Ends at"
     assert len(schedule_table(lay).rows) == 6
 
 
