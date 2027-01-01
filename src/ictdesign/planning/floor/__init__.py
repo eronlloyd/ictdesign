@@ -63,6 +63,7 @@ checks the slab and what hangs above, from the ratings in the hall's file.
 runs busways, coolant pipes and busbars over the rows, and ``planning.floor.power_sheet`` draws it.
 ``planning.floor.search`` tries hundreds of layouts against a rule file and returns the best, and
 ``planning.floor.advice`` says which rule to change when that falls short of a goal (#994).
+``planning.floor.moving`` moves a row of a layout and says what the rules make of it.
 ``planning.floor.hall_file`` reads all of that from one TOML file, for ``ictutils hall-plan``, and
 ``planning.floor.hall_results`` says and draws what a search found. ``planning.floor.phases``
 opens a hall in phases and says how it stands at the end of each, and

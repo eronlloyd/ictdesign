@@ -162,6 +162,47 @@ With a `target_value`, the search looks only for layouts whose first goal measur
 which is much faster.
 `rows_along` turns the rows along `"x"`, `"y"` or, by default, tries both.
 
+## Move a row yourself
+
+A layout is a start: you may want a row further from a wall, or the spare floor somewhere else.
+[`planning.floor.moving`](../reference/planning/floor/moving.md) moves a row and the rows in line with
+it, lays the trays and cables again and measures every rule again. A place is the low side of the
+row's cabinets, in millimeters from the room's north wall here:
+
+```pycon
+>>> from ictdesign.planning.floor.moving import move_rows, row_places
+>>> # What the search was asked
+>>> request = {"room": hall, "rules": rules, "racks": pod, "cables": cables, "rack": cabinet}
+>>> # Where could Row 28, by the south wall, stop?
+>>> for place in row_places(best, 28, rules):
+...     print(f"{place.at_mm:g}: {place.why}")
+20198: where it stands
+20809: 2,440 mm, the widest aisle, to rows 21 to 24
+21649: halfway from rows 21 to 24 to the wall
+23730: 1,200 mm, the least way, to the wall
+>>> # Put it at the widest aisle: the rows in line with it go along, and no rule is broken
+>>> moved = move_rows(best, {28: 20809}, request)
+>>> moved.by_mm, moved.problems
+({25: 611, 26: 611, 27: 611, 28: 611}, ())
+>>> # Draw the new layout with the trays' fill
+>>> d = add_fills(
+...     floor_plan(moved.design.layout, clearances=False, problems=False), moved.design.cabling
+... )
+```
+
+<!-- output: d as moved-row.svg -->
+![The same hall with its last line of rows further south, and a wider aisle before it](images/moved-row.svg)
+
+A move that breaks a rule isn't refused. `problems` says which rule, and who has to agree:
+
+```pycon
+>>> # Too close to the rows before it
+>>> print(move_rows(best, {28: 19898}, request).problems[0].message)
+The aisle from rows 21 to 24 to rows 25 to 28 is 1,529 mm wide; the least is 1,829 mm. To change it, ask: owner.
+```
+
+It refuses only what can't be built, such as a row inside another one.
+
 ## Watch it, stop it and go on
 
 A large hall takes minutes. `workers=4` shares the work between four processors and finds the same
