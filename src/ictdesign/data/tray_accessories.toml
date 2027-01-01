@@ -4,7 +4,9 @@
 # length, and one for each fitting.
 #
 # `on` is where it goes: `top`, `bottom`, `sides` or `middle` along the tray, `ends` on each end that
-# meets nothing, `equipment` on each end that stops against the side of a cabinet, `turns` at each turn of an angle no fitting is made at, `branches` where the
+# meets nothing, `equipment` on each end that stops against the side of a cabinet, `turns` at each
+# turn of an angle no fitting is made at, `junctions` at each level tee and cross (on top, in place
+# of a cover), `branches` where the
 # pathway's end meets the side of a run that goes on through, or `drops` where cables leave
 # the tray over a rack. A fiber raceway's drop also gives its `opening_in` along the raceway (or
 # `openings_in`, one for each raceway size), `opening_out_in` across it where that differs, its
@@ -70,6 +72,13 @@ label = "Hinged splice"
 on = "turns"
 carriers = ["ladder", "ventilated", "solid"]
 source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs, no bonding jumper needed, a support within 24 in on each side (needs validation, pending)"
+
+[[accessory]]
+slug = "crossover-bridge"
+label = "Crossover bridge"
+on = "junctions"
+carriers = ["ladder", "ventilated", "solid", "basket"]
+source = "Legrand, Cablofil wire basket accessory sheets CABCS0710 (HXB) and CABCS0709 (RHXB): a plate over a cross fitting; over a tee, and on trays of other kinds, it is ours, so ask the maker (needs validation, pending)"
 
 [[accessory]]
 slug = "bottom-drop-out"

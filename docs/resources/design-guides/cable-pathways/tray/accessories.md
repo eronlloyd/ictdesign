@@ -29,6 +29,7 @@ divider: Divider, on ladder, ventilated, solid, basket, channel, raceway
 blind-end: Blind end, on ladder, ventilated, solid, basket, channel, raceway
 box-connector: Box connector, on ladder, ventilated, solid, basket, channel
 hinged-splice: Hinged splice, on ladder, ventilated, solid
+crossover-bridge: Crossover bridge, on ladder, ventilated, solid, basket
 bottom-drop-out: Drop-out through the bottom, on ladder, ventilated, solid, basket
 side-exit-2: Side exit, 2 in, on raceway
 side-exit-4: Side exit, 4 in, on raceway
@@ -137,6 +138,9 @@ cabinet to it, and stiffens the opening. Name them the same way:
 
 <!-- output: close as one-place.svg -->
 ![A ladder that turns a slight angle on hinged splices with both ends closed, one with a drop-out through its bottom over a cabinet, and one lower down that is joined to the cabinet](images/one-place.svg)
+
+A fourth, the **crossover bridge**, goes on every level tee and cross of its tray: see [waterfalls, drop-outs and
+cable bridges](waterfalls.md#cable-bridges).
 
 A hinged turn has no radius: its inside corner is square, so check the cables' bend there. Put a support within 24 in
 (600 mm) on each side of it.
