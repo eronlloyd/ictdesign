@@ -15,8 +15,8 @@ only the columns, walls and doors that touch it, and plans it on its own.
 `site_from_ifc("building.ifc", space="Data hall 1")` reads one room
 ([`ifc.site`](../reference/ifc/site.md)). It takes the space's name, its long name (where Revit keeps
 a room's name; its number is the name) or its GlobalId, and finds the room on whatever story it is.
-When no space or more than one has that name, the error lists the choices. The file is only read,
-never changed.
+When no space or more than one has that name, the error lists the choices. `rooms_in("building.ifc")`
+lists every room with its story and GlobalId, to choose from. The file is only read, never changed.
 
 To read every floor at once, with what each room is for, see
 [Read a mixed-use building floor by floor](mixed-use-building.md).
@@ -139,6 +139,31 @@ When the second hall is the first one's mirror image,
 A hall read with `site_from_ifc` names its building file and room, and a saved layout keeps that. So you
 can [list the layouts of a building and check them](building-changes.md) when the architect sends a newer
 model.
+
+## Plan the hall without the whole model
+
+An architect's model can be large, and reading it takes [IfcOpenShell](ifc.md). Read the hall once and
+save it. The saved hall is a small JSON file with everything the plan needs from the model:
+
+```pycon
+>>> from pathlib import Path
+>>> from ictdesign.serialize import dumps, loads
+>>> # The empty hall, as it was read
+>>> _ = Path("data-hall-2.json").write_text(dumps(second), encoding="utf-8")
+>>> loads(Path("data-hall-2.json").read_text(encoding="utf-8")) == second
+True
+```
+
+[A hall's file](plan-a-hall.md) then names it in place of the model:
+
+```toml
+[room]
+saved = "data-hall-2.json"
+```
+
+The saved hall remembers which building, story and room it came from, so its layouts can still be
+checked against a newer model. Only [the way in from the dock](way-in-from-the-dock.md) needs the model
+itself, because it goes through the rest of the building.
 
 The rest of the building still matters to a hall: its equipment comes in from the dock.
 [Get equipment from the dock to the hall](way-in-from-the-dock.md) finds the way through the corridors

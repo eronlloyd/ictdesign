@@ -43,7 +43,7 @@ reads the file with the geometry kernel on, so shapes of other kinds are read to
 A whole building may hold several data halls. ``site_from_ifc(path, space="Data hall 1")`` finds
 one room on any story and crops out the rest; ``Layout.crop`` does the same to a layout already
 read. Each hall, and each option for a hall, is then a layout of its own in the building's
-coordinates.
+coordinates. ``rooms_in(path)`` lists the rooms there are to choose from.
 
 What is not read: furniture, existing racks unless ``racks`` asks for them (a test fit plans its
 own), openings in walls, and carrier fittings that change
@@ -71,7 +71,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["KEEPOUT_CLASSES", "CARRIER_TYPES", "RACK_CLASSES", "RACK_WORDS", "site_layout",
            "site_from_ifc", "building_from_ifc", "floors_from_ifc",
-           "read_again"]  # fmt: skip
+           "read_again", "rooms_in"]  # fmt: skip
 
 KEEPOUT_CLASSES = {
     "IfcColumn": "column", "IfcWall": "wall", "IfcWallStandardCase": "wall",
@@ -649,6 +649,48 @@ def site_from_ifc(path: str | Path, *, story: str | None = None, space: str | No
     called = f.by_guid(key).LongName or room.name if space == key else space
     hall.building = replace(site.building, room=called, room_id=key)
     return hall
+
+
+def rooms_in(path: str | Path) -> list[BuildingRoom]:
+    """The rooms a building model has, to choose one for ``site_from_ifc`` to read.
+
+    Only names are read, and no shapes, so a large model takes little longer than opening it.
+
+    Parameters
+    ----------
+    path
+        The IFC file. It is only read, never written.
+
+    Returns
+    -------
+    list[BuildingRoom]
+        Each room that is on a story, lowest story first and then by name. Pass its ``room_id``
+        as ``space``: two rooms can have the same name.
+
+    Raises
+    ------
+    IfcReadError
+        The file cannot be read.
+    """
+    from ..spaces.floor import BuildingRoom
+    from .read import _open
+
+    f, sha256 = _open(path), _sha256(path)
+    found = [(s, at) for s in f.by_type("IfcSpace") if (at := _story_of(s)) is not None]
+    # Numbers in a name count as numbers, so that Hall 2 comes before Hall 10.
+    found.sort(key=lambda x: (x[1].Elevation or 0.0, x[1].Name or "", _spoken(_called(x[0])),
+                              x[0].id()))  # fmt: skip
+    return [BuildingRoom(Path(path).name, sha256, at.Name or "", at.GlobalId, _called(s),
+                         s.GlobalId) for s, at in found]  # fmt: skip
+
+
+def _called(space) -> str:
+    """What a space is called: its long name, which is a room's name where its name is a number."""
+    return space.LongName or space.Name or space.GlobalId
+
+
+def _spoken(name: str) -> list[tuple[str, int]]:
+    return [(word.casefold(), int(n or 0)) for word, n in re.findall(r"(\D*)(\d*)", name)]
 
 
 def _sha256(path: str | Path) -> str:
