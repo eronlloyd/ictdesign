@@ -131,8 +131,22 @@ conversion | sample:1/row-length row_length_mm: “14 m (46 ft)” is 14000 mm, 
 
 ```
 
-Section 4.2.3 isn't cited, so its 4.5 m is not reported; cite every clause you distill. Fix
-the draft and run `verify` again until it reports only what a person should decide.
+Fix the draft and run `verify` again until it reports only what a person should decide.
+
+`verify` reads only the clauses a row cites, so it said nothing of 4.2.3 and its 4.5 m. `uncited`
+lists the clauses that no row cites, with the word in each that gives an order, such as *shall*:
+
+```pycon
+>>> from ictdesign.distill import uncited
+>>> # The clauses the draft passed over
+>>> uncited(draft, src)
+{'4.2.3': ''}
+
+```
+
+An empty word means the clause has none of them, not that it asks for nothing: 4.2.3 asks for room
+for a lift. Give each clause a row, and mark one that is no rule as
+[`not-a-rule`](#6-say-what-was-not-checked).
 
 ## 4. Review every value
 

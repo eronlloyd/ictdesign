@@ -354,8 +354,8 @@ def scene_from_layout(layout: "Layout") -> Scene:
     """What a floor layout (``spaces.floor.Layout``) holds: each space as an item of its kind
     (``telecommunications-room``, ``entrance-room``...), and its racks, pathways, busbars,
     outlets, devices, switches, enclosures, rated barriers, entrance items, risers and
-    consolidation points, each in the space it stands in (a pathway: any space it passes
-    through).
+    consolidation points, each in the space it says it is in, else the one it stands in (a
+    pathway: any space it passes through).
 
     Parameters
     ----------
@@ -381,6 +381,12 @@ def scene_from_layout(layout: "Layout") -> Scene:
                 return key
         return ""
 
+    def stated(said: object, pt) -> str:
+        """The space a part says it is in, by name or key, else the one it stands in."""
+        here = room(pt)
+        named = [key for key, s in spaces if said and said in (key, s.name)]
+        return here if here in named or not named else named[0]
+
     items = [Item(key, s.kind, attrs=(("name", s.name),)) for key, s in spaces]
     for p in layout.racks:
         items.append(Item(rack_key(layout, p), "rack", room((p.x_mm, p.y_mm)),
@@ -405,8 +411,7 @@ def scene_from_layout(layout: "Layout") -> Scene:
     for kind, objs in groups:
         for i, o in enumerate(objs, 1):
             name = str(getattr(o, "tag", "") or getattr(o, "name", "") or f"{kind}-{i}")
-            space = getattr(o, "space", "")
-            space = space if isinstance(space, str) and space else room(_at(o))
+            space = stated(getattr(o, "space", ""), _at(o))
             attrs = (("role", o.role),) if hasattr(o, "role") else ()
             items.append(Item(name, kind, space, attrs))
     kinds = frozenset((*SPACE_KINDS, *_LAYOUT_KINDS))

@@ -84,6 +84,12 @@ words, which would quote it:
 quote | the summary repeats 9 words of 4.2.2 in a row; say it in your own words.
 conversion | “14 m (46 ft)” is 14000 mm, but the value is 1400.
 
+``verify`` reads only the clauses a row cites. ``uncited`` lists the others, each with the word that
+gives an order in it, so that none is left out by accident:
+
+>>> uncited(doc, read_source("4.2.1 An aisle shall be wide.\\n4.2.3 A door shall open outward."))
+{'4.2.3': 'shall'}
+
 **Review.** ``review_csv`` gives one line per value for a person to check against the
 document: ``ok``, or ``wrong`` with what kind of error (``value``, ``unit``, ``condition``,
 ``op``, ``clause``, ``kind``...) and a corrected value. A line with the verdict ``missing``
@@ -156,7 +162,7 @@ from .provisions import check as check_rows
 
 __all__ = ["UNCHECKED", "Review", "Source", "Tried", "Unchecked", "apply_review", "read_source",
            "release", "review_csv", "review_rows", "stated_mm", "stated_value", "try_cases",
-           "unchecked", "unchecked_csv", "unready", "untried", "verify"]  # fmt: skip
+           "unchecked", "unchecked_csv", "uncited", "unready", "untried", "verify"]  # fmt: skip
 
 # A clause designation at the start of a line: dotted numbers (6.6.4.4), a section with
 # lettered or numbered paragraphs (1910.303(g)(1)(i)), or a table or figure (Table S-1).
@@ -475,6 +481,49 @@ def _unclaimed(doc: Document, source: Source) -> list[Problem]:
             out.append(Problem("unclaimed", f"{clause}: “{_fmt(shown)} {unit}” is in the text, "
                                "but no value row states it; add one, or leave it if it only "
                                "defines a term.", (clause,), "warning", doc.id))  # fmt: skip
+    return out
+
+
+_ORDER = re.compile(r"\b(shall|must|may not|(?:is|are) required|should)\b", re.IGNORECASE)
+
+
+def uncited(doc: Document, source: Source) -> dict[str, str]:
+    """The clauses of a text that no row cites, so that a person can say of each whether it was
+    left out on purpose.
+
+    A row on a clause doesn't cover the clauses below it: each needs a row of its own. Headings
+    are left out. A table or a clause with no such word is listed too, since a specification gives
+    orders without one (*Provide two feeds.*).
+
+    Parameters
+    ----------
+    doc
+        The draft.
+    source
+        The text (``read_source``).
+
+    Returns
+    -------
+    dict[str, str]
+        The first word or words in each clause that give an order or advice (``shall``, ``must``,
+        ``may not``, ``is required``, ``should``), or ``""`` when it has none, by clause in reading
+        order. A clause given twice is listed as ``4.2.1#2``. Text before the first clause
+        number is listed under ``""``, only when it gives an order.
+    """
+    cited = set()
+    for p in doc.walk():
+        for clause in (p.clause, *(v.clause for v in p.values)):
+            cited.update(_clauses(clause))
+    out = {}
+    for clause, text in source.parts:
+        if clause in cited:
+            continue
+        body = _LEAD.sub("", text.strip()).removeprefix(_base_clause(clause)).strip(" *_")
+        order = _ORDER.search(body)
+        if order:
+            out[clause] = " ".join(order[1].lower().split())
+        elif clause and ("\n" in body or body.endswith((".", ";", ":"))):  # not only a heading
+            out[clause] = ""
     return out
 
 

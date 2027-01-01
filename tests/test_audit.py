@@ -41,6 +41,28 @@ def _layout(*, busbar_in_tr2: bool = False) -> Layout:
     return lay
 
 
+@pytest.mark.parametrize(("said", "x_mm", "missed"), [
+    ("TR-2", 13800, ()),  # by name
+    ("space:TR-2", 13800, ()),  # by key
+    ("TR-2", 9000, ()),  # on the far side of its wall
+    ("TR-9", 13800, ()),  # no such space: where it stands
+    ("TR-1", 9000, ("TR-2",)),
+])  # fmt: skip
+def test_a_busbar_counts_in_the_space_it_names(said, x_mm, missed):
+    lay = _layout()
+    lay.bonding.append(Busbar("SBB-2", x_mm, 200, role="SBB", space=said))
+    row = audit(scene_from_layout(lay), checklist("telecom-room")).row("tr/busbar")
+    assert row.where == missed
+
+
+def test_of_two_spaces_with_one_name_a_part_is_in_the_one_it_stands_in():
+    lay = _layout()
+    lay.spaces[0].name = lay.spaces[1].name = "TR"
+    lay.spaces[0].source_id, lay.spaces[1].source_id = "ifc:a", "ifc:b"
+    lay.bonding.append(Busbar("SBB-2", 13800, 200, role="SBB", space="TR"))
+    assert [i.space for i in scene_from_layout(lay).of("busbar")][-1].endswith("b")
+
+
 def test_parse_test_forms_and_errors():
     t = parse_test("audit: count rack per telecommunications-room >= 2")
     assert (t.form, t.kind, t.per, t.op, t.n) == ("count", "rack", "telecommunications-room",
