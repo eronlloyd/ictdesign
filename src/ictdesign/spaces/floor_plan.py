@@ -1479,7 +1479,8 @@ def floor_plan(
         style = f"keepout-{k.kind}" if f"keepout-{k.kind}" in d.styles else "keepout"
         if not k.on_floor:
             style = "keepout-overhead"
-        shown = (near and clip_to_box(k.outline, near)) or k.outline
+        shown = tuple(clip_to_box(k.outline, near)) if near else k.outline
+        shown = shown or k.outline
         d.add(Polygon(shown, style=style, title=k.name,
                       meta=ids.meta(keepout_key(k), "keepout")))  # fmt: skip
         parts.append((d.items[-1].meta, k.name, d.items[-1:]))
