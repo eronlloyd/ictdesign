@@ -156,8 +156,10 @@ def _room(width: float) -> Block:
 def _lines(width: float) -> Block:
     """The example as it is written."""
     size = FONT_MM * 0.95
-    rows = EXAMPLE.replace(", swings", ",\n  swings").replace(", clearance", ",\n  clearance")
-    rows = rows.replace(", facing east", ",\n  facing east").split("\n")
+    text = EXAMPLE
+    for part in (", swings", ", clearance", ", facing east"):  # the longer lines go on in the next
+        text = text.replace(part, f",\n  {part[2:]}")
+    rows = text.split("\n")
 
     def parts(x: float, y: float) -> list:
         return [
