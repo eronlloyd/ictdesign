@@ -321,6 +321,7 @@ nav = [
       { "pathways.structures" = "reference/pathways/structures.md" },
       { "pathways.systems" = "reference/pathways/systems.md" },
       { "pathways.tap_boxes" = "reference/pathways/tap_boxes.md" },
+      { "pathways.trace_routes" = "reference/pathways/trace_routes.md" },
       { "pathways.transitions" = "reference/pathways/transitions.md" },
       { "pathways.trapezes" = "reference/pathways/trapezes.md" },
       { "pathways.tray" = "reference/pathways/tray.md" },
