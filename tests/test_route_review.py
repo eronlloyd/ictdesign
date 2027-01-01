@@ -55,7 +55,11 @@ def test_every_issue_is_in_its_place():
     assert where["tray-load"].points[0] == (500, 1500, 2600)
     # Both bends turn 51 degrees, and each is an issue of its own.
     assert sum(i.problem.kind == "tray-angle" for i in issues) == 2
-    assert not any("Other" in i.problem.message for i in issues)
+    # Other's own issues are left out: only Branch's near miss names it.
+    named = [i.problem for i in issues if "Other" in i.problem.message]
+    assert [(p.kind, p.refs) for p in named] == [
+        ("tray-near-miss", ("Branch:v1", "Branch", "Other"))
+    ]
 
 
 def test_a_route_can_be_a_pathway_a_list_or_a_system():
