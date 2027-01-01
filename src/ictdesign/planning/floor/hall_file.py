@@ -715,7 +715,7 @@ class HallFile:
             return 0, 0
         ask = self.request(rules)
         s = sizes(ask["rules"], ask.get("post_gap_mm", 0), ask.get("bay_cabinets", (4,)),
-                  rack=ask["rack"])[0]  # fmt: skip
+                  rack=ask["rack"], behind_mm=ask.get("behind_mm", 0))[0]  # fmt: skip
         most = []
         for racks in (ask["racks"], self._racks(kept=False)):
             found = 0
@@ -1651,6 +1651,8 @@ class HallFile:
         gaps: dict[str, Any] = (
             {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
         )
+        if self.power and (behind := self.power.behind_mm):
+            gaps["behind_mm"] = behind
         if self.room.column_grid and self.room.column_grid.move:
             every = [x for size in sizes(rules, **gaps, rack=rack) for _, x in starts(size)]
             room = settle(room, self.room.column_grid, every, racks, trays,

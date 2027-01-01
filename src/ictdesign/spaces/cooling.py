@@ -35,10 +35,17 @@ from the row header is sized by its heat:
 ... except CoolingError as e:
 ...     print(e)
 250 kW is more than a dn50 branch line carries (about 214 kW): feed the rack by two lines.
+
+A pipe is as good as the speed of the liquid in it. ``pipe_limit`` says what a bore carries at the
+fastest speed that pipes are sized for, and the heat that is at so many liters a minute per kW:
+
+>>> pipe_limit(52.5), pipe_limit(52.5, lpm_per_kw=1.5).heat_kw
+(PipeLimit(flow_lpm=389.7, heat_kw=390), 260)
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from functools import cache
 
@@ -48,7 +55,7 @@ from ..precision import within
 
 __all__ = ["CoolingError", "Fluid", "Split", "fluid", "limit", "flow_lpm", "airflow_m3_per_h",
            "split", "Cdu", "cdu", "RearDoor", "rear_door", "BranchLine", "branch_lines",
-           "branch_line_for"]  # fmt: skip
+           "branch_line_for", "PipeLimit", "pipe_limit"]  # fmt: skip
 
 
 class CoolingError(ICTDesignError):
@@ -179,6 +186,44 @@ def split(heat_kw: float, liquid_fraction: float, *, liquid_rise_c: float = 10.0
     return Split(heat_kw, round(liquid, 2), round(air, 2), flow_lpm(liquid, liquid_rise_c),
                  airflow_m3_per_h(air, air_rise_c),
                  within(air, limit("air-cooled-rack-kw")))  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class PipeLimit:
+    """The most a pipe carries at a speed limit: the flow, and the heat that goes with it."""
+
+    flow_lpm: float
+    heat_kw: int
+
+
+def pipe_limit(bore_mm: float, *, lpm_per_kw: float = 1.0,
+               speed_m_per_s: float | None = None) -> PipeLimit:  # fmt: skip
+    """What a pipe carries at the fastest speed its liquid may have.
+
+    Parameters
+    ----------
+    bore_mm
+        Its inside diameter.
+    lpm_per_kw
+        The coolant that each kW needs: 1.5 L/min is a rise of about 10 °C.
+    speed_m_per_s
+        The speed limit; that of ``data/cooling.toml`` by default.
+
+    Returns
+    -------
+    PipeLimit
+        The flow, and the heat to a whole kW.
+
+    Raises
+    ------
+    CoolingError
+        A number isn't above 0.
+    """
+    speed = limit("pipe-speed-m-per-s") if speed_m_per_s is None else speed_m_per_s
+    if min(bore_mm, lpm_per_kw, speed) <= 0:
+        raise CoolingError("Give a bore, a flow for each kW and a speed above 0.")
+    flow = math.pi / 4 * (bore_mm / 1000) ** 2 * speed * 60_000
+    return PipeLimit(round(flow, 1), round(flow / lpm_per_kw))
 
 
 _IN_MM = 25.4

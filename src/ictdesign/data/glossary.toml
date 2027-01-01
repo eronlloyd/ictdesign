@@ -272,6 +272,16 @@ basis = "convention"
 source = "ictdesign design convention, for planned halls (#994)"
 
 [[term]]
+slug = "rear-door"
+term = "rear door"
+means = "A cooler behind a cabinet: the air that leaves the cabinet goes through it and gives its heat to the building's chilled water."
+not = "The cabinet's own door, or a door of the hall."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#937)"
+
+[[term]]
 slug = "cooling-unit"
 term = "cooling unit (CDU)"
 means = "A coolant distribution unit: it moves heat from the cabinets' coolant to the building's water, and keeps the two apart."

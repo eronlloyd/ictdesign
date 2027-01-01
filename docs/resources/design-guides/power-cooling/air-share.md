@@ -57,6 +57,7 @@ GPU rack alone is over the 15 kW that a closed aisle handles well.
 Behind each rack the door takes 427 mm, its gap included. With one on both sides, the example hall's hot aisle shrinks from
 1,829 to 976 mm. That is before a door is opened, or a hose bends. If rear doors are possible, the hall needs wider hot
 aisles from the first sketch, and that costs rows.
+[Cool a planned hall with rear doors](../../../howto/rear-doors-and-coolant-loops.md) lets the planner say how many.
 
 For your cabling it means this. Nothing may come out of the back of the rack, nothing may hang in front of the coil, and rear
 cable managers have to be reachable with the door open. Bring everything in through the roof, at the front.
