@@ -36,8 +36,6 @@ rack are ``spaces.racks.Device``.
 []
 """
 
-import csv
-import io
 from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING
@@ -49,6 +47,7 @@ from ..errors import ICTDesignError
 from ..identifiers import IdentifierError
 from ..identifiers import Port as PortId
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 from ..spaces.floor import Layout
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -616,11 +615,13 @@ def schedule_csv(layout: Layout) -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(layout))
-    return buffer.getvalue()
+    from ..spaces.keys import served_device_key
+
+    return csv_text(
+        SCHEDULE_HEADER,
+        schedule(layout),
+        map(served_device_key, sorted(layout.devices, key=lambda d: d.tag)),
+    )
 
 
 def schedule_table(

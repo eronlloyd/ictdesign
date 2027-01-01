@@ -186,7 +186,7 @@ def test_schedule_csv_and_table_agree():
 
     layout = _floor()
     text = schedule_csv(layout).splitlines()
-    assert text[0].startswith("Tag,Space,Served from") and len(text) == 5
+    assert text[0].startswith("Id,Tag,Space,Served from") and len(text) == 5
     t = schedule_table(layout)
     assert t.title == "Outlet schedule" and len(t.rows) == 4 and t.rows[0][5] == "457 mm"
     assert t.draw(0, 0)
@@ -377,7 +377,7 @@ def test_cable_schedule_csv_and_table():
     assert rows[0] == ("2TR.A01-35:01", "2-001", 1, "cat6a", "", "28.0", "2.5", "3.3", "33.8",
                        "estimated")  # fmt: skip
     assert all(len(r) == len(CABLE_SCHEDULE_HEADER) for r in rows)
-    assert cable_schedule_csv(lay).splitlines()[0].startswith("Cable,Outlet,Jack")
+    assert cable_schedule_csv(lay).splitlines()[0].startswith("Id,Cable,Outlet,Jack")
     t = cable_schedule_table(lay)
     assert t.rows[0][-1] == "33.8 m" and "estimates" in t.notes[0] and t.draw(0, 0)
 

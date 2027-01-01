@@ -168,7 +168,7 @@ def test_schedules_list_devices_and_access_points():
     ]
     assert [r[0] for r in schedule(lay)] == ["AP-1", "PH-1"]
     assert schedule(lay, kinds=("phone",))[0][-2:] == (2, "5")
-    assert schedule_csv(lay).splitlines()[0].startswith("Tag,Type,Kind")
+    assert schedule_csv(lay).splitlines()[0].startswith("Id,Tag,Type,Kind")
     assert len(schedule_table(lay).rows) == 2
     [ap] = wifi.schedule(lay)
     assert ap[2:7] == ("IEEE 802.11ax", "2.4/5/6", "2x2, 4x4, 2x2", "Office 201", 3000)
