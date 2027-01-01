@@ -150,7 +150,12 @@ class StudyEnd:
 class StudyCable:
     """A cable, or ``quantity`` alike: its ``assembly``, its two ends (``a`` and ``b``), its
     label (``id``), the ``route`` it takes (left out: the one route between its racks, or the
-    shortest way), its ``tray_tier`` from 1 at the bottom, and the ``phase`` it goes in with."""
+    shortest way), its ``tray_tier`` from 1 at the bottom, and the ``phase`` it goes in with.
+
+    ``status`` is where it is in its life. One ``planned`` is still to go in; one
+    ``decommissioning`` is unplugged and fills the tray until it is pulled out; one ``removed`` is
+    out, kept as a record and counted in nothing. ``routing.tray_changes`` keeps them up to
+    date."""
 
     assembly: str
     a: StudyEnd
@@ -160,6 +165,7 @@ class StudyCable:
     route: str = ""
     tray_tier: int = 1
     phase: int = 1
+    status: Literal["planned", "active", "decommissioning", "removed"] = "active"
 
 
 @dataclass(frozen=True)
@@ -199,7 +205,8 @@ class TrayRecords:
     from (the one with the most cables when left out), ``slack_mm`` is left at each end of every
     cable, and ``standard`` or ``fill_limit_pct`` sets the fill limit. ``notes`` are what a
     reader of the study should know, such as the cables that were left out; the results repeat
-    them."""
+    them. ``as_of`` is the last day, as ``2027-01-31``, whose closed tickets the cables already show
+    (``routing.tray_changes``)."""
 
     name: str
     assemblies: tuple[StudyAssembly, ...]
@@ -217,6 +224,7 @@ class TrayRecords:
     standard: str = "tia"
     fill_limit_pct: float | None = None
     notes: tuple[str, ...] = ()
+    as_of: str = ""
     pods: tuple[StudyPod, ...] = ()
 
     def to_dict(self) -> dict:
@@ -237,7 +245,8 @@ class TrayRecords:
 class Reach:
     """What a row of ``cables`` has to span: along its ``route`` with the slack at both ends
     (``route_m``), and inside its racks from their tops down to its ports (``drops_m``, 0 at an
-    end whose rack unit is not known), against its ``length_m`` (None for bulk cable)."""
+    end whose rack unit is not known), against its ``length_m`` (None for bulk cable). A cable
+    on its way out (``status``) has nothing left to reach."""
 
     cable: str
     assembly: str
@@ -246,6 +255,7 @@ class Reach:
     route_m: float
     drops_m: float
     length_m: float | None
+    status: str = "active"
 
     @property
     def needs_m(self) -> float:
@@ -256,6 +266,11 @@ class Reach:
     def spare_m(self) -> float | None:
         """The length over, below zero where it is too short."""
         return None if self.length_m is None else round(self.length_m - self.needs_m, 2)
+
+    @property
+    def short(self) -> bool:
+        """Whether it has to reach and does not."""
+        return self.status != "decommissioning" and (self.spare_m or 0) < 0
 
 
 @dataclass(frozen=True)
@@ -439,7 +454,7 @@ def run(records: TrayRecords, hall: Layout | None = None) -> TrayCase:
     reaches = tuple(
         Reach(c.id or f"cables[{i}]", c.assembly, r, c.quantity,
               round(study.routes[r].length_mm / 1000, 2), known.drops_m(c),
-              study.assemblies[c.assembly].length_m)
+              study.assemblies[c.assembly].length_m, c.status)
         for (i, c, _, _), r in zip(cables, named, strict=True)
     )  # fmt: skip
     starts = records.starts or (_busiest(cables),)
@@ -520,9 +535,9 @@ class _Known:
             return ""
         return e.rack if self.look(f"{path}.rack", e.rack, self.racks) else ""
 
-    def cables(self):
-        """The cables that leave their rack, as (index, cable, rack a, rack b), and how many
-        stay inside one."""
+    def cables(self) -> tuple[list[tuple[int, StudyCable, str, str]], int]:
+        """The cables in or to go in that leave their rack, as (index, cable, rack a, rack b), and
+        how many stay inside one."""
         out, inside = [], 0
         for i, c in enumerate(self.records.cables):
             a, b = self._end(f"cables[{i}].a", c.a), self._end(f"cables[{i}].b", c.b)
@@ -531,6 +546,8 @@ class _Known:
                 self.wrong.append(f"cables[{i}].quantity: 1 or more, not {c.quantity}.")
             if c.quantity > 1 and (c.a.ports or c.b.ports):
                 self.wrong.append(f"cables[{i}]: a row with ports is one cable, not {c.quantity}.")
+            if c.status == "removed":
+                continue
             if a and a == b:
                 inside += c.quantity
             elif a and b:
@@ -591,6 +608,8 @@ class _Known:
                 out.append(f"{d.name} at U{d.u} does not fit {d.rack}, which has {units}U.")
         on: dict[tuple[str, str], list[str]] = {}
         for i, c in enumerate(self.records.cables):
+            if c.status in ("decommissioning", "removed"):  # unplugged, so its ports are free
+                continue
             for e in (c.a, c.b):
                 for p in e.ports if e.device else ():
                     on.setdefault((e.device, p), []).append(c.id or f"cables[{i}]")
@@ -652,7 +671,7 @@ def _tiers(records: TrayRecords, loads: list[Load]) -> dict[str, int]:
 def _problems(study: TrayStudy, piles, reaches, known: _Known) -> list[str]:
     """The cables too short from port to port, then the study's own problems, the coils' and
     the ports'. A route too long for its assembly is said once for each cable, not twice."""
-    short = [r for r in reaches if r.spare_m is not None and r.spare_m < 0]
+    short = [r for r in reaches if r.short]
     out = []
     for r in short:
         way = study.routes[r.route]
