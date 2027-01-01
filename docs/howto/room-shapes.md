@@ -1,7 +1,7 @@
 ---
 index: 149
 group: "Spaces and data halls"
-summary: "plan a data hall in an L-shaped or stepped room, and estimate its columns from a longest span while there is no building model."
+summary: "plan a data hall in an L-shaped or stepped room or one with slanted walls, and estimate its columns from a longest span while there is no building model."
 ---
 
 # Plan a room that isn't a rectangle, or whose columns aren't known
@@ -58,22 +58,62 @@ Rows, trays, corridors, reserved areas, floor tiles and lights all stay inside t
 inner wall ends where the rules' clear way along a wall begins, and a pod with fewer places on one line takes
 places on the next. Walks go around the inner corner, and only floor inside the walls counts as open.
 
-Two things to know:
+`at_most` is the limit for the whole rectangle around the room. It is never too low, but an L-shaped room
+usually can't reach it.
 
-- `at_most` is the limit for the whole rectangle around the room. It is never too low, but an L-shaped room
-  usually can't reach it.
-- Every wall has to be square to the others. A slanted wall, walls that cross and a hole in the outline are
-  errors that name the wall.
+## Plan a room with slanted walls
+
+A wall may run at any angle. Cabinets, rows and trays stay square to the building, and each row ends where
+its last cabinet leaves the clear way along the slanted wall, measured square to that wall:
+
+```pycon
+>>> # The east wall slants in toward the south
+>>> slanted = loads(
+...     before
+...     + """[room]
+... outline = [[0, 0], [50000, 0], [42000, 26000], [0, 26000]]
+... ceiling_mm = 4000
+... door = [
+...     {name = "Way in", x_mm = 0, y_mm = 800, width_mm = 100, depth_mm = 1800},
+...     {name = "Exit", x_mm = 40000, y_mm = 25900, width_mm = 1200, depth_mm = 100},
+... ]
+... """
+...     + after
+... )
+>>> best = search(**slanted.request(rules)).best
+>>> len(best.plan.pods)
+9
+>>> # Where the last place on each line ends, from north to south
+>>> ends = {}
+>>> for line, row, place, (x0, y0, x1, y1) in best.plan.rows.positions():
+...     ends[line] = max(ends.get(line, 0), x1)
+>>> list(ends.values())
+[47200, 46600, 45400, 44800, 43600, 43000, 41800, 39370]
+>>> # Draw it
+>>> d = plan(slanted, best, finish(slanted, [best], rules)[0])
+```
+
+<!-- output: d as room-shapes-slanted.svg -->
+![A hall of nine pods whose east wall slants in toward the south. The rows beside that wall get shorter line by line and follow it at an even distance, and the exit is in the south wall near the corner](images/room-shapes-slanted.svg)
+
+The sizes that only have to be safe, such as the largest open area and the lanes past a door, take a slanted
+wall in steps of up to 100 mm inside it, so they never come out too large. The floor area is the room's own.
+
+A door in a slanted wall comes from a building model. Its width is measured along its wall, and it opens onto
+the floor straight ahead of it. [Equipment routes](equipment-routes.md) may use it, with a warning: whether a
+load can turn through a door at an angle isn't checked.
+
+Walls that cross and a hole in the outline are errors that name the wall:
 
 ```pycon
 >>> from ictdesign.planning.floor.outline import check_walls
 >>> from ictdesign.planning.floor.rules import RuleError
 >>> try:
-...     # This wall is slanted
-...     check_walls([(0, 0), (50000, 0), (42000, 26000), (0, 26000)])
+...     # Two corners are in the wrong order
+...     check_walls([(0, 0), (50000, 0), (0, 26000), (42000, 26000)])
 ... except RuleError as e:
 ...     print(e)
-The wall from (50,000 mm, 0 mm) to (42,000 mm, 26,000 mm) is slanted. Only rooms with square walls are planned.
+The wall from (50,000 mm, 0 mm) to (0 mm, 26,000 mm) meets the wall from (42,000 mm, 26,000 mm) to (0 mm, 0 mm). A room has one outline, whose walls meet only at its corners, and no holes.
 ```
 
 A room read from a building model works the same way: a space with a corner missing needs no `outline`.

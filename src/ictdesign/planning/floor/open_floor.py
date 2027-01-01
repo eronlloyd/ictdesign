@@ -26,7 +26,7 @@ from itertools import pairwise
 from ...geometry.plan import Box, bounding_box, grow_box
 from ...spaces.floor import Layout
 from .rules import RuleError
-from .walks import _doorstep, _merged, _outside, _whole
+from .walks import _doorstep, _merged, _outside, _stands, _whole
 
 __all__ = ["floor_left_m2", "open_floor"]
 
@@ -57,7 +57,7 @@ def open_floor(layout: Layout, *, shortest_side_mm: float = 0, work_mm: float = 
     Raises
     ------
     RuleError
-        The room's walls aren't square to the axes, or a size is negative.
+        A size is negative.
     """
     if min(shortest_side_mm, work_mm, door_mm, corridor_mm) < 0:
         raise RuleError("The sizes of open floor can't be negative.")
@@ -86,7 +86,8 @@ def floor_left_m2(layout: Layout, *, work_mm: float = 1200, door_mm: float = 300
     Returns
     -------
     float
-        The floor in m². A reserved area is needed, so it isn't counted.
+        The floor in m². A reserved area is needed, so it isn't counted; nor is up to
+        ``outline.STEP_MM`` of it beside a wall that isn't square to the building.
 
     Raises
     ------
@@ -123,7 +124,7 @@ def _needed(layout: Layout, room: Box, work_mm: float, door_mm: float,
         if not k.on_floor:
             continue
         box = _whole(bounding_box(k.outline))
-        taken.append(box)
+        taken += [box] if k.kind == "door" else [_whole(b) for b in _stands(k)]
         if k.kind == "door":
             (x, y), (wx, wy) = _doorstep(box, floor.outline, door_mm)
             taken.append((box[0], min(y, wy), box[2], max(y, wy)) if x == wx

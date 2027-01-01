@@ -53,7 +53,7 @@ from ..reference import PlanningError
 from .doors import door_ways
 from .hall_joints import _beside, check_building_joints
 from .overhead import Over, check_overhead, over_floor
-from .rules import RuleError
+from .walks import _stands
 
 __all__ = ["INDEX", "Recheck", "SavedLayout", "recheck", "recheck_in", "saved_layouts",
            "write_index"]  # fmt: skip
@@ -354,16 +354,17 @@ def _called(k: Keepout) -> str:
 def _wrong(layout: Layout) -> Iterator[Problem]:
     """What of a layout and its building are in each other's way."""
     floor = layout.floor
-    building = [(k, bounding_box(k.outline)) for k in floor.keepouts
-                if k.on_floor and _read(k.source_id)]  # fmt: skip
+    building = [(k, box) for k in floor.keepouts if k.on_floor and _read(k.source_id)
+                for box in _stands(k)]  # fmt: skip
 
     def blocked(name: str, box: Box, does: str, refs: tuple[int | str, ...]) -> Iterator[Problem]:
         out = not box_inside(box, floor.outline)
         if out:
             yield Problem("floor", f"{name} is not wholly inside the walls.", refs)
-        for k, at in building:
-            if boxes_overlap(box, at) and not (out and k.kind == "wall"):
-                yield Problem("keepout", f"{name} {does} {_called(k)}.", refs)
+        met = [_called(k) for k, at in building
+               if boxes_overlap(box, at) and not (out and k.kind == "wall")]  # fmt: skip
+        for what in dict.fromkeys(met):
+            yield Problem("keepout", f"{name} {does} {what}.", refs)
 
     for n, p in enumerate(layout.racks):
         name = rack_name(layout, p)
@@ -387,10 +388,7 @@ def _wrong(layout: Layout) -> Iterator[Problem]:
              if k.kind == "column" and boxes_overlap(o.box_mm, at)}  # fmt: skip
     for run, what in under:  # a column stands on the slab, under a raised floor
         yield Problem("underfloor-column", f"{run} runs into {what} under the floor.", (run,))
-    try:
-        ways = door_ways(layout)
-    except RuleError:  # a slanted wall: what a door opens onto is not known
-        return
+    ways = door_ways(layout)
     rows = {rack_name(layout, p): f" of {p.group.name}" for p in layout.racks if p.group}
     for w in ways:
         if w.onto in ("aisle", "cabinets"):

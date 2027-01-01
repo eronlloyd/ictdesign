@@ -55,10 +55,8 @@ from ...geometry.plan import (
     bounding_box,
     box_covered,
     boxes_overlap,
-    clip_to_box,
     grow_box,
     inside,
-    polygon_area,
 )
 from ...precision import COINCIDENT_MM
 from ...spaces.floor import Keepout, Layout, Space
@@ -76,13 +74,12 @@ from .equipment import (
     _Widest,
 )
 from .rules import RuleError
-from .walks import OPEN_KINDS, _merged, _whole
+from .walks import OPEN_KINDS, _footprint, _merged, _whole
 
 __all__ = ["Building", "BuildingFloor", "Check", "FloorWay", "Lift", "Place", "Ramp", "Way",
            "WayList", "corner_mm"]  # fmt: skip
 
 GROW_MM = 50.0  # each wall is this much thicker when rooms are told apart, to close its gaps
-STRIP_MM = 100.0  # how finely a wall that isn't square to the building is cut
 REACH_MM = 650.0  # how far from a door its rooms may start: a thick wall, or a finish
 SAMPLE_MM = 100.0  # how often the way is asked which room it is in
 TRIED = 20_000  # how many ways through the doors are followed at most, in search of whole ones
@@ -318,31 +315,6 @@ def corner_mm(load: Load, from_mm: float) -> float:
     return hi
 
 
-def _boxes(outline: Sequence[Point]) -> list[Box]:
-    """What stands on an outline, as boxes: whole, cut at its corners, or in strips when a side
-    isn't square to the building."""
-    whole = bounding_box(outline)
-    wide, deep = whole[2] - whole[0], whole[3] - whole[1]
-    if len(outline) == 4 and wide * deep - polygon_area(outline) < COINCIDENT_MM * (wide + deep):
-        return [whole]
-    sides = [*pairwise(outline), (outline[-1], outline[0])]
-    if all(min(abs(p[0] - q[0]), abs(p[1] - q[1])) <= 1 for p, q in sides):
-        xs, ys = (sorted({p[k] for p in outline}) for k in (0, 1))
-        cells = [(a, b, c, d) for a, c in pairwise(xs) for b, d in pairwise(ys)
-                 if inside(((a + c) / 2, (b + d) / 2), outline)]  # fmt: skip
-        return _merged(iter(cells))
-    k = 0 if whole[2] - whole[0] >= whole[3] - whole[1] else 1
-    out = []
-    n = math.ceil((whole[k + 2] - whole[k]) / STRIP_MM)
-    for i in range(n):
-        a = whole[k] + i * STRIP_MM
-        z = min(a + STRIP_MM, whole[k + 2])
-        strip = (a, whole[1], z, whole[3]) if k == 0 else (whole[0], a, whole[2], z)
-        if len(part := clip_to_box(outline, strip)) > 2:
-            out.append(bounding_box(part))
-    return out
-
-
 def _is(name: str, patterns: Iterable[str]) -> bool:
     return any(fnmatchcase(name, p) for p in patterns)
 
@@ -357,7 +329,7 @@ class _Story:
         keepouts = [k for k in layout.floor.keepouts if k.on_floor]
         self.lifts = floor.lifts
         self.walls: list[Named] = [(b, k.name) for k in keepouts if k.kind == "wall"
-                                   for b in _boxes(k.outline)]  # fmt: skip
+                                   for b in _footprint(k.outline)]  # fmt: skip
         self.things: list[Named] = [
             (bounding_box(k.outline), k.name) for k in keepouts
             if k.kind not in (*OPEN_KINDS, "wall") and not self._is_lift(k)]  # fmt: skip
@@ -371,7 +343,7 @@ class _Story:
             name = floor.room_name(s)
             other = s.kind == "computer-room" and s.parent is None
             if s is not hall and (other or _is(name, avoid) or _is(s.name, avoid)):
-                self.closed += [(b, name) for b in _boxes(s.outline)]
+                self.closed += [(b, name) for b in _footprint(s.outline)]
         self.openings = [self._opening(k) for k in keepouts if k.kind == "door"]
         self.shut = [_is(o.door.name, shut) for o in self.openings]
         self.number = lifts
@@ -411,7 +383,7 @@ class _Story:
             a, b, c, d = e.box
             solid += [(a, b, a + 10, d), (c - 10, b, c, d), (a, b, c, b + 10), (a, d - 10, c, d)]
         if self.hall:
-            solid += _boxes(self.hall.outline)
+            solid += _footprint(self.hall.outline)
         every = [bounding_box(self.floor.layout.floor.outline), *solid]
         x0, y0 = min(b[0] for b in every) - 1000, min(b[1] for b in every) - 1000
         x1, y1 = max(b[2] for b in every) + 1000, max(b[3] for b in every) + 1000
@@ -838,7 +810,7 @@ class _Leg(_Ways):
                   and not box_covered(o.box, walls)]  # fmt: skip
         solid += [(e.box, e.name) for e in story.lifts if story.by(e.box, rooms)]
         if story.hall:
-            solid += [(b, story.floor.room_name(story.hall)) for b in _boxes(story.hall.outline)
+            solid += [(b, story.floor.room_name(story.hall)) for b in _footprint(story.hall.outline)
                       if story.by(b, rooms)]  # fmt: skip
         solid += [(b, n) for b, n in story.things if story.by(b, rooms)]
         for hole in (*(o.box for o in self.holes), *ends):
@@ -853,7 +825,7 @@ class _Leg(_Ways):
         low += [(b, f"the ceiling of {story.floor.room_name(s)} is {top:g} mm high")
                 for s in self.layout.spaces if s is not story.hall
                 and (top := story.ceiling_mm(s)) < high
-                for b in _boxes(s.outline) if story.by(b, rooms)]  # fmt: skip
+                for b in _footprint(s.outline) if story.by(b, rooms)]  # fmt: skip
         if self.layout.floor.ceiling_mm < high and not low:
             low = [(story.spans[n], f"the ceiling is {self.layout.floor.ceiling_mm:g} mm high")
                    for n in rooms]  # fmt: skip

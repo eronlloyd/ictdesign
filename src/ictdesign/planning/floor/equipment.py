@@ -58,8 +58,19 @@ from ...spaces.floor import Keepout, Layout, PlacedRack
 from ...spaces.keys import rack_name
 from ...units import STANDARD_GRAVITY
 from .circulation import Grid, Spot
+from .outline import STEP_MM
 from .rules import RuleError
-from .walks import OPEN_KINDS, _doorstep, _merged, _outside, _whole
+from .walks import (
+    OPEN_KINDS,
+    _doorstep,
+    _merged,
+    _outside,
+    _slope,
+    _stands,
+    _wall_of,
+    _whole,
+    _width,
+)
 
 __all__ = ["EquipmentRoutes", "Load", "Pinch", "Route", "Stop", "add_route", "check_equipment",
            "equipment_routes"]  # fmt: skip
@@ -356,6 +367,10 @@ def equipment_routes(layout: Layout, load: Load, doors: str | Sequence[str]) -> 
             ok = False
             wrong.append(Problem("door", f"{k.name} is {k.z_max_mm:g} mm high; {load.name} needs "
                                  f"{load.height_mm:g} mm.", (k.name,)))  # fmt: skip
+        if _slope(_wall_of(bounding_box(k.outline), layout.floor.outline)):
+            wrong.append(Problem("door", f"{k.name} is in a wall that isn't square to the "
+                                 f"building: whether {load.name} can turn through it isn't "
+                                 "checked.", (k.name,), "warning"))  # fmt: skip
         if ok:
             fit.append(k)
     floor: list[Problem] = []
@@ -458,9 +473,7 @@ def _row(r: PlacedRack) -> str:
 def _opening(k: Keepout, layout: Layout) -> tuple[int, float]:
     """Which way a door faces (0 along x, 1 along y), and how wide it is."""
     step, wall = _doorstep(bounding_box(k.outline), layout.floor.outline, 1)
-    faces = 0 if step[1] == wall[1] else 1
-    box = bounding_box(k.outline)
-    return faces, box[3 - faces] - box[1 - faces]
+    return 0 if step[1] == wall[1] else 1, _width(k, layout.floor.outline)
 
 
 def _less(boxes: Iterable[Named], hole: Box) -> list[Named]:
@@ -540,8 +553,8 @@ class _Ways:
             for box in ((x0 - f, y0 - f, x0, y1 + f), (x1, y0 - f, x1 + f, y1 + f),
                         (x0, y0 - f, x1, y0), (x0, y1, x1, y1 + f), *_outside(outline))
         ]  # fmt: skip
-        walls += [(bounding_box(k.outline), k.name) for k in layout.floor.keepouts
-                  if k.on_floor and k.kind == "wall"]  # fmt: skip
+        walls += [(b, k.name) for k in layout.floor.keepouts
+                  if k.on_floor and k.kind == "wall" for b in _stands(k)]  # fmt: skip
         ours = [k.name for k in doors]
         for k in layout.floor.keepouts:
             if k.kind != "door" or not k.on_floor:
@@ -549,6 +562,12 @@ class _Ways:
             a, b, c, d = bounding_box(k.outline)
             if k.name in ours:  # and out through the wall it stands in
                 step, (wx, wy) = _doorstep((a, b, c, d), outline, 1)
+                if _slope(_wall_of((a, b, c, d), outline)):  # clear of the steps the wall is in
+                    half = _opening(k, layout)[1] / 2
+                    if step[0] != wx:
+                        a, b, c, d = a - STEP_MM, wy - half, c + STEP_MM, wy + half
+                    else:
+                        a, b, c, d = wx - half, b - STEP_MM, wx + half, d + STEP_MM
                 if step[0] != wx:
                     a, c = (min(a, wx - f), c) if step[0] > wx else (a, max(c, wx + f))
                 else:
