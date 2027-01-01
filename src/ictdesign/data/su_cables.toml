@@ -63,7 +63,7 @@ source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001
 
 [[architecture]]
 slug = "dgx-b300-ethernet"
-superpod = "dgx-b300-ndr"
+superpod = "dgx-b300-ethernet"
 name = "DGX SuperPOD with DGX B300, Spectrum-4 Ethernet"
 nodes_per_su = 64
 node = "node"
