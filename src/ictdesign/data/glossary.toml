@@ -390,3 +390,143 @@ avoid = []
 instead = ""
 basis = "convention"
 source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "circulation"
+term = "circulation"
+means = "The floor that people and equipment move on: the aisles, the corridors and the floor that a door swings over."
+not = "A pathway: that carries cables, and nobody walks along it."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "pathway"
+term = "pathway"
+means = "What carries cables from one place to another: a tray, a conduit, a raceway or a line of hooks."
+not = "Circulation, which is the floor people move on. A tray over a corridor is a pathway; the corridor isn't."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "door-swing"
+term = "door swing"
+means = "The floor a door passes over as it opens, which is part of the circulation and is kept clear."
+not = "The doorway itself, which is as wide as the door."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "hall"
+term = "hall"
+means = "One room planned for cabinets: its walls, doors and columns, and everything that stands or hangs in it."
+not = "The building, which can have several halls."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "cabinet"
+term = "cabinet"
+means = "An enclosed frame on the floor that holds equipment. \"Rack\" means the same where a frame's being closed makes no difference."
+not = "An open frame, where it does make one: that has no doors or sides."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "block"
+term = "block"
+means = "One of the kinds of pod in a hall that mixes them, such as GPU, storage or general compute."
+not = "One pod: a hall can have several pods of a block."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "phase"
+term = "phase"
+means = "A part of the hall that opens on its own date, with the pods, MDAs and doors that open then."
+not = "One of the three phases of AC power."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "fabric"
+term = "fabric"
+means = "One network over the hall, with its own switches and cables, such as the compute, the storage or the management fabric."
+not = "All the cables of the hall: several fabrics can share its trays."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "scenario"
+term = "scenario"
+means = "The fabrics that are on together in one look at the hall, to compare how full the trays get."
+not = "A phase, which opens a part of the hall for good."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "cable-assembly"
+term = "cable assembly"
+means = "A cable made to length with its connectors on."
+not = "Cable from a reel, which gets its connectors on site."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "floor-grid"
+term = "floor grid"
+means = "The lines between the floor's tiles, which name a place on the floor, such as B2."
+not = "The column grid, whose lines go through the building's columns."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "way-in"
+term = "way in"
+means = "How a load gets from the dock to its place: the doors, rooms, lifts and ramps it goes through, and then the hall's corridors and aisles."
+not = "The way people take to leave."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "expansion-joint"
+term = "expansion joint"
+means = "A gap through the building that lets its two sides move apart and together. No row stands over it."
+not = "The splice that lets a tray move there."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "structural-ceiling"
+term = "structural ceiling"
+means = "A grid of channel hung from the building that trays, busways and aisle panels hang from in turn."
+not = "A suspended ceiling of tiles, which carries little more than itself."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"

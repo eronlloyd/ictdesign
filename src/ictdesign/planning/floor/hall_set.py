@@ -46,6 +46,7 @@ from ...draw.drawing import text_box
 from ...draw.sheets import NOTES_MM, Column, Project, Sheet, SheetError, SheetSet, Table, View, flow
 from ...geometry.plan import Box, bounding_box, boxes_overlap
 from ...precision import fmt
+from ...refsheets.layout import notice
 from .floor_sheets import area_sheet, walk_sheet
 from .handoff import _GAP, _WIDE_MM, _natural, _Over, _placed, _Sheet, reader_sheets
 from .rules import RuleError
@@ -148,9 +149,19 @@ def _drawings(hall: HallFile, made: Finished) -> Iterable[tuple[int, str, Drawin
     if made.secured:
         yield 501, "Door hardware", door_sheet(made.secured, hall.name), False
     if made.ways:
-        yield 501, "Way in from the dock", way_sheet(made.ways, hall.name), False
+        yield 501, "Way in from the dock", _swap(way_sheet(made.ways, hall.name), _unsigned), False
     if made.buildout:
-        yield 501, "Phases", _swap(phase_sheet(made.buildout), _at_no_scale), False
+        yield (
+            501,
+            "Phases",
+            _swap(_swap(phase_sheet(made.buildout), _at_no_scale), _unsigned),
+            False,
+        )
+
+
+def _unsigned(shape: Any) -> Any:
+    """A shape, without it when it is the notice: each sheet of the set has one of its own."""
+    return None if isinstance(shape, Text) and shape.text == notice() else shape
 
 
 def _swap(d: Drawing, new: Callable[[Any], Any]) -> Drawing:

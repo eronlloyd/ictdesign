@@ -66,6 +66,7 @@ from .layout import (
     ReferenceSheet,
     ReferenceSheetError,
     credit,
+    credited,
     format_of,
     notice,
 )
@@ -214,7 +215,7 @@ def sheet(slug: str) -> ReferenceSheet:
 
 
 __all__ = [
-    "CREDIT", "LICENSE", "LICENSE_URL", "YEAR", "credit", "notice",
+    "CREDIT", "LICENSE", "LICENSE_URL", "YEAR", "credit", "credited", "notice",
     "FORMATS", "Format", "LinkCard", "Problem", "ReferenceSheet", "ReferenceSheetError",
     "format_of", "Highlight", "ReleaseCard",
     "DataTable", "Field", "DataSheetError",
