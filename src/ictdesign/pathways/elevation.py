@@ -591,8 +591,8 @@ def _coiled(run: Sequence[RouteLeg], coils: Iterable[tuple[float, SlackCoil]], t
     for at_m, coil in coils:
         at, half = at_m * 1000, coil.outside_mm / 2
         if not 0 <= at <= total:
-            raise RoutingError(f"The trays run {total / 1000:.1f} m, so no coil lies {at_m:g} m "
-                               "along them.")  # fmt: skip
+            raise RoutingError(f"The trays run {fmt(total / 1000, 'm')}, so no coil lies "
+                               f"{at_m:g} m along them.")  # fmt: skip
         leg = next(x for x in run if at <= x.at_mm + x.length_mm + EPS)
         under = [t for a, b, t in lying if a < at + half and at - half < b]
         low = max([leg.elevation_mm, *under])
