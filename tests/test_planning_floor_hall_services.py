@@ -58,10 +58,10 @@ GPU_KW, LIQUID = 120.0, 0.85  # NVIDIA's DGX GB200 rack
 PIPE_KG_PER_M = 35.0
 
 
-def planned(text):
+def planned(text, rules=None):
     """A hall and its best layout, finished."""
     hall = loads(text)
-    rules = loads_rules()
+    rules = rules or loads_rules()
     found = search(**hall.request(rules))
     made = finish(hall, found.designs[:1], rules)
     return hall, rules, found, made

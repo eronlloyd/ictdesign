@@ -14,12 +14,16 @@ Sizes are in ``data/row_services.toml``: stand-ins of our own until the valve is
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ..data import by_slug
 from ..errors import pick
-from ..geometry.plan import Box
+from ..geometry.plan import Box, Point
 
-__all__ = ["PipeFitting", "Valve", "valve_for"]
+if TYPE_CHECKING:
+    from .services import ServiceRun
+
+__all__ = ["PipeFitting", "Valve", "riser", "valve_for"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,8 +41,8 @@ class Valve:
 @dataclass(frozen=True, slots=True)
 class PipeFitting:
     """A ``riser`` or a ``valve`` (its ``kind``) on a ``run`` of the layout's ``service_runs``,
-    for a ``size`` of ``data/row_services.toml``. ``main`` is the run that a riser turns up into,
-    or that a valve shuts its own run off from, and ``service`` what its pipe is:
+    for a ``size`` of ``data/row_services.toml``. ``main`` is the run that a riser turns up or
+    down into, or that a valve shuts its own run off from, and ``service`` what its pipe is:
     ``coolant-supply`` or ``coolant-return``. It fills ``box_mm`` in plan from ``elevation_mm`` up
     by ``height_mm``."""
 
@@ -52,6 +56,33 @@ class PipeFitting:
     elevation_mm: float
     height_mm: float
     weight_kg: float
+
+
+def riser(pipe: ServiceRun, main: ServiceRun, at: Point) -> PipeFitting:
+    """The short pipe between a run and the one that lies over it, or under it.
+
+    Parameters
+    ----------
+    pipe
+        The run it turns out of. The riser is as wide as this one.
+    main
+        The run it joins.
+    at
+        The place.
+
+    Returns
+    -------
+    PipeFitting
+        The riser, with the weight of its pipe.
+    """
+    half, (x, y) = pipe.width_mm / 2, at
+    lower, upper = (pipe, main) if main.elevation_mm > pipe.elevation_mm else (main, pipe)
+    low = lower.elevation_mm + lower.height_mm
+    high = upper.elevation_mm - low
+    box = (round(x - half, 1), round(y - half, 1), round(x + half, 1), round(y + half, 1))
+    return PipeFitting(f"{pipe.name} riser to {main.name}", "riser", pipe.name, main.name,
+                       pipe.kind, pipe.size, box, round(low, 1), round(high, 1),
+                       round(pipe.kg_per_m * (high + pipe.height_mm) / 1000, 1))  # fmt: skip
 
 
 def valve_for(size: str) -> Valve:

@@ -78,7 +78,8 @@ if TYPE_CHECKING:
     from ..spaces.floor import Layout
     from ..spaces.hall import SectionLine
 
-__all__ = ["Space", "space", "check_underfloor", "between_posts", "services_between_posts",
+__all__ = ["Space", "space", "posts_to_clear", "check_underfloor", "between_posts",
+           "services_between_posts",
            "check_fittings", "check_stands", "BracketLoad", "on_posts", "brackets",
            "bracket_loads", "check_brackets", "cutout", "with_cutouts", "check_cutouts",
            "underfloor_plan", "underfloor_section"]  # fmt: skip
@@ -147,6 +148,22 @@ def _posts(floor: RaisedFloor, half_mm: float) -> list[Solid]:
                   room.slab_mm, 0.0) for p in floor.pedestals]  # fmt: skip
 
 
+def posts_to_clear(floor: RaisedFloor) -> list[Solid]:
+    """The pedestals of a floor, each with the room that a pathway keeps to it.
+
+    Parameters
+    ----------
+    floor
+        The floor.
+
+    Returns
+    -------
+    list[Solid]
+        A box for each, from the slab up to the top of the floor.
+    """
+    return _posts(floor, _post_mm() / 2 + floor_rule("post-clear-mm"))
+
+
 def check_underfloor(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Problem]:
     """What is in the way of the pathways under a floor. Those of another kind are left out.
 
@@ -172,7 +189,7 @@ def check_underfloor(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pr
     """
     room, ways = space(floor), _ours(pathways)
     clear, e = floor_rule("tray-clear-mm"), COINCIDENT_MM
-    posts = _posts(floor, _post_mm() / 2 + floor_rule("post-clear-mm"))
+    posts = posts_to_clear(floor)
     out: list[Problem] = []
     for w in ways:
         top, boxes = w.elevation_mm + w.depth_mm, w.boxes()
@@ -324,7 +341,8 @@ def between_posts(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pathw
 
 
 def services_between_posts(floor: RaisedFloor, layout: Layout, names: Iterable[str],
-                           others: Iterable[Pathway] = ()) -> Layout:  # fmt: skip
+                           others: Iterable[Pathway] = (), posts: Iterable[Box] = ()
+                           ) -> Layout:  # fmt: skip
     """A layout with some of its services under the floor moved sideways, each to the nearest place
     where it passes between the pedestals and beside the columns, the trays and the services already
     there. They
@@ -343,6 +361,8 @@ def services_between_posts(floor: RaisedFloor, layout: Layout, names: Iterable[s
         overhead stay where they are.
     others
         More under the floor to keep off, such as the upper tiers of its trays.
+    posts
+        What goes down to the slab beside the columns, such as racking posts, as boxes in plan.
 
     Returns
     -------
@@ -358,7 +378,7 @@ def services_between_posts(floor: RaisedFloor, layout: Layout, names: Iterable[s
 
     gap, g = service_rule("service-gap-mm"), floor.grid
     beside = _post_mm() / 2 + floor_rule("post-clear-mm")
-    names, columns = list(dict.fromkeys(names)), column_boxes(layout)
+    names, columns = list(dict.fromkeys(names)), [*column_boxes(layout), *posts]
     every = {w.name: w for w in [*layout.pathways, *as_pathways(layout)] if w.elevation_mm < 0}
     # The tray a carrier of the catalog is, not the size its pathway was given.
     sizes = {c.pathway: (c.width_mm, c.depth_mm) for c in components(
@@ -386,7 +406,7 @@ def services_between_posts(floor: RaisedFloor, layout: Layout, names: Iterable[s
         lo, hi = sorted((w.points[0][1 - k], w.points[1][1 - k]))
         shut += [(c[k] - gap - half, c[k + 2] + gap + half) for c in columns
                  if c[1 - k] < hi + gap and c[3 - k] > lo - gap]  # fmt: skip
-        posts = len(shut)
+        fixed = len(shut)
         for o in there:
             if (o.elevation_mm < w.elevation_mm + w.depth_mm + gap
                     and w.elevation_mm < o.elevation_mm + o.depth_mm + gap):  # fmt: skip
@@ -402,7 +422,7 @@ def services_between_posts(floor: RaisedFloor, layout: Layout, names: Iterable[s
 
         v = nearest(shut)
         if v is None or abs(v - want) > pitch:
-            v = nearest(shut[:posts])
+            v = nearest(shut[:fixed])
             if v is None or abs(v - want) > pitch:
                 v = nearest(shut[:5])
         assert v is not None  # a lane it fits in is always free of posts

@@ -17,6 +17,12 @@ names the standard or code value it goes by, and how (the same, stricter, a mult
 ``ask = "nobody"`` fixes it: ``RuleSet.changed`` refuses to touch it, whoever asks. A project's
 file ``extends`` another and holds only what differs.
 
+A setting or a limit may also have a ``recommended`` value, on the better side of what it allows. A
+layout between the two passes, and ``Judgment.advice`` says how far it is from the recommended one.
+In place of a number, a value may follow another: ``{rule = "aisle-min", plus = 600}``, or a
+dimension of the hall's deepest, widest or tallest cabinet, ``{cabinet = "depth_mm", times = 1.5}``
+(``Follows``). It changes when that one does.
+
 A limit or a goal names a **measure**: a function of what is judged, with its arguments in the
 file, so most new rules need no code. ``measures()`` lists them, and ``@measure(unit)`` adds one.
 What is judged is a laid-out floor (``spaces.floor.Layout``), or a cable tray study of one
@@ -62,6 +68,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
+import math
 import tomllib
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field, replace
@@ -70,6 +77,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..._reading import toml
+from ...geometry.plan import bounding_box
 from ...precision import at_least, within
 from ...problems import Problem
 from ...spaces.keys import rack_name
@@ -79,7 +87,7 @@ if TYPE_CHECKING:
     from ...routing.tray_study import TrayStudy
     from ...spaces.floor import Layout
 
-__all__ = ["BASES", "FIXED", "FORMAT", "SCHEMA", "Goal", "Judgment", "Limit", "Measure",
+__all__ = ["BASES", "FIXED", "FORMAT", "SCHEMA", "Follows", "Goal", "Judgment", "Limit", "Measure",
            "RuleError", "RuleSet", "Setting", "load", "loads", "measure", "measures",
            "rank"]  # fmt: skip
 
@@ -111,6 +119,10 @@ class Measure:
     required: tuple[str, ...]
 
 
+# which rules come first: in every result and every set of sheets
+CODE_WINS = ("these limits are design choices. Where the adopted code or the authority having "
+             "jurisdiction asks for more, that wins.")  # fmt: skip
+_CABINET = ("width_mm", "depth_mm", "height_mm")
 _MEASURES: dict[str, Measure] = {}
 _OF_CABLES = ("tray_fill_pct", "limit_used_pct", "cable_length_m", "shared_tray_m")
 
@@ -432,6 +444,160 @@ def open_floor_m2(design: TrayStudy | Layout, shortest_side_mm: float = 0, work_
     return (box[2] - box[0]) * (box[3] - box[1]) / 1e6 if box else 0.0
 
 
+def _of(name: str, values: Iterable[float], stat: str, none: str) -> float:
+    """The least, the most or the average of what was measured."""
+    got = [float(v) for v in values]
+    if stat not in ("min", "max", "mean"):
+        raise RuleError(f"{name}: stat is min, max or mean, not {stat!r}.")
+    if not got:
+        raise RuleError(f"{name}: {none}.")
+    return sum(got) / len(got) if stat == "mean" else min(got) if stat == "min" else max(got)
+
+
+@measure("mm")
+def aisle_mm(design: TrayStudy | Layout, kind: str = "*", stat: str = "min") -> float:
+    """How wide the aisles between the rows are.
+
+    Parameters
+    ----------
+    design
+        The layout, or a tray study of one.
+    kind
+        ``"hot"`` or ``"cold"`` for those alone; ``*`` stands for any letters.
+    stat
+        ``"min"``, ``"max"`` or ``"mean"``.
+
+    Returns
+    -------
+    float
+        The width in millimeters.
+
+    Raises
+    ------
+    RuleError
+        There is no such aisle, or ``stat`` is unknown.
+    """
+    there = [w for _, _, k, w, _ in _layout(design).aisles() if fnmatchcase(k, kind)]
+    which = "" if kind == "*" else f"{kind} "
+    return _of("aisle_mm", there, stat, f"there is no {which}aisle")
+
+
+@measure("mm")
+def corridor_mm(design: TrayStudy | Layout, kind: str = "*", stat: str = "min") -> float:
+    """How wide the corridors are (``planning.floor.corridors``).
+
+    Parameters
+    ----------
+    design
+        The layout, or a tray study of one.
+    kind
+        ``"main"``, ``"side"``, ``"middle"`` or ``"perimeter"`` for those alone; ``*`` stands for
+        any letters.
+    stat
+        ``"min"``, ``"max"`` or ``"mean"``.
+
+    Returns
+    -------
+    float
+        The width in millimeters.
+
+    Raises
+    ------
+    RuleError
+        There is no such corridor, or ``stat`` is unknown.
+    """
+    from .corridors import corridors
+
+    there = [c.width_mm for c in corridors(_layout(design)) if fnmatchcase(c.kind, kind)]
+    which = "" if kind == "*" else f"{kind} "
+    return _of("corridor_mm", there, stat, f"there is no {which}corridor")
+
+
+@measure("m")
+def row_m(design: TrayStudy | Layout, name: str = "*", stat: str = "max") -> float:
+    """How long the rows are, from the first cabinet to the last.
+
+    Parameters
+    ----------
+    design
+        The layout, or a tray study of one.
+    name
+        Only the rows so named; ``*`` stands for any letters (``"Row *"``).
+    stat
+        ``"min"``, ``"max"`` or ``"mean"``.
+
+    Returns
+    -------
+    float
+        The length in meters.
+
+    Raises
+    ------
+    RuleError
+        There is no such row, or ``stat`` is unknown.
+    """
+    rows: dict[str, list[tuple[float, float, float, float]]] = {}
+    turned = {}
+    for p in _layout(design).racks:
+        if p.group and fnmatchcase(p.group.name, name):
+            rows.setdefault(p.group.name, []).append(p.box_mm)
+            turned[p.group.name] = p.facing in ("east", "west")
+    long = [max(b[2 + turned[n]] for b in there) - min(b[turned[n]] for b in there)
+            for n, there in rows.items()]  # fmt: skip
+    return _of("row_m", long, stat, f"no row is called {name!r}") / 1000
+
+
+@measure("mm")
+def door_mm(design: TrayStudy | Layout, use: str = "*", stat: str = "min") -> float:
+    """How wide the doors' openings are.
+
+    Parameters
+    ----------
+    design
+        The layout, or a tray study of one.
+    use
+        Only the doors for this (``"check-in"``, ``"emergency"`` or ``"equipment"``,
+        ``planning.floor.doors``); ``"*"`` takes every door, with its use given or not.
+    stat
+        ``"min"``, ``"max"`` or ``"mean"``.
+
+    Returns
+    -------
+    float
+        The width in millimeters.
+
+    Raises
+    ------
+    RuleError
+        There is no such door, or ``stat`` is unknown.
+    """
+    there = []
+    for k in _layout(design).floor.keepouts:
+        if k.kind == "door" and (use == "*" or any(fnmatchcase(u, use) for u in k.uses)):
+            x0, y0, x1, y1 = bounding_box(k.outline)
+            there.append(max(x1 - x0, y1 - y0))
+    which = "" if use == "*" else f" for {use}"
+    return _of("door_mm", there, stat, f"there is no door{which}")
+
+
+@measure("mm")
+def ceiling_mm(design: TrayStudy | Layout) -> float:
+    """The height of the ceiling, or of the structure where there is none, over the floor the
+    cabinets stand on.
+
+    Parameters
+    ----------
+    design
+        The layout, or a tray study of one.
+
+    Returns
+    -------
+    float
+        The height in millimeters.
+    """
+    return float(_layout(design).floor.ceiling_mm)
+
+
 def _layout(design: Any) -> Layout:
     """The layout judged, on its own or in a tray study."""
     return getattr(design, "layout", design)
@@ -446,9 +612,26 @@ def _boxes(design: TrayStudy | Layout, name: str) -> list[tuple[float, float, fl
 
 
 @dataclass(frozen=True, slots=True)
+class Follows:
+    """Where a value comes from when it isn't a number of its own: another ``rule``, by its id, or
+    a dimension of the hall's largest ``cabinet`` (``width_mm``, ``depth_mm`` or ``height_mm``),
+    ``times`` a number and ``plus`` another."""
+
+    rule: str = ""
+    cabinet: str = ""
+    times: float = 1.0
+    plus: float = 0.0
+
+    def of(self, value: float) -> float:
+        """The value that follows from ``value``, whole where it can be."""
+        got = round(value * self.times + self.plus, 6)
+        return int(got) if got == int(got) else got
+
+
+@dataclass(frozen=True, slots=True)
 class Setting:
-    """A size a search works within: its ``value`` in ``unit``, and the other values it may
-    ``try``. See the module for ``basis``, ``source``,
+    """A size a search works within: its ``value`` in ``unit``, the value that is ``recommended``,
+    if any, and the other values it may ``try``. See the module for ``basis``, ``source``,
     ``tied_to``, ``why`` and ``ask``."""
 
     id: str
@@ -461,12 +644,14 @@ class Setting:
     source: str = ""
     tied_to: str = ""
     tries: tuple[Value, ...] = ()
+    recommended: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class Limit:
     """What every layout must meet: a ``measure``, with its ``args``, ``at_most`` or
-    ``at_least`` a value, and the other values it may ``try``."""
+    ``at_least`` a value, the value that is ``recommended``, if any, and the other values it may
+    ``try``."""
 
     id: str
     name: str
@@ -480,6 +665,7 @@ class Limit:
     source: str = ""
     tied_to: str = ""
     tries: tuple[float, ...] = ()
+    recommended: float | None = None
 
     def met(self, value: float) -> bool:
         """True where ``value`` is within the limit, or at it."""
@@ -487,6 +673,25 @@ class Limit:
             return within(value, self.at_most)
         assert self.at_least is not None
         return at_least(value, self.at_least)
+
+    def advised(self, value: float) -> bool:
+        """True where ``value`` is as good as the recommended value, or none is given."""
+        if self.recommended is None:
+            return True
+        if self.at_most is not None:
+            return within(value, self.recommended)
+        return at_least(value, self.recommended)
+
+    def short(self, value: float) -> str:
+        """How far a value that meets the limit is from the recommended one; nothing where it is as
+        good."""
+        if self.recommended is None or self.advised(value):
+            return ""
+        unit = _MEASURES[self.measure].unit
+        off = f"{abs(value - self.recommended):.5g} {unit}"
+        return (f"{self.name} is {value:.5g} {unit}: within the limit, and {off} "
+                f"{'over' if self.at_most is not None else 'short of'} the {self.recommended:g} "
+                f"{unit} recommended.")  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -504,12 +709,14 @@ class Goal:
 @dataclass(frozen=True, slots=True)
 class Judgment:
     """What the rules make of one ``subject``: the value each limit and each goal measured
-    (``limits`` and ``goals``, by the rule's id), and a problem for each limit it breaks."""
+    (``limits`` and ``goals``, by the rule's id), a problem for each limit it breaks, and a warning
+    for each that it meets but short of its recommended value (``advice``)."""
 
     subject: Any
     limits: Mapping[str, float]
     goals: Mapping[str, float]
     problems: tuple[Problem, ...]
+    advice: tuple[Problem, ...] = ()
 
     @property
     def ok(self) -> bool:
@@ -519,12 +726,67 @@ class Judgment:
 
 @dataclass(frozen=True, slots=True)
 class RuleSet:
-    """The rules of one file. Read one with ``load`` or ``loads``; it never changes."""
+    """The rules of one file. Read one with ``load`` or ``loads``; it never changes. ``follows`` has
+    the rules whose value comes from another, by id, and ``cabinet_mm`` the width, depth and height
+    they go by (``for_cabinet``)."""
 
     name: str
     settings: tuple[Setting, ...] = ()
     limits: tuple[Limit, ...] = ()
     goals: tuple[Goal, ...] = ()
+    follows: tuple[tuple[str, Follows], ...] = ()
+    cabinet_mm: tuple[float, float, float] | None = None
+
+    def for_cabinet(self, width_mm: float, depth_mm: float, height_mm: float) -> RuleSet:
+        """These rules for a hall whose largest cabinet has this size.
+
+        Parameters
+        ----------
+        width_mm, depth_mm, height_mm
+            The size.
+
+        Returns
+        -------
+        RuleSet
+            The same rules when none follows the cabinet's size.
+        """
+        if not any(f.cabinet for _, f in self.follows):
+            return self
+        out = replace(self, cabinet_mm=(width_mm, depth_mm, height_mm))._followed()
+        if bad := _wrong_side(out):
+            raise RuleError("\n".join(bad))
+        return out
+
+    def _followed(self) -> RuleSet:
+        """The rules with every value that follows another worked out from it."""
+        out, size = self, dict(zip(_CABINET, self.cabinet_mm or (), strict=False))
+        for i, f in self.follows:  # each after the one it follows
+            if f.cabinet:
+                if f.cabinet not in size:
+                    continue
+                got = f.of(size[f.cabinet])
+            elif isinstance(from_ := out.value(f.rule), tuple) or from_ != from_:
+                continue
+            else:
+                got = f.of(from_)
+            out = out._set(i, got)
+        return out
+
+    def _set(self, rule: str, value: Value) -> RuleSet:
+        r = self._find(rule)
+        if isinstance(r, Setting):
+            size = replace(r, value=value)
+            return replace(self, settings=tuple(size if x is r else x for x in self.settings))
+        assert not isinstance(value, tuple)
+        new = replace(r, at_most=value) if r.at_least is None else replace(r, at_least=value)
+        return replace(self, limits=tuple(new if x is r else x for x in self.limits))
+
+    def _known(self) -> None:
+        """Say which value isn't known yet, when one isn't."""
+        for i, f in self.follows:
+            if (v := self.value(i)) != v:
+                raise RuleError(f"{i} follows the cabinet's {f.cabinet or 'size'}: use these "
+                                "rules with a hall, or give it with for_cabinet.")  # fmt: skip
 
     def _find(self, rule: str) -> Setting | Limit:
         every: list[Setting | Limit] = [*self.settings, *self.limits]
@@ -594,21 +856,25 @@ class RuleSet:
         r = self._find(rule)
         if r.ask == FIXED:
             raise RuleError(f"{r.id} is fixed: {r.why}.")
-        if isinstance(r, Setting):
-            if not _is_value(value):
-                raise RuleError(f"{r.id}: {value!r} is not a number, or a list of them.")
-            size = replace(r, value=value)
-            return replace(self, settings=tuple(size if x is r else x for x in self.settings))
-        if isinstance(value, tuple) or not _is_number(value):
+        if isinstance(r, Setting) and not _is_value(value):
+            raise RuleError(f"{r.id}: {value!r} is not a number, or a list of them.")
+        if isinstance(r, Limit) and (isinstance(value, tuple) or not _is_number(value)):
             raise RuleError(f"{r.id}: {value!r} is not a number.")
-        new = replace(r, at_most=value) if r.at_least is None else replace(r, at_least=value)
-        return replace(self, limits=tuple(new if x is r else x for x in self.limits))
+        alone = tuple((i, f) for i, f in self.follows if i != rule)
+        return replace(self, follows=alone)._set(rule, value)._followed()
 
     @property
     def digest(self) -> str:
         """A short fingerprint of the rules, to write beside a result: two rule sets with the
         same one ask for the same thing."""
-        text = json.dumps(asdict(self), sort_keys=True)
+        said = asdict(self)
+        for k in ("follows", "cabinet_mm"):  # rules that use none of this keep the print they had
+            if not said[k]:
+                del said[k]
+        for r in (*said["settings"], *said["limits"]):
+            if r["recommended"] is None:
+                del r["recommended"]
+        text = json.dumps(said, sort_keys=True)
         return hashlib.sha256(text.encode()).hexdigest()[:16]
 
     def judge(self, subject: Any) -> Judgment:
@@ -622,15 +888,20 @@ class RuleSet:
         Returns
         -------
         Judgment
-            What each rule measured, and a problem for each limit broken.
+            What each rule measured, a problem for each limit broken, and a warning for each that
+            is met short of its recommended value.
         """
-        limits, problems = {}, []
+        self._known()
+        limits, problems, advice = {}, [], []
         for x in self.limits:
             got = limits[x.id] = _take(x, subject)
             if not x.met(got):
                 problems.append(_broken(x, got))
+            elif short := x.short(got):
+                advice.append(Problem(x.id, short, (x.id,), "warning",
+                                      x.source or f"{x.basis}, tied to {x.tied_to}"))  # fmt: skip
         return Judgment(subject, limits, {g.id: _take(g, subject) for g in self.goals},
-                        tuple(problems))  # fmt: skip
+                        tuple(problems), tuple(advice))  # fmt: skip
 
 
 def _broken(x: Limit, got: float) -> Problem:
@@ -722,7 +993,21 @@ def loads(text: str) -> RuleSet:
     d = _parse(text, "The rules")
     if "extends" in d:
         raise RuleError("These rules extend a file: read them with load, from their own file.")
-    return _rules(d)
+    return _rules(_placed(d, text))
+
+
+def _placed(d: dict, text: str, file: str = "") -> dict:
+    """The data with the place of each value that follows another, to name in an error."""
+    from .hall_source import lines_of
+
+    at: dict[str, int] | None = None
+    for kind in _VALUES:
+        for n, r in enumerate(_tables(d, kind)):
+            for k in _VALUES[kind]:
+                if isinstance(r.get(k), dict):
+                    at = lines_of(text) if at is None else at
+                    r[_AT] = f"{file}{', ' if file else ''}line {at[f'{kind}[{n}].{k}']}"
+    return d
 
 
 def _parse(text: str, what: str) -> dict:
@@ -739,7 +1024,8 @@ def _record(path: Path, seen: tuple[Path, ...]) -> dict:
     if here in seen:
         raise RuleError(f"{path} extends itself, by way of {seen[-1].name}.")
     try:
-        d = _parse(path.read_text(encoding="utf-8"), str(path))
+        text = path.read_text(encoding="utf-8")
+        d = _placed(_parse(text, str(path)), text, path.name)
     except (OSError, UnicodeDecodeError) as e:
         raise RuleError(f"{path} can't be read: {e}") from None
     base = d.pop("extends", None)
@@ -787,9 +1073,65 @@ def _fixed(v: Any) -> Any:
 _TEXT = {"setting": ("name", "unit", "basis", "why", "ask"),
          "limit": ("name", "measure", "basis", "why", "ask"),
          "goal": ("name", "measure", "want")}  # fmt: skip
-_MORE = {"setting": ("value", "try", "source", "tied_to"),
-         "limit": ("at_most", "at_least", "args", "try", "source", "tied_to"),
+_MORE = {"setting": ("value", "try", "source", "tied_to", "recommended"),
+         "limit": ("at_most", "at_least", "args", "try", "source", "tied_to", "recommended"),
          "goal": ("args",)}  # fmt: skip
+_VALUES = {"setting": ("value",), "limit": ("at_most", "at_least")}
+_FOLLOWS = {"rule", "cabinet", "times", "plus"}
+_AT = " at"  # where a value that follows another stands; no field has a space in its name
+
+
+def _following(d: dict, bad: list[str]) -> list[tuple[str, Follows]]:
+    """The values that follow another, each after the one it follows, with a 0 in their place.
+    What is wrong with them is added to ``bad``."""
+    said: dict[str, tuple[Follows, str]] = {}
+    lists = {r.get("id") for r in _tables(d, "setting") if isinstance(r.get("value"), list)}
+    ids = {r.get("id") for kind in _VALUES for r in _tables(d, kind)}
+    for kind, r in [(k, r) for k in _VALUES for r in _tables(d, k)]:
+        at, i = r.pop(_AT, ""), r.get("id")
+        for k in _VALUES[kind]:
+            f = r.get(k)
+            if not isinstance(f, dict):
+                continue
+            r[k] = 0
+            by = [f[x] for x in ("rule", "cabinet") if x in f]
+            if (len(by) != 1 or not _is_text(by[0]) or f.keys() - _FOLLOWS
+                    or not all(_is_number(f.get(x, 0)) for x in ("times", "plus"))):  # fmt: skip
+                bad.append(f'{at}: {i}: {k} is a number, or follows one rule or the cabinet, such '
+                           'as {rule = "aisle-min", times = 2, plus = 100}')  # fmt: skip
+            elif "cabinet" in f and f["cabinet"] not in _CABINET:
+                bad.append(f"{at}: {i} follows the cabinet's {f['cabinet']}; it has "
+                           f"{', '.join(_CABINET)}")  # fmt: skip
+            elif "rule" in f and f["rule"] not in ids:
+                bad.append(f"{at}: {i} follows {f['rule']}, and there is no such rule")
+            elif f.get("rule") in lists:
+                bad.append(f"{at}: {i} follows {f['rule']}, which is a list")
+            else:
+                said[str(i)] = Follows(**f), at
+    out: dict[str, Follows] = {}
+    while left := [i for i in said if i not in out]:
+        ready = [i for i in left if said[i][0].rule not in left]
+        if not ready:
+            first = left[0]
+            while said[first][0].rule in left and first in left:  # on to one in the circle
+                left.remove(first)
+                first = said[first][0].rule
+            bad.append(f"{said[first][1]}: {first} follows itself"
+                       + ("" if said[first][0].rule == first
+                          else f", by way of {said[first][0].rule}"))  # fmt: skip
+            break
+        out.update((i, said[i][0]) for i in ready)
+    return list(out.items())
+
+
+def _wrong_side(rules: RuleSet) -> list[str]:
+    """Each recommended value on the wrong side of its limit."""
+    out = []
+    for x in rules.limits:
+        kept, r = rules.value(x.id), x.recommended
+        if r is not None and kept == kept and not x.met(r):
+            out.append(f"{x.id}: recommended is {r:g}, outside the limit itself, {kept:g}")
+    return out
 
 
 def _rules(d: dict) -> RuleSet:
@@ -804,6 +1146,7 @@ def _rules(d: dict) -> RuleSet:
     bad += [f"{k}: not something a rule file holds"
             for k in sorted(d.keys() - {"format", "schema", "name", *_TEXT})]  # fmt: skip
     seen = set()
+    follows = _following(d, bad)
     for kind in _TEXT:
         for n, r in enumerate(_tables(d, kind), 1):
             i = r.get("id")
@@ -821,9 +1164,15 @@ def _rules(d: dict) -> RuleSet:
         return {k: _fixed(v) for k, v in r.items() if k != "try"} | {
             "tries": tuple(map(_fixed, r.get("try", ())))}  # fmt: skip
 
-    return RuleSet(d["name"], tuple(Setting(**given(r)) for r in _tables(d, "setting")),
+    made = RuleSet(d["name"], tuple(Setting(**given(r)) for r in _tables(d, "setting")),
                    tuple(Limit(**given(r)) for r in _tables(d, "limit")),
-                   tuple(Goal(**r) for r in _tables(d, "goal")))  # fmt: skip
+                   tuple(Goal(**r) for r in _tables(d, "goal")), tuple(follows))  # fmt: skip
+    for i, _ in follows:  # not known until what they follow is
+        made = made._set(i, math.nan)
+    made = made._followed()
+    if bad := _wrong_side(made):
+        raise RuleError("\n".join(bad))
+    return made
 
 
 def _wrong(kind: str, r: dict) -> list[str]:
@@ -845,6 +1194,8 @@ def _wrong(kind: str, r: dict) -> list[str]:
             bad.append("try is a list of values")
         elif tries and r.get("ask") == FIXED:
             bad.append("nobody can change it, so it has nothing to try")
+    if "recommended" in r and not _is_number(r["recommended"]):
+        bad.append("recommended is a number")
     if kind == "setting":
         if not _is_value(r.get("value")):
             bad.append("value is a number, or a list of them")

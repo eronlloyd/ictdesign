@@ -338,6 +338,7 @@ class PowerCooling:
     assumptions: dict[str, Parameter]
     air_kw: tuple[tuple[str, float], ...]  # each rack's heat left to the air, by name
     without_load: tuple[str, ...]
+    air_handlers_kw: float = 0.0  # what the room's air handlers draw, when it is known
 
     @property
     def heat_kw(self) -> float:
@@ -346,8 +347,8 @@ class PowerCooling:
 
     @property
     def feed_kw(self) -> float:
-        """All the hall's racks, CDUs and power racks draw."""
-        return round(sum(p.feed_kw for p in self.pods), 1)
+        """All the hall's racks, CDUs and power racks draw, with its air handlers."""
+        return round(sum(p.feed_kw for p in self.pods) + self.air_handlers_kw, 1)
 
     def supports(self, **how: Any) -> list[tuple[Trapeze, FrameResult]]:
         """The trapezes that hold the hall's trays and busways, each on the lightest rods and

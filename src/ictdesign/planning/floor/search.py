@@ -85,8 +85,12 @@ _OF_DOORS = (
     "walk_m",
     "check_in_walk_m",
     "open_floor_m2",
+    "door_mm",
 )  # those the doors' uses and places change
-OF_LAYOUT = ("racks", "areas", "gap_m", "walk_m", "check_in_walk_m", "open_floor_m2")
+OF_LAYOUT = (
+    *("racks", "areas", "gap_m", "walk_m", "check_in_walk_m", "open_floor_m2"),
+    *("aisle_mm", "corridor_mm", "row_m", "door_mm", "ceiling_mm"),
+)
 Start = tuple[str, str, Spacing]  # its name, the axis its rows run along, and its sizes
 PAST_COLUMNS = "services-past-columns"  # counts the plans ``over_rows`` left out
 FILLS = ("tray_fill_pct", "limit_used_pct")
