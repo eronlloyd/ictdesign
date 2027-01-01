@@ -47,6 +47,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 __all__ = ["to_ifc", "write_ifc", "model_to_ifc", "CREDIT", "header_time"]
 
 CREDIT = "ictdesign.dev"
+ID_PSET = "ICT_Id"
 _VIEW = {"IFC4X3_ADD2": "ViewDefinition [ReferenceView]",
          "IFC4": "ViewDefinition [ReferenceView_V1.2]"}  # fmt: skip
 
@@ -334,7 +335,7 @@ class _Writer:
             kw.pop("Tag", None)  # spatial elements have no tag: the code is in ICT_Space
         obj = self.e(el.ifc_class, **kw)
         self.objects[el.key] = obj
-        self.psets(el.key, obj, el.psets)
+        self.psets(el.key, obj, _with_id(el.key, el.psets))
         self.quantities(el.key, obj, el.quantities)
         if el.ports:
             ports = []
@@ -442,7 +443,7 @@ class _Writer:
             if g.object_type:
                 kw["ObjectType"] = g.object_type
             self.objects[g.key] = self.e(g.ifc_class, **kw)
-            self.psets(g.key, self.objects[g.key], g.psets)
+            self.psets(g.key, self.objects[g.key], _with_id(g.key, g.psets))
         for g in m.groups:
             members = [self.objects[k] for k in g.members if k in self.objects]
             if members:
@@ -474,6 +475,15 @@ class _Writer:
         h.file_name.originating_system = f"{CREDIT} {version}"
         h.file_name.authorization = ""
         return f
+
+
+def _with_id(key: str, psets):
+    """A part's property sets with its id (``spaces.keys``) as ``ICT_Id``, to find it by in any
+    viewer: its GlobalId is made from that id and can't be read back. One read from another of our
+    files keeps the id it has there."""
+    if any(name == ID_PSET for name, _ in psets):
+        return psets
+    return (*psets, (ID_PSET, (("Id", ("IfcIdentifier", key)),)))
 
 
 def _ccw(loop):

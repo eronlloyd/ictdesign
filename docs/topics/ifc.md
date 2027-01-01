@@ -196,6 +196,7 @@ and its own sets, named `ICT_`, for what the standard sets don't hold:
 
 | Property set | On | What it holds |
 | --- | --- | --- |
+| `ICT_Id` | every part and group | Its key, the id it has [in every other output](../howto/hall-netbox.md#find-a-part-in-every-output) |
 | `ICT_Space` | spaces | Kind and code |
 | `ICT_Rack` | cabinets | Status, facing and weight |
 | `ICT_RackType` | cabinet types | Rack units, form factor, rail width, maximum weight and source |

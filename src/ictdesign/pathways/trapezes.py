@@ -141,6 +141,12 @@ class Trapeze:
     holds: tuple[Held, ...]
 
     @property
+    def key(self) -> str:
+        """Its id: that of the support it is, when it holds one pathway, so that it has the same id
+        drawn, modeled and counted; else ``trapeze:`` and the first support it stands for."""
+        return self.holds[0].key if len(self.holds) == 1 else self.frame.name
+
+    @property
     def rods(self) -> list[tuple[float, float]]:
         """Its hanger rods in plan."""
         return [self.at.point(h.x_mm, h.y_mm) for h in self.frame.hangers]

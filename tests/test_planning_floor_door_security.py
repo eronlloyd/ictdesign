@@ -316,7 +316,9 @@ def test_k11_parts_and_building_model(best):
     assert sum("Power supply" in k for k in parts) == 1  # the controller's
     wires = sum(c.length_m for c in m.secured.cables())
     assert sum(n for k, n in parts.items() if k.startswith("Door cable")) == pytest.approx(wires)
-    built = {e.name: e for e in hall_parts.model(m).elements if e.key.startswith("security:")}
+    every = hall_parts.model(m).elements
+    assert [e.ifc_class for e in every if e.key == "keepout:Dock"] == ["IfcDoor"]  # there once
+    built = {e.name: e for e in every if e.key.startswith(("security:", "keepout:"))}
     assert built["Dock"].ifc_class == "IfcDoor"
     assert built["Dock reader"].object_type == "CARDREADER"
     assert built["Exit exit alarm"].object_type == "EXITALARM"

@@ -26,6 +26,7 @@ from ictdesign.planning.floor.hall_parts import materials, model
 from ictdesign.planning.floor.hall_results import device_plans, finish, plan, results
 from ictdesign.planning.floor.hall_services import HallPower, HallService
 from ictdesign.planning.floor.overhead import check_overhead, overhead_section
+from ictdesign.planning.floor.part_list import check_ids, ids_in
 from ictdesign.planning.floor.power_sheet import power_sheet
 from ictdesign.planning.floor.quantities import quantities
 from ictdesign.planning.floor.rules import RuleError
@@ -488,6 +489,13 @@ def test_s12_the_parts_list_counts_them(best):
     q = quantities(best.layout)
     assert "pipe:dn150" in {x.part for x in q.lines}
     assert not any("pipes" in n for n in q.notes)
+
+
+def test_a_unit_has_one_id_on_the_plan_and_in_the_model(whole, best):
+    units = {f"keepout:{g.name}" for g in best.served.gear}
+    drawn, there = ids_in(plan(whole[0], best.design, best)), ids_in(model(best))
+    assert units and units <= set(drawn) and units <= set(there)
+    assert check_ids(drawn, there) == []
 
 
 def test_s12_the_building_model_has_them_with_their_own_types(best):

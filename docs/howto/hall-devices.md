@@ -255,7 +255,7 @@ with theirs. [`planning.floor.hall_parts`](../reference/planning/floor/hall_part
 25 each Telescopic ceiling pole
 100 each Anchor for a ceiling pole's plate
 >>> # They are in the building model too
->>> devices = {f"hung:{d.name}" for d in hung(best)}
+>>> devices = {d.key for d in hung(best)}
 >>> built = model(best)
 >>> sorted({e.ifc_class for e in built.elements if e.key in devices})
 ['IfcAudioVisualAppliance', 'IfcCommunicationsAppliance', 'IfcLightFixture']
@@ -267,7 +267,10 @@ with theirs. [`planning.floor.hall_parts`](../reference/planning/floor/hall_part
 >>> corner = [
 ...     e
 ...     for e in built.elements
-...     if e.origin[0] < 13500 and e.origin[1] > -9500 and not e.key.startswith("keepout:")
+...     if e.origin[0] < 13500
+...     and e.origin[1] > -9500
+...     # A light is a keepout of the plan too: keep it and its support, and leave out the others
+...     and (not e.key.startswith("keepout:") or e.key.partition(":support")[0] in devices)
 ... ]
 >>> part = replace(built, elements=corner, spaces=[], zones=[])
 >>> view = model_view(part, azimuth_deg=35, elevation_deg=30, labels=False)
