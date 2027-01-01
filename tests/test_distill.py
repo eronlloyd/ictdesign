@@ -300,6 +300,33 @@ def test_a_left_out_value_shows_as_unclaimed(doc, src):
     assert any("1.5 m" in x.message for x in verify(bad, src) if x.kind == "unclaimed")
 
 
+def test_uncited_lists_each_clause_no_row_cites(doc):
+    src = read_source("""\
+The owner shall approve every change.
+# 7 Rooms
+## 7.1 Aisles
+7.1.1 An aisle shall be wide.
+7.1.1(a) Doors must
+open outward.
+7.1.4 A door may not
+open into an aisle.
+**7.2** Power
+7.2.5 Two feeds are required.
+7.2.2 Provide a label at each panel.
+7.2.3 A panel should face the door, and shall be locked.
+Table 7-9 Sizes
+Class | m
+7.1.1 An aisle shall be lit.
+""")
+    assert distill.uncited(doc, src) == {
+        "": "shall", "7.1.1(a)": "must", "7.1.4": "may not", "7.2.5": "are required", "7.2.2": "",
+        "7.2.3": "should", "Table 7-9": "", "7.1.1#2": "shall"}  # fmt: skip
+
+
+def test_a_clause_only_a_value_cites_is_cited(doc, src):
+    assert "Table 7-1" not in distill.uncited(doc, src)
+
+
 def test_stated_mm():
     assert [round(x) for x, _, _ in distill.stated_mm("762 mm (30 in.)")] == [762, 762]
     assert distill.stated_mm("90-degree") == [(90.0, "angle", "degree")]
