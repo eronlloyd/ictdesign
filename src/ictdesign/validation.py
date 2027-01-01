@@ -9,6 +9,15 @@ person can open a data sheet and check everything that cites it:
 >>> track.file, track.fields["span_in"], track.planner
 ('busway.toml', 60, True)
 
+Each item has the ``kind`` of source it cites first, one of ``kinds()``: a code, a standard, a
+maker's own figures. It is empty when nobody has said yet, in ``data/source_kinds.toml``, what kind
+the source is:
+
+>>> track.kind, kind_of("NFPA 70 (2023) 250.94"), kind_of("A letter")
+('maker', 'code', '')
+>>> [k.slug for k in kinds()]
+['code', 'ahj', 'owner', 'specification', 'standard', 'practice', 'maker']
+
 The TOML files stay the master copy. An ``Answer`` says what the check found, and ``apply`` gives
 the text of each file with the answers written into it, comments and layout kept, for a pull
 request that a person reviews. It writes no file itself:
@@ -40,9 +49,10 @@ from functools import cache
 from importlib import resources
 from typing import Any
 
+from .data import rows as _data_rows
 from .errors import ICTDesignError
 
-__all__ = ["Answer", "Item", "ValidationError", "apply", "pending"]
+__all__ = ["Answer", "Item", "Kind", "ValidationError", "apply", "kind_of", "kinds", "pending"]
 
 _MARK = re.compile(r"needs validation(?:, pending)?( and (?=the licensing check))?", re.IGNORECASE)
 _HEADER = re.compile(r"^(\[\[?)([A-Za-z0-9_.-]+)\]\]?\s*(?:#.*)?$")
@@ -61,6 +71,25 @@ _PLANNER = frozenset({
 
 class ValidationError(ICTDesignError):
     """An answer can't be written into the data files."""
+
+
+@dataclass(frozen=True)
+class Kind:
+    """A kind of source: a code, a standard, an owner's requirement.
+
+    Attributes
+    ----------
+    slug
+        Its key: ``standard``.
+    name
+        What to call it in a list: ``Industry standards``.
+    about
+        What belongs to it.
+    """
+
+    slug: str
+    name: str
+    about: str
 
 
 @dataclass(frozen=True)
@@ -86,6 +115,9 @@ class Item:
         Whether the row is in a file whose figures decide a hall's plan.
     fingerprint
         A hash of the whole row, ``sha256:…``.
+    kind
+        The slug of the kind of source cited first, one of ``kinds()``, or empty when it isn't
+        known.
     """
 
     id: str
@@ -96,6 +128,7 @@ class Item:
     source: str
     planner: bool
     fingerprint: str
+    kind: str = ""
 
 
 @dataclass(frozen=True)
@@ -121,6 +154,46 @@ class Answer:
     checked: str
     where: str = ""
     fields: Mapping[str, Any] = field(default_factory=dict)
+
+
+def kinds() -> tuple[Kind, ...]:
+    """The kinds of source, from ``data/source_kinds.toml``.
+
+    Returns
+    -------
+    tuple[Kind, ...]
+        The kinds, in the order to list them.
+    """
+    return tuple(Kind(r["slug"], r["name"], r["about"]) for r in _data_rows("source_kinds", "kind"))
+
+
+def kind_of(source: str) -> str:
+    """The kind of the document that a row's ``source`` cites first.
+
+    Parameters
+    ----------
+    source
+        The source, as a data row gives it.
+
+    Returns
+    -------
+    str
+        The slug of one of ``kinds()``, or an empty string when no row of
+        ``data/source_kinds.toml`` fits.
+    """
+    text = source.casefold()
+    return next((kind for start, kind in _starts() if text.startswith(start)), "")
+
+
+@cache
+def _starts() -> list[tuple[str, str]]:
+    """How sources begin and the kind each means, the longest first."""
+    found = [
+        (start.casefold(), r["kind"])
+        for r in _data_rows("source_kinds", "document")
+        for start in r["starts"]
+    ]
+    return sorted(found, key=lambda f: -len(f[0]))
 
 
 def pending() -> list[Item]:
@@ -201,6 +274,7 @@ def _items(file: str, text: str) -> list[Item]:
             file=file, table=table, line=line, source=row["source"],
             fields={k: v for k, v in row.items() if k != "source"},
             planner=stem in _PLANNER, fingerprint=_fingerprint(row),
+            kind=kind_of(row["source"]),
         ))  # fmt: skip
     return found
 

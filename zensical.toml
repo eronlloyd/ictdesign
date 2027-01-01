@@ -985,6 +985,7 @@ nav = [
         { "security_video.toml" = "reference/data/security_video.md" },
         { "sleeves.toml" = "reference/data/sleeves.md" },
         { "sor.toml" = "reference/data/sor.md" },
+        { "source_kinds.toml" = "reference/data/source_kinds.md" },
         { "specifications.toml" = "reference/data/specifications.md" },
         { "standards.toml" = "reference/data/standards.md" },
         { "stock_lengths.toml" = "reference/data/stock_lengths.md" },
