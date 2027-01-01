@@ -559,7 +559,7 @@
     "HallBlock": {
       "type": "object",
       "title": "HallBlock",
-      "description": "One kind of pod in a hall that mixes several, as `planning.floor.mixed.PodBlock` has it: its `name`, its cabinets as `[pods]` would have them, and the `cabinet` they are, the hall's own when left out. The hall gets `count` of it, or `at_least` so many and more where they fit; with neither, as many as fit. `aisle_mm` is the narrowest aisle beside its rows, where that is wider than the rules'.",
+      "description": "One kind of pod in a hall that mixes several, as `planning.floor.mixed.PodBlock` has it: its `name`, its cabinets as `[pods]` would have them, and the `cabinet` they are, the hall's own when left out. The hall gets `count` of it, or `at_least` so many and more where they fit; with neither, as many as fit. `aisle_mm` is the narrowest aisle beside its rows, where that is wider than the rules'. `su_gpus` and `su_kw` are the GPUs in one SU, 0 for storage, and what its cabinets draw: the scorecard counts the hall's yield from them, and takes the load from `[power]` when `su_kw` is left out.",
       "properties": {
         "name": {
           "type": "string"
@@ -597,6 +597,12 @@
         },
         "aisle_mm": {
           "type": "integer"
+        },
+        "su_gpus": {
+          "type": "integer"
+        },
+        "su_kw": {
+          "type": "number"
         }
       },
       "required": [
@@ -818,7 +824,7 @@
     "HallDistribution": {
       "type": "object",
       "title": "HallDistribution",
-      "description": "The distribution area each kind of rack is in (`racks`), and each `rule` for the rows an area may stand in, as `planning.floor.distribution` has them.",
+      "description": "The distribution area each kind of rack is in (`racks`), each `rule` for the rows an area may stand in, as `planning.floor.distribution` has them, and the place of each `mda` that has one.",
       "properties": {
         "racks": {
           "type": "object",
@@ -830,6 +836,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/AreaRule"
+          }
+        },
+        "mda": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HallMda"
           }
         }
       },
@@ -1026,6 +1038,80 @@
         },
         "is_joint": {
           "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "HallMda": {
+      "type": "object",
+      "title": "HallMda",
+      "description": "Where one MDA stands, by its letter (`name`): beside the main `corridor` of that number, in the hall's `rows` of those numbers, or with every cabinet inside the part of the room from `corner` on, both it and `size` across and down the plan from the room's top left corner.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "corridor": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "string"
+        },
+        "corner": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "size": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
         }
       },
       "required": [

@@ -204,7 +204,9 @@ class MixedRacks(PodRacks):
     @property
     def ruled(self) -> bool:
         """Whether a rule keeps an area or a block to some of the hall's rows."""
-        return bool(self.areas and self.areas.rule) or any(r.keep == "rows" for r in self.rule)
+        return bool(self.areas and (self.areas.rule or self.areas.place)) or any(
+            r.keep == "rows" for r in self.rule
+        )
 
     def of(self, block: str) -> PodRacks:
         """What a block is made of."""

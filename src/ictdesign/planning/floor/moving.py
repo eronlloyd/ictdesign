@@ -38,7 +38,7 @@ from typing import Any
 
 from ...problems import Problem
 from ...spaces.placing import Target
-from .pods import PodPlan, PodTrays, _centers, _holds, _laid_out, _nearest, _spots
+from .pods import PodPlan, PodTrays, _centers, _holds, _laid_out, _mda_spots, _spots
 from .rows import RowPlan, Spacing, _bands
 from .rules import FIXED, RuleError, RuleSet, _broken
 from .search import PAST_COLUMNS, Design, _Ask, _Try
@@ -260,7 +260,8 @@ def _again(plan: PodPlan, rows: RowPlan) -> PodPlan:
             raise RuleError(f"Pod {p.number} no longer has room for its cabinets: a column, a wall "
                             "or a reserved area takes their places.")  # fmt: skip
     for m in plan.mdas:
-        if len(_nearest(spots, m.corridor, m.lines, center[m.corridor])) < plan.racks.mda:
+        at = (m.corridor, m.lines)
+        if len(_mda_spots(rows, plan.racks, spots, center, m.letter, at)) < plan.racks.mda:
             raise RuleError(f"MDA {m.letter} no longer has room for its cabinets: a column, a wall "
                             "or a reserved area takes their places.")  # fmt: skip
     choice = ([(m.corridor, m.lines) for m in plan.mdas],

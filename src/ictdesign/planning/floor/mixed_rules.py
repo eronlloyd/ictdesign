@@ -37,6 +37,7 @@ from dataclasses import dataclass, replace
 from functools import cache, lru_cache
 from itertools import combinations
 from math import hypot, inf
+from string import ascii_uppercase
 
 from ...precision import COINCIDENT_MM, fmt
 from .distribution import AreaRule, AreaRules, Dealer
@@ -60,7 +61,17 @@ from .mixed_fit import (
     held,
 )
 from .pod_fit import _main_mm, _Way
-from .pods import PodPlan, PodTrays, Spots, Stand, _centers, _laid_out, _nearest, _spots
+from .pods import (
+    PodPlan,
+    PodTrays,
+    Spots,
+    Stand,
+    _centers,
+    _laid_out,
+    _mda_spots,
+    _spots,
+    stand_mdas,
+)
 from .rows import Line, Room, Row, RowPlan, Spacing
 from .rules import RuleError
 
@@ -95,7 +106,7 @@ class _Dealing:
         of_hall = {s.rule: _of_hall(s, across) for s in starts}
         waiting = [r for r in given.of("MDA") if r.pod is not None and r not in of_hall]
         kept = tuple(of_hall.get(r, r) for r in given.rule if r not in waiting)
-        self.rules = AreaRules(kept, given.racks)
+        self.rules, self.places = AreaRules(kept, given.racks), given.place
         self.starts, self.mda_lines = tuple(starts), tuple(sorted(set(mda_lines)))
         self.free = bool(waiting)  # some MDAs' rows aren't known yet
         self.own = self.rules.of("MDA")
@@ -144,7 +155,7 @@ class _Dealing:
     def stands(self, corridor: int, long: Long) -> list[tuple[int, ...]]:
         """The lines beside a main corridor that one MDA can take, each way."""
         out = []
-        ruled = bool(self.own or self.free)
+        ruled = bool(self.own or self.free or self.places)
         if not self.racks.mdas or (not ruled and corridor not in self.middle):
             return []
         alone, can = self.alone(corridor), self.may(corridor)
@@ -155,9 +166,18 @@ class _Dealing:
                     break
                 places += sum(long[z])
                 many = z - a + 1
-                if places >= self.racks.mda and (a in alone or many in self.mda_lines):
-                    out.append(tuple(range(a, z + 1)))
-        return out
+                here = tuple(range(a, z + 1))
+                if places >= self.racks.mda and (a in alone or many in self.mda_lines
+                                                 or (corridor, here) in self._fixed()):  # fmt: skip
+                    out.append(here)
+        if len(self.places) < self.racks.mdas:
+            return out
+        return [x for x in out if (corridor, x) in self._fixed() or any(
+            not p.rows and p.corridor in (None, corridor + 1) for p in self.places)]  # fmt: skip
+
+    def _fixed(self) -> list[Stand | None]:
+        """The lines of each MDA whose rows are given."""
+        return [p.lines(self.across, len(self.on)) for p in self.places]
 
     def _dealt(self, corridor: int, long: Long, shut: Shut) -> dict[Counts, Stood]:
         """The blocks that the lines beside a main corridor can hold, each number of them that no
@@ -189,7 +209,8 @@ class _Dealing:
     def _hold(self, corridor: int, long: Long) -> list[Counts]:
         """The blocks and, last, the MDAs that the lines beside a main corridor can hold."""
         out = {(*k, 0) for k in self.dealt(corridor, long, frozenset())}
-        most = self.racks.mdas if self.own or self.free else min(1, self.racks.mdas)
+        ruled = self.own or self.free or self.places
+        most = self.racks.mdas if ruled else min(1, self.racks.mdas)
         stands = [frozenset(x) for x in self.stands(corridor, long)]
         # one that takes more lines than another it covers holds no more
         stands = [x for x in stands if not any(y < x for y in stands)]
@@ -281,7 +302,7 @@ def ruled_plans(rows: RowPlan, racks: MixedRacks, trays: PodTrays | None = None,
     for starts in _all_starts(racks, usual, on, across, mda_lines, longs):
         try:
             dealing = _dealing(racks, usual, tuple(on), across, tuple(mda_lines), starts)
-            places = _places(dealing, longs, spots, center)
+            places = _places(dealing, rows, longs, spots, center)
         except RuleError as e:
             why = why or e
             continue
@@ -342,19 +363,23 @@ def _follow(starts: Sequence[_Start], stood: Stood) -> bool:
     return True
 
 
-def _places(dealing: _Dealing, longs: Sequence[Long], spots: Spots, center: Sequence[float]
-            ) -> list[list[Stand]]:  # fmt: skip
+def _places(dealing: _Dealing, rows: RowPlan, longs: Sequence[Long], spots: Spots,
+            center: Sequence[float]) -> list[list[Stand]]:  # fmt: skip
     """Every way to stand the MDAs."""
     racks, own = dealing.racks, dealing.own
     if not racks.mdas:
         return [[]]
-    if not own and len(longs) < racks.mdas:
+    if not own and not dealing.places and len(longs) < racks.mdas:
         raise RuleError(f"{racks.mdas} MDAs need a main corridor each, and the room has "
                         f"{len(longs)}.")  # fmt: skip
     each = [(m, x) for m, long in enumerate(longs) for x in dealing.stands(m, long)]
-    out = [list(some) for some in combinations(each, racks.mdas)
-           if all(a[0] != b[0] or (own and not set(a[1]) & set(b[1]))
-                  for a, b in combinations(some, 2))]  # fmt: skip
+    if dealing.places:
+        out = stand_mdas(rows, racks, spots, center, each,
+                         lambda m, lines: all(dealing.may(m)[n] for n in lines))  # fmt: skip
+    else:
+        out = [list(some) for some in combinations(each, racks.mdas)
+               if all(a[0] != b[0] or (own and not set(a[1]) & set(b[1]))
+                      for a, b in combinations(some, 2))]  # fmt: skip
     named = " and ".join(r.name for r in (racks.areas.of("MDA") if racks.areas else ()))
     if not out:
         what = f"an MDA of {racks.mda} racks has" if racks.mdas == 1 else (
@@ -363,7 +388,7 @@ def _places(dealing: _Dealing, longs: Sequence[Long], spots: Spots, center: Sequ
                         "on both sides of a main corridor for cabinets of its size.")  # fmt: skip
     apart = max((r.apart_mm for r in own), default=0)
     if apart and racks.mdas > 1:
-        gaps = [_gap_mm(x, spots, center, racks.mda) for x in out]
+        gaps = [_gap_mm(x, rows, racks, spots, center) for x in out]
         out = [x for x, g in zip(out, gaps, strict=True) if g >= apart - COINCIDENT_MM]
         if not out:
             most, least = (fmt(v, "gap_mm", commas=True, places=0) for v in (max(gaps), apart))
@@ -372,9 +397,11 @@ def _places(dealing: _Dealing, longs: Sequence[Long], spots: Spots, center: Sequ
     return out
 
 
-def _gap_mm(stands: Sequence[Stand], spots: Spots, center: Sequence[float], many: int) -> float:
+def _gap_mm(stands: Sequence[Stand], rows: RowPlan, racks: MixedRacks, spots: Spots,
+            center: Sequence[float]) -> float:  # fmt: skip
     """The least distance between the cabinets of two MDAs."""
-    boxes = [[s[3] for s in _nearest(spots, m, x, center[m])[:many]] for m, x in stands]
+    boxes = [[s[3] for s in _mda_spots(rows, racks, spots, center, name, at)[: racks.mda]]
+             for name, at in zip(ascii_uppercase, stands, strict=False)]  # fmt: skip
     return min(
         (hypot(max(q[0] - p[2], p[0] - q[2], 0), max(q[1] - p[3], p[1] - q[3], 0))
          for one, two in combinations(boxes, 2) for p in one for q in two),
@@ -595,10 +622,11 @@ def _fitted(room: Room, spacing: Spacing, racks: MixedRacks, trays: PodTrays | N
             ) -> tuple[list[PodPlan], Counts | None, str]:  # fmt: skip
     """The plans found, or the most blocks that would fit and what kept them out."""
     look = _Rows(room, spacing, racks, trays, mda_lines)
-    todo = []
+    todo, sizes = [], []
     near: Counts = (0,) * len(racks.block)
     for lines in _line_sets(room, spacing, racks, mda_lines):
         for halls in range(1, look.halls + 1):
+            sizes.append((halls, len(lines)))
             every = next(iter(look.bound(lines, halls)), [])
             for c in every:
                 if c[-1] >= racks.mdas:
@@ -607,6 +635,7 @@ def _fitted(room: Room, spacing: Spacing, racks: MixedRacks, trays: PodTrays | N
             if good and (without := look.without(lines)) is not None:
                 todo.append((min(without, max(map(racks.rank, good))), lines, halls))
     if not todo:
+        _there(racks, sizes)
         return [], near, ""
     todo.sort(key=lambda x: x[0], reverse=True)
     plans: list[PodPlan] = []
@@ -636,6 +665,12 @@ def _to_blame(room: Room, spacing: Spacing, racks: MixedRacks, trays: PodTrays |
     """The rule without which the blocks would fit, or all of them when no one is to blame."""
     areas = racks.areas or AreaRules()
     rules: list[AreaRule | BlockRule] = [*areas.rule, *(r for r in racks.rule if r.keep == "rows")]
+    for p in areas.place:
+        others = tuple(q for q in areas.place if q != p)
+        fewer = replace(racks, areas=replace(areas, place=others))
+        if (len(areas.place) == 1 and not rules) or (fewer.ruled and _fitted(
+                room, spacing, fewer, trays, mda_lines, ())[0]):  # fmt: skip
+            return p.says
     if len(rules) == 1:
         return rules[0].name
     for r in rules:
@@ -643,4 +678,18 @@ def _to_blame(room: Room, spacing: Spacing, racks: MixedRacks, trays: PodTrays |
                         rule=tuple(x for x in racks.rule if x != r))  # fmt: skip
         if not fewer.ruled or _fitted(room, spacing, fewer, trays, mda_lines, ())[0]:
             return r.name
-    return " and ".join(r.name for r in rules)
+    return " and ".join([*(r.name for r in rules), *(p.says for p in areas.place)])
+
+
+def _there(racks: MixedRacks, sizes: Sequence[tuple[int, int]]) -> None:
+    """Refuse a place for an MDA beside a main corridor or in a row that no plan has, from how many
+    main corridors and lines each has."""
+    halls = max((m for m, _ in sizes), default=0)
+    last = max((2 * m * n for m, n in sizes), default=0)
+    for p in racks.areas.place if racks.areas and sizes else ():
+        if p.corridor and p.corridor > halls:
+            raise RuleError(f"{p.says}: there is no main corridor {p.corridor}; the room has "
+                            f"{halls} at most.")  # fmt: skip
+        if p.numbers and p.numbers[-1] > last:
+            raise RuleError(f"{p.says}: there is no row {p.numbers[-1]}; the last is {last} "
+                            "at most.")  # fmt: skip

@@ -219,7 +219,7 @@ package covers.
   or near a door, checked against cabinets, corridors, walks and floor load.
 - [Say which rows each area may use](area-rules.md): keep the MDA to the first rows of a pod, or any
   distribution area to rows you choose, compare the hall with and without the rule, and set two MDAs
-  a least distance apart.
+  a least distance apart or fix where one stands.
 - [Lay several fabrics over one hall](fabric-maps.md): lay the cables of several networks over one
   hall, keep each in a file that halls share, turn them on and off in scenarios, and see which one
   fills a tray.

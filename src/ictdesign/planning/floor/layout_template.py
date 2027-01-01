@@ -218,6 +218,12 @@ class LayoutTemplate:
         if len(self.mdas) != racks.mdas:
             raise RuleError(f"{self.name} has {len(self.mdas)} MDAs and {racks.mdas} are asked "
                             'for: keep = "rows" deals them again.')  # fmt: skip
+        for p, m in ((p, m) for p in (racks.areas.place if racks.areas else ()) for m in self.mdas
+                     if m.letter == p.name):  # fmt: skip
+            at = p.lines(len(rows.rows), len(rows.lines))
+            if at not in (None, (m.corridor, m.lines)) or p.corridor not in (None, m.corridor + 1):
+                raise RuleError(f"{p.says}: it stands elsewhere in {self.name}, which keeps its "
+                                'pods: keep = "rows" deals them again.')  # fmt: skip
         try:
             return [_again(PodPlan(rows, racks, trays, self.pods, self.mdas), rows)]
         except RuleError as e:

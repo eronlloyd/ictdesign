@@ -360,7 +360,7 @@ class _Hold:
     def __init__(self, racks: MixedRacks, bands: Sequence[Band], mda_lines: Sequence[int],
                  made: Made):  # fmt: skip
         self.racks, self.bands, self.mda_lines, self.made = racks, bands, mda_lines, made
-        self.mdas = racks.mdas if racks.areas and racks.areas.of("MDA") else min(1, racks.mdas)
+        self.mdas = racks.mdas if racks.areas and racks.areas.for_mda else min(1, racks.mdas)
         self.either = cache(self._beside)
         self.of_band = cache(self._of_band)
 

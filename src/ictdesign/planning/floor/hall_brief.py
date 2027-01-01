@@ -863,6 +863,7 @@ rows_along = "xy"
             text += f"count = {b.count}\n" if b.count else ""
             text += f"at_least = {b.at_least}\n" if b.at_least else ""
             text += f"aisle_mm = {round(b.aisle_mm)}\n" if b.aisle_mm else ""
+            text += f"su_gpus = {k.pod_gpus // k.pod_sus}\n"
             out.append(text)
             cords.append(k._cord_text(f"{b.name} cord"))
             cables.append(k._cables_text(f"{b.name} cord", k._trunks_of(b)))

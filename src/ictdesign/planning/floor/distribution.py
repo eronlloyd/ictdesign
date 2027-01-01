@@ -13,6 +13,10 @@ Rows are numbered as the plan numbers them, line by line, or from where a pod st
 * ``AreaRule("HDA", "3-4", pod="*")`` keeps the HDA racks of every pod to its own third and fourth
   rows.
 
+``MdaPlace`` fixes one MDA instead: the one called A goes beside that main corridor, in those rows,
+or inside that part of the room, and the pods take what is left. An MDA with no place of its own
+still goes where the rules and the search put it.
+
 An area can have more than one rule, and may then stand in the rows of any of them. The MDA has its
 rows to itself unless ``alone`` is False; another area shares its rows unless ``alone`` is True.
 An area with no rule may stand in any row that no other area has to itself. A how-to guide,
@@ -36,10 +40,12 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from itertools import combinations, pairwise, product
+from string import ascii_uppercase
 
+from ...precision import at_least, within
 from .rules import RuleError
 
-__all__ = ["AREAS", "AreaRule", "AreaRules", "row_numbers"]
+__all__ = ["AREAS", "AreaRule", "AreaRules", "MdaPlace", "row_numbers"]
 
 AREAS = ("MDA", "IDA", "HDA", "ZDA", "EDA")
 At = tuple[int, int]  # a line and a row beside it, both from 0
@@ -107,15 +113,115 @@ class AreaRule:
 
 
 @dataclass(frozen=True, slots=True)
+class MdaPlace:
+    """Where the MDA called ``name`` (A, B and so on) stands: beside the main ``corridor`` of that
+    number, counted from 1, in the hall's ``rows`` of those numbers (``"13-14"``), all of which it
+    then has to itself, or with every cabinet inside ``box_mm``, (x0, y0, x1, y1) from the room's
+    top left corner on the plan. More than one of them hold together."""
+
+    name: str
+    corridor: int | None = None
+    rows: str = ""
+    box_mm: tuple[float, float, float, float] | None = None
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch("[A-Z]", self.name):
+            raise RuleError(f"{self.says}: an MDA's name is its letter, such as A.")
+        if self.corridor is None and not self.rows and self.box_mm is None:
+            raise RuleError(f"{self.says}: give its corridor, its rows or the part of the room it "
+                            "stands in.")  # fmt: skip
+        if self.corridor is not None and self.corridor < 1:
+            raise RuleError(f"{self.says}: main corridors are counted from 1.")
+        if self.rows and not self.numbers:
+            raise RuleError(f"{self.says}: rows {self.rows!r} can't be read: give numbers from 1, "
+                            'such as "13-14".')  # fmt: skip
+        for n in self.numbers:
+            other = n + 1 if n % 2 else n - 1
+            if other not in self.numbers:
+                raise RuleError(f"{self.says}: an MDA takes the rows on both sides of a main "
+                                f"corridor, so row {n} needs row {other}.")  # fmt: skip
+        x0, y0, x1, y1 = self.box_mm or (0, 0, 1, 1)
+        if x0 >= x1 or y0 >= y1:
+            raise RuleError(f"{self.says}: the part of the room has no size.")
+
+    @property
+    def says(self) -> str:
+        """The MDA's name, for messages."""
+        return f"MDA {self.name}"
+
+    @property
+    def numbers(self) -> tuple[int, ...]:
+        """The numbers of its rows, in order; none when it has none."""
+        return row_numbers(self.rows) if self.rows else ()
+
+    def lines(self, across: int, count: int) -> tuple[int, tuple[int, ...]] | None:
+        """The main corridor and the lines its rows are, on ``count`` lines of ``across`` rows; None
+        when it gives no rows.
+
+        Parameters
+        ----------
+        across
+            How many rows a line has.
+        count
+            How many lines there are.
+
+        Returns
+        -------
+        tuple[int, tuple[int, ...]] or None
+            Both counted from 0.
+
+        Raises
+        ------
+        RuleError
+            There are no such rows, or they aren't beside one main corridor in lines that follow
+            each other.
+        """
+        if not self.numbers:
+            return None
+        if self.numbers[-1] > count * across:
+            raise RuleError(f"{self.says}: there is no row {self.numbers[-1]}; the last is "
+                            f"{count * across}.")  # fmt: skip
+        halls = sorted({(n - 1) % across // 2 for n in self.numbers})
+        if len(halls) > 1:
+            raise RuleError(f"{self.says}: rows {self.rows} are beside main corridors "
+                            f"{' and '.join(str(m + 1) for m in halls)}, and an MDA stands beside "
+                            "one.")  # fmt: skip
+        if self.corridor is not None and self.corridor - 1 != halls[0]:
+            raise RuleError(f"{self.says}: rows {self.rows} are beside main corridor "
+                            f"{halls[0] + 1}, not {self.corridor}.")  # fmt: skip
+        got = tuple(sorted({(n - 1) // across for n in self.numbers}))
+        if len(got) != got[-1] - got[0] + 1:
+            raise RuleError(f"{self.says}: rows {self.rows} are in lines that don't follow each "
+                            "other.")  # fmt: skip
+        return halls[0], got
+
+    def holds(self, box: Sequence[float]) -> bool:
+        """Whether a cabinet's place, from the room's top left corner, is inside its part of the
+        room; True when it has none."""
+        if self.box_mm is None:
+            return True
+        x0, y0, x1, y1 = self.box_mm
+        return at_least(box[0], x0) and at_least(box[1], y0) and (
+            within(box[2], x1) and within(box[3], y1))  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class AreaRules:
     """Each ``rule``, and the area each kind of rack belongs to (``racks``, by the names
     ``PodRacks`` gives them). A kind that isn't named has the usual one: a pod's shared network
-    racks are HDA, and the cabinets of an SU are EDA."""
+    racks are HDA, and the cabinets of an SU are EDA. ``place`` fixes where some of the MDAs
+    stand."""
 
     rule: tuple[AreaRule, ...] = ()
     racks: tuple[tuple[str, str], ...] = ()
+    place: tuple[MdaPlace, ...] = ()
+
+    def __repr__(self) -> str:  # a kept search is known by this, so what isn't used isn't said
+        more = f", place={self.place!r}" if self.place else ""
+        return f"AreaRules(rule={self.rule!r}, racks={self.racks!r}{more})"
 
     def __post_init__(self) -> None:
+        self._check_places()
         for kind, area in self.racks:
             if area not in AREAS:
                 raise RuleError(f"{kind}: {area!r} is no distribution area: use one of "
@@ -133,6 +239,36 @@ class AreaRules:
                     or (one.is_alone and b <= a) or (two.is_alone and a <= b)):  # fmt: skip
                 raise RuleError(f"{one.name} and {two.name} can't both be: they need the same row, "
                                 f"{min(a & b)}.")  # fmt: skip
+
+    def _check_places(self) -> None:
+        """Places that can't be, whatever the room."""
+        main = [r for r in self.rule if r.area == "MDA"]
+        for i, p in enumerate(self.place):
+            mine = set(p.numbers)
+            for q in self.place[:i]:
+                if q.name == p.name:
+                    raise RuleError(f"{p.says}: it has two places; give them as one.")
+                if both := mine & set(q.numbers):
+                    raise RuleError(f"{p.says}: row {min(both)} is {q.says}'s too.")
+            if not mine:
+                continue
+            ruled = {n for r in main for n in r.numbers}
+            if main and all(r.pod is None for r in main) and (out := mine - ruled):
+                raise RuleError(f"{p.says}: row {min(out)} is outside the rule for the MDA: "
+                                f"{' and '.join(r.name for r in main)}.")  # fmt: skip
+            for r in self.rule:
+                if r.area != "MDA" and r.pod is None and r.is_alone and mine & set(r.numbers):
+                    raise RuleError(f"{p.says}: row {min(mine & set(r.numbers))} is kept for "
+                                    f"another area: {r.name}.")  # fmt: skip
+
+    @property
+    def for_mda(self) -> bool:
+        """Whether a rule or a place says where an MDA stands."""
+        return bool(self.place) or any(r.area == "MDA" for r in self.rule)
+
+    def place_of(self, letter: str) -> MdaPlace | None:
+        """Where the MDA with that letter is fixed, or None when the search may choose."""
+        return next((p for p in self.place if p.name == letter), None)
 
     def of(self, area: str) -> tuple[AreaRule, ...]:
         """The rules of one area."""
@@ -153,6 +289,10 @@ class AreaRules:
         if extra := sorted({k for k, _ in self.racks} - set(kinds)):
             raise RuleError(f"{extra[0]}: a pod has no such rack: it has {', '.join(kinds)}.")
         used = {self.area(k, k in su) for k in kinds} | ({"MDA"} if mdas else set())
+        for p in self.place:
+            if p.name not in ascii_uppercase[:mdas]:
+                there = " and ".join(ascii_uppercase[:mdas]) or "none"
+                raise RuleError(f"{p.says}: the hall has no such MDA; it has {there}.")
         for r in self.rule:
             if r.area not in used:
                 raise RuleError(f"{r.name}: no rack belongs to that area.")

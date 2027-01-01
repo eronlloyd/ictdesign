@@ -142,7 +142,7 @@ what an SU holds stays on it with the source you gave, for the owner to confirm:
 | Give | With |
 |---|---|
 | The room | `ifc` in `hall.toml` |
-| What an SU holds | `--ra`, or `--su-gpus` and `--su-kw` |
+| What an SU holds | `--ra`, or `--su-gpus` and `--su-kw`; in [a mixed hall](mixed-halls.md#count-what-each-block-yields), `su_gpus` and `su_kw` in each `[[block]]` |
 | What a loaded cabinet weighs | `--rack-kg "GPU*=1400"`, once for each kind of cabinet |
 | What the floor can carry | `--floor-rating 12`, in kN/m² |
 

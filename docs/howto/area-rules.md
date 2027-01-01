@@ -1,7 +1,7 @@
 ---
 index: 127
 group: "Spaces and data halls"
-summary: "keep the MDA to the first rows of a pod, or any distribution area to rows you choose, compare the hall with and without the rule, and set two MDAs a least distance apart."
+summary: "keep the MDA to the first rows of a pod, or any distribution area to rows you choose, compare the hall with and without the rule, and set two MDAs a least distance apart or fix where one stands."
 ---
 
 # Say which rows each area may use
@@ -119,6 +119,41 @@ MDA in rows 1-4 of pod 1: two MDAs stand 1,829 mm apart at most, and the rule ne
 
 Two rules, one for a pod at each end of the hall, keep them further apart.
 
+## Fix where one MDA stands
+
+A rule says where any MDA may stand. An `MdaPlace` is for one of them, by its letter: the one that has to
+be near the carriers' entrance, for example. Give its main corridor, its rows, the part of the room
+that holds all its cabinets, or more than one of these:
+
+```pycon
+>>> from ictdesign.planning.floor.distribution import MdaPlace
+>>> # MDA A in the corner by the way in, 15 m across and 8 m down; MDA B in the last two rows
+>>> corner = MdaPlace("A", box_mm=(0, 0, 15000, 8000))
+>>> fixed = AreaRules(place=(corner, MdaPlace("B", rows="27-28")))
+>>> placed = best(replace(ask["racks"], areas=fixed))
+>>> len(placed.pods), [(m.letter, m.corridor + 1, m.lines) for m in placed.mdas]
+(7, [('A', 1, (1,)), ('B', 2, (6,))])
+>>> # Draw the plan with both where they were put
+>>> d = floor_plan(placed.place(ask["room"], ask["rack"]), clearances=False, problems=False)
+```
+
+<!-- output: d as area-rules-places.svg -->
+![The example hall with MDA A in blue in row 5 and row 6, in the corner by the way in, and MDA B in blue in rows 27 and 28 at the far end, with seven pods around them](images/area-rules-places.svg)
+
+An MDA with rows of its own takes all of them, and no other rack stands there. Leave one MDA without a
+place and the search finds the best one for it, at any `apart_mm` a rule asks for. A place that
+can't be is refused, with the reason:
+
+```pycon
+>>> # Eight cabinets need more than this
+>>> small = AreaRules(place=(MdaPlace("A", box_mm=(0, 0, 3000, 2000)),))
+>>> try:
+...     best(replace(ask["racks"], areas=small))
+... except ValueError as e:
+...     print(e)
+MDA A: the lines it may take, inside its part of the room, have 0 positions at most, clear of columns, doors and reserved areas, and it needs 8.
+```
+
 ## Ask for it in the hall's file
 
 With a `[distribution]` table in `hall.toml`, [`ictutils hall-plan`](plan-a-hall.md) does all of this
@@ -133,6 +168,24 @@ area = "MDA"
 rows = "1-4"
 pod = 1
 ```
+
+Or fix an MDA in place of the rule, with `corridor`, `rows`, or a `corner` and a `size` across and down the
+plan from the room's top left corner:
+
+```toml
+[[distribution.mda]]
+name = "A"
+corner = [0, 0]
+size = ["15 m", "8 m"]
+
+[[distribution.mda]]
+name = "B"
+rows = "27-28"
+```
+
+A place that no layout can give is refused with the line of the file it is on. The MDA keeps its place
+in [a hall planned from a saved layout](layout-as-a-template.md) and in [one that opens in
+phases](open-a-hall-in-phases.md), and [the check of separate paths](diverse-trunks.md) starts from it.
 
 The rules hold in [a hall that mixes kinds of pod](mixed-halls.md#give-a-block-its-rows) too, where a kind can also
 have rows of its own.

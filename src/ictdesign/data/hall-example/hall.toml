@@ -46,6 +46,8 @@ mdas = 2
 # sus = 8
 # network = {SPINE = 4}
 # cabinet = "generic-cabinet-45u-800x1200"  # its own cabinet, when it isn't the hall's
+# su_gpus = 32                              # the GPUs in one SU, for the scorecard; 0 for storage
+# su_kw = 530                               # and what its cabinets draw; from [power] when left out
 #
 # [[block]]
 # name = "Storage"
@@ -263,6 +265,14 @@ tray_tier = 2
 # area = "MDA"
 # rows = "1-4"                              # by number, such as "1-4, 9"
 # pod = 1                                   # counted from this pod's first row; the hall's rows if not
+#
+# To say where one MDA stands, and leave the search to place the other. Give any of the three.
+# [[distribution.mda]]
+# name = "A"                                # its letter
+# corridor = 1                              # beside this main corridor
+# rows = "1-2"                              # in these rows, which it then has to itself
+# corner = [0, 0]                           # or with every cabinet inside this part of the room
+# size = ["15 m", "8 m"]                    # across and down the plan from that corner
 
 # The floor's tiles, and areas to keep free of cabinets: made-up places and sizes, so put your own in.
 # [grid]
