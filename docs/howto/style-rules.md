@@ -357,6 +357,42 @@ the same table serves. A device in a rack is `equipment`:
 A rack that stands on no layout has a table of its own: [`rack_attributes`](../reference/spaces/attributes.md) goes with
 its [elevation](../reference/spaces/racks.md).
 
+## Bring label rules from QGIS
+
+If a layer in QGIS has the labels you want, save its style as a `.qml` and read it with
+[`read_qml`](../reference/draw/qgis.md). `rename` pairs the layer's fields with the library's, and `scale` is the scale
+of your sheet, since QGIS has its text in points on paper:
+
+```pycon
+>>> from ictdesign.draw.qgis import read_qml
+>>> # What QGIS saved: this much of it, for a short example
+>>> qml = """<qgis version="3.34" labelsEnabled="1"><labeling type="rule-based"><rules>
+...   <rule description="Steep" filter="&quot;BENDS&quot; > 180"><settings>
+...     <text-style fieldName="concat(&quot;ROUTE&quot;, ': ', &quot;BENDS&quot;, '°')" isExpression="1"
+...       fontFamily="Open Sans" fontSize="9" fontSizeUnit="Point" textColor="201,42,42,255"/>
+...     <placement placement="2" priority="8"/></settings></rule>
+...   <rule description="Long" filter="$length > 10"><settings>
+...     <text-style fieldName="ROUTE"/></settings></rule>
+... </rules></labeling></qgis>"""
+>>> gis = read_qml(qml, scale=50, rename={"ROUTE": "pathway", "BENDS": "pull_bends_deg"})
+>>> [(r.name, r.when, r.size) for r in gis.rules]
+[('Steep', 'pull_bends_deg > 180', 158.75)]
+>>> # What didn't carry over, and why
+>>> print("\n".join(gis.notes))
+Steep: the font, Open Sans
+Long: left out, with the rules under it: '$length > 10': $length isn't known here.
+>>> # One label a pathway, as the GIS has one line for each, and a line to it if there is no room
+>>> from dataclasses import replace
+>>> steep = replace(gis.rules[0], per="pathway", callout=True)
+>>> from_gis = apply_style(bare, StyleSheet("From QGIS", labels=(steep,)), table)
+```
+
+<!-- output: from_gis as style-rules-qgis.svg -->
+![The plan with the conduit's bends in red, as the QGIS style writes them](images/style-rules-qgis.svg)
+
+Conditions, text, sizes, colors, halos, placement, priority and repeats carry over. Fonts, shadows and functions of a
+feature's geometry don't, and `notes` says so for each rule.
+
 ## Attributes of your own
 
 A rule can test anything you know about a part. Give `own` a row by the part's key or by its name. A name passes
