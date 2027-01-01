@@ -25,7 +25,7 @@ guide [Hand a hall plan over](https://www.ictdesign.dev/howto/hand-a-hall-plan-o
 >>> hall = example()
 >>> best = finish(hall, search(**hall.request(), target_value=4).designs[:1])[0]
 >>> [t.name for t in terms(best)][:6]
-['aisle', 'cold aisle', 'hot aisle', 'corridor', 'row', 'scalable unit (SU)']
+['aisle', 'cold aisle', 'hot aisle', 'corridor', 'main corridor', 'side corridor']
 >>> pages = handoff_pages(hall, best)
 >>> pages[2].title
 'Hall 1: for the architect'

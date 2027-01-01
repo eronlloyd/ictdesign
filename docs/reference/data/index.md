@@ -80,7 +80,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`form_factors.toml`](form_factors.md) | form_factor, tab_color | 32 |  |
 | [`framing.toml`](framing.md) | stud, box, rule | 10 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
-| [`glossary.toml`](glossary.md) | term | 33 |  |
+| [`glossary.toml`](glossary.md) | term | 37 |  |
 | [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 125 |  |
 | [`hall_door_security.toml`](hall_door_security.md) | set, lock, limit | 11 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |

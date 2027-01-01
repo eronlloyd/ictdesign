@@ -208,6 +208,7 @@ Note: 28 trays would carry more cable than they are rated for if filled to the l
 Note: Cabinet and half its aisles, P02-SU01-GPU1: 8.3 kN/m² is over the 7.18 kN/m² assumed for the floor. Ask the structural engineer for its rating.
 Note: One wheel on the way in, Crated cabinet: 9.81 kN is over the 8.9 kN assumed for the floor. Ask the structural engineer for its rating.
 Note: the structural loads still assume spread load up to 7.18 kN/m²; load on one foot, post or pedestal up to 8.9 kN; load on one wheel up to 8.9 kN; hung load up to 1.2 kN/m²; moving loads times 1.25; GPU* 1,471.9 kg; weight of MPO cord, MPO trunk from its diameter; trays of 25 kg/m².
+Note: these limits are design choices. Where the adopted code or the authority having jurisdiction asks for more, that wins.
 Written: phases/layouts/layout-1.json, phases/layouts/layout-2.json, phases/layouts/layout-3.json, phases/layouts/layout-4.json, phases/layouts/layout-5.json, phases/layouts/layouts.csv, phases/layouts/layout-1.svg, phases/layouts/layout-1-loads.svg, phases/layouts/layout-1-phases.svg, phases/layouts/layout-1-bom.csv, phases/layouts/layout-1-phases-bom.csv, phases/layouts/layout-1-overhead.svg, phases/layouts/layout-1-study.json
 ```
 

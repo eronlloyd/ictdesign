@@ -45,7 +45,9 @@ __all__ = ["KINDS", "Corridor", "add_corridors", "check_fronts", "corridors"]
 KINDS = ("main", "side", "middle", "perimeter")
 _LEAST_MM = 300.0  # a gap narrower than this is no way to walk
 _IN_LINE_MM = 1.0
-_TEXT_MM, _TAG_MM = 180.0, 1200.0  # the names on a plan, and the room for a door's own tag
+_TEXT_MM = 180.0  # the names on a plan
+_TAG_MM = 1200.0  # the room for a door's own tag
+_ROW_MM = 1500.0  # and for a row's name
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,19 +161,26 @@ def add_corridors(d: Drawing, layout: Layout) -> Drawing:
         The same plan.
     """
     d.layers["corridors"] = Layer(label="Corridors")
-    doors = [bounding_box(k.outline) for k in layout.floor.keepouts if k.kind == "door"]
-    for c in corridors(layout):
-        x0, y0, x1, y1 = c.box_mm
+    taken = [grow_box(bounding_box(k.outline), _TAG_MM) for k in layout.floor.keepouts
+             if k.kind == "door"]  # fmt: skip
+    for p in layout.racks:  # a row's name stands at its end
+        a, b, c, e = p.box_mm
+        flat = p.facing in ("north", "south")
+        taken.append((a - _ROW_MM * flat, b - _ROW_MM * (not flat),
+                      c + _ROW_MM * flat, e + _ROW_MM * (not flat)))  # fmt: skip
+    for way in corridors(layout):
+        x0, y0, x1, y1 = way.box_mm
         up = y1 - y0 > x1 - x0
-        says = c.name if c.kind != "main" else f"{c.name} (main)"
-        # near an end, off the trays' and the aisles' names in the middle, and off the doors' tags
-        half = text_width(says, _TEXT_MM) / 2
-        for share in (0.9, 0.8, 0.7, 0.1, 0.2) if up else (0.3, 0.2, 0.7, 0.8):
-            x, y = (x0 + x1) / 2, (y0 + y1) / 2
-            x, y = (x, y0 + share * (y1 - y0)) if up else (x0 + share * (x1 - x0), y)
-            says_at = (x, y - half, x, y + half) if up else (x - half, y, x + half, y)
-            if not any(boxes_overlap(grow_box(says_at, _TAG_MM), b) for b in doors):
-                break
+        says = way.name if way.kind != "main" else f"{way.name} (main)"
+        half = text_width(says, _TEXT_MM) / 2 + 150
+        places = []
+        for n in range(8, 69, 4):  # near the south or the west end, off all the other names
+            x, y = (((x0 + x1) / 2, y1 - (y1 - y0) * n / 100) if up
+                    else (x0 + (x1 - x0) * (n + 22) / 100, (y0 + y1) / 2))  # fmt: skip
+            at = (x - 150, y - half, x + 150, y + half) if up else (
+                x - half, y - 150, x + half, y + 150)  # fmt: skip
+            places.append((sum(boxes_overlap(at, b) for b in taken), n, x, y))
+        _, _, x, y = min(places)
         d.add(
             Text(x, y, says, _TEXT_MM, rotate=-90 if up else 0, color="#5b5b57", layer="corridors")
         )
