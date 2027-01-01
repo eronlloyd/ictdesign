@@ -73,13 +73,18 @@ def _r(v: float) -> float:
 
 
 class _Reader:
-    def __init__(self, f, story: str | None, kernel: bool = False):
+    """One story of a file. Readers of the other stories of the same file can share ``above``,
+    what holds each object, so that it is looked up once and not for every story."""
+
+    def __init__(self, f, story: str | None, kernel: bool = False,
+                 above: dict[int, Any] | None = None):  # fmt: skip
         import ifcopenshell.util.element as ue
         import ifcopenshell.util.placement as up
         import ifcopenshell.util.unit as uu
         import numpy as np
 
         self.f, self.ue, self.up, self.np = f, ue, up, np
+        self.above = {} if above is None else above
         self.use_kernel, self._settings = kernel, cast(Any, None)
         self._whole = cast(Any, None)
         self.mm = uu.calculate_unit_scale(f) * 1000.0  # mm per file length unit
@@ -118,15 +123,22 @@ class _Reader:
 
     def in_story(self, obj) -> bool:
         """Whether an element or space is in the story, directly or through what holds it."""
-        seen = 0
+        seen, story = 0, self.story.id()
         while obj is not None and seen < 64:
-            if obj == self.story:
+            n = obj.id()
+            if n == story:
                 return True
-            nxt = self.ue.get_container(obj) or self.ue.get_aggregate(obj)
-            if nxt is None and obj.is_a("IfcSpatialZone"):  # referenced by its story
-                nxt = self.referenced.get(obj.id())
-            obj, seen = nxt, seen + 1
+            if n not in self.above:
+                self.above[n] = self._holder(obj)
+            obj, seen = self.above[n], seen + 1
         return False
+
+    def _holder(self, obj):
+        """What holds an object directly, or None."""
+        nxt = self.ue.get_container(obj) or self.ue.get_aggregate(obj)
+        if nxt is None and obj.is_a("IfcSpatialZone"):  # referenced by its story
+            nxt = self.referenced.get(obj.id())
+        return nxt
 
     # --- values -------------------------------------------------------------------------------
 

@@ -3,6 +3,7 @@ machine can't fail it."""
 
 import math
 import random
+from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
 import pytest
@@ -20,6 +21,7 @@ from ictdesign.planning.floor.search import search
 from ictdesign.planning.floor.walks import walks
 from ictdesign.spaces import racks
 
+BUILDING = Path(__file__).parents[1] / "docs/blog/files/mixed-use-building.ifc"
 TEXT = """rack A, generic-2-post-45u
 U45 PP-1, patch-panel-24-1u
 U44 SW-1, switch-48-poe-1u
@@ -118,3 +120,21 @@ def test_a_rack_is_cut_off_when_no_place_before_it_is_reached():
     for reached in (labels, some, {}):
         for r in made.racks[::25]:
             assert far._floor.reached(r, reached) == (far._floor.front(r, reached) is not None)
+
+
+def test_what_holds_a_part_of_a_building_is_looked_up_once_for_all_its_floors(monkeypatch):
+    pytest.importorskip("ifcopenshell")
+    from ictdesign.ifc import read
+    from ictdesign.ifc.site import floors_from_ifc
+
+    looked, holder = [], read._Reader._holder
+    monkeypatch.setattr(
+        read._Reader, "_holder", lambda self, obj: looked.append(obj.id()) or holder(self, obj)
+    )
+    floors = floors_from_ifc(BUILDING)
+    assert len(floors) == 5
+    assert len(looked) == len(set(looked))
+    monkeypatch.undo()
+    for _, model in floors:  # each floor is what reading it alone gives
+        alone = read.read_ifc(BUILDING, story=model.story_key.removeprefix("ifc:"), kernel=True)
+        assert alone == model

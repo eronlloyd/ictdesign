@@ -783,15 +783,16 @@ def floors_from_ifc(path: str | Path, *, kinds: dict[str, str] | None = None,
     """
     import ifcopenshell.util.element as ue
 
-    from .read import _open, from_ifc
+    from .read import _open, _Reader
 
     f, sha256 = _open(path), _sha256(path)
     held = {at.id() for s in f.by_type("IfcSpace") if (at := _story_of(s)) is not None}
     buildings: dict[int, tuple[str, list[tuple[Layout, IfcModel]]]] = {}
+    above: dict[int, Any] = {}
     for story in sorted(f.by_type("IfcBuildingStorey"), key=lambda s: s.id()):
         if story.id() not in held:
             continue
-        model = from_ifc(f, story=story.GlobalId, kernel=True)
+        model = _Reader(f, story.GlobalId, True, above).model()
         lay = site_layout(model, kinds=kinds, racks=racks, uses=uses, name=story.Name or "")
         if not lay.spaces:
             continue
