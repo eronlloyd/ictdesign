@@ -30,7 +30,7 @@ from ..draw.label_rules import Thing, in_sight, place, wanted
 from ..draw.styles import StyleSheet, material_of
 from ..geometry.plan import convex_hull, inside
 from ..geometry.visible import Piece, Surface, paint_order
-from .model import Element, Geometry, IfcModel, element_record, surface
+from .model import Element, Geometry, IfcModel, element_record, kind_of, surface
 
 __all__ = ["model_view", "projection"]
 
@@ -162,8 +162,10 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
     parts: list[tuple[dict[str, object], list[tuple[float, float]]]] = []  # for the label rules
     for e in model.spaces + model.zones + model.elements:
         geometry = e.geometry or (types[e.type_key].geometry if e.type_key in types else ())
-        record = joined(element_record(e, types), data)
-        red, green, blue, _ = surface({k: str(v) for k, v in record.items()}, style)
+        record: dict[str, object] = (
+            joined(element_record(e, types), data) if style is not None
+                  else {"kind": kind_of(e, types)})  # fmt: skip
+        red, green, blue, _ = surface(record, style)
         rgb = (red, green, blue)
         mat = material_of(style, record) if style is not None else None
         look = ""

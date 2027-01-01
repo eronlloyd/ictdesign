@@ -1,22 +1,30 @@
 """The attribute table of a layout, and the drawings and models that use it (#1222)."""
 
+import math
+
 import pytest
 
 from ictdesign.cabling.cables import CableLine
 from ictdesign.cabling.devices import Device
 from ictdesign.cabling.horizontal import Outlet
-from ictdesign.draw import Style, Text
+from ictdesign.draw import Style, Text, to_svg
 from ictdesign.draw.label_rules import LabelRule, fields, label, things
 from ictdesign.draw.styles import SEP, Material, Rule, RuleBased, StyleSheet, apply_style, highlight
-from ictdesign.ifc.model import ifc_model
+from ictdesign.ifc.model import element_record, ifc_model
+from ictdesign.ifc.read import from_ifc
 from ictdesign.ifc.view import model_view
+from ictdesign.ifc.write import model_to_ifc, to_ifc
 from ictdesign.pathways import systems
 from ictdesign.pathways.detail import pathway_plan
 from ictdesign.pathways.drops import PullBox, check
+from ictdesign.pathways.elevation import route_elevation
 from ictdesign.pathways.routing import Cable, fill_plan, route_cables
-from ictdesign.spaces.attributes import AttributesError, attributes, where
-from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, floor_plan, rect
-from ictdesign.spaces.racks import Rack, rack_type
+from ictdesign.spaces.attributes import AttributesError, attributes, rack_attributes, where
+from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, RackGroup, floor_plan, rect
+from ictdesign.spaces.hall import SectionLine, row_elevation, section
+from ictdesign.spaces.rack_views import rack_face, rack_side, rack_views
+from ictdesign.spaces.racks import Device as RackDevice
+from ictdesign.spaces.racks import Rack, device_type, elevation, rack_type
 
 ZIGZAG = ((500, 4000), (4000, 4000), (4000, 5000), (7000, 5000), (7000, 5800))
 
@@ -183,7 +191,7 @@ def test_one_rule_labels_a_floor_plan_a_detail_plan_and_a_model(room):
 
 def test_a_table_colors_a_model(room):
     red = Style(material=Material("#ff0000"))
-    rules = RuleBased("r", (Rule("conduit", red, "carrier = 'conduit'"),))
+    rules = RuleBased("r", (Rule("long conduit", red, "carrier = 'conduit' and length_m > 1"),))
     model = ifc_model(room, detail="fine")
     sheet = StyleSheet("Red", renderers=(rules,))
     plain = model_view(model, labels=False, style=sheet)
@@ -222,3 +230,96 @@ def test_a_plan_colors_outlets_and_devices_by_what_they_are(room):
 
     marked = attributes(room, own={"S1": {"phase": 2}})
     assert where(marked, "phase = 2") == ["outlet:S1"]
+
+
+def test_a_rack_on_its_own_has_the_ids_its_elevation_draws():
+    rack = Rack(rack_type("generic-cabinet-42u-600x1070"), name="A1")
+    rack.devices.append(RackDevice(device_type("switch-48-1u"), 40, name="SW-1"))
+    table = rack_attributes(rack)
+    assert table["rack:A1"]["devices"] == 1
+    for view in (elevation(rack), rack_face(rack), rack_side(rack), rack_views(rack)):
+        assert set(table) <= {t.record["id"] for t in things(view)}
+    unnamed = Rack(rack.rack_type, rack.devices)
+    assert list(rack_attributes(unnamed)) == ["device:SW-1"]
+    assert {t.record["id"] for t in things(elevation(unnamed))} == {"device:SW-1"}
+
+
+@pytest.fixture
+def row(room):
+    group = RackGroup("row-a", "Row A")
+    for p in room.racks:
+        p.group = group
+    room.racks[0].rack.devices.append(RackDevice(device_type("switch-48-1u"), 40, name="SW-1"))
+    duct = rect(1500, 1400, 3000, 2000)
+    room.floor.keepouts.append(Keepout("Duct 1", duct, "duct", z_min_mm=3300))
+    return room
+
+
+def test_an_elevation_is_styled_and_labeled_by_the_rules_of_the_plan(row):
+    table = attributes(row)
+    assert table["device:SW-1"]["rack"] == "A1"
+    assert table["keepout:Duct 1"]["use"] == "duct"
+    line = SectionLine("A", (1000, 1865), (8000, 1865))
+    front, cut = row_elevation(row, "row-a"), section(row, line)
+    for view in (front, cut):
+        drawn = {t.record["id"] for t in things(view)}
+        assert {"rack:A1", "device:SW-1", "pathway:Tray:1", "keepout:Duct 1"} <= drawn
+        assert drawn <= set(table)
+        red = highlight(view, "part = 'equipment' and units = 1", Style(fill="#ff0000"), table)
+        assert "#ff0000" in to_svg(red)
+        says = [LabelRule("way", "pathway || ' ' || elevation_mm", when="part = 'segment'")]
+        texts = {t.text for t in label(view, says, table).items if isinstance(t, Text)}
+        assert "Tray 2700" in texts
+
+
+def test_a_route_elevation_names_its_parts_as_the_table_does(room):
+    cables = route_cables(room, [Cable("Link", "A1", "B1", CableLine.of("cat6a", 24))])
+    view = route_elevation(room, cables, "Link")
+    drawn = {t.record["id"] for t in things(view)}
+    assert {"rack:A1", "rack:B1", "cable:Link"} <= drawn
+    assert any(":support:" in key for key in drawn)
+    assert drawn <= set(attributes(room, cables=cables))
+
+
+def test_an_element_says_what_its_property_sets_say(row):
+    model = ifc_model(row, detail="fine")
+    types = {t.key: t for t in model.types}
+    said = {e.key: element_record(e, types) for e in model.elements}
+    tray = next(row for row in said.values() if row.get("carrier") == "ladder")
+    assert tray["support_span_mm"] == pytest.approx(3657.6)
+    assert (tray["pathway"], tray["width_mm"], tray["elevation_mm"]) == ("Tray", 304.8, 2700)
+    assert said["rack:A1"]["max_weight_kg"] == 1000
+    assert (said["rack:A1"]["status"], said["rack:A1"]["phase"]) == ("planned", "new")
+    kits = [row for row in said.values() if "ICT_Part.Part" in row]
+    assert "generic:splice-plate-kit" in {row["ICT_Part.Part"] for row in kits}
+    assert not any("part" in row for row in kits)
+
+
+def test_the_ifc_file_takes_the_rules_and_the_table_of_the_plan(room):
+    pytest.importorskip("ifcopenshell")
+    orange = Style(material=Material("#ff8000"))
+    sheet = StyleSheet("Wide", renderers=(RuleBased("wide", (
+        Rule("by pset", orange, "carrier = 'ladder' and width_mm > 300"),)),))  # fmt: skip
+    f = model_to_ifc(ifc_model(room), style=sheet, issued="2027-01-01")
+    assert any(round(c.Green, 2) == 0.5 for c in f.by_type("IfcColourRgb"))
+    owned = StyleSheet("Mine", renderers=(RuleBased("mine", (
+        Rule("owner", orange, "owner = 'me'"),)),))  # fmt: skip
+    for data, found in ((None, False), ({"rack:A1": {"owner": "me"}}, True)):
+        f = to_ifc(room, style=owned, data=data, issued="2027-01-01")
+        assert any(round(c.Green, 2) == 0.5 for c in f.by_type("IfcColourRgb")) is found
+
+
+def test_a_file_in_radians_is_read_in_degrees(room):
+    pytest.importorskip("ifcopenshell")
+    f = to_ifc(room, issued="2027-01-01")
+    as_written = _angles(from_ifc(f))
+    assert 90 in as_written
+    units = f.by_type("IfcUnitAssignment")[0]
+    units.Units = [u.ConversionFactor.UnitComponent if u.is_a("IfcConversionBasedUnit") else u
+                   for u in units.Units]  # fmt: skip
+    assert _angles(from_ifc(f)) == pytest.approx([math.degrees(a) for a in as_written])
+
+
+def _angles(model):
+    return [v for e in model.elements for _, props in e.psets for _, (kind, v) in props
+            if kind == "IfcPlaneAngleMeasure"]  # fmt: skip

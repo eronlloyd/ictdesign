@@ -26,15 +26,25 @@ from dataclasses import replace
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
+from ..draw.expressions import joined
 from ..errors import ICTDesignError
 from ..precision import IFC_CONTEXT_PRECISION
 from . import require_ifcopenshell
 from .guid import global_id
 from .mapping import PROPERTY_ENUMERATIONS
-from .model import Element, ElementType, Geometry, IfcModel, element_record, ifc_model, surface
+from .model import (
+    Element,
+    ElementType,
+    Geometry,
+    IfcModel,
+    element_record,
+    ifc_model,
+    kind_of,
+    surface,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
     from pathlib import Path
 
     from ..cabling.connections import Plant
@@ -84,9 +94,11 @@ def header_time(issued: _dt.datetime | _dt.date | str | None = None) -> str:
 
 
 class _Writer:
-    def __init__(self, m: IfcModel, ifcopenshell: Any, sheet: StyleSheet | None = None):
+    def __init__(self, m: IfcModel, ifcopenshell: Any, sheet: StyleSheet | None = None,
+                 data: Mapping[str, Mapping[str, object]] | None = None):  # fmt: skip
         self.m = m
         self.sheet = sheet
+        self.data = data
         self.types = {t.key: t for t in m.types}
         self.f = ifcopenshell.file(schema=m.schema)
         self.styles: dict[tuple, Any] = {}
@@ -155,10 +167,11 @@ class _Writer:
         """The surface style of an element or type: its style's color (``STYLES``), or the
         material the style sheet gives it; one ``IfcSurfaceStyle`` for each style and color,
         named by the style (and a number after the first when a sheet colors it two ways)."""
-        record = element_record(obj, self.types)
-        name = record["kind"]
+        name = kind_of(obj, self.types)
         if not name:
             return None
+        record = (joined(element_record(obj, self.types), self.data) if self.sheet is not None
+                  else {"kind": name})  # fmt: skip
         r, g, b, t = surface(record, self.sheet)
         key = (name, r, g, b, t)
         if key not in self.styles:
@@ -581,6 +594,7 @@ def model_to_ifc(
     organization: str = "",
     notice: str = "",
     style: StyleSheet | None = None,
+    data: Mapping[str, Mapping[str, object]] | None = None,
 ) -> Any:
     """An ``ifcopenshell.file`` of an ``IfcModel``.
 
@@ -599,6 +613,8 @@ def model_to_ifc(
     style
         A style sheet whose styles' ``material`` give the surface styles their colors
         (``draw.styles.material_of``); None keeps the library's colors (``model.STYLES``).
+    data
+        More attributes of the elements for its rules to test, by key, as for ``view.model_view``.
 
     Returns
     -------
@@ -614,7 +630,7 @@ def model_to_ifc(
     there = {e.key for e in (*solid, *model.spaces)}
     solid, spaces = ([replace(e, parent="") if e.parent and e.parent not in there else e
                       for e in x] for x in (solid, model.spaces))  # fmt: skip
-    w = _Writer(replace(model, elements=solid, spaces=spaces), ifcopenshell, style)
+    w = _Writer(replace(model, elements=solid, spaces=spaces), ifcopenshell, style, data)
     return w.write(issued, author, organization or CREDIT, notice, __version__, ifcopenshell)
 
 
@@ -631,6 +647,7 @@ def to_ifc(
     organization: str = "",
     notice: str = "",
     style: StyleSheet | None = None,
+    data: Mapping[str, Mapping[str, object]] | None = None,
     raised_floor: RaisedFloor | None = None,
     bonding_grid: BondingGrid | None = None,
     hung: Iterable[Trapeze] | None = None,
@@ -662,6 +679,8 @@ def to_ifc(
     style
         A style sheet whose styles' ``material`` give the surface styles their colors
         (``draw.styles.material_of``); None keeps the library's colors (``model.STYLES``).
+    data
+        More attributes of the elements for its rules to test, by key, as for ``view.model_view``.
     raised_floor
         The raised floor under it (``spaces.raised_floor``), as its panels, pedestals and stringers
         (``ifc.raised``); that of ``bonding_grid`` when left out.
@@ -679,7 +698,7 @@ def to_ifc(
     m = ifc_model(layout, plant, schema=schema, project=project, site=site, building=building,
                   raised_floor=raised_floor, bonding_grid=bonding_grid, hung=hung)  # fmt: skip
     return model_to_ifc(m, issued=issued, author=author, organization=organization,
-                        notice=notice, style=style)  # fmt: skip
+                        notice=notice, style=style, data=data)  # fmt: skip
 
 
 def write_ifc(layout: Layout, path: str | Path, *, plant: Plant | None = None, **kw: Any) -> None:

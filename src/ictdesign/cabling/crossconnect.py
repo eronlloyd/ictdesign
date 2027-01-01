@@ -9,7 +9,7 @@ their NetBox ``color`` (else by cable type), and say what they are in their titl
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import cast
 
 from ..draw import (
@@ -120,7 +120,11 @@ def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
     taken: set[str] = set()
     for n, (rack, e) in enumerate(zip(racks, elevations, strict=True)):
         dx = GAP_MM + n * pitch
-        items.append(Group(tuple(e.items), translate(dx, 0), title=rack.label,
+        # The group is the rack, so the empty rack in it needs no id too.
+        inside = (replace(it, meta=Meta())
+                 if isinstance(it, Group) and it.meta.kind == "rack" else it
+                 for it in e.items)  # fmt: skip
+        items.append(Group(tuple(inside), translate(dx, 0), title=rack.label,
                            meta=Meta.of(id=unique_key(f"rack:{rack.name or f'#{n + 1}'}", taken),
                                         kind="rack", name=rack.label)))  # fmt: skip
         items.append(Text(dx + RACK_WIDTH_MM / 2, -TITLE_MM + 4, rack.label, 14,

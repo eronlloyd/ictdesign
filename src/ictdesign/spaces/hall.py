@@ -43,7 +43,7 @@ from __future__ import annotations
 import itertools
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 
 from .._frozen import read_only
@@ -55,6 +55,7 @@ from ..draw import (
     Drawing,
     Group,
     Line,
+    Meta,
     Polyline,
     Rect,
     Style,
@@ -66,6 +67,7 @@ from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box, box_covered, boxes_overlap
 from ..precision import COINCIDENT_MM, fmt, within
 from .floor import Box, Keepout, Layout, Pathway, PlacedRack, Point, Space
+from .keys import device_keys, keepout_key, rack_key, run_key
 from .rack_views import STYLES as VIEW_STYLES
 from .rack_views import _face_items, _side_items, frame
 
@@ -565,11 +567,12 @@ class ElevationView:
 
 
 def elevation_band(
-    v: ElevationView, b: Box, z0_mm: float, z1_mm: float, style: str, title: str = ""
-) -> Rect:
+    v: ElevationView, b: Box, z0_mm: float, z1_mm: float, style: str, title: str = "",
+    meta: Meta | None = None,
+) -> Rect:  # fmt: skip
     """A plan box from height ``z0_mm`` to ``z1_mm`` as a rectangle in the view ``v``."""
     u0, u1 = v.span(b)
-    return Rect(u0, -z1_mm, u1 - u0, z1_mm - z0_mm, style=style, title=title)
+    return Rect(u0, -z1_mm, u1 - u0, z1_mm - z0_mm, style=style, title=title, meta=meta or Meta())
 
 
 def _strip(items) -> tuple:
@@ -620,23 +623,26 @@ def _context(d: Drawing, layout: Layout, v: ElevationView, lo: float, hi: float,
         if k.on_floor or not boxes_overlap(bounding_box(k.outline), cut):
             continue
         kt = _keep_top(k, fl.ceiling_mm)
-        r = elevation_band(v, bounding_box(k.outline), k.z_min_mm, kt, "keepout-high", k.name)
+        r = elevation_band(v, bounding_box(k.outline), k.z_min_mm, kt, "keepout-high", k.name,
+                           Meta.of(keepout_key(k), "keepout"))  # fmt: skip
         d.add(r)
         d.add(Text(r.x + r.w / 2, r.y + r.h + 90, k.name, 90, style="keepout-label"))
     for w in layout.pathways:
-        boxes = [pb for pb in w.boxes() if boxes_overlap(pb, cut)]
+        boxes = {n: pb for n, pb in enumerate(w.boxes(), 1) if boxes_overlap(pb, cut)}
         if not boxes:
             continue
         style = "tray-power" if w.service == "power" else "tray"
         if w.kind == "underfloor":
             style = "tray-power" if w.service == "power" else "tray-under"
-        for pb in boxes:
-            r = elevation_band(v, pb, w.elevation_mm, w.elevation_mm + w.depth_mm, style, w.name)
+        for n, pb in boxes.items():
+            r = elevation_band(v, pb, w.elevation_mm, w.elevation_mm + w.depth_mm, style, w.name,
+                               Meta.of(run_key(w, n), "pathway"))  # fmt: skip
+            r = replace(r, x=max(r.x, lo), w=min(r.x + r.w, hi) - max(r.x, lo))  # as the slab is
             d.add(r)
             if w.name in problems:
                 d.add(Rect(r.x, r.y, r.w, r.h, style="problem"))
-        u0 = min(v.span(pb)[0] for pb in boxes)
-        u1 = max(v.span(pb)[1] for pb in boxes)
+        u0 = max(lo, min(v.span(pb)[0] for pb in boxes.values()))
+        u1 = min(hi, max(v.span(pb)[1] for pb in boxes.values()))
         label = f"{w.name} · {w.width_mm:g} × {w.depth_mm:g}"
         if u1 - u0 > 2500:  # runs along the view: label it by the band, staggered
             nth = along
@@ -719,6 +725,12 @@ def _drops(d: Drawing, layout: Layout, v: ElevationView, racks: list[PlacedRack]
         d.add(Line(u, -z_tray + r, u, -z_top, style="drop-line"))
 
 
+def _rack_ids(layout: Layout) -> tuple[list[str], list[tuple[str, ...]]]:
+    """The ids a view gives the racks and the devices in them: those of every other view."""
+    return ([rack_key(layout, p) for p in layout.racks],
+            device_keys([p.rack for p in layout.racks]))  # fmt: skip
+
+
 def row_elevation(layout: Layout, group: str, *, face: str = "front", problems: bool = True,
                   title: str | None = None, drops: bool = True) -> Drawing:  # fmt: skip
     """The racks of rack group ``group`` side by side, seen from the ``front`` or ``rear``,
@@ -773,15 +785,18 @@ def row_elevation(layout: Layout, group: str, *, face: str = "front", problems: 
                 desc=f"{face.capitalize()} elevation of {name}: {len(racks)} racks.")  # fmt: skip
     flagged, bad_ways = _flagged(layout) if problems else (set(), set())
     levels = _context(d, layout, v, lo, hi, cut, bad_ways)
-    for p in sorted(racks, key=lambda p: v.span(p.box_mm)[0]):
+    keys, ids = _rack_ids(layout)
+    places = [i for i, p in enumerate(layout.racks) if p.group and p.group.slug == group]
+    for i in sorted(places, key=lambda i: v.span(layout.racks[i].box_mm)[0]):
+        p = layout.racks[i]
         f = frame(p.rack.rack_type)
         u0, _ = v.span(p.box_mm)
-        items, styles = _face_items(p.rack, face)
+        items, styles = _face_items(p.rack, face, key=keys[i], ids=ids[i])
         d.styles = {**styles, **d.styles}
         d.add(Group(_strip(items), translate(u0, -f.height_mm)))
         label = p.rack.name or layout.identifier(p) or layout.location(p)
         d.add(Text(u0 + f.width_mm / 2, -f.height_mm - 120, label, 100, style="rack-label"))
-        if layout.racks.index(p) in flagged:
+        if i in flagged:
             d.add(Rect(u0, -f.height_mm, f.width_mm, f.height_mm, style="problem"))
         levels.append((f.height_mm, f"Rack top +{f.height_mm:g}"))
     for c in layout.containment:
@@ -853,6 +868,7 @@ def section(layout: Layout, line: SectionLine, *, problems: bool = True,
     levels = _context(d, layout, v, lo, hi, cut, bad_ways)
     lx, ly = line.look
     ux, uy = line.direction
+    keys, ids = _rack_ids(layout)
     for i, p in enumerate(layout.racks):
         if not boxes_overlap(p.box_mm, cut):
             continue
@@ -861,9 +877,11 @@ def section(layout: Layout, line: SectionLine, *, problems: bool = True,
         fx, fy = _FRONT[p.facing]
         along = fx * ux + fy * uy
         if abs(along) > 0.5:  # the cut runs front to back: a side view, front where it is
-            items = _side_items(p.rack, "left" if along > 0 else "right", None)
+            items = _side_items(p.rack, "left" if along > 0 else "right", None,
+                                key=keys[i], ids=ids[i])  # fmt: skip
         else:  # the cut runs along the row: its face, as it looks at the viewer
-            items, styles = _face_items(p.rack, "front" if fx * lx + fy * ly < 0 else "rear")
+            items, styles = _face_items(p.rack, "front" if fx * lx + fy * ly < 0 else "rear",
+                                        key=keys[i], ids=ids[i])  # fmt: skip
             d.styles = {**styles, **d.styles}
         d.add(Group(_strip(items), translate(u0, -f.height_mm)))
         if i in flagged:

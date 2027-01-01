@@ -42,6 +42,7 @@ from ..draw import (
     RACK_WIDTH_MM,
     Component,
     Drawing,
+    Group,
     Line,
     Meta,
     Rect,
@@ -1450,7 +1451,7 @@ _PORTS = "equipment/ports"  # the layer of ports placed on devices
 
 def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport | None = None,
               ports: bool = False, see_through: bool = False,
-              ids: Sequence[str] = ()) -> Drawing:  # fmt: skip
+              ids: Sequence[str] = (), key: str = "") -> Drawing:  # fmt: skip
     """Front and rear elevations side by side, in mm, with unit numbers on the rails, each device
     labeled to fit, full-depth devices shown from behind on the other face, and devices with a
     problem outlined. As NetBox draws a rack, a face shows the devices mounted on it in their
@@ -1480,6 +1481,8 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
     ids
         An id for each device, when the rack is drawn beside others (``keys.device_keys``);
         its own devices' keys by default.
+    key
+        The rack's own id, when it isn't ``rack:`` and its name (``keys.rack_key``).
 
     Returns
     -------
@@ -1492,6 +1495,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
     ids = ids or device_keys([rack])[0]
     if len(ids) != len(rack.devices):
         raise RackError(f"{len(ids)} ids for {len(rack.devices)} devices: give one for each.")
+    key = key or (f"rack:{rack.name}" if rack.name else "")
     report = report or rack_report(rack)
     flagged = {i for p in report.problems if p.kind != "airflow" for i in p.refs}
     height = rt.u_height * rt.unit_mm
@@ -1539,8 +1543,10 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
     for n, face in enumerate(faces):
         x0 = n * pitch
         d.add(Text(x0 + RACK_WIDTH_MM / 2, -title_h / 2, face.capitalize(), 12, style="face-title"))
-        d.add(Rect(x0, 0, RACK_WIDTH_MM, height, style="rail"))
-        d.add(Rect(x0 + RAIL_MM, 0, RACK_WIDTH_MM - 2 * RAIL_MM, height, style="opening"))
+        empty = (Rect(x0, 0, RACK_WIDTH_MM, height, style="rail"),
+                 Rect(x0 + RAIL_MM, 0, RACK_WIDTH_MM - 2 * RAIL_MM, height,
+                      style="opening"))  # fmt: skip
+        d.add(*((Group(empty, meta=Meta.of(key, "rack")),) if key else empty))
         for k in range(rt.u_height):
             u = rt.starting_unit + k
             y = unit_top(u, 1)

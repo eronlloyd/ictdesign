@@ -97,7 +97,8 @@ class TestViews:
 
     def test_face_puts_the_elevation_in_the_outline(self):
         d = rack_face(cabinet(Device(device_type("server-2u"), 10)))
-        (group,) = [it for it in d.items if isinstance(it, Group)]
+        empty, group = [it for it in d.items if isinstance(it, Group)]
+        assert empty.meta.kind == "rack"
         assert any(isinstance(it, Rect) and it.style == "role-server" for it in group.items)
 
     def test_sheet_has_five_views(self):

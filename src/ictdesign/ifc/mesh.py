@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .model import IfcModel, at_elevation, element_record, surface
+from .model import IfcModel, at_elevation, kind_of, surface
 from .view import _faces, _world
 
 __all__ = ["to_obj", "write_obj"]
@@ -62,7 +62,7 @@ def to_obj(model: IfcModel, *, materials: str = "model.mtl") -> tuple[str, str]:
         geometry = [g for g in e.geometry or (t.geometry if t else ()) if g.kind != "disk"]
         if not geometry:
             continue
-        color = tuple(surface(element_record(e, types)))
+        color = tuple(surface({"kind": kind_of(e, types)}))
         if color not in looks:
             look = _name(e.style or (t.style if t else "") or "plain")
             looks[color] = f"{look}-{len(looks) + 1}" if look in looks.values() else look

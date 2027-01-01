@@ -45,6 +45,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from ..errors import ICTDesignError
+from ..precision import EPS
 from . import require_ifcopenshell
 from .model import Element, ElementType, Geometry, Group, IfcModel, Port, System
 
@@ -54,6 +55,14 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["IfcReadError", "from_ifc", "read_ifc", "to_layout", "layout_from_ifc"]
 
+# A measure's unit in a file, and what one of the library's own is in SI base units.
+_SCALED = {
+    "IfcPlaneAngleMeasure": ("PLANEANGLEUNIT", math.pi / 180),
+    "IfcPositivePlaneAngleMeasure": ("PLANEANGLEUNIT", math.pi / 180),
+    "IfcMassMeasure": ("MASSUNIT", 1000.0),  # the base is a gram
+    "IfcPowerMeasure": ("POWERUNIT", 1.0),
+    "IfcAreaMeasure": ("AREAUNIT", 1.0), "IfcVolumeMeasure": ("VOLUMEUNIT", 1.0),
+}  # fmt: skip
 _LENGTHS = {"IfcLengthMeasure", "IfcPositiveLengthMeasure", "IfcNonNegativeLengthMeasure"}
 
 
@@ -87,6 +96,7 @@ class _Reader:
         self.above = {} if above is None else above
         self.use_kernel, self._settings = kernel, cast(Any, None)
         self._whole = cast(Any, None)
+        self.scales: dict[str, float] = {}
         self.mm = uu.calculate_unit_scale(f) * 1000.0  # mm per file length unit
         stories = sorted(f.by_type("IfcBuildingStorey"), key=lambda s: s.id())
         if story is not None:
@@ -146,7 +156,21 @@ class _Reader:
         kind, val = v.is_a(), v.wrappedValue
         if kind in _LENGTHS and isinstance(val, float):
             val = self.length(val)
+        elif kind in _SCALED and isinstance(val, float):
+            val *= self.scale(*_SCALED[kind])
         return kind, val
+
+    def scale(self, unit: str, size: float) -> float:
+        """How many of the library's units one of the file's is, such as degrees to a radian:
+        ``size`` is one of the library's in SI base units. 1 where the file names no such unit."""
+        if unit not in self.scales:
+            import ifcopenshell.util.unit as uu
+
+            named = self.f.by_type("IfcUnitAssignment")
+            there = any(getattr(u, "UnitType", "") == unit for a in named for u in a.Units)
+            k = uu.calculate_unit_scale(self.f, unit) / size if there else 1.0
+            self.scales[unit] = 1.0 if abs(k - 1.0) < EPS else k
+        return self.scales[unit]
 
     def pset(self, d) -> tuple[str, tuple]:
         props = []
