@@ -99,7 +99,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`locates.toml`](locates.md) | color, separation, locating | 15 | provisional |
 | [`manager_fill.toml`](manager_fill.md) | fill | 7 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
-| [`microducts.toml`](microducts.md) | space, arrangement, look, part, box | 24 |  |
+| [`microducts.toml`](microducts.md) | space, arrangement, look, part, hardware, box | 30 |  |
 | [`microtrench_cover.toml`](microtrench_cover.md) | cover | 2 |  |
 | [`module_bays.toml`](module_bays.md) | module, bay, chassis, chassis_bay | 38 |  |
 | [`modules.toml`](modules.md) | module | 6 | provisional |

@@ -149,7 +149,8 @@ Ask for spare ways on the first day. A hole in a rated wall costs far more later
 
 Count the devices from their maker's table for your cable, as `choose` does, and leave the listing to decide the rest: the wall,
 the opening and the fill have to be the ones that were tested. The tray's bond goes across the gap on a jumper.
-[Take cables through a wall](../../../../howto/cable-sleeves.md) has the parts list.
+[Take cables through a wall](../../../../howto/cable-sleeves.md) has the parts list, and `transitions.through_sleeves`, which
+cuts a tray at a wall and places the row for you.
 
 ## Floors
 
