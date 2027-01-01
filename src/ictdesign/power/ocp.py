@@ -51,10 +51,24 @@ Deschutes 4-feed spot, 3 feeds carry 90 kW, so each must carry 30 kW:
 >>> spot_check(95).failures
 ('95 kW is more than the 90 kW a deschutes-4-feed rack spot keeps with 1 feed lost.',)
 
-A medium-voltage solid state transformer is the source block on a single-line drawing:
+A medium-voltage solid state transformer takes the utility's voltage and gives 800 V DC.
+``mv_feed()`` shares a hall's DC loads among as many as they need, each load whole on one source,
+and adds the spare ones. What you leave out is assumed, and listed:
 
 >>> mv_source("sst-34.5kv").ratings_mw
 (5, 10)
+>>> pods = {"Pod 1": 3840, "Pod 2": 3840, "Pod 3": 3840}
+>>> hall = mv_feed(mv_source("sst-34.5kv"), pods, rating_mw=10)
+>>> [(b.name, tuple(b.loads_kw), b.used_pct, b.input_a) for b in hall.blocks]
+[('SST-1', ('Pod 1', 'Pod 2'), 76.8, 133.8), ('SST-2', ('Pod 3',), 38.4, 66.9)]
+>>> hall.count, hall.passes
+(3, True)
+>>> for value in hall.assumed:
+...     print(value)
+1 spare source
+Below half load, sources as efficient as from half load up (98 %)
+
+``schematic.models.from_mv_feed`` draws it as a single line.
 """
 
 import math
@@ -64,13 +78,13 @@ from functools import cache
 from .._compat import renamed_function
 from ..data import by_slug
 from ..errors import ICTDesignError
-from ..precision import fmt
+from ..precision import fmt, within
 from .circuits import Load
 
 __all__ = ["OcpError", "BusWindow", "Shelf", "bus_window", "shelf", "Rack48", "RackResult",
            "calculate", "check", "Load", "PowerRack", "power_rack", "FeedResult", "feed",
            "SpotFeed", "spot_feed", "SpotResult", "spot_check", "MvSource",
-           "mv_source"]  # fmt: skip
+           "mv_source", "MvBlock", "MvFeed", "mv_feed"]  # fmt: skip
 
 
 class OcpError(ICTDesignError):
@@ -418,13 +432,17 @@ def spot_check(load_kw: float, spot: SpotFeed | None = None) -> SpotResult:
 
 @dataclass(frozen=True, slots=True)
 class MvSource:
-    """A medium-voltage source of the DC tier, for a single-line drawing's source block."""
+    """A medium-voltage source of the DC tier, for a single-line drawing's source block.
+    ``ratings_mw`` is the DC power it comes rated for. ``min_efficiency_pct`` is its power train's
+    from half load up, and ``min_power_factor`` its input's from 20 % load up."""
 
     slug: str
     name: str
     input_kv: float
     output_v: float
     ratings_mw: tuple[float, ...]
+    min_efficiency_pct: float
+    min_power_factor: float
     source: str
 
 
@@ -437,3 +455,115 @@ def mv_source(slug: str = "sst-13.8kv") -> MvSource:
         No source has that slug.
     """
     return MvSource(**_row("mv_source", slug, "medium-voltage source"))
+
+
+@dataclass(frozen=True, slots=True)
+class MvBlock:
+    """One medium-voltage source in use: the loads on it, how much of its rating they take, and the
+    current it draws from the medium-voltage side."""
+
+    name: str
+    loads_kw: dict[str, float]
+    load_kw: float
+    used_pct: float
+    input_a: float
+
+
+@dataclass(frozen=True, slots=True)
+class MvFeed:
+    """The medium-voltage sources of a hall: the ``blocks`` that carry its loads and the ``spare``
+    ones, all of ``rating_mw``, and what was ``assumed`` and is still to be confirmed."""
+
+    source: MvSource
+    rating_mw: float
+    blocks: tuple[MvBlock, ...]
+    spare: int
+    assumed: tuple[str, ...]
+    problems: tuple[str, ...]
+
+    @property
+    def count(self) -> int:
+        """The sources to place, spares included."""
+        return len(self.blocks) + self.spare
+
+    @property
+    def load_kw(self) -> float:
+        """The DC load of all of them."""
+        return round(sum(b.load_kw for b in self.blocks), 2)
+
+    @property
+    def failures(self) -> tuple[str, ...]:
+        return self.problems
+
+    @property
+    def passes(self) -> bool:
+        return not self.problems
+
+
+def mv_feed(source: MvSource, loads_kw: dict[str, float], *, rating_mw: float | None = None,
+            spare: int | None = None) -> MvFeed:  # fmt: skip
+    """Share DC loads, such as a hall's pods, among medium-voltage sources.
+
+    The loads are taken in order. Each goes whole on one source, and a new source starts when the
+    next load doesn't fit. Loads are as the racks draw them: add the loss of the DC run yourself.
+    The input current is at the source's nominal voltage, with its least efficiency and power
+    factor, without its fans and controls.
+
+    Parameters
+    ----------
+    source
+        The source, from ``mv_source``.
+    loads_kw
+        The DC load of each pod, row or rack, by name.
+    rating_mw
+        One of the source's ratings. Left out, the smallest that carries the largest load.
+    spare
+        How many sources stand by to take over from any other. Left out, 1.
+
+    Returns
+    -------
+    MvFeed
+        The sources and their loads, what was assumed, and the loads that are over the rating.
+
+    Raises
+    ------
+    OcpError
+        There is no load, one isn't above 0 kW, the rating isn't one of the source's, or ``spare``
+        is below 0.
+    """
+    if not loads_kw or any(kw <= 0 for kw in loads_kw.values()):
+        raise OcpError("Give the sources at least one load, each above 0 kW.")
+    if spare is not None and spare < 0:
+        raise OcpError("A number of spare sources is 0 or more.")
+    assumed = []
+    if rating_mw is None:
+        most = max(loads_kw.values())
+        rating_mw = next((r for r in sorted(source.ratings_mw) if within(most, r * 1000)),
+                         max(source.ratings_mw))  # fmt: skip
+        if len(source.ratings_mw) > 1:
+            assumed.append(f"Sources of {rating_mw:g} MW")
+    elif rating_mw not in source.ratings_mw:
+        raise OcpError(f"{source.slug} comes rated for "
+                       f"{' or '.join(f'{r:g}' for r in source.ratings_mw)} MW.")  # fmt: skip
+    if spare is None:
+        spare = 1
+        assumed.append("1 spare source")
+    groups: list[dict[str, float]] = []
+    for name, kw in loads_kw.items():
+        if not groups or not within(sum(groups[-1].values()) + kw, rating_mw * 1000):
+            groups.append({})
+        groups[-1][name] = kw
+    blocks, problems = [], []
+    per_a = (math.sqrt(3) * source.input_kv * source.min_power_factor
+             * source.min_efficiency_pct / 100)  # fmt: skip
+    for i, loads in enumerate(groups, 1):
+        load = round(sum(loads.values()), 2)
+        used = round(load / rating_mw / 10, 1)
+        blocks.append(MvBlock(f"SST-{i}", loads, load, used, round(load / per_a, 1)))
+        if not within(load, rating_mw * 1000):
+            problems.append(f"{next(iter(loads))} draws {fmt(load, 'load_kw')}; one {source.slug} "
+                            f"source gives up to {rating_mw * 1000:g} kW.")  # fmt: skip
+    if any(b.used_pct < 50 for b in blocks):
+        assumed.append("Below half load, sources as efficient as from half load up "
+                       f"({source.min_efficiency_pct:g} %)")  # fmt: skip
+    return MvFeed(source, rating_mw, tuple(blocks), spare, tuple(assumed), tuple(problems))

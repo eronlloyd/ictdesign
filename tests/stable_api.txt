@@ -3822,7 +3822,13 @@ ictdesign.power.ocp.FeedResult(rack, load_kw, cable_kw, cables, problems)
 ictdesign.power.ocp.FeedResult.failures
 ictdesign.power.ocp.FeedResult.passes
 ictdesign.power.ocp.Load(name, draw_w, min_v=)
-ictdesign.power.ocp.MvSource(slug, name, input_kv, output_v, ratings_mw, source)
+ictdesign.power.ocp.MvBlock(name, loads_kw, load_kw, used_pct, input_a)
+ictdesign.power.ocp.MvFeed(source, rating_mw, blocks, spare, assumed, problems)
+ictdesign.power.ocp.MvFeed.count
+ictdesign.power.ocp.MvFeed.failures
+ictdesign.power.ocp.MvFeed.load_kw
+ictdesign.power.ocp.MvFeed.passes
+ictdesign.power.ocp.MvSource(slug, name, input_kv, output_v, ratings_mw, min_efficiency_pct, min_power_factor, source)
 ictdesign.power.ocp.OcpError
 ictdesign.power.ocp.PowerRack(slug, name, height_mm, tall_height_mm, width_mm, depth_mm, target_load_lb, output, max_kw, cable_kw, source)
 ictdesign.power.ocp.PowerRack.target_load_kg
@@ -3840,6 +3846,7 @@ ictdesign.power.ocp.bus_window(slug=)
 ictdesign.power.ocp.calculate(rack, loads)
 ictdesign.power.ocp.check(rack, loads)
 ictdesign.power.ocp.feed(rack, loads_kw, *, cable_kw=)
+ictdesign.power.ocp.mv_feed(source, loads_kw, *, rating_mw=, spare=)
 ictdesign.power.ocp.mv_source(slug=)
 ictdesign.power.ocp.power_rack(slug=)
 ictdesign.power.ocp.shelf(slug=)
@@ -4535,6 +4542,13 @@ ictdesign.schematic.Link.legend()
 ictdesign.schematic.Link.local(ctx, length_mm)
 ictdesign.schematic.Link.text_items(ctx, anchors)
 ictdesign.schematic.MEDIA
+ictdesign.schematic.MvSource
+ictdesign.schematic.MvSource.default_layer
+ictdesign.schematic.MvSource.kind
+ictdesign.schematic.MvSource.legend_text
+ictdesign.schematic.MvSource.local(ctx, length_mm)
+ictdesign.schematic.MvSource.rating_text()
+ictdesign.schematic.MvSource.size(ctx)
 ictdesign.schematic.NCS_LAYERS
 ictdesign.schematic.Outlet
 ictdesign.schematic.Outlet.default_layer
@@ -4852,6 +4866,7 @@ ictdesign.schematic.models.from_circuits(results, name=)
 ictdesign.schematic.models.from_dc_plant(plant, feeds, *, report=, bdfb=, pitch_mm=)
 ictdesign.schematic.models.from_fiber_runs(runs, name=, *, trunk_fibers=)
 ictdesign.schematic.models.from_fmp(transmitter, links, *, name=, report=, pitch_mm=)
+ictdesign.schematic.models.from_mv_feed(feed, name=, *, utility=, pitch_mm=)
 ictdesign.schematic.models.from_plant(plant, rooms=, *, circuits=, name=)
 ictdesign.schematic.models.from_poe(result, *, media=, columns=, pitch_mm=)
 ictdesign.schematic.models.from_rack_power(rack, feeds=, *, circuit=, panels=, report=, pitch_mm=)
@@ -4925,6 +4940,13 @@ ictdesign.schematic.power.Ground.legend_text
 ictdesign.schematic.power.Ground.local(ctx, length_mm)
 ictdesign.schematic.power.Ground.moves
 ictdesign.schematic.power.Ground.rotates
+ictdesign.schematic.power.MvSource
+ictdesign.schematic.power.MvSource.default_layer
+ictdesign.schematic.power.MvSource.kind
+ictdesign.schematic.power.MvSource.legend_text
+ictdesign.schematic.power.MvSource.local(ctx, length_mm)
+ictdesign.schematic.power.MvSource.rating_text()
+ictdesign.schematic.power.MvSource.size(ctx)
 ictdesign.schematic.power.Panelboard
 ictdesign.schematic.power.Panelboard.default_layer
 ictdesign.schematic.power.Panelboard.kind
