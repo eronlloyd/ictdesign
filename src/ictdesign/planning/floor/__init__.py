@@ -63,7 +63,8 @@ checks the slab and what hangs above, from the ratings in the hall's file.
 runs busways, coolant pipes and busbars over the rows, and ``planning.floor.power_sheet`` draws it.
 ``planning.floor.search`` tries hundreds of layouts against a rule file and returns the best, and
 ``planning.floor.advice`` says which rule to change when that falls short of a goal (#994).
-``planning.floor.moving`` moves a row of a layout and says what the rules make of it.
+``planning.floor.moving`` moves a row of a layout and says what the rules make of it, and
+``planning.floor.layout_template`` uses a saved layout as the template of another hall.
 ``planning.floor.hall_file`` reads all of that from one TOML file, for ``ictutils hall-plan``, and
 ``planning.floor.hall_results`` says and draws what a search found. ``planning.floor.phases``
 opens a hall in phases and says how it stands at the end of each, and
@@ -89,7 +90,7 @@ import itertools
 import math
 from collections import defaultdict
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..._reading import toml
 from ...problems import Problem
@@ -98,7 +99,7 @@ from ..reference import PlanningError
 if TYPE_CHECKING:
     from ...draw import Drawing
     from ...network.rail import Topology
-    from ...spaces.floor import Layout
+    from ...spaces.floor import Layout, Pathway
 
 __all__ = ["CORRIDOR_EDGE_MM", "CORRIDOR_MM", "CONVENTION", "FITTING_CLEARANCE_MM", "Block",
            "DealtHall", "HallError", "HallTemplate", "annotate", "check", "deal", "lane_share",
@@ -259,6 +260,95 @@ class HallTemplate:
         what = f"{Path(path).name} can't be read as TOML"
         return cls.from_record(toml(Path(path).read_text(encoding="utf-8"), what, HallError))
 
+    @classmethod
+    def from_layout(cls, layout: Layout, **more: Any) -> HallTemplate:
+        """The template that ``deal`` filled to make a layout, to fill again with other SUs.
+
+        Parameters
+        ----------
+        layout
+            The layout of a ``DealtHall``, such as one saved as a record and read back.
+        **more
+            What a layout doesn't have, when it wasn't the usual: ``row_tray_tiers``,
+            ``backbone_tray_tiers``, ``initial_fill_pct``, ``fill_limit_pct``, ``lane1_fraction``,
+            ``slack_mm``, and ``corridor_bend_radius_mm`` in a hall with one corridor tray.
+
+        Returns
+        -------
+        HallTemplate
+            The template.
+
+        Raises
+        ------
+        HallError
+            It isn't the layout of a dealt hall, or its racks don't stand where the template has
+            positions.
+
+        Examples
+        --------
+        >>> from ictdesign import serialize
+        >>> wide = HallTemplate(name="Hall B", positions=24, corridor_mm=2400)
+        >>> record = serialize.dumps(deal(wide, "dgx-gb300", 16).layout)
+        >>> again = HallTemplate.from_layout(serialize.loads(record))
+        >>> again == wide, len(deal(again, "dgx-h100", 8).blocks)
+        (True, 8)
+        """
+
+        def wrong(why: str) -> HallError:
+            return HallError(f"{layout.floor.name} isn't the layout of a hall template: {why}.")
+
+        ways = {w.name: w for w in layout.pathways}
+        west: list[Pathway] = []
+        while f"Row {len(west) + 1}W" in ways:
+            west.append(ways[f"Row {len(west) + 1}W"])
+        back = ways.get("Backbone W 1") or ways.get("Backbone 1")
+        if len(west) < 2 or back is None or not layout.racks:
+            raise wrong("it has no rows of racks and trays beside a backbone tray")
+        kind = layout.racks[0].rack.rack_type
+        x0, y0, x1, y1 = layout.racks[0].box_mm
+        wide, deep = x1 - x0, y1 - y0
+        _, _, across, down = layout.floor.bounds  # a dealt hall starts at 0, 0
+        at = [p.box_mm for p in layout.racks]
+        # the first position either side of the corridor is always filled, in the first SU's row
+        half = min(max(a - across / 2, across / 2 - c) for a, _, c, _ in at)
+        wall = west[0].points[0][0]
+        rows = [w.points[0][1] - deep / 2 for w in west]
+        spines = [p.y_mm for p in layout.racks if not p.rack.name.startswith("SU")]
+        two = "Backbone W 1" in ways
+        found: dict[str, Any] = {
+            "name": layout.floor.name,
+            "rows": len(rows),
+            "network_row": min(range(len(rows)), key=lambda r: abs(rows[r] - spines[0]))
+            if spines
+            else len(rows) // 2,
+            "positions": round((across / 2 - half - wall) / wide),
+            "rack": kind.slug,
+            "rack_width_mm": wide,
+            "rack_depth_mm": deep,
+            "row_pitch_mm": rows[1] - rows[0],
+            "first_row_y_mm": rows[0],
+            "corridor_mm": 2 * half,
+            "corridor_trays": 2 if two else 1,
+            "wall_margin_mm": wall,
+            "south_margin_mm": down - rows[-1] - deep,
+            "ceiling_mm": layout.floor.ceiling_mm,
+            "carrier": back.carrier,
+            "row_tray_in": _inches(west[0]),
+            "backbone_tray_in": _inches(back),
+        }
+        if two and back.bend_radius_mm is not None:
+            found["corridor_bend_radius_mm"] = back.bend_radius_mm
+        made = cls.from_record({k: round(v, 3) if isinstance(v, float) else v
+                                for k, v in found.items()} | more)  # fmt: skip
+        places = {(round(x), round(y)) for r in range(made.rows) for side in (0, 1)
+                  for i in range(made.positions)
+                  for x, y in [made.position(r, side, i)]}  # fmt: skip
+        if off := [
+            p.rack.name for p in layout.racks if (round(p.x_mm), round(p.y_mm)) not in places
+        ]:
+            raise wrong(f"{off[0]} doesn't stand in a position of its rows")
+        return made
+
     def to_record(self) -> dict:
         """The template's fields as plain data, the inverse of ``from_record`` (a field left
         at None is left out, as TOML has no null)."""
@@ -266,6 +356,10 @@ class HallTemplate:
         for k in ("row_tray_in", "backbone_tray_in"):
             out[k] = list(out[k])
         return out
+
+
+def _inches(w: Pathway) -> tuple[int, int]:
+    return round(w.width_mm / 25.4), round(w.depth_mm / 25.4)
 
 
 @dataclasses.dataclass(frozen=True)
