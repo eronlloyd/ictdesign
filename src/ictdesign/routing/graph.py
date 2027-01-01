@@ -78,7 +78,8 @@ _HOOK_SWEEP_MM = 304.8  # the bend of a bundle between the hooks at a corner: a 
 
 Point3i = tuple[int, int, int]
 
-_NOT_FITTINGS = ("segment", "riser", "support", "riser-support", "jhook", "waterfall")
+_NOT_FITTINGS = ("segment", "riser", "support", "riser-support", "jhook", "waterfall",
+                 "box-connector")  # fmt: skip
 _BEARINGS = {0: "east", 90: "south", 180: "west", 270: "north"}  # plan: y runs south
 
 
@@ -720,6 +721,7 @@ def _drops(
     """Add each rack's node and its drop edges from the pathways over (or under) it, each over
     its waterfall where it has one, one for each way a cable can come along the pathway."""
     falls = {(c.mount, c.pathway): c for c in parts if c.kind == "waterfall"}
+    boxed = {(c.mount, c.pathway) for c in parts if c.kind == "box-connector"}
     fitted = frozenset(n for e in b.edges.values() if e.kind == "fitting" for n in (e.a, e.b))
     fall_radius = fitting_radius("waterfall")[0] or 0.0
     found = sorted(((rack_key(layout, layout.racks[d.rack]), d) for d in drops(layout)),
@@ -742,12 +744,27 @@ def _drops(
             b.nodes[rack] = Node(rack, "rack", _i(((x0 + x1) / 2, (y0 + y1) / 2, top)))
         if fall is None and here is None:  # under a fitting: over the rack's waterfall there
             fall = next((c for (m, _), c in sorted(falls.items()) if m == key), None)
+        if (
+            key,
+            w.name,
+        ) in boxed:  # the tray ends at the rack's side, and its cables go straight in
+            x, y, z = b.nodes[heres[0]].at
+            ends = (w.points[0], w.points[1]), (w.points[-1], w.points[-2])
+            end, before = min(ends, key=lambda e: math.dist(e[0], (x, y)))
+            ux, uy = _unit((end[0] - before[0], end[1] - before[1], 0.0))[:2]
+            inside = (x + ux * _INSIDE_MM, y + uy * _INSIDE_MM, z)
+            b.edge(heres[0], rack, "drop", key, _INSIDE_MM, pathway=w.name,
+                   points=[(x, y, z), inside])  # fmt: skip
+            continue
         for here in heres:
             for heading, run in _headings(b, here, w.name, fitted):
                 _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
                           w.kind == "overhead", fall,
                           _radius(fall, fall_radius), p.box_mm,
                           hooks=carrier_of(w)[0] == "jhook")  # fmt: skip
+
+
+_INSIDE_MM = 50.0  # how far past a box connector a cable is counted as in the rack
 
 
 def _across_from(fall: Component, w, point: tuple[float, float]) -> tuple[float, float]:

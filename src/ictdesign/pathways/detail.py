@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING
 from ..geometry.plan import inside
 from ..precision import PARALLEL, fmt
 from .components import (
+    BOX_RIM_MM,
     END_PIECES,
     TRAPEZE_OVERHANG_MM,
     VERTICAL_KINDS,
@@ -626,6 +627,17 @@ def _blind_end(c: Component, mat: str) -> Polygon:
                    meta=_kind("blind-end"))  # fmt: skip
 
 
+def _box_connector(c: Component, mat: str) -> Polygon:
+    """The frame that joins a tray's end to a cabinet, out past each side of the tray."""
+    from ..draw import Polygon
+
+    (x, y), (ux, uy), h = c.points[0][:2], c.arms[0], c.width_mm / 2 + BOX_RIM_MM
+    a, b = (x + uy * h, y - ux * h), (x - uy * h, y + ux * h)
+    return Polygon(_quad(a, b, (ux, uy), -RAIL_MM / 2, 0.0), style=f"rail-{mat}",
+                   title=f"{c.key}: box connector", layer="pathways/carriers",
+                   meta=_kind(c.kind))  # fmt: skip
+
+
 def _end_piece(c: Component, mat: str) -> Polygon:
     """A trumpet flare on a raceway's end, or the down elbow that ends in one, seen from above."""
     from ..draw import Polygon
@@ -843,7 +855,8 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
         if c.kind == "riser":
             d.add(*with_pull(c, _riser(c, key_of[material_of(c.product)])))
         elif c.kind in END_PIECES:
-            draw = _blind_end if c.kind == "blind-end" else _end_piece
+            draw = {"blind-end": _blind_end, "box-connector": _box_connector}.get(
+                c.kind, _end_piece)  # fmt: skip
             d.add(*with_pull(c, [draw(c, key_of[material_of(c.product)])]))
     hung = [t for t in trapezes(layout, parts, share=True) if len(t.holds) > 1] if share else []
     rods_of = {h.key: t.rods for t in hung for h in t.holds}

@@ -27,6 +27,7 @@ solid-bottom: Solid bottom, on ladder, ventilated, basket
 side-panels: Solid side panels, on ladder, basket
 divider: Divider, on ladder, ventilated, solid, basket, channel, raceway
 blind-end: Blind end, on ladder, ventilated, solid, basket, channel, raceway
+box-connector: Box connector, on ladder, ventilated, solid, basket, channel
 hinged-splice: Hinged splice, on ladder, ventilated, solid
 bottom-drop-out: Drop-out through the bottom, on ladder, ventilated, solid, basket
 side-exit-2: Side exit, 2 in, on raceway
@@ -100,13 +101,14 @@ openings: see 392.80.
 
 ## Parts that go in one place
 
-Three more go where they are needed. A **blind end** closes each end that meets nothing. A **hinged splice** makes a turn
+Four more go where they are needed. A **blind end** closes each end that meets nothing. A **hinged splice** makes a turn
 at an angle no bend is made at, from two lengths of tray and a pair of plates. A **bottom drop-out** lets cables down
-through the middle of the tray over each cabinet. Name them the same way:
+through the middle of the tray over each cabinet. A **box connector** joins each end that stops against the side of a
+cabinet to it, and stiffens the opening. Name them the same way:
 
 ```pycon
 >>> from ictdesign.spaces.racks import Rack, rack_type
->>> # Two trays with their ends dressed, one of them over a cabinet
+>>> # Three trays with their ends dressed, one over a cabinet and one into it
 >>> ends = Layout(Floor("Ends", rect(0, 0, 9000, 3600), ceiling_mm=3300))
 >>> _ = ends.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A1"), 6900, 1000)
 >>> def ladder(name, points, *fitted):
@@ -114,18 +116,27 @@ through the middle of the tray over each cabinet. Name them the same way:
 >>> ends.pathways += [
 ...     ladder("Turned", ((400, 2300), (2600, 2300), (4700, 1800)), "hinged-splice", "blind-end"),
 ...     ladder("Over", ((5500, 1500), (8700, 1500)), "bottom-drop-out", "blind-end"),
+...     Pathway(
+...         "Into",
+...         ((7200, 3500), (7200, 2070)),
+...         304.8,
+...         1500,
+...         product="generic:ladder-12x4",
+...         fitted=("box-connector", "blind-end"),
+...     ),
 ... ]
 >>> for quantity, unit, part, name, level in bom(ends):
-...     if any(word in name for word in ("Blind", "Hinged", "Drop-out")):
+...     if any(word in name for word in ("Blind", "Hinged", "Drop-out", "Box")):
 ...         print(f"{quantity:g} {name}")
 1 Hinged splice kit (two adjustable plates)
 1 Drop-out through the bottom, generic:ladder-12x4
-4 Blind end, generic:ladder-12x4
+5 Blind end, generic:ladder-12x4
+1 Box connector, generic:ladder-12x4
 >>> close = look(ends, 30, 40)
 ```
 
 <!-- output: close as one-place.svg -->
-![A ladder that turns a slight angle on hinged splices with both ends closed, and one with a drop-out through its bottom over a cabinet](images/one-place.svg)
+![A ladder that turns a slight angle on hinged splices with both ends closed, one with a drop-out through its bottom over a cabinet, and one lower down that is joined to the cabinet](images/one-place.svg)
 
 A hinged turn has no radius: its inside corner is square, so check the cables' bend there. Put a support within 24 in
 (600 mm) on each side of it.
@@ -136,13 +147,13 @@ These are ordinary parts that the library doesn't draw or count yet:
 
 | Part | Job |
 | --- | --- |
-| Hold-down clamps and guides | Fix the tray at one support and let it slide at the others |
-| Box connectors and conduit clamps | Leave the tray in conduit |
+| Conduit clamps | Leave the tray in conduit |
 | Cover clamps | Hold covers down, more of them outdoors |
 | Cable cleats, straps and rollers | Hold cables, and pull them |
 | Labels and warning signs | Name the tray, and say it is no walkway |
 
-Bonding jumpers and expansion splices are drawn and counted when you ask for them: see [splicing and
+Hold-down clips are counted at every support. Bonding jumpers, expansion splices and the guides that let a long tray
+slide are counted when you ask for them: see [splicing and
 bonding](splicing.md).
 
 ## Finish

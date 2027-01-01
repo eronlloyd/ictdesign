@@ -841,7 +841,7 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
                            _center(c)))  # fmt: skip
     out += _drop_problems(routed)
     ways = {w.name: w for w in layout.pathways}
-    falls = {(c.mount, c.pathway) for c in parts if c.kind == "waterfall"}
+    falls = {(c.mount, c.pathway) for c in parts if c.kind in ("waterfall", "box-connector")}
     from ..spaces.keys import rack_key
 
     bare: dict[tuple[str, str], list[str]] = {}

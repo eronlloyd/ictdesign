@@ -4,7 +4,7 @@
 # length, and one for each fitting.
 #
 # `on` is where it goes: `top`, `bottom`, `sides` or `middle` along the tray, `ends` on each end that
-# meets nothing, `turns` at each turn of an angle no fitting is made at, `branches` where the
+# meets nothing, `equipment` on each end that stops against the side of a cabinet, `turns` at each turn of an angle no fitting is made at, `branches` where the
 # pathway's end meets the side of a run that goes on through, or `drops` where cables leave
 # the tray over a rack. A fiber raceway's drop also gives its `opening_in` along the raceway (or
 # `openings_in`, one for each raceway size), `opening_out_in` across it where that differs, its
@@ -56,6 +56,13 @@ label = "Blind end"
 on = "ends"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "raceway"]
 source = "Snake Tray, aluminum cable tray accessories (snaketray.com): an end cap, a barrier at the end of a tray run (needs validation, pending)"
+
+[[accessory]]
+slug = "box-connector"
+label = "Box connector"
+on = "equipment"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel"]
+source = "Eaton, B-Line series Cable Tray Systems (CA302006EN), pp. 111 and 231: joins the end of a tray to a distribution cabinet or control center, and the frame type stiffens the opening. On a basket it is ours: ask the maker (needs validation, pending)"
 
 [[accessory]]
 slug = "hinged-splice"
