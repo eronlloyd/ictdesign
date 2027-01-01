@@ -347,7 +347,7 @@ def test_u8_a_capacity_or_a_size_that_cannot_be_is_refused():
 
 
 def test_u9_the_loads_have_the_mains_the_boxes_and_the_units(best):
-    lay, s = best.layout, best.served
+    lay, s = replace(best.layout, service_fittings=[]), best.served
     names = {m.name for m in s.mains}
     full = structural_loads(lay, gear=s.gear)
     fewer = structural_loads(replace(lay, service_runs=[r for r in lay.service_runs

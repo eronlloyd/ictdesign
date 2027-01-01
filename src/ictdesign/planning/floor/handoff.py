@@ -48,6 +48,7 @@ from ...draw import Circle, Dim, Drawing, Group, Layer, Line, Polygon, Rect, Tex
 from ...draw.sheets import Column, Table, fold
 from ...draw.transform import Transform
 from ...geometry.plan import bounding_box
+from ...pathways.pipe_fittings import valve_for
 from ...precision import fmt
 from ...spaces.building_joints import sure_joints
 from ...spaces.containment import closures
@@ -172,6 +173,8 @@ def _places(made: Finished) -> dict[str, Point]:
         first = made.served.mains[0].name
         out["coolant-main"] = _on(next(r.points for r in layout.service_runs if r.name == first),
                                   0.5)  # fmt: skip
+    if valves := [f for f in layout.service_fittings if f.kind == "valve"]:
+        out["shutoff-valve"] = _middle(valves[0].box_mm)
     if boxes := layout.tap_boxes:
         out["tap-box"] = _middle(boxes[len(boxes) // 2].box_mm)
     for g in made.served.gear if made.served else ():
@@ -223,9 +226,9 @@ def terms(made: Finished) -> list[HallTerm]:
     known = {t.slug: t for t in glossary()}
     order = ("aisle", "cold-aisle", "hot-aisle", "closed-aisle", "corridor", "row", "scalable-unit",
              "pod", "mda", "row-tray", "backbone-tray", "cross-tray", "row-crossing", "tray-tier",
-             "busway", "tap-box", "coolant-pipe", "coolant-main", "cooling-unit", "power-rack",
-             "air-handler", "racking", "raised-floor", "reserved-area", "check-in-door",
-             "emergency-exit", "equipment-door")  # fmt: skip
+             "busway", "tap-box", "coolant-pipe", "coolant-main", "shutoff-valve", "cooling-unit",
+             "power-rack", "air-handler", "racking", "raised-floor", "reserved-area",
+             "check-in-door", "emergency-exit", "equipment-door")  # fmt: skip
     return [HallTerm(known[s].term, known[s].means, known[s].not_.split(" Never ")[0], at[s])
             for s in order if s in at]  # fmt: skip
 
@@ -607,7 +610,7 @@ def _count(values: Iterable[HallValue]) -> str:
 def _bare(layout: Layout) -> Layout:
     """The room, the cabinets and the doors, with nothing overhead."""
     return replace(layout, pathways=[], service_runs=[], connections=[], pathway_items=[],
-                   tap_boxes=[])  # fmt: skip
+                   tap_boxes=[], service_fittings=[])  # fmt: skip
 
 
 def _plan(layout: Layout) -> Drawing:
@@ -671,6 +674,9 @@ def _one_row(made: Finished) -> Layout:
                    pathways=[w for w in layout.pathways
                              if w.service != "power" or row_of.get(w.name) == row_of.get(bus)],
                    tap_boxes=[b for b in layout.tap_boxes if row_of.get(b.run) in rows],
+                   service_fittings=[f for f in layout.service_fittings if made.served and
+                                     {f.run, f.main} & {m.name for m in made.served.mains
+                                                        if m.pod == made.served.mains[0].pod}],
                    service_runs=[r for r in layout.service_runs if row_of.get(r.name) in rows or
                                  (made.served and r.name in {m.name for m in made.served.mains
                                                              if m.pod == made.served.mains[0].pod})]
@@ -1020,13 +1026,40 @@ def _mains_taps_air(found: Served, layout: Layout) -> list[Table]:
             kind = m.kind.removeprefix("coolant-")
             key = m.pod, kind, pipes[m.size]["name"], lpm(m.flow_lpm), lpm(m.nominal_lpm)
             alike.setdefault(key, []).append(m.name)
-        out.append(_table("Coolant mains", (
-            ("Pod", 13), ("Way", 13), ("Size", 47), ("Length", 17, "end"),
-            ("Flow, L/min", 19, "end"), ("Meant for, L/min", 19, "end")),
-            [(pod, way, size, fmt(sum(long[n] for n in names), "length_m", places=1), flow, most)
-             for (pod, way, size, flow, most), names in alike.items()],
-            "Each is as large as the whole pod's flow needs. Valves, joints and the short pipes up "
-            "to a main from each row aren't drawn or counted."))  # fmt: skip
+        out.append(
+            _table(
+                "Coolant mains",
+                (
+                    ("Pod", 13),
+                    ("Way", 13),
+                    ("Size", 47),
+                    ("Length", 17, "end"),
+                    ("Flow, L/min", 19, "end"),
+                    ("Meant for, L/min", 19, "end"),
+                ),
+                [
+                    (
+                        pod,
+                        way,
+                        size,
+                        fmt(sum(long[n] for n in names), "length_m", places=1),
+                        flow,
+                        most,
+                    )
+                    for (pod, way, size, flow, most), names in alike.items()
+                ],
+                "Each is as large as the whole pod's flow needs. Joints and bends aren't counted.",
+            )
+        )
+        valves = Counter(f.size for f in layout.service_fittings if f.kind == "valve")
+        sized = [(k, valve_for(k), n) for k, n in sorted(valves.items())]
+        out.append(_table("Shutoff valves at the mains", (
+            ("Valve", 56), ("How many", 18, "end"), ("Along the pipe", 18, "end"),
+            ("Across it", 18, "end"), ("Each", 18, "end")),
+            [(v.name, f"{n:,}", fmt(v.length_mm, "length_mm", places=0),
+              fmt(v.across_mm, "width_mm", places=0), fmt(v.weight_kg, "mass_kg", places=0))
+             for _, v, n in sized],
+            "One where each row's pipe joins a main, with a riser up to it."))  # fmt: skip
     if boxes := Counter(b.size for b in layout.tap_boxes):
         sizes = by_slug("busway", "tap_box")
         out.append(_table("Tap boxes on the busways", (

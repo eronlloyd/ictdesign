@@ -237,6 +237,7 @@ def inputs(layout: Layout) -> str:
 
     def tray(w: Pathway) -> str:  # what it doesn't have isn't said, so a stamp stays
         said = dataclasses.asdict(w)
+        del said["support_mm"]  # how close its hangers are changes no route
         if not w.upper:
             del said["upper"]
         if w.foot_mm is None:

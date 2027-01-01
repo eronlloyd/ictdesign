@@ -1007,3 +1007,19 @@ name = "An air handler in service"
 unit = "kg"
 used = "The floor load checks"
 source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"
+
+[[found]]
+key = "valves"
+what = "shutoff valves"
+name = "Shutoff valves where the rows' pipes join the mains"
+unit = ""
+used = "The places of the valves, the room to reach them, and what hangs from the ceiling"
+source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"
+
+[[found]]
+key = "hanger_least_mm"
+what = "least hanger spacing"
+name = "Closest that hangers may stand along a row"
+unit = "mm"
+used = "The hangers over the rows that carry more than the usual ones hold"
+source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"

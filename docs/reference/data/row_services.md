@@ -10,6 +10,8 @@ ictdesign.pathways.connections. AC busways are in busway.toml, trays in tray_siz
 [[pipe]]: a row header, by its outside diameter od_in and wall wall_in. Its weight is worked out
 from them, full of coolant. nominal_lpm is the flow it is meant for and max_lpm the most it takes;
 supports are at most span_ft apart. main = true marks the sizes for mains, which no row's pipe is.
+[[valve]]: the shutoff valve on a row's pipe of the same slug: length_mm along the pipe, across_mm
+its body's width and height, and its weight_kg with its lever.
 [[busbar]]: a DC busbar's housing: width_in across the row, height_in, weight_lb_per_ft, and the
 span_ft between its supports.
 [[link]]: what joins a service to a cabinet, by the service it is for: od_mm and the least
@@ -36,6 +38,19 @@ chosen. All of it needs validation (pending).
 
 1. ASME B36.19M pipe sizes, schedule 10S; Vertiv CoolChip fluid network data sheet SL-80583 gives 4 and 6 in row headers in 304L stainless steel, with their nominal and maximum flows; supports: the spacing for steel pipe full of water in MSS SP-58 (needs validation, pending)
 2. ASME B36.19M pipe sizes, schedule 10S. Flows: ictdesign.dev, the speed that the 6 in row header of Vertiv SL-80583 has at its nominal and maximum flows, about 2.4 and 4.9 m/s; supports: the spacing for steel pipe full of water in MSS SP-58. The mechanical engineer sizes the mains (needs validation, pending)
+
+## `[[valve]]`
+
+2 rows.
+
+| `slug` | `name` | `length_mm` | `across_mm` | `weight_kg` | `basis` | Source |
+|---|---|---|---|---|---|---|
+| dn100 | Shutoff valve, butterfly, for 4 in / DN100 pipe | 70 | 165 | 7 | ours | [1] |
+| dn150 | Shutoff valve, butterfly, for 6 in / DN150 pipe | 80 | 216 | 11 | ours | [1] |
+
+**Sources**
+
+1. ictdesign.dev stand-in: about the size of a lug butterfly valve with a lever for this pipe; take it from the valve chosen (needs validation, pending)
 
 ## `[[busbar]]`
 
@@ -68,18 +83,20 @@ chosen. All of it needs validation (pending).
 
 ## `[[rule]]`
 
-4 rows.
+5 rows.
 
 | `slug` | `value` | `basis` | Source |
 |---|---|---|---|
 | service-gap-mm | 25 | ours | [1] |
-| base-rim-mm | 50 | ours | [2] |
-| steel-kg-m3 | 8000 | published | [3] |
-| coolant-kg-m3 | 1020 | ours | [4] |
+| valve-reach-mm | 300 | ours | [2] |
+| base-rim-mm | 50 | ours | [3] |
+| steel-kg-m3 | 8000 | published | [4] |
+| coolant-kg-m3 | 1020 | ours | [5] |
 
 **Sources**
 
 1. ictdesign.dev design choice: room for a hand between two services; take the makers' access clearances where they give them
-2. ictdesign.dev design choice: the rim of a cabinet that is open at the bottom, for its frame and feet; take the opening from the maker's drawing (needs validation, pending)
-3. Density of 304L stainless steel, about 8,000 kg/m3
-4. ictdesign.dev design choice: 25 % propylene glycol in water, about 1,020 kg/m3 at room temperature
+2. ictdesign.dev design choice: room on one side of a shutoff valve for a hand and its lever; take the clearance from the valve chosen (needs validation, pending)
+3. ictdesign.dev design choice: the rim of a cabinet that is open at the bottom, for its frame and feet; take the opening from the maker's drawing (needs validation, pending)
+4. Density of 304L stainless steel, about 8,000 kg/m3
+5. ictdesign.dev design choice: 25 % propylene glycol in water, about 1,020 kg/m3 at room temperature

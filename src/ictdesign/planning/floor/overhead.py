@@ -102,7 +102,8 @@ _HOLDS_UP = ("beam", "slab")  # what a rod may run up to or past
 _SHUTS_IN = ("power", "tap box", "coolant", "duct", "beam", "plumbing")
 
 _LOOK = {"tray": ("#fff3d6", "#c27c00"), "power": ("#fbe3ea", "#a61e4d"),
-         "coolant": ("#dcebfa", "#1c5aa3"), "support": ("#c9ced6", "#4a5568"),
+         "coolant": ("#dcebfa", "#1c5aa3"), "riser": ("#dcebfa", "#1c5aa3"),
+         "valve": ("#ffffff", "#1c5aa3"), "support": ("#c9ced6", "#4a5568"),
          "roof": ("#e3f0fb", "#1c5aa3"), "lighting": ("#fff9c4", "#b08800"),
          "sprinkler": ("#ffe3e3", "#e03131"), "duct": ("#e7f5ff", "#1c7ed6"),
          "device": ("#ebe4fb", "#6250d6"), "tap box": ("#f5c2cf", "#a61e4d")}  # fmt: skip
@@ -116,9 +117,10 @@ _BAD = "#b42318"
 @dataclass(frozen=True, slots=True)
 class Over:
     """One thing over the floor, or part of one: its ``name``, its ``kind``, its box in plan and
-    the heights it fills. A trapeze's strut and rods are one each and ``hold`` the same pathways.
+    the heights it fills. A trapeze's strut and rods are one each and ``hold`` the same pathways,
+    and a riser or a valve ``holds`` the pipes it is between.
     ``kind`` is ``tray``, ``power`` (a power tray, busway or busbar), ``tap box``,
-    ``coolant``, ``support``,
+    ``coolant``, a ``riser`` or a ``valve`` on a pipe, ``support``,
     ``post`` or ``beam of racking``, ``roof`` (of a closed aisle), ``device`` (a camera or an
     access point), or the kind of a ``spaces.floor.Keepout``, such as ``lighting``."""
 
@@ -158,6 +160,8 @@ def over_floor(layout: Layout) -> list[Over]:
             for r in layout.service_runs]  # fmt: skip
     out += [Over(b.name, "tap box", b.box_mm, b.elevation_mm, b.elevation_mm + b.height_mm)
             for b in layout.tap_boxes]  # fmt: skip
+    out += [Over(f.name, f.kind, f.box_mm, f.elevation_mm, f.elevation_mm + f.height_mm,
+                 (f.run, f.main)) for f in layout.service_fittings]  # fmt: skip
     for t in trapezes(layout, parts, share=True):
         holds = tuple(dict.fromkeys(h.pathway for h in t.holds))
         name = f"Trapeze under {_short(holds)}"
@@ -344,7 +348,8 @@ def check_overhead(layout: Layout, over: Sequence[Over] | None = None) -> list[P
     things = [o for o in over if o.high_mm > 0]
     runs = [o for o in things if o.kind in RUNS]
     fixed = [o for o in things if o.kind not in (*RUNS, *STEEL, "support", "device")]
-    pairs = dict.fromkeys((a.name, b.name) for a in runs for b in fixed if _hits(a, b))
+    pairs = dict.fromkeys((a.name, b.name) for a in runs for b in fixed
+                          if a.name not in b.holds and _hits(a, b))  # fmt: skip
     out += [Problem("overhead-clash", f"{a} runs into {b}.", (a, b)) for a, b in pairs
             if not told(a, b)]  # fmt: skip
     solid = [*runs, *(o for o in fixed if o.kind not in _HOLDS_UP)]

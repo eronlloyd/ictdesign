@@ -53,7 +53,7 @@ weight and by its own spacing.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Container, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
@@ -366,6 +366,30 @@ def trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, share:
     return [trapeze_of(g, made_of, legs) for g in _groups(hung, share)]
 
 
+@dataclass(frozen=True)
+class _Hung:
+    """A layout's hung supports for ``check_trapezes``, in the groups that share a trapeze, found
+    once however many parts are tried on them."""
+
+    layout: Layout
+    parts: list[Component]
+    groups: list[list[Component]]
+    legs: Sequence[_Leg]
+    length_mm: dict[str, float]
+
+
+def _hung(layout: Layout, parts: Sequence[Component] | None, share: bool,
+          holding: Container[str] | None = None) -> _Hung:  # fmt: skip
+    """The supports of a layout; those of the trapezes ``holding`` one of some runs if given."""
+    layout, parts = with_services(layout, parts)
+    hung = [c for c in parts if c.kind == "support" and c.mount == "trapeze"
+            and c.points[0][2] > c.points[1][2]]  # fmt: skip
+    groups = _groups(hung, share)
+    if holding is not None:
+        groups = [g for g in groups if any(c.pathway in holding for c in g)]
+    return _Hung(layout, parts, groups, _legs(layout, parts) if share else (), carried_mm(parts))
+
+
 def _anchored(layout: Layout, made_of: TrapezeParts | None) -> TrapezeParts:
     """The parts with the usual anchor for what is over this floor, where none is chosen."""
     made_of = made_of or TrapezeParts()
@@ -538,13 +562,24 @@ def check_trapezes(
         pathway whose load isn't known, such as a conduit with no
         ``plan`` and no ``kg_per_m`` for its cables, is a ``load-unknown`` warning in it.
     """
-    layout, parts = with_services(layout, parts)
+    return _check(_hung(layout, parts, share), made_of=made_of, plan=plan, kg_per_m=kg_per_m,
+                  rated_kg_per_m=rated_kg_per_m, sag_ratio=sag_ratio, anchor_kg=anchor_kg,
+                  instead=instead)  # fmt: skip
+
+
+def _check(hung: _Hung, *, made_of: TrapezeParts | None = None, plan: CablePlan | None = None,
+           kg_per_m: Mapping[str, float] | None = None,
+           rated_kg_per_m: Mapping[str, float] | None = None, sag_ratio: float | None = None,
+           anchor_kg: Mapping[str, float] | None = None, instead: bool = False,
+           ) -> list[tuple[Trapeze, FrameResult]]:  # fmt: skip
+    """``check_trapezes`` for supports that were found already."""
+    layout, parts, length_mm = hung.layout, hung.parts, hung.length_mm
+    made_of = _anchored(layout, made_of)
     more = {**tap_kg_per_m(layout), **(kg_per_m or {})}
     most = rated_kg_per_m or {}
     unknown = sorted({*more, *most} - {w.name for w in layout.pathways})
     if unknown:
         raise ComponentError(f"No pathway named {', '.join(unknown)}.")
-    length_mm = carried_mm(parts)
     by_key = {c.key: c for c in parts}
     planned: dict[str, float] = {}
     light: dict[str, int] = {}
@@ -553,7 +588,7 @@ def check_trapezes(
             planned[ld.key] = ld.cable_kg / ld.tributary_m if ld.tributary_m else 0.0
             light[ld.key] = ld.unweighted
     out = []
-    for t in trapezes(layout, parts, share=share, made_of=made_of):
+    for t in (trapeze_of(g, made_of, hung.legs) for g in hung.groups):
         loads, problems, ratings = [], [], []
         for h in t.holds:
             part = by_key[h.key]
@@ -650,12 +685,26 @@ def fit_trapezes(layout: Layout, parts: Sequence[Component] | None = None, *,
         Each trapeze and its result. One that nothing here holds keeps the heaviest parts tried,
         and its problems.
     """
-    parts = components(layout) if parts is None else list(parts)
+    return fit_hung(layout, parts, made_of=made_of, **how)
+
+
+def fit_hung(layout: Layout, parts: Sequence[Component] | None = None, *,
+             holding: Container[str] | None = None, share: bool = False,
+             made_of: TrapezeParts | None = None, **how: Any
+             ) -> list[tuple[Trapeze, FrameResult]]:  # fmt: skip
+    """``fit_trapezes`` for the trapezes that hold at least one of some runs, by their names."""
+    hung = _hung(layout, parts, share, holding)
     out: list[tuple[Trapeze, FrameResult]] = []
+    over = list(range(len(hung.groups)))
     for tried in _heavier(_anchored(layout, made_of)):
-        found = check_trapezes(layout, parts, made_of=tried, **how)
-        out = [b if is_over(a[1]) else a for a, b in zip(out or found, found, strict=True)]
-        if not any(is_over(r) for _, r in out):
+        found = _check(replace(hung, groups=[hung.groups[i] for i in over]), made_of=tried, **how)
+        if out:
+            for i, x in zip(over, found, strict=True):
+                out[i] = x
+        else:
+            out = found
+        over = [i for i in over if is_over(out[i][1])]
+        if not over:
             break
     return out
 

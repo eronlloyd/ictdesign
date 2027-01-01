@@ -24,6 +24,7 @@ uses it.
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
@@ -64,7 +65,10 @@ def said(found: Served, layout: Layout) -> dict[str, Any]:
         and the ``elevation_mm`` of its underside. ``connections``: how many hoses (``coolant``),
         whips (``power``) and bundles of cables (``telecom``) reach a cabinet. ``mains``: each
         coolant main with its ``pod``, ``kind``, ``size``, the ``flow_lpm`` in it, what its size is
-        meant for (``nominal_lpm``) and the ``rows`` it joins. ``tap_boxes``: how many of each
+        meant for (``nominal_lpm``) and the ``rows`` it joins. ``shutoff_valves``: how
+        many of each size are where the rows' pipes join them. ``closer_hangers``: the ``runs`` that
+        hang from trapezes ``at_most_mm`` apart because their ``usual_mm`` is over a rating, and
+        how many ``trapezes`` that takes. ``tap_boxes``: how many of each
         size. ``air_handlers``: the ``heat_kw`` left to the air, what each takes (``each_kw``), how
         many that ``needed``, the ``spare`` ones and how many are ``placed``. With a ``[power]`` in
         the hall's file also its ``it_kw``, all of it heat, the ``feed_kw`` it takes with its
@@ -88,6 +92,13 @@ def said(found: Served, layout: Layout) -> dict[str, Any]:
                          "flow_lpm": m.flow_lpm, "nominal_lpm": m.nominal_lpm,
                          "rows": list(dict.fromkeys(j.row for j in m.joins))}
                         for m in found.mains]  # fmt: skip
+    if layout.service_fittings:
+        valves = Counter(f.size for f in layout.service_fittings if f.kind == "valve")
+        out["shutoff_valves"] = dict(sorted(valves.items()))
+    if found.closer:
+        out["closer_hangers"] = [{"runs": list(c.runs), "at_most_mm": c.support_mm,
+                                  "usual_mm": round(c.usual_mm), "trapezes_before": c.before,
+                                  "trapezes": c.after} for c in found.closer]  # fmt: skip
     if layout.tap_boxes:
         out["tap_boxes"] = dict(sorted(Counter(b.size for b in layout.tap_boxes).items()))
     if a := found.air:
@@ -138,7 +149,7 @@ def notes(found: Served) -> list[str]:
     Returns
     -------
     list[str]
-        Two sentences or three; none when the hall's file has no ``[power]``.
+        Two sentences or more; none when the hall's file has no ``[power]``.
     """
     p = found.power
     if p is None:
@@ -152,10 +163,24 @@ def notes(found: Served) -> list[str]:
     if a := found.air:
         said.append(f"the room's air takes {a.needed} air handlers of {_kw(a.each_kw)} and "
                     f"{a.spare} spare; {len(a.units)} stand along its walls.")  # fmt: skip
+    if found.closer:
+        least = min(c.support_mm for c in found.closer)
+        rows = list(dict.fromkeys(found.row_of.get(n, n) for c in found.closer
+                                  for n in c.runs if n in found.row_of))  # fmt: skip
+        said.append(f"hangers stand closer together than usual over {_few(rows)}, "
+                    f"{fmt(least, 'length_mm', places=0)} apart at the closest, so that each holds "
+                    "its load.")  # fmt: skip
     if _open(p):
         said.append("power and cooling still assume "
                     + "; ".join(a.note for a in _open(p).values()) + ".")  # fmt: skip
     return said
+
+
+def _few(names: Sequence[str]) -> str:
+    """Up to three names, then how many more."""
+    if len(names) > 3:
+        return f"{names[0]}, {names[1]} and {len(names) - 2} more"
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
 def _kw(v: float, unit: bool = True) -> str:

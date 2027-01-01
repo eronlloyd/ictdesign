@@ -19,7 +19,7 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 
 ## `[[term]]`
 
-32 rows.
+33 rows.
 
 | `slug` | `term` | `means` | `not` | `avoid` | `instead` | `basis` | Source |
 |---|---|---|---|---|---|---|---|
@@ -43,6 +43,7 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 | row-crossing | row crossing | A cable tray across the rows of one pod, between their two ends. | A cross tray, which joins backbone trays. | [] |  | convention | [5] |
 | tap-box | tap box | The box that plugs into a busway and holds the breaker of one circuit to a ca… | A whip: the cable from it to the cabinet. | [] |  | convention | [5] |
 | coolant-main | coolant main | A pipe across the rows' ends that joins a pod's cooling units to the pipes ov… | The building's water, on the other side of the cooling units. | [] |  | convention | [5] |
+| shutoff-valve | shutoff valve | The valve where the pipe over a row joins a coolant main. It shuts off that r… | The valves at each cabinet's own hoses, which come with the cabinet. | [] |  | convention | [5] |
 | air-handler | air handler | A unit along the hall's walls that takes heat out of the room's air: what the… | A cooling unit (CDU). | [] |  | convention | [5] |
 | cooling-unit | cooling unit (CDU) | A coolant distribution unit: it moves heat from the cabinets' coolant to the … | An air handler. | [] |  | convention | [5] |
 | power-rack | power rack | A cabinet that turns the building's AC into the DC that other cabinets take. |  | [] |  | convention | [5] |

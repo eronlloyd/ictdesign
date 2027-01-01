@@ -212,6 +212,16 @@ basis = "convention"
 source = "ictdesign design convention, for planned halls (#994)"
 
 [[term]]
+slug = "shutoff-valve"
+term = "shutoff valve"
+means = "The valve where the pipe over a row joins a coolant main. It shuts off that row while the others run."
+not = "The valves at each cabinet's own hoses, which come with the cabinet."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
 slug = "air-handler"
 term = "air handler"
 means = "A unit along the hall's walls that takes heat out of the room's air: what the cabinets don't give to their coolant."

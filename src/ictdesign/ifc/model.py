@@ -39,6 +39,7 @@ IfcElementAssembly SUPPORTINGASSEMBLY pathway:Runway:1:support:1
 from __future__ import annotations
 
 import math
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
@@ -56,11 +57,13 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.connections import Cable, Plant
     from ..draw.styles import StyleSheet
     from ..pathways.components import Component
+    from ..pathways.connections import Connection
     from ..pathways.pull_status import Pull
     from ..pathways.trapezes import Trapeze
     from ..spaces.floor import Keepout, Layout, PlacedRack
     from ..spaces.raised_floor import RaisedFloor
     from ..spaces.raised_floor_bonding import BondingGrid
+    from ..spaces.routes import Drop
 
 __all__ = ["LeftOutWarning", "left_out",
            "Geometry", "Port", "Element", "ElementType", "System", "Group", "IfcModel",
@@ -2257,6 +2260,8 @@ def _cable_elements(layout: Layout, plant: Plant, schema: str, ports: dict, wher
     conns: list[tuple[str, str]] = []
     rack_index = {id(p): i for i, p in enumerate(layout.racks)}
 
+    ways_in = _WaysIn(layout)
+
     def end_point(t) -> tuple[Point3, Any]:
         k = port_key(t.device, t.side, t.port)
         if k not in ports:
@@ -2271,7 +2276,7 @@ def _cable_elements(layout: Layout, plant: Plant, schema: str, ports: dict, wher
         (pa, ra), (pb, rb) = end_point(cable.a_terminations[0]), end_point(cable.b_terminations[0])
         pre, obj, look, radius = _media(cable)
         cp, co = resolve(schema, "IfcCableSegment", pre, object_type=obj)
-        path = _cable_path(layout, pa, pb, ra, rb, rack_index, net, radius)
+        path, through = _cable_path(layout, pa, pb, ra, rb, rack_index, net, radius, ways_in)
         used = _segments_used(path, segments)
         cports = []
         for side, terms in (("a", cable.a_terminations), ("b", cable.b_terminations)):
@@ -2288,6 +2293,8 @@ def _cable_elements(layout: Layout, plant: Plant, schema: str, ports: dict, wher
                        ("Color", _label(cable.color or (cable.assembly.color if cable.assembly
                                                         else ""))),
                        ("Assembly", _label(cable.assembly.name if cable.assembly else "")),
+                       *((f"Opening{side}", _label(c.opening))
+                         for side, c in zip("AB", through, strict=False) if c),
                        ("Carriers", ("IfcText", " ".join(global_id(k) for k in used))),
                        ("OrderedLength", ("IfcPositiveLengthMeasure",
                                           _r(length[0] * 1000) if length and length[1] == "m"
@@ -2304,11 +2311,38 @@ def _cable_elements(layout: Layout, plant: Plant, schema: str, ports: dict, wher
     return out, conns
 
 
-def _cable_path(layout, pa, pb, ra, rb, rack_index, net, radius) -> tuple[Point3, ...]:
+class _WaysIn:
+    """The bundles that the layout's ``connections`` join to each rack from each tray. Cables take
+    them by turns: each goes with the one that has the fewest yet, the nearest to its port first."""
+
+    def __init__(self, layout: Layout) -> None:
+        from ..spaces.keys import rack_name
+
+        trays = {w.name for w in layout.pathways}
+        self.names = [rack_name(layout, p) for p in layout.racks] if layout.connections else []
+        self.bundles: dict[tuple[str, str], list[Connection]] = defaultdict(list)
+        for c in layout.connections:
+            if c.service == "telecom" and c.run in trays:
+                self.bundles[c.rack, c.run].append(c)
+        self.held: Counter[str] = Counter()
+
+    def take(self, rack: int, tray: str, port: Point3) -> Connection | None:
+        """The bundle for a cable between a port and a tray."""
+        there = self.bundles.get((self.names[rack], tray)) if self.names else None
+        if not there:
+            return None
+        c = min(there, key=lambda c: (self.held[c.name], math.dist(_xyz(*c.points[-1]), port)))
+        self.held[c.name] += 1
+        return c
+
+
+def _cable_path(layout, pa, pb, ra, rb, rack_index, net, radius, ways_in: _WaysIn
+                ) -> tuple[tuple[Point3, ...], tuple[Connection | None, ...]]:  # fmt: skip
     """A cable's path from port to port: out of the face its port is on, up the rack to its
     top, along the route's pathways from one rack's drop-out to the other's (round the sweep
     of every fitting it passes, as the routing engine traces it), and down the other rack;
-    within one rack, around its side."""
+    within one rack, around its side. Where the layout joins the rack to its tray, it goes with one
+    of those bundles, through the same opening. The bundle at each end comes second."""
     from ..spaces.routes import drops, traced
 
     (prack_a, fa, oa, axa, side_a), (prack_b, fb, ob, axb, side_b) = ra, rb
@@ -2324,7 +2358,7 @@ def _cable_path(layout, pa, pb, ra, rb, rack_index, net, radius) -> tuple[Point3
     if prack_a is prack_b:
         x = fa.width_mm - 40.0
         return _dedupe([pa, out_a, _to_world(oa, axa, (x, ya, pa[2] - oa[2])),
-                        _to_world(oa, axa, (x, yb, pb[2] - oa[2])), out_b, pb])  # fmt: skip
+                        _to_world(oa, axa, (x, yb, pb[2] - oa[2])), out_b, pb]), ()  # fmt: skip
     ia, ib = rack_index[id(prack_a)], rack_index[id(prack_b)]
     try:
         r, _, found_r = traced(layout, ia, ib, net=net)
@@ -2340,14 +2374,49 @@ def _cable_path(layout, pa, pb, ra, rb, rack_index, net, radius) -> tuple[Point3
         here = edge.other(here)
         if edge.kind in ("run", "fitting"):
             inside += [(x, y) for x, y, _ in pts]
-    plan = [da.point] + [q for q in inside if math.dist(q, da.point) > 1
-                         and math.dist(q, db.point) > 1] + [db.point]  # fmt: skip
+    into = (ways_in.take(ia, r.pathways[0], pa), ways_in.take(ib, r.pathways[-1], pb))
+    first, last = (_on_tray(layout, d, c) for d, c in zip((da, db), into, strict=True))
+    between = [q for q in inside if math.dist(q, da.point) > 1 and math.dist(q, db.point) > 1]
+    plan = [first, *_onward(first, _onward(last, between[::-1])[::-1]), last]
     mid = [_xyz(x, y, _z_at(layout, r.pathways, (x, y), radius)) for x, y in plan]
     top_a = _to_world(oa, axa, (0.0, ya, fa.height_mm + 40.0))[2]
     top_b = _to_world(ob, axb, (0.0, yb, fb.height_mm + 40.0))[2]
-    pts = [pa, out_a, (out_a[0], out_a[1], top_a), (mid[0][0], mid[0][1], top_a), *mid,
-           (mid[-1][0], mid[-1][1], top_b), (out_b[0], out_b[1], top_b), out_b, pb]  # fmt: skip
-    return _dedupe(pts)
+
+    def up(c: Connection | None, out: Point3, top: float, on: Point3) -> list[Point3]:
+        """From in front of the port to the tray."""
+        if c is None:
+            return [(out[0], out[1], top), (on[0], on[1], top)]
+        line = [_xyz(*q) for q in reversed(c.points)]
+        return [(out[0], out[1], line[0][2]), *line, (line[-1][0], line[-1][1], on[2])]
+
+    pts = [pa, out_a, *up(into[0], out_a, top_a, mid[0]), *mid,
+           *reversed(up(into[1], out_b, top_b, mid[-1])), out_b, pb]  # fmt: skip
+    return _dedupe(pts), into
+
+
+def _on_tray(layout: Layout, d: Drop, c: Connection | None) -> tuple[float, float]:
+    """Where a cable comes to the middle of its tray: where its bundle leaves it, if it has one."""
+    if c is None:
+        return d.point
+    x, y, _ = c.points[0]
+    w = next(w for w in layout.pathways if w.name == d.pathway)
+    near = []
+    for (ax, ay), (bx, by) in pairwise(w.points):
+        dx, dy = bx - ax, by - ay
+        t = min(1.0, max(0.0, ((x - ax) * dx + (y - ay) * dy) / ((dx * dx + dy * dy) or 1.0)))
+        near.append((ax + t * dx, ay + t * dy))
+    return min(near, key=lambda q: math.dist(q, (x, y)))
+
+
+def _onward(start: tuple[float, float], pts: list[tuple[float, float]]
+            ) -> list[tuple[float, float]]:  # fmt: skip
+    """The points of a way without the first ones that lie behind its ``start``."""
+    while len(pts) > 1:
+        (x, y), (px, py), (qx, qy) = start, pts[0], pts[1]
+        if (px - x) * (qx - px) + (py - y) * (qy - py) >= 0:
+            break
+        pts = pts[1:]
+    return pts
 
 
 def _z_at(layout, names, pt, radius) -> float:
@@ -2599,8 +2668,9 @@ def _backboard_elements(layout: Layout, schema: str) -> list[Element]:
 
 
 def _service_elements(layout: Layout, schema: str) -> list[Element]:
-    """Busways, busbars and pipes over the rows (``pathways.services``), the tap boxes under the
-    busways (``pathways.tap_boxes``), what joins them to the cabinets (``pathways.connections``)
+    """Busways, busbars and pipes over the rows (``pathways.services``), their risers and valves
+    (``pathways.pipe_fittings``), the tap boxes under the busways (``pathways.tap_boxes``),
+    what joins them to the cabinets (``pathways.connections``)
     and the openings those go in by."""
     from ..spaces.hall import top_mm
     from ..spaces.keys import rack_name
@@ -2626,6 +2696,24 @@ def _service_elements(layout: Layout, schema: str) -> list[Element]:
                            _xyz(*a, r.elevation_mm), _dir(b[0] - a[0], b[1] - a[1]),
                            geometry=(shape,), style=r.kind, psets=(props,),
                            systems=systems.get(r.service, ())))  # fmt: skip
+    for f in layout.service_fittings:
+        valve = f.kind == "valve"
+        what = ("IfcValve", "ISOLATING") if valve else ("IfcPipeSegment", "RIGIDSEGMENT")
+        pre, obj = resolve(schema, *what, object_type="")
+        x0, y0, x1, y1 = f.box_mm
+        props = _pset("ICT_ServiceFitting", ("Pipe", _label(f.run)), ("Main", _label(f.main)),
+                      ("Size", _label(f.size)),
+                      ("Weight", ("IfcMassMeasure", f.weight_kg)))  # fmt: skip
+        round_ = ((0.0, 0.0, 0.0), (0.0, 0.0, _r(f.height_mm)))
+        shape = (
+            Geometry("box", (0.0, 0.0, 0.0, _r(x1 - x0), _r(y1 - y0), _r(f.height_mm)))
+            if valve
+            else Geometry("disk", radius=_r((x1 - x0) / 2), path=round_)
+        )
+        place = (x0, y1) if valve else ((x0 + x1) / 2, (y0 + y1) / 2)
+        out.append(Element(f"service-fitting:{f.name}", what[0], pre, obj, f.name,
+                           _xyz(*place, f.elevation_mm), geometry=(shape,), style=f.service,
+                           psets=(props,)))  # fmt: skip
     for tap in layout.tap_boxes:
         pre, obj = resolve(schema, "IfcJunctionBox", "POWER")
         x0, y0, x1, y1 = tap.box_mm

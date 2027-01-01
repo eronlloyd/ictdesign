@@ -364,7 +364,9 @@ def test_s8_every_cabinet_gets_what_it_needs(best):
 def test_s8_a_cabinet_that_cannot_take_them_is_named(best):
     said = best.served.check(best.layout, best.design.cabling)
     left = [p for p in said if p.kind == "no-connection"]
-    assert left and all("bundles from" in p.message and "fit: a wider" in p.message for p in left)
+    assert left and all(
+        "bundles from" in p.message and "mm wide has room" in p.message for p in left
+    )
     fits = Counter(c.rack for c in best.layout.connections if c.service == "telecom")
     p = next(p for p in left if p.refs[0] == "MDA-A-01")
     assert p.message.startswith(f"{fits['MDA-A-01']} of the ")
@@ -390,7 +392,8 @@ def test_s9_hangers_carry_each_service_at_its_own_weight(best):
     assert pipe.kg_per_m == pytest.approx(steel + coolant, rel=0.02)
     # the trapezes of a pipe alone carry all of it between them, and one in the middle of a pipe
     # that runs on over it is checked for up to a quarter more than its halfway share
-    alone = replace(lay, pathways=[], service_runs=[pipe], connections=[])
+    usual = replace(pipe, support_mm=None)
+    alone = replace(lay, pathways=[], service_runs=[usual], connections=[], service_fittings=[])
     frames = check_trapezes(alone)
     length_m = math.dist(*pipe.points) / 1000
     share_m = sum(carried_mm(components(with_services(alone)[0])).values()) / 1000
@@ -411,7 +414,7 @@ def test_s9_no_rod_goes_through_a_service(best):
 
 
 def test_s10_the_hung_load_has_the_services_in_it(best):
-    lay = replace(best.layout, tap_boxes=[])
+    lay = replace(best.layout, tap_boxes=[], service_fittings=[])
     whole, bare = structural_loads(lay), structural_loads(replace(lay, service_runs=[]))
     more = sum(math.dist(*r.points) / 1000 * r.kg_per_m for r in lay.service_runs)
     assert whole.hanging.weight_kg - bare.hanging.weight_kg == pytest.approx(more, rel=0.001)
