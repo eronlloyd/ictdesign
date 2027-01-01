@@ -102,6 +102,37 @@ count from NVIDIA, so none is counted on their row route until you give `etherne
 the rack power is NVIDIA's design maximum; plan at a lower load with `load_factor`, which
 raises the cables per MW.
 
+## Size the patch fields
+
+Trunks save tray, and take rack space for it: each end of a trunk lands in a patch field, with a
+cord in front for every link. Where `mda` names a trunk, `patch_fields` gives the fullest field
+at each end: the links patched, the trunks landed, the MPO ports they bring and the rack units
+those ports take, in a housing of [`data/fabric_cords.toml`](../reference/data/fabric_cords.md)
+(`patch_panel`):
+
+```pycon
+>>> # Eight SUs of GB300, their uplinks in 144-fiber trunks
+>>> trunked = tray_capacity("dgx-gb300", sus=8, mda="edge-mtp-trunk-144")
+>>> # The patch fields at both ends
+>>> for f in trunked.patch_fields:
+...     print(
+...         f"{f.label}: {f.fields} at the {f.end}, each {f.links} links, {f.trunks} trunks,"
+...         f" {f.ports} ports, {f.rack_units}U"
+...     )
+spine links: 8 at the network racks, each 576 links, 32 trunks, 576 ports, 8U
+spine links: 4 at the spine racks, each 1152 links, 64 trunks, 1152 ports, 16U
+Ethernet uplinks: 1 at the rows, each 1072 links, 60 trunks, 1080 ports, 16U
+Ethernet uplinks: 1 at the spines, each 1072 links, 60 trunks, 1080 ports, 16U
+>>> # Does a field fit beside the switches?
+>>> [n for n in trunked.notes if n.startswith("the patch field")]
+['the patch field at each of the spine racks takes 16U: with 9 switches of 4U that is 52U, more than a 42U rack: give the field racks of its own (trunk_pairs)']
+
+```
+
+Nine spines and their patch field don't fit in one rack, so this design needs more spine racks or
+a patch field of its own. `trunk_pairs=1` pools every link between two shared fields: 64U at each
+end for the spine links.
+
 ## Check the routed lengths
 
 The estimate assumes a route; once a layout exists, `route_loads` routes the fabric's cables

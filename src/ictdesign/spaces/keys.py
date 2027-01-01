@@ -55,10 +55,12 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..pathways.aerial import Span
     from ..pathways.underground import DuctRoute
     from .floor import Keepout, Layout, Pathway, PlacedRack, Problem, Space
+    from .hall import Containment, CoordinationZone
     from .racks import Device, Rack
     from .site import SiteSpace
 
 __all__ = ["rack_key", "rack_name", "row_key", "find_rack", "space_key", "keepout_key",
+           "zone_key", "containment_key",
            "pathway_key", "run_key", "device_key", "device_keys", "port_key", "cable_key",
            "outlet_key", "served_device_key", "item_key", "link_key",
            "part_key", "parent_key", "unique_key", "keys", "duplicates"]  # fmt: skip
@@ -201,6 +203,38 @@ def keepout_key(k: Keepout) -> str:
         The key.
     """
     return _source(k) or f"keepout:{k.name}"
+
+
+def zone_key(z: CoordinationZone) -> str:
+    """A coordination zone, by its name.
+
+    Parameters
+    ----------
+    z
+        The zone.
+
+    Returns
+    -------
+    str
+        The key.
+    """
+    return f"zone:{z.name}"
+
+
+def containment_key(c: Containment) -> str:
+    """An aisle's containment, by its label: its name, or which kind of aisle it closes.
+
+    Parameters
+    ----------
+    c
+        The containment.
+
+    Returns
+    -------
+    str
+        The key.
+    """
+    return f"containment:{c.label}"
 
 
 def pathway_key(w: Pathway | DuctRoute | Span) -> str:
@@ -490,5 +524,5 @@ def duplicates(layout: Layout) -> list[Problem]:
     seen: dict[str, int] = {}
     for k, _ in keys(layout):
         seen[k] = seen.get(k, 0) + 1
-    return [Problem("key", f"{n} elements share the key “{k}”: name them apart.")
+    return [Problem("key", f"{n} elements share the key “{k}”: name them apart.", keys=(k,))
             for k, n in seen.items() if n > 1]  # fmt: skip

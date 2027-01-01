@@ -2858,6 +2858,7 @@ def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Ele
     """Aisle containment (a proxy over the aisle it closes) and coordination zones
     (``IfcSpatialZone`` RESERVATION, USERDEFINED in IFC4), from ``spaces.solids`` and
     ``spaces.hall``."""
+    from ..spaces.keys import containment_key, zone_key
     from ..spaces.solids import solids
 
     out = []
@@ -2866,7 +2867,7 @@ def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Ele
         schema, "IfcBuildingElementProxy", "USERDEFINED", object_type="AISLECONTAINMENT"
     )
     for c in layout.containment:
-        s = by_key.get(f"containment:{c.label}")
+        s = by_key.get(containment_key(c))
         if s is None:
             continue
         out.append(Element(s.key, "IfcBuildingElementProxy", cp, co, c.label, (0.0, 0.0, 0.0),
@@ -2889,7 +2890,7 @@ def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Ele
                  ("Offset", ("IfcLengthMeasure", float(z.offset_mm)) if z.offset_mm else None),
                  ("Bottom", ("IfcLengthMeasure", float(z.z_min_mm))),
                  ("Top", ("IfcLengthMeasure", float(z.z_max_mm)))]  # fmt: skip
-        out.append(Element(f"zone:{z.name}", "IfcSpatialZone", zp, zo,
+        out.append(Element(zone_key(z), "IfcSpatialZone", zp, zo,
                            z.name, (0.0, 0.0, 0.0), description=z.kind,
                            geometry=(Geometry("prism", outline=shape, z0=_r(z.z_min_mm),
                                               dz=_r(z.z_max_mm - z.z_min_mm)),),

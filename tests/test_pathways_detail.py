@@ -577,3 +577,43 @@ def test_a_reducer_no_one_asked_for_is_a_warning():
     assert not check_widths(hall(main, ("Row", ((1000, 1000), (8000, 1000)), 600)))
     asked = Override("one-tray-width", "The owner's standard row tray is 12 in")
     assert not apply([p], overrides=[asked]).problems
+
+
+def _ends(*trays, **over):
+    from ictdesign.pathways.components import check_ends
+    from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+
+    lay = Layout(Floor("Hall", rect(0, 0, 9000, 9000)))
+    lay.pathways += [Pathway(n, pts, w, **over.get(n, {})) for n, pts, w in trays]
+    return check_ends(lay)
+
+
+_MAIN = ("Main", ((1000, 1000), (1000, 8000)), 600)
+
+
+def test_a_tray_drawn_to_anothers_side_does_not_join_it():
+    (p,) = _ends(_MAIN, ("Row", ((1300, 4000), (8000, 4000)), 300))
+    assert (p.kind, p.warning, p.refs) == ("tray-near-miss", True, ("Row:v0", "Row", "Main"))
+    assert "300 mm short of Main's centerline" in p.message
+    assert "bring Row to (1000, 4000)" in p.message
+    assert p.at_mm[:2] == (1300, 4000)
+    assert not _ends(_MAIN, ("Row", ((1000, 4000), (8000, 4000)), 300))  # it joins
+    assert len(_ends(_MAIN, ("Row", ((1450, 4000), (8000, 4000)), 300))) == 1  # a width away
+    assert not _ends(_MAIN, ("Row", ((1500, 4000), (8000, 4000)), 300))  # clear of it
+
+
+def test_a_gap_at_a_corner_or_in_line_is_one_near_miss():
+    (p,) = _ends(_MAIN, ("Row", ((1300, 900), (8000, 900)), 300))
+    assert "bring Main and Row to (1000, 900)" in p.message
+    (p,) = _ends(("A", ((1000, 1000), (4000, 1000)), 300), ("B", ((4100, 1000), (8000, 1000)), 300))
+    assert "A stops 100 mm short of B's end" in p.message
+    beside = ("B", ((1000, 1320), (4000, 1320)), 300)
+    assert not _ends(("A", ((1000, 1000), (4000, 1000)), 300), beside)
+
+
+def test_other_levels_services_and_carriers_are_not_near_misses():
+    row = ("Row", ((1300, 4000), (8000, 4000)), 300)
+    assert not _ends(_MAIN, row, Row={"elevation_mm": 3200})
+    assert not _ends(_MAIN, row, Row={"service": "power"})
+    assert not _ends(_MAIN, row, Row={"carrier": "conduit"})
+    assert len(_ends(_MAIN, row, Row={"service": "shared"})) == 1
