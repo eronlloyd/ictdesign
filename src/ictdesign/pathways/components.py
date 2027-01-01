@@ -110,8 +110,9 @@ CARRIERS = ("ladder", "ventilated", "solid", "basket", "channel", "runway", "wir
 OPEN_TRAYS = ("ladder", "ventilated", "solid", "basket", "channel", "runway")
 _TRAY_FILL = {"ladder": "ladder", "ventilated": "ladder", "runway": "ladder", "channel": "ladder",
               "basket": "basket", "solid": "solid"}  # fmt: skip  # pathways.tray types
-CONDUIT_SPAN_M = 3.0  # NEC 358.30(A) and 344.30(B): EMT and RMC supported at most every 3 m
-CONDUIT_WALL_MM = 1.5  # a nominal wall, for drawing only: NEC Table 4 gives the inside
+CONDUIT_SPAN_M = 3.0  # a conduit with no product: as EMT and RMC, NEC 358.30(A) and 344.30(B)
+CONDUIT_WALL_MM = 1.5  # a nominal wall for a conduit with no product, for drawing only
+_THREADED = "-threaded"  # conduit:rmc-threaded-53: straight runs with threaded couplings
 SNAP_MM = 1.0  # points this close are the same point, heights this close the same level
 _EPS = SNAP_MM
 BEND_MULTIPLIER = 1.0  # a sweep's centerline radius as a multiple of the tray's width
@@ -151,8 +152,14 @@ class Product:
 
     @property
     def outer_mm(self) -> float:
-        """A conduit's outside diameter, for drawing (the inside plus a nominal wall)."""
-        return self.width_mm + 2 * CONDUIT_WALL_MM if self.carrier == "conduit" else self.width_mm
+        """The width it takes in the room: a conduit's outside diameter, from
+        ``data/conduit_dimensions.toml`` (or, for one with no product, its inside plus a
+        nominal wall), else its width."""
+        if self.carrier != "conduit":
+            return self.width_mm
+        if self.conduit:
+            return _conduit_od_mm(self.conduit, self.size)[0]
+        return self.width_mm + 2 * CONDUIT_WALL_MM
 
 
 @dataclass(frozen=True, slots=True)
@@ -300,22 +307,59 @@ def products() -> dict[str, Product]:
     return out
 
 
+def _by_size(table: str, kind: str, size: int, *fields: str) -> tuple[str, float, str]:
+    """The value of the first of ``fields`` that ``data/conduit_dimensions.toml`` gives in
+    ``table`` for a conduit type and metric designator: (field, value, source)."""
+    for row in data.rows("conduit_dimensions", table):
+        if kind in row["types"] and size in row["metric"]:
+            name = next(f for f in fields if f in row)
+            return name, row[name][row["metric"].index(size)], row["source"]
+    raise data.DataError(f"conduit_dimensions.toml: no [[{table}]] row for {kind} {size}.")
+
+
+@cache
+def _conduit_od_mm(kind: str, size: int) -> tuple[float, str]:
+    _, od_in, source = _by_size("outside", kind, size, "od_in")
+    return round(in_to_mm(od_in), 3), source
+
+
+@cache
+def _conduit_span_m(kind: str, size: int) -> tuple[float, str]:
+    unit, span, source = _by_size("support", kind, size, "spans_m", "spans_ft")
+    return (round(ft_to_m(span), 4) if unit == "spans_ft" else float(span)), source
+
+
 def _conduit(slug: str) -> Product:
     from .conduit import CONDUIT_TYPES
 
-    kind, _, size = slug.rpartition("-")
+    spec, _, size = slug.rpartition("-")
+    kind = spec.removesuffix(_THREADED) if spec == f"rmc{_THREADED}" else spec
     ct = CONDUIT_TYPES.get(kind)
     if ct is None or not size.isdigit() or int(size) not in ct.areas_mm2:
         raise ComponentError(f"“conduit:{slug}” is not a conduit type and metric designator "
                              f"such as conduit:emt-27.")  # fmt: skip
+    span_m, span_source = _conduit_span_m(spec, int(size))
     bore = math.sqrt(4 * ct.areas_mm2[int(size)] / math.pi)
-    return Product("conduit", slug, "conduit", round(bore, 1), round(bore, 1), CONDUIT_SPAN_M,
-                   f"{ct.label}, NEC Chapter 9 Table 4 inside area ({ct.reference}); NEC "
-                   "358.30(A) support spacing", kind, int(size))  # fmt: skip
+    return Product("conduit", slug, "conduit", round(bore, 1), round(bore, 1), span_m,
+                   f"{ct.label}, NEC Chapter 9 Table 4 inside area ({ct.reference}); outside "
+                   f"diameter: {_conduit_od_mm(kind, int(size))[1]}; support spacing: "
+                   f"{span_source}", kind, int(size))  # fmt: skip
 
 
 def product(name: str) -> Product:
     """A product by its name: ``generic:ladder-12x4``, or ``conduit:emt-27`` for conduit.
+
+    A conduit's bore comes from its type's NEC Table 4 area, and its outside diameter and the
+    distance between its supports from ``data/conduit_dimensions.toml``. PVC needs supports
+    closer together than metal. ``conduit:rmc-threaded-53`` is rigid conduit with threaded
+    couplings, whose straight runs may go farther between supports.
+
+    >>> for name in ("conduit:emt-103", "conduit:pvc80-103", "conduit:rmc-threaded-103"):
+    ...     p = product(name)
+    ...     print(p.slug, p.width_mm, p.outer_mm, p.span_m)
+    emt-103 110.1 114.3 3.0
+    pvc80-103 96.2 114.3 2.1336
+    rmc-threaded-103 102.9 114.3 6.096
 
     Parameters
     ----------

@@ -167,6 +167,6 @@ for validation against the current editions:
 ANSI/TIA-568.2-D, 4-pair balanced twisted-pair cable installed with no load (4 × OD); ISO/IEC 14763-2 installation practice while pulling (8 × OD) (needs validation, pending)
 ```
 
-The drawings carry the source, and the credit and notice "© 2026 ictdesign.dev · CC BY 4.0"
+The drawings carry the source, and the credit and notice "© 2027 ictdesign.dev · CC BY 4.0"
 in their footer; `metadata(radii)` gives the same for an SVG file's metadata, and the gauge
 PDF records it in its document information.

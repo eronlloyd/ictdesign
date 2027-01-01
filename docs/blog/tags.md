@@ -17,6 +17,5 @@ one, is on the [roadmap](../roadmap.md#blog-posts) and in
 | Package | Post proposed |
 | --- | --- |
 | `geometry` | Cable cross-sections with `geometry.packing` |
-| `markups` | Comments that know what they point at: markups tied to sheets and parts (#445) |
 
 <!-- still to write: end -->

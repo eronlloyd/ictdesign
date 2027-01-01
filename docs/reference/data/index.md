@@ -36,6 +36,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
 | [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
+| [`conduit_dimensions.toml`](conduit_dimensions.md) | outside, support | 7 |  |
 | [`connectors.toml`](connectors.md) | connector | 12 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit | 5 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
