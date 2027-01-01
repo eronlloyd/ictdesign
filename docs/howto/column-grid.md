@@ -219,6 +219,33 @@ layout file as its `[columns]` table:
 {'size_mm': 600.0, 'along_rows_mm': [7200.0, 21400.0, 35600.0, 49800.0], 'across_rows_mm': [9300.0, 18900.0]}
 ```
 
+## Show the grid on a floor plan
+
+Once columns stand on a floor, [`spaces.column_lines`](../reference/spaces/column_lines.md) finds the
+grid they stand on, wherever they came from: this fit, a hall's file or an architect's model.
+`add_column_lines` draws it over a floor plan, with each line's name in a bubble outside the walls:
+
+```pycon
+>>> from ictdesign.spaces.column_lines import add_column_lines, column_lines
+>>> from ictdesign.spaces.floor import Floor, Layout, floor_plan, rect
+>>> # A floor with the fitted columns, and the lines found from them
+>>> hall = Layout(Floor("Hall 1", rect(0, 0, W, D), fit.grid.keepouts()))
+>>> lines = column_lines(hall.floor)
+>>> [(line.name, line.at_mm, line.columns) for line in lines.ys]
+[('A', 9300.0, ('A1', 'A2', 'A3', 'A4')), ('B', 18900.0, ('B1', 'B2', 'B3', 'B4'))]
+>>> d = add_column_lines(floor_plan(hall, clearances=False), hall)
+```
+
+<!-- output: d as column-lines.svg -->
+![The empty hall as a floor plan, with a dashed line through each line of columns: 1 to 4 in bubbles along the top, and A and B down the left side](images/column-lines.svg)
+
+The lines take their names from the columns' own where those read as places on a grid, as here. Where
+they don't, the lines are numbered from the west and lettered from the north, which may not match the
+structural engineer's drawings. A column set a little off its line still counts as on it.
+
+The grid is on a layer of its own, *Structural grid*, which a PDF viewer, Inkscape or a web page can
+hide and show. Pass `visible=False` to start with it hidden.
+
 ## What the estimate leaves out
 
 - Lateral design: wind and seismic loads, bracing and the frames that resist them.
