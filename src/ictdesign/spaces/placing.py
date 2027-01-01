@@ -86,6 +86,7 @@ change: what moved, what got tighter, and which problems are new.
 Coordinates are mm in plan, as in ``spaces.floor``: x to the east from the west wall and y to the
 south from the north wall. ``left`` and ``right`` are as seen from an item's front.
 
+``spaces.snapping`` shows on a web page where a dragged item would stop.
 ``spaces.placing_layout`` starts a plan from a room of a ``Layout``, such as one read from an
 architect's IFC model, with its columns locked where they are.
 
