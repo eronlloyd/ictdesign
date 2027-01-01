@@ -74,8 +74,6 @@ __all__ = ["LeftOutWarning", "left_out",
 Point3 = tuple[float, float, float]
 Value = tuple[str, Any]  # an IFC measure or value type and the value, such as ("IfcLabel", "A")
 
-RACK_UNIT_MM = 44.45
-
 
 def _library_colors() -> dict[str, tuple[float, float, float, float]]:
     from ..draw.styles import builtin_style
@@ -1969,8 +1967,8 @@ def _device_box(p: PlacedRack, d, f) -> tuple[float, float, float, float, float,
     rt = p.rack.rack_type
     w = _panel_width(p)
     depth = device_depth(d, f)
-    z = f.base_mm + ((d.position or rt.starting_unit) - rt.starting_unit) * RACK_UNIT_MM
-    h = d.device_type.u_height * RACK_UNIT_MM if d.position is not None else 1800.0
+    z = f.base_mm + ((d.position or rt.starting_unit) - rt.starting_unit) * rt.unit_mm
+    h = d.device_type.u_height * rt.unit_mm if d.position is not None else 1800.0
     if d.position is None:  # a 0U device on the rear posts, such as a vertical PDU
         return (
             f.width_mm - 70.0,
@@ -2135,7 +2133,7 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
             pre = "TECHNICALCABINET"
             tp, to = resolve(schema, "IfcFurniture", pre, object_type="")
             t = 30.0
-            top = f.base_mm + rt.u_height * RACK_UNIT_MM  # the top of the highest unit
+            top = f.base_mm + rt.u_height * rt.unit_mm  # the top of the highest unit
             cap = max(f.height_mm - top, 20.0)
             shell = (Geometry("box", (0.0, 0.0, 0.0, f.width_mm, f.depth_mm, _r(f.base_mm))),
                      Geometry("box", (0.0, 0.0, _r(top), f.width_mm, f.depth_mm, _r(cap))),
