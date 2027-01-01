@@ -68,6 +68,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   is on A1 in the hall's name;
 * ``[[confirmed]]``: a value the plan uses that somebody has agreed to: what it is, the value, by
   whom and on which day (``planning.floor.assumptions``);
+* ``[template]``: a layout that was saved before, to keep in place of a search: its rows, pods and
+  MDAs, or its rows alone (``planning.floor.layout_template``);
 * ``cabinet``: the cabinet in every place, by its slug in ``data/racks.toml``, or by its size
   (``{ width_mm = 800, depth_mm = 1200, height_mm = 2200 }``);
 * ``[trays]`` and ``[search]``: what differs from the usual.
@@ -111,6 +113,7 @@ from ...problems import Problem
 from ...routing.tray_records import StudyAssembly
 from ...routing.tray_study import TrayAssembly
 from ...serialize import SerializationError, decode
+from ...serialize import loads as read_record
 from ...spaces.building_joints import sure_joints
 from ...spaces.containment import check_containment, close_aisles, closures, uneven_rows
 from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
@@ -149,6 +152,7 @@ from .hall_services import (
 )
 from .hall_source import Source, lines_of, read_source, where
 from .hall_wifi import WirelessNeeds, WirelessPlan, place_access_points
+from .layout_template import Keep, LayoutTemplate
 from .lights import LightNeeds, LightPlan, place_lights
 from .mixed import BlockRule, PodBlock, mixed
 from .outline import check_walls
@@ -175,14 +179,19 @@ if TYPE_CHECKING:
 __all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallBlock",
            "HallCabinet", "HallCable", "HallCeiling", "HallContainment", "HallDistribution",
            "HallDoors", "HallEquipment", "HallFile", "HallGrid", "HallPods", "HallRoom",
-           "HallSearch", "HallThing", "example",
+           "HallSearch", "HallTemplateFile", "HallThing", "example",
            "example_texts", "load", "load_map", "loads", "write_example"]  # fmt: skip
 
 FORMAT = "ictdesign.hall-layout"
 MAP_FORMAT = "ictdesign.fabric-map"
 SCHEMA = 1
 EXAMPLES = ("hall.toml", "rules.toml")
-NAMES_FILES = ("rules", "fabric_maps", "room.ifc")  # the fields that name other files
+NAMES_FILES = (
+    "rules",
+    "fabric_maps",
+    "room.ifc",
+    "template.layout",
+)  # the fields that name other files
 _NOT_SAID = {"folder": "where it stands", "given": "what it has", "files": "where it is from",
              "places": "where each value is"}  # fmt: skip
 
@@ -464,6 +473,44 @@ class HallSearch:
 
 
 @dataclass(frozen=True, slots=True)
+class HallTemplateFile:
+    """A saved layout to start from, in place of a search: ``layout`` is its file, such as the
+    ``layout-1.json`` of ``ictutils hall-plan``. ``keep`` is ``"pods"`` for its rows, pods and MDAs
+    as they stand, or ``"rows"`` to deal the hall's own pods and MDAs onto its rows."""
+
+    layout: str
+    keep: Keep = "pods"
+
+    def read(self, folder: str | Path) -> LayoutTemplate:
+        """The template in the file.
+
+        Parameters
+        ----------
+        folder
+            Where the hall's own file is.
+
+        Returns
+        -------
+        LayoutTemplate
+            Its rows, pods and MDAs.
+
+        Raises
+        ------
+        RuleError
+            There is no such file, or no layout in it that can be a template.
+        """
+        path = Path(folder) / self.layout
+        try:
+            made = read_record(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            raise RuleError(f"template.layout: {path} can't be read: {e}") from None
+        if not isinstance(made, Layout):
+            raise RuleError(f"template.layout: {path} isn't a layout, such as the layout-1.json "
+                            "that hall-plan writes.")  # fmt: skip
+        return LayoutTemplate.of(made, path.name)
+
+
+@dataclass(frozen=True, slots=True)
 class HallFile:
     """A hall to plan, as its file has it. ``rules`` is the rule file's name, from ``folder``, where
     the hall's own file is. ``confirmed`` are the values somebody has agreed to
@@ -503,6 +550,7 @@ class HallFile:
     joint: tuple[HallJoint, ...] = ()
     sheets: HallSheets = field(default_factory=HallSheets)
     search: HallSearch = field(default_factory=HallSearch)
+    template: HallTemplateFile | None = None
     confirmed: tuple[Confirmed, ...] = ()
     block: tuple[HallBlock, ...] = ()
     block_rule: tuple[BlockRule, ...] = ()
@@ -525,6 +573,9 @@ class HallFile:
                             "choose among.")  # fmt: skip
         if self.security and not self.doors:
             raise RuleError("security: give [doors] too, to say what each door is for.")
+        if self.template and self.room.column_grid and self.room.column_grid.move:
+            raise RuleError("room.column_grid: the rows of a [template] stand where they are, so "
+                            "the columns can't move to suit them: leave move out.")  # fmt: skip
         if self.way_in:
             self._check_way_in(self.way_in)
         p = self.pods
@@ -1528,7 +1579,7 @@ class HallFile:
         dict
             ``room``, ``rules``, ``racks``, ``cables``, ``rack``, ``trays``, the ``[search]``, and
             the gaps that ``[racking]`` needs in the rows and the ``fabrics`` that are on, when
-            some are not.
+            some are not. With a ``[template]``, it and what to keep of it.
 
         Raises
         ------
@@ -1566,7 +1617,11 @@ class HallFile:
             every = [x for size in sizes(rules, **gaps, rack=rack) for _, x in starts(size)]
             room = settle(room, self.room.column_grid, every, racks, trays,
                           rows_along=s.rows_along, mda_lines=s.mda_lines)  # fmt: skip
-        return {"room": room, "rules": rules, "racks": racks,
+        kept: dict[str, Any] = {}
+        if self.template:
+            kept = {"template": self.template.read(self.folder),
+                    "template_keep": self.template.keep}  # fmt: skip
+        return {"room": room, "rules": rules, "racks": racks, **kept,
                 "cables": cables, "rack": rack, "trays": trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
                 "standard": s.standard, "keep": s.keep, **gaps, **on,
