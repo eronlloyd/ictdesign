@@ -457,6 +457,7 @@ nav = [
       { "spaces.heatgain" = "reference/spaces/heatgain.md" },
       { "spaces.keys" = "reference/spaces/keys.md" },
       { "spaces.layout_changes" = "reference/spaces/layout_changes.md" },
+      { "spaces.layout_edits" = "reference/spaces/layout_edits.md" },
       { "spaces.layout_record" = "reference/spaces/layout_record.md" },
       { "spaces.lightlevel" = "reference/spaces/lightlevel.md" },
       { "spaces.module_bays" = "reference/spaces/module_bays.md" },

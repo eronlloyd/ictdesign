@@ -38,7 +38,7 @@ file:
 
 ```console
 $ ictutils validate level-1.ict
-Level 1: 1 error, 2 warnings, 0 not known, 10 passed, 2 not run
+Level 1: 1 error, 2 warnings, 0 not known, 11 passed, 2 not run
 
 Errors:
   telecom-room:2026/tr/busbar: Each telecommunications room has a telecommunications busbar: not TR-1.
@@ -109,7 +109,7 @@ comes from. A `requirement` that isn't met is an error, and a `recommendation` i
 
 ```console
 $ ictutils validate level-1.ict --rules owner.toml
-Level 1: 1 error, 3 warnings, 1 not known, 11 passed, 2 not run
+Level 1: 1 error, 3 warnings, 1 not known, 12 passed, 2 not run
 
 Errors:
   telecom-room:2026/tr/busbar: Each telecommunications room has a telecommunications busbar: not TR-1.
