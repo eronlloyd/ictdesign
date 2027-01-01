@@ -249,8 +249,8 @@ The pods still fit on the floor, but their cables don't fit in the trays. The tr
 over one corridor, which needs more than three times the tray it has. The MDAs also stand one aisle apart, so
 [their trunks don't run apart](diverse-trunks.md).
 
-`ictutils hall-plan` keeps to the limit instead. It leaves out pods until the trays are at 50 % or less, which leaves 6 of
-the 19, and its notes say how full the tray would have been.
+`ictutils hall-plan` keeps to the limit instead. It leaves out pods until the trays are at 50 % or less. Its best
+layout then has 6 pods, and its notes say how full the tray would have been.
 
 To keep the MDAs there, give the backbone trays more room: [a tray tier of their own for the
 trunks](tray-tier-sizes.md), or [a second backbone tray](diverse-trunks.md#lay-a-second-backbone-tray).
