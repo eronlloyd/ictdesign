@@ -323,6 +323,8 @@ The library comes with style files of its own (`builtin_styles()`):
 
 - `phases`: new, existing and demolition work, in 2D and 3D.
 - `tray-fill`: trays shaded by their fill.
+- `plan-labels`, `fill-labels`: the labels a floor plan and a tray fill plan write, as
+  [rules you can change](style-rules.md#change-the-plans-own-labels).
 - `colorblind`: the tray fill plan's status colors in blue, orange and vermilion, which colorblind readers tell apart.
 - `monochrome`: every color as the gray of its lightness, for a monochrome print.
 - `revit`: cable trays as Revit's default types draw them in plan. `pathway_plan(look="revit")` applies it.

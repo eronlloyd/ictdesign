@@ -281,7 +281,8 @@ def _keepout(k: Keepout) -> Row:
 def _space(s: Space) -> Row:
     from ..geometry.plan import area_and_centroid
 
-    return _said({**_is(space_key(s), "space"), "name": s.name, "use": s.kind, "block": s.block,
+    return _said({**_is(space_key(s), "space"), "name": s.name, "abbreviation": s.abbreviation,
+                  "use": s.kind, "block": s.block,
                   "area_m2": round(abs(area_and_centroid(s.outline)[0]) / 1e6, 2)})  # fmt: skip
 
 
@@ -299,11 +300,13 @@ def _device(d: Device) -> Row:
 
 def _pathway(w: Pathway) -> Row:
     from ..pathways.components import carrier_of, material_key
+    from .floor_plan import _size_label
 
     carrier, made = carrier_of(w)
     return _said({"name": w.name, "pathway": w.name, "carrier": carrier, "product": w.product,
                   "material": material_key(made), "service": w.service,
                   "under_floor": w.kind == "underfloor", "elevation_mm": w.elevation_mm,
+                  "foot_mm": w.foot_mm, "size": _size_label(w),
                   "width_mm": made.width_mm, "outer_mm": made.outer_mm,
                   "depth_mm": made.depth_mm})  # fmt: skip
 

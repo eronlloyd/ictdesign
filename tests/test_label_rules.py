@@ -222,3 +222,98 @@ def test_a_line_is_labeled_beside_its_longest_straight_and_along_all_of_it():
             if isinstance(it, Text)
         )
         assert abs(near.x - 200) < 20 and abs(near.y - 160) < 20
+
+
+def _labeled_room():
+    from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, Space, rect
+    from ictdesign.spaces.racks import Rack, rack_type
+
+    walls = rect(0, 0, 9000, 6000)
+    pillar = Keepout("Pillar", rect(6000, 4200, 900, 900), "column")
+    room = Layout(
+        Floor("Room", walls, keepouts=[pillar]),
+        spaces=[Space("equipment-room", "Main room", walls)],
+    )
+    room.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A1"), 1800, 3330)
+    room.pathways.append(Pathway("Main", ((1200, 1500), (7900, 1500)), 304.8, 2700))
+    return room
+
+
+def _said(d):
+    out = []
+
+    def walk(items):
+        for it in items:
+            if isinstance(it, Group):
+                walk(it.items)
+            elif isinstance(it, Text):
+                out.append(it.text)
+
+    walk(d.items)
+    return out
+
+
+def test_a_plans_own_labels_are_built_in_rules():
+    from ictdesign.draw.styles import apply_style, builtin_style
+    from ictdesign.spaces.attributes import attributes
+    from ictdesign.spaces.floor import floor_plan
+
+    room = _labeled_room()
+    plan, own = floor_plan(room), builtin_style("plan-labels")
+    again = _said(apply_style(plan, own, attributes(room)))
+    assert sorted("\n".join(_said(plan)).split("\n")) == sorted("\n".join(again).split("\n"))
+
+
+@pytest.mark.parametrize(("name", "gone"), [
+    ("rack-label", ["A1"]), ("space-label", ["ER · Main room", "54 m²"]),
+    ("keepout-label", ["Pillar"]), ("pathway-label", ["Main · 304.8 wide · 2700 AFF"]),
+])  # fmt: skip
+def test_one_of_a_plans_own_labels_can_be_turned_off(name, gone):
+    from ictdesign.draw.styles import StyleSheet, apply_style, builtin_style
+    from ictdesign.spaces.attributes import attributes
+    from ictdesign.spaces.floor import floor_plan
+
+    room = _labeled_room()
+    plan = floor_plan(room)
+    bare = apply_style(plan, StyleSheet("Off", clear_labels=(name,)))
+    left = _said(bare)
+    assert [t for t in _said(plan) if t not in gone] == left
+    assert name != "pathway-label" or not [
+        i for i in bare.items if getattr(i, "style", "") == "pathway-tag"]  # fmt: skip
+    ruled = _said(apply_style(plan, builtin_style("plan-labels").relabeled(off=[name]),
+                              attributes(room)))  # fmt: skip
+    assert not set(gone) & set("\n".join(ruled).split("\n"))
+
+
+def test_turning_off_fill_tags_keeps_the_legend():
+    from ictdesign.cabling.cables import CableLine
+    from ictdesign.draw.styles import apply_style, builtin_style
+    from ictdesign.pathways.routing import Cable, fill_plan, route_cables
+    from ictdesign.spaces.attributes import attributes
+    from ictdesign.spaces.racks import Rack, rack_type
+
+    room = _labeled_room()
+    room.racks.clear()
+    for name, x in (("A1", 1800), ("B1", 7000)):
+        room.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name=name), x, 965)
+    cables = route_cables(room, [Cable("C", "A1", "B1", CableLine.of("cat6a", 100))])
+    plan, own = fill_plan(room, cables), builtin_style("fill-labels")
+    tags = [t for t in _said(plan) if t.endswith(" %")]
+    assert tags
+    off = _said(apply_style(plan, own.relabeled(off=["fill-label"])))
+    assert not [t for t in off if t.endswith(" %")]
+    assert "Tray fill" in off and "Within the target" in off
+    on = _said(apply_style(plan, own, attributes(room, cables=cables)))
+    assert set(tags) <= set(on)
+
+
+def test_relabeled_replaces_a_rule_by_name():
+    from ictdesign.draw.styles import StyleFileError, builtin_style
+
+    own = builtin_style("plan-labels")
+    mine = own.relabeled(LabelRule("rack-label", "units"), LabelRule("more", "name"))
+    assert [r.name for r in mine.labels] == [*(r.name for r in own.labels), "more"]
+    assert mine.labels[0].text == "units"
+    assert mine.clear_labels == own.clear_labels
+    with pytest.raises(StyleFileError, match="no label rule 'racks'"):
+        own.relabeled(off=["racks"])

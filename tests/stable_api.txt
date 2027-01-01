@@ -1627,6 +1627,7 @@ ictdesign.draw.styles.Single(name, style, applies=, label=, data=)
 ictdesign.draw.styles.Single.as_rules()
 ictdesign.draw.styles.StyleFileError
 ictdesign.draw.styles.StyleSheet(name, styles=, renderers=, source=, description=, schema=, units=, colors=, merge=, labels=, clear_labels=, renderers_merge=)
+ictdesign.draw.styles.StyleSheet.relabeled(*rules, off=)
 ictdesign.draw.styles.apply_style(drawing, sheet, data=, *, scale=)
 ictdesign.draw.styles.builtin_style(name)
 ictdesign.draw.styles.builtin_styles()

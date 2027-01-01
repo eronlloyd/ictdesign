@@ -1,0 +1,49 @@
+# Built-in style: the labels a floor plan writes by itself (spaces.floor.floor_plan, and
+# pathways.detail.pathway_plan over it), as label rules over the attributes of the layout
+# (spaces.attributes). Each rule is named for the style the plan writes that label in, and
+# clear_labels takes the plan's own away. To change one, give StyleSheet.relabeled a rule with the
+# same name, or copy this file. Without the attributes there is nothing to write.
+
+[style]
+format = "ictdesign.style"
+name = "Plan labels"
+schema = 1
+source = "ictdesign.dev"
+description = "A floor plan's own labels as rules: cabinets, spaces, keepouts and pathways"
+clear_labels = ["rack-label", "space-label", "keepout-label", "pathway-label"]
+
+[[labels]]
+name = "rack-label"
+text = "name"
+when = "part = 'rack'"
+size = "min(150, 1.4 * max(width_mm, depth_mm) / length(name))"
+style = { color = "#ffffff", halo = "#3d3c39" }
+place = "inside"
+priority = 3
+
+[[labels]]
+name = "space-label"
+text = "abbreviation || ' · ' || name || if(block is null, '', ', ' || block) || '\n' || round(area_m2, 1) || ' m²'"
+when = "part = 'space'"
+size = 200
+style = { color = "#3d3c39" }
+place = "inside"
+callout = false
+
+[[labels]]
+name = "keepout-label"
+text = "name"
+when = "part = 'keepout' and use <> 'door'"
+size = 150
+style = { color = "#52514e" }
+place = "inside"
+priority = 1
+
+[[labels]]
+name = "pathway-label"
+text = "name || ' · ' || size || ' · ' || elevation_mm || ' AFF' || if(foot_mm is null, '', ', from ' || foot_mm)"
+when = "part = 'segment'"
+size = 120
+style = { color = "#7a4e00", background = { shape = "round", fill = "#fffaf0", stroke = "#c27c00", width = 6.0 } }
+per = "pathway"
+priority = 2

@@ -84,7 +84,7 @@ import math
 import re
 import tomllib
 import typing
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
@@ -397,9 +397,9 @@ class StyleSheet:
     puts it in its place, ``"over"`` lays it over, so a rule that only sets a fill keeps the
     part's outline.
     ``labels`` are the rules for what gets a label and what it says (``draw.label_rules``), as
-    QGIS keeps a layer's labels in its style. ``clear_labels`` names the layers whose text, drawn by
-    the library, goes to make room for them, such as ``pathways/labels``, or
-    ``*/labels`` for every one.
+    QGIS keeps a layer's labels in its style. ``clear_labels`` names the labels drawn by the
+    library that go to make room for them: by layer, such as ``pathways/labels``, or
+    ``*/labels`` for every one, or by the style they are written in, such as ``rack-label``.
 
     ``merge`` is how the sheet's styles meet the drawing's of the same name: ``"over"`` lays
     them over (what they leave unset stays), ``"replace"`` puts them in their place."""
@@ -414,7 +414,7 @@ class StyleSheet:
     colors: str = ""
     merge: str = "over"
     labels: tuple[LabelRule, ...] = ()  # which parts get a label, and what it says
-    clear_labels: tuple[str, ...] = ()  # layers whose own labels make room for those
+    clear_labels: tuple[str, ...] = ()  # the library's own labels that make room for those
     renderers_merge: str = "replace"  # how a rule's style meets the part's own
 
     def __post_init__(self):
@@ -431,6 +431,45 @@ class StyleSheet:
         names = [r.name for r in self.renderers]
         if len(set(names)) != len(names):
             raise StyleFileError(f"Two renderers share a name in {self.name!r}.")
+
+    def relabeled(self, *rules: LabelRule, off: Sequence[str] = ()) -> StyleSheet:
+        """This sheet with other label rules, to change one of a plan's labels and keep the rest.
+
+        >>> from ictdesign.draw.label_rules import LabelRule
+        >>> own = builtin_style("plan-labels")
+        >>> [r.name for r in own.labels]
+        ['rack-label', 'space-label', 'keepout-label', 'pathway-label']
+        >>> mine = own.relabeled(LabelRule("rack-label", "units || 'U'", when="part = 'rack'"),
+        ...                      off=["keepout-label"])
+        >>> [(r.name, r.text) for r in mine.labels][0]
+        ('rack-label', "units || 'U'")
+        >>> len(mine.labels)
+        3
+
+        Parameters
+        ----------
+        *rules
+            Each takes the place of the rule with its name. One with a new name comes last.
+        off
+            Names of rules to drop. What ``clear_labels`` clears stays cleared, so a plan's own
+            label isn't drawn either.
+
+        Returns
+        -------
+        StyleSheet
+            The new sheet.
+
+        Raises
+        ------
+        StyleFileError
+            ``off`` names a rule the sheet doesn't have.
+        """
+        held = {r.name: r for r in self.labels}
+        if unknown := [n for n in off if n not in held]:
+            raise StyleFileError(f"{self.name!r} has no label rule {unknown[0]!r}, only "
+                                 f"{', '.join(held) or 'none'}.")  # fmt: skip
+        held |= {r.name: r for r in rules}
+        return replace(self, labels=tuple(r for n, r in held.items() if n not in off))
 
 
 # --- applying --------------------------------------------------------------------------------

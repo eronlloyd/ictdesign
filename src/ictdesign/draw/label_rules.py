@@ -31,6 +31,12 @@ plan of a building needs: the reader sees only the part of the sheet they are at
 where the label fits and round it where it doesn't. ``place`` says otherwise. A part drawn as a line
 alone, such as a cable, is labeled beside its longest straight.
 
+**A plan's own labels**: the built-in style ``plan-labels`` (``draw.styles.builtin_style``) writes
+the labels of a floor plan as rules, each named for the style the plan writes that label in
+(``rack-label``, ``space-label``, ``keepout-label``, ``pathway-label``), and ``fill-labels`` those
+of a tray fill plan. ``StyleSheet.relabeled`` puts a rule of your own in the place of one, or turns
+it off.
+
 A style file (``draw.styles``) keeps rules as ``[[labels]]`` tables.
 """
 
@@ -48,7 +54,7 @@ from ..geometry.plan import line_length, point_along
 from ..precision import EPS
 from .expressions import UNDERLAY, Expression, ExpressionError, joined, parse
 from .labels import Label, Placement, place_labels
-from .shapes import Group, Meta, Style, Use
+from .shapes import Group, Meta, Style, Text, Use
 
 if TYPE_CHECKING:
     from .drawing import Drawing
@@ -455,7 +461,8 @@ def label(drawing: Drawing, rules: Sequence[LabelRule],
     avoid
         Kinds of part no label may cover, such as ``rack``.
     clear
-        Layers whose text goes, to make room: the labels the drawing came with.
+        The labels the drawing came with that go, to make room: layers, such as
+        ``pathways/labels``, or the styles they are written in, such as ``rack-label``.
 
     Returns
     -------
@@ -489,7 +496,7 @@ def place(drawing: Drawing, rules: Sequence[LabelRule],
     avoid
         Kinds of part no label may cover.
     clear
-        Layers whose text goes; ``*/labels`` is every layer of labels.
+        As for ``label``; ``*/labels`` is every layer of labels.
     parts
         The parts to label, when they aren't the drawing's own (``things``).
 
@@ -526,15 +533,48 @@ def place(drawing: Drawing, rules: Sequence[LabelRule],
     return out.add(*placed.items), placed
 
 
-def _without_text(d: Drawing, items: Iterable[Any], layers: tuple[str, ...], inherited: str
+@dataclass(frozen=True, slots=True)
+class _Own:
+    """How a plan draws one of its own labels: what is drawn just before its text, and the lines
+    that may follow it. ``alone`` is whether the text is that label without what comes before."""
+
+    before: str = ""
+    after: str = ""
+    alone: bool = True
+
+
+# The labels of which the text is only a part: the style of the text names them.
+_OWN = {
+    "space-label": _Own(after="note"),
+    "pathway-label": _Own(before="pathway-tag"),
+    "fill-label": _Own(before="fill-*-tag", alone=False),  # its legend is written the same way
+}
+
+
+def _without_text(d: Drawing, items: Iterable[Any], names: tuple[str, ...], inherited: str
                   ) -> list[Any]:  # fmt: skip
-    """The items without the text on some layers."""
-    out = []
+    """The items without what is on some layers, and without the labels written in some styles."""
+    out: list[Any] = []
+    written = ""  # the label just left out, while its other lines follow
     for it in items:
-        layer = d.layer_of(it, inherited)
+        layer, style = d.layer_of(it, inherited), getattr(it, "style", "")
+        text, style = isinstance(it, Text), style if isinstance(style, str) else ""
         if isinstance(it, Group):
-            it = replace(it, items=tuple(_without_text(d, it.items, layers, layer)))
-        elif any(fnmatch.fnmatchcase(layer, name) for name in layers):
+            it = replace(it, items=tuple(_without_text(d, it.items, names, layer)))
+        elif any(fnmatch.fnmatchcase(layer, name) for name in names) or (
+            text and written and style and style == _OWN.get(written, _Own()).after
+        ):
             continue
+        elif text and style in names:
+            own = _OWN.get(style, _Own())
+            last = getattr(out[-1], "style", "") if out else ""
+            tag = bool(own.before) and isinstance(last, str) and fnmatch.fnmatchcase(
+                last, own.before)  # fmt: skip
+            if tag:
+                out.pop()
+            if tag or own.alone:
+                written = style
+                continue
+        written = ""
         out.append(it)
     return out

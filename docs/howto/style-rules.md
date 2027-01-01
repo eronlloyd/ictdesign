@@ -271,6 +271,38 @@ reader of a large plan sees only the part of the sheet they are at:
 <!-- output: noted as style-rules-cable.svg -->
 ![The plan with a label beside one cable that gives its bends](images/style-rules-cable.svg)
 
+## Change the plan's own labels
+
+What a plan writes by itself is there as rules too, in the built-in style `plan-labels`. Each rule has the name of the
+label it stands for. `relabeled` puts your rule in its place, and `off` drops one:
+
+```pycon
+>>> from ictdesign.draw.styles import builtin_style
+>>> own = builtin_style("plan-labels")
+>>> [r.name for r in own.labels]
+['rack-label', 'space-label', 'keepout-label', 'pathway-label']
+>>> # The cabinets with their size, and no labels on the pathways
+>>> sized = own.relabeled(
+...     LabelRule("rack-label", "name || '\n' || units || 'U'", when="part = 'rack'", place="inside"),
+...     off=["pathway-label"],
+... )
+>>> changed = apply_style(plan, sized, table)
+```
+
+<!-- output: changed as style-rules-own.svg -->
+![The plan with each cabinet's name and height in rack units beside it, and no labels on the trays and the conduit](images/style-rules-own.svg)
+
+To turn a label off and leave the others exactly where the plan put them, name it in `clear_labels` alone:
+
+```pycon
+>>> quiet = apply_style(plan, StyleSheet("No pathway tags", clear_labels=("pathway-label",)))
+```
+
+<!-- output: quiet as style-rules-off.svg -->
+![The plan as it draws itself, without the pathways' tags](images/style-rules-off.svg)
+
+The tags of a [tray fill plan](tray-routing.md) are in `fill-labels`, as the rule `fill-label`.
+
 ## The same rules in 3D
 
 `model_view` takes the same style file and the same table. The rules' `material` colors the solids, and the labels

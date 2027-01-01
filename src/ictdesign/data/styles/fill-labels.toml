@@ -1,0 +1,20 @@
+# Built-in style: the tag a tray fill plan (pathways.routing.fill_plan) puts on each stretch of
+# tray, as a label rule over the attributes of the layout with its cables
+# (spaces.attributes). clear_labels takes the plan's own tags away and leaves its legend.
+
+[style]
+format = "ictdesign.style"
+name = "Fill labels"
+schema = 1
+source = "ictdesign.dev"
+description = "How full each stretch of tray is, green within the target, amber over it, red over the limit"
+clear_labels = ["fill-label"]
+
+[[labels]]
+name = "fill-label"
+text = "round(fill_pct) || ' %'"
+when = "part = 'segment' and cables > 0"
+size = 130
+color = "if(fill_status = 'over', '#c62828', if(fill_status = 'dense', '#8a6200', '#2e7d32'))"
+style = { background = { shape = "round", stroke = "#7a7a7a", width = 14.0 } }
+per = "stretch"
