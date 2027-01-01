@@ -8,7 +8,8 @@ import pytest
 from ictdesign.cabling import dressing
 from ictdesign.cabling.dressing import Bundle, DressingError, check, dress, dressing_drawing
 from ictdesign.draw import to_svg
-from ictdesign.network.netbox import superpod_build
+from ictdesign.netbox import with_ids
+from ictdesign.network.netbox import superpod_build, to_netbox
 
 
 @pytest.fixture(scope="module")
@@ -75,11 +76,24 @@ def test_spares(build, leaves):
     assert dress(build, "SPINE").spares == 2
 
 
+def test_a_label_has_the_id_its_cable_has_in_netbox(build, leaves):
+    data = with_ids(to_netbox(build))
+    ends = {c["custom_fields"]["part_id"]: {f"{t['device']}:{t['name']}" for t in (
+            *c["a_terminations"], *c["b_terminations"])} for c in data["cables"]}  # fmt: skip
+    for row in csv.DictReader(io.StringIO(dressing.label_csv(leaves))):
+        assert ends[row["Id"]] == {row["near_end"], row["far_end"]}
+
+
 def test_labels(leaves):
     rows = list(csv.DictReader(io.StringIO(dressing.label_csv(leaves))))
     assert len(rows) == sum(b.count for b in leaves.bundles)
-    assert rows[0] == {"bundle": "1", "near_end": "su1-r8-leaf1:p1", "far_end": "node1:ib8",
-                       "side": "left"}  # fmt: skip
+    assert rows[0] == {
+        "Id": "cable:compute-264",
+        "bundle": "1",
+        "near_end": "su1-r8-leaf1:p1",
+        "far_end": "node1:ib8",
+        "side": "left",
+    }
 
 
 @pytest.mark.parametrize("feed", ["top", "bottom"])

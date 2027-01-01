@@ -161,3 +161,25 @@ def test_sheet_set_pdf_records_the_notice():
     pdf = ss.pdf()
     assert pdf.startswith(b"%PDF")
     assert b"ictdesign.dev" in pdf and b"CC BY 4.0" in pdf
+
+
+def test_a_part_has_one_id_on_the_plan_the_schematic_and_in_the_schedules():
+    import csv
+    import io
+    import re
+
+    from ictdesign.pathways import aerial, structures, underground
+    from ictdesign.spaces.site_plan import site_plan, strand_map
+
+    site = _site()
+
+    def ids(drawing):
+        return set(re.findall(r'data-id="([^"]+)"', to_svg(drawing)))
+
+    listed = {row["Id"] for m in (aerial, structures, underground)
+              for row in csv.DictReader(io.StringIO(m.schedule_csv(site)))}  # fmt: skip
+    drawn = ids(site_plan(site))
+    assert {"structure:MH-1", "pole:P-1", "pathway:D-1", "pathway:S-1"} <= listed <= drawn
+    assert listed <= ids(pathway_schematic(site)) and ids(strand_map(site)) <= listed
+    assert {"building:HQ", "space:FDH-1"} <= drawn & ids(pathway_schematic(site))
+    assert {f"closure:{c.tag}" for c in site.closures} <= drawn

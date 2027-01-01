@@ -22,8 +22,6 @@ Strand(fiber=14, tube=2, tube_color='Orange', color='Orange', stripe='', port=''
 
 from __future__ import annotations
 
-import csv
-import io
 import math
 from dataclasses import dataclass, field
 from functools import cache
@@ -44,6 +42,7 @@ from ..draw import (
 )
 from ..errors import ICTDesignError
 from ..problems import Problem
+from ..schedules import csv_text
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 
@@ -479,6 +478,27 @@ def _color(s: Strand) -> str:
     return f"{s.color}/{s.stripe}" if s.stripe else s.color
 
 
+def splice_id(splice: Splice) -> str:
+    """A splice's id, by its tray and slot: the same in the schedule's CSV as on the diagram.
+
+    Parameters
+    ----------
+    splice
+        The splice.
+
+    Returns
+    -------
+    str
+        The id.
+
+    Examples
+    --------
+    >>> splice_id(Splice("F1", 1, "F2", 1, tray=2, slot=5))
+    'splice-2-5'
+    """
+    return f"splice-{splice.tray}-{splice.slot}"
+
+
 def schedule_csv(plan: SplicePlan) -> str:
     """A splice plan's schedule as CSV text: a header row, then a row for each splice
     (``schedule``).
@@ -493,11 +513,9 @@ def schedule_csv(plan: SplicePlan) -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer)
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(plan))
-    return buffer.getvalue()
+    order = sorted(plan.splices, key=lambda s: (s.tray, s.slot))
+    ids = [splice_id(s) for s in order]
+    return csv_text(SCHEDULE_HEADER, schedule(plan), ids)
 
 
 # --- diagram -----------------------------------------------------------------------------------
@@ -660,7 +678,7 @@ def splice_diagram(plan: SplicePlan, all_fibers: bool = False, *, id_prefix: str
         pts = ((xa, ya), *bend, (xb, yb))
         tip = f"Tray {s.tray} slot {s.slot}: {s.a_cable} {a.label} ↔ {s.b_cable} {b.label}"
         ends = {"a": f"{s.a_cable}:{s.a_fiber}", "b": f"{s.b_cable}:{s.b_fiber}"}
-        meta = Meta.of(id=f"{id_prefix}splice-{s.tray}-{s.slot}", kind="splice", tray=s.tray,
+        meta = Meta.of(id=f"{id_prefix}{splice_id(s)}", kind="splice", tray=s.tray,
                        slot=s.slot, **ends)  # fmt: skip
         line = Polyline(pts, style=f"splice-{targets.index((s.a_cable, s.b_cable))}")
         d.add(Group((line,), title=tip, meta=meta))

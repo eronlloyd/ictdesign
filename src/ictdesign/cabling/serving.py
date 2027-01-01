@@ -32,8 +32,6 @@ is cabled from its own distribution device, which ``cabling.tenants`` connects.
 
 from __future__ import annotations
 
-import csv
-import io
 from bisect import bisect_left
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
@@ -45,6 +43,7 @@ from ..draw.sheets import Column, Table
 from ..geometry.plan import Point, bounding_box, boxes_overlap, inside
 from ..problems import Problem as BaseProblem
 from ..routing.core import Found, search
+from ..schedules import csv_text
 from ..spaces.uses import use_of
 from .horizontal import LinkRules, link_rules
 
@@ -500,11 +499,12 @@ def schedule_csv(layouts: Layout | Iterable[Layout], *, rules: str = "commercial
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(layouts, rules=rules))
-    return buffer.getvalue()
+    from ..spaces.keys import space_key
+
+    floors = _floors(layouts)
+    ids = [space_key(next(s for s in lay.spaces if s.name == r.room))
+           for lay in floors for r in runs(lay, rules=rules)]  # fmt: skip
+    return csv_text(SCHEDULE_HEADER, schedule(floors, rules=rules), ids)
 
 
 def schedule_table(layouts: Layout | Iterable[Layout], *, rules: str = "commercial",

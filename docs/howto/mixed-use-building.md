@@ -303,14 +303,16 @@ tenants and for the switches its outlets take, and picks a fiber cable with a qu
 >>> riser.main
 'B04'
 >>> print(schedule_csv(riser), end="")
-Floor,Room,Tenant strands,Ports,Switches,Own strands,Working,Cable strands
-Basement,B05,12,0,0,4,16,24
-Basement,BT1,0,0,0,4,4,12
-Level 1,1T1,6,0,0,4,10,24
-Level 2,2T1,4,2,1,4,8,12
-Level 3,3T1,1,0,0,4,5,12
-Level 4,4T1,1,0,0,4,5,12
+Id,Floor,Room,Tenant strands,Ports,Switches,Own strands,Working,Cable strands
+ifc:0SVUKM000000000000001l,Basement,B05,12,0,0,4,16,24
+ifc:0SVUKM000000000000002l,Basement,BT1,0,0,0,4,4,12
+ifc:0SVUKM00000000000000Ve,Level 1,1T1,6,0,0,4,10,24
+ifc:0SVUKM000000000000010F,Level 2,2T1,4,2,1,4,8,12
+ifc:0SVUKM00000000000001ef,Level 3,3T1,1,0,0,4,5,12
+ifc:0SVUKM00000000000002Ur,Level 4,4T1,1,0,0,4,5,12
 ```
+
+`Id` is the room's id on the plans: for a room read from an IFC model, the one it has there.
 
 Only Level 2 has outlets so far, and a tenant's outlets go to the tenant's own switches, so few ports
 count here. Where the building's switches serve the tenants too, use `propose(building,

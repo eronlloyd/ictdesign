@@ -64,6 +64,7 @@ from ..draw.text import text_width, wrap
 from ..errors import ICTDesignError
 from ..geometry.plan import inside
 from ..precision import EPS
+from .keys import space_key
 from .site_plan import SITE_STYLES, _layers
 
 if TYPE_CHECKING:
@@ -136,6 +137,7 @@ class SchematicNode:
     row: int = 0
     half_w: float = SYMBOL_MM / 2
     half_h: float = SYMBOL_MM / 2
+    id: str = ""  # its key from ``spaces.keys``; none for an ``end``
 
 
 @dataclass
@@ -181,6 +183,13 @@ def _place_of(site: Site, name: str, point: Point) -> tuple[str, str]:
         if s.name == name or (not name and inside(point, s.outline)):
             return s.name, "space"
     return name or f"({round(point[0] / 1000)}, {round(point[1] / 1000)}) m", "end"
+
+
+def _key(site: Site, name: str, kind: str) -> str:
+    """The id of a place, the same as on the site plan."""
+    if kind == "space":
+        return space_key(next(s for s in site.spaces if s.name == name))
+    return "" if kind == "end" else f"{kind}:{name}"
 
 
 def _spec(w) -> str:
@@ -313,7 +322,7 @@ def layout(site: Site, *, root: str | None = None, layers: tuple[str, ...] = _OV
         ends = []
         for tag, p in ((w.a, w.points[0]), (w.b, w.points[-1])):
             name, kind = _place_of(site, tag, p)
-            nodes.setdefault(name, SchematicNode(name, kind))
+            nodes.setdefault(name, SchematicNode(name, kind, id=_key(site, name, kind)))
             ends.append(name)
         cables = ", ".join(in_path.get(w.name, ())) if "cables" in layers else ""
         edges.append(SchematicEdge(w.name, "aerial" if w.kind == "aerial" else "underground",
@@ -428,7 +437,7 @@ def _closure_mark(x: float, y: float, r: float) -> Polygon:
 
 
 def _draw_node(d: Drawing, n: SchematicNode) -> None:
-    meta = Meta.of(n.name, n.kind)
+    meta = Meta.of(n.id or n.name, n.kind)
     if n.kind in ("building", "space"):
         d.add(Rect(n.x_mm - n.half_w, n.y_mm - n.half_h, 2 * n.half_w, 2 * n.half_h,
                    style="building" if n.kind == "building" else "site-space", title=n.name,
@@ -482,7 +491,7 @@ def _mark(d: Drawing, mark: str, x: float, y: float, title: str = "", layer: str
 def _draw_edge(d: Drawing, e: SchematicEdge) -> None:
     style = "psch-span" if e.kind == "aerial" else "psch-duct"
     d.add(Polyline(e.points, style=style, title=f"{e.name}: {e.spec}",
-                   meta=Meta.of(e.name, e.kind)))  # fmt: skip
+                   meta=Meta.of(f"pathway:{e.name}", e.kind)))  # fmt: skip
     if e.lane is not None:  # the label on the lane, beside where it leaves
         (x0, _), _, (x1, y), _ = e.points
         x = (x0 + x1) / 2

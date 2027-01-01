@@ -52,8 +52,11 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.connections import Cable
     from ..cabling.devices import Device as ServedDevice
     from ..cabling.horizontal import Outlet
+    from ..pathways.aerial import Span
+    from ..pathways.underground import DuctRoute
     from .floor import Keepout, Layout, Pathway, PlacedRack, Problem, Space
     from .racks import Device, Rack
+    from .site import SiteSpace
 
 __all__ = ["rack_key", "rack_name", "row_key", "find_rack", "space_key", "keepout_key",
            "pathway_key", "run_key", "device_key", "device_keys", "port_key", "cable_key",
@@ -168,7 +171,7 @@ def find_rack(layout: Layout, name: str) -> str:
     return found[0] if len(found) == 1 else f"rack:{called}"
 
 
-def space_key(s: Space) -> str:
+def space_key(s: Space | SiteSpace) -> str:
     """A space, by its IFC ``source_id``, else its name.
 
     Parameters
@@ -200,7 +203,7 @@ def keepout_key(k: Keepout) -> str:
     return _source(k) or f"keepout:{k.name}"
 
 
-def pathway_key(w: Pathway) -> str:
+def pathway_key(w: Pathway | DuctRoute | Span) -> str:
     """A pathway, by its name.
 
     Parameters
@@ -392,13 +395,14 @@ _ITEMS = {
     "Penetration": "penetration", "Busbar": "busbar", "Bond": "bond",
     "EntranceConduit": "entrance-conduit", "EntranceCable": "entrance-cable",
     "Protector": "protector", "Demarc": "demarc",
+    "Structure": "structure", "Pole": "pole", "Closure": "closure",
 }  # fmt: skip
 
 
 def item_key(item: Item) -> str:
     """A tagged element of the physical channel: a consolidation point, an enclosure, an element
-    of ``Layout.pathway_items``, ``Layout.bonding`` or ``Layout.entrance``, or a penetration
-    (``pathways.firestop.penetrations``).
+    of ``Layout.pathway_items``, ``Layout.bonding`` or ``Layout.entrance``, a penetration
+    (``pathways.firestop.penetrations``), or a structure, pole or closure of a ``spaces.site.Site``.
 
     Parameters
     ----------

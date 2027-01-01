@@ -186,9 +186,9 @@ def test_a_room_with_no_clear_wall_still_gets_its_sleeves():
 def test_the_schedule_says_why():
     found = propose(tower())
     assert risers.schedule_csv(found).splitlines() == [
-        "Floor,Room,Tenant strands,Ports,Switches,Own strands,Working,Cable strands",
-        "Level 2,2T1,2,0,0,4,6,12",
-        "Level 3,3T1,2,0,0,4,6,12",
+        "Id,Floor,Room,Tenant strands,Ports,Switches,Own strands,Working,Cable strands",
+        "space:2T1,Level 2,2T1,2,0,0,4,6,12",
+        "space:3T1,Level 3,3T1,2,0,0,4,6,12",
     ]
     assert len(risers.schedule_table(found).rows) == 2
 

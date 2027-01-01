@@ -599,7 +599,7 @@ ictdesign.cabling.devices.schedule_csv(layout)
 ictdesign.cabling.devices.schedule_table(layout, *, text_mm=, title=)
 ictdesign.cabling.devices.services(layout, *, rules=)
 ictdesign.cabling.devices.switch_ports(svs)
-ictdesign.cabling.dressing.Bundle(number, switch, lowest_u, side, far, ports, far_ends, od_mm, weight_kg_per_m=, inside=)
+ictdesign.cabling.dressing.Bundle(number, switch, lowest_u, side, far, ports, far_ends, od_mm, weight_kg_per_m=, inside=, ids=)
 ictdesign.cabling.dressing.Bundle.count
 ictdesign.cabling.dressing.Bundle.diameter_mm
 ictdesign.cabling.dressing.Bundle.strap_mm
