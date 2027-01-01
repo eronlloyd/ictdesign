@@ -869,6 +869,11 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
                 "This call reads no files, so it can't open a building model (room.ifc): give "
                 "the room's size, columns and doors, or use ictutils hall-plan."
             )
+        if room.saved:
+            raise ApiError(
+                "This call reads no files, so it can't open a saved room (room.saved): give the "
+                "room's size, columns and doors, or use ictutils hall-plan."
+            )
         if file.fabric_maps:
             raise ApiError(
                 "This call reads no files, so it can't open fabric maps: put their assemblies and "

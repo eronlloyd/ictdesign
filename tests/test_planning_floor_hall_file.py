@@ -11,8 +11,9 @@ from ictdesign.pathways.racking import check_racking
 from ictdesign.planning.floor.hall_file import example, load, write_example
 from ictdesign.planning.floor.rules import RuleError
 from ictdesign.planning.floor.search import search
+from ictdesign.serialize import dumps
 from ictdesign.spaces.containment import closures
-from ictdesign.spaces.floor import Layout
+from ictdesign.spaces.floor import Layout, PlacedRack
 
 SMALL = """
 format = "ictdesign.hall-layout"
@@ -268,6 +269,54 @@ def test_the_room_can_come_from_one_space_of_a_building_model(folder):
     assert "Data hall 1" in err  # what there is
 
 
+def test_a_room_read_before_needs_no_model(folder):
+    """The saved room plans as the model does, where there is no IfcOpenShell to read one."""
+    pytest.importorskip("ifcopenshell")
+    from ictdesign.ifc.site import rooms_in, site_from_ifc
+
+    from .ifc_building import building
+
+    path = folder / "campus.ifc"
+    building().write(str(path))
+    chosen = next(r for r in rooms_in(path) if r.long_name == "Data hall 2")
+    room = site_from_ifc(path, space=chosen.room_id)
+    (folder / "hall-2.json").write_text(dumps(room, indent=None))
+    path.unlink()
+    hall = load(from_model(folder, 'saved = "hall-2.json"\nrolling_kn = 9'))
+    assert not hall.room.assumed
+    read = hall.layout()
+    assert read.floor.structure.rolling_kn == 9
+    read.floor.structure = room.floor.structure
+    assert read == room
+    assert read.building.room_id == chosen.room_id
+
+
+def test_a_saved_room_is_an_empty_one(folder):
+    hall = load(folder / "hall.toml")
+    plan = load(from_model(folder, 'saved = "room.json"'))
+    with pytest.raises(RuleError, match=r"room\.saved: .*room\.json can't be used"):
+        plan.layout()
+    (folder / "room.json").write_text("{}")
+    with pytest.raises(RuleError, match=r"room\.saved: .*floor: missing"):
+        plan.layout()
+    planned = hall.layout()
+    planned.racks.append(PlacedRack(hall.rack(), 0, 0))
+    (folder / "room.json").write_text(dumps(planned))
+    with pytest.raises(RuleError, match="cabinets in it, 1 of them"):
+        plan.layout()
+
+
+def test_the_file_a_hall_extends_says_where_its_saved_room_is(folder):
+    (folder / "shared").mkdir()
+    (folder / "shared/room.json").write_text(dumps(load(folder / "hall.toml").layout()))
+    from_model(folder, 'saved = "room.json"').rename(folder / "shared/hall.toml")
+    (folder / "rules.toml").rename(folder / "shared/rules.toml")
+    (folder / "b.toml").write_text(
+        'format = "ictdesign.hall-layout"\nschema = 1\nextends = "shared/hall.toml"\nname = "B"\n'
+    )
+    assert load(folder / "b.toml").layout().floor.outline
+
+
 @pytest.mark.parametrize(
     ("old", "new", "said"),
     [
@@ -278,6 +327,8 @@ def test_the_room_can_come_from_one_space_of_a_building_model(folder):
         ("OS2, 5 m", "OS9, 5 m", "assembly[0]: "),
         ("length_mm = 30000", 'ifc = "none.ifc"', "leave them out"),
         ("length_mm = 30000", "", "give the building model"),
+        ("length_mm = 30000", 'saved = "room.json"', "or leave out saved"),
+        ("[pods]", 'saved = "a.json"\nifc = "b.ifc"\n[pods]', "read from its model already"),
         ("[pods]", 'space = "Hall"\n[pods]', "choose a part of a building model"),
         ('rules = "rules.toml"', 'rules = "no.toml"', "no.toml can't be read"),
         ('rules = "rules.toml"', 'rules = "rules.toml"\ncabinet = "box"', "cabinet: "),

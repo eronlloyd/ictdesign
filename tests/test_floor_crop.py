@@ -6,6 +6,7 @@ import hashlib
 
 import pytest
 
+from ictdesign.draw import Polygon
 from ictdesign.spaces.floor import (
     Floor,
     Keepout,
@@ -263,3 +264,51 @@ def test_a_cropped_hall_draws_with_its_doors_tagged(path):
     said = {p.text for p, *_ in floor_plan(read(path, space="Data hall 2")).walk()
             if isinstance(p, Text)}  # fmt: skip
     assert {"2-1", "1-2"} <= said and "1-1" not in said
+
+
+def test_the_rooms_of_a_building_are_listed_to_choose_from(tmp_path):
+    pytest.importorskip("ifcopenshell")
+    from ictdesign.ifc.site import rooms_in, site_from_ifc
+
+    from .ifc_building import building
+
+    path = tmp_path / "campus.ifc"
+    building().write(str(path))
+    found = rooms_in(path)
+    assert [(r.story, r.label) for r in found][:4] == [
+        ("Level 1", "101 Data hall 1"),
+        ("Level 1", "102 Data hall 2"),
+        ("Level 1", "103 Storage"),
+        ("Level 1", "104 Storage"),
+    ]
+    assert found[-1].story == "Level 2"
+    assert found[2].room_id != found[3].room_id
+    read = site_from_ifc(path, space=found[3].room_id).building
+    assert (read.room_id, read.story_id) == (found[3].room_id, found[3].story_id)
+
+
+def test_a_model_with_no_rooms_lists_none(tmp_path):
+    pytest.importorskip("ifcopenshell")
+    from ictdesign.ifc.site import rooms_in
+
+    from .ifc_building import building
+
+    building(spaces=False).write(str(tmp_path / "empty.ifc"))
+    assert rooms_in(tmp_path / "empty.ifc") == []
+
+
+def test_a_plan_of_one_room_stops_by_its_walls(tmp_path):
+    """The north wall and the duct run the whole building: the plan shows a meter of them."""
+    pytest.importorskip("ifcopenshell")
+    from ictdesign.ifc.site import site_from_ifc
+
+    from .ifc_building import building
+
+    path = tmp_path / "campus.ifc"
+    building().write(str(path))
+    hall = site_from_ifc(path, space="Data hall 1")
+    kept = ("keepout", "keepout-overhead")
+    assert max(x for k in hall.floor.keepouts for x, _ in k.outline) > 40_000
+    drawn = floor_plan(hall, clearances=False)
+    walls = [p for p, *_ in drawn.walk() if isinstance(p, Polygon) and p.style in kept]
+    assert 20_000 < max(x for p in walls for x, _ in p.points) <= 21_000
