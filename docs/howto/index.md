@@ -349,6 +349,9 @@ package covers.
   say why, record who approved a code requirement, and list it all on a sheet.
 - [Check a hall against an OCP platform](check-a-hall-against-ocp.md): grade a hall's aisles, floor
   ratings, ceiling, doors and cabinets against what an OCP platform asks for, each with its clause.
+- [Plan a large GB200 hall](plan-a-large-hall.md): a large GB200 hall of 12-unit pods from its two
+  files: how many pods fit around 40 columns, how full the trays are, and what moving both MDAs into
+  the first pod does to them.
 
 ## :ict-power: Power and bonding
 

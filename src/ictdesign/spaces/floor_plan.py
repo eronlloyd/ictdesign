@@ -1234,9 +1234,9 @@ def _racks_in(layout: Layout, s: Space, racked: dict[str, list], rows: dict[str,
             whole[p.group.name] = whole.get(p.group.name, True) and p.space == s
     for p in layout.racks:
         if p.space == s and not p.group:
-            out += racked[rack_key(layout, p)]
+            out += racked.get(rack_key(layout, p), [])  # not with show
     for name, here in whole.items():
-        out += rows[name] if here else []
+        out += rows.get(name, []) if here else []
     return out
 
 
