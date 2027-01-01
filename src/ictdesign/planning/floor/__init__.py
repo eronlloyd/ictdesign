@@ -61,6 +61,8 @@ and checks it under the cabinets, the equipment and the racking. ``planning.floo
 checks the slab and what hangs above, from the ratings in the hall's file.
 ``planning.floor.hall_services`` gives the cabinets their loads, keeps places for cooling units and
 runs busways, coolant pipes and busbars over the rows, and ``planning.floor.power_sheet`` draws it.
+``planning.floor.rear_doors`` stands coolers behind the cabinets, and
+``planning.floor.coolant_loops`` gives the heat and flow of each pod's loops.
 ``planning.floor.search`` tries hundreds of layouts against a rule file and returns the best, and
 ``planning.floor.advice`` says which rule to change when that falls short of a goal (#994).
 ``planning.floor.moving`` moves a row of a layout and says what the rules make of it.

@@ -50,7 +50,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_supports.toml`](conduit_supports.md) | support | 17 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
 | [`conventions.toml`](conventions.md) | convention, profile | 59 |  |
-| [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 19 |  |
+| [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 23 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |
@@ -80,8 +80,8 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`form_factors.toml`](form_factors.md) | form_factor, tab_color | 32 |  |
 | [`framing.toml`](framing.md) | stud, box, rule | 10 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
-| [`glossary.toml`](glossary.md) | term | 33 |  |
-| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 125 |  |
+| [`glossary.toml`](glossary.md) | term | 34 |  |
+| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 129 |  |
 | [`hall_door_security.toml`](hall_door_security.md) | set, lock, limit | 11 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
@@ -113,7 +113,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`outlets.toml`](outlets.md) | faceplate, mounting, work_area, link_rule | 19 |  |
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
 | [`pens.toml`](pens.md) | pen, layer | 22 |  |
-| [`planning.toml`](planning.md) | availability_class, system, default | 47 |  |
+| [`planning.toml`](planning.md) | availability_class, system, default | 48 |  |
 | [`plugs.toml`](plugs.md) | plug, polish, rf_plug | 23 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |

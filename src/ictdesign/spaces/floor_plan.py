@@ -306,7 +306,9 @@ def _racking(d: Drawing, layout: Layout) -> None:
 
 _SERVICE_LOOKS = {"ac-busway": ("#b02a37", "AC busway"), "dc-busbar": ("#b02a37", "DC busbar"),
                   "coolant-supply": ("#1c7ed6", "Coolant supply"),
-                  "coolant-return": ("#15aabf", "Coolant return")}  # fmt: skip
+                  "coolant-return": ("#15aabf", "Coolant return"),
+                  "water-supply": ("#2b8a3e", "Water supply"),
+                  "water-return": ("#74b816", "Water return")}  # fmt: skip
 
 
 def _backboards(d: Drawing, layout: Layout) -> None:
@@ -1467,6 +1469,10 @@ def floor_plan(
                                              stroke="#b45309", width=16.0)  # fmt: skip
         d.styles["reserved-label"] = Style(layer="reserved-areas", color="#7c3a03")
         d.layers["reserved-areas"] = Layer(label="Reserved areas")
+    rear = any(k.kind == "rear-door" for k in fl.keepouts)
+    if rear:
+        d.styles["keepout-rear-door"] = Style(layer="spaces/keepouts", fill="#b2d8bb",
+                                              stroke="#2b8a3e", width=8.0)  # fmt: skip
     for k in sorted(fl.keepouts, key=lambda k: k.kind == "door"):  # doors go over their walls
         if k.kind == "door" and k.on_floor:
             _doorway(d, k, fl.bounds, ids.meta(keepout_key(k), "keepout"))
@@ -1759,11 +1765,14 @@ def floor_plan(
     if any(k.on_floor and k.kind == "door" for k in fl.keepouts):
         keys += dict.fromkeys(_door_keys([k for k in fl.keepouts
                                           if k.on_floor and k.kind == "door"]))  # fmt: skip
-    if any(k.on_floor and k.kind not in ("door", "racking-post", "reserved") for k in fl.keepouts):
+    if any(k.on_floor and k.kind not in ("door", "racking-post", "rear-door", "reserved")
+           for k in fl.keepouts):  # fmt: skip
         keys.append(("keepout", "Keepout"))
     keys += drawn_joints
     if reserved:
         keys.append(("keepout-reserved", "Reserved area"))
+    if rear:
+        keys.append(("keepout-rear-door", "Rear door"))
     if layout.racking:
         keys += [("keepout-racking-post", "Racking post"), ("racking-beam", "Racking beam")]
     keys += [(f"service-{k}-below", f"{_SERVICE_LOOKS[k][1]} under the floor") if low else

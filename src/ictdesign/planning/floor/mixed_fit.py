@@ -62,6 +62,7 @@ from .rows import (
     _both,
     _join,
     _less,
+    _line,
     _standing,
     _taken,
     _turns,
@@ -147,7 +148,7 @@ def fit_bands(room: Room, spacing: Spacing, bands: Sequence[Band], order: Sequen
         new: dict[_State, list[Span]] = {}
         for x, spans in reach[-1].items():
             b = order[x.at]
-            depth = bands[b].cabinet_mm[1]
+            depth = own[b].deep_mm
             for at in range(x.at, min(x.at + 2, len(order))):
                 c = order[at]
                 limit = most[c]
@@ -161,7 +162,7 @@ def fit_bands(room: Room, spacing: Spacing, bands: Sequence[Band], order: Sequen
                                    _more(x.touched, c) if touched else x.touched)  # fmt: skip
                         new[k] = _join([*new.get(k, ()), *got])
         reach.append(new)
-    depth = bands[order[-1]].cabinet_mm[1]
+    depth = own[order[-1]].deep_mm
     last = [(p - depth, q - depth) for p, q in behind]
     ends: dict[Made, tuple[int, int, _State]] = {}
     for n, states in enumerate(reach):
@@ -194,7 +195,7 @@ def _back(reach: Sequence[Mapping[_State, list[Span]]],
     while True:
         b = order[x.at]
         touched = not _in_spans(stand[b][x.front, False], y)
-        out.append(Line(y, x.front, touched, bands[b].cabinet_mm, b))
+        out.append(replace(_line(s, y, x.front, touched), cabinet_mm=bands[b].cabinet_mm, band=b))
         if not n:
             return tuple(reversed(out))
         n -= 1
@@ -211,7 +212,7 @@ def _back(reach: Sequence[Mapping[_State, list[Span]]],
                 continue
             c = bands[order[at]]
             starts = _aisle_starts(y, posts, s.beside_column_mm, *_aisle(s, c, bands[b]))
-            depth = c.cabinet_mm[1]
+            depth = c.cabinet_mm[1] + s.behind_mm
             if got := _both([(p - depth, q - depth) for p, q in starts], reach[n][before]):
                 found.append((got[-1][1] + depth, before, got[-1][1]))
         _, x, y = max(found, key=lambda f: f[0])
@@ -243,9 +244,10 @@ class _Stretches(_Along):
     def _rows(self, room: Room, columns: list[Span], shut: list[Span]) -> None:
         near = [columns] * len(self.bands)
         if self.lines:
-            out = self.s.door_swing_mm
+            out, behind = self.s.door_swing_mm, self.s.behind_mm
             near = [sorted({(c[0], c[2]) for c in room.columns for x in self.lines if x.band == n
-                            and c[1] < x.y_mm + b.cabinet_mm[1] + out and c[3] > x.y_mm - out})
+                            for low in [x.y_mm - behind * (x.front > 0)]
+                            if c[1] < low + b.deep_mm + out and c[3] > low - out})
                     for n, b in enumerate(self.bands)]  # fmt: skip
         least, most = self.s.row_cabinets
         for long in sorted({x.long_mm(k) for x in {b.cabinet_mm[0]: b for b in self.bands}.values()

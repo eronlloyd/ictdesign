@@ -464,7 +464,7 @@ def _floor_use(plan: PodPlan, spacing: Spacing, mda_lines: Sequence[int]) -> lis
 def _aisle_mm(plan: PodPlan) -> float:
     """The narrowest aisle between two lines, or the narrowest allowed where there is one line."""
     rows = plan.rows
-    ys = sorted((x.y_mm, x.y_mm + rows.size_mm(x)[1]) for x in rows.lines)
+    ys = sorted(rows.floor_mm(x) for x in rows.lines)
     return min((b - a for (_, a), (b, _) in pairwise(ys)), default=rows.spacing.aisle_mm[0])
 
 

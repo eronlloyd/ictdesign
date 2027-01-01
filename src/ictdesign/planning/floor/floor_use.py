@@ -158,7 +158,7 @@ def most_cabinet_share(spacing: Spacing) -> float:
     """
     (wide, deep), most = spacing.cabinet_mm, spacing.row_cabinets[1]
     return (most * wide / (spacing.long_mm(most) + spacing.corridor_mm[0])
-            * deep / (deep + spacing.aisle_mm[0]))  # fmt: skip
+            * deep / (spacing.deep_mm + spacing.aisle_mm[0]))  # fmt: skip
 
 
 def length_steps(plan: PodPlan, *, spacing: Spacing | None = None,

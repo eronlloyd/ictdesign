@@ -169,7 +169,7 @@ class Found:
 
 
 def sizes(rules: RuleSet, post_gap_mm: int = 0,
-          bay_cabinets: Sequence[int] = (4,), rack: Rack | None = None
+          bay_cabinets: Sequence[int] = (4,), rack: Rack | None = None, behind_mm: int = 0
           ) -> list[Spacing]:  # fmt: skip
     """The sizes the rules give, with the gaps for the posts of racking: one for each bay.
 
@@ -183,6 +183,8 @@ def sizes(rules: RuleSet, post_gap_mm: int = 0,
         How many cabinets stand between two gaps.
     rack
         The cabinet for every place; one of 600 by 1070 mm by default.
+    behind_mm
+        The floor every row keeps behind its cabinets for rear-door coolers; 0 for none.
 
     Returns
     -------
@@ -194,7 +196,7 @@ def sizes(rules: RuleSet, post_gap_mm: int = 0,
     RuleError
         A size is out of range, or there is no bay.
     """
-    s = Spacing.of(rules, rack)
+    s = replace(Spacing.of(rules, rack), behind_mm=behind_mm)
     if not post_gap_mm:
         return [s]
     if not bay_cabinets:
@@ -243,7 +245,7 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
            keep: int = 5, target_value: float | None = None,
            post_gap_mm: int = 0, bay_cabinets: Sequence[int] = (4,),
            fabrics: Sequence[str] = (), check_in: CheckInChoice | None = None,
-           over_rows: OverRows | None = None, workers: int = 1,
+           over_rows: OverRows | None = None, behind_mm: int = 0, workers: int = 1,
            folder: str | Path | None = None,
            progress: Callable[[Progress], object] | None = None,
            stop: Callable[[], bool] | None = None) -> Found:  # fmt: skip
@@ -290,6 +292,8 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         What runs over the rows besides trays (``planning.floor.hall_services.OverRows``). A plan
         where a column leaves one of them no way past, or too little room, is left out, and
         ``Found.broken`` counts it under ``services-past-columns``.
+    behind_mm
+        The floor every row keeps behind its cabinets for rear-door coolers; 0 for none.
     workers
         How many processes to run. With more than one, a script that is run directly keeps its own
         work under ``if __name__ == "__main__":``.
@@ -318,9 +322,9 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         raise RuleError(f"{room.floor.name} has no door: nobody could get in, or out.")
     ask = _Ask(room, rules, racks, tuple(cables), rack, trays or PodTrays(),
                tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value,
-               post_gap_mm, tuple(fabrics), check_in, over_rows)  # fmt: skip
+               post_gap_mm, tuple(fabrics), check_in, over_rows, behind_mm)  # fmt: skip
     bays = {s: f", a post every {s.bay_cabinets} cabinets" if post_gap_mm else ""
-            for s in sizes(rules, post_gap_mm, bay_cabinets, rack)}  # fmt: skip
+            for s in sizes(rules, post_gap_mm, bay_cabinets, rack, behind_mm)}  # fmt: skip
     todo = [(f"rows along {axis}, {name}{bay}", axis, x) for axis in dict.fromkeys(rows_along)
             for s, bay in bays.items() for name, x in starts(s)]  # fmt: skip
     kept = _Kept(Path(folder) if folder else None, ask)
@@ -374,6 +378,7 @@ class _Ask:
     fabrics: tuple[str, ...] = ()
     check_in: CheckInChoice | None = None
     over_rows: OverRows | None = None
+    behind_mm: int = 0
 
     def doors(self, layout: Layout) -> Layout:
         """A layout with its check-in door chosen, when that is left open."""
@@ -812,7 +817,9 @@ class _Kept:
                         ", tier=()", ", upper=()", ", building=None, mirrored_from=''",
                         ", together=()", ", check_in=None", ", joints=()",
                         ", block=''", ", backbone_trays=1", ", beside=''",
-                        ", over_rows=None"):  # fmt: skip
+                        ", over_rows=None", ", behind_mm=0", ", rear_door=()",
+                        ", rear_door_kw=None", ", rear_door_rise_c=None", ", rear_door_mm=None",
+                        ", rear_door_kg=None", ", building_rise_c=None"):  # fmt: skip
             text = text.replace(nothing, "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None

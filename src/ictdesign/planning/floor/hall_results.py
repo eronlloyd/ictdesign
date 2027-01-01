@@ -592,7 +592,7 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
 
 
 def _add_gear(d: Drawing, gear: Sequence[Gear]) -> None:
-    """The cooling units, power racks and air handlers over the trays, by name. The tags
+    """The cooling units, power racks, air handlers and rear doors over the trays, by name. The tags
     of the pathways are hidden: several busways over a row have no room for theirs, and keep them
     as titles."""
     d.layers[TAGS] = replace(d.layers.get(TAGS, Layer()), visible=False)
@@ -600,6 +600,10 @@ def _add_gear(d: Drawing, gear: Sequence[Gear]) -> None:
     for g in gear:
         x0, y0, x1, y1 = g.box_mm
         color, _ = GEAR_COLORS[g.item.kind]
+        if g.item.kind == "rear-door":
+            d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=color, stroke="#ffffff", width=10,
+                       layer="gear", title=f"{g.name}: {g.item.name}"))  # fmt: skip
+            continue
         says = g.name.removeprefix(f"{g.pod} ")
         wide, deep = max(x1 - x0, y1 - y0), min(x1 - x0, y1 - y0)
         size = min(0.8 * wide * 100 / text_width(says, 100), 0.35 * deep)

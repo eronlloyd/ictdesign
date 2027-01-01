@@ -249,6 +249,9 @@ They keep out of the main corridors, away from the doors, and leave the way alon
 check says so. Without `air_handler_kw` none are placed, for a hall that is cooled from beside or above the room.
 `air_handler_spare`, `air_handler_mm` and `air_handler_kg` give yours in place of what we assume.
 
+Where the walls have no room for that many, [cool the hall with rear doors](rear-doors-and-coolant-loops.md): each takes its
+cabinet's heat before it gets to the room, and the search counts the floor they stand on.
+
 ## Follow each hose, whip and bundle
 
 Each cabinet gets what it needs from what runs over its row: a hose from the supply and the return if the coolant

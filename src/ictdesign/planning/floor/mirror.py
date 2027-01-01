@@ -117,8 +117,8 @@ def _in(room: Room, plan: RowPlan) -> RowPlan:
     swing = plan.spacing.door_swing_mm
 
     def touched(line: Line) -> bool:
-        y, depth = line.y_mm, plan.size_mm(line)[1]
-        return any(b < y + depth + swing and d > y - swing for _, b, _, d in room.columns)
+        lo, hi = plan.floor_mm(line)
+        return any(b < hi + swing and d > lo - swing for _, b, _, d in room.columns)
 
     return replace(plan, room=room, lines=tuple(
         replace(line, touched=touched(line)) for line in plan.lines))  # fmt: skip
@@ -196,7 +196,7 @@ def misfits(plan: RowPlan, *, aisles_mm: Sequence[int] = ()) -> list[Problem]:
     count, cuts = len(plan.lines), len(plan.rows)
     line_no = [count - n if plan.lines_from_far else n + 1 for n in range(count)]
     row_no = [cuts - n if plan.rows_from_far else n + 1 for n in range(cuts)]
-    ys = [(x.y_mm, x.y_mm + plan.size_mm(x)[1]) for x in plan.lines]
+    ys = [plan.floor_mm(x) for x in plan.lines]
     xs = [(q.x_mm, q.x_mm + plan.long_mm(q)) for q in plan.rows]
     out: list[Problem] = []
     for d in r.doors:

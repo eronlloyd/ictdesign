@@ -57,6 +57,7 @@ from ..power_cooling import add_heat
 from ..structural_loads import add_loads, load_types
 from .areas import RESERVED
 from .assumptions import PEOPLE, HallValue, Register, assumptions, structural
+from .coolant_loops import coolant_loops
 from .doors import CHECK_IN, EMERGENCY, EQUIPMENT, door_ways
 from .overhead import Clear, clear_heights
 from .rules import FIXED, Limit, RuleSet, Setting
@@ -167,7 +168,9 @@ def _places(made: Finished) -> dict[str, Point]:
     if power := [w for w in layout.pathways if w.product.startswith("busway:")]:
         out["busway"] = _on(power[len(power) // 2].points, 0.4)
     row_of = made.served.row_of if made.served else {}
-    if pipes := [r for r in layout.service_runs if r.service == "coolant" and r.name in row_of]:
+    if pipes := [
+        r for r in layout.service_runs if r.kind.startswith("coolant") and r.name in row_of
+    ]:
         out["coolant-pipe"] = _on(pipes[-1].points, 0.2)
     if made.served and made.served.mains:
         first = made.served.mains[0].name
@@ -227,7 +230,7 @@ def terms(made: Finished) -> list[HallTerm]:
     order = ("aisle", "cold-aisle", "hot-aisle", "closed-aisle", "corridor", "row", "scalable-unit",
              "pod", "mda", "row-tray", "backbone-tray", "cross-tray", "row-crossing", "tray-tier",
              "busway", "tap-box", "coolant-pipe", "coolant-main", "shutoff-valve", "cooling-unit",
-             "power-rack", "air-handler", "racking", "raised-floor", "reserved-area",
+             "power-rack", "air-handler", "rear-door", "racking", "raised-floor", "reserved-area",
              "check-in-door", "emergency-exit", "equipment-door")  # fmt: skip
     return [HallTerm(known[s].term, known[s].means, known[s].not_.split(" Never ")[0], at[s])
             for s in order if s in at]  # fmt: skip
@@ -651,7 +654,8 @@ def _colors(made: Finished) -> list[tuple[str, str]]:
     both = "Cooling unit or air handler"
     for some, style, says in ((cooling, "keepout-equipment", both if len(cooling) > 1 else
                                cools[min(cooling)] if cooling else ""),
-                              (kinds - cooling, "keepout", "Power rack")):  # fmt: skip
+                              (kinds & {"rear-door"}, "keepout-rear-door", "Rear door"),
+                              (kinds & {"power-rack"}, "keepout", "Power rack")):  # fmt: skip
         if some and (color := d.styles[style].fill):
             out.append((color, says))
     return out
@@ -668,7 +672,9 @@ def _one_row(made: Finished) -> Layout:
     row_of = made.served.row_of if made.served else {}
     power = [w.name for w in layout.pathways if w.product.startswith("busway:")]
     bus = power[len(power) // 2] if power else ""
-    pipes = [r.name for r in layout.service_runs if r.service == "coolant" and r.name in row_of]
+    pipes = [
+        r.name for r in layout.service_runs if r.kind.startswith("coolant") and r.name in row_of
+    ]
     rows = {row_of.get(bus, ""), row_of.get(pipes[-1], "") if pipes else ""}
     return replace(layout, connections=[], pathway_items=[],
                    pathways=[w for w in layout.pathways
@@ -981,7 +987,7 @@ def _services(hall: HallFile, made: Finished, asked: Sequence[HallValue]) -> _Sh
                 joins,
             )
         )
-    tables += _mains_taps_air(found, made.layout)
+    tables += _mains_taps_air(found, made.layout, made.design.plan.rows.spacing.behind_mm)
     if units:
         tables.append(
             _table(
@@ -1011,8 +1017,9 @@ def _services(hall: HallFile, made: Finished, asked: Sequence[HallValue]) -> _Sh
                   _heat(made), [*tables, *_asked(asked)], layout=made.layout)  # fmt: skip
 
 
-def _mains_taps_air(found: Served, layout: Layout) -> list[Table]:
-    """The coolant mains, the tap boxes and the air handlers, for their engineers to size."""
+def _mains_taps_air(found: Served, layout: Layout, behind_mm: float = 0.0) -> list[Table]:
+    """The coolant mains, the tap boxes, the loops, the rear doors and the air handlers, for their
+    engineers to size."""
     out = []
 
     def lpm(v: float) -> str:
@@ -1069,6 +1076,29 @@ def _mains_taps_air(found: Served, layout: Layout) -> list[Table]:
               fmt(sizes[k]["weight_kg"], "mass_kg", places=1), f"{sizes[k]['amperage_a']:g} A")
              for k, n in sorted(boxes.items())],
             "One for each circuit to a cabinet."))  # fmt: skip
+    if loops := coolant_loops(found):
+        what = {"coolant": "Cabinets' coolant", "unit": "Water to cooling units",
+                "door": "Water to rear doors"}  # fmt: skip
+        out.append(_table("Each pod's coolant and water", (
+            ("Pod", 13), ("Loop", 40), ("Heat", 19, "end"), ("Flow, L/min", 20, "end"),
+            ("Warmer back", 18, "end"), ("One pipe", 18, "end")),
+            [(x.pod, what[x.kind], fmt(x.heat_kw, "heat_kw", commas=True, places=0),
+              lpm(x.flow_lpm), f"{x.rise_c:g} °C", x.size or "too much") for x in loops],
+            f"How warm the building's water comes in is {_BLANK}. The heat of the units' own pumps "
+            "isn't counted."))  # fmt: skip
+    if found.doors:
+        item = found.doors[0].item
+        size = " x ".join(fmt(v, "size_mm", unit=False, commas=True, places=0)
+                          for v in item.size_mm())  # fmt: skip
+        kg = item.weight_kg or item.max_weight_kg
+        out.append(_table("Rear doors", (("What", 74), ("Is", 54, "end")), [
+            ("Doors", f"{len(found.doors):,}"),
+            ("Each, width x height x depth", f"{size} mm"),
+            ("Floor kept behind every row's cabinets", _mm(behind_mm)),
+            ("Each, in service", _BLANK if kg is None
+             else fmt(kg, "mass_kg", commas=True, places=0)),
+            ("Most heat one takes", fmt(max(x.door_kw for x in found.loads), "heat_kw")),
+            ("Its water, supply and return", _BLANK)]))  # fmt: skip
     if a := found.air:
         size = " x ".join(fmt(v, "size_mm", unit=False, commas=True, places=0)
                           for v in a.item.size_mm())  # fmt: skip

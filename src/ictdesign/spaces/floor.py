@@ -171,12 +171,12 @@ class Grid:
 class Keepout:
     """Where nothing may stand: a ``column``, ``shaft``, ``door`` swing, ``electrical`` gear,
     the ``working-space`` in front of it (``clearances.working_space``), cooling ``equipment``,
-    or anything ``other``. With a height range above the finished floor it is overhead (or
-    under the floor): a ``lighting`` fixture, a ``sprinkler`` head (``z_min_mm`` at its
-    deflector), a ``duct``, a ``beam``, ``plumbing``, or a ``slab`` of the building above, which
-    supports over it hang from and risers pass through its ``openings``. Only keepouts that
-    start at the floor keep racks off it; the others are checked against pathways and
-    coordination zones."""
+    a cabinet's ``rear-door`` cooler, which narrows the aisle behind it, or anything ``other``.
+    With a height range above the finished floor it is overhead (or under the floor): a
+    ``lighting`` fixture, a ``sprinkler`` head (``z_min_mm`` at its deflector), a ``duct``, a
+    ``beam``, ``plumbing``, or a ``slab`` of the building above, which supports over it hang
+    from and risers pass through its ``openings``. Only keepouts that start at the floor keep
+    racks off it; the others are checked against pathways and coordination zones."""
 
     name: str
     outline: tuple[Point, ...]

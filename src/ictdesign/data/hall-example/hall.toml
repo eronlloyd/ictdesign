@@ -301,10 +301,11 @@ tray_tier = 2
 # it_kw = {"*" = 10}                        # the others; the first that fits counts
 # liquid_pct = {"*" = 0}                    # the share of that load the coolant takes
 # rise_c = 10                               # how much warmer the coolant comes back
+# rear_door = ["GPU*"]                      # cabinets with a rear-door cooler; every row keeps room for one
 # positions = 12                            # the places each pod keeps; as many as it needs if left out
 
 # To run a service over the rows, take the marks off these lines, and repeat them for each: a coolant-supply
-# or coolant-return, an ac-busway, a dc-busbar or a power-tray.
+# or coolant-return, a water-supply or water-return for the building's water, an ac-busway, a dc-busbar or a power-tray.
 # [[service]]
 # kind = "coolant-supply"
 # back_mm = 850                             # its middle, behind the cabinets' front

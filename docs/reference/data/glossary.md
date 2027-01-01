@@ -19,7 +19,7 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 
 ## `[[term]]`
 
-33 rows.
+34 rows.
 
 | `slug` | `term` | `means` | `not` | `avoid` | `instead` | `basis` | Source |
 |---|---|---|---|---|---|---|---|
@@ -45,6 +45,7 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 | coolant-main | coolant main | A pipe across the rows' ends that joins a pod's cooling units to the pipes ov… | The building's water, on the other side of the cooling units. | [] |  | convention | [5] |
 | shutoff-valve | shutoff valve | The valve where the pipe over a row joins a coolant main. It shuts off that r… | The valves at each cabinet's own hoses, which come with the cabinet. | [] |  | convention | [5] |
 | air-handler | air handler | A unit along the hall's walls that takes heat out of the room's air: what the… | A cooling unit (CDU). | [] |  | convention | [5] |
+| rear-door | rear door | A cooler behind a cabinet: the air that leaves the cabinet goes through it an… | The cabinet's own door, or a door of the hall. | [] |  | convention | [6] |
 | cooling-unit | cooling unit (CDU) | A coolant distribution unit: it moves heat from the cabinets' coolant to the … | An air handler. | [] |  | convention | [5] |
 | power-rack | power rack | A cabinet that turns the building's AC into the DC that other cabinets take. |  | [] |  | convention | [5] |
 | busway | busway | An enclosed run of bus bars over a row that cabinets take their power from. |  | [] |  | convention | [5] |
@@ -64,3 +65,4 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 3. IEC 61754-7 and TIA-604-5 define MPO; MTP is a US Conec trademark
 4. The current code term (NFPA 1225 and IFC section 510, editions to confirm)
 5. ictdesign design convention, for planned halls (#994)
+6. ictdesign design convention, for planned halls (#937)

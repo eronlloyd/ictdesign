@@ -197,7 +197,10 @@ class Spacing:
 
     Racking that stands on the floor (``planning.floor.racking``) needs places for its posts: with
     ``post_gap_mm``, every row keeps a gap that wide at each end and between bays of up to
-    ``bay_cabinets`` cabinets, the same from either end of the row."""
+    ``bay_cabinets`` cabinets, the same from either end of the row.
+
+    Every line keeps ``behind_mm`` behind its cabinets for rear-door coolers. Aisles, the way along
+    the walls and the clear way beside a column are measured from there, not from the cabinets."""
 
     aisle_mm: Span
     corridor_mm: Span
@@ -212,8 +215,11 @@ class Spacing:
     beside_area_mm: int = 1200
     post_gap_mm: int = 0
     bay_cabinets: int = 4
+    behind_mm: int = 0
 
     def __post_init__(self):
+        if self.behind_mm < 0:
+            raise RuleError("The space kept behind the cabinets is not below zero.")
         if self.post_gap_mm < 0 or self.bay_cabinets < 1:
             raise RuleError("A gap for posts is not below zero, and a bay has a cabinet or more.")
         for name in ("aisle_mm", "corridor_mm", "row_cabinets", "tray_mm"):
@@ -224,6 +230,11 @@ class Spacing:
             self.beside_column_mm, self.wall_mm, self.door_swing_mm, self.column_gap_mm,
             self.tray_gap_mm, self.beside_area_mm) < 0:  # fmt: skip
             raise RuleError("A cabinet and a row have a size, and no clearance is below zero.")
+
+    @property
+    def deep_mm(self) -> int:
+        """How much floor a line takes across: its cabinets and what is kept behind them."""
+        return self.cabinet_mm[1] + self.behind_mm
 
     def bays(self, cabinets: int) -> tuple[int, ...]:
         """How many cabinets stand in each bay of a row, between the gaps for posts: one bay when
@@ -414,8 +425,9 @@ def _bands(room: Room) -> list[Span]:
 
 
 def _standing(room: Room, s: Spacing, bands: list[Span]) -> dict[tuple[int, bool], list[Span]]:
-    """Where a line may stand, by its front and whether a column touches it."""
-    depth, last = s.cabinet_mm[1], room.width_mm - s.wall_mm - s.cabinet_mm[1]
+    """Where the floor of a line may start, by its front and whether a column touches it. What is
+    kept behind the cabinets counts with them: ``_line`` says where those stand."""
+    depth, last = s.deep_mm, room.width_mm - s.wall_mm - s.deep_mm
     # in front of a door: the line and the opening overlap
     doors = [(a - depth + 1, b - 1) for d in room.doors if d.at_row_ends for a, b in [d.span_mm]]
     free = _less([(s.wall_mm, last)], doors)
@@ -428,6 +440,12 @@ def _standing(room: Room, s: Spacing, bands: list[Span]) -> dict[tuple[int, bool
         out[front, False] = _less(may, near)
         out[front, True] = _both(may, _join(near))
     return out
+
+
+def _line(s: Spacing, at: int, front: int, touched: bool) -> Line:
+    """The line whose floor starts at a place: one that faces up has its cabinets beyond what is
+    kept behind them."""
+    return Line(at + s.behind_mm * (front > 0), front, touched)
 
 
 def _aisles_from(spans: Iterable[Span], bands: list[Span], beside: int, least: int,
@@ -467,7 +485,7 @@ def fit_lines(room: Room, spacing: Spacing) -> list[tuple[Line, ...]]:
         The most lines with no column touching any, then the most with one touched, and so on, as
         long as each gives more lines than the one before. Empty when not even one line fits.
     """
-    s, bands, depth = spacing, _bands(room), spacing.cabinet_mm[1]
+    s, bands, depth = spacing, _bands(room), spacing.deep_mm
     stand = _standing(room, s, bands)
     first = _aisles_from([(0, 0)], bands, s.beside_column_mm, s.wall_mm, room.width_mm)
     behind = _aisle_starts(room.width_mm, bands, s.beside_column_mm, s.wall_mm, room.width_mm)
@@ -508,10 +526,10 @@ def fit_lines(room: Room, spacing: Spacing) -> list[tuple[Line, ...]]:
 def _trace(reach, stand, bands, s: Spacing, n: int, front: int, hits: int,
            at: int) -> tuple[Line, ...]:  # fmt: skip
     """The lines that lead to this last one, each aisle as narrow as it may be."""
-    depth, out = s.cabinet_mm[1], []
+    depth, out = s.deep_mm, []
     while True:
         touched = not _holds(stand[front, False], at)
-        out.append(Line(at, front, touched))
+        out.append(_line(s, at, front, touched))
         n, front, hits = n - 1, -front, hits - touched
         if not n:
             return tuple(reversed(out))
@@ -756,8 +774,9 @@ class RowPlan:
             long.append([k for _, k in at])
             along = [[x + p for p in s.places_mm(k)] for x, k in at]
             y0, y1 = line.y_mm, line.y_mm + depth
+            lo, hi = self.floor_mm(line)
             near = [(a, c) for a, b, c, d in self.room.columns
-                    if b < y1 + s.door_swing_mm and d > y0 - s.door_swing_mm]  # fmt: skip
+                    if b < hi + s.door_swing_mm and d > lo - s.door_swing_mm]  # fmt: skip
             for m, (x0, k) in enumerate(at):
                 taken = _taken(near, s, x0, k)
                 out += [(n, m, i, (x, y0, x + wide, y1))
@@ -783,6 +802,13 @@ class RowPlan:
     def size_mm(self, line: Line) -> Span:
         """The width and depth of a line's cabinets."""
         return line.cabinet_mm or self.spacing.cabinet_mm
+
+    def floor_mm(self, line: Line) -> Span:
+        """The floor a line takes across the room, from and to: its cabinets and what is kept behind
+        them (``Spacing.behind_mm``)."""
+        behind, y = self.spacing.behind_mm, line.y_mm
+        end = y + self.size_mm(line)[1]
+        return (y, end + behind) if line.front < 0 else (y - behind, end)
 
     def spacing_of(self, line: Line) -> Spacing:
         """The sizes to keep in a line: the plan's, with the line's own cabinets."""
@@ -810,8 +836,9 @@ class RowPlan:
         s = self.spacing
         wall, end = s.wall_mm, s.wall_mm + s.post_gap_mm
         keep = [(a - end, b - wall, c + end, d + wall) for a, b, c, d in self.room.missing]
-        gone = {(n, m, i) for n, m, i, (x0, y0, x1, y1) in spots for a, b, c, d in keep
-                if x0 < c and x1 > a and y0 < d and y1 > b}  # fmt: skip
+        at = [self.floor_mm(x) for x in self.lines]
+        gone = {(n, m, i) for n, m, i, (x0, _, x1, _) in spots for a, b, c, d in keep
+                if x0 < c and x1 > a and at[n][0] < d and at[n][1] > b}  # fmt: skip
         if s.post_gap_mm:
             bay = {(n, m): [b for b, long in enumerate(self.spacing_of(line).bays(k))
                             for _ in range(long)]
@@ -827,8 +854,9 @@ class RowPlan:
         a, b, c, d = area
         work, least = self.spacing.beside_area_mm, self.spacing.corridor_mm[0]
         least += self.spacing.post_gap_mm  # a post may stand at the row's end
+        at = [self.floor_mm(x) for x in self.lines]
         spots = [s for s in spots if s[3][0] >= c or s[3][2] <= a
-                 or s[3][1] - work >= d or s[3][3] + work <= b]  # fmt: skip
+                 or at[s[0]][0] - work >= d or at[s[0]][1] + work <= b]  # fmt: skip
         if not (any(s[3][3] <= b for s in spots) and any(s[3][1] >= d for s in spots)):
             return spots  # the corridors end at it
         for one, two in pairwise(self.rows):

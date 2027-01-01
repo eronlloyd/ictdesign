@@ -4,9 +4,10 @@ into a space (``pack``), and the aisles and cold-aisle tiles of a layout.
 The names are re-exported from ``spaces.floor``.
 """
 
+import math
 from dataclasses import dataclass, replace
 
-from ..geometry.plan import Box, Point, boxes_overlap
+from ..geometry.plan import Box, Point, bounding_box, boxes_overlap
 from ..precision import COINCIDENT_MM
 from .clearances import Clearance
 from .floor import FACINGS, Layout, LayoutError, PlacedRack, Space
@@ -15,7 +16,8 @@ from .racks import Rack
 
 
 def _aisles(layout: Layout) -> list[tuple[str, str, str, float, Box]]:
-    """The aisles between rows facing north and south, as ``Layout.aisles`` gives them."""
+    """The aisles between rows facing north and south, as ``Layout.aisles`` gives them. Rear-door
+    coolers behind the cabinets make one narrower."""
     rows: dict[str, list[PlacedRack]] = {}
     alone = []  # racks in no such row, which can still stand in an aisle
     for p in layout.racks:
@@ -25,6 +27,7 @@ def _aisles(layout: Layout) -> list[tuple[str, str, str, float, Box]]:
             alone.append(p.box_mm)
     boxes = {a: [p.box_mm for p in row] for a, row in rows.items()}
     round_ = {a: _bounds(some) for a, some in boxes.items()}
+    doors = [bounding_box(k.outline) for k in layout.floor.keepouts if k.kind == "rear-door"]
     kinds = {("south", "north"): "cold", ("north", "south"): "hot"}
 
     def clear(aisle: Box) -> bool:
@@ -43,8 +46,22 @@ def _aisles(layout: Layout) -> list[tuple[str, str, str, float, Box]]:
             if yb <= ya or x1 <= x0:
                 continue
             if clear((x0, ya, x1, yb)):
-                out.append((a, b, kind, yb - ya, (x0, ya, x1, yb)))
+                wide = yb - ya
+                if doors and kind == "hot":
+                    ya, yb = _between(doors, (x0, ya, x1, yb))
+                    wide = math.floor(yb - ya + COINCIDENT_MM) if yb - ya < wide else wide
+                out.append((a, b, kind, wide, (x0, ya, x1, yb)))
     return out
+
+
+def _between(doors: list[Box], aisle: Box) -> tuple[float, float]:
+    """What the rear doors on either side leave of an aisle, across it."""
+    x0, lo, x1, hi = aisle
+    middle = (lo + hi) / 2
+    for a, b, c, d in doors:
+        if a < x1 and c > x0 and b < aisle[3] and d > aisle[1]:
+            lo, hi = (max(lo, d), hi) if b + d < 2 * middle else (lo, min(hi, b))
+    return lo, max(lo, hi)
 
 
 def _bounds(boxes: list[Box]) -> Box:
