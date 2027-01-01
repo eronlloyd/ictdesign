@@ -2,7 +2,7 @@
 statements that place things in it, the edges they name, and what is checked, from
 ``spaces.placing``, with a small room worked out from them."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..draw import Dim, Line, Rect, Text
 from ..draw.drawing import INK, MUTED
@@ -68,10 +68,10 @@ def _edges() -> Block:
     """A rack from above with the names of its edges and center lines."""
     w, h, left, top = 44.0, 30.0, 24.0, 16.0
 
-    def parts(x: float, y: float) -> list:
+    def parts(x: float, y: float) -> list[Any]:
         x0, y0 = x + left, y + top
         x1, y1, mx, my = x0 + w, y0 + h, x0 + w / 2, y0 + h / 2
-        out: list = [
+        out: list[Any] = [
             Text(x, y, "The edges of a rack that faces south", FONT_MM, color=INK, anchor="start",
                  valign="top", layer="notes"),
             Rect(x0, y0, w, h, fill="#e9ecef", stroke=INK, width=0.4, layer="data"),
@@ -104,7 +104,7 @@ def _room(width: float) -> Block:
     door = plan.doors[0]
     clearance_mm = placing.length_mm("36 in")
 
-    def parts(x: float, y: float) -> list:
+    def parts(x: float, y: float) -> list[Any]:
         x0, y0 = x + wall, y + head + wall
 
         def box(name: str) -> tuple[float, float, float, float]:
@@ -114,7 +114,7 @@ def _room(width: float) -> Block:
         def note(tx: float, ty: float, text: str, color: str = INK) -> Text:
             return Text(tx, ty, text, FONT_MM, color=color, layer="notes")
 
-        out: list = [
+        out: list[Any] = [
             Text(x, y, "A room from the lines on the right", FONT_MM, color=INK, anchor="start",
                  valign="top", layer="notes"),
             Rect(x0 - wall / 2, y0 - wall / 2, w + wall, h + wall, stroke=INK, width=wall,
@@ -161,7 +161,7 @@ def _lines(width: float) -> Block:
         text = text.replace(part, f",\n  {part[2:]}")
     rows = text.split("\n")
 
-    def parts(x: float, y: float) -> list:
+    def parts(x: float, y: float) -> list[Text]:
         return [
             Text(x + (4 if row.startswith(" ") else 0), y + i * size * 1.5, row.strip(), size,
                  color=INK, anchor="start", valign="top", layer="notes")
