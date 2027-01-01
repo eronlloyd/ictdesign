@@ -1209,6 +1209,21 @@
         },
         "air_handler_kg": {
           "type": "number"
+        },
+        "mv_source": {
+          "type": "string"
+        },
+        "mv_rating_mw": {
+          "type": "number"
+        },
+        "mv_spare": {
+          "type": "integer"
+        },
+        "mv_wall": {
+          "type": "string"
+        },
+        "mv_clear_mm": {
+          "type": "number"
         }
       },
       "required": [],

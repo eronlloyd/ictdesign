@@ -77,7 +77,7 @@ replaces them.
 
 ## `[[default]]`
 
-32 rows.
+34 rows.
 
 | `slug` | `value` | Source |
 |---|---|---|
@@ -109,10 +109,12 @@ replaces them.
 | busway-gap-mm | 100 | [26] |
 | cdu-spare | 1 | [27] |
 | air-handler-spare | 1 | [28] |
-| hanger-least-mm | 600 | [29] |
-| power-rack-spare | 1 | [30] |
-| power-rack-efficiency-pct | 96.5 | [31] |
-| dc-cable-m | 5 | [32] |
+| mv-source-spare | 1 | [29] |
+| mv-clear-mm | 1829 | [30] |
+| hanger-least-mm | 600 | [31] |
+| power-rack-spare | 1 | [32] |
+| power-rack-efficiency-pct | 96.5 | [33] |
+| dc-cable-m | 5 | [34] |
 
 **Sources**
 
@@ -144,7 +146,9 @@ replaces them.
 26. Planning default: 100 mm between busways, side by side and one above the other, for tap boxes and hands; set from the busway's installation manual
 27. Planning default: one coolant distribution unit more than each pod needs, so one can be serviced; set from the mechanical design
 28. Planning default: one air handler more than the hall needs, so one can be serviced; set from the mechanical design
-29. Planning default: hangers along a tray, busway or pipe no closer together than 600 mm, so that a person's arms and shoulders get in between them; set from the structural engineer's hanger design
-30. Planning default: one power rack more than each pod needs, so one can be serviced; set from the electrical design
-31. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), table 9: the least efficiency at full load on 415 V
-32. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 8.4: the length its voltage drop budget is given for
+29. Planning default: one medium-voltage source more than the hall needs, to take over from any other; the OCP SST specification 0.3.0 leaves redundancy open, so set it from the electrical design
+30. Planning default, tied to the working space for equipment over 1,000 V with a grounded wall opposite, 6 ft at 9,001 to 25,000 V to ground (34.5 kV between phases is 19.9 kV to ground): NFPA 70 (NEC) Table 110.34(A) condition 2, as the public Washington Administrative Code 296-307-36230 gives it (needs validation, pending)
+31. Planning default: hangers along a tray, busway or pipe no closer together than 600 mm, so that a person's arms and shoulders get in between them; set from the structural engineer's hanger design
+32. Planning default: one power rack more than each pod needs, so one can be serviced; set from the electrical design
+33. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), table 9: the least efficiency at full load on 415 V
+34. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 8.4: the length its voltage drop budget is given for

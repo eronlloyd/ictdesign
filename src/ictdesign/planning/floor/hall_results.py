@@ -60,6 +60,7 @@ from .hall_wifi import add_access_points
 from .hang import drop_loads
 from .lights import add_lights
 from .mixed import MixedRacks, check_blocks
+from .mv_sources import add_sources
 from .open_floor import floor_left_m2
 from .overhead import check_overhead, clear_heights, over_floor
 from .phases import buildout
@@ -557,6 +558,8 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     d = add_fills(_bare(made), design.cabling)
     if made.served:
         _add_gear(d, made.served.gear)
+        if made.served.sources:
+            add_sources(d, made.served.sources)
     if hall.room.column_grid:
         said = assumed_note(closed)
         _under(d, said[0].upper() + said[1:])

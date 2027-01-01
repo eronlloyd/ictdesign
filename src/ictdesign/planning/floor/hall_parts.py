@@ -282,6 +282,9 @@ def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
                           laid.get(f.run, 1), laid.get(f.main, 1))])  # fmt: skip
         lines += service_parts(now)
         lines += _gear_parts(g for g in _gear(made) if (gear or {}).get(g.name, 1) == n)
+        if n == 1 and made.served and (m := made.served.sources) and m.units:
+            s = m.feed.source
+            lines.append((len(m.units), "each", f"generic:{s.slug}", s.name, "element"))
     return out
 
 

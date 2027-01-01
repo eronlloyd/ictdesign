@@ -73,7 +73,8 @@ source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 Febr
 # [[mv_source]]: a medium-voltage source that feeds the DC tier: its input, its output, the DC
 # power it is rated to give, its least efficiency from half load up (the power train alone, without
 # its fans and controls) and its least power factor from 20 % load up, for a single-line drawing's
-# source block. Its internals are out of scope.
+# source block. length_mm, depth_mm and height_mm are the largest outline the specification allows.
+# Its internals are out of scope.
 
 [[mv_source]]
 slug = "sst-13.8kv"
@@ -83,7 +84,10 @@ output_v = 800
 ratings_mw = [5]
 min_efficiency_pct = 98
 min_power_factor = 0.98
-source = "OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU A: 13.8 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 MW of DC output, power factor over 0.98 at 20 % load or more; section 4.3: 98 % efficient or better at 50 to 100 % load"
+length_mm = 6096
+depth_mm = 2438.4
+height_mm = 2590.8
+source = "OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU A: 13.8 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 MW of DC output, power factor over 0.98 at 20 % load or more; section 4.3: 98 % efficient or better at 50 to 100 % load; outline of 10 to 20 ft by 8 ft by 8.5 ft high, all included"
 
 [[mv_source]]
 slug = "sst-34.5kv"
@@ -93,4 +97,7 @@ output_v = 800
 ratings_mw = [5, 10]
 min_efficiency_pct = 98
 min_power_factor = 0.98
-source = "OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU B: 34.5 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 or 10 MW of DC output, power factor over 0.98 at 20 % load or more; section 4.3: 98 % efficient or better at 50 to 100 % load"
+length_mm = 6096
+depth_mm = 2438.4
+height_mm = 2590.8
+source = "OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU B: 34.5 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 or 10 MW of DC output, power factor over 0.98 at 20 % load or more; section 4.3: 98 % efficient or better at 50 to 100 % load; outline of 10 to 20 ft by 8 ft by 8.5 ft high, all included"

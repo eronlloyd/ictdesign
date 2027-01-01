@@ -290,8 +290,8 @@ def _used(hall: HallFile, when: str) -> bool:
         return bool(hall.security and hall.security.people is None)
     if when == "airflow":
         return bool(hall.underfloor and hall.underfloor.heat_kw)
-    if when == "dc":
-        return bool(p and p.dc)
+    if when == "dc":  # what power racks are for
+        return bool(p and p.dc and not p.mv_source)
     if when == "coolant":
         return bool(p and any(x.liquid_fraction for x in p.loads()))
     if when == "busway":

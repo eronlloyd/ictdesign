@@ -814,6 +814,7 @@ def _hall_files(hall, made, args) -> list[str]:
     from .planning.floor.door_sheet import door_sheet
     from .planning.floor.fabrics import cable_list
     from .planning.floor.hall_results import bill, device_plans, every_cable, loads_plan, plan
+    from .planning.floor.mv_sources import single_line
     from .planning.floor.overhead import overhead_section
     from .planning.floor.phase_sheet import phase_sheet
     from .planning.floor.power_sheet import power_sheet
@@ -851,6 +852,7 @@ def _hall_files(hall, made, args) -> list[str]:
         "layout-1-phases-parts.csv",
         "layout-1-floor-work.csv",
         "layout-1-power.svg",
+        "layout-1-sources.svg",
         "layout-1-doors.svg",
         "layout-1-way-in.svg",
         "layout-1-handoff.pdf",
@@ -866,6 +868,8 @@ def _hall_files(hall, made, args) -> list[str]:
             plans["loads"] = loads
         if (served := made[0].served) and served.power:
             plans["power"] = power_sheet(served, made[0].layout, hall.name)
+            if served.sources:
+                plans["sources"] = single_line(served.sources, served.power.assumptions, hall.name)
         if made[0].secured:
             plans["doors"] = door_sheet(made[0].secured, hall.name)
         if made[0].ways:

@@ -81,7 +81,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`framing.toml`](framing.md) | stud, box, rule | 10 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
 | [`glossary.toml`](glossary.md) | term | 33 |  |
-| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 125 |  |
+| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 132 |  |
 | [`hall_door_security.toml`](hall_door_security.md) | set, lock, limit | 11 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
@@ -113,7 +113,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`outlets.toml`](outlets.md) | faceplate, mounting, work_area, link_rule | 19 |  |
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
 | [`pens.toml`](pens.md) | pen, layer | 22 |  |
-| [`planning.toml`](planning.md) | availability_class, system, default | 47 |  |
+| [`planning.toml`](planning.md) | availability_class, system, default | 49 |  |
 | [`platform_profiles.toml`](platform_profiles.md) | platform, attribute | 31 |  |
 | [`plugs.toml`](plugs.md) | plug, polish, rf_plug | 23 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |

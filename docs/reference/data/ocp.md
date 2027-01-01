@@ -83,12 +83,12 @@ The OCP specifications are free to read at opencompute.org.
 
 2 rows.
 
-| `slug` | `name` | `input_kv` | `output_v` | `ratings_mw` | `min_efficiency_pct` | `min_power_factor` | Source |
-|---|---|---|---|---|---|---|---|
-| sst-13.8kv | Solid state transformer, 13.8 kV to 800 V DC | 13.8 | 800 | [5] | 98 | 0.98 | [1] |
-| sst-34.5kv | Solid state transformer, 34.5 kV to 800 V DC | 34.5 | 800 | [5, 10] | 98 | 0.98 | [2] |
+| `slug` | `name` | `input_kv` | `output_v` | `ratings_mw` | `min_efficiency_pct` | `min_power_factor` | `length_mm` | `depth_mm` | `height_mm` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|
+| sst-13.8kv | Solid state transformer, 13.8 kV to 800 V DC | 13.8 | 800 | [5] | 98 | 0.98 | 6096 | 2438.4 | 2590.8 | [1] |
+| sst-34.5kv | Solid state transformer, 34.5 kV to 800 V DC | 34.5 | 800 | [5, 10] | 98 | 0.98 | 6096 | 2438.4 | 2590.8 | [2] |
 
 **Sources**
 
-1. OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU A: 13.8 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 MW of DC output, power factor over 0.98 at 20 % load or more; section 4.3: 98 % efficient or better at 50 to 100 % load
-2. OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU B: 34.5 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 or 10 MW of DC output, power factor over 0.98 at 20 % load or more; section 4.3: 98 % efficient or better at 50 to 100 % load
+1. OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU A: 13.8 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 MW of DC output, power factor over 0.98 at 20 % load or more; section 4.3: 98 % efficient or better at 50 to 100 % load; outline of 10 to 20 ft by 8 ft by 8.5 ft high, all included
+2. OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU B: 34.5 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 or 10 MW of DC output, power factor over 0.98 at 20 % load or more; section 4.3: 98 % efficient or better at 50 to 100 % load; outline of 10 to 20 ft by 8 ft by 8.5 ft high, all included

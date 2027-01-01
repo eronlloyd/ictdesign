@@ -8,6 +8,8 @@ A hall full of racks at 120 kW or more is short of power and cooling before it i
 * **CDUs**: as many for each pod as its coolant's heat *and* flow need, and a spare. A pod's stand
   in its own rows first, then in the nearest row of no pod, never in another pod's.
 * **Power racks**, for racks fed ±400 V DC: enough for the pod and a spare, nearest those racks.
+  With a medium-voltage source (``Services.mv_source``) the racks take its 800 V DC instead: there
+  are no power racks, and ``PowerCooling.mv`` shares the pods among the sources.
 * **Busways**: a row's load is shared by the power paths left when the spare ones are lost. Each
   path gets as many busways as its share needs, hung over the row above its trays.
 * **Heat**: each pod's IT load, what the coolant takes, what is left to the room's air, and its
@@ -58,6 +60,7 @@ from ..geometry.plan import Box, bounding_box, box_inside, boxes_overlap
 from ..pathways.services import column_boxes, service_rule
 from ..pathways.trapezes import Trapeze, fit_trapezes, is_over
 from ..power.circuits import Feed
+from ..power.ocp import MvFeed, OcpError, mv_feed, mv_source
 from ..precision import EPS, fmt, within
 from ..problems import Problem
 from ..spaces.capacity import Parameter
@@ -85,8 +88,8 @@ TOUCH_MM = 1.0  # two positions this close stand side by side
 class RackLoad:
     """What each rack named ``racks`` draws (``*`` stands for any letters): its ``it_kw``, the
     share of its heat the coolant takes, and its ``supply``: ``ac`` from the busway, or ``dc`` from
-    a power rack at ±400 V. ``source`` says where the numbers come from; ``assumed`` marks them as
-    still to be confirmed."""
+    a power rack at ±400 V or a medium-voltage source at 800 V. ``source`` says where the numbers
+    come from; ``assumed`` marks them as still to be confirmed."""
 
     racks: str
     it_kw: float
@@ -157,7 +160,11 @@ class Services:
     ``busway.toml``. ``rise_c`` is how much warmer the ``coolant`` returns. There are ``paths``
     power paths, of which ``spare_paths`` can be lost. ``busways_per_path``, ``pod_feed_kw`` and
     ``hall_feed_kw`` are what the building gives: a row, a pod or a hall that needs more is an
-    error. Left out, the busways are counted from the load, and the feeds are not checked."""
+    error. Left out, the busways are counted from the load, and the feeds are not checked.
+
+    ``mv_source`` is a slug of ``power.ocp.mv_source``, such as ``sst-34.5kv``: every DC-fed rack
+    then takes its 800 V DC, and there are no power racks. ``mv_rating_mw`` is one of its ratings
+    and ``mv_spare`` how many sources stand by."""
 
     cdu: str = "cdu-2mw"
     power_rack: str = "power-rack"
@@ -173,6 +180,9 @@ class Services:
     busways_per_path: int | None = None
     pod_feed_kw: float | None = None
     hall_feed_kw: float | None = None
+    mv_source: str = ""
+    mv_rating_mw: float | None = None
+    mv_spare: int | None = None
 
 
 # field, the planning default it takes, who settles it, and how a drawing says it
@@ -180,6 +190,7 @@ _DEFAULTS = (
     ("rise_c", "liquid-delta-t-k", "mechanical", "coolant {:g} °C warmer on its return"),
     ("cdu_spare", "cdu-spare", "mechanical", "{:g} spare CDU a pod"),
     ("power_rack_spare", "power-rack-spare", "electrical", "{:g} spare power rack a pod"),
+    ("mv_spare", "mv-source-spare", "electrical", "{:g} spare medium-voltage source"),
     ("voltage_v", "busway-voltage-v", "electrical", "{:g} V busways"),
     ("utilization_pct", "busway-utilization-pct", "electrical", "loaded to {:g} %"),
     ("paths", "power-paths", "electrical", "{:g} power paths"),
@@ -291,12 +302,12 @@ class RowPower:
 @dataclass(frozen=True, slots=True)
 class PodService:
     """A pod's power and cooling. ``heat_kw`` is its racks' IT load, of which the coolant takes
-    ``liquid_kw`` at ``flow_lpm``; ``feed_kw`` is all it draws, with its CDUs' pumps and its power
-    racks' losses. ``cdus`` and ``power_racks`` stand of the ``cdus_needed`` and
-    ``power_racks_needed`` that carry it without a spare, and ``places_needed`` is the cabinet
-    positions all of them take, spares included. ``area_m2`` is its rows' footprint with half of
-    the space to the next row, or to the wall, before and behind each. ``dc_run_mm`` is the
-    farthest a DC-fed rack stands from the nearest power rack, along the rows and across them.
+    ``liquid_kw`` at ``flow_lpm``; ``feed_kw`` is all it draws, with its CDUs' pumps and the losses
+    of its power racks or medium-voltage sources. ``cdus`` and ``power_racks`` stand of the
+    ``cdus_needed`` and ``power_racks_needed`` that carry it without a spare, and ``places_needed``
+    is the cabinet positions all of them take, spares included. ``area_m2`` is its rows' footprint
+    with half of the space to the next row, or to the wall, before and behind each. ``dc_run_mm`` is
+    the farthest a DC-fed rack stands from the nearest power rack, along the rows and across them.
     ``dc_kw`` is the load of its DC-fed racks."""
 
     name: str
@@ -340,6 +351,7 @@ class PowerCooling:
     assumptions: dict[str, Parameter]
     air_kw: tuple[tuple[str, float], ...]  # each rack's heat left to the air, by name
     without_load: tuple[str, ...]
+    mv: MvFeed | None = None  # the medium-voltage sources, by the DC load of each pod
 
     @property
     def heat_kw(self) -> float:
@@ -378,7 +390,8 @@ class PowerCooling:
             ``cdu`` and ``power-rack``: not enough, or no spare; ``row``, ``pod`` and ``hall``:
             more load than the feed; ``ceiling``: busways higher than the room; ``dc-run``: a
             power rack too far off; ``air``: racks that leave more to the air than an aisle cools;
-            ``load``: racks with no load given; ``support``: trapezes that no rod and clamp of
+            ``load``: racks with no load given; ``mv-source``: a pod over the rating
+            of its medium-voltage source; ``support``: trapezes that no rod and clamp of
             ``supports`` holds.
         """
         s, out = self.services, []
@@ -422,6 +435,8 @@ class PowerCooling:
         if s.hall_feed_kw is not None and not within(self.feed_kw, s.hall_feed_kw):
             out.append(Problem("hall", f"The hall draws {self.feed_kw:,.0f} kW, over the "
                                f"{s.hall_feed_kw:,.0f} kW it is fed."))  # fmt: skip
+        if self.mv:
+            out += [Problem("mv-source", x, source=self.mv.source.source) for x in self.mv.failures]
         aisle = limit("air-cooled-rack-kw")
         if hot := [(n, kw) for n, kw in self.air_kw if not within(kw, aisle)]:
             out.append(Problem("air", f"{len(hot):,} racks leave more than {aisle:g} kW each to "
@@ -558,8 +573,16 @@ def _settle(s: Services) -> tuple[Services, dict[str, Parameter]]:
         raise PlanningError(f"Of {s.paths} power paths, {s.spare_paths} can't be spare.")
     if s.busways_per_path is not None and s.busways_per_path < 1:
         raise PlanningError("Each path has at least one busway.")
-    if min(s.cdu_spare or 0, s.power_rack_spare or 0) < 0:
+    if min(s.cdu_spare or 0, s.power_rack_spare or 0, s.mv_spare or 0) < 0:
         raise PlanningError("A number of spares is not below 0.")
+    if s.mv_source:
+        try:
+            ratings = mv_source(s.mv_source).ratings_mw
+        except OcpError as e:
+            raise PlanningError(str(e)) from None
+        if s.mv_rating_mw is not None and s.mv_rating_mw not in ratings:
+            raise PlanningError(f"{s.mv_source} comes rated for "
+                                f"{' or '.join(f'{r:g}' for r in ratings)} MW.")  # fmt: skip
     return s, out
 
 
@@ -638,7 +661,10 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
     kept = {p.kept_by for p in places if p.kept_by}
     layout = replace(layout, racks=[p for p in layout.racks if p.rack.name not in kept])
     draws, without = _draws(layout, loads, kinds or {})
-    if any(x.supply == "dc" for x in loads):
+    fed_dc = any(x.supply == "dc" for x in loads)
+    if not (s.mv_source and fed_dc):
+        assumed.pop("mv_spare", None)
+    if fed_dc and not s.mv_source:
         d = default("power-rack-efficiency-pct")
         assumed["power_rack_efficiency_pct"] = Parameter(
             d.value, "electrical", "assumed", d.source, f"power racks {d.value:g} % efficient"
@@ -656,6 +682,7 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
 
     facings = {p.group.name: p.facing for p in layout.racks if p.group}
     floor = _Floor(places, facings)
+    feed = _mv(draws, layout, s, assumed)
     byname: dict[str, list[_Draw]] = {}
     for d_ in draws:
         byname.setdefault(d_.rack.space.name if d_.rack.space else layout.floor.name, []).append(d_)
@@ -682,7 +709,34 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
         floor=replace(layout.floor, keepouts=[*layout.floor.keepouts, *things]),
     )
     air = tuple((d_.rack.rack.name, round(d_.it_kw - d_.liquid_kw, 2)) for d_ in draws)
-    return PowerCooling(out, s, tuple(gear), rows, tuple(pods), assumed, air, tuple(without))
+    return PowerCooling(out, s, tuple(gear), rows, tuple(pods), assumed, air, tuple(without), feed)
+
+
+def _mv(draws: Sequence[_Draw], layout: Layout, s: Services,
+        assumed: dict[str, Parameter]) -> MvFeed | None:  # fmt: skip
+    """The medium-voltage sources for the DC load of each pod, and what they assume."""
+    if not s.mv_source:
+        return None
+    pods: dict[str, float] = defaultdict(float)
+    for d in draws:
+        if d.supply == "dc" and d.it_kw:
+            pods[d.rack.space.name if d.rack.space else layout.floor.name] += d.it_kw
+    if not pods:
+        return None
+    source = mv_source(s.mv_source)
+    pods = {k: round(kw, 1) for k, kw in pods.items()}
+    feed = mv_feed(source, pods, rating_mw=s.mv_rating_mw, spare=s.mv_spare)
+    new = {
+        "mv_efficiency_pct": (source.min_efficiency_pct, "medium-voltage sources "
+                              f"{source.min_efficiency_pct:g} % efficient"),
+        "mv_direct": (source.output_v, f"DC-fed racks take {source.output_v:g} V DC as it comes "
+                      "from the sources"),
+    }  # fmt: skip
+    if s.mv_rating_mw is None and len(source.ratings_mw) > 1:
+        new["mv_rating_mw"] = (feed.rating_mw, f"medium-voltage sources of {feed.rating_mw:g} MW")
+    for k, (v, says) in new.items():
+        assumed[k] = Parameter(v, "electrical", "assumed", source.source, says)
+    return feed
 
 
 def places_needed(racks: Sequence[str], loads: Sequence[RackLoad],
@@ -747,8 +801,8 @@ def _need(pod: str, mine: list[_Draw], s: Services, cdu: Equipment, power_rack: 
     if cdu.flow_lpm:
         cdus = max(cdus, math.ceil(flow / cdu.flow_lpm - EPS))
     dc = sum(d.it_kw for d in mine if d.supply == "dc")
-    return _Need(pod, mine, heat, liquid, flow, dc, cdus,
-                 math.ceil(dc * 1000 / (power_rack.supply_w or 1) - EPS), [], [])  # fmt: skip
+    power_racks = 0 if s.mv_source else math.ceil(dc * 1000 / (power_rack.supply_w or 1) - EPS)
+    return _Need(pod, mine, heat, liquid, flow, dc, cdus, power_racks, [], [])
 
 
 def _stand(n: _Need, floor: _Floor, s: Services, cdu: Equipment, power_rack: Equipment, *,
@@ -772,7 +826,9 @@ def _service(n: _Need, s: Services, cdu: Equipment, power_rack: Equipment,
              bays: dict[str, float]) -> tuple[PodService, list[Gear]]:  # fmt: skip
     """The pod added up, and its gear by name."""
     pumps = (cdu.load_w or 0) / 1000
-    takes = n.dc_kw / (default("power-rack-efficiency-pct").value / 100)
+    efficiency = (mv_source(s.mv_source).min_efficiency_pct if s.mv_source
+                  else default("power-rack-efficiency-pct").value)  # fmt: skip
+    takes = n.dc_kw / (efficiency / 100)
     gear = [Gear(f"{n.pod} CDU {i}", cdu, n.pod, a[0].row, a[1], a[2], pumps)
             for i, a in enumerate(n.cdu_at, 1)]  # fmt: skip
     most = (power_rack.supply_w or 0) / 1000 * takes / n.dc_kw if n.dc_kw else 0.0

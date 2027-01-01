@@ -152,7 +152,7 @@ CHOICES = {
     "buildout.phase[].rest", "buildout.phase[].name", "buildout.phase[].date",
     "buildout.phase[].mdas", "buildout.phase[].doors", "buildout.trays",
     "buildout.rack_systems", "buildout.it_kw", "buildout.liquid_pct", "power.rack_systems",
-    "power.liquid_pct", "power.dc", "power.air_handler_kw", "power.positions",
+    "power.liquid_pct", "power.dc", "power.mv_source", "power.air_handler_kw", "power.positions",
     "power.busways_per_path", "power.pod_feed_kw", "power.hall_feed_kw", "service[].size",
     "service[].rows", "service[].name", "service[].drip_pan", "search.rows_along",
     "search.mda_lines",
