@@ -739,15 +739,19 @@ class PodPlan:
                                            block=p.block)  # fmt: skip
         ways = ("west", "east") if rows.room.turned else ("north", "south")
         lines = _lines(rows)
+        groups: dict[tuple[int, int], RackGroup] = {}  # a row's cabinets share theirs
         placed = []
         for c in cabinets:
             x, y, *_ = rows.room.in_building(c.box)
-            row = f"{prefix}Row {rows.row_number(c.line, c.row)}"
+            group = groups.get((c.line, c.row))
+            if group is None:
+                row = f"{prefix}Row {rows.row_number(c.line, c.row)}"
+                group = groups[c.line, c.row] = RackGroup(_slug(row), row)
             area = areas["pod", c.pod] if c.pod else areas["MDA", ord(c.name.split("-")[1])]
             role = _MDA_ROLE if not c.pod else self.racks.role(c.kind)
             placed.append(PlacedRack(replace(stands.get(c.pod, rack), name=prefix + c.name), x, y,
-                                     ways[lines[c.line].front > 0], RackGroup(_slug(row), row),
-                                     role, space=area))  # fmt: skip
+                                     ways[lines[c.line].front > 0], group, role,
+                                     space=area))  # fmt: skip
         return replace(layout, racks=[*layout.racks, *placed],
                        pathways=[*layout.pathways, *trays],
                        spaces=[*layout.spaces, *areas.values()],

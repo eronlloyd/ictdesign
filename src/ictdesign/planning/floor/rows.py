@@ -41,7 +41,7 @@ import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
-from functools import cache
+from functools import cache, lru_cache
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
@@ -588,6 +588,25 @@ def _taken(columns: Sequence[Span], s: Spacing, x: int, k: int) -> frozenset[int
                      if a - gap < x + (i + 1) * wide and b + gap > x + i * wide)  # fmt: skip
 
 
+class _Lost(dict[int, int]):
+    """How many positions of a row of ``k`` cabinets columns take, by where the row starts: each
+    worked out the first time it is asked for."""
+
+    def __init__(self, columns: Sequence[Span], s: Spacing, k: int):
+        super().__init__()
+        self.of = columns, s, k
+
+    def __missing__(self, x: int) -> int:
+        columns, s, k = self.of
+        self[x] = n = len(_taken(columns, s, x, k))
+        return n
+
+
+@lru_cache(maxsize=256)  # a room tried at many lengths keeps its columns
+def _lost(columns: tuple[Span, ...], s: Spacing, k: int) -> _Lost:
+    return _Lost(columns, s, k)
+
+
 def _turns(room: Room, columns: Sequence[Span], s: Spacing, k: int) -> list[int]:
     """The places where a row's start changes which of its ``k`` positions a column takes."""
     wide, gap = s.cabinet_mm[0], s.column_gap_mm
@@ -632,11 +651,12 @@ def fit_rows(room: Room, spacing: Spacing, *, clean: int = 1, touched: int = 0,
     each = [value(k) for k in range(s.row_cabinets[1] + 1)]
     lengths = range(max(1, s.row_cabinets[0]), s.row_cabinets[1] + 1)
     turns = {k: _turns(room, columns, s, k) for k in lengths}
+    lost = {k: _lost(tuple(columns), s, k) for k in lengths} if touched else {}
     kept: dict[tuple[int, int], float] = {}
 
     def worth_at(x: int, k: int) -> float:
         if (x, k) not in kept:
-            left = k - len(_taken(columns, s, x, k)) if touched else k
+            left = k - lost[k][x] if touched else k
             kept[x, k] = clean * each[k] + touched * each[left]
         return kept[x, k]
 

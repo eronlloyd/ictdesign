@@ -36,7 +36,7 @@ __all__ = [
     "Box", "Point", "area_and_centroid", "bounding_box", "box_covered", "box_inside",
     "boxes_overlap", "clip_to_box", "PlanError", "fan_polygon", "fillet", "grow_box", "inside",
     "line_length", "line_spans", "line_substring", "offset_curve", "point_along",
-    "polygon_area", "polygons_overlap", "rect", "signed_area", "visibility",
+    "polygon_area", "polygons_overlap", "ray_length", "rect", "signed_area", "visibility",
 ]  # fmt: skip
 
 Point = tuple[float, float]
@@ -618,12 +618,34 @@ def visibility(
     segs = [tuple(s) for s in segments]
     out = []
     for a in _angles(origin, segs, start_deg, end_deg, step_deg):
-        out.append((a, _reach(origin, a, segs, radius_mm)))
+        out.append((a, ray_length(origin, a, segs, radius_mm)))
     return out
 
 
-def _reach(origin: Point, angle_deg: float, segments: Iterable[Any], radius_mm: float) -> float:
-    """How far is visible along one ray, as ``visibility`` has it for each of a fan."""
+def ray_length(origin: Point, angle_deg: float, segments: Iterable[Any], radius_mm: float) -> float:
+    """How far is visible along one ray, as ``visibility`` has it for each of a fan.
+
+    Parameters
+    ----------
+    origin
+        Where the ray starts.
+    angle_deg
+        Which way it goes, counter-clockwise from east.
+    segments
+        What stops it: pairs of points.
+    radius_mm
+        The farthest it goes.
+
+    Returns
+    -------
+    float
+        The distance in millimeters.
+
+    Examples
+    --------
+    >>> ray_length((0, 0), 0, [((1000, -500), (1000, 500))], 5000)
+    1000.0
+    """
     d = _direction(angle_deg)
     return min([radius_mm, *(_hit(origin, d, s) for s in segments)])
 

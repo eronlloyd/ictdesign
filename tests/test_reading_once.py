@@ -11,6 +11,13 @@ from ictdesign import design, lines
 from ictdesign.cabling import patching
 from ictdesign.draw.svg import _quoted
 from ictdesign.geometry import plan
+from ictdesign.planning.floor import hall_file
+from ictdesign.planning.floor.pod_fit import _holds, fit_pods
+from ictdesign.planning.floor.pods import PodRacks
+from ictdesign.planning.floor.rows import Room, Spacing
+from ictdesign.planning.floor.rules import RuleError
+from ictdesign.planning.floor.search import search
+from ictdesign.planning.floor.walks import walks
 from ictdesign.spaces import racks
 
 TEXT = """rack A, generic-2-post-45u
@@ -80,5 +87,34 @@ def test_a_point_is_looked_at_along_one_ray(monkeypatch):
         d, angle = math.hypot(x, y - 2500), math.degrees(math.atan2(2500 - y, x))
         fan = plan.visibility(at, walls, radius_mm=d + 1, start_deg=angle, end_deg=angle)
         rays.clear()
-        assert plan._reach(at, angle, walls, d + 1) == fan[0][1]
+        assert plan.ray_length(at, angle, walls, d + 1) == fan[0][1]
         assert len(rays) == len(walls)
+
+
+def test_asking_whether_a_room_holds_so_many_pods_agrees_with_the_best_plan():
+    sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(6, 16))
+    racks = PodRacks(su=("NET", "R1", "R2"), sus=4, network=(("SPINE", 4),), mda=4, mdas=1)
+    found = set()
+    for length_mm in range(9_000, 42_000, 4_700):
+        columns = tuple((x, 7_000, x + 400, 7_400) for x in range(8_000, length_mm, 9_000))
+        room = Room(length_mm, 16_000, columns)
+        try:
+            best = len(fit_pods(room, sizes, racks).best.pods)
+        except RuleError:
+            best = 0
+        found.add(best)
+        assert [_holds(room, sizes, racks, None, n) for n in range(best + 3)] == [
+            n <= best for n in range(best + 3)
+        ]
+    assert len(found) > 2
+
+
+def test_a_rack_is_cut_off_when_no_place_before_it_is_reached():
+    hall = hall_file.example()
+    made = search(**hall.request(hall.ruleset())).designs[0].layout
+    far = walks(made)
+    labels = far._found.labels
+    some = {k: v for k, v in labels.items() if k[0] % 3}  # leaves racks with nothing before them
+    for reached in (labels, some, {}):
+        for r in made.racks[::25]:
+            assert far._floor.reached(r, reached) == (far._floor.front(r, reached) is not None)
