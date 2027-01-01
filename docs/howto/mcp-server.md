@@ -41,7 +41,7 @@ A client configured by a JSON file, such as Claude Desktop, takes the same comma
 }
 ```
 
-The agent then sees fifteen tools, a guide to the text forms (also sent as the server's
+The agent then sees seventeen tools, a guide to the text forms (also sent as the server's
 instructions), each data table and JSON Schema as a resource, the identifier and polarity
 rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
 [`api.rules`](../reference/api.md)), and two prompts.
@@ -58,6 +58,7 @@ rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
 | `render` | an assembly, channel, rack or cross-connect drawn as SVG |
 | `design_edit`, `design_check`, `design_from_text` | a whole design as one document |
 | `design_from_drawing` | the design a [smart drawing](smart-drawings.md) carries, from an SVG's text or a PDF, DXF or PNG as base64 |
+| `layout_edit`, `layout_check` | a floor with its rooms, racks, trays and outlets as one record |
 | `hall_example`, `hall_plan` | the best layouts of a data hall under a rule file, and a floor plan of the best |
 
 The prompts are `plan_channel` (plan, check and draw a fiber channel) and `review_rack`.
@@ -193,6 +194,90 @@ text)` draws it, and in Python the design draws the same way:
 
 The design document is a model record like any other, so `serialize.dumps` saves it and
 its [JSON Schema](../schemas/design-1.schema.json) checks it.
+
+## Lay out a floor
+
+`layout_edit` does the same for what stands on a floor: a room's spaces, racks and the devices in
+them, trays, outlets, bonding and the rest. It edits a
+[layout's record](../standards/records.md#a-whole-floor), with the functions of
+[`spaces.layout_edits`](../reference/spaces/layout_edits.md). Here an agent puts three cabinets too
+far to the east:
+
+```pycon
+>>> from ictdesign import api
+>>> # A room with a ladder rack and a row of cabinets
+>>> r = api.layout_edit(
+...     None,
+...     [
+...         {"op": "start", "name": "Level 2", "width_mm": 4800, "depth_mm": 3600},
+...         {
+...             "op": "add",
+...             "part": "space",
+...             "kind": "telecommunications-room",
+...             "name": "TR-2",
+...             "box_mm": [0, 0, 4800, 3600],
+...         },
+...         {
+...             "op": "add",
+...             "part": "pathway",
+...             "name": "Ladder A",
+...             "points": [[300, 1700], [4500, 1700]],
+...             "elevation_mm": 2400,
+...         },
+...         {
+...             "op": "add-row",
+...             "names": ["A01", "A02", "A03"],
+...             "rack_type": "generic-cabinet-42u-600x1070",
+...             "x_mm": 3600,
+...             "y_mm": 1200,
+...             "space": "TR-2",
+...         },
+...     ],
+... )
+>>> # What is wrong, and with which parts
+>>> for p in r["problems"]:
+...     if p["severity"] == "error":
+...         print(p["keys"], p["message"])
+['rack:A03'] A03 is not wholly on the floor.
+['rack:A03', 'space:TR-2'] A03 is not wholly in TR-2.
+```
+
+A key such as `rack:A03` names a part for as long as it is in the layout, so the next edit can say
+which part it is about. The agent moves the row 2.7 m to the west:
+
+```pycon
+>>> from ictdesign import api, serialize
+>>> from ictdesign.spaces.floor import floor_plan
+>>> # The same room, with the row moved after it was put in
+>>> box = [0, 0, 4800, 3600]
+>>> room = {"kind": "telecommunications-room", "name": "TR-2", "box_mm": box}
+>>> ladder = {"name": "Ladder A", "points": [[300, 1700], [4500, 1700]], "elevation_mm": 2400}
+>>> row = {"names": ["A01", "A02", "A03"], "rack_type": "generic-cabinet-42u-600x1070"}
+>>> r = api.layout_edit(
+...     None,
+...     [
+...         {"op": "start", "name": "Level 2", "width_mm": 4800, "depth_mm": 3600},
+...         {"op": "add", "part": "space", **room},
+...         {"op": "add", "part": "pathway", **ladder},
+...         {"op": "add-row", **row, "x_mm": 3600, "y_mm": 1200, "space": "TR-2"},
+...         {"op": "move", "key": "rack:A01", "by_mm": [-2700, 0]},
+...         {"op": "move", "key": "rack:A02", "by_mm": [-2700, 0]},
+...         {"op": "move", "key": "rack:A03", "by_mm": [-2700, 0]},
+...     ],
+... )
+>>> r["ok"], r["applied"]
+(True, 7)
+>>> # Draw the room the agent laid out
+>>> d = floor_plan(serialize.from_dict(r["layout"]))
+```
+
+<!-- output: d as mcp-layout.svg -->
+![Plan of telecommunications room TR-2 with cabinets A01, A02 and A03 side by side near the west wall and Ladder A running over them from west to east](images/mcp-layout.svg)
+
+Any field a layout's record holds can be set with `change`, and a new name is written everywhere the
+part is named. A part that others name can't be removed until they are changed. `checked` in the
+result lists the checks that ran, and `not_checked` those that need more than the layout, such as the
+weight of the cables on a tray.
 
 ## Plan a data hall
 

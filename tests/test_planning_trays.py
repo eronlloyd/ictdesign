@@ -5,6 +5,7 @@ import math
 
 import pytest
 
+from ictdesign.errors import UnknownNameError
 from ictdesign.planning import PlanningError
 from ictdesign.planning.reference import systems
 from ictdesign.planning.trays import (
@@ -485,3 +486,43 @@ def test_too_many_tray_tiers_on_one_path_says_split_it():
 def test_oob_copper_has_weight():
     p = tray_capacity("dgx-gb300", sus=8, oob="row")
     assert p.route("oob").weight_kg_per_m > 0
+
+
+def test_patch_fields_at_both_ends_of_the_trunks_by_hand():
+    # 4,608 spine links over 8 network racks x 4 spine racks: 144 a pair, 8 trunks of 18 links.
+    # A network rack ends 4 pairs (576 ports), a spine rack 8 (1,152), 72 ports to a rack unit.
+    p = tray_capacity("dgx-gb300", sus=8, tray="basket", mda="edge-mtp-trunk-144")
+    net, spine = [f for f in p.patch_fields if f.label == "spine links"]
+    assert (net.end, net.fields, net.links, net.trunks, net.ports, net.rack_units) == (
+        "network racks", 8, 576, 32, 576, 8)  # fmt: skip
+    assert (spine.end, spine.fields, spine.links, spine.trunks, spine.ports, spine.rack_units) == (
+        "spine racks", 4, 1152, 64, 1152, 16)  # fmt: skip
+    assert net.spare == spine.spare == 0
+    # every trunk lands once at each end
+    trunks = p.route("mda").kinds[0][1]
+    assert net.fields * net.trunks == spine.fields * spine.trunks == trunks == 256
+    # nine 4U spines and a 16U field are 52U: no rack holds them
+    [note] = [n for n in p.notes if "52U" in n]
+    assert "spine racks takes 16U" in note
+
+
+def test_pooled_patch_fields_and_ports_with_no_cord():
+    p = tray_capacity("dgx-gb300", sus=8, mda="corning-rocketribbon-xd-1728", trunk_pairs=5)
+    ends = [f for f in p.patch_fields if f.label == "spine links"]
+    # 922 links a pair take 5 trunks of 216: 1,080 connectors land, 158 with no cord in front
+    assert [(f.end, f.fields, f.links, f.trunks, f.ports, f.spare) for f in ends] == [
+        ("rows", 5, 922, 5, 1080, 158), ("spines", 5, 922, 5, 1080, 158)]  # fmt: skip
+    dense = tray_capacity("dgx-gb300", sus=8, mda="corning-rocketribbon-xd-1728", trunk_pairs=5,
+                          patch_panel="mpo-housing-1u")  # fmt: skip
+    assert (ends[0].rack_units, dense.patch_fields[0].rack_units) == (16, 23)
+
+
+def test_cords_have_no_patch_field_and_a_panel_must_exist():
+    assert tray_capacity("dgx-gb300", sus=4).patch_fields == ()
+    with pytest.raises(UnknownNameError, match="patch panel"):
+        tray_capacity("dgx-gb300", sus=4, mda="edge-mtp-trunk-144", patch_panel="shelf")
+
+
+def test_a_third_tier_has_fields_at_the_cores():
+    p = tray_capacity("dgx-gb200", sus=4, mda="edge-mtp-trunk-144")
+    assert {f.end for f in p.patch_fields if f.route == "core"} == {"spine racks", "core racks"}

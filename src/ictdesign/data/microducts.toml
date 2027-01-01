@@ -121,7 +121,9 @@ sheath = "#343a40"
 tubes = "#f1f3f5"
 source = "Dura-Line, Enterprise brochure (7.2023), p. 16 (needs validation, pending)"
 
-# [[part]]: what stands where two microducts meet, or on an end. joins: it carries a path on.
+# [[part]]: what stands where two microducts meet, or on an end. joins: it carries a path on. sizes:
+# the pairs of microducts it joins, when it joins two sizes. cable_od_mm: the least and the most
+# diameter of the cable it closes round, for 8.5/6 mm microducts, the only size the figures are for.
 [[part]]
 slug = "coupler"
 name = "Straight coupler"
@@ -134,7 +136,16 @@ slug = "gas-block"
 name = "Gas block connector"
 joins = true
 blocks_gas = true
-source = "Dura-Line, Enterprise brochure (7.2023), pp. 18-20: seals a path against gas and water (needs validation, pending)"
+cable_od_mm = [3.3, 4.0]
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 18-20: seals a path against gas and water, with a cable of 3.3 to 4.0 mm in 8.5/6 mm (needs validation, pending)"
+
+[[part]]
+slug = "transition-coupler"
+name = "Transition coupler"
+joins = true
+blocks_gas = false
+sizes = [["5-3.5", "8.5-6"]]
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 18-19: 8.5 mm by 5 mm, and by 8 mm, a tube that is not in this library (needs validation, pending)"
 
 [[part]]
 slug = "end-cap"
@@ -142,6 +153,38 @@ name = "End cap"
 joins = false
 blocks_gas = false
 source = "Dura-Line, Enterprise brochure (7.2023), pp. 18-20 (needs validation, pending)"
+
+# [[hardware]]: what holds or seals the tubes at a box, a rack or an end, counted by
+# blown_fiber.hardware. ways: the tube cables it is made for. a_row: how many microducts one holds.
+# cable_od_mm: as for a part. All of it is listed for 8.5 mm microducts only.
+[[hardware]]
+slug = "enclosure-connector"
+name = "Enclosure connector"
+ways = [1, 2, 3, 4, 7, 12, 19, 24]
+source = "Dura-Line, Enterprise brochure (7.2023), p. 20: single to 24-way, to take a tube cable into a distribution box (needs validation, pending)"
+
+[[hardware]]
+slug = "duct-seal"
+name = "Divisible duct seal"
+cable_od_mm = [1.5, 5.0]
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 18-19: seals the space between a cable and its microduct, for cables of 1.5 to 5.0 mm (needs validation, pending)"
+
+[[hardware]]
+slug = "bulkhead-connector"
+name = "Bulkhead connector"
+source = "Dura-Line, Enterprise brochure (7.2023), p. 19; that it takes one microduct through a panel is ours (needs validation, pending)"
+
+[[hardware]]
+slug = "wall-plate"
+name = "Microduct wall plate with its first row"
+a_row = 8
+source = "Dura-Line, Enterprise brochure (7.2023), p. 19: a plate, two brackets and six screws for a row of 8. The page also says to order a top bracket for the first row: ask the maker (needs validation, pending)"
+
+[[hardware]]
+slug = "top-bracket"
+name = "Microduct top bracket"
+a_row = 8
+source = "Dura-Line, Enterprise brochure (7.2023), p. 19: one for each row of 8 after the first (needs validation, pending)"
 
 # [[box]]: a wall box where tube cables are opened and their microducts joined, a size inside.
 [[box]]
