@@ -511,6 +511,39 @@ where it is:
 `lifted` counts the cables over the coil as they are drawn, side by side by type. A crew finds
 them mixed, so take it as a guide.
 
+## Flows from a network
+
+With a network to start from, the cables need not be written out.
+[`routing.demand`](../reference/routing/demand.md) gathers its links into bundles, picks the part each
+takes, and routes them, and its plan has `branches` of its own. Here four servers each have two
+links to a leaf switch in B1, which has eight up to a spine in the MDA. `by="tier"` makes each layer
+of the network a flow; it can be `"optic"` or `"plane"` too, or a function of the link:
+
+```pycon
+>>> from ictdesign.network.topology import Device, NetLink, Topology
+>>> from ictdesign.routing.demand import demand, plan
+>>> # Where each device stands
+>>> devices = [Device("spine1", "spine", location="MDA"), Device("leaf1", "leaf", location="B1")]
+>>> devices += [Device(f"server{k}", "server", location=f"B{k}") for k in range(2, 6)]
+>>> # What links them
+>>> links = [NetLink("leaf1", "spine1", 400, count=8, optic="ndr-400g-sr4")]
+>>> links += [NetLink(f"server{k}", "leaf1", 400, count=2, optic="ndr-400g-sr4") for k in range(2, 6)]
+>>> fabric = Topology("Row B", devices=devices, links=links)
+>>> # Route it, and follow it out from the leaf
+>>> laid = plan(graph, lay, demand(fabric, by="tier"), slack_mm=1500)
+>>> net = laid.branches(lay, "B1")
+>>> for b in net.branches:
+...     print(b.pathway, b.heading, [(s.flow, s.count) for s in b.shares])
+Row B west [('leaf to spine', 8)]
+Row B east [('server to leaf', 8)]
+MDA feed west [('leaf to spine', 8)]
+>>> # Draw it
+>>> d = branch_plan(lay, net, sections=False, title="Row B's network")
+```
+
+<!-- output: d as tray-branches-network.svg -->
+![The plan with two flows from B1: its links to the servers running east along Row B, and its uplinks running west to the MDA](images/tray-branches-network.svg)
+
 ## One cross-section
 
 `branch_section` draws a single branch's card, for a detail sheet:
