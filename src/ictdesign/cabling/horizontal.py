@@ -30,8 +30,6 @@ that isn't a telecommunications space, and work areas with too few outlet ports
 ['error (work-area): Work area Office 202 has 0 outlet ports; it needs at least 2.']
 """
 
-import csv
-import io
 import itertools
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -44,6 +42,7 @@ from ..errors import ICTDesignError
 from ..identifiers import IdentifierError, Panel, panel_of
 from ..identifiers import Port as PortId
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 from ..spaces.floor import SPACE_KINDS, Layout, Space
 from ..spaces.racks import Device as RackDevice
 from ..spaces.racks import RackType
@@ -927,11 +926,13 @@ def schedule_csv(layout: Layout) -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(layout))
-    return buffer.getvalue()
+    from ..spaces.keys import outlet_key
+
+    return csv_text(
+        SCHEDULE_HEADER,
+        schedule(layout),
+        map(outlet_key, sorted(layout.outlets, key=lambda o: o.tag)),
+    )
 
 
 def schedule_table(
@@ -1011,11 +1012,10 @@ def cable_schedule_csv(layout: Layout, *, rules: str = "commercial") -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(CABLE_SCHEDULE_HEADER)
-    writer.writerows(cable_schedule(layout, rules=rules))
-    return buffer.getvalue()
+    from ..spaces.keys import link_key
+
+    found = cable_schedule(layout, rules=rules)
+    return csv_text(CABLE_SCHEDULE_HEADER, found, [link_key(r[0]) for r in found])
 
 
 def cable_schedule_table(

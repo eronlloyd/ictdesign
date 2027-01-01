@@ -279,6 +279,49 @@ Where an intersection is congested, [a cable bridge](cable-bridges.md) is an opt
 keeps the flows apart. [Check that two MDAs' trunks run apart](diverse-trunks.md) shows which trays carry
 both.
 
+## Tell the corridors apart
+
+An aisle runs along the rows. A corridor runs across them, or round them, and where it lies says what
+kind it is: a **main** corridor has a backbone tray, a **side** corridor lies between two rows and has
+none, a **middle** corridor is a side corridor with a door at its end, which makes it a way out to keep
+clear, and a **perimeter** corridor lies along a wall.
+[`planning.floor.corridors`](../reference/planning/floor/corridors.md) finds them from where things
+stand, and names them on the plan:
+
+```pycon
+>>> from ictdesign.planning.floor.corridors import add_corridors, corridors
+>>> # Each corridor, its kind and its width at the narrowest
+>>> for c in corridors(fuller):
+...     print(f"{c.name}: {c.kind}, {c.width_mm:,.0f} mm")
+Corridor 1: main, 1,830 mm
+Corridor 2: main, 1,830 mm
+Side corridor 1: side, 1,830 mm
+West perimeter corridor: perimeter, 1,200 mm
+North perimeter corridor: perimeter, 2,804 mm
+East perimeter corridor: perimeter, 3,710 mm
+South perimeter corridor: perimeter, 4,732 mm
+>>> d = add_corridors(floor_plan(fuller, clearances=False, problems=False), fuller)
+```
+
+<!-- output: d as kinds-of-corridor.svg -->
+![The hall with eight pods and the name of each corridor: two main corridors under the backbone trays, a side corridor between the ends of the rows, and a perimeter corridor along each wall](images/kinds-of-corridor.svg)
+
+`check_fronts` looks along each row for a cabinet whose front isn't by its tray's edge as it should be, so
+that its cables can't drop straight down in front of it:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.planning.floor.corridors import check_fronts
+>>> # Every cabinet is in line: nothing to say
+>>> check_fronts(fuller)
+[]
+>>> # Push one 100 mm back from its tray
+>>> back = 100 if fuller.racks[0].facing == "north" else -100
+>>> moved = [replace(fuller.racks[0], y_mm=fuller.racks[0].y_mm + back), *fuller.racks[1:]]
+>>> print(check_fronts(replace(fuller, racks=moved))[0].message)
+MDA-A-01 in Row 13 stands 100 mm behind its place by the front edge of Row 13 tray: move it there, so that its cables go straight down its front.
+```
+
 ## Measure the walk out and the open floor
 
 [`planning.floor.walks`](../reference/planning/floor/walks.md) measures how far people walk from the
@@ -326,7 +369,6 @@ least 4 m each way:
 The error says what stands in the way:
 
 ```pycon
->>> from dataclasses import replace
 >>> from ictdesign.planning.floor.rules import RuleError
 >>> # Too many cabinets asked for, and it says why
 >>> try:

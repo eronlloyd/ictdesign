@@ -150,7 +150,7 @@ through the pathways replaces it:
 >>> lk.outlet, lk.cp, lk.horizontal_m, lk.length_m
 ('2-100', 'CP-1', 41.835, 48.835)
 >>> print(cable_schedule_csv(lay).splitlines()[0])
-Cable,Outlet,Jack,Media,CP,Horizontal (m),Vertical (m),Slack (m),Length (m),Basis
+Id,Cable,Outlet,Jack,Media,CP,Horizontal (m),Vertical (m),Slack (m),Length (m),Basis
 
 ```
 
@@ -689,7 +689,10 @@ gives each its ANSI/TIA-606 identifier, after a `prefix` such as a floor code if
 jack and its cable carry the panel port the cable lands on, and every other element carries its
 tag. A cable, conductor, pathway or sleeve is labeled at both ends, and a firestop penetration on
 both sides of its barrier, with its system category. `check` finds two elements with the same
-label, a jack with no cable to label, and text a printer may not take. `label_csv` writes them all for the label printer:
+label, a jack with no cable to label, and text a printer may not take. `label_csv` writes them all for the label
+printer. Its first column is the element's id ([`spaces.keys`](../reference/spaces/keys.md)), which
+the plan's SVG has as `data-id` and every `schedule_csv` on this page has as `Id` too, so a label, a
+row and a symbol can be matched:
 
 ```pycon
 >>> from ictdesign.cabling.labels import check as check_labels
@@ -700,11 +703,11 @@ label, a jack with no cable to label, and text a printer may not take. `label_cs
 >>> # The labels to print
 >>> for line in label_csv(lay).splitlines()[:5]:
 ...     print(line)
-Label,Kind,Element,Copies,X (mm),Y (mm)
-2-100,outlet,2-100,1,3000,4500
-2TR.A01-40:01,jack,2-100 jack 1,1,3000,4500
-2TR.A01-40:01,cable,2-100 jack 1,2,3000,4500
-2TR.A01-40:02,jack,2-100 jack 2,1,3000,4500
+Id,Label,Kind,Element,Copies,X (mm),Y (mm)
+outlet:2-100,2-100,outlet,2-100,1,3000,4500
+outlet:2-100/jack:1,2TR.A01-40:01,jack,2-100 jack 1,1,3000,4500
+cable:2TR.A01-40:01,2TR.A01-40:01,cable,2-100 jack 1,2,3000,4500
+outlet:2-100/jack:2,2TR.A01-40:02,jack,2-100 jack 2,1,3000,4500
 >>> # The same as a table
 >>> table = label_table(lay)
 >>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))

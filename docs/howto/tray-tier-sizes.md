@@ -117,6 +117,7 @@ MPO trunk  routed                48.31            672
 Note: the room is made up: give a building model (ifc) before relying on it.
 Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
 Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 105.9 m of tray. Losing one tray or fitting can take a pod off both: Pod 3, Pod 4, Pod 5, Pod 6 and Pod 7. Diverse paths are preferred; the hall's availability requirement says whether they are required.
+Note: these limits are design choices. Where the adopted code or the authority having jurisdiction asks for more, that wins.
 Written: tiers/layouts/layout-1.json, tiers/layouts/layout-2.json, tiers/layouts/layout-3.json, tiers/layouts/layout-4.json, tiers/layouts/layout-5.json, tiers/layouts/layouts.csv, tiers/layouts/layout-1.svg, tiers/layouts/layout-1-bom.csv, tiers/layouts/layout-1-overhead.svg, tiers/layouts/layout-1-study.json
 ```
 

@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING
 from ...cabling.devices import Device, DeviceError, DeviceType, services
 from ...data import rows
 from ...draw.sheets import Column, Table
+from ...schedules import csv_text
 from ...spaces.floor import Layout
 from .antennas import AntennaType
 from .bands import Band, band
@@ -319,14 +320,13 @@ def schedule_csv(layout: Layout) -> str:
     str
         CSV text, one line a row.
     """
-    import csv
-    import io
+    from ...spaces.keys import served_device_key
 
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(layout))
-    return buffer.getvalue()
+    return csv_text(
+        SCHEDULE_HEADER,
+        schedule(layout),
+        map(served_device_key, sorted(access_points(layout), key=lambda a: a.tag)),
+    )
 
 
 def schedule_table(

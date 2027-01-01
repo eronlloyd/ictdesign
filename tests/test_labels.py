@@ -1,5 +1,9 @@
 """Labels for the physical channel (cabling.labels, #571 step 12)."""
 
+import csv
+import io
+
+from ictdesign.cabling import devices, enclosures, horizontal
 from ictdesign.cabling.devices import Device
 from ictdesign.cabling.enclosures import Enclosure
 from ictdesign.cabling.horizontal import ConsolidationPoint, Jack, Outlet
@@ -11,11 +15,15 @@ from ictdesign.cabling.labels import (
     label_table,
     labels,
 )
-from ictdesign.pathways.drops import Sleeve
+from ictdesign.pathways import drops, firestop
+from ictdesign.pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway
 from ictdesign.pathways.firestop import RatedBarrier
+from ictdesign.planning.floor.part_list import ids_in
+from ictdesign.spaces import bonding, entrance, sizing
 from ictdesign.spaces.bonding import Bond, Busbar
 from ictdesign.spaces.entrance import Demarc, EntranceConduit, Protector
-from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+from ictdesign.spaces.floor import Floor, Layout, Pathway, Space, floor_plan, rect
+from ictdesign.spaces.racks import Rack, rack_type
 
 
 def _layout() -> Layout:
@@ -78,6 +86,29 @@ def test_exports():
     rows = label_rows(lay)
     assert rows[0] == ("2-101", "outlet", "2-101", 1, "5000", "100")
     text = label_csv(lay)
-    assert text.splitlines()[0] == "Label,Kind,Element,Copies,X (mm),Y (mm)"
+    assert text.splitlines()[0] == "Id,Label,Kind,Element,Copies,X (mm),Y (mm)"
     assert len(text.splitlines()) == len(rows) + 1
+    assert text.splitlines()[1].startswith("outlet:2-101,2-101,outlet,")
     assert len(label_table(lay).rows) == len(rows)
+
+
+def test_the_ids_of_the_labels_and_schedules_are_on_the_plan():
+    """One id for a part on the plan, its label and its schedule (#942)."""
+    lay = _layout()
+    lay.pathway_items += [Drop("D-1", 5000, 200, outlets=("2-101",)),
+                          SurfaceRaceway("SR-1", ((6000, 0), (9000, 0)), 50, 20),
+                          PullBox("PB-1", 5000, 5000, "C-1")]  # fmt: skip
+    tr = Space("telecommunications-room", "TR-2", rect(16000, 6000, 4000, 4000))
+    rack = Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01")
+    lay.spaces.append(tr)
+    lay.place(rack, 17000, 7000, facility_id="A01")
+    shown = set(ids_in(floor_plan(lay, links=True, problems=False)))
+    texts = [label_csv(lay), *(m.schedule_csv(lay) for m in (
+        bonding, devices, drops, enclosures, entrance, firestop, horizontal, sizing)),
+        horizontal.cable_schedule_csv(lay)]  # fmt: skip
+    for text in texts:
+        head, *rows = csv.reader(io.StringIO(text))
+        ids = [r[0] for r in rows]
+        assert head[0] == "Id" and ids
+        assert len(set(ids)) == len(ids)
+        assert {i.partition("/jack:")[0] for i in ids} <= shown

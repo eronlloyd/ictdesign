@@ -616,6 +616,7 @@ def draw_outlets(d: Drawing, layout: Layout, style: str = "") -> None:
 def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
     """The outlets, those with a problem ringed, and the consolidation points."""
     from ..cabling.horizontal import check
+    from .keys import item_key
 
     flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
     w = OUTLET_MM
@@ -626,11 +627,8 @@ def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
     for c in layout.consolidation_points:
         x, y = c.x_mm, c.y_mm
         diamond = ((x, y - w * 0.7), (x + w * 0.7, y), (x, y + w * 0.7), (x - w * 0.7, y))
-        d.add(
-            Polygon(
-                diamond, style="outlet", title=f"{c.tag} · consolidation point · {c.ports} ports"
-            )
-        )
+        d.add(Polygon(diamond, style="outlet", meta=Meta.of(item_key(c), "outlet", tag=c.tag),
+                      title=f"{c.tag} · consolidation point · {c.ports} ports"))  # fmt: skip
         d.add(Text(x, y, "CP", 110, style="outlet-label"))
         if c.tag in flagged:
             d.add(Circle(x, y, w, style="outlet-problem"))
@@ -698,28 +696,34 @@ def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
     in a square, surface raceway as a band and a pull box as a square marked PB, each ringed in
     red when ``pathways.drops.check`` flags it."""
     from ..pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway, check
+    from .keys import item_key
 
     flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
     sleeves = [(it.x_mm, it.y_mm) for it in layout.pathway_items if isinstance(it, Sleeve)]
     for it in layout.pathway_items:
         w = _ITEM_MM
+        meta = Meta.of(item_key(it), "pathway-item", tag=it.tag)
         if isinstance(it, Sleeve):  # side by side, each as small as it takes to stand apart
             w = min([w, *(0.95 * dist(p, (it.x_mm, it.y_mm)) for p in sleeves
                           if p != (it.x_mm, it.y_mm))])  # fmt: skip
         if isinstance(it, SurfaceRaceway):
-            d.add(Polyline(tuple(it.points), style="raceway", title=f"{it.tag} · surface raceway"))
+            d.add(Polyline(tuple(it.points), style="raceway", title=f"{it.tag} · surface raceway",
+                           meta=meta))  # fmt: skip
             x, y = it.points[0]
         else:
             x, y = it.x_mm, it.y_mm
         if isinstance(it, Drop):
-            d.add(Circle(x, y, w / 2, style="pathway-item", title=f"{it.tag} · {it.kind} drop"))
+            d.add(Circle(x, y, w / 2, style="pathway-item", title=f"{it.tag} · {it.kind} drop",
+                         meta=meta))  # fmt: skip
             d.add(Circle(x, y, w / 5, style="pathway-item-dot"))
         elif isinstance(it, Sleeve):
             title = f"{it.tag} · {it.kind} through the {it.barrier}"
             if it.kind == "slot" or it.barrier == "floor":
-                d.add(Rect(x - w / 2, y - w / 2, w, w, style="pathway-item", title=title))
+                d.add(Rect(x - w / 2, y - w / 2, w, w, style="pathway-item", title=title,
+                           meta=meta))  # fmt: skip
+                meta = Meta.of("", "pathway-item", tag=it.tag)  # the square has the sleeve's id
             if it.kind != "slot":
-                d.add(Circle(x, y, w * 0.4, style="pathway-item", title=title))
+                d.add(Circle(x, y, w * 0.4, style="pathway-item", title=title, meta=meta))
             if it.kind != "poke-through":
                 r = w * 0.28
                 d.add(Line(x - r, y - r, x + r, y + r, style="pathway-item"))
@@ -727,7 +731,7 @@ def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
         elif isinstance(it, PullBox):
             d.add(Rect(x - w * 0.6, y - w * 0.6, w * 1.2, w * 1.2, style="pathway-item",
                        title=f"{it.tag} · {it.body + ' conduit body' if it.body else 'pull box'} "
-                             f"on {it.pathway}"))  # fmt: skip
+                             f"on {it.pathway}", meta=meta))  # fmt: skip
             d.add(Text(x, y, it.body or "PB", 110, style="pathway-item-label"))
         if it.tag in flagged:
             d.add(Circle(x, y, w * 0.85, style="outlet-problem"))
@@ -757,6 +761,7 @@ def _barriers(d: Drawing, layout: Layout, problems: bool) -> None:
     with its rating, and every penetration (``pathways.firestop.penetrations``) as a diamond
     marked FS with its tag, ringed in red when ``pathways.firestop.check`` flags it."""
     from ..pathways.firestop import check, penetrations
+    from .keys import item_key
 
     flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
     # what a wall's rating keeps clear of: words, door tags, and the wall's outlets and openings
@@ -778,7 +783,7 @@ def _barriers(d: Drawing, layout: Layout, problems: bool) -> None:
     for p in penetrations(layout):
         x, y = p.x_mm, p.y_mm
         diamond = ((x, y - w * 0.7), (x + w * 0.7, y), (x, y + w * 0.7), (x - w * 0.7, y))
-        d.add(Polygon(diamond, style="firestop",
+        d.add(Polygon(diamond, style="firestop", meta=Meta.of(item_key(p), "firestop", tag=p.tag),
                       title=f"{p.tag} · {p.category} · F {p.f_rating_h:g} h"))  # fmt: skip
         d.add(Text(x, y, "FS", 90, style="barrier-label"))
         if p.tag in flagged:
@@ -792,12 +797,14 @@ def _bonding(d: Drawing, layout: Layout, problems: bool) -> None:
     what ``spaces.bonding.plan_check`` flags (busbars, bonds, racks and pathways) ringed in
     red."""
     from .bonding import BUSBAR_MM, bond_path, bonds, busbars, minimum_size, plan_check
+    from .keys import item_key
 
     flagged = {r for p in plan_check(layout) for r in p.refs} if problems else set()
     for b in bonds(layout):
         pts = bond_path(layout, b)
         if len(pts) > 1:
-            d.add(Polyline(pts, style="bond", title=f"{b.tag} · {b.kind} to {b.to}"))
+            d.add(Polyline(pts, style="bond", title=f"{b.tag} · {b.kind} to {b.to}",
+                           meta=Meta.of(item_key(b), "bond", tag=b.tag)))  # fmt: skip
             (ax, ay), (bx, by) = max(
                 pairwise(pts), key=lambda s: hypot(s[1][0] - s[0][0], s[1][1] - s[0][1])
             )
@@ -818,7 +825,8 @@ def _bonding(d: Drawing, layout: Layout, problems: bool) -> None:
     for bar in busbars(layout):
         n = bar.length_mm or BUSBAR_MM
         d.add(Rect(bar.x_mm - n / 2, bar.y_mm - 60, n, 120, style="busbar",
-                   title=f"{bar.tag} · {bar.role} busbar"))  # fmt: skip
+                   title=f"{bar.tag} · {bar.role} busbar",
+                   meta=Meta.of(item_key(bar), "busbar", tag=bar.tag)))  # fmt: skip
         name = bar.tag if bar.role in bar.tag else f"{bar.role} {bar.tag}"
         d.add(Text(bar.x_mm, bar.y_mm + 220, name, 120, style="bond-label"))
         if bar.tag in flagged:
@@ -840,6 +848,7 @@ def _entrance(d: Drawing, layout: Layout, problems: bool) -> None:
     P, a demarcation point as a double box marked DMARC, and what ``spaces.entrance.check``
     flags ringed in red."""
     from .entrance import Demarc, EntranceCable, EntranceConduit, Protector, check
+    from .keys import item_key
 
     flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
     flagged |= {
@@ -852,6 +861,7 @@ def _entrance(d: Drawing, layout: Layout, problems: bool) -> None:
                     tuple(it.points),
                     style="entrance-spare" if it.spare else "entrance",
                     title=f"{it.tag} · {it.size} {it.conduit} entrance conduit",
+                    meta=Meta.of(item_key(it), "entrance", tag=it.tag),
                 )
             )
             (ax, ay), (bx, by) = it.points[0], it.points[1]
@@ -868,7 +878,8 @@ def _entrance(d: Drawing, layout: Layout, problems: bool) -> None:
             x, y = it.x_mm, it.y_mm
             w = 700.0 if isinstance(it, Demarc) else 420.0
             d.add(Rect(x - w / 2, y - 210, w, 420, style="entrance-item",
-                       title=f"{it.tag} · {it.provider}"))  # fmt: skip
+                       title=f"{it.tag} · {it.provider}",
+                       meta=Meta.of(item_key(it), "entrance", tag=it.tag)))  # fmt: skip
             if isinstance(it, Demarc):
                 d.add(Rect(x - w / 2 + 50, y - 160, w - 100, 320, style="entrance-item"))
             d.add(Text(x, y, "DMARC" if isinstance(it, Demarc) else "P", 110,
@@ -883,13 +894,15 @@ def _enclosures(d: Drawing, layout: Layout, problems: bool) -> None:
     marked TE and a ZDA as a box marked ZDA, each tagged with its use against its capacity and
     ringed in red when ``cabling.enclosures.check`` flags it."""
     from ..cabling.enclosures import LETTERS, capacity, check, used
+    from .keys import item_key
 
     flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
     for e in layout.enclosures:
         x, y = e.x_mm, e.y_mm
         w, h = (560.0, 360.0) if e.kind != "zda" else (620.0, 620.0)
         d.add(Rect(x - w / 2, y - h / 2, w, h, rx=120 if e.kind == "splice-closure" else 0,
-                   style="enclosure", title=f"{e.tag} · {e.enclosure_type.name}"))  # fmt: skip
+                   style="enclosure", title=f"{e.tag} · {e.enclosure_type.name}",
+                   meta=Meta.of(item_key(e), "enclosure", tag=e.tag)))  # fmt: skip
         d.add(Text(x, y, LETTERS[e.kind], 130, style="enclosure-label"))
         d.add(Text(x, y + h / 2 + 150, f"{e.tag} {used(layout, e)}/{capacity(e)}", 110,
                    style="enclosure-label"))  # fmt: skip
@@ -1608,12 +1621,14 @@ def floor_plan(
         ways.setdefault(w.name, []).extend(d.items[at:])
     if links and layout.outlets:
         from ..cabling.horizontal import links as find_links
+        from .keys import link_key
 
         for lk in find_links(layout):
             pts = [(x, y) for x, y, _ in lk.points_mm]
             plan = [p for i, p in enumerate(pts) if i == 0 or p != pts[i - 1]]
             if len(plan) > 1:
                 d.add(Polyline(tuple(plan), style="link",
+                               meta=Meta.of(link_key(lk.panel_port), "cable", outlet=lk.outlet),
                                title=f"{lk.panel_port} to {lk.outlet} jack {lk.jack}: "
                                      f"about {lk.length_m:g} m"))  # fmt: skip
     if pathway_items and layout.pathway_items:

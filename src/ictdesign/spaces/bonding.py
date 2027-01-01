@@ -42,6 +42,7 @@ from typing import TYPE_CHECKING
 from .._compat import renamed_function
 from ..errors import ICTDesignError, UnknownNameError
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 from ..units import m_to_ft
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -807,14 +808,10 @@ def schedule_csv(layout: "Layout") -> str:
     str
         CSV text, one line a row.
     """
-    import csv
-    import io
+    from .keys import item_key
 
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(layout))
-    return buffer.getvalue()
+    ids = [*map(item_key, busbars(layout)), *map(item_key, bonds(layout))]
+    return csv_text(SCHEDULE_HEADER, schedule(layout), ids)
 
 
 def schedule_table(

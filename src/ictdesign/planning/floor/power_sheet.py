@@ -104,6 +104,8 @@ def said(found: Served, layout: Layout) -> dict[str, Any]:
     if a := found.air:
         out["air_handlers"] = {"heat_kw": a.heat_kw, "each_kw": a.each_kw, "needed": a.needed,
                                "spare": a.spare, "placed": len(a.units)}  # fmt: skip
+        if found.power and found.power.air_handlers_kw:
+            out["air_handlers"]["power_kw"] = found.power.air_handlers_kw
     if not (p := found.power):
         return out
     flows = {f.row: f for f in found.flows()}
@@ -163,6 +165,10 @@ def notes(found: Served) -> list[str]:
     if a := found.air:
         said.append(f"the room's air takes {a.needed} air handlers of {_kw(a.each_kw)} and "
                     f"{a.spare} spare; {len(a.units)} stand along its walls.")  # fmt: skip
+        said[0] = said[0][:-1] + (
+            f", {_kw(p.air_handlers_kw)} of it for the air handlers." if p.air_handlers_kw else
+            ", without the air handlers' own power, which the hall's file doesn't give."
+        )  # fmt: skip
     if found.closer:
         least = min(c.support_mm for c in found.closer)
         rows = list(dict.fromkeys(found.row_of.get(n, n) for c in found.closer
@@ -250,13 +256,16 @@ def _table(found: Served) -> Table:
                 star(_kw(x.feed_kw, False), own or "power_rack_efficiency_pct" in assumed),
                 star(fmt(x.heat_kw_per_m2, "kw_per_m2", False, places=1), own))  # fmt: skip
 
-    heads = (("Pod", 34.0 if any(block.values()) else 20.0), ("Cabinets", 20.0),
+    first = 34.0 if any(block.values()) else 24.0 if p.air_handlers_kw else 20.0
+    heads = (("Pod", first), ("Cabinets", 20.0),
              ("IT load, kW", 26.0), ("To coolant, kW", 28.0),
              ("To air, kW", 26.0), ("Coolant, L/min", 28.0), ("Cooling units", 36.0),
              ("From the feed, kW", 30.0), ("Heat, kW/m²", 26.0))  # fmt: skip
     columns = [Column(h, w, align="start" if n == 0 else "end") for n, (h, w) in enumerate(heads)]
     rows: Sequence[tuple[str, ...]] = [
         *map(row, p.pods),
+        *([("Air handlers", "", "", "", "", "", f"{len(found.air.units)}",
+            _kw(p.air_handlers_kw, False), "")] if found.air and p.air_handlers_kw else []),
         ("Hall", f"{sum(x.racks for x in p.pods):,}", star(_kw(p.heat_kw, False), bool(pods)),
          star(_kw(sum(x.liquid_kw for x in p.pods), False), bool(pods)),
          star(_kw(sum(x.air_kw for x in p.pods), False), bool(pods)), "", "",
@@ -264,4 +273,6 @@ def _table(found: Served) -> Table:
     ]  # fmt: skip
     return Table("Power and heat of each pod", columns, rows, _TEXT,
                  ["* rests on a value the hall's file doesn't give; those are listed under the "
-                  "plan, to be confirmed."] if assumed else [])  # fmt: skip
+                  "plan, to be confirmed."] * bool(assumed)
+                 + ["The air handlers' own power isn't in it: the hall's file doesn't give it."]
+                 * bool(found.air and not p.air_handlers_kw))  # fmt: skip
