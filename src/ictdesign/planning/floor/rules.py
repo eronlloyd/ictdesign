@@ -615,16 +615,16 @@ def _boxes(design: TrayStudy | Layout, name: str) -> list[tuple[float, float, fl
 class Follows:
     """Where a value comes from when it isn't a number of its own: another ``rule``, by its id, or
     a dimension of the hall's largest ``cabinet`` (``width_mm``, ``depth_mm`` or ``height_mm``),
-    ``times`` a number and ``plus`` another."""
+    times a ``factor``, and plus another value (``plus_value``)."""
 
     rule: str = ""
     cabinet: str = ""
-    times: float = 1.0
-    plus: float = 0.0
+    factor: float = 1.0
+    plus_value: float = 0.0
 
     def of(self, value: float) -> float:
         """The value that follows from ``value``, whole where it can be."""
-        got = round(value * self.times + self.plus, 6)
+        got = round(value * self.factor + self.plus_value, 6)
         return int(got) if got == int(got) else got
 
 
@@ -644,7 +644,7 @@ class Setting:
     source: str = ""
     tied_to: str = ""
     tries: tuple[Value, ...] = ()
-    recommended: float | None = None
+    recommended_value: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -665,7 +665,7 @@ class Limit:
     source: str = ""
     tied_to: str = ""
     tries: tuple[float, ...] = ()
-    recommended: float | None = None
+    recommended_value: float | None = None
 
     def met(self, value: float) -> bool:
         """True where ``value`` is within the limit, or at it."""
@@ -676,22 +676,22 @@ class Limit:
 
     def advised(self, value: float) -> bool:
         """True where ``value`` is as good as the recommended value, or none is given."""
-        if self.recommended is None:
+        if self.recommended_value is None:
             return True
         if self.at_most is not None:
-            return within(value, self.recommended)
-        return at_least(value, self.recommended)
+            return within(value, self.recommended_value)
+        return at_least(value, self.recommended_value)
 
     def short(self, value: float) -> str:
         """How far a value that meets the limit is from the recommended one; nothing where it is as
         good."""
-        if self.recommended is None or self.advised(value):
+        if self.recommended_value is None or self.advised(value):
             return ""
         unit = _MEASURES[self.measure].unit
-        off = f"{abs(value - self.recommended):.5g} {unit}"
+        off = f"{abs(value - self.recommended_value):.5g} {unit}"
         return (f"{self.name} is {value:.5g} {unit}: within the limit, and {off} "
-                f"{'over' if self.at_most is not None else 'short of'} the {self.recommended:g} "
-                f"{unit} recommended.")  # fmt: skip
+                f"{'over' if self.at_most is not None else 'short of'} the "
+                f"{self.recommended_value:g} {unit} recommended.")  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -872,8 +872,8 @@ class RuleSet:
             if not said[k]:
                 del said[k]
         for r in (*said["settings"], *said["limits"]):
-            if r["recommended"] is None:
-                del r["recommended"]
+            if r["recommended_value"] is None:
+                del r["recommended_value"]
         text = json.dumps(said, sort_keys=True)
         return hashlib.sha256(text.encode()).hexdigest()[:16]
 
@@ -1107,7 +1107,15 @@ def _following(d: dict, bad: list[str]) -> list[tuple[str, Follows]]:
             elif f.get("rule") in lists:
                 bad.append(f"{at}: {i} follows {f['rule']}, which is a list")
             else:
-                said[str(i)] = Follows(**f), at
+                said[str(i)] = (
+                    Follows(
+                        f.get("rule", ""),
+                        f.get("cabinet", ""),
+                        f.get("times", 1.0),
+                        f.get("plus", 0.0),
+                    ),
+                    at,
+                )
     out: dict[str, Follows] = {}
     while left := [i for i in said if i not in out]:
         ready = [i for i in left if said[i][0].rule not in left]
@@ -1128,7 +1136,7 @@ def _wrong_side(rules: RuleSet) -> list[str]:
     """Each recommended value on the wrong side of its limit."""
     out = []
     for x in rules.limits:
-        kept, r = rules.value(x.id), x.recommended
+        kept, r = rules.value(x.id), x.recommended_value
         if r is not None and kept == kept and not x.met(r):
             out.append(f"{x.id}: recommended is {r:g}, outside the limit itself, {kept:g}")
     return out
@@ -1161,7 +1169,8 @@ def _rules(d: dict) -> RuleSet:
         raise RuleError("\n".join(bad))
 
     def given(r: dict) -> dict:
-        return {k: _fixed(v) for k, v in r.items() if k != "try"} | {
+        names = {"recommended": "recommended_value"}
+        return {names.get(k, k): _fixed(v) for k, v in r.items() if k != "try"} | {
             "tries": tuple(map(_fixed, r.get("try", ())))}  # fmt: skip
 
     made = RuleSet(d["name"], tuple(Setting(**given(r)) for r in _tables(d, "setting")),

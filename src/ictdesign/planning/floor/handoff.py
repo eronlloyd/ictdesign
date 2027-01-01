@@ -301,8 +301,8 @@ def limit_rows(rules: RuleSet, made: Finished) -> list[LimitRow]:
         source = "; ".join(x for x in (r.source, r.tied_to and f"tied to {r.tied_to}") if x)
         out.append(LimitRow(r.id, r.name, value, r.basis, source or r.why,
                             "nobody: it is fixed" if r.ask == FIXED else r.ask, measured, met,
-                            "" if r.recommended is None
-                            else _with(r.recommended, rules.unit(r.id)), short))  # fmt: skip
+                            "" if r.recommended_value is None
+                            else _with(r.recommended_value, rules.unit(r.id)), short))  # fmt: skip
 
     for s in rules.settings:
         got = sizes.get(s.id)
@@ -325,7 +325,7 @@ def limit_rows(rules: RuleSet, made: Finished) -> list[LimitRow]:
 def short_of(s: Setting, value: float) -> str:
     """How far the least or the most that a layout has of a size is from the one recommended, in
     words; nothing where it is as good, or none is recommended."""
-    least, r = s.id.endswith("-min"), s.recommended
+    least, r = s.id.endswith("-min"), s.recommended_value
     if r is None or (value >= r - 1 if least else value <= r + 1):
         return ""
     return (f"{s.name} is {_with(value, s.unit)}: within the limit, and "
@@ -348,8 +348,8 @@ def advice(rules: RuleSet, made: Finished) -> list[str]:
     list[str]
         A sentence for each.
     """
-    if not any(x.recommended is not None for x in rules.settings) and not any(
-        x.recommended is not None for x in rules.limits
+    if not any(x.recommended_value is not None for x in rules.settings) and not any(
+        x.recommended_value is not None for x in rules.limits
     ):
         return []
     return [r.short for r in limit_rows(rules, made) if r.short]
