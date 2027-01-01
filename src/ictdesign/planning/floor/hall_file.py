@@ -5,7 +5,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 
 * ``rules``: the rule file beside it (``planning.floor.rules``);
 * ``[room]``: a building model to read (``ifc``, and the ``space`` of a building with several
-  rooms), or a made-up room with its doors while there is no model: its size, or its corners
+  rooms), one room of it read before and written down (``saved``), so that the model needn't be
+  there, or a made-up room with its doors while there is no model: its size, or its corners
   (``outline``) when it isn't a rectangle, and its columns, or the longest span to estimate them
   from (``column_grid``, ``planning.floor.columns``);
 * ``[pods]``: what an SU, a pod and an MDA are made of;
@@ -113,7 +114,7 @@ from ...problems import Problem
 from ...routing.tray_records import StudyAssembly
 from ...routing.tray_study import TrayAssembly
 from ...serialize import SerializationError, decode
-from ...serialize import loads as read_record
+from ...serialize import load as read_record
 from ...spaces.building_joints import sure_joints
 from ...spaces.containment import check_containment, close_aisles, closures, uneven_rows
 from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
@@ -190,6 +191,7 @@ NAMES_FILES = (
     "rules",
     "fabric_maps",
     "room.ifc",
+    "room.saved",
     "template.layout",
 )  # the fields that name other files
 _NOT_SAID = {"folder": "where it stands", "given": "what it has", "files": "where it is from",
@@ -240,12 +242,13 @@ class HallCabinet:
 
 @dataclass(frozen=True, slots=True)
 class HallRoom:
-    """The room: an ``ifc`` file beside this one, and the ``space`` or ``story`` of it to plan; or,
-    without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its ``door``s. A room
-    that isn't a rectangle has an ``outline`` in place of the two sizes: its corners in order, with
-    every wall square to the building. When the columns aren't known, ``column_grid`` assumes some
-    from the longest span (``columns.HallColumnGrid``). The
-    floor's rolling load for one wheel, ``rolling_kn``, and the load it carries spread evenly,
+    """The room: an ``ifc`` file beside this one, and the ``space`` or ``story`` of it to plan; or
+    the empty room that was read from one, ``saved`` as JSON (``serialize.dumps``) beside this
+    file; or, without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its
+    ``door``s. A room that isn't a rectangle has an ``outline`` in place of the two sizes: its
+    corners in order, with every wall square to the building. When the columns aren't known,
+    ``column_grid`` assumes some from the longest span (``columns.HallColumnGrid``). The floor's
+    rolling load for one wheel, ``rolling_kn``, and the load it carries spread evenly,
     ``distributed_kn_m2``, are the structural engineer's to give: a model doesn't have them."""
 
     ifc: str = ""
@@ -260,25 +263,30 @@ class HallRoom:
     distributed_kn_m2: float | None = None
     outline: tuple[tuple[float, float], ...] = ()
     column_grid: HallColumnGrid | None = None
+    saved: str = ""
 
     def __post_init__(self):
+        if self.saved and (self.ifc or self.space or self.story):
+            raise RuleError("saved: this room was read from its model already: leave out ifc, "
+                            "space and story")  # fmt: skip
+        model = self.ifc or self.saved
         sized = self.length_mm is not None and self.width_mm is not None
-        if self.column_grid and (self.ifc or self.column):
-            known = "the model has the columns" if self.ifc else "the columns are listed"
+        if self.column_grid and (model or self.column):
+            known = "the model has the columns" if model else "the columns are listed"
             raise RuleError(f"column_grid: {known}: leave one of the two out")
         if self.outline:
-            if self.ifc or self.length_mm is not None or self.width_mm is not None:
-                raise RuleError("outline: give it in place of ifc, length_mm and width_mm")
+            if model or self.length_mm is not None or self.width_mm is not None:
+                raise RuleError("outline: give it in place of ifc, saved, length_mm and width_mm")
             try:
                 check_walls(self.outline)
             except RuleError as e:
                 raise RuleError(f"outline: {e}") from None
             sized = True
-        if self.ifc and (self.length_mm, self.width_mm, self.column, self.door) != (
+        if model and (self.length_mm, self.width_mm, self.column, self.door) != (
             None, None, (), ()):  # fmt: skip
             raise RuleError("the model gives the room's size, columns and doors: leave them out, "
-                            "or leave out ifc")  # fmt: skip
-        if not self.ifc and not sized:
+                            f"or leave out {'ifc' if self.ifc else 'saved'}")  # fmt: skip
+        if not model and not sized:
             raise RuleError("give the building model (ifc), or length_mm and width_mm, or an "
                             "outline")  # fmt: skip
         if not self.ifc and (self.space or self.story):
@@ -287,7 +295,7 @@ class HallRoom:
     @property
     def assumed(self) -> bool:
         """Whether the room is made up, with no model behind it."""
-        return not self.ifc
+        return not (self.ifc or self.saved)
 
     @property
     def corners(self) -> tuple[tuple[float, float], ...]:
@@ -501,7 +509,7 @@ class HallTemplateFile:
         """
         path = Path(folder) / self.layout
         try:
-            made = read_record(path.read_text(encoding="utf-8"))
+            made = read_record(path)
         except (OSError, ValueError) as e:
             raise RuleError(f"template.layout: {path} can't be read: {e}") from None
         if not isinstance(made, Layout):
@@ -568,7 +576,7 @@ class HallFile:
                             "[underfloor] too, with cables = [] when every cable is "
                             "overhead.")  # fmt: skip
         new = self.doors.check_in if self.doors else None
-        if new and not new.among and self.room.ifc:
+        if new and not new.among and not self.room.assumed:
             raise RuleError("doors.check_in: the building has its doors: say which of them to "
                             "choose among.")  # fmt: skip
         if self.security and not self.doors:
@@ -879,6 +887,10 @@ class HallFile:
                 raise RuleError(f"room.ifc: {path} can't be used: {e}") from None
             read.floor.structure = self._carries(read.floor.structure)
             return read
+        if r.saved:
+            read = self._saved_room()
+            read.floor.structure = self._carries(read.floor.structure)
+            return read
         things = [
             Keepout(
                 t.name, rect(t.x_mm, t.y_mm, t.width_mm, t.depth_mm), kind, z_max_mm=t.height_mm
@@ -890,6 +902,19 @@ class HallFile:
             things = [*columns_in(column_grid(r.column_grid, r.corners), r.corners), *things]
         return Layout(Floor(self.name, r.corners, things, self._carries(Structure()),
                             ceiling_mm=r.ceiling_mm))  # fmt: skip
+
+    def _saved_room(self) -> Layout:
+        """The empty room of ``room.saved``."""
+        path = Path(self.folder) / self.room.saved
+        try:
+            read = read_record(path, Layout)
+        except (OSError, UnicodeDecodeError, ICTDesignError, ValueError) as e:
+            raise RuleError(f"room.saved: {path} can't be used: {e}") from None
+        if read.racks:
+            raise RuleError(f"room.saved: {path} is a layout with cabinets in it, {len(read.racks)}"
+                            " of them. Give the empty room, as ifc.site.site_from_ifc reads "
+                            "it.")  # fmt: skip
+        return read
 
     def _carries(self, floor: Structure) -> Structure:
         """What the floor carries, with the ratings the file gives."""

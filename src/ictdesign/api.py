@@ -872,6 +872,11 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
         if file.template:
             raise ApiError("This call reads no files, so it can't start from a saved layout: leave "
                            "[template] out, or use ictutils hall-plan.")  # fmt: skip
+        if room.saved:
+            raise ApiError(
+                "This call reads no files, so it can't open a saved room (room.saved): give the "
+                "room's size, columns and doors, or use ictutils hall-plan."
+            )
         if file.fabric_maps:
             raise ApiError(
                 "This call reads no files, so it can't open fabric maps: put their assemblies and "

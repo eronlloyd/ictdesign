@@ -24,7 +24,7 @@ and what makes one better. `hall.toml` says the rest:
 
 | Data | In `hall.toml` | Notes |
 |---|---|---|
-| The room | `[room]` | `ifc`, and `space` for one room of a building. Without a model, its size, `column`s and `door`s. For [an L-shaped room, or columns nobody knows yet](room-shapes.md), its `outline` and a `column_grid` |
+| The room | `[room]` | `ifc`, and `space` for one room of a building. Or [`saved`](one-hall.md#plan-the-hall-without-the-whole-model), that room read before. Without a model, its size, `column`s and `door`s. For [an L-shaped room, or columns nobody knows yet](room-shapes.md), its `outline` and a `column_grid` |
 | An expansion joint | `[[joint]]` | [Where a joint of the building goes through the room, and how far it moves](building-expansion-joints.md). One the model names is found without it |
 | What a pod is made of | `[pods]` | The cabinets of a scalable unit in order from the corridor, how many units, the racks they share, the MDAs |
 | Several kinds of pod | `[[block]]`, `[[block_rule]]` | [GPU pods beside storage and compute](mixed-halls.md), each kind with its own cabinet and count, and which stand together. All pods are alike when they are left out |

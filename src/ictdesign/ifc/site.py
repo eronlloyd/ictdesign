@@ -43,7 +43,7 @@ reads the file with the geometry kernel on, so shapes of other kinds are read to
 A whole building may hold several data halls. ``site_from_ifc(path, space="Data hall 1")`` finds
 one room on any story and crops out the rest; ``Layout.crop`` does the same to a layout already
 read. Each hall, and each option for a hall, is then a layout of its own in the building's
-coordinates.
+coordinates. ``rooms_in(path)`` lists the rooms there are to choose from.
 
 What is not read: furniture, existing racks unless ``racks`` asks for them (a test fit plans its
 own), openings in walls, and carrier fittings that change
@@ -55,7 +55,7 @@ from __future__ import annotations
 import hashlib
 import math
 import re
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from itertools import combinations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -71,7 +71,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["KEEPOUT_CLASSES", "CARRIER_TYPES", "RACK_CLASSES", "RACK_WORDS", "site_layout",
            "site_from_ifc", "building_from_ifc", "floors_from_ifc",
-           "read_again"]  # fmt: skip
+           "read_again", "ModelRoom", "rooms_in"]  # fmt: skip
 
 KEEPOUT_CLASSES = {
     "IfcColumn": "column", "IfcWall": "wall", "IfcWallStandardCase": "wall",
@@ -649,6 +649,61 @@ def site_from_ifc(path: str | Path, *, story: str | None = None, space: str | No
     called = f.by_guid(key).LongName or room.name if space == key else space
     hall.building = replace(site.building, room=called, room_id=key)
     return hall
+
+
+@dataclass(frozen=True, slots=True)
+class ModelRoom:
+    """A room that a building model has: its ``name`` and ``long_name`` there, its GlobalId, and its
+    story's name and GlobalId. Revit writes a room's number as its name and its name as the long
+    name; other tools write a kind of room there."""
+
+    name: str
+    long_name: str
+    room_id: str
+    story: str
+    story_id: str
+
+    @property
+    def label(self) -> str:
+        """Its name and its long name, for a list to choose from."""
+        said = " ".join(dict.fromkeys(v for v in (self.name, self.long_name) if v))
+        return said or self.room_id
+
+
+def rooms_in(path: str | Path) -> list[ModelRoom]:
+    """The rooms a building model has, to choose one for ``site_from_ifc`` to read.
+
+    Only names are read, and no shapes, so a large model takes little longer than opening it.
+
+    Parameters
+    ----------
+    path
+        The IFC file. It is only read, never written.
+
+    Returns
+    -------
+    list[ModelRoom]
+        Each room that is on a story, lowest story first and then by name. Pass its ``room_id``
+        as ``space``: two rooms can have the same name.
+
+    Raises
+    ------
+    IfcReadError
+        The file cannot be read.
+    """
+    from .read import _open
+
+    f = _open(path)
+    spaces = sorted(f.by_type("IfcSpace"), key=lambda s: s.id())
+    found = [(at.Elevation or 0.0, ModelRoom(s.Name or "", s.LongName or "", s.GlobalId,
+                                             at.Name or "", at.GlobalId))
+             for s in spaces if (at := _story_of(s)) is not None]  # fmt: skip
+    return [r for _, r in sorted(found, key=lambda x: (x[0], x[1].story, _spoken(x[1].label)))]
+
+
+def _spoken(name: str) -> list[tuple[str, int]]:
+    """A name to sort by: its numbers count as numbers, so that Hall 2 comes before Hall 10."""
+    return [(word.casefold(), int(n or 0)) for word, n in re.findall(r"(\D*)(\d*)", name)]
 
 
 def _sha256(path: str | Path) -> str:
