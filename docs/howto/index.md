@@ -121,6 +121,9 @@ package covers.
 - [Bring power, coolant and data to every cabinet](services-over-a-row.md): power, DC busbars,
   coolant pipes and telecom tray placed over a row wherever the design wants them, each joined to an
   opening in every cabinet's roof, and the racking checked under all of it.
+- [Build brackets, stands and frames of strut](strut-frames.md): a strut arm on a wall with what its
+  bolts hold, a brace for a heavier one, stands on the floor and on top of cabinets, a hung display,
+  and each of them in plan, from the side, in 3D and in IFC.
 
 ## :ict-osp: Outside plant
 

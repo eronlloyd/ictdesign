@@ -15,6 +15,8 @@ channel's beam load a pierced one carries. [[rod]]: threaded rod by nominal size
 load at a safety factor of 5.
 [[nut]]: a channel nut's pull-out and slip by rod size and channel gauge, the lower of two makers
 where both were read, else the one its source names.
+[[column]]: the load a channel carries standing up as a post, hung on its open face, by the height
+it is not held sideways over.
 [[anchor]]: what holds a hanger rod to the structure, by rod size.
 [[deflection]]: how far a member may sag, as a share of its span.
 
@@ -166,6 +168,18 @@ and the code in force (needs validation, pending).
 3. Atkore Unistrut, concrete inserts brochure, p. 5: insert P3245, most point load; no concrete strength given, and the rod sizes are an assumption (needs validation, pending)
 4. Atkore Unistrut, concrete inserts brochure, p. 4: inserts P3254 to P3270, 16 in or longer, point loads 12 in or more apart; 3,000 psi concrete by the notes on pp. 8-9; the rod sizes are an assumption, and the channel nut may govern (needs validation, pending)
 5. Atkore Unistrut, beam clamp catalog, p. 100: clamps P1386 and P1379S, used in pairs only, 500 lb each on 14 gauge channel P1100 and 600 lb each on 12 gauge P1000; the 1/2 in size is the set screw (needs validation, pending)
+
+## `[[column]]`
+
+1 row.
+
+| `slug` | `heights_in` | `loads_lb` | Source |
+|---|---|---|---|
+| 41x41-12ga | [24, 36, 48, 60, 72, 84, 96, 108, 120, 144] | [3550, 3190, 2770, 2380, 2080, 1860, 1670, 1510, 1380, 1150] | [1] |
+
+**Sources**
+
+1. Atkore Unistrut, product page of channel P1000HS, column loading, allowable load at the slot face, by AISI 2007 at a safety factor of 1.80; the page doesn't say how the ends are held for it (needs validation, pending)
 
 ## `[[deflection]]`
 
