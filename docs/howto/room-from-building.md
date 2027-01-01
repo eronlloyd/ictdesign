@@ -164,6 +164,7 @@ plan for the issue after this one.
 
 ## What it doesn't do
 
-A room that isn't a rectangle, or that stands at an angle in the building, is refused with the reason. Plan it in
-the [layout](../reference/spaces/floor.md) instead. Rules, guides, locks and reasons stay with the plan:
+A room that stands at an angle in the building is refused with the reason. Plan it in the
+[layout](../reference/spaces/floor.md) instead. A room that isn't a rectangle keeps its shape, and its walls are
+numbered for the statements to name. Rules, guides, locks and reasons stay with the plan:
 [keep a placement that breaks a rule](rules-set-aside.md) shows how to put them on a sheet.
