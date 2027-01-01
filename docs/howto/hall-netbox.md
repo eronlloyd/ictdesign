@@ -202,6 +202,7 @@ its name, and every output writes it:
 |---|---|
 | A [floor plan](floor-plan.md) or any other SVG | `data-id` on the part |
 | [The IFC model](hall-ifc.md) | The property `Id` of `ICT_Id`. The GlobalId is made from the same id, but can't be read back into it |
+| A sheet set's PDF | The map of its parts inside the file, with each part's id, page and place. A copy made with `pdf(parts=False)` has none |
 | NetBox | The custom field `part_id` |
 | The list of parts | Its first column |
 

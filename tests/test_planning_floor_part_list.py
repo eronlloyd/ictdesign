@@ -117,3 +117,18 @@ def test_hall_bom_writes_the_list(hall, tmp_path, capsys):
     rows = list(csv.DictReader(out.open(newline="")))
     assert len(rows) == len(part_rows(part_list(hall))) - 1
     assert rows[0]["id"] == "rack:A-01" and rows[0]["part"] == "generic-cabinet-42u-600x1070"
+
+
+def test_a_sheet_sets_pdf_lists_the_ids_of_the_parts_it_shows():
+    pytest.importorskip("pypdf")
+    pytest.importorskip("reportlab")
+    from ictdesign.draw import Drawing, Meta, Rect
+    from ictdesign.draw.pdf import pdf_pages
+
+    page = Drawing(view=(0, 0, 100, 60), units="mm").add(
+        Rect(5, 5, 20, 20, meta=Meta("rack:A-01", "rack")),
+        Rect(40, 5, 20, 20, meta=Meta("rack:A-02", "rack")))  # fmt: skip
+    pdf = pdf_pages([page, page], part_map=True)
+    assert ids_in(pdf) == ids_in(page) == ["rack:A-01", "rack:A-02"]
+    assert [p.kind for p in check_ids(ids_in(pdf), ["rack:A-01"])] == ["unknown-id"]
+    assert ids_in(pdf_pages([page])) == []

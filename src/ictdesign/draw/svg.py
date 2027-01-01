@@ -443,7 +443,7 @@ def svg_frames(frames: list[Drawing], *, frame_s: float | list[float] = 1.5,
     return ('<?xml version="1.0" encoding="UTF-8"?>\n' + "".join(out) + "\n").encode("utf-8")
 
 
-_DC_TERMS = ("title", "creator", "publisher", "date", "rights", "source")
+_DC_TERMS = ("title", "creator", "publisher", "date", "rights", "source", "identifier")
 
 
 def _metadata(metadata: str | dict[str, str]) -> str:

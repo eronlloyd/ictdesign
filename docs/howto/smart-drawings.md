@@ -247,6 +247,9 @@ design to look for, and `read_design` gives the same id for a file that still ca
 ('https://files.example.com/level-1', True)
 ```
 
+Schedules, label files and NetBox imports can carry the same id: see
+[Tell whether two outputs came from the same design](same-design.md).
+
 The code read from pictures of the sheet at 150 dpi and up when they were tilted and blurred, and
 at 100 dpi when they were clean. Those were pictures made from the PDF, not paper from a printer,
 so test a print of your own. At its 22 mm it takes a link of about 100 characters; a longer one is

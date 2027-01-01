@@ -493,6 +493,9 @@ package covers.
 - [Keep versions of a design in its file](design-versions.md): named versions kept in a design's own
   file: save a checkpoint, record an issue, see what changed in words, and go back without losing
   anything.
+- [Tell whether two outputs came from the same design](same-design.md): the design's id in a
+  schedule, a label file, a NetBox import and a drawing, so you can tell whether two of them were
+  made from the same issue.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page) and line
   charts, layered like every other drawing and placed on a sheet beside it.
 - [Recreate a drawing from a PDF](recreate-drawing.md): read a telecom room off a bare vector sheet,
