@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..errors import ICTDesignError
-from ..geometry.plan import boxes_overlap, grow_box
+from ..geometry.plan import bounding_box, boxes_overlap, grow_box
 from ..precision import COINCIDENT_MM
 from .floor import Layout, Pathway, PlacedRack, Point
 from .rack_views import frame
@@ -116,31 +116,35 @@ def drops(layout: Layout) -> list[Drop]:
     list[Drop]
         The drops.
     """
+    ways = []  # what each pathway asks of a rack, worked out once and not for every rack
+    for n, w in enumerate(layout.pathways):
+        if w.service == "power" or len(w.points) < 2:
+            continue
+        runs = list(zip(_segments(w), w.boxes(), strict=True))
+        probes = []  # just past each end, for a pathway that stops short of the rack
+        for end, toward in ((w.points[-1], w.points[-2]), (w.points[0], w.points[1])):
+            if d := math.dist(end, toward):
+                ux, uy = (end[0] - toward[0]) / d, (end[1] - toward[1]) / d
+                probes.append((end, (end[0] + ux * END_REACH_MM, end[1] + uy * END_REACH_MM)))
+        near = bounding_box([*(q for _, (x0, y0, x1, y1) in runs for q in ((x0, y0), (x1, y1))),
+                             *(q for _, q in probes)])  # fmt: skip
+        ways.append((n, w, runs, probes, near))
     out = []
     for i, p in enumerate(layout.racks):
-        x0, y0, x1, y1 = p.box_mm
+        x0, y0, x1, y1 = box = p.box_mm
         c = ((x0 + x1) / 2, (y0 + y1) / 2)
-        for n, w in enumerate(layout.pathways):
-            if w.service == "power":
+        height = _height(p)
+        x0, y0, x1, y1 = grown = grow_box(box, 50)
+        for n, w, runs, probes, near in ways:
+            if near[0] > x1 or near[2] < x0 or near[1] > y1 or near[3] < y0:
                 continue
-            vertical = (w.elevation_mm - _height(p) if w.kind == "overhead"
-                        else abs(w.elevation_mm))  # fmt: skip
-            for (a, b), box in zip(_segments(w), w.boxes(), strict=True):
-                if not boxes_overlap(grow_box(p.box_mm, 50), box):
-                    continue
-                out.append(Drop(i, w.name, _project(c, a, b), max(vertical, 0.0), n))
-                break
-            else:  # a pathway that stops short of the rack, its end waterfall's lip at the face
-                for end, toward in ((w.points[-1], w.points[-2]), (w.points[0], w.points[1])):
-                    d = math.dist(end, toward)
-                    if d == 0:
-                        continue
-                    ux, uy = (end[0] - toward[0]) / d, (end[1] - toward[1]) / d
-                    probe = (end[0] + ux * END_REACH_MM, end[1] + uy * END_REACH_MM)
-                    x0, y0, x1, y1 = grow_box(p.box_mm, 50)
-                    if x0 <= probe[0] <= x1 and y0 <= probe[1] <= y1:
-                        out.append(Drop(i, w.name, end, max(vertical, 0.0), n))
-                        break
+            at = next((_project(c, a, b) for (a, b), run in runs if boxes_overlap(grown, run)),
+                      None)  # fmt: skip
+            if at is None:  # its end waterfall's lip at the rack's face
+                at = next((end for end, (x, y) in probes if x0 <= x <= x1 and y0 <= y <= y1), None)
+            if at is not None:
+                vertical = w.elevation_mm - height if w.kind == "overhead" else abs(w.elevation_mm)
+                out.append(Drop(i, w.name, at, max(vertical, 0.0), n))
     return out
 
 

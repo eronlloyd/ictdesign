@@ -55,7 +55,7 @@ import heapq
 import json
 import multiprocessing
 import re
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from fnmatch import fnmatchcase
@@ -423,6 +423,10 @@ class _Ask:
         )
 
 
+_HELD = 32  # plans that keep their cabinets and cables while they wait: some 2 MB each, in a hall
+# of 1,000 cabinets, and most are asked for again soon
+
+
 class _Try:
     """One plan in line to be judged: the goals measured so far, best first in the line."""
 
@@ -527,6 +531,13 @@ def _judge(ask: _Ask, plans: Sequence[PodPlan], halt: Callable[[], bool],
     broken: Counter[str] = Counter()
     seen = {_places(p) for p in plans}
     line: list[tuple[tuple[float, ...], int, _Try]] = []
+    resting: deque[_Try] = deque()  # those whose cabinets and cables are still held
+
+    def rest(t: _Try) -> None:
+        resting.append(t)
+        if len(resting) > _HELD:
+            resting.popleft().rest()
+
     count = 0
     for p in plans:
         heapq.heappush(line, ((), count, _Try(ask, p)))
@@ -536,6 +547,8 @@ def _judge(ask: _Ask, plans: Sequence[PodPlan], halt: Callable[[], bool],
             out["finished"] = False
             break
         at, n, t = heapq.heappop(line)
+        if t in resting:
+            resting.remove(t)
         if bar and at > bar:
             break
         if t.wrong:
@@ -550,7 +563,7 @@ def _judge(ask: _Ask, plans: Sequence[PodPlan], halt: Callable[[], bool],
             while more and not (line and line[0][:2] < (t.order(), n)):
                 more = t.next_goal()
             if more:
-                t.rest()
+                rest(t)
                 heapq.heappush(line, (t.order(), n, t))
                 continue
             wrong = t.broken()
@@ -578,7 +591,7 @@ def _judge(ask: _Ask, plans: Sequence[PodPlan], halt: Callable[[], bool],
         if "crowded" not in out and (said := _crowded(t, wrong)):
             out["crowded"] = said
         t.wrong = wrong
-        t.rest()
+        rest(t)
         heapq.heappush(line, (t.after(), n, t))
     out["broken"] = dict(sorted(broken.items()))
     return out
