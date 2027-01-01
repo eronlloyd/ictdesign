@@ -1870,11 +1870,14 @@ ictdesign.ifc.read.read_ifc(path, *, story=, kernel=)
 ictdesign.ifc.read.to_layout(model)
 ictdesign.ifc.site.CARRIER_TYPES
 ictdesign.ifc.site.KEEPOUT_CLASSES
+ictdesign.ifc.site.ModelRoom(name, long_name, room_id, story, story_id)
+ictdesign.ifc.site.ModelRoom.label
 ictdesign.ifc.site.RACK_CLASSES
 ictdesign.ifc.site.RACK_WORDS
 ictdesign.ifc.site.building_from_ifc(path, *, kinds=, uses=, racks=)
 ictdesign.ifc.site.floors_from_ifc(path, *, kinds=, uses=, racks=)
 ictdesign.ifc.site.read_again(path, layout)
+ictdesign.ifc.site.rooms_in(path)
 ictdesign.ifc.site.site_from_ifc(path, *, story=, space=, kinds=, racks=, uses=)
 ictdesign.ifc.site.site_layout(model, *, kinds=, name=, racks=, uses=)
 ictdesign.ifc.view.model_view(model, *, azimuth_deg=, elevation_deg=, title=, labels=, style=, data=)

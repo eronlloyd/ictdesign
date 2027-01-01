@@ -38,6 +38,7 @@ from ..geometry.plan import (
     bounding_box,
     box_inside,
     boxes_overlap,
+    clip_to_box,
     grow_box,
     line_spans,
 )
@@ -52,6 +53,8 @@ if TYPE_CHECKING:
     from .backbone import Riser
     from .containment import Closure
     from .floor import Pathway
+
+_BY_ROOM_MM = 1000.0  # how far past a room of a building its walls and ducts are drawn
 
 _PLAN_STYLES = {
     "floor": Style(layer="spaces", fill="#ffffff", stroke=INK, width=60.0),
@@ -1473,6 +1476,8 @@ def floor_plan(
     if rear:
         d.styles["keepout-rear-door"] = Style(layer="spaces/keepouts", fill="#b2d8bb",
                                               stroke="#2b8a3e", width=8.0)  # fmt: skip
+    # A wall or a duct can run on through the building: of one room, draw what is by it.
+    near = grow_box(fl.bounds, _BY_ROOM_MM) if layout.building and layout.building.room else None
     for k in sorted(fl.keepouts, key=lambda k: k.kind == "door"):  # doors go over their walls
         if k.kind == "door" and k.on_floor:
             _doorway(d, k, fl.bounds, ids.meta(keepout_key(k), "keepout"))
@@ -1480,12 +1485,14 @@ def floor_plan(
         style = f"keepout-{k.kind}" if f"keepout-{k.kind}" in d.styles else "keepout"
         if not k.on_floor:
             style = "keepout-overhead"
-        d.add(Polygon(k.outline, style=style, title=k.name,
+        shown = tuple(clip_to_box(k.outline, near)) if near else k.outline
+        shown = shown or k.outline
+        d.add(Polygon(shown, style=style, title=k.name,
                       meta=ids.meta(keepout_key(k), "keepout")))  # fmt: skip
         parts.append((d.items[-1].meta, k.name, d.items[-1:]))
         if not k.on_floor or k.kind == "reserved":  # these are named last, over the trays
             continue
-        bx = bounding_box(k.outline)
+        bx = bounding_box(shown)
         kw, kh = bx[2] - bx[0], bx[3] - bx[1]
         size = fit_size(k.name, 150, max(kw, kh) * 0.9, smallest=70)
         if size and min(kw, kh) > size * 1.4:
