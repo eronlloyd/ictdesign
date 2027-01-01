@@ -311,6 +311,7 @@ nav = [
       { "pathways.pull_status" = "reference/pathways/pull_status.md" },
       { "pathways.raceway_parts" = "reference/pathways/raceway_parts.md" },
       { "pathways.raceways" = "reference/pathways/raceways.md" },
+      { "pathways.rack_paths" = "reference/pathways/rack_paths.md" },
       { "pathways.racking" = "reference/pathways/racking.md" },
       { "pathways.review" = "reference/pathways/review.md" },
       { "pathways.routing" = "reference/pathways/routing.md" },
