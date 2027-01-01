@@ -157,7 +157,9 @@ twin-port transceiver of 1.6 Tb/s, which NVIDIA's Ethernet figures use:
 >>> # Watts saved for each MW of compute, each way
 >>> for name, ends in (("800 Gb/s port", 1), ("1.6 Tb/s twin port", 2)):
 ...     saved_kw = switch_ends / ends * (30 - 9) / 1000
-...     print(f"if an interface is one {name}: {saved_kw:.0f} kW, {saved_kw / 1000:.1%} of the compute load")
+...     print(
+...         f"if an interface is one {name}: {saved_kw:.0f} kW, {saved_kw / 1000:.1%} of the compute load"
+...     )
 if an interface is one 800 Gb/s port: 36 kW, 3.6% of the compute load
 if an interface is one 1.6 Tb/s twin port: 18 kW, 1.8% of the compute load
 
