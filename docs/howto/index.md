@@ -315,6 +315,8 @@ package covers.
 - [Feed a hall at medium voltage](feed-a-hall-at-medium-voltage.md): feed a planned hall's cabinets
   800 V DC from solid state transformers outside it: the settings in the hall's file, the cabinet
   positions you gain without power racks, where the sources stand, and the single line.
+- [Count a hall of fitted racks](hall-of-fitted-racks.md): whole racks placed on a floor as one
+  product each, with power, cooling, connections and materials summed for the building's trades.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
