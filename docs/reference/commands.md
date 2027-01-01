@@ -333,6 +333,21 @@ Count what a hall takes: cabinets, trays, supports and cables.
 | `--prices` *PRICES* | your price list, CSV, with the columns part, unit, unit_price, currency and date |
 | `-o`, `--out` *OUT* | write the list, CSV |
 
+## `ictutils hall profile`
+
+Grade a hall's layout against what an OCP platform asks for.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `layout` | the layout, JSON, as hall-plan writes it |
+| `--profile` *PROFILE* | the platform, such as ocp-colo |
+| `--list` | list the platforms |
+| `--hall` *HALL* | the hall's file, for its floor's ratings and raised floor |
+| `--grade` *GRADE* | the grade the hall should reach (default: acceptable) (one of `acceptable`, `optimum`) (default `acceptable`) |
+| `--dock-mm` *DOCK_MM* | the narrowest place from the dock to the goods-in area |
+| `--strict` | also fail on what isn't known |
+
 ## `ictutils hall score`
 
 Say what a hall's layout yields, or compare two layouts.

@@ -106,6 +106,8 @@ processors and finds the same layouts. The folder then holds:
 
 [Compare two hall layouts](compare-hall-layouts.md) scores any of them: its GPUs and megawatts, its
 cables, its walks and its floor load, on its own or beside another.
+[Check a hall against an OCP platform](check-a-hall-against-ocp.md) grades one against a platform's
+requirements.
 
 The notes at the end are what to look at before you rely on a layout: a made-up room, an assembly
 shorter than its longest run, or [MDAs whose trunks don't run apart](diverse-trunks.md).

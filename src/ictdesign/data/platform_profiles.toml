@@ -1,0 +1,285 @@
+# What OCP platforms ask of the hall they stand in, attribute by attribute, each with the clause that
+# asks it. Read by ictdesign.planning.platform_profiles, which grades a hall's layout against them.
+#
+# [[platform]]: a set of requirements: slug, name and the document they come from (source).
+# [[attribute]]: one of them. platform is the [[platform]] it belongs to, clause where the document
+#   has it, and measure what it is held against (MEASURES in platform_profiles). acceptable is the
+#   value that is good enough and optimum the better one, when the document grades in two steps;
+#   both are in mm, in, kn or kn_m2, by the key's ending. They are the least that will do, or the
+#   most when sense = "most". Under notes_below a value is still acceptable, but the document asks
+#   the site to explain it. basis says how we read the requirement, where that isn't plain.
+#
+# The aisle and ceiling values are the same as the [[aisle_profile]] rows of clearances.toml, which
+# spaces.hall.check_profile uses; a test keeps them so. These are planning values: the document, the
+# adopted codes and the equipment's manuals govern.
+
+[[platform]]
+slug = "ocp-colo"
+name = "OCP Ready colocation facility"
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, graded acceptable or optimum"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "1.02"
+name = "Dock to goods-in, clear width"
+measure = "dock_width"
+acceptable_mm = 900
+optimum_mm = 2400
+basis = "Graded at the best of the doors that equipment may use: height and width are two lines here. The guidelines also ask for 2.4 m of depth at the optimum, which isn't graded"
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, 1.02"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "1.02"
+name = "Dock to goods-in, clear height"
+measure = "dock_height"
+acceptable_mm = 2300
+optimum_mm = 2700
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, 1.02"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "1.03"
+name = "Goods-in to white space, clear width"
+measure = "door_width"
+acceptable_mm = 900
+optimum_mm = 1800
+basis = "Graded at the best of the doors that equipment may use: height and width are two lines here"
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, 1.03"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "1.03"
+name = "Goods-in to white space, clear height"
+measure = "door_height"
+acceptable_mm = 2300
+optimum_mm = 2400
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, 1.03"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "4.01"
+name = "Floor, rolling load"
+measure = "floor_rolling"
+acceptable_kn = 4.5
+notes_below_kn = 5.56
+optimum_kn = 6.67
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, 4.01"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "4.02"
+name = "Floor, uniform load"
+measure = "floor_uniform"
+acceptable_kn_m2 = 7.17
+optimum_kn_m2 = 11.97
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, 4.02"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "4.03"
+name = "Floor, concentrated load"
+measure = "floor_point"
+acceptable_kn = 4.5
+notes_below_kn = 5.56
+optimum_kn = 6.67
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, 4.03"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "4.04"
+name = "Finished floor to ceiling"
+measure = "ceiling"
+acceptable_mm = 3100
+optimum_mm = 4500
+basis = "Revision 4.0.2 also accepts a lower ceiling with notes, and counts 3.1 m as a second optimum; the later revision and the site assessment grade 3.1 m as acceptable, as here"
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.1 (12 July 2021), attributes matrix, 4.04; OCP Ready Colo Site Assessment 2020-A"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "4.05"
+name = "Access floor, height"
+measure = "access_floor"
+acceptable_mm = 0
+notes_below_mm = 450
+optimum_mm = 450
+basis = "Measured to the top of the panels. No access floor is the optimum too"
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, 4.05"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "4.05"
+name = "Access floor that carries cooling air, height"
+measure = "access_floor_air"
+acceptable_mm = 0
+notes_below_mm = 900
+optimum_mm = 900
+basis = "Measured to the top of the panels"
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, 4.05"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "6.04"
+name = "Cold aisle"
+measure = "cold_aisle_least"
+acceptable_mm = 1200
+optimum_mm = 1500
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, 6.04"
+
+[[attribute]]
+platform = "ocp-colo"
+clause = "6.06"
+name = "Hot aisle"
+measure = "hot_aisle_least"
+acceptable_mm = 900
+optimum_mm = 1200
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.0.2, attributes matrix, 6.06"
+
+[[platform]]
+slug = "deschutes-redmond-hac"
+name = "Project Deschutes Redmond hot aisle containment"
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), 18.1 and Table 18.2.1"
+
+[[attribute]]
+platform = "deschutes-redmond-hac"
+clause = "Table 18.2.1"
+name = "Cold aisle"
+measure = "cold_aisle_least"
+acceptable_in = 54
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), Table 18.2.1"
+
+[[attribute]]
+platform = "deschutes-redmond-hac"
+clause = "Table 18.2.1"
+name = "Hot aisle, narrowest"
+measure = "hot_aisle_least"
+acceptable_in = 68.4
+basis = "Between the faces of the rear door heat exchangers: give the cabinets the depth they have with them"
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), Table 18.2.1"
+
+[[attribute]]
+platform = "deschutes-redmond-hac"
+clause = "Table 18.2.1"
+name = "Hot aisle, widest"
+measure = "hot_aisle_most"
+sense = "most"
+acceptable_in = 102
+basis = "Between the cabinets' rears without exchangers. The table's 2210 mm is not 102 in; the inches agree with 18.3"
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), Table 18.2.1"
+
+[[attribute]]
+platform = "deschutes-redmond-hac"
+clause = "Table 18.2.1"
+name = "Row length, shortest"
+measure = "row_length_least"
+acceptable_ft = 46
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), Table 18.2.1"
+
+[[attribute]]
+platform = "deschutes-redmond-hac"
+clause = "Table 18.2.1"
+name = "Transport aisle, the other"
+measure = "cross_way_second"
+acceptable_ft = 6
+basis = "The second widest way that is clear across every row, to a column or a wall"
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), Table 18.2.1"
+
+[[attribute]]
+platform = "deschutes-redmond-hac"
+clause = "Table 18.2.1"
+name = "Transport aisle, widest"
+measure = "cross_way_widest"
+acceptable_ft = 10
+basis = "One transport aisle has to be this wide, and one other at least 6 ft"
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), Table 18.2.1"
+
+[[attribute]]
+platform = "deschutes-redmond-hac"
+clause = "Table 18.2.1"
+name = "Ceiling"
+measure = "ceiling"
+acceptable_ft = 14
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), Table 18.2.1"
+
+[[attribute]]
+platform = "deschutes-redmond-hac"
+clause = "18.1"
+name = "Cabinet depth, deepest"
+measure = "cabinet_depth_most"
+sense = "most"
+acceptable_in = 50
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), 18.1"
+
+[[attribute]]
+platform = "deschutes-redmond-hac"
+clause = "18.1"
+name = "Cabinet height, tallest"
+measure = "cabinet_height_most"
+sense = "most"
+acceptable_mm = 2300
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), 18.1"
+
+[[attribute]]
+platform = "deschutes-redmond-hac"
+clause = "18.1"
+name = "Cabinet height, shortest"
+measure = "cabinet_height_least"
+acceptable_mm = 2050
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), 18.1"
+
+[[platform]]
+slug = "ocp-ml"
+name = "OCP Open Data Center ML hall"
+source = "OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0 (2026-09-17, effective 2026-11-12), 4.1, 4.2 and Table 1"
+
+[[attribute]]
+platform = "ocp-ml"
+clause = "Table 1"
+name = "Cold aisle"
+measure = "cold_aisle_least"
+acceptable_in = 82
+source = "OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0 (2026-09-17, effective 2026-11-12), Table 1"
+
+[[attribute]]
+platform = "ocp-ml"
+clause = "Table 1"
+name = "Hot aisle"
+measure = "hot_aisle_least"
+acceptable_in = 54
+source = "OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0 (2026-09-17, effective 2026-11-12), Table 1"
+
+[[attribute]]
+platform = "ocp-ml"
+clause = "Table 1"
+name = "Transit aisle, widest"
+measure = "cross_way_widest"
+acceptable_ft = 12
+basis = "The widest way that is clear across every row, to a column or a wall"
+source = "OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0 (2026-09-17, effective 2026-11-12), Table 1"
+
+[[attribute]]
+platform = "ocp-ml"
+clause = "4.2"
+name = "Ceiling"
+measure = "ceiling"
+acceptable_ft = 18
+basis = "For two busways over a row"
+source = "OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0 (2026-09-17, effective 2026-11-12), 4.2"
+
+[[attribute]]
+platform = "ocp-ml"
+clause = "4.1"
+name = "Floor, uniform load"
+measure = "floor_uniform"
+acceptable_kn_m2 = 41.0
+basis = "Worked out, not stated: an 8,000 lb rack on its 28 x 48 in footprint, with no share of the aisles counted"
+source = "OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0 (2026-09-17, effective 2026-11-12), 4.1"
+
+[[attribute]]
+platform = "ocp-ml"
+clause = "4.1"
+name = "Cabinet height, tallest"
+measure = "cabinet_height_most"
+sense = "most"
+acceptable_in = 100
+source = "OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0 (2026-09-17, effective 2026-11-12), 4.1"
