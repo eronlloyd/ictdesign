@@ -11,6 +11,9 @@ model found are written on the *checks* layer, in red, beside what they concern.
 * ``from_dc_plant``: a −48 V or 380 V plant's single line, from ``power.dc``: its rectifiers and
   battery on the bus, the BDFB, and each fused feed with its conductor, its load and the
   voltage left at the far end; the plant's load against its rectifiers.
+* ``from_mv_feed``: a hall's medium-voltage sources, from ``power.ocp.mv_feed``: each source
+  from the medium-voltage bus to its own 800 V DC bus and its loads, and the spare ones on a
+  reserve bus tied to every DC bus through an open switch.
 * ``from_ups``: a UPS one-line, from ``power.ups``: the input, the UPS with its battery,
   the static and maintenance bypasses around it, and its output panel with each load; the
   load against the usable capacity, the power drawn, heat and runtime.
@@ -63,6 +66,7 @@ from ..power.dc import PlantResult, plant_check
 from ..power.dc import window as dc_window
 from ..power.fmp import LinkResult, TransmitterResult, transmitter_check
 from ..power.fmp import Transmitter as FmpTransmitter
+from ..power.ocp import MvFeed
 from ..power.poe import BudgetResult
 from ..power.ups import Ups, UpsResult, load_w
 from ..power.ups import calculate as ups_result
@@ -77,10 +81,12 @@ from .power import (
     UPS,
     Battery,
     Breaker,
+    Disconnect,
     Feeder,
     FMPReceiver,
     FMPTransmitter,
     Fuse,
+    MvSource,
     Panelboard,
     PowerBus,
     RackPDU,
@@ -91,9 +97,9 @@ from .power import (
 from .schematic import Schematic
 from .telecom import Link, PatchPanel, Room, Route, SpliceClosure, Switch, media_name
 
-__all__ = ["from_rack_power", "from_dc_plant", "from_fmp", "from_ups", "from_circuits",
-           "from_poe", "from_channel", "from_bonding", "from_backbone", "from_topology",
-           "from_fiber_runs", "from_plant", "from_av_signal"]  # fmt: skip
+__all__ = ["from_rack_power", "from_dc_plant", "from_mv_feed", "from_fmp", "from_ups",
+           "from_circuits", "from_poe", "from_channel", "from_bonding", "from_backbone",
+           "from_topology", "from_fiber_runs", "from_plant", "from_av_signal"]  # fmt: skip
 
 CHECKS = "checks"
 
@@ -312,6 +318,111 @@ def from_dc_plant(plant: DcPlant, feeds: list[CircuitResult], *,
     own = [p for p in report.problems if not any(p.endswith(q) for r in feeds
                                                   for q in r.problems)]  # fmt: skip
     _problems_below(d, own, (0, bottom + 9))
+    return d
+
+
+# --- medium-voltage sources -----------------------------------------------------------------------
+
+
+def from_mv_feed(feed: MvFeed, name: str = "Hall", *, utility: str = "Utility",
+                 pitch_mm: float = 36.0) -> Schematic:  # fmt: skip
+    """A hall's medium-voltage sources as a single line: the medium-voltage bus, each source
+    (``schematic.power.MvSource``) between two breakers, and its own 800 V DC bus with its loads.
+    Spare sources feed a reserve bus, tied to every DC bus through a switch that is drawn open.
+    Under it are the load, every value that was assumed, and every problem ``mv_feed`` found.
+
+    How a spare takes over is for the electrical engineer and the source's maker to settle: the
+    reserve bus is one common way to draw it, and is listed with the assumptions.
+
+    Parameters
+    ----------
+    feed : power.ocp.MvFeed
+        The sources and their loads.
+    name : str
+        The hall's name, for the title.
+    utility : str
+        The name of what feeds the medium-voltage bus.
+    pitch_mm : float
+        The space between loads, left to right.
+
+    Returns
+    -------
+    Schematic
+
+    Examples
+    --------
+    >>> from ictdesign.power.ocp import mv_feed, mv_source
+    >>> f = mv_feed(mv_source("sst-34.5kv"), {"Pod 1": 3840, "Pod 2": 3840}, rating_mw=5)
+    >>> d = from_mv_feed(f, "Hall 1")
+    >>> sorted(e.id for e in d.elements if e.id)
+    ['Pod 1', 'Pod 2', 'SST-1', 'SST-2', 'SST-R1', 'mv-bus', 'reserve-bus']
+    """
+    s, slot = feed.source, max(pitch_mm, 52.0)  # a source and its ratings take this much
+    volts = f"{s.output_v:g} V DC"
+    d = Schematic(f"{name}: medium-voltage sources")
+    # left to right: the spare sources, then each source over its loads
+    spares = [slot * (i + 0.5) for i in range(feed.spare)]
+    left, spans = slot * feed.spare, []
+    for b in feed.blocks:
+        wide = max(len(b.loads_kw) * pitch_mm, slot)
+        spans.append((left, left + wide))
+        left += wide
+    d += Utility(utility, volts=f"{s.input_kv:g} kV").down().at((left / 2, -24))
+    d += Breaker().toy(0)
+    d += PowerBus(id="mv-bus").right().at((0, 0)).tox(left)
+    d += Dot().at((left / 2, 0))
+    d += Label(f"{s.input_kv:g} kV", align="start").at((0, -3))
+
+    def source(x: float, called: str, to_y: float) -> None:
+        d.add(Dot().at((x, 0)))
+        d.add(Breaker().down().at((x, 0)).length(12))
+        d.add(MvSource(called, id=called, mw=feed.rating_mw, input_kv=s.input_kv,
+                       output_v=s.output_v).down())  # fmt: skip
+        d.add(Breaker().down().length(10))
+        d.add(Line().down().toy(to_y))
+        d.add(Dot().at((x, to_y)))
+
+    reserve_y, bus_y = 46.0, 62.0
+    for i, x in enumerate(spares, 1):
+        source(x, f"SST-R{i}", reserve_y)
+    if spares:
+        d += (PowerBus(id="reserve-bus").right()
+              .at((2, reserve_y)).tox(spans[-1][0] + 8))  # fmt: skip
+        d += Label(f"{volts}, reserve", align="start").at((2, reserve_y - 3))
+    bottom = bus_y
+    for b, (x0, x1) in zip(feed.blocks, spans, strict=True):
+        source((x0 + x1) / 2, b.name, bus_y)
+        d += PowerBus().right().at((x0 + 3, bus_y)).tox(x1 - 3)
+        if spares:
+            d += Dot().at((x0 + 8, reserve_y))
+            d += Disconnect().down().at((x0 + 8, reserve_y)).toy(bus_y)
+            d += Dot().at((x0 + 8, bus_y))
+        each = (x1 - x0) / len(b.loads_kw)
+        for i, (load, kw) in enumerate(b.loads_kw.items()):
+            x = x0 + each * (i + 0.5)
+            d += Dot().at((x, bus_y))
+            d += Breaker().down().at((x, bus_y)).length(12)
+            box = d.add(Box(f"{load}\n{fmt(kw, 'load_kw', commas=True)}", id=load,
+                            w_mm=pitch_mm - 6).down())  # fmt: skip
+            bottom = max(bottom, box.south[1])
+        says = (f"{b.name}: {fmt(b.load_kw, 'load_kw', commas=True)}, {b.used_pct:g} %\n"
+                f"{b.input_a:g} A at {s.input_kv:g} kV")  # fmt: skip
+        d += Label(says, align="start").at((x0 + 3, bottom + 5))
+    y = bottom + 17
+    sources = "source" if len(feed.blocks) == 1 else "sources"
+    lines = [f"{name}: {fmt(feed.load_kw, 'load_kw', commas=True)} of DC load on "
+             f"{len(feed.blocks)} {sources} of {feed.rating_mw:g} MW, "
+             f"{feed.spare} spare"]  # fmt: skip
+    assumed = [*feed.assumed]
+    if spares:
+        assumed.append("A spare takes over through a reserve bus and open ties")
+    if assumed:
+        lines += ["Assumed, to be confirmed by the electrical engineer:",
+                  *(f"- {a}" for a in assumed)]  # fmt: skip
+    for line in lines:
+        d += Label(line, align="start").at((0, y))
+        y += 4
+    _problems_below(d, feed.problems, (0, y + 1))
     return d
 
 

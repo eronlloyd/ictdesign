@@ -1414,7 +1414,25 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
             connections += [(ks[0], k) for k in ks[1:2]] + [
                 (ks[i], ks[i + 1]) for i in range(2, len(ks) - 1, 2)
             ]
-    return list(types.values()), _with_parts(layout, parts, out, schema, hung), connections
+    made = _with_parts(layout, parts, out, schema, hung)
+    return list(types.values()), _own_supports(made, hung or ()), connections
+
+
+def _own_supports(elements: list[Element], hung: Sequence[Trapeze]) -> list[Element]:
+    """The elements with each trapeze that holds one pathway, and its parts, under the ids of that
+    pathway's support (``Trapeze.key``), which they have when no trapezes are given."""
+    alone = {t.frame.name: t for t in hung if t.key != t.frame.name}
+
+    def own(e: Element) -> Element:
+        t = alone.get(e.parent or e.key)
+        if t is None:
+            return e
+        end = e.key.removeprefix(t.frame.name)
+        end = end.replace(f"/{t.holds[0].pathway}-", "/", 1).replace(":tier-1", ":strut")
+        return replace(e, key=t.key + end.replace(":rod-", ":rod:"),
+                       parent=t.key if e.parent else "")  # fmt: skip
+
+    return [own(e) for e in elements] if alone else elements
 
 
 # Accessories the export already writes as parts with their own shape (a trapeze's strut and

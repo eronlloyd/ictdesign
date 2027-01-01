@@ -344,6 +344,8 @@ package covers.
   longer it must be for one more pod.
 - [Keep a placement that breaks a rule](rules-set-aside.md): keep a placement that breaks a rule,
   say why, record who approved a code requirement, and list it all on a sheet.
+- [Check a hall against an OCP platform](check-a-hall-against-ocp.md): grade a hall's aisles, floor
+  ratings, ceiling, doors and cabinets against what an OCP platform asks for, each with its clause.
 - [Cool a planned hall with rear doors](rear-doors-and-coolant-loops.md): put a rear-door cooler
   behind each hot cabinet of a planned hall, run the building's water over the rows, and see the
   heat and flow of every pod's coolant loops.

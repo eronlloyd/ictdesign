@@ -1556,6 +1556,7 @@ def _cmd_hall_bom(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
     from .errors import ICTDesignError
     from .parts.prices import PriceList
     from .planning.floor.cable_bom import read_bill
+    from .planning.floor.part_list import part_list, part_rows
     from .planning.floor.quantities import priced_rows, quantities
 
     layout = _layout(args.layout, stdin)
@@ -1574,6 +1575,7 @@ def _cmd_hall_bom(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
                          f"{'; '.join(bare)}.")  # fmt: skip
         notes += [p.message for p in priced.problems if p.kind != "no-price"]
     data: dict[str, Any] = {"lines": [asdict(x) for x in got.lines], "notes": notes, "files": []}
+    files: list[str] = data["files"]
     if priced is None:
         lines = [(x.section, f"{round(x.quantity, 1):,}", x.unit, x.part, x.used_for)
                  for x in got.lines]  # fmt: skip
@@ -1591,10 +1593,47 @@ def _cmd_hall_bom(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
     text += "".join(f"\nNote: {n}" for n in notes)
     if args.out:
         _csv_file(args.out, table)
-        data["files"] = [args.out]
-        text += f"\nWritten: {args.out}"
+        files.append(args.out)
+    if args.parts:
+        _csv_file(args.parts, part_rows(part_list(layout)))
+        files.append(args.parts)
+    if files:
+        text += f"\nWritten: {', '.join(files)}"
     _emit(out, data, args.json, text)
     return PASS
+
+
+# --- hall-profile -------------------------------------------------------------------------------
+
+
+def _cmd_hall_profile(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from .errors import ICTDesignError
+    from .planning.floor.hall_file import load
+    from .planning.platform_profiles import check_hall, check_platform, platforms
+
+    if args.list:
+        every = [(p.slug, p.name, str(len(p.attributes))) for p in platforms().values()]
+        data = {"platforms": [{"slug": a, "name": b, "attributes": int(n)} for a, b, n in every]}
+        _emit(out, data, args.json, _table(every, ("Platform", "Name", "Attributes")))
+        return PASS
+    if not args.layout or not args.profile:
+        raise InputError("give the layout and --profile, or --list to see the platforms")
+    layout = _layout(args.layout, stdin)
+    dock = tuple(args.dock_mm) if args.dock_mm else None
+    try:
+        if args.hall:
+            found = check_hall(load(args.hall), layout, args.profile, dock_mm=dock)
+        else:
+            found = check_platform(layout, args.profile, dock_mm=dock)
+    except (ICTDesignError, OSError) as e:
+        raise InputError(str(e)) from None
+    wrong = found.problems(args.grade)
+    text = _table(found.table(), ("Clause", found.platform.name, "Hall", "Asked for", "Grade"))
+    text += "".join(f"\n{p}" for p in wrong)
+    text += "".join(f"\nNote: {f.attribute.name}: {f.note}" for f in found.findings if f.note)
+    data = found.to_data() | {"problems": [str(p) for p in wrong]}
+    _emit(out, data, args.json, text)
+    return FAIL if any(p.is_error or args.strict for p in wrong) else PASS
 
 
 # --- hall-score ---------------------------------------------------------------------------------
@@ -2642,8 +2681,23 @@ def parser() -> argparse.ArgumentParser:
                    help="its bill of cables, CSV, as hall-plan writes it")  # fmt: skip
     p.add_argument("--prices", metavar="FILE", help="your price list, CSV, with the columns part, "
                    "unit, unit_price, currency and date")  # fmt: skip
+    p.add_argument("--parts", metavar="FILE", help="write the list part by part too, each with its "
+                   "id on the drawings and in the building model, CSV")  # fmt: skip
     p.add_argument("-o", "--out", metavar="FILE", help="write the list, CSV")
     p.set_defaults(run=_cmd_hall_bom)
+
+    p = command("hall-profile", "Grade a hall's layout against what an OCP platform asks for.")
+    p.add_argument("layout", nargs="?", help="the layout, JSON, as hall-plan writes it")
+    p.add_argument("--profile", metavar="NAME", help="the platform, such as ocp-colo")
+    p.add_argument("--list", action="store_true", help="list the platforms")
+    p.add_argument("--hall", metavar="FILE",
+                   help="the hall's file, for its floor's ratings and raised floor")  # fmt: skip
+    p.add_argument("--grade", choices=("acceptable", "optimum"), default="acceptable",
+                   help="the grade the hall should reach (default: acceptable)")  # fmt: skip
+    p.add_argument("--dock-mm", type=float, nargs=2, metavar=("WIDTH", "HEIGHT"),
+                   help="the narrowest place from the dock to the goods-in area")  # fmt: skip
+    p.add_argument("--strict", action="store_true", help="also fail on what isn't known")
+    p.set_defaults(run=_cmd_hall_profile)
 
     p = command("hall-score", "Say what a hall's layout yields, or compare two layouts.")
     p.add_argument("halls", nargs="+", metavar="hall",

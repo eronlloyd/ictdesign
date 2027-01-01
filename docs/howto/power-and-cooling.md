@@ -213,6 +213,49 @@ warning (dc-run): Pod 1 has a rack 10.7 m from its nearest power rack: the drop 
 A GB200 rack takes AC as it is sold; the DC feed here is to show what a later generation asks of the same
 floor.
 
+## Feed the DC at medium voltage
+
+A solid state transformer takes the utility's medium voltage and gives 800 V DC, with no switchboard or UPS room
+between. [`power.ocp`](../reference/power/ocp.md) has the two that the Open Compute Project specifies: 13.8 kV
+at 5 MW and 34.5 kV at 5 or 10 MW. `mv_feed` shares the pods' DC loads among as many as they need:
+
+```pycon
+>>> from ictdesign.power.ocp import mv_feed, mv_source
+>>> # What each pod's DC-fed racks draw, in kW
+>>> pods = {p.name: p.dc_kw for p in plan.pods if p.dc_kw}
+>>> pods
+{'Pod 1': 3840, 'Pod 2': 3840, 'Pod 3': 3840, 'Pod 4': 3840, 'Pod 5': 3840}
+>>> # Share them among 10 MW sources on a 34.5 kV service
+>>> feed = mv_feed(mv_source("sst-34.5kv"), pods, rating_mw=10)
+>>> # Each source with its pods, how full it is, and its current at 34.5 kV
+>>> for block in feed.blocks:
+...     print(block.name, list(block.loads_kw), f"{block.used_pct} %", f"{block.input_a} A")
+SST-1 ['Pod 1', 'Pod 2'] 76.8 % 133.8 A
+SST-2 ['Pod 3', 'Pod 4'] 76.8 % 133.8 A
+SST-3 ['Pod 5'] 38.4 % 66.9 A
+>>> # How many to find room for, with the spare
+>>> feed.count
+4
+```
+
+`from_mv_feed` draws the single line to send to the electrical engineer:
+
+```pycon
+>>> from ictdesign.schematic.models import from_mv_feed
+>>> # Sources, buses and pods on one drawing
+>>> single_line = from_mv_feed(feed, "Example hall")
+```
+
+<!-- output: single_line as medium-voltage-sources.svg -->
+![Single line of a hall fed at 34.5 kV: one spare and three 10 MW solid state transformers on a medium-voltage bus, each of the three feeding its own 800 V DC bus with one or two pods, and a reserve bus tied to each through an open switch](images/medium-voltage-sources.svg)
+
+The values nobody gave are listed under the drawing and in `feed.assumed`: here the one spare. So is the
+reserve bus, because the specification, a draft (0.3.0), leaves open how a spare takes over. The current leaves out the
+sources' own fans and controls, and the loads leave out what is lost in the DC run.
+
+The plan above still has its power racks. Racks that take 800 V DC directly do without them, but the planner counts
+power racks for every DC-fed rack, and it doesn't place the sources.
+
 ## Draw it
 
 ```pycon

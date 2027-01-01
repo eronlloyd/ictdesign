@@ -16,11 +16,12 @@ from ictdesign.planning.floor.assumptions import assumptions
 from ictdesign.planning.floor.coolant_loops import coolant_loops, loops_sheet
 from ictdesign.planning.floor.hall_file import example_texts, loads
 from ictdesign.planning.floor.hall_parts import model
-from ictdesign.planning.floor.hall_results import results
+from ictdesign.planning.floor.hall_results import plan, results
 from ictdesign.planning.floor.hall_services import HallPower, HallService
 from ictdesign.planning.floor.handoff import handoff_pages
 from ictdesign.planning.floor.mirror import mirror, mirror_room, misfits
 from ictdesign.planning.floor.moving import move_rows, row_places
+from ictdesign.planning.floor.part_list import ids_in
 from ictdesign.planning.floor.rear_doors import behind_mm, rear_door_of
 from ictdesign.planning.floor.rows import row_plans
 from ictdesign.planning.floor.rules import RuleError
@@ -70,15 +71,15 @@ def test_every_row_keeps_the_floor_behind_it(turned):
     room = replace(hall(), turned=turned)
     plans = row_plans(room, sizes)
     assert plans
-    for plan in plans:
-        floors = sorted(plan.floor_mm(x) for x in plan.lines)
-        for x, (lo, hi) in zip(sorted(plan.lines, key=lambda x: x.y_mm), floors, strict=True):
-            deep = plan.size_mm(x)[1]
+    for rows in plans:
+        floors = sorted(rows.floor_mm(x) for x in rows.lines)
+        for x, (lo, hi) in zip(sorted(rows.lines, key=lambda x: x.y_mm), floors, strict=True):
+            deep = rows.size_mm(x)[1]
             assert hi - lo == deep + 427  # behind the cabinets, whichever way they face
             assert x.y_mm == (lo if x.front < 0 else lo + 427)
         least = sizes.aisle_mm[0]
         assert all(b[0] - a[1] >= least for a, b in pairwise(floors))
-        assert broken(plan) == []
+        assert broken(rows) == []
 
 
 def test_rows_with_a_mirror_image_keep_it_too():
@@ -295,6 +296,16 @@ def test_the_plan_and_the_model_have_them(whole, best):
     said = results(hall_, rules, found, made)["power"]
     assert said["rear_doors"] == {"placed": 3 * GPUS, "heat_kw": 3 * TO_AIR}
     assert len(said["loops"]) == 9
+
+
+def test_a_door_has_one_id_on_the_plan_and_in_the_model(whole, best):
+    door = "keepout:P01-SU01-GPU1 rear door"
+    drawn = set(ids_in(plan(whole[0], best.design, best)))
+    modeled = set(ids_in(model(best)))
+    assert door in drawn and door in modeled
+    assert {x for x in drawn if x.endswith(" rear door")} == {
+        x for x in modeled if x.endswith(" rear door")
+    }
 
 
 def test_the_command_writes_the_diagram(tmp_path):

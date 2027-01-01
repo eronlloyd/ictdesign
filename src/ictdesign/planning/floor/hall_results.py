@@ -25,7 +25,7 @@ from dataclasses import asdict, dataclass, replace
 from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
-from ...draw import Layer, Rect, Text, text_width
+from ...draw import Group, Layer, Meta, Rect, Text, text_width
 from ...geometry.plan import bounding_box
 from ...pathways.raceways import check as check_raceways
 from ...pathways.tray_supports import check as check_tray_supports
@@ -601,16 +601,18 @@ def _add_gear(d: Drawing, gear: Sequence[Gear]) -> None:
         x0, y0, x1, y1 = g.box_mm
         color, _ = GEAR_COLORS[g.item.kind]
         if g.item.kind == "rear-door":
-            d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=color, stroke="#ffffff", width=10,
-                       layer="gear", title=f"{g.name}: {g.item.name}"))  # fmt: skip
+            d.add(Group((Rect(x0, y0, x1 - x0, y1 - y0, fill=color, stroke="#ffffff", width=10,
+                              layer="gear", title=f"{g.name}: {g.item.name}"),),
+                        meta=Meta.of(f"keepout:{g.name}", g.item.kind)))  # fmt: skip
             continue
         says = g.name.removeprefix(f"{g.pod} ")
         wide, deep = max(x1 - x0, y1 - y0), min(x1 - x0, y1 - y0)
         size = min(0.8 * wide * 100 / text_width(says, 100), 0.35 * deep)
-        d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=color, stroke="#ffffff", width=20,
-                   layer="gear", title=f"{g.name}: {g.item.name}"),
-              Text((x0 + x1) / 2, (y0 + y1) / 2, says, size, color="#ffffff", layer="gear",
-                   rotate=90.0 if y1 - y0 > x1 - x0 else 0.0))  # fmt: skip
+        d.add(Group((Rect(x0, y0, x1 - x0, y1 - y0, fill=color, stroke="#ffffff", width=20,
+                          layer="gear", title=f"{g.name}: {g.item.name}"),
+                     Text((x0 + x1) / 2, (y0 + y1) / 2, says, size, color="#ffffff", layer="gear",
+                          rotate=90.0 if y1 - y0 > x1 - x0 else 0.0)),
+                    meta=Meta.of(f"keepout:{g.name}", g.item.kind)))  # fmt: skip
 
 
 def _phase(built: Buildout, end: PhaseEnd) -> dict[str, Any]:

@@ -157,7 +157,7 @@ site has to be there first; `--site` is its slug.
 $ ictutils hall-netbox layout-1.json --site hq -o netbox
 Import in this order  Objects
 --------------------  -------
-1-custom-fields.csv   7
+1-custom-fields.csv   8
 2-manufacturers.csv   1
 3-locations.csv       11
 4-rack-roles.csv      3
@@ -177,6 +177,7 @@ In NetBox, open each kind's list, choose *Import*, and paste or upload its file.
 | A row | A rack group. NetBox keeps one list of these for all sites, so the hall's name comes first: *Hall 1 Row 13* |
 | A cabinet | A rack, planned, in its pod, row and role, with its rack type |
 | Where a cabinet stands and which way it faces | Custom fields `plan_x_mm`, `plan_y_mm` and `facing`. The first file defines them |
+| The id of a pod, an MDA, a row or a cabinet | Custom field `part_id`, [the same id as in every other output](#find-a-part-in-every-output) |
 
 The files find other objects by slug (`location.slug`), so *Pod 1* in two halls is never mixed up:
 
@@ -191,6 +192,63 @@ The files find other objects by slug (`location.slug`), so *Pod 1* in two halls 
 ```
 
 [`spaces.netbox.from_netbox`](../reference/spaces/netbox.md) reads the objects back as a layout.
+
+## Find a part in every output
+
+Someone points at a cabinet on the plan and asks which rack in NetBox it is. Each part has one id, made from
+its name, and every output writes it:
+
+| Output | Where the id is |
+|---|---|
+| A [floor plan](floor-plan.md) or any other SVG | `data-id` on the part |
+| [The IFC model](hall-ifc.md) | The property `Id` of `ICT_Id`. The GlobalId is made from the same id, but can't be read back into it |
+| NetBox | The custom field `part_id` |
+| The list of parts | Its first column |
+
+The bill at the top of this page has one line for all the parts of a kind.
+[`part_list`](../reference/planning/floor/part_list.md) has the same bill part by part, so you can see what
+each support is made of:
+
+```pycon
+>>> from ictdesign.planning.floor.part_list import check_ids, ids_in, part_list
+>>> parts = part_list(layout)
+>>> # What one support of a tray takes
+>>> for x in parts:
+...     if x.id == "pathway:Row 1 tray:1:support:1":
+...         print(x.quantity, x.unit, x.part)
+2 each generic:hold-down-clip
+0.8636 m generic:strut-41x41-12ga-slotted
+2.7826 m generic:rod-3-8
+2 each generic:beam-clamp-3-8
+4 each generic:hex-nut-3-8
+4 each generic:square-washer-3-8
+```
+
+`ictutils hall-bom layout-1.json --parts parts.csv` writes that list as a CSV, beside the bill.
+Cables aren't in that list, as the layout doesn't hold them one by one.
+
+To check that two files are from the same issue of a design, compare their ids.
+[`check_ids`](../reference/planning/floor/part_list.md) has a problem for each id of one that the other
+doesn't know:
+
+```pycon
+>>> from ictdesign.ifc.model import ifc_model
+>>> from ictdesign.spaces.floor import floor_plan
+>>> # Everything on the plan and in the NetBox files is in the building model
+>>> model = ids_in(ifc_model(layout))
+>>> check_ids(ids_in(floor_plan(layout)), model)
+[]
+>>> check_ids(ids_in(hall_netbox(layout, "hq")), model)
+[]
+>>> # A cabinet of another issue isn't
+>>> check_ids(["rack:P99-NET"], model)[0].message
+'rack:P99-NET is not a part of this design: make the two from the same issue of it.'
+```
+
+- **An id lasts as long as the name.** Rename a cabinet and it has another id. One with no name is known by
+  its place, so it gets another id when it moves.
+- **Two halls may share an id.** Both may have a `rack:MDA-A-01`: in NetBox its location says which hall it
+  is in, and [an IFC file beside a building](hall-ifc.md#globalids-that-last) gives each its own GlobalId.
 
 ## A second hall
 
@@ -224,6 +282,7 @@ Written in netbox-2
   planned cabinet has no devices yet.
 - The files were imported into NetBox 4.7.8, from made-up halls. Try them on a test server first.
 
-The functions are in [`planning.floor.quantities`](../reference/planning/floor/quantities.md) and
+The functions are in [`planning.floor.quantities`](../reference/planning/floor/quantities.md),
+[`planning.floor.part_list`](../reference/planning/floor/part_list.md) and
 [`planning.floor.hall_netbox`](../reference/planning/floor/hall_netbox.md), and the prices in
 [`parts.prices`](../reference/parts/prices.md).

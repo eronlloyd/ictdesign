@@ -133,6 +133,7 @@ their `Meta`, and draw them as a label in the form the drawings use:
 | `Battery` | `minutes` | 10 min |
 | `Panelboard`, `BDFB`, `RackPDU` | `volts`, `bus_a`, `sccr_ka`, `amps_a` | inside the box, under its name |
 | `Rectifier` | `count`, `amps_a`, `redundancy`, `volts` | 4 × 50 A, N+1, -48 V |
+| `MvSource` | `mw`, `input_kv`, `output_v` | 10 MW, 34.5 kV AC to 800 V DC |
 | `StaticSwitch` | `amps_a` | 100 A |
 | `PowerBus` | `volts`, `amps_a` | -48 V, 400 A |
 | `FMPTransmitter`, `FMPReceiver` | `volts`, `kw` (`watts` for a receiver) | inside the box, under its role |
@@ -262,7 +263,7 @@ NetBox cable type: fiber in its TIA-598 jacket color, copper as a plain line, co
 From [`schematic.power`](../reference/schematic/power.md), after the single line conventions
 of IEEE 315.
 
-![The power symbols: Breaker, drawout Breaker, Fuse, Disconnect, Transformer, Battery, Utility, Generator, TransferSwitch, UPS, Panelboard, RackPDU, Ground, StaticSwitch, PowerBus, Rectifier, BDFB, FMPTransmitter and FMPReceiver, with their anchors marked](images/gallery-power.svg)
+![The power symbols: Breaker, drawout Breaker, Fuse, Disconnect, Transformer, Battery, Utility, Generator, TransferSwitch, UPS, Panelboard, RackPDU, Ground, StaticSwitch, PowerBus, Rectifier, MvSource, BDFB, FMPTransmitter and FMPReceiver, with their anchors marked](images/gallery-power.svg)
 
 ### IEC look
 
