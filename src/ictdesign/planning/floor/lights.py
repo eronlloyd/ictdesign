@@ -23,6 +23,14 @@ from it (a plain diffuser), and cabinets, trays, columns and shut doors cast sha
 added for light thrown back by the ceiling, the floor and the cabinets, so a real room is a little
 brighter. A maker's photometric file and the lighting designer's own calculation decide.
 
+What a light gives, draws, measures and weighs comes from a row of ``data/light_fixtures.toml``,
+facts from makers' public documents that need validation (pending):
+
+>>> [(k.slug, k.light_lm, k.draw_w) for k in light_types()]
+[('strip-4ft-4300', 4292, 29.8), ('strip-4ft-5900', 5944, 44.4), ('slot-4ft-3400', 3400, 34)]
+>>> LightNeeds(type="slot-4ft-3400", weight_kg=3).light.weight_kg
+3
+
 No level here is a standard's: put in the one your project works to.
 """
 
@@ -31,7 +39,9 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
+from functools import cache
 
+from ... import data
 from ...draw import Drawing, Rect, Style, Text, text_width
 from ...draw.drawing import text_box
 from ...geometry.plan import Box, Point, bounding_box, boxes_overlap, rect
@@ -45,7 +55,17 @@ from .outline import along_inner_walls, inside_parts, outside
 from .rules import RuleError
 from .walks import _merged, _whole
 
-__all__ = ["HungLight", "LightNeeds", "LightPlan", "LitLane", "add_lights", "place_lights"]
+__all__ = [
+    "HungLight",
+    "LightNeeds",
+    "LightPlan",
+    "LightType",
+    "LitLane",
+    "add_lights",
+    "light_type",
+    "light_types",
+    "place_lights",
+]
 
 GRID_MM = 1000.0  # how fine the floor is looked at
 STEP_MM = 600.0  # how far apart the places looked at along a lane are
@@ -57,39 +77,94 @@ LAYER = "lighting"
 
 
 @dataclass(frozen=True, slots=True)
+class LightType:
+    """A light: the ``light_lm`` lumens that leave it for ``draw_w`` watts, its size with the lens
+    on, and its ``weight_kg``."""
+
+    slug: str
+    name: str
+    light_lm: float
+    draw_w: float
+    length_mm: float
+    width_mm: float
+    deep_mm: float
+    weight_kg: float
+    source: str = ""
+
+
+@cache
+def light_types() -> tuple[LightType, ...]:
+    """Every light in ``data/light_fixtures.toml``."""
+    return tuple(LightType(**r) for r in data.rows("light_fixtures", "light"))
+
+
+def light_type(slug: str) -> LightType:
+    """The light with a slug.
+
+    Parameters
+    ----------
+    slug
+        Such as ``strip-4ft-5900``.
+
+    Raises
+    ------
+    RuleError
+        There is none.
+    """
+    for k in light_types():
+        if k.slug == slug:
+            return k
+    raise RuleError(f"lights: no light is called {slug!r}; "
+                    f"there are {', '.join(k.slug for k in light_types())}.")  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
 class LightNeeds:
     """How bright the hall must be and what lights it.
 
     ``lux`` is the average level on a flat surface ``at_mm`` above the floor, down the middle of
     each aisle and corridor, and ``face_lux`` the average on the cabinets' fronts and rears at
-    that height, 0 for not asked. Nowhere on the open floor may be under ``least_pct`` of ``lux``. A
-    light gives ``light_lm`` lumens for ``draw_w`` watts, of which ``kept_pct`` is left between
-    cleanings, and is ``length_mm`` by ``width_mm`` by ``deep_mm`` and ``weight_kg``, with its
-    underside at ``height_mm``. Lines side by side are no farther apart than ``apart_mm``.
+    that height, 0 for not asked. Nowhere on the open floor may be under ``least_pct`` of ``lux``.
+    The light is a ``type`` of ``data/light_fixtures.toml``, and ``light_lm``, ``draw_w``,
+    ``length_mm``, ``width_mm``, ``deep_mm`` and ``weight_kg`` are your own figures in place of the
+    row's (``light`` has them all). ``kept_pct`` of its light is left between cleanings, and its
+    underside is at ``height_mm``. Lines side by side are no farther apart than ``apart_mm``.
     """
 
     lux: float = 500.0
     face_lux: float = 200.0
     at_mm: float = 1000.0
     least_pct: float = 40.0
-    light_lm: float = 6000.0
-    draw_w: float = 45.0
+    type: str = "strip-4ft-5900"
+    light_lm: float | None = None
+    draw_w: float | None = None
     kept_pct: float = 80.0
     height_mm: float = 2600.0
-    length_mm: float = 1200.0
-    width_mm: float = 100.0
-    deep_mm: float = 80.0
-    weight_kg: float = 3.0
+    length_mm: float | None = None
+    width_mm: float | None = None
+    deep_mm: float | None = None
+    weight_kg: float | None = None
     apart_mm: float = 3000.0
     anchor: str = ""
 
     def __post_init__(self) -> None:
-        if min(self.lux, self.light_lm, self.apart_mm) <= 0 or min(self.face_lux, self.draw_w) < 0:
-            raise RuleError("lights: lux, light_lm and apart_mm are over 0, and nothing is under.")
+        k = self.light
+        sizes = (k.light_lm, k.length_mm, k.width_mm, k.deep_mm)
+        least = min(self.face_lux, k.draw_w, k.weight_kg)
+        if min(self.lux, self.apart_mm, *sizes) <= 0 or least < 0:
+            raise RuleError("lights: lux, light_lm, apart_mm and a light's length, width and depth "
+                            "are over 0, and nothing is under.")  # fmt: skip
         if not 0 < self.kept_pct <= 100 or not 0 <= self.least_pct <= 100:
             raise RuleError("lights: kept_pct is over 0 and up to 100, and least_pct is 0 to 100.")
         if self.height_mm <= self.at_mm:
             raise RuleError("lights: height_mm is over at_mm, where the level is taken.")
+
+    @property
+    def light(self) -> LightType:
+        """The light: its type's row, with the figures given here in place of the row's."""
+        own = {k: v for k in ("light_lm", "draw_w", "length_mm", "width_mm", "deep_mm", "weight_kg")
+               if (v := getattr(self, k)) is not None}  # fmt: skip
+        return replace(light_type(self.type), **own)
 
     def body(self, along_x: bool = True) -> Body:
         """What hangs.
@@ -99,8 +174,9 @@ class LightNeeds:
         along_x
             Whether its length runs west to east on the plan.
         """
-        w, d = (self.length_mm, self.width_mm) if along_x else (self.width_mm, self.length_mm)
-        return Body("light", w, d, self.deep_mm, self.weight_kg)
+        k = self.light
+        w, d = (k.length_mm, k.width_mm) if along_x else (k.width_mm, k.length_mm)
+        return Body("light", w, d, k.deep_mm, k.weight_kg)
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,16 +219,17 @@ class LightPlan:
     @property
     def draw_w(self) -> float:
         """What all the lights draw."""
-        return round(len(self.lights) * self.needs.draw_w, 1)
+        return round(len(self.lights) * self.needs.light.draw_w, 1)
 
-    def on_faces(self, faces: Iterable[tuple[Point, float, float]]) -> list[float]:
+    def on_faces(self, faces: Iterable[tuple[Point, float, float | None]]
+                 ) -> list[float]:  # fmt: skip
         """The light on people's faces, or on anything else upright.
 
         Parameters
         ----------
         faces
             Where each one is in plan, its height in mm, and the way it looks in degrees, 0 east
-            and 90 north.
+            and 90 north, or None for one that looks straight up.
 
         Returns
         -------
@@ -169,8 +246,8 @@ class LightPlan:
         lamps = [_Lamp(self.needs, e.spot, e.along_x, shade) for e in self.lights]
         out = []
         for (x, y), z, look in faces:
-            a = math.radians(look)
-            way = math.cos(a), -math.sin(a)
+            a = math.radians(look or 0)
+            way = None if look is None else (math.cos(a), -math.sin(a))
             out.append(round(sum(m.lux(x, y, z, way) for m in lamps), 1))
         return out
 
@@ -224,13 +301,14 @@ class _Lamp:
     """A light as small sources, with what may shade it."""
 
     def __init__(self, needs: LightNeeds, spot: Spot, along_x: bool, shade: _Shade):
-        n = max(1, math.ceil(needs.length_mm / PART_MM))
-        off = [needs.length_mm * ((i + 0.5) / n - 0.5) for i in range(n)]
+        light = needs.light
+        n = max(1, math.ceil(light.length_mm / PART_MM))
+        off = [light.length_mm * ((i + 0.5) / n - 0.5) for i in range(n)]
         x, y = spot.at
         self.at, self.near = spot.at, shade.near(spot.at)
         self.parts = [(x + v, y, spot.z_mm) if along_x else (x, y + v, spot.z_mm) for v in off]
         # A diffuser sends lumens / pi candela straight down; lux counts meters.
-        self.candela = needs.light_lm * needs.kept_pct / 100 / math.pi / n * 1e6
+        self.candela = light.light_lm * needs.kept_pct / 100 / math.pi / n * 1e6
 
     def lux(self, x: float, y: float, z: float, facing: Point | None = None) -> float:
         """What a flat surface gets, or an upright one that looks along ``facing``."""
@@ -410,7 +488,7 @@ def place_lights(layout: Layout, needs: LightNeeds | None = None) -> LightPlan:
     problems += check_drops([(e.name, needs.body(), e.spot) for e in lights], anchor=needs.anchor,
                             above=layout.floor.structure.above)  # fmt: skip
     keep = [Keepout(e.name, rect(*_corner(needs, e)), kind="lighting", z_min_mm=e.spot.z_mm,
-                    z_max_mm=e.spot.z_mm + needs.deep_mm) for e in lights]  # fmt: skip
+                    z_max_mm=e.spot.z_mm + needs.light.deep_mm) for e in lights]  # fmt: skip
     out = replace(layout, floor=replace(layout.floor,
                                         keepouts=[*layout.floor.keepouts, *keep]))  # fmt: skip
     levels = tuple((*q, round(e, 1)) for q, e in floor.items())
@@ -427,20 +505,22 @@ def _line(lane: _Lane, needs: LightNeeds, over: Overhead, shade: _Shade,
     """The fewest lights, evenly spaced, that bring a lane to its level with those up already."""
     body = needs.body(lane.k == 0)
     lines = max(1, math.ceil(lane.wide_mm / needs.apart_mm))
-    most = max(1, math.floor(lane.long_mm / (needs.length_mm + 2 * over.clear_mm)))
+    most = max(1, math.floor(lane.long_mm / (needs.light.length_mm + 2 * over.clear_mm)))
     middle, sides = lane.middle(), lane.sides()
     flat = [sum(m.lux(*q, needs.at_mm) for m in lamps) for q in middle]
     faces = [sum(m.lux(*q, needs.at_mm, way) for m in lamps) for q, way in sides]
     best: list[Spot] = []
     # One more line, side by side, where a full one is not enough.
     for beside, n in [(j, i) for j in (lines, lines + 1) for i in range(1, most + 1)]:
-        spots = []
+        spots, held = [], len(over.taken)
         for i in range(n):
             for j in range(beside):
                 at = lane.at((i + 0.5) / n, (j + 0.5) / beside)
                 spot = over.near(body, at, over.under_roof(body, at, needs.height_mm))
-                if spot and spot not in spots:
+                if spot:
                     spots.append(spot)
+                    over.hang(body, spot)  # so that the next one clears it
+        del over.taken[held:]
         best = spots
         new = [_Lamp(needs, s, lane.k == 0, shade) for s in spots]
         level = _mean([e + sum(m.lux(*q, needs.at_mm) for m in new)

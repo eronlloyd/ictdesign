@@ -235,14 +235,13 @@ tray_tier = 2
 # row_loss_db = 10                          # through a row of cabinets
 # to = ["MDA-*"]
 
-# To place lights, take the marks off these lines. The levels and the light are made up, so put in the
-# levels your project works to and your maker's figures.
+# To place lights, take the marks off these lines. The levels are made up, so put in the levels your
+# project works to. The light is a row of data/light_fixtures.toml; light_lm, draw_w, length_mm,
+# width_mm, deep_mm and weight_kg put your maker's figures in place of the row's.
 # [lights]
 # lux = 500                                 # average down the middle of each aisle, 1 m up
 # face_lux = 200                            # average on the cabinets' fronts and rears, 1 m up
-# light_lm = 6000                           # lumens from one light
-# draw_w = 45
-# length_mm = 1200
+# type = "strip-4ft-5900"
 # height_mm = 2600                          # its underside, under the trays
 
 # If an expansion joint of the building goes through the room, take the marks off these lines, and

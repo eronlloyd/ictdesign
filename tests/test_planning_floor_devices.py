@@ -8,7 +8,7 @@ import pytest
 from ictdesign.cabling.devices import device_types
 from ictdesign.errors import ICTDesignError
 from ictdesign.geometry.plan import bounding_box
-from ictdesign.planning.floor.cameras import CameraNeeds, add_cameras, place_cameras
+from ictdesign.planning.floor.cameras import CameraNeeds, _lit, add_cameras, place_cameras
 from ictdesign.planning.floor.device_power import device_power, power_problems
 from ictdesign.planning.floor.hall_file import HallCeiling, example, example_texts, loads
 from ictdesign.planning.floor.hall_results import (
@@ -21,7 +21,13 @@ from ictdesign.planning.floor.hall_results import (
 )
 from ictdesign.planning.floor.hall_wifi import WirelessNeeds, place_access_points
 from ictdesign.planning.floor.hang import Body, Overhead, check_drops, drop, drop_loads
-from ictdesign.planning.floor.lights import LightNeeds, _Lamp, _Shade, place_lights
+from ictdesign.planning.floor.lights import (
+    LightNeeds,
+    _Lamp,
+    _Shade,
+    light_types,
+    place_lights,
+)
 from ictdesign.planning.floor.rules import RuleError
 from ictdesign.planning.floor.search import search
 from ictdesign.planning.floor.structure import HallStructure
@@ -291,7 +297,7 @@ def lit(layout, **given):
 
 
 def test_the_light_on_a_face_by_hand():
-    needs = LightNeeds(lux=1, least_pct=0, length_mm=10, apart_mm=20000)
+    needs = LightNeeds(lux=1, least_pct=0, light_lm=6000, length_mm=10, apart_mm=20000)
     found = place_lights(room(width_mm=9000, depth_mm=9000), needs)
     assert [e.spot.at for e in found.lights] == [(4500, 4500)]
     # 3 m west of the light and 1 m under it: the cosine down from the light, and the one to the
@@ -301,6 +307,8 @@ def test_the_light_on_a_face_by_hand():
     assert east == pytest.approx(level, abs=0.05)
     assert north == pytest.approx(0, abs=0.05)
     assert west == 0  # it looks away
+    up = found.on_faces([((1500, 4500), 1600, None)])[0]
+    assert up == pytest.approx(level / 3, abs=0.05)  # 1 m of height for the 3 m to the side
     turned = found.on_faces([((1500, 4500), 1600, 60)])[0]
     assert turned == pytest.approx(level * math.cos(math.radians(60)), abs=0.05)
 
@@ -324,6 +332,17 @@ def test_each_camera_says_how_little_light_its_faces_get():
     assert at_door.lux == lights.on_faces([((300, 3500), 1600, 0)])[0]
     assert all(c.lux > 0 for c in found.cameras)
     assert all(c.lux is None for c in look().cameras)  # not asked
+
+
+def test_under_a_camera_the_light_on_top_of_a_person_counts():
+    lights = place_lights(room(racks=rows()))
+    cam = place_cameras(lights.layout, CameraNeeds(doors="")).cameras[0]  # 1 m over a face
+    x, y = cam.spot.at
+    way = 0 if x > 6000 else 180  # the person has the room's middle behind them
+    for away, look in ((900, None), (1100, way)):
+        at = (x - away if way == 0 else x + away, y)
+        level = _lit([cam], [[at]], lights)[0].lux
+        assert level == lights.on_faces([(at, 1600, look)])[0]
 
 
 def test_a_camera_that_needs_more_light_is_named():
@@ -474,7 +493,7 @@ def test_wireless_needs_that_make_no_sense(bad):
 
 def test_the_level_under_one_small_light_by_hand():
     # Straight under a diffuser: lumens x kept / pi candela, over the distance squared.
-    needs = LightNeeds(lux=1, least_pct=0, length_mm=10, apart_mm=20000)
+    needs = LightNeeds(lux=1, least_pct=0, light_lm=6000, length_mm=10, apart_mm=20000)
     found = place_lights(room(width_mm=9000, depth_mm=9000), needs)
     assert len(found.lights) == 1
     under = next(e for x, y, e in found.levels if (x, y) == (4500, 4500))
@@ -482,6 +501,29 @@ def test_the_level_under_one_small_light_by_hand():
     # 3 m to one side, the cosine counts twice and the distance is longer.
     aside = next(e for x, y, e in found.levels if (x, y) == (7500, 4500))
     assert aside == pytest.approx(6000 * 0.8 / math.pi * 1.6**2 / (1.6**2 + 3**2) ** 2, abs=0.05)
+
+
+def test_a_light_is_a_row_with_your_figures_in_place():
+    rows = {k.slug: k for k in light_types()}
+    needs = LightNeeds(type="slot-4ft-3400", draw_w=30, weight_kg=0)
+    assert needs.light == replace(rows["slot-4ft-3400"], draw_w=30, weight_kg=0)
+    assert replace(needs, type="strip-4ft-4300").light.light_lm == rows["strip-4ft-4300"].light_lm
+    body = LightNeeds(type="slot-4ft-3400").body(along_x=False)
+    assert (body.width_mm, body.depth_mm, body.weight_kg) == (101.6, 1212.85, 2.66)
+    assert all(k.source and k.light_lm / k.draw_w > 50 for k in rows.values())
+
+
+def test_lights_that_step_aside_clear_each_other():
+    # Two columns in a corridor push lights of its line toward their neighbors.
+    column = [
+        Keepout(f"C{n}", rect(x, 900, 600, 600), "column") for n, x in enumerate((3000, 4600))
+    ]
+    found = place_lights(room(*column, racks=rows()), LightNeeds(lux=700, face_lux=0))
+    over = Overhead(room(*column, racks=rows()))
+    for e in found.lights:
+        body = found.needs.body(e.along_x)
+        assert not over.why_not(body, e.spot.at, e.spot.z_mm)
+        over.hang(body, e.spot)
 
 
 def test_every_aisle_gets_its_level():
@@ -517,7 +559,17 @@ def test_lights_hang_under_the_roof_of_a_closed_aisle():
 
 
 @pytest.mark.parametrize(
-    "bad", [{"lux": 0}, {"kept_pct": 0}, {"height_mm": 900}, {"least_pct": 101}]
+    "bad",
+    [
+        {"lux": 0},
+        {"kept_pct": 0},
+        {"height_mm": 900},
+        {"least_pct": 101},
+        {"type": "candle"},
+        {"light_lm": 0},
+        {"length_mm": 0},
+        {"weight_kg": -1},
+    ],  # fmt: skip
 )
 def test_light_needs_that_make_no_sense(bad):
     with pytest.raises(RuleError):
@@ -535,7 +587,8 @@ def test_all_three_in_a_halls_file():
     best = said["layouts"][0]
     assert best["wireless"]["covered_pct"] >= 95
     assert best["lights"]["count"] == len(made[0].lights.lights)
-    assert best["lights"]["draw_w"] == 45 * best["lights"]["count"]
+    assert best["lights"]["draw_w"] == pytest.approx(44.4 * best["lights"]["count"])
+    assert best["lights"]["type"] == "strip-4ft-5900"
     assert all(c["face_lux"] > 0 for c in best["cameras"]["places"])
     assert "lights" not in said["layouts"][1]  # only the best is worked out
     assert set(device_plans(made[0])) == {"cameras", "wireless", "lights"}

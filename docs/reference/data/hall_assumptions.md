@@ -24,7 +24,7 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 
 ## `[[value]]`
 
-90 rows.
+85 rows.
 
 | `field` | `name` | `unit` | `used` | `ask` | `when` | Source |
 |---|---|---|---|---|---|---|
@@ -103,21 +103,16 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 | lights.face_lux | Average light level on the cabinets | lx | Where lights go | electrical engineer |  | [9] |
 | lights.at_mm | Height the light is measured at | mm | Where lights go | electrical engineer |  | [9] |
 | lights.least_pct | Least level, as a share of the average | % | Where lights go | electrical engineer |  | [9] |
-| lights.light_lm | Light from one light | lm | How many lights there are | electrical engineer |  | [9] |
-| lights.draw_w | Power of one light | W | The lights' load | electrical engineer |  | [9] |
+| lights.type | Kind of light |  | How many lights there are, their load, their weight and what they run into | electrical engineer |  | [10] |
 | lights.kept_pct | Light left between cleanings | % | How many lights there are | electrical engineer |  | [9] |
 | lights.height_mm | Underside of the lights | mm | The light level, and the clear heights | electrical engineer |  | [9] |
-| lights.length_mm | Length of a light | mm | What it runs into | electrical engineer |  | [9] |
-| lights.width_mm | Width of a light | mm | What it runs into | electrical engineer |  | [9] |
-| lights.deep_mm | Depth of a light | mm | What it runs into | electrical engineer |  | [9] |
-| lights.weight_kg | Weight of a light | kg | Its support | electrical engineer |  | [9] |
 | lights.apart_mm | Widest space between two lines of lights | mm | Where lights go | electrical engineer |  | [9] |
 | power.cdu | Cooling unit |  | The cooling units, and the positions they take | mechanical engineer | coolant | [1] |
 | power.power_rack | Power rack |  | The power racks, and the positions they take | electrical engineer | dc | [1] |
 | power.busway | Busway |  | The busways of each row | electrical engineer | busway | [1] |
 | power.coolant | Coolant |  | The flow in the pipes and hoses | mechanical engineer | coolant | [1] |
 | search.slack_mm | Slack added to each cable | mm | Cable lengths, and the cables to buy | telecom designer |  | [1] |
-| search.standard | Fill limit of a tray |  | The fullest tray allowed | telecom designer |  | [10] |
+| search.standard | Fill limit of a tray |  | The fullest tray allowed | telecom designer |  | [11] |
 
 **Sources**
 
@@ -130,7 +125,8 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 7. Half of it, as a load that tips crossing a joint stands on fewer wheels than it has
 8. Our own estimate, until a survey of a hall like this one
 9. Made up: put in the level the project works to, and the maker's figures
-10. The library's own default: the limit of ANSI/TIA-569
+10. The library's own choice of a row in data/light_fixtures.toml, which names the maker's sheet
+11. The library's own default: the limit of ANSI/TIA-569
 
 ## `[[found]]`
 

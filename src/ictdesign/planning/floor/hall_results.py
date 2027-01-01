@@ -768,7 +768,8 @@ def _wireless(plan: WirelessPlan) -> dict[str, Any]:
 
 
 def _lights(plan: LightPlan) -> dict[str, Any]:
-    return {"count": len(plan.lights), "draw_w": plan.draw_w, "height_mm": plan.needs.height_mm,
+    return {"type": plan.needs.type, "count": len(plan.lights), "draw_w": plan.draw_w,
+            "height_mm": plan.needs.height_mm,
             "lanes": [{"name": e.name, "lights": e.count, "lux": e.lux, "least_lux": e.least_lux,
                        **({} if e.face_lux is None else {"face_lux": e.face_lux})}
                       for e in plan.lanes]}  # fmt: skip
