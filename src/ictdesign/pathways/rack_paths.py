@@ -48,6 +48,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
+from ..precision import fmt, within
 from .managers import DEFAULT_BASIS
 from .managers import fill_fraction as basis_fraction
 from .routing import CablePlan, Problem, RoutingError
@@ -121,7 +122,7 @@ class ManagerFill:
     @property
     def status(self) -> str:
         """``over`` when the fill is past the limit, else ``ok``."""
-        return "over" if self.fill_pct > self.limit_pct + 1e-9 else "ok"
+        return "ok" if within(self.fill_pct, self.limit_pct) else "over"
 
 
 @dataclass(frozen=True, slots=True)
@@ -278,9 +279,9 @@ def rack_paths(
                 [e for e in into if left.get(e.vertical, True) is side] for side in (True, False)
             ], lines)  # fmt: skip
     problems = tuple(Problem(
-        "manager-fill", f"{f.manager} of {f.rack} is {f.fill_pct:.0f} % full with {f.count} "
-        f"cables, over the {f.limit_pct:g} % it is held to: use a larger one, or bring some of "
-        "them in another way.", (f.rack, f.manager), "warning") for f in fills
+        "manager-fill", f"{f.manager} of {f.rack} is {fmt(f.fill_pct, 'pct', places=0)} full "
+        f"with {f.count} cables, over the {fmt(f.limit_pct, 'pct')} it is held to: use a larger "
+        "one, or bring some of them in another way.", (f.rack, f.manager), "warning") for f in fills
         if f.status == "over")  # fmt: skip
     return RackPaths(ends, tuple(fills), problems)
 
@@ -351,7 +352,7 @@ def _horizontal(p: PlacedRack, x: Landing) -> Device | None:
             continue
         at, half = _middle(p, d), d.device_type.u_height * unit / 2
         apart = abs(at - level) - half - unit / 2  # from the edge of one to the edge of the other
-        if apart <= (HORIZONTAL_REACH_U - 1) * unit + 1e-6:
+        if within(apart, (HORIZONTAL_REACH_U - 1) * unit):
             near.append((round(apart, 3), -at, d))
     return min(near, key=lambda t: t[:2])[2] if near else None
 
