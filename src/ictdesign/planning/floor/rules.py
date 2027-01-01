@@ -628,16 +628,19 @@ class RuleSet:
         for x in self.limits:
             got = limits[x.id] = _take(x, subject)
             if not x.met(got):
-                unit = _MEASURES[x.measure].unit
-                side, kept = (("at least", x.at_least) if x.at_most is None
-                              else ("at most", x.at_most))  # fmt: skip
-                who = "It is fixed." if x.ask == FIXED else f"To change it, ask: {x.ask}."
-                problems.append(Problem(
-                    x.id, f"{x.name} is {got:.5g} {unit}; the limit is {side} {kept:g} {unit}. "
-                    f"{who}", (x.id,), "error",
-                    x.source or f"{x.basis}, tied to {x.tied_to}"))  # fmt: skip
+                problems.append(_broken(x, got))
         return Judgment(subject, limits, {g.id: _take(g, subject) for g in self.goals},
                         tuple(problems))  # fmt: skip
+
+
+def _broken(x: Limit, got: float) -> Problem:
+    """The problem of a limit that isn't met."""
+    unit = _MEASURES[x.measure].unit
+    side, kept = ("at least", x.at_least) if x.at_most is None else ("at most", x.at_most)
+    who = "It is fixed." if x.ask == FIXED else f"To change it, ask: {x.ask}."
+    return Problem(
+        x.id, f"{x.name} is {got:.5g} {unit}; the limit is {side} {kept:g} {unit}. {who}",
+        (x.id,), "error", x.source or f"{x.basis}, tied to {x.tied_to}")  # fmt: skip
 
 
 def _take(rule: Limit | Goal, subject: Any) -> float:

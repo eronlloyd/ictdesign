@@ -550,6 +550,7 @@ nav = [
       { "planning.floor.mixed" = "reference/planning/floor/mixed.md" },
       { "planning.floor.mixed_fit" = "reference/planning/floor/mixed_fit.md" },
       { "planning.floor.mixed_rules" = "reference/planning/floor/mixed_rules.md" },
+      { "planning.floor.moving" = "reference/planning/floor/moving.md" },
       { "planning.floor.open_floor" = "reference/planning/floor/open_floor.md" },
       { "planning.floor.outline" = "reference/planning/floor/outline.md" },
       { "planning.floor.overhead" = "reference/planning/floor/overhead.md" },
