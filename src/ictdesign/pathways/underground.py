@@ -63,8 +63,6 @@ as it groups tray on a floor; routes that end at the same structure are joined.
 
 from __future__ import annotations
 
-import csv
-import io
 import itertools
 import math
 from collections.abc import Iterable
@@ -76,6 +74,7 @@ from .. import data
 from ..errors import ICTDesignError
 from ..precision import EPS
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 from . import ductbank
 from . import pull as pulling
 
@@ -720,8 +719,7 @@ def schedule_csv(site: Site) -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(site))
-    return buffer.getvalue()
+    from ..spaces.keys import pathway_key
+
+    ids = [pathway_key(w) for w in site.pathways if isinstance(w, DuctRoute)]
+    return csv_text(SCHEDULE_HEADER, schedule(site), ids)

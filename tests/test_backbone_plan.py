@@ -65,7 +65,7 @@ def test_schedule():
     b = building("HQ", _floors(), _cables())
     assert schedule(b)[0] == ("BB-2", "ER-1", "1ER.A01-42", "TR-2", "2TR.A01-42", "smf-os2", 24,
                               "30", "SLV-A")  # fmt: skip
-    assert schedule_csv(b).splitlines()[0].startswith("Cable,From,Panel,To,Panel")
+    assert schedule_csv(b).splitlines()[1].startswith("cable:BB-2,BB-2,ER-1,")
     assert len(schedule_table(b).rows) == 2
 
 

@@ -174,7 +174,7 @@ def test_schedule():
                            formation="duct-bank", ducts=4, rows=2, elevation_mm=-750))  # fmt: skip
     assert schedule(site) == [("DB-1", "MH-1", "MH-2", "Concrete-encased duct bank",
                                "4 × 103 PVC Schedule 40", "80.0", "1.35", "0")]  # fmt: skip
-    assert schedule_csv(site).splitlines()[0].startswith("Route,From,To")
+    assert schedule_csv(site).splitlines()[1].startswith("pathway:DB-1,DB-1,MH-1,MH-2,")
 
 
 def test_pull_run_follows_plan_and_profile():

@@ -42,10 +42,8 @@ ceiling where the cable leaves and arrives, and slack at both ends.
 
 from __future__ import annotations
 
-import csv
-import io
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from math import ceil, dist
 from typing import TYPE_CHECKING
@@ -65,6 +63,7 @@ from ..geometry.plan import (
 )
 from ..pathways import conduit
 from ..precision import EPS
+from ..schedules import csv_text
 from ..spaces.backbone import (
     BACKBONE_SPACES,
     BackboneCable,
@@ -72,6 +71,7 @@ from ..spaces.backbone import (
     Riser,
     building,
 )
+from ..spaces.keys import space_key
 from .cables import CableLine
 from .serving import _SOURCES, _middle, _Plan
 from .tenants import Connection, connect, feeds
@@ -133,6 +133,7 @@ class Demand:
     ports: int
     switches: int
     own_strands: int
+    id: str = field(default="", repr=False)  # the room's key (``spaces.keys.space_key``)
 
     @property
     def working(self) -> int:
@@ -243,7 +244,7 @@ def demands(
             switches = ceil(n / ru.ports_per_switch)
             own = max(ru.least_strands, switches * ru.strands_per_switch)
             tenants = onward.get((lay.floor.name, s.name), 0)
-            out.append(Demand(s.name, lay.floor.name, tenants, n, switches, own))
+            out.append(Demand(s.name, lay.floor.name, tenants, n, switches, own, space_key(s)))
     return tuple(out)
 
 
@@ -436,7 +437,7 @@ def propose(layouts: Iterable[Layout], connections: Iterable[Connection] | None 
     for r in found:
         if r.space.name not in needs:  # another main room or an entrance, for all that goes up
             needs[r.space.name] = Demand(r.space.name, floors[r.n].floor.name, everything, 0, 0,
-                                         ru.least_strands)  # fmt: skip
+                                         ru.least_strands, space_key(r.space))  # fmt: skip
     others = [r for r in found if r is not hub]
 
     ways = _Plan(floors[hub.n]).ways(_middle(hub.space))
@@ -586,11 +587,8 @@ def schedule_csv(proposal: Proposal) -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(proposal))
-    return buffer.getvalue()
+    ids = [d.id or f"space:{d.room}" for d in proposal.demands]
+    return csv_text(SCHEDULE_HEADER, schedule(proposal), ids)
 
 
 def schedule_table(proposal: Proposal, *, text_mm: float = 2.0,

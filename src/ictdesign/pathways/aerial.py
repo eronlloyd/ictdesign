@@ -73,8 +73,6 @@ practice, and need validation.
 
 from __future__ import annotations
 
-import csv
-import io
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -85,6 +83,7 @@ from .. import data
 from ..errors import ICTDesignError
 from ..precision import EPS
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 from ..units import (
     STANDARD_GRAVITY,
     f_to_c,
@@ -1116,8 +1115,7 @@ def schedule_csv(site: Site, *, case: str = "heavy") -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(site, case=case))
-    return buffer.getvalue()
+    from ..spaces.keys import pathway_key
+
+    ids = [pathway_key(w) for group in sections(site).values() for w in group]
+    return csv_text(SCHEDULE_HEADER, schedule(site, case=case), ids)

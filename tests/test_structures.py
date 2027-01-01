@@ -137,5 +137,6 @@ def test_schedule_lists_structures_then_poles():
     assert [r[0] for r in rows] == ["MH-1", "P-1"]
     assert rows[1][2] == "Wood, 40 ft class 4"
     text = schedule_csv(site)
-    assert text.splitlines()[0].startswith("Tag,Kind,Type")
+    assert text.splitlines()[0].startswith("Id,Tag,Kind,Type")
+    assert [r.split(",")[0] for r in text.splitlines()[1:]] == ["structure:MH-1", "pole:P-1"]
     assert len(text.splitlines()) == 3

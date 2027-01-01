@@ -35,8 +35,6 @@ as a floor plan), with ``grade_mm``, the finished grade there above the site dat
 
 from __future__ import annotations
 
-import csv
-import io
 import math
 from dataclasses import dataclass, field
 from functools import cache
@@ -46,6 +44,7 @@ from .. import data
 from ..errors import ICTDesignError
 from ..precision import EPS
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 from ..units import m_to_ft
 
 if TYPE_CHECKING:
@@ -797,8 +796,7 @@ def schedule_csv(site: Site) -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(site))
-    return buffer.getvalue()
+    from ..spaces.keys import item_key
+
+    ids = [item_key(x) for x in (*site.structures, *site.poles)]
+    return csv_text(SCHEDULE_HEADER, schedule(site), ids)

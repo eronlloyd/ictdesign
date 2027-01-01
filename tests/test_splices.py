@@ -148,7 +148,9 @@ class TestPlan:
         assert rows[0] == (1, 1, "F1", "1 Blue", 1, "Blue", "D1", "1 Blue", 1, "Blue", "fusion")
         assert rows[13][3] == "2 Orange" and rows[13][5] == "Orange"
         parsed = list(csv.reader(io.StringIO(schedule_csv(plan))))
-        assert tuple(parsed[0]) == SCHEDULE_HEADER and len(parsed) == 49
+        assert tuple(parsed[0]) == ("Id", *SCHEDULE_HEADER) and len(parsed) == 49
+        svg = to_svg(splice_diagram(plan), classes=True, interactive=True)
+        assert all(f'data-id="{row[0]}"' in svg for row in parsed[1:])
 
 
 class TestDiagram:

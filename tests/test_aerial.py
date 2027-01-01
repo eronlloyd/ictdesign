@@ -132,7 +132,7 @@ def test_sections_and_their_ruling_span():
     assert [r[6] for r in rows] == ["A", "A"]
     assert rows[0][7] == f"{ruling_span_m([40, 50]):.1f}"
     assert float(rows[1][10]) > float(rows[0][10])  # the longer span sags more
-    assert schedule_csv(site).splitlines()[0].startswith("Span,From,To")
+    assert schedule_csv(site).splitlines()[1].startswith("pathway:S-0,S-0,P-0,P-1,")
 
 
 def test_one_section_is_one_strand():

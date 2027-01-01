@@ -28,8 +28,6 @@ half of cages is taken to be its left half: check that against the front of your
 
 from __future__ import annotations
 
-import csv
-import io
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -54,6 +52,7 @@ from ..draw import (
 from ..errors import ICTDesignError
 from ..precision import fmt
 from ..problems import Problem
+from ..schedules import csv_text
 from .constructions import bundle_mm
 from .interconnects import cord
 
@@ -92,6 +91,7 @@ class Bundle:
     od_mm: float
     weight_kg_per_m: float | None = None
     inside: bool = False  # both ends in this rack
+    ids: tuple[str, ...] = ()  # its cables' ids, in the order of its ports
 
     @property
     def count(self) -> int:
@@ -193,8 +193,8 @@ def dress(build: Build, rack: str, *, fabrics: Sequence[str] = ("compute", "ethe
     if most < 1:
         raise DressingError("A bundle holds at least one cable.")
     cable = cord(kind)
-    groups: dict[tuple[str, str, str], list[tuple[int, str, str]]] = {}
-    for c in build.cables:
+    groups: dict[tuple[str, str, str], list[tuple[int, str, str, str]]] = {}
+    for n, c in enumerate(build.cables, 1):
         if c.fabric not in fabrics:
             continue
         near = [e for e in ((c.a, c.b), (c.b, c.a)) if build.racks.get(e[0][0]) == rack]
@@ -204,7 +204,9 @@ def dress(build: Build, rack: str, *, fabrics: Sequence[str] = ("compute", "ethe
                 continue
             side, i = _half(build, device, port)
             far = build.racks.get(other) or other
-            groups.setdefault((device, side, far), []).append((i, port, f"{other}:{far_port}"))
+            groups.setdefault((device, side, far), []).append(
+                (i, port, f"{other}:{far_port}", f"cable:{c.fabric}-{n}")
+            )
     if not groups:
         raise DressingError(f"Rack {rack!r} has no switch with cables on {', '.join(fabrics)}.")
     missing = sorted({d for d, _, _ in groups if d not in build.positions})
@@ -222,8 +224,9 @@ def dress(build: Build, rack: str, *, fabrics: Sequence[str] = ("compute", "ethe
         for k in range(0, len(ends), most):
             part = ends[k : k + most]
             out.append(Bundle(len(out) + 1, device, build.positions[device][0], side, far,
-                              tuple(p for _, p, _ in part), tuple(f for _, _, f in part),
-                              cable.od_mm, cable.weight_kg_per_m, far == rack))  # fmt: skip
+                              tuple(x[1] for x in part), tuple(x[2] for x in part),
+                              cable.od_mm, cable.weight_kg_per_m, far == rack,
+                              tuple(x[3] for x in part)))  # fmt: skip
     devices = {d: (at[0], build.devices[d].u_height) for d, at in build.positions.items()
                if build.racks.get(d) == rack}  # fmt: skip
     return RackDressing(rack, tuple(out), u_height, devices)
@@ -284,12 +287,10 @@ def label_rows(r: RackDressing) -> list[tuple[str, str, str, str]]:
 
 
 def label_csv(r: RackDressing) -> str:
-    """``label_rows`` as CSV for a label printer, with a heading row."""
-    out = io.StringIO()
-    w = csv.writer(out, lineterminator="\n")
-    w.writerow(("bundle", "near_end", "far_end", "side"))
-    w.writerows(label_rows(r))
-    return out.getvalue()
+    """``label_rows`` as CSV for a label printer, with a heading row and each cable's id first: the
+    one ``netbox.with_ids`` gives it."""
+    ids = [key for b in r.bundles for key in b.ids]
+    return csv_text(("bundle", "near_end", "far_end", "side"), label_rows(r), ids)
 
 
 # -- the drawing ------------------------------------------------------------------------------

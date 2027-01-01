@@ -83,16 +83,17 @@ Use hook-and-loop straps, never zip ties. A strap that dents a jacket is too tig
 
 ## Print the labels
 
-Both ends of every cable, with its bundle's number:
+Both ends of every cable, with its bundle's number. `Id` is the cable's id, the same one
+[`netbox.with_ids`](../reference/netbox.md) gives it in NetBox:
 
 ```pycon
 >>> from ictdesign.cabling.dressing import label_csv
 >>> # A label for each end
 >>> print("\n".join(label_csv(rack).splitlines()[:4]))
-bundle,near_end,far_end,side
-1,su1-r8-leaf1:p1,node1:ib8,left
-1,su1-r8-leaf1:p2,node2:ib8,left
-1,su1-r8-leaf1:p3,node3:ib8,left
+Id,bundle,near_end,far_end,side
+cable:compute-264,1,su1-r8-leaf1:p1,node1:ib8,left
+cable:compute-272,1,su1-r8-leaf1:p2,node2:ib8,left
+cable:compute-280,1,su1-r8-leaf1:p3,node3:ib8,left
 ```
 
 Stock a few spares of the longest cable too, so a bad one can be replaced at once:

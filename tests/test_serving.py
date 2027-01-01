@@ -145,7 +145,7 @@ def test_the_plan_and_the_schedule_say_the_same():
     assert {f"{near.length_m:g} m", f"{far.length_m:g} m"} <= said
     assert "<svg" in to_svg(d)
     assert [r[-1] for r in schedule(lay)] == ["ok", "out of reach"]
-    assert schedule_csv(lay).splitlines()[0] == (
-        "Floor,Room,Served from,Longest run (m),Limit (m),Status"
-    )
+    head, *rows = schedule_csv(lay).splitlines()
+    assert head == "Id,Floor,Room,Served from,Longest run (m),Limit (m),Status"
+    assert [r.split(",")[0] for r in rows] == [f"space:{near.room}", f"space:{far.room}"]
     assert len(schedule_table([lay, lay]).rows) == 4

@@ -40,6 +40,7 @@ from ..identifiers import Panel as PanelId
 from ..pathways import conduit
 from ..precision import fmt
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw.sheets import Table
@@ -433,14 +434,9 @@ def schedule_csv(building: BuildingBackbone) -> str:
     str
         CSV text, one line a row.
     """
-    import csv
-    import io
-
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(building))
-    return buffer.getvalue()
+    return csv_text(
+        SCHEDULE_HEADER, schedule(building), [f"cable:{c.name}" for c in building.cables]
+    )
 
 
 def schedule_table(

@@ -48,7 +48,7 @@ cables in them; ``pole_elevation`` draws a pole with its attachments and guys at
 ['HQ', 'HH-1', 'HH-2', 'P-1', 'P-2', 'P-3']
 >>> b = butterfly(site, "HH-2")
 >>> sorted(c.title for c in b.items if getattr(c, "style", "") == "duct")
-['D-2 A1: F-1', 'D-3 A1: F-1']
+['D-2 A1 (W1): F-1', 'D-3 A1 (E1): F-1']
 >>> [t.text for t in duct_profile(site, "D-2").items if getattr(t, "text", "").startswith("cover")]
 ['cover 610', 'cover 610']
 >>> pole_elevation(site, "P-1").title
@@ -77,9 +77,11 @@ from ..draw import (
 )
 from ..draw._clear import Texts
 from ..draw.drawing import Layer
+from ..draw.shapes import Meta
 from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box
 from ..precision import EPS
+from .keys import item_key, pathway_key, space_key
 
 if TYPE_CHECKING:
     from ..cabling.osp import Placement
@@ -148,14 +150,20 @@ def _extent(site: Site) -> tuple[float, float, float, float]:
     return bounding_box(pts or [(0.0, 0.0)])
 
 
+def _span(w) -> Polyline:
+    return Polyline(tuple(w.points), style="span", title=f"Span {w.name}",
+                    meta=Meta(pathway_key(w), "pathway"))  # fmt: skip
+
+
 def _structure(d: Drawing, s, font: float, label: bool) -> None:
+    meta = Meta(item_key(s), "structure")
     title = f"{s.tag}: {s.structure_type.label}"
     bx = bounding_box(s.outline())
     if max(bx[2] - bx[0], bx[3] - bx[1]) >= font:
-        d.add(Polygon(s.outline(), style="structure", title=title))
+        d.add(Polygon(s.outline(), style="structure", title=title, meta=meta))
     else:  # too small to see at the plan's scale: a symbol instead
         h = font * 0.5
-        d.add(Rect(s.x_mm - h, s.y_mm - h, 2 * h, 2 * h, style="structure", title=title))
+        d.add(Rect(s.x_mm - h, s.y_mm - h, 2 * h, 2 * h, style="structure", title=title, meta=meta))
     if label:
         d.add(Text(s.x_mm, s.y_mm + font * 1.4, s.tag, font, style="structure-label"))
 
@@ -163,7 +171,8 @@ def _structure(d: Drawing, s, font: float, label: bool) -> None:
 def _pole(d: Drawing, p, font: float, label: str) -> None:
     joint = any(a.kind in ("supply", "neutral") for a in p.attachments)
     d.add(Circle(p.x_mm, p.y_mm, font * 0.45, style="joint-use" if joint else "pole",
-                 title=f"Pole {p.tag}, {p.length_m:g} m class {p.pole_class}"))  # fmt: skip
+                 title=f"Pole {p.tag}, {p.length_m:g} m class {p.pole_class}",
+                 meta=Meta(item_key(p), "pole")))  # fmt: skip
     if label:
         d.add(Text(p.x_mm, p.y_mm + font * 1.4, label, font, style="structure-label"))
 
@@ -245,12 +254,26 @@ def site_plan(site: Site, *, utilities: bool = True, closures: bool = True, labe
     if site.boundary:
         d.add(Polygon(tuple(site.boundary), style="boundary", title="Site boundary"))
     for b in site.buildings:
-        d.add(Polygon(tuple(b.footprint), style="building", title=f"Building {b.name}"))
+        d.add(
+            Polygon(
+                tuple(b.footprint),
+                style="building",
+                title=f"Building {b.name}",
+                meta=Meta(f"building:{b.name}", "building"),
+            )
+        )
         bx = bounding_box(b.footprint)
         d.add(Text((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2, b.name, font * 1.2,
                    style="space-label"))  # fmt: skip
     for s in site.spaces:
-        d.add(Polygon(tuple(s.outline), style="site-space", title=f"{s.abbreviation} {s.name}"))
+        d.add(
+            Polygon(
+                tuple(s.outline),
+                style="site-space",
+                title=f"{s.abbreviation} {s.name}",
+                meta=Meta(space_key(s), "space"),
+            )
+        )
         bx = bounding_box(s.outline)
         d.add(Text((bx[0] + bx[2]) / 2, bx[1] - font, f"{s.abbreviation} {s.name}", font,
                    style="space-label"))  # fmt: skip
@@ -278,11 +301,12 @@ def site_plan(site: Site, *, utilities: bool = True, closures: bool = True, labe
                     style="duct-route",
                     width=max(w.width_mm, font / 6),
                     title=f"Duct route {w.name}",
+                    meta=Meta(pathway_key(w), "pathway"),
                 )
             )
             along.append((w.points, f"{w.name} · {w.ducts} × {w.size} mm"))
         elif isinstance(w, Span):
-            d.add(Polyline(tuple(w.points), style="span", title=f"Span {w.name}"))
+            d.add(_span(w))
             along.append((w.points, f"{w.name} · {w.length_m:.1f} m"))
     for s in site.structures:
         _structure(d, s, font, labels)
@@ -308,6 +332,7 @@ def site_plan(site: Site, *, utilities: bool = True, closures: bool = True, labe
                         ),
                         style="closure",
                         title=f"Splice closure {c.tag} at {c.at}",
+                        meta=Meta(item_key(c), "closure"),
                     )
                 )
     return d.fit(font * 3)
@@ -413,7 +438,7 @@ def strand_map(site: Site, *, title: str | None = None) -> Drawing:
                        f"Strand map of {site.name}: {len(site.poles)} poles, {len(spans)} "
                        "spans.", ext)  # fmt: skip
     for w in spans:
-        d.add(Polyline(tuple(w.points), style="span", title=f"Span {w.name}"))
+        d.add(_span(w))
     for p in site.poles:
         for g in p.guys:
             ux, uy = g.direction

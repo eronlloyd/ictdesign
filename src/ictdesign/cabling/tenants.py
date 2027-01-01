@@ -44,8 +44,6 @@ where there is a way.
 
 from __future__ import annotations
 
-import csv
-import io
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from math import ceil, dist
@@ -53,10 +51,12 @@ from typing import TYPE_CHECKING, Any
 
 from ..data import by_slug
 from ..draw import Drawing, Polyline, Rect, Style, Text
+from ..draw.shapes import Meta
 from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
 from ..geometry.plan import Point, bounding_box, grow_box, line_length, point_along
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 from ..spaces.uses import use_of
 from .horizontal import link_rules
 from .serving import _SOURCES, _middle, _Plan, _Ways
@@ -443,7 +443,8 @@ def plan(
     for c in found:
         if c.points:
             d.add(Polyline(c.points, style="drop",
-                           title=f"{c.source} to {c.tenant}: {c.length_m:g} m"))  # fmt: skip
+                           title=f"{c.source} to {c.tenant}: {c.length_m:g} m",
+                           meta=Meta(drop_key(c), "tenant-drop")))  # fmt: skip
     d.items += [replace(i, halo="#ffffff") for i in names]
     for c in found:
         if c.point is None:
@@ -477,6 +478,27 @@ def schedule(connections: Iterable[Connection]) -> list[tuple]:
             for c in connections]  # fmt: skip
 
 
+def drop_key(connection: Connection) -> str:
+    """The id of a tenant's fiber drop, the same on the plan as in the schedule's CSV.
+
+    Parameters
+    ----------
+    connection
+        How the tenant is connected.
+
+    Returns
+    -------
+    str
+        The id.
+
+    Examples
+    --------
+    >>> drop_key(Connection("Café", "Ground floor", drop("suite-fiber"), "Café", None))
+    'tenant-drop:Ground floor:Café'
+    """
+    return f"tenant-drop:{connection.floor}:{connection.tenant}"
+
+
 def schedule_csv(connections: Iterable[Connection]) -> str:
     """The rows of ``schedule`` as CSV text, under a header row.
 
@@ -490,11 +512,8 @@ def schedule_csv(connections: Iterable[Connection]) -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(connections))
-    return buffer.getvalue()
+    found = list(connections)
+    return csv_text(SCHEDULE_HEADER, schedule(found), [drop_key(c) for c in found])
 
 
 def schedule_table(connections: Iterable[Connection], *, text_mm: float = 2.0,

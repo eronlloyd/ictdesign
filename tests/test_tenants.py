@@ -157,5 +157,6 @@ def test_the_plan_and_the_schedule():
     assert f"3T1 to 301: {found[0].length_m:g} m" in svg
     row = ("Level 3", "301", "301A", "Passive optical drop", "2", "3T1", f"{found[0].length_m:.1f}")
     assert schedule(found) == [row]
-    assert schedule_csv(found).splitlines()[1] == ",".join(row)
+    assert schedule_csv(found).splitlines()[1] == "tenant-drop:Level 3:301," + ",".join(row)
+    assert 'data-id="tenant-drop:Level 3:301"' in svg
     assert schedule_table(found).rows == [row]
