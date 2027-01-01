@@ -1,7 +1,7 @@
 ---
 index: 192
 group: "Spaces and data halls"
-summary: "whole racks placed on a floor as one product each, with power, cooling, connections and materials summed for the building's trades."
+summary: "whole racks placed on a floor as one product each, by hand or by the hall planner, with power, cooling, connections and materials summed for the building's trades."
 ---
 
 # Count a hall of fitted racks
@@ -130,6 +130,69 @@ document gives are left out of the floor load too, so put your own on each
 
 Give your own racks in `fitted_hall(layout, catalog={"my-rack": my_rack})`, where each key is the
 rack's own `slug`.
+
+## Let the planner place them
+
+You placed the rows by hand above. [The hall planner](hall-brief.md) can search for the layout instead,
+by the size, load and cables of its cabinets, and
+[`planning.fitted_planner`](../reference/planning/fitted_planner.md) reads those from a fitted rack. Say
+which kind of cabinet stands at the far end of the rack's own cables, and describe the network
+cabinets:
+
+```pycon
+>>> from ictdesign.planning.fitted_planner import compute_cabinet, deployments
+>>> from ictdesign.planning.floor.hall_brief import BriefDoor, HallBrief
+>>> from ictdesign.planning.floor.hall_cabinets import HallCabinets, NetworkCabinet
+>>> from ictdesign.spaces.fitted_racks import fitted_rack
+>>> mgx = fitted_rack("mgx-1.2-cabled")
+>>> # Its cables to the leaf switches go to LEAF cabinets
+>>> gpu = compute_cabinet(mgx, "GPU", {"leaf switches": "LEAF"}, gpus=72)
+>>> gpu.it_kw, gpu.liquid_pct, gpu.cables
+(490.72, 85.0, {'LEAF': 72})
+>>> # A leaf cabinet for every 8 racks, and two core cabinets for every 32
+>>> leaf = NetworkCabinet("LEAF", count=1, serves=8, cables={"CORE": 64})
+>>> core = NetworkCabinet("CORE", count=2, serves=32)
+>>> own = HallCabinets(gpu, (leaf, core))
+```
+
+Every layout the search finds keeps the limits of [its rules](layout-rules.md): aisles, corridors, the
+fill of the trays and the walk to a door. `deployments` puts the fitted racks in each one and holds them
+against what the building has. Here it can feed 50 MW:
+
+```pycon
+>>> doors = (BriefDoor.read("west 0.8 m"), BriefDoor.read("east 23.4 m"))
+>>> brief = HallBrief(length_mm=50_000, width_mm=26_000, column_rows=1, doors=doors, cabinets=own)
+>>> found = brief.search()
+>>> # Layouts that fit first, then the most racks, then the least cable
+>>> ranked = deployments(found.designs, {"GPU": mgx}, power_kw=50_000, rise_c=18)
+>>> for x in ranked[:3]:
+...     print(x.racks, "racks,", round(x.cable_m / 1000), "km of cable, fits:", x.fits)
+96 racks, 43 km of cable, fits: True
+128 racks, 55 km of cable, fits: False
+128 racks, 56 km of cable, fits: False
+>>> print(ranked[1].problems[0])
+error (power): The racks take 62,812 kW of power and there is 50,000: enough for 101 of the 128.
+```
+
+The hall has the floor for 128 racks and the power for 101, so the layout with one pod less comes first.
+`air_kw` and `flow_lpm` do the same for the heat left to the room and for the coolant. The first layout
+is a hall of fitted racks like the one above, with everything to count and check:
+
+```pycon
+>>> best = ranked[0]
+>>> total = best.hall.total()
+>>> print(f"{total.it_kw:,.0f} kW, {total.flow_lpm:,.0f} l/min of coolant")
+47,109 kW, 32,966 l/min of coolant
+>>> # The plan, as the planner draws it
+>>> from ictdesign.planning.floor.hall_results import plan
+>>> d = plan(brief.hall(), best.design)
+```
+
+<!-- output: d as hall-of-fitted-racks-planned.svg -->
+![The planned hall: three pods of fitted racks with their network cabinets either side of the corridors, two distribution areas and the places kept for cooling units](images/hall-of-fitted-racks-planned.svg)
+
+The draw of the network cabinets is not in these sums, since they are no fitted racks here. Describe
+them with `network_cabinet` and name them in `deployments` to count them too.
 
 See also [Specify a rack as a product](rack-products.md), for a cabinet filled with ordinary
 equipment.
