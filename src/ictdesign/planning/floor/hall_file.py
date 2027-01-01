@@ -124,7 +124,7 @@ from ...spaces.racks import (
     rack_type,
     roof_openings,
 )
-from ...supports.makers_grids import GridCheck, choose
+from ...supports.makers_grids import GridCheck, Hung, choose
 from ...supports.strut import SupportError
 from .areas import FloorGrid, ReservedArea, _mm, check_areas, place_near, reserve
 from .assumptions import CONFIRMED, Confirmed, confirm_power, given_fields, marked
@@ -732,7 +732,7 @@ class HallFile:
         """
         return load_rules(Path(self.folder) / self.rules)
 
-    def ceilings(self, layout: Layout) -> list[GridCheck]:
+    def ceilings(self, layout: Layout, hung: Sequence[Hung] = ()) -> list[GridCheck]:
         """The structural ceilings of ``[ceiling]`` that would hold what hangs in a layout, each
         tray at its full rated load, the fewest hangers first.
 
@@ -740,6 +740,8 @@ class HallFile:
         ----------
         layout
             A finished layout for this hall.
+        hung
+            What its devices hang from the ceiling (``hall_results.device_loads``).
 
         Returns
         -------
@@ -755,7 +757,8 @@ class HallFile:
             return []
         want = self.ceiling
         try:
-            return choose(hung_from(layout, share=True), bounding_box(layout.floor.outline),
+            return choose([*hung_from(layout, share=True), *hung],
+                          bounding_box(layout.floor.outline),
                           only=want.systems, safety_factor=want.safety_factor)  # fmt: skip
         except SupportError as e:
             raise RuleError(f"ceiling: {e}") from None
@@ -1284,7 +1287,8 @@ class HallFile:
     def check_loads(self, plan: PodPlan, layout: Layout, *, cabling: PodCabling | None = None,
                     routes: Sequence[EquipmentRoutes] | None = None,
                     raised: RaisedHall | None = None, racking: RackingFit | None = None,
-                    gear: Sequence[Gear] = ()) -> HallLoads | None:  # fmt: skip
+                    gear: Sequence[Gear] = (), hung: Sequence[Hung] = ()
+                    ) -> HallLoads | None:  # fmt: skip
         """What a layout puts on the structure of ``[structure]`` (``structure.check_structure``).
 
         Parameters
@@ -1303,6 +1307,8 @@ class HallFile:
             What ``rack_up`` found, for the load under each post.
         gear
             The cooling units and power racks on the floor.
+        hung
+            What its devices hang from the structure (``hall_results.device_loads``).
 
         Returns
         -------
@@ -1328,7 +1334,7 @@ class HallFile:
             return check_structure(want, layout, ratings, cabling=cabling, routes=routes,
                                    raised=raised, posts=racking.posts if racking else (),
                                    kinds={c.name: c.kind for c in plan.cabinets()},
-                                   weight_kg=weighs, gear=gear)  # fmt: skip
+                                   weight_kg=weighs, gear=gear, hung=hung)  # fmt: skip
 
         found = check(ratings)
         if not self.confirmed:

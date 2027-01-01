@@ -473,7 +473,8 @@ class Buildout:
 
     def loads(self, phase: int) -> HallLoads | None:
         """What the hall puts on its structure at the end of a phase, with the cables of every
-        fabric that are in. Everything that has to get in may still roll over the floor.
+        fabric that are in, and all its devices, which go in with phase 1. Everything that has to
+        get in may still roll over the floor.
 
         Parameters
         ----------
@@ -485,6 +486,8 @@ class Buildout:
         HallLoads | None
             The loads and their checks, or None when the hall's file has no ``[structure]``.
         """
+        from .hall_results import device_loads
+
         hall, made = self.hall, self.made
         if hall.structure is None:
             return None
@@ -497,7 +500,8 @@ class Buildout:
         every = self._in(self._every, phase, pulled=False) if self._every else None
         gear = [g for g in made.served.gear if self.of_gear[g.name] <= phase] if made.served else ()
         return hall.check_loads(plan, layout, cabling=every, routes=self.routes, raised=raised,
-                                racking=made.racking, gear=gear)  # fmt: skip
+                                racking=made.racking, gear=gear,
+                                hung=device_loads(made))  # fmt: skip
 
     @cached_property
     def routes(self) -> list[EquipmentRoutes]:

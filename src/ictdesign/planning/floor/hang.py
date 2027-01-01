@@ -50,7 +50,8 @@ from ...spaces.hall import Heights, top_mm
 from ...spaces.keys import rack_name
 from ...supports.checks import Load, analyze, check_anchors
 from ...supports.frames import OVERHANG_MM, Frame, Tier, trapeze
-from ...supports.poles import why_none
+from ...supports.makers_grids import Hung as HungLoad
+from ...supports.poles import choose, why_none
 from ...supports.racking import tube
 from ...supports.strut import anchor_for
 from .open_floor import _corridors
@@ -58,7 +59,7 @@ from .rules import RuleError
 from .walks import _merged, _whole
 
 __all__ = ["Body", "Overhead", "Solid", "Spot", "cable_problems", "check_drops", "drop",
-           "nearest_rack", "open_points", "stations"]  # fmt: skip
+           "drop_loads", "nearest_rack", "open_points", "stations"]  # fmt: skip
 
 CLEAR_MM = 100.0  # the least room beside a device and its rods, to reach the nuts
 DEVICE_MM = 250.0  # a device whose size its type does not give
@@ -537,6 +538,45 @@ def drop(name: str, body: Body, spot: Spot, *, anchor: str = "",
                    anchor=anchor or anchor_for())  # fmt: skip
 
 
+def drop_loads(hung: Iterable[tuple[str, Body, Spot]]) -> list[HungLoad]:
+    """What the devices hung put on the structure above, or on a ceiling grid under it.
+
+    Parameters
+    ----------
+    hung
+        Each device's name, the device and its place.
+
+    Returns
+    -------
+    list[supports.makers_grids.Hung]
+        A point for each rod, with its share of the device and of its strut, and one for each pole,
+        with the pole's own weight at its shortest when its maker gives it. A device on a closed
+        aisle's roof isn't among them: the roof stands on the cabinets.
+    """
+    out: list[HungLoad] = []
+    for name, body, spot in hung:
+        if spot.on != "structure":
+            continue
+        frame = drop(name, body, spot)
+        if frame is None:
+            pole = choose(spot.rod_mm, body.weight_kg)
+            own = (pole.weight_kg or 0.0) if pole else 0.0
+            out.append(HungLoad(name, spot.at, round(body.weight_kg + own, 1)))
+            continue
+        x, y = spot.at
+        for a in analyze(frame, [_on_strut(frame, body)]).anchors:
+            at = (x + a.x_mm, y) if body.width_mm >= body.depth_mm else (x, y + a.x_mm)
+            out.append(HungLoad(f"{name} {a.name}", at, a.load_kg))
+    return out
+
+
+def _on_strut(frame: Frame, body: Body) -> Load:
+    """A device's weight on the middle of its strut."""
+    m = frame.members[0]
+    a = (m.length_mm - body.long_mm) / 2
+    return Load(m.name, body.weight_kg, a, a + body.long_mm)
+
+
 def check_drops(hung: Iterable[tuple[str, Body, Spot]], *,
                 anchor: str = "", above: str = "") -> list[Problem]:  # fmt: skip
     """What is wrong with the supports of the devices hung.
@@ -575,9 +615,6 @@ def check_drops(hung: Iterable[tuple[str, Body, Spot]], *,
                     for p in bad]  # fmt: skip
         key = body, spot.rod_mm
         if key not in seen:
-            m = frame.members[0]
-            a = (m.length_mm - body.long_mm) / 2
-            load = Load(m.name, body.weight_kg, a, a + body.long_mm)
-            seen[key] = analyze(frame, [load]).problems
+            seen[key] = analyze(frame, [_on_strut(frame, body)]).problems
         out += [Problem(p.kind, f"{name}: {p.message}", (name,), p.severity) for p in seen[key]]
     return out

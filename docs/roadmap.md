@@ -16,6 +16,25 @@ in a CI pipeline, or behind the [ICT Design Tools](https://ictdesign.tools) webs
 Minor versions mark milestones; patch versions carry the work in between. Before 1.0, any
 minor version may change the API.
 
+### Objective: designs delivered as data
+
+Design delivery is going digital, and a drawing in a PDF is not the end of that. The general
+objective of `ictdesign` is that **a project delivers data that can be checked, and makes its
+drawings and documents from it.** Every feature should add to that chain or make one of its links
+stronger:
+
+| Link | What it means | Where it stands |
+| --- | --- | --- |
+| Requirements | A code, a standard or an owner's rule is a record a program can test, with its source | [Validating a design](howto/validate-a-design.md) runs the library's checks; owners' own rules are next (#1289) |
+| Design | One model holds the facts, and everything else is made from it | In use across the library |
+| Drawings | Symbols and sheets mean something to software as well as to people | Drawings that carry their design (#964); an open symbol set is planned (#1357) |
+| Specifications | Written from the same records that check the design, with the proof each one needs | Planned (#1361) |
+| Proof | Tests and inspections are compared with the design, and what nobody knows yet is never a pass | [OTDR traces](reference/optical/otdr.md) accepted against their link; other proof is planned (#1361) |
+| Operations | The finished design moves on as open data | [IFC](howto/ifc.md) and [NetBox](reference/netbox.md) |
+
+People still judge what only people can, such as workmanship. The data says who judged it, and on
+what evidence.
+
 ## Released
 
 | Version | Date | Milestone |

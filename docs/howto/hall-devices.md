@@ -208,6 +208,20 @@ The poles are in [`device_poles.toml`](../reference/data/device_poles.md), and
 [`planning.floor.hang`](../reference/planning/floor/hang.md) says what keeps a device from hanging at any
 other place.
 
+Their weight counts too. The [structural loads](structural-loads.md) and the [ceiling grid](ceiling-grid.md)
+of the hall take every rod and pole as one point:
+
+```pycon
+>>> from ictdesign.planning.floor.hall_results import device_loads
+>>> points = device_loads(best)
+>>> # Rods and poles, and what hangs from them in kilograms
+>>> len(points), round(sum(p.kg for p in points))
+(377, 1590)
+```
+
+A device on a closed aisle's roof isn't counted, since the cabinets carry that roof. Racking isn't either, as
+no device hangs from it. A pole counts at its shortest, and only if its maker gives its weight.
+
 ## Put them in the model and the parts list
 
 `ictutils hall-plan --model`, with `--out`, also writes `layout-1.ifc`, a building model to open in Revit or
