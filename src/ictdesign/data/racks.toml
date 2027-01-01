@@ -505,7 +505,7 @@ source = "NVIDIA DGX B300 user guide, introduction: 10U; eight OSFP ports on Con
 
 [[device_type]]
 slug = "nvidia-dgx-b300-ndr"
-model = "NVIDIA DGX B300 (NDR)"
+model = "NVIDIA DGX B300 (2 x 400G)"
 manufacturer = "NVIDIA"
 u_height = 10
 airflow = "front-to-rear"
@@ -515,7 +515,7 @@ interfaces = [
     { type = "400gbase-x-qsfp112", count = 4, name = "eth{n}", cage = "qsfp{n}" },
     { type = "1000base-t", name = "bmc", mgmt_only = true },
 ]
-source = "NVIDIA DGX B300 user guide, introduction: 10U; eight OSFP cages, ports P1 and P2 in each, used at NDR as two 400G ports a cage; two dual-port BlueField-3 at 400G; 1 GbE BMC"
+source = "NVIDIA DGX B300 user guide, introduction: 10U; eight OSFP cages, ports P1 and P2 in each, used as two 400G ports a cage, as the Spectrum-4 Ethernet fabric does; two dual-port BlueField-3 at 400G; 1 GbE BMC"
 
 [[device_type]]
 slug = "nvidia-gb200-compute-tray"

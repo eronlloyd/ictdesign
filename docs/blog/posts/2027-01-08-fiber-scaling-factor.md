@@ -30,7 +30,7 @@ and divided by the IT load. The factor comes down to one line:
 
 MW here is the design IT load of the compute racks; switches, storage and optics add a few
 percent. The line is an identity, cables per MW being ports per GPU over MW per GPU, and its
-use is that two published inputs replace a cable schedule. Across the eight architectures with
+use is that two published inputs replace a cable schedule. Across the nine architectures with
 NVIDIA's counts and a rack power it runs from 284 to 781 cables per MW per switch tier; seven
 of them sit between 480 and 781, near 600, because NVIDIA kept one port per GPU per plane
 while each GPU's power rose. Two-tier Vera Rubin takes about 1,150 cables and
@@ -118,7 +118,6 @@ fabric the library builds from NVIDIA's switch and node tables:
 ...         print(f"left out: {row['name']}")
 ...     else:
 ...         every[ra] = fiber_scaling(ra)
-left out: DGX SuperPOD with DGX B300, NDR (provisional)
 left out: AMD Helios (provisional)
 >>> # The formula beside a real count
 >>> for ra, f in every.items():
@@ -131,6 +130,7 @@ dgx-h100              p 0.996 kW 1.275 formula  781.2 counted  781.0 x 2 tiers; 
 dgx-h200              p 0.996 kW 1.275 formula  781.2 counted  781.0 x 2 tiers; two tiers to   2.6 MW
 dgx-b200              p 0.996 kW 1.788 formula  557.0 counted  557.4 x 2 tiers; two tiers to   3.7 MW
 dgx-b300-xdr          p 1     kW 1.750 formula  571.4 counted  571.4 x 2 tiers; two tiers to  18.1 MW
+dgx-b300-ethernet     p 2     kW 1.750 formula 1142.9 counted 1142.9 x 2 tiers; two tiers to  14.3 MW
 dgx-gb200             p 1     kW 1.667 formula  599.9 counted  600.0 x 3 tiers; two tiers to   3.4 MW
 dgx-gb300             p 1     kW 2.083 formula  480.1 counted  480.0 x 2 tiers; two tiers to  21.6 MW
 dgx-vera-rubin-nvl72  p 2     kW 3.472 formula  576.0 counted  576.0 x 2 tiers; two tiers to  36.0 MW
@@ -140,7 +140,9 @@ dgx-rubin-nvl8        p 1     kW 3.516 formula  284.4 counted  284.4 x 2 tiers; 
 
 The formula and the count agree to within half a cable per MW. At four SUs NVIDIA's H100,
 H200 and B200 tables give 1,020 compute and UFM cables where 128 nodes would take 1,024, one
-node's place going to UFM; that is the 0.996. Provisional rows, which have no NVIDIA count
+node's place going to UFM; that is the 0.996. B300 comes twice: on InfiniBand each GPU takes one
+800G port, and on Spectrum-4 Ethernet two 400G ports, one in each of two planes, so the same GPU
+takes twice the cables. Provisional rows, which have no NVIDIA count
 table to test against, are left out.
 
 Drawn as a chart, with the two plane counts in two colors:
@@ -200,18 +202,19 @@ Drawn as a chart, with the two plane counts in two colors:
 ```
 
 <!-- output: svg as fiber-scaling-formula.svg -->
-![A horizontal bar chart of the fiber scaling factor for eight DGX SuperPOD architectures, each bar labeled with its formula: H100 and H200 781, B200 557, B300 XDR 571, GB200 600, GB300 480, Vera Rubin NVL72 576 with two ports a GPU, and Rubin NVL8 284](../images/fiber-scaling-formula.svg)
+![A horizontal bar chart of the fiber scaling factor for nine DGX SuperPOD architectures, each bar labeled with its formula: H100 and H200 781, B200 557, B300 XDR 571, B300 Ethernet 1,143 with two ports a GPU, GB200 600, GB300 480, Vera Rubin NVL72 576 with two ports a GPU, and Rubin NVL8 284](../images/fiber-scaling-formula.svg)
 
 How we tested it, and where it can be wrong:
 
 - **The counts against NVIDIA's tables.** The leaves, spines, cores and cables the library
   builds for each architecture are tested against the tables in NVIDIA's reference
-  architectures (H100, H200, B200, B300 XDR, GB200, GB300 and Vera Rubin), size by size.
+  architectures (H100, H200, B200, both B300s, GB200, GB300 and Vera Rubin), size by size.
+  B300 Ethernet's table counts one cable a GPU; its parts list counts one a port, as we do.
 - **The factor against the counts.** The one line above matches the counted cables for all
-  eight architectures, and a test keeps it so. That checks the arithmetic, not the
+  nine architectures, and a test keeps it so. That checks the arithmetic, not the
   architecture: both sides come from the same counts.
 - **The switch tier rule against the largest two-tier fabrics NVIDIA publishes.** It matches B300 XDR
-  (1,296 nodes) and Vera Rubin NVL72 (18 SUs) exactly; GB300, H100 and B200 tables stop short
+  (1,296 nodes), B300 Ethernet (1,024 nodes) and Vera Rubin NVL72 (18 SUs) exactly; GB300, H100 and B200 tables stop short
   of it. GB200 adds its third switch tier from 2 SUs, well before the limit, because NVIDIA gives each
   SU 32 leaves with 18 ports down each, so its leaves never fill: the rule is a floor on switch tiers,
   not a prediction.
@@ -220,8 +223,7 @@ How we tested it, and where it can be wrong:
   move a little with the pod's size, as the front-end uplinks step, so read them as "about".
 - **The inputs.** *p* is NVIDIA's. *kW* is NVIDIA's for H100 to B300, but for GB300, Vera Rubin
   and Rubin NVL8 it is a rack's or SU's power over its GPUs. AMD Helios has no published rack
-  power, and the library's second B300 row models what NVIDIA publishes as a twin-plane
-  Spectrum-X Ethernet fabric as InfiniBand, so both are left out until they are checked.
+  power, so it is left out.
 
 ## Why fiber follows watts
 
@@ -1144,7 +1146,7 @@ clearance passes.
 | Rack IT load, H100 to GB200 | NVIDIA user guides and reference architectures, in [`data/planning.toml`](../../reference/data/planning.md) |
 | Rack IT load, GB300 and Vera Rubin | **Inferred**: NVIDIA gives the power of an SU (1.2 MW and about 2 MW); we divide it by the SU's eight racks. Network racks and fabric optics, a few percent more, are not in it |
 | Rack IT load, Rubin NVL8 and B300 on NDR | NVIDIA's Rubin NVL8 architecture: eight to a rack at about 225 kW. B300 on NDR: **inferred**, the XDR architecture's 14 kW for the same DGX B300 |
-| The formula, 1,000 x ports per GPU ÷ kW per GPU | **Inferred**: our arithmetic, an identity on the counts, checked for all eight architectures |
+| The formula, 1,000 x ports per GPU ÷ kW per GPU | **Inferred**: our arithmetic, an identity on the counts, checked for all nine architectures |
 | Q3400 switch height, 4U | NVIDIA's Q32xx and Q34xx switch user manual, in [`data/racks.toml`](../../reference/data/racks.md) |
 | MPO-12 cord 3.0 mm, 0.009 kg/m; 90 % of reach | NVIDIA data center design guides for DGX SuperPOD, in [`data/fabric_cords.toml`](../../reference/data/fabric_cords.md) |
 | 2.0 mm 8-fiber cord; 144-fiber indoor trunk | One maker's published parts, in [`data/fabric_cords.toml`](../../reference/data/fabric_cords.md) |
