@@ -736,9 +736,11 @@ ictdesign.cabling.racksheet.RackSheet(drawing, scale, routes=, flags=, rows=, pr
 ictdesign.cabling.racksheet.RackSheet.schedule_csv()
 ictdesign.cabling.racksheet.RackSheet.table(size=)
 ictdesign.cabling.racksheet.RackSheetError
+ictdesign.cabling.racksheet.SheetManager(name, face, side=, width_mm=, fill_pct=, limit_pct=, ends=)
+ictdesign.cabling.racksheet.SheetManager.over
 ictdesign.cabling.racksheet.over_equipment(points, boxes)
 ictdesign.cabling.racksheet.rack_set(doc, racks=, *, project=, paper=, scale=, paths=, **options)
-ictdesign.cabling.racksheet.rack_sheet(doc, racks=, *, faces=, scale=, pitch_mm=, text_mm=, bus=, crossings=, title=, routes=)
+ictdesign.cabling.racksheet.rack_sheet(doc, racks=, *, faces=, scale=, pitch_mm=, text_mm=, bus=, crossings=, title=, routes=, managers=)
 ictdesign.cabling.racksheet.turns(points)
 ictdesign.cabling.splices.FiberCable(name, fibers, fibers_per_tube=)
 ictdesign.cabling.splices.FiberCable.heading

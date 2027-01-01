@@ -830,6 +830,64 @@ sheet's schedule:
 <!-- output: d as tray-trace-routes.svg -->
 ![The MDA cabinet's rear elevation with its top enclosure's four cables run out to flags on the left: three trunks to cabinets AA01 to AA03 via Row A and Spine, and breakout B1 via Spine and Row A, which fans out at 8 m](images/tray-trace-routes.svg)
 
+The gutters beside the cabinet are where its vertical cable managers stand.
+[`pathways.trace_managers`](../reference/pathways/trace_managers.md) reads from the record which
+rack unit each cable plugs in at, so nothing has to be typed again, and the sheet then shows every
+manager at its real width with its fill. Here are the two cabinets with managers from
+[On into the cabinets](#on-into-the-cabinets), with a panel in each:
+
+```pycon
+>>> from ictdesign.pathways.trace_managers import landings_from_trace, sheet_managers
+>>> # Three bundles of 24 cables from U40 in one cabinet to U20 in the other
+>>> doc = loads(
+...     json.dumps(
+...         {
+...             "trace": "0.1",
+...             "racks": [
+...                 {
+...                     "id": rack,
+...                     "rack_type": "generic-cabinet-45u-800x1200",
+...                     "devices": [
+...                         {"name": f"PP-{rack}", "device_type": "patch-panel-24-1u", "position": u},
+...                         {"name": f"HCM-{rack}", "device_type": "cable-manager-1u", "position": 39},
+...                     ],
+...                 }
+...                 for rack, u in (("C1", 40), ("C2", 20))
+...             ],
+...             "connections": [
+...                 {
+...                     "label": f"Bundle {n}",
+...                     "a": [f"PP-C1 front {n}"],
+...                     "b": [f"PP-C2 front {n}"],
+...                     "type": "cat6a",
+...                 }
+...                 for n in (1, 2, 3)
+...             ],
+...         }
+...     )
+... )
+>>> # Route the record's cables, each standing for a bundle
+>>> bundle = {"copper": CableLine.of("cat6a", 24)}
+>>> plan = route_cables(pair, cables_from_trace(doc, pair, lines=bundle, slack_m=3))
+>>> # Where each plugs in comes from the record
+>>> inside = rack_paths(pair, plan, landings_from_trace(doc, pair, plan))
+>>> # The sheet with its managers and routes
+>>> sheet = rack_sheet(
+...     doc,
+...     faces=("front",),
+...     pitch_mm=1,
+...     managers=sheet_managers(doc, pair, inside),
+...     routes=trace_routes(doc, plan),
+... )
+>>> d = sheet.drawing
+```
+
+<!-- output: d as tray-trace-managers.svg -->
+![The front of cabinets C1 and C2 with a green vertical cable manager on each side, three cables running from panel to panel through them, and C1's horizontal manager marked 49 % full, over](images/tray-trace-managers.svg)
+
+These are the fills that the route elevation shows, since both come from the same `rack_paths`. Each
+bundle is drawn in the gutter of the manager it comes down.
+
 `route_schedule_csv(doc, routes)` gives the whole patching schedule with the routes, for a
 spreadsheet. The tray fill counts a breakout as its trunk, as far as its first leg's rack; it does
 not count its other legs beyond there.
@@ -842,6 +900,8 @@ not count its other legs beyond there.
 - [`pathways.elevation`](../reference/pathways/elevation.md): one cable's route in elevation.
 - [`pathways.breakouts`](../reference/pathways/breakouts.md): a breakout's fan-out and legs.
 - [`pathways.trace_routes`](../reference/pathways/trace_routes.md): routes back in a TRACE record.
+- [`pathways.trace_managers`](../reference/pathways/trace_managers.md): cable managers on the
+  record's rack sheets.
 - [`pathways.tray`](../reference/pathways/tray.md): tray fill and load for one tray.
 - [Cable tray sizes](../resources/reference-sheets.md#cable-tray-sizes-widths-depths-cross-section-and-volume):
   the reference sheet of common tray widths and depths in inches and millimeters, with each
