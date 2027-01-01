@@ -66,8 +66,8 @@ from typing import Any
 
 from ...errors import ICTDesignError
 from ...spaces.floor import Layout, RackGroup
-from ...spaces.keys import rack_key, row_key, space_key
-from ...spaces.netbox import slugify, to_netbox
+from ...spaces.keys import row_key
+from ...spaces.netbox import PART_ID, PART_ID_SAYS, slugify, to_netbox
 
 __all__ = ["HallNetBoxError", "hall_name", "hall_netbox", "import_tables", "left_to_add"]
 
@@ -83,7 +83,7 @@ class HallNetBoxError(ICTDesignError):
 
 # Each custom field ``to_netbox`` writes: its label, NetBox type and meaning.
 FIELDS: dict[str, tuple[str, str, str]] = {
-    "part_id": ("Part id", "text", "The same id as on the drawings, in the IFC model and in bills"),
+    PART_ID: ("Part id", "text", PART_ID_SAYS),
     "elevation_mm": ("Elevation (mm)", "decimal", "Height of the floor above the building's zero"),
     "level": ("Level", "text", "The story"),
     "space_kind": ("Kind of space", "text", "What the space is, such as eda or mda"),
@@ -197,13 +197,9 @@ def hall_netbox(layout: Layout, site: str, *, hall: str = "", status: str = "pla
             cf["served_by"] = slugs[cf["served_by"]]
     for x in made["racks"]:
         x["location"] = slugs[x["location"]]
-    for x, s in zip(made["locations"][1:], layout.spaces, strict=True):  # the first is the floor
-        x["custom_fields"] = {"part_id": space_key(s), **x["custom_fields"]}
-    for x, p in zip(made["racks"], layout.racks, strict=True):
-        x["custom_fields"] = {"part_id": rack_key(layout, p), **x["custom_fields"]}
     rows = {slugify(_row_name(p.group, hall)): row_key(p.group.name)
             for p in layout.racks if p.group is not None}  # fmt: skip
-    for x in made["rack_groups"]:
+    for x in made["rack_groups"]:  # each is named after its hall here, and its id is not
         x["custom_fields"] = {"part_id": rows[x["slug"]]}
         del x["site"]  # NetBox's rack groups belong to no site
         if x["description"] == PLAIN:
@@ -213,6 +209,7 @@ def hall_netbox(layout: Layout, site: str, *, hall: str = "", status: str = "pla
         ("locations", "dcim.location"),
         ("rack_groups", "dcim.rackgroup"),
         ("racks", "dcim.rack"),
+        ("devices", "dcim.device"),
     ):
         for x in made[kind]:
             kept = {k: v for k, v in x.get("custom_fields", {}).items() if v not in (None, "")}

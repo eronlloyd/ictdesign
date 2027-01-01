@@ -14,6 +14,9 @@ the order they are created:
   ``facing`` and ``grid_location``;
 * ``devices``: each device in a rack, with its device type, role, position and face.
 
+Each space, rack group, rack and device has its id in custom field ``part_id``: its key from
+``spaces.keys``, the same as its ``data-id`` on the floor plan and its ``ICT_Id`` in an IFC model.
+
 ``from_netbox(data, floor)`` rebuilds a ``Layout`` on ``floor`` from that data, finding rack
 and device types by slug in the library's data (or in ``rack_types`` and ``device_types``
 passed in, or else building rack types from the exported ``rack_types``). A round trip keeps
@@ -47,6 +50,7 @@ pynetbox or the REST API, in order.
 from typing import Any
 
 from .floor import Floor, Layout, PlacedRack, RackGroup, RackRole, Space
+from .keys import device_key, rack_key, row_key, space_key
 from .racks import (
     Device,
     DeviceType,
@@ -57,6 +61,9 @@ from .racks import (
     module_types,
     rack_types,
 )
+
+PART_ID = "part_id"  # the custom field that holds a part's id
+PART_ID_SAYS = "The same id as on the drawings, in the IFC model and in bills"
 
 
 def slugify(text: str) -> str:
@@ -134,7 +141,8 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
 
     for sp in layout.spaces:
         parent = location_of(sp.parent) if sp.parent else floor_slug
-        cf: dict[str, Any] = {"space_kind": sp.kind, "outline_mm": [list(pt) for pt in sp.outline],
+        cf: dict[str, Any] = {PART_ID: space_key(sp), "space_kind": sp.kind,
+                              "outline_mm": [list(pt) for pt in sp.outline],
                               "floor_mm": sp.floor_mm, "ceiling_mm": sp.ceiling_mm,
                               "min_area_m2": sp.min_area_m2}  # fmt: skip
         if sp.served_by is not None:
@@ -166,7 +174,10 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
         if p.group:
             groups.setdefault(p.group.slug, {"name": p.group.name, "slug": p.group.slug,
                                              "site": site,
-                                             "description": p.group.color})  # fmt: skip
+                                             "description": p.group.color,
+                                             "custom_fields": {PART_ID: row_key(p.group.name)},
+                                             })  # fmt: skip
+        key = rack_key(layout, p)
         name = p.rack.name or layout.identifier(p) or layout.label(p)
         used[name] = used.get(name, 0) + 1
         if used[name] > 1:  # NetBox needs rack names unique in their location
@@ -180,7 +191,8 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
             "facility_id": p.facility_id or None, "tags": list(p.tags),
             "rack_type": t["slug"], "u_height": rt.u_height, "width": rt.width,
             "form_factor": rt.form_factor,
-            "custom_fields": {"plan_x_mm": p.x_mm, "plan_y_mm": p.y_mm, "facing": p.facing,
+            "custom_fields": {PART_ID: key, "plan_x_mm": p.x_mm, "plan_y_mm": p.y_mm,
+                              "facing": p.facing,
                               "grid_location": layout.location(p),
                               "clearance": (p.clearance.slug or None) if p.clearance else None,
                               **({"source_id": p.source_id} if p.source_id else {})},
@@ -193,6 +205,7 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
                 "role": dt.role.slug if dt.role else "unknown",
                 "position": dev.position, "face": dev.face,
                 "status": status or p.status,
+                "custom_fields": {PART_ID: device_key(key, dev)},
             })  # fmt: skip
             modules += [{"device": dev.name or None, "module_bay": m.bay,
                          "module_type": m.module_type.model, "status": status or p.status}

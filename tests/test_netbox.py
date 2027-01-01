@@ -47,10 +47,19 @@ def test_to_netbox():
     r = data["racks"][0]
     assert (r["group"], r["role"], r["status"], r["tags"]) == ("row-a", "server", "planned",
                                                                ["pod-1"])  # fmt: skip
-    assert r["custom_fields"] == {"plan_x_mm": 3600, "plan_y_mm": 1330, "facing": "south",
-                                  "grid_location": "AG04", "clearance": None}  # fmt: skip
+    assert r["custom_fields"] == {
+        "part_id": "rack:1DC.AG04",
+        "plan_x_mm": 3600,
+        "plan_y_mm": 1330,
+        "facing": "south",
+        "grid_location": "AG04",
+        "clearance": None,
+    }
     assert data["rack_types"][0]["outer_unit"] == "mm"
     d = data["devices"][0]
+    assert d["custom_fields"] == {"part_id": "device:web-1"}
+    assert eda["custom_fields"]["part_id"] == "space:Equipment distribution area"
+    assert data["rack_groups"][0]["custom_fields"] == {"part_id": "rack-group:Row A"}
     assert (d["rack"], d["device_type"], d["position"], d["name"]) == (
         "1DC.AG04", "server-2u", 10, "web-1")  # fmt: skip
 
@@ -143,3 +152,31 @@ def test_objects_read_from_netbox_keep_their_ids():
     from ictdesign.spaces.keys import space_key
 
     assert space_key(back.spaces[0]) == f"space:{back.spaces[0].name}"  # not an IFC id
+
+
+def test_with_ids_names_the_parts_of_any_export():
+    from ictdesign.netbox import with_ids
+    from ictdesign.network.netbox import superpod_build
+    from ictdesign.network.netbox import to_netbox as build_to_netbox
+
+    plain = build_to_netbox(superpod_build("dgx-b200"))
+    data = with_ids(plain)
+    assert "custom_fields" not in plain and "custom_fields" not in plain["racks"][0]
+    [field] = data["custom_fields"]
+    assert next(iter(data)) == "custom_fields"
+    assert field["object_types"] == ["dcim.rack", "dcim.device", "dcim.cable"]
+    for kind, start, named in (("racks", "rack", "name"), ("devices", "device", "name"),
+                               ("cables", "cable", "label")):  # fmt: skip
+        ids = [x["custom_fields"]["part_id"] for x in data[kind]]
+        assert ids == [f"{start}:{x[named]}" for x in plain[kind]] and len(set(ids)) == len(ids)
+
+
+def test_with_ids_keeps_an_id_and_defines_the_field_once():
+    from ictdesign.netbox import with_ids
+
+    data = with_ids(to_netbox(layout(), "hq"))
+    assert data["racks"][0]["custom_fields"]["part_id"] == "rack:1DC.AG04"
+    assert data["custom_fields"][0]["object_types"] == [
+        "dcim.location", "dcim.rackgroup", "dcim.rack", "dcim.device"]  # fmt: skip
+    assert with_ids(data) == data
+    assert with_ids({"devices": [{"name": None}]}) == {"devices": [{"name": None}]}
