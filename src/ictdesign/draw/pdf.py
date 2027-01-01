@@ -482,7 +482,8 @@ def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), *, ma
              design: Any = None, compress: bool = True) -> bytes:  # fmt: skip
     """A one-page PDF (US letter unless ``page`` says otherwise, in points) with the drawing
     fitted inside the margins, its layers as optional content unless ``layers`` is False. Its
-    author and keywords are the drawing's ``about``: its creator, and its rights and license.
+    author and keywords are the drawing's ``about``: its creator, and its rights, license and
+    identifier (the design it was made from, see ``provenance``).
 
     Parameters
     ----------
@@ -529,8 +530,9 @@ def _one_page(drawing: Drawing, page, margin: float, theme, layers: bool,
     canvas.setProducer(CREDIT)
     if author := drawing.about.get("creator"):
         canvas.setAuthor(author)
-    if rights := [drawing.about[k] for k in ("rights", "license") if k in drawing.about]:
-        canvas.setKeywords(rights)
+    if words := [drawing.about[k] for k in ("rights", "license", "identifier")
+                 if k in drawing.about]:  # fmt: skip
+        canvas.setKeywords(words)
     anchors = {drawing.anchor} if drawing.anchor else set()
     if anchors:
         canvas.bookmarkPage(drawing.anchor)
@@ -602,7 +604,7 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     subject
         The document's Subject.
     keywords
-        The document's Keywords.
+        The document's Keywords. The drawings' identifiers (``Drawing.about``) follow them.
     outline
         Whether to add an outline of the pages by their titles.
     part_map
@@ -673,8 +675,9 @@ def _pages(drawings: list[Drawing], title: str, theme, layers: bool, invariant: 
         canvas.setProducer(producer)
     if subject:
         canvas.setSubject(subject)
-    if keywords:
-        canvas.setKeywords(list(keywords))
+    ids = (d.about["identifier"] for d in drawings if "identifier" in d.about)
+    if words := list(dict.fromkeys((*keywords, *ids))):
+        canvas.setKeywords(words)
     anchors: set[str] = set()
     for d in drawings:
         if d.anchor in anchors:

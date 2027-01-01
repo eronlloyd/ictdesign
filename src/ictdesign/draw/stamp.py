@@ -281,8 +281,8 @@ def _merge(page: int, codes: list[tuple[str, str]], printed: list[str]) -> list[
 
 def read_stamps(source: bytes | str | Path, *, dpi: float = 200.0) -> list[FoundStamp]:
     """The design stamps in a PDF, an SVG or a picture (a scan, a photo): from their codes, and
-    from the printed id where the file still holds it as text. Only design stamps are given;
-    any other code on the sheet is passed over.
+    from the printed id where the file still holds it, as text or in its metadata.
+    Only design stamps are given; any other code on the sheet is passed over.
 
     Parameters
     ----------
@@ -345,6 +345,10 @@ def _in_pdf(data: bytes, dpi: float) -> list[FoundStamp]:
                     raise
                 codes = []
             out += _merge(i, codes, printed)
+        # A drawing with an identifier (``Drawing.about``) has it in the file's keywords.
+        words = _PRINTED.findall(doc.get_metadata_dict().get("Keywords", ""))
+        drawn = {s.id for s in out}
+        out += [FoundStamp(i) for i in dict.fromkeys("".join(m) for m in words) if i not in drawn]
     finally:
         doc.close()
     return out

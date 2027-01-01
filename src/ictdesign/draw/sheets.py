@@ -2360,10 +2360,13 @@ class SheetSet:
                specs: dict[str, str] | None) -> Drawing:  # fmt: skip
         p = self._paper
         styles: dict[str, Style] = {}
+        about = self.project.about(f"{sheet.number} {sheet.title}")
+        if self.stamp is not None:
+            about["identifier"] = self.stamp.label
         d = Drawing(view=(0, 0, p.width_mm, p.height_mm), units="mm", stroke=0.25, font=2.5,
                     title=f"{sheet.number} {sheet.title}", styles=styles,
                     layers=standard_layers(), anchor=_anchor(sheet.number),
-                    about=self.project.about(f"{sheet.number} {sheet.title}"),
+                    about=about,
                     desc=f"{self.project.name}: sheet {n} of {total}.")  # fmt: skip
         d.layers["frame"] = Layer(7, label="Frame and title block", locked=True)
         d.add(*self._border())

@@ -46,6 +46,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import astuple, dataclass, replace
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ...draw import Drawing
@@ -167,8 +168,9 @@ def ids_in(output: Any) -> list[str]:
     Parameters
     ----------
     output
-        A ``draw.Drawing``, an ``ifc.model.IfcModel``, an open ``ifcopenshell.file``, the NetBox
-        objects of ``hall_netbox`` or the lines of ``part_list``.
+        A ``draw.Drawing``, a sheet set's PDF (its bytes or ``Path``), an ``ifc.model.IfcModel``,
+        an open ``ifcopenshell.file``, the NetBox objects of ``hall_netbox`` or the lines of
+        ``part_list``.
 
     Returns
     -------
@@ -179,6 +181,12 @@ def ids_in(output: Any) -> list[str]:
     if isinstance(output, Drawing):
         every = (p for top in part_tree(output) for p in top.walk())
         return [p.id for p in every if p.kind != "contents"]  # what stands in a room: not a part
+    if isinstance(output, bytes | Path):
+        from ...markups import read_part_map
+
+        mapped = read_part_map(output)
+        pages = mapped.pages if mapped is not None else ()
+        return list(dict.fromkeys(p.id for g in pages for p in g.parts if p.kind != "contents"))
     if isinstance(output, Mapping):
         fields = (x.get("custom_fields") or {} for made in output.values() for x in made)
         return [f["part_id"] for f in fields if f.get("part_id")]
