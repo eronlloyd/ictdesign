@@ -211,3 +211,12 @@ def test_single_sheets(bare):
 def test_the_pdf(tmp_path):
     pytest.importorskip("reportlab")
     assert write_catalog(tmp_path / "c.pdf").read_bytes().startswith(b"%PDF")
+
+
+def test_netbox_gets_a_definition_of_every_custom_field_it_is_sent(cabled):
+    for rack in (cabled, fitted_rack("mgx-1.2-example")):
+        data = fitted_to_netbox(rack, "R01", "hall-1")
+        assert next(iter(data)) == "custom_fields"  # NetBox needs them first
+        defined = {f["name"] for f in data["custom_fields"]}
+        sent = {f for rows in data.values() for r in rows for f in r.get("custom_fields", ())}
+        assert defined == sent

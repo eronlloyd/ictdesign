@@ -536,8 +536,18 @@ R02-power-shelf-25-AC2 ac three-phase 480 60
 ```
 
 NetBox has no pipe connections and counts rack units without their height. So coolant couplings
-stay in the design, and a rack in 48 mm units carries `unit_mm` as a custom field, which you create
-in NetBox first.
+stay in the design, and the rack type carries the height of its units in the custom field `unit_mm`.
+NetBox refuses a field it does not know, so the records start with the definitions of theirs. Create
+those first:
+
+```pycon
+>>> # The custom fields to create before the rest
+>>> [(f["name"], f["type"], f["object_types"]) for f in data["custom_fields"]]
+[('unit_mm', 'decimal', ['dcim.racktype'])]
+```
+
+The library's own tests load racks like these into a NetBox server and compare every field it kept
+with what was sent.
 
 ## Print the whole catalog
 
