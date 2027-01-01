@@ -357,10 +357,10 @@ def test_the_plan_places_racks_on_the_layout():
         plan.place(layout, Rack(rack_type("generic-cabinet-45u-800x1200"), name="Wide"))
 
 
-def test_a_room_with_a_slanted_wall_is_refused():
-    corner = ((0, 0), (9000, 0), (9000, 5000), (5000, 9000), (0, 9000))
-    with pytest.raises(RuleError, match="is slanted"):
-        Room.of(Layout(Floor("L", corner)))
+def test_a_room_whose_walls_cross_and_rows_along_neither_side_are_refused():
+    crossed = ((0, 0), (9000, 0), (9000, 5000), (5000, -2000), (0, 9000))
+    with pytest.raises(RuleError, match="meets the wall"):
+        Room.of(Layout(Floor("L", crossed)))
     with pytest.raises(RuleError, match="Rows run along"):
         Room.of(Layout(Floor("R", rect(0, 0, 9000, 9000))), "z")
 

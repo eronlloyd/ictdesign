@@ -258,7 +258,8 @@ class _Group:
         columns, half = self.plan.rows.room.columns, self.half
         room = self.plan.rows.room
         way = self.plan.rows.spacing.wall_mm  # no post stands in the way along a wall inside
-        along = [(a - way, b - way, c + way, d + way) for a, b, c, d in room.missing]
+        along = [(a - way, b - way, c + way, d + way) for a, b, c, d in room.missing
+                 if not room.outline]  # fmt: skip
         areas = (*room.areas, *along)  # no post stands in one; beams run over it
         extra: dict[float, set[float]] = {}  # posts beside a column in a line: x -> its ys
         for y0, y1 in self.lines:
@@ -269,7 +270,9 @@ class _Group:
                             extra.setdefault(x, set()).update((y0, y1))
         ys = [y for line in self.lines for y in line]
         stand = {(x, y) for x in self.xs for y in ys
-                 if not any(_near((x, y), c, half) for c in (*columns, *areas))}  # fmt: skip
+                 if not any(_near((x, y), c, half) for c in (*columns, *areas))
+                 and (not room.outline
+                      or room.clear((x - half, y - half, x + half, y + half), way))}  # fmt: skip
         stand |= {(x, y) for x, at in extra.items() for y in at}
         xs = sorted({x for x, _ in stand})
         # A line across with one post left has no beam to hold it.

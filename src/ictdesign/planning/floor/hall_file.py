@@ -246,10 +246,11 @@ class HallRoom:
     the empty room that was read from one, ``saved`` as JSON (``serialize.dumps``) beside this
     file; or, without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its
     ``door``s. A room that isn't a rectangle has an ``outline`` in place of the two sizes: its
-    corners in order, with every wall square to the building. When the columns aren't known,
-    ``column_grid`` assumes some from the longest span (``columns.HallColumnGrid``). The floor's
-    rolling load for one wheel, ``rolling_kn``, and the load it carries spread evenly,
-    ``distributed_kn_m2``, are the structural engineer's to give: a model doesn't have them."""
+    corners in order. Its walls may slant; cabinets, rows and trays stay square to the building.
+    When the columns aren't known, ``column_grid`` assumes some from the longest span
+    (``columns.HallColumnGrid``). The floor's rolling load for one wheel, ``rolling_kn``, and
+    the load it carries spread evenly, ``distributed_kn_m2``, are the structural
+    engineer's to give: a model doesn't have them."""
 
     ifc: str = ""
     space: str = ""

@@ -261,8 +261,8 @@ package covers.
   roof: cabinets at rest, a rack rolling in, and full trays overhead, checked against the structural
   engineer's ratings or assumed ones.
 - [Plan a room that isn't a rectangle, or whose columns aren't known](room-shapes.md): plan a data
-  hall in an L-shaped or stepped room, and estimate its columns from a longest span while there is
-  no building model.
+  hall in an L-shaped or stepped room or one with slanted walls, and estimate its columns from a
+  longest span while there is no building model.
 - [Give a hall's layout back to the architect](hall-ifc.md): a planned hall as an IFC file that lies
   exactly on the architect's model, with nothing in it twice, GlobalIds that last from one issue to
   the next, and a list of what changed between two layouts.

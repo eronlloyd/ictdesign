@@ -44,7 +44,7 @@ from ...units import UnitError, length_mm
 from .open_floor import _corridors, _rectangles
 from .outline import outside
 from .rules import RuleError
-from .walks import _doorstep, _merged, _outside, _whole, walks
+from .walks import _doorstep, _merged, _outside, _stands, _whole, walks
 
 __all__ = ["RESERVED", "FloorGrid", "ReservedArea", "add_grid", "check_areas", "place_near",
            "reserve"]  # fmt: skip
@@ -545,13 +545,14 @@ def check_areas(layout: Layout, areas: Iterable[ReservedArea] = (), *, work_mm: 
                 hit = boxes_overlap(box, _swing(layout, o))
                 what = f"stands where the door {o.name} swings."
             else:
-                hit, what = boxes_overlap(box, bounding_box(o.outline)), f"stands on {o.name}."
+                hit = any(boxes_overlap(box, b) for b in _stands(o))
+                what = f"stands on {o.name}."
             if hit:
                 said.append(what)
         for o in kept[n + 1 :]:
             if boxes_overlap(box, bounding_box(o.outline)):
                 said.append(f"overlaps {o.name}.")
-        solid = [*racks, *(bounding_box(o.outline) for o in others if o.kind != "door"),
+        solid = [*racks, *(b for o in others if o.kind != "door" for b in _stands(o)),
                  *(bounding_box(o.outline) for o in kept if o is not k)]  # fmt: skip
         tight = [w for strip, across in strips if boxes_overlap(box, strip)
                  and (w := _beside(box, strip, across, solid, racks, room)) is not None
@@ -708,8 +709,7 @@ def _places(layout: Layout, door: Point, w: float, d: float, work_mm: float,
     taken += [s for s, _ in _strips(layout, room, widest_mm)]
     for k in layout.floor.keepouts:
         if k.on_floor:
-            taken.append(_whole(_swing(layout, k) if k.kind == "door"
-                                else bounding_box(k.outline)))  # fmt: skip
+            taken += map(_whole, [_swing(layout, k)] if k.kind == "door" else _stands(k))
     found = set()
     for a, b, c, e in _rectangles(room, taken):
         if c - a >= w and e - b >= d:
