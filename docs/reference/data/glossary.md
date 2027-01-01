@@ -19,7 +19,7 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 
 ## `[[term]]`
 
-38 rows.
+52 rows.
 
 | `slug` | `term` | `means` | `not` | `avoid` | `instead` | `basis` | Source |
 |---|---|---|---|---|---|---|---|
@@ -61,6 +61,20 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 | check-in-door | check-in door | The door people come in and go out by, where who they are is checked. |  | [] |  | convention | [5] |
 | emergency-exit | emergency exit | A door that is only for leaving, and is free to open from inside. |  | [] |  | convention | [5] |
 | equipment-door | equipment door | A door that cabinets and other equipment come in by. |  | [] |  | convention | [5] |
+| circulation | circulation | The floor that people and equipment move on: the aisles, the corridors and th… | A pathway: that carries cables, and nobody walks along it. | [] |  | convention | [5] |
+| pathway | pathway | What carries cables from one place to another: a tray, a conduit, a raceway o… | Circulation, which is the floor people move on. A tray over a corridor is a p… | [] |  | convention | [5] |
+| door-swing | door swing | The floor a door passes over as it opens, which is part of the circulation an… | The doorway itself, which is as wide as the door. | [] |  | convention | [5] |
+| hall | hall | One room planned for cabinets: its walls, doors and columns, and everything t… | The building, which can have several halls. | [] |  | convention | [5] |
+| cabinet | cabinet | An enclosed frame on the floor that holds equipment. "Rack" means the same wh… | An open frame, where it does make one: that has no doors or sides. | [] |  | convention | [5] |
+| block | block | One of the kinds of pod in a hall that mixes them, such as GPU, storage or ge… | One pod: a hall can have several pods of a block. | [] |  | convention | [5] |
+| phase | phase | A part of the hall that opens on its own date, with the pods, MDAs and doors … | One of the three phases of AC power. | [] |  | convention | [5] |
+| fabric | fabric | One network over the hall, with its own switches and cables, such as the comp… | All the cables of the hall: several fabrics can share its trays. | [] |  | convention | [5] |
+| scenario | scenario | The fabrics that are on together in one look at the hall, to compare how full… | A phase, which opens a part of the hall for good. | [] |  | convention | [5] |
+| cable-assembly | cable assembly | A cable made to length with its connectors on. | Cable from a reel, which gets its connectors on site. | [] |  | convention | [5] |
+| floor-grid | floor grid | The lines between the floor's tiles, which name a place on the floor, such as… | The column grid, whose lines go through the building's columns. | [] |  | convention | [5] |
+| way-in | way in | How a load gets from the dock to its place: the doors, rooms, lifts and ramps… | The way people take to leave. | [] |  | convention | [5] |
+| expansion-joint | expansion joint | A gap through the building that lets its two sides move apart and together. N… | The splice that lets a tray move there. | [] |  | convention | [5] |
+| structural-ceiling | structural ceiling | A grid of channel hung from the building that trays, busways and aisle panels… | A suspended ceiling of tiles, which carries little more than itself. | [] |  | convention | [5] |
 
 **Sources**
 

@@ -98,7 +98,9 @@ building = Layout(
     ),
     [Space("telecommunications-room", "TR 1.01", rect(4000, 1500, 4000, 3000))],
 )
+# The room as a plan, with its door and its column.
 start = from_layout(building, "TR 1.01")
+# Two racks: R1 beside the column, R2 beside R1.
 plan = placing.add(
     start.plan,
     "rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in",
@@ -109,6 +111,7 @@ plan = placing.add(
     "rack R2, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in",
     ["right 6 in from R1 left", "front aligned with R1 front"],
 )
+# Back in the building, which is drawn whole.
 drawing = floor_plan(to_layout(plan, start, building).layout)
 ```
 
