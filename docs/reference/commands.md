@@ -331,6 +331,7 @@ Count what a hall takes: cabinets, trays, supports and cables.
 | `layout` | the layout, JSON, as hall-plan writes it |
 | `--cables` *CABLES* | its bill of cables, CSV, as hall-plan writes it |
 | `--prices` *PRICES* | your price list, CSV, with the columns part, unit, unit_price, currency and date |
+| `--parts` *PARTS* | write the list part by part too, each with its id on the drawings and in the building model, CSV |
 | `-o`, `--out` *OUT* | write the list, CSV |
 
 ## `ictutils hall profile`

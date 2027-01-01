@@ -560,6 +560,7 @@ nav = [
       { "planning.floor.open_floor" = "reference/planning/floor/open_floor.md" },
       { "planning.floor.outline" = "reference/planning/floor/outline.md" },
       { "planning.floor.overhead" = "reference/planning/floor/overhead.md" },
+      { "planning.floor.part_list" = "reference/planning/floor/part_list.md" },
       { "planning.floor.phase_sheet" = "reference/planning/floor/phase_sheet.md" },
       { "planning.floor.phases" = "reference/planning/floor/phases.md" },
       { "planning.floor.pod_bridges" = "reference/planning/floor/pod_bridges.md" },

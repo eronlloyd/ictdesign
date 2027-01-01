@@ -25,7 +25,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 from ...copper.poe import pse_type
-from ...draw import Circle, Drawing, Rect, Style, Text
+from ...draw import Circle, Drawing, Group, Meta, Rect, Style, Text
 from ...network.wireless.bands import band
 from ...network.wireless.coverage import Cell, Source, predict
 from ...network.wireless.materials import Wall
@@ -49,6 +49,7 @@ from .hang import (
     blocked_place,
     cable_problems,
     check_drops,
+    hung_key,
     nearest_rack,
     open_points,
     stations,
@@ -327,9 +328,10 @@ def add_access_points(d: Drawing, plan: WirelessPlan, *, signal: bool = True) ->
                    title=f"{fmt(c.dbm, 'dbm', places=0)} from {c.server}"))  # fmt: skip
     for p in plan.points:
         x, y = p.spot.at
-        d.add(*(Circle(x, y, r, fill=None, stroke="#0f766e", width=45, layer=LAYER)
-                for r in (260, 420)),
-              Circle(x, y, 130, fill="#0f766e", stroke=None, layer=LAYER),
+        d.add(Group((*(Circle(x, y, r, fill=None, stroke="#0f766e", width=45, layer=LAYER)
+                       for r in (260, 420)),
+                     Circle(x, y, 130, fill="#0f766e", stroke=None, layer=LAYER)),
+                    title=p.name, meta=Meta.of(hung_key("access-point", p.name), "access-point")),
               Text(x, y + 760, f"{p.name} ch {p.channel}", 260, color="#0f766e", halo="#ffffff",
                    layer=LAYER))  # fmt: skip
     return d

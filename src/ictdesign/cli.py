@@ -1552,6 +1552,7 @@ def _cmd_hall_bom(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
     from .errors import ICTDesignError
     from .parts.prices import PriceList
     from .planning.floor.cable_bom import read_bill
+    from .planning.floor.part_list import part_list, part_rows
     from .planning.floor.quantities import priced_rows, quantities
 
     layout = _layout(args.layout, stdin)
@@ -1570,6 +1571,7 @@ def _cmd_hall_bom(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
                          f"{'; '.join(bare)}.")  # fmt: skip
         notes += [p.message for p in priced.problems if p.kind != "no-price"]
     data: dict[str, Any] = {"lines": [asdict(x) for x in got.lines], "notes": notes, "files": []}
+    files: list[str] = data["files"]
     if priced is None:
         lines = [(x.section, f"{round(x.quantity, 1):,}", x.unit, x.part, x.used_for)
                  for x in got.lines]  # fmt: skip
@@ -1587,8 +1589,12 @@ def _cmd_hall_bom(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
     text += "".join(f"\nNote: {n}" for n in notes)
     if args.out:
         _csv_file(args.out, table)
-        data["files"] = [args.out]
-        text += f"\nWritten: {args.out}"
+        files.append(args.out)
+    if args.parts:
+        _csv_file(args.parts, part_rows(part_list(layout)))
+        files.append(args.parts)
+    if files:
+        text += f"\nWritten: {', '.join(files)}"
     _emit(out, data, args.json, text)
     return PASS
 
@@ -2671,6 +2677,8 @@ def parser() -> argparse.ArgumentParser:
                    help="its bill of cables, CSV, as hall-plan writes it")  # fmt: skip
     p.add_argument("--prices", metavar="FILE", help="your price list, CSV, with the columns part, "
                    "unit, unit_price, currency and date")  # fmt: skip
+    p.add_argument("--parts", metavar="FILE", help="write the list part by part too, each with its "
+                   "id on the drawings and in the building model, CSV")  # fmt: skip
     p.add_argument("-o", "--out", metavar="FILE", help="write the list, CSV")
     p.set_defaults(run=_cmd_hall_bom)
 

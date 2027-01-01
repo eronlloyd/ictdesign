@@ -103,7 +103,8 @@ def test_every_reference_leads_to_an_object(hall):
 
 def test_custom_fields_define_just_what_is_used(layout):
     made = hall_netbox(layout, "hq")
-    used = {(k, what) for kind, what in (("locations", "dcim.location"), ("racks", "dcim.rack"))
+    kinds = {"locations": "location", "rack_groups": "rackgroup", "racks": "rack"}
+    used = {(k, f"dcim.{what}") for kind, what in kinds.items()
             for x in made[kind] for k in x["custom_fields"]}  # fmt: skip
     assert used == {(x["name"], t) for x in made["custom_fields"] for t in x["object_types"]}
     # NetBox 4.7's import refuses a custom field without these three
@@ -145,9 +146,10 @@ def test_the_import_tables_find_objects_by_slug(layout):
     tables = import_tables(hall_netbox(layout, "hq"))
     head, first = tables["7-racks.csv"][:2]
     assert head == ("site.slug", "location.slug", "group.slug", "name", "status", "role.slug",
-                    "rack_type.slug", "cf_plan_x_mm", "cf_plan_y_mm", "cf_facing")  # fmt: skip
+                    "rack_type.slug", "cf_part_id", "cf_plan_x_mm", "cf_plan_y_mm",
+                    "cf_facing")  # fmt: skip
     assert first == ("hq", "hall-1-mda-a", "hall-1-row-13", "MDA-A-01", "planned", "mda", CABINET,
-                     6600, 11501, "south")  # fmt: skip
+                     "rack:MDA-A-01", 6600, 11501, "south")  # fmt: skip
     pod = dict(zip(*(tables["3-locations.csv"][n] for n in (0, 4)), strict=True))
     assert pod["parent.slug"] == "hall-1" and len(json.loads(pod["cf_outline_mm"])) == 4
 
