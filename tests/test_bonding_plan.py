@@ -112,7 +112,7 @@ def test_schedule():
     rows = schedule(lay)
     assert rows[0] == ("SBB-2", "SBB busbar", "TR-2", "", "", "")
     assert rows[1] == ("B-1", "Rack bonding conductor", "SBB-2", "A01", "6 AWG min", "6.4")
-    assert schedule_csv(lay).splitlines()[0] == "Tag,Kind,From,To,Size,Length (m)"
+    assert schedule_csv(lay).splitlines()[0] == "Id,Tag,Kind,From,To,Size,Length (m)"
     assert len(schedule_table(lay).rows) == 4
 
 

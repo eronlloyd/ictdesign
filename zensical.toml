@@ -832,6 +832,7 @@ nav = [
     { "references" = "reference/references.md" },
     { "refsheets" = "reference/refsheets.md" },
     { "routing" = "reference/routing.md" },
+    { "schedules" = "reference/schedules.md" },
     { "script" = "reference/script.md" },
     { "serialize" = "reference/serialize.md" },
     { "stability" = "reference/stability.md" },

@@ -106,7 +106,7 @@ def test_schedule_and_plan():
     rows = schedule(lay)
     assert rows == [("FS-1", "Corridor wall", "1", "10000, 3000", "T-1", "Cable tray",
                      "W-L-4xxx", "1 or more", "none")]  # fmt: skip
-    assert schedule_csv(lay).startswith("Tag,Barrier,Rating (h)")
+    assert schedule_csv(lay).startswith("Id,Tag,Barrier,Rating (h)")
     assert schedule_table(lay).rows[0][7] == "1 h+"
     svg = to_svg(floor_plan(lay))
     assert "Corridor wall · 1 h" in svg and "FS-1 · W-L-4xxx" in svg and ">1 HR</text>" in svg

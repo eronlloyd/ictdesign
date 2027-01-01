@@ -27,8 +27,6 @@ maker's system.
 []
 """
 
-import csv
-import io
 import itertools
 import math
 from collections.abc import Sequence
@@ -41,6 +39,7 @@ from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
 from ..precision import EPS
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 from ..spaces.floor import Layout, Pathway
 
 if TYPE_CHECKING:
@@ -499,11 +498,9 @@ def schedule_csv(layout: Layout) -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(layout))
-    return buffer.getvalue()
+    from ..spaces.keys import item_key
+
+    return csv_text(SCHEDULE_HEADER, schedule(layout), map(item_key, penetrations(layout)))
 
 
 def schedule_table(
