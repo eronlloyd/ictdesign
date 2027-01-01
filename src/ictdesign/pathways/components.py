@@ -291,10 +291,10 @@ def accessories() -> dict[str, dict]:
     made for, each with a ``source``.
 
     >>> sorted(accessories())  # doctest: +NORMALIZE_WHITESPACE
-    ['blind-end', 'bottom-drop-out', 'cover', 'cover-ventilated', 'cut-in-tee', 'divider',
-     'downspout', 'end-elbow', 'hinged-splice', 'island-tee', 'side-downspout-12',
-     'side-downspout-24', 'side-exit-12', 'side-exit-2', 'side-exit-2-low', 'side-exit-4',
-     'side-panels', 'solid-bottom', 'trumpet-flare']
+    ['blind-end', 'bottom-drop-out', 'cover', 'cover-ventilated', 'crossover-bridge',
+     'cut-in-tee', 'divider', 'downspout', 'end-elbow', 'hinged-splice', 'island-tee',
+     'side-downspout-12', 'side-downspout-24', 'side-exit-12', 'side-exit-2',
+     'side-exit-2-low', 'side-exit-4', 'side-panels', 'solid-bottom', 'trumpet-flare']
     """
     return data.by_slug("tray_accessories", "accessory")
 
@@ -324,6 +324,17 @@ def _exit_width_mm(fitted: tuple[str, ...], usual_mm: float, prod: Product) -> f
     from .raceways import opening_mm
 
     return _r(opening_mm(fitted[0], prod.width_mm, prod.depth_mm)[0])
+
+
+BRIDGE = "crossover-bridge"
+
+
+def _with_bridge(c: Component) -> Component:
+    """A level tee or cross with a crossover bridge on it, in place of any cover."""
+    if c.kind not in ("tee", "cross") or c.carrier not in accessories()[BRIDGE]["carriers"]:
+        return c
+    others = (a for a in c.fitted if accessories()[a]["on"] != "top")
+    return replace(c, fitted=(*others, BRIDGE))
 
 
 ALONG = ("top", "bottom", "sides", "middle")  # where an accessory runs along the whole tray
@@ -2170,6 +2181,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     out = [replace(c, fitted=(*c.fitted, "hinged-splice")) if c.key in hinges else c for c in out]
     cuts_in = {"fitting:" + "+".join(sorted(n.names)) for n in nodes.values() if n.cut_in}
     out = [replace(c, fitted=(*c.fitted, "cut-in-tee")) if c.key in cuts_in else c for c in out]
+    bridged = {name for name, slugs in fitted.items() if BRIDGE in slugs}
+    out = [_with_bridge(c) if bridged.intersection(c.pathways) else c for c in out]
     met = [(*n.point, n.z) for n in cut_nodes]
     met += [c.points[0] for c in out if c.kind == "waterfall"]
     for w in layout.pathways:
