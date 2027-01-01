@@ -349,6 +349,9 @@ package covers.
   say why, record who approved a code requirement, and list it all on a sheet.
 - [Check a hall against an OCP platform](check-a-hall-against-ocp.md): grade a hall's aisles, floor
   ratings, ceiling, doors and cabinets against what an OCP platform asks for, each with its clause.
+- [Cool a planned hall with rear doors](rear-doors-and-coolant-loops.md): put a rear-door cooler
+  behind each hot cabinet of a planned hall, run the building's water over the rows, and see the
+  heat and flow of every pod's coolant loops.
 - [Feed a hall at medium voltage](feed-a-hall-at-medium-voltage.md): feed a planned hall's cabinets
   800 V DC from solid state transformers outside it: the settings in the hall's file, the cabinet
   positions you gain without power racks, where the sources stand, and the single line.

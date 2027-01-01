@@ -130,7 +130,7 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 
 ## `[[found]]`
 
-47 rows.
+51 rows.
 
 | `key` | `what` | `name` | `unit` | `used` | Source |
 |---|---|---|---|---|---|
@@ -179,6 +179,10 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 | air_handler_spare | power.air_handler_spare | Spare air handlers in the hall |  | The places kept along the walls | [4] |
 | air_handler_mm | power.air_handler_mm | Width, depth and height of an air handler | mm | The places kept along the walls | [4] |
 | air_handler_kg | power.air_handler_kg | An air handler in service | kg | The floor load checks | [4] |
+| rear_door_kw | power.rear_door_kw | Most heat a rear door takes | kW | The heat left to the room's air, and the water to the doors | [4] |
+| rear_door_rise_c | power.rear_door_rise_c | How much warmer a rear door's water comes back | °C | The flow of water to the doors | [4] |
+| rear_door_mm | power.rear_door_mm | Depth of a rear door, and the gap to its cabinet | mm | The floor every row keeps behind its cabinets | [4] |
+| rear_door_kg | power.rear_door_kg | A rear door in service | kg | The floor load checks | [4] |
 | valves | shutoff valves | Shutoff valves where the rows' pipes join the mains |  | The places of the valves, the room to reach them, and what hangs from the cei… | [4] |
 | hanger_least_mm | least hanger spacing | Closest that hangers may stand along a row | mm | The hangers over the rows that carry more than the usual ones hold | [4] |
 

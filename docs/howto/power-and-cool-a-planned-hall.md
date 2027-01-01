@@ -254,6 +254,9 @@ check says so. Without `air_handler_kw` none are placed, for a hall that is cool
 Their fans draw power too. Give what one unit draws as `air_handler_power_kw`, from its data sheet, and the hall's feed
 counts it for each unit that stands there. Until then the results say that it isn't counted.
 
+Where the walls have no room for that many, [cool the hall with rear doors](rear-doors-and-coolant-loops.md): each takes its
+cabinet's heat before it gets to the room, and the search counts the floor they stand on.
+
 ## Follow each hose, whip and bundle
 
 Each cabinet gets what it needs from what runs over its row: a hose from the supply and the return if the coolant

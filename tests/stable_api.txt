@@ -5509,6 +5509,7 @@ ictdesign.spaces.cooling.Cdu.footprint_mm
 ictdesign.spaces.cooling.Cdu.wet_kg
 ictdesign.spaces.cooling.CoolingError
 ictdesign.spaces.cooling.Fluid(slug, name, density_kg_per_m3, cp_kj_per_kg_c, source=)
+ictdesign.spaces.cooling.PipeLimit(flow_lpm, heat_kw)
 ictdesign.spaces.cooling.RearDoor(slug, name, height_mm, width_mm, depth_mm, gap_mm, source=)
 ictdesign.spaces.cooling.RearDoor.added_depth_mm
 ictdesign.spaces.cooling.Split(heat_kw, liquid_kw, air_kw, flow_lpm, airflow_m3_per_h, room_air_enough)
@@ -5519,6 +5520,7 @@ ictdesign.spaces.cooling.cdu(slug=)
 ictdesign.spaces.cooling.flow_lpm(heat_kw, rise_c, by=)
 ictdesign.spaces.cooling.fluid(slug)
 ictdesign.spaces.cooling.limit(slug)
+ictdesign.spaces.cooling.pipe_limit(bore_mm, *, lpm_per_kw=, speed_m_per_s=)
 ictdesign.spaces.cooling.rear_door(slug=)
 ictdesign.spaces.cooling.split(heat_kw, liquid_fraction, *, liquid_rise_c=, air_rise_c=)
 ictdesign.spaces.entrance.Demarc(tag, x_mm, y_mm, provider=)

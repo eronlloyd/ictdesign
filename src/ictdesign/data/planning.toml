@@ -328,6 +328,11 @@ value = 1829
 source = "Planning default, tied to the working space for equipment over 1,000 V with a grounded wall opposite, 6 ft at 9,001 to 25,000 V to ground (34.5 kV between phases is 19.9 kV to ground): NFPA 70 (NEC) Table 110.34(A) condition 2, as the public Washington Administrative Code 296-307-36230 gives it (needs validation, pending)"
 
 [[default]]
+slug = "rear-door-delta-t-k"
+value = 6
+source = "Planning default: the water of a rear-door cooler comes back 6 K warmer, our own stand-in (needs validation, pending); take it from the maker's performance data at the building's water temperature"
+
+[[default]]
 slug = "hanger-least-mm"
 value = 600
 source = "Planning default: hangers along a tray, busway or pipe no closer together than 600 mm, so that a person's arms and shoulders get in between them; set from the structural engineer's hanger design"

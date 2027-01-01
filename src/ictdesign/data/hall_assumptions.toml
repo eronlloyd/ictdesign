@@ -1065,6 +1065,38 @@ used = "The floor load checks"
 source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"
 
 [[found]]
+key = "rear_door_kw"
+what = "power.rear_door_kw"
+name = "Most heat a rear door takes"
+unit = "kW"
+used = "The heat left to the room's air, and the water to the doors"
+source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"
+
+[[found]]
+key = "rear_door_rise_c"
+what = "power.rear_door_rise_c"
+name = "How much warmer a rear door's water comes back"
+unit = "°C"
+used = "The flow of water to the doors"
+source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"
+
+[[found]]
+key = "rear_door_mm"
+what = "power.rear_door_mm"
+name = "Depth of a rear door, and the gap to its cabinet"
+unit = "mm"
+used = "The floor every row keeps behind its cabinets"
+source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"
+
+[[found]]
+key = "rear_door_kg"
+what = "power.rear_door_kg"
+name = "A rear door in service"
+unit = "kg"
+used = "The floor load checks"
+source = "Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml"
+
+[[found]]
 key = "valves"
 what = "shutoff valves"
 name = "Shutoff valves where the rows' pipes join the mains"

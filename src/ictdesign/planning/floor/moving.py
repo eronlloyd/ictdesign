@@ -134,13 +134,16 @@ def row_places(design: Design, row: int, rules: RuleSet) -> list[Target]:
     """
     rows = design.plan.rows
     i, s = _line(rows, row), Spacing.of(rules)
-    line, deep = rows.lines[i], rows.size_mm(rows.lines[i])[1]
+    line = rows.lines[i]
+    low_mm, high_mm = rows.floor_mm(line)
+    deep = high_mm - low_mm
+    ahead = line.y_mm - low_mm  # how far the cabinets stand from the low side of their floor
     edges = _edges(rows)
     start, end = edges[i][0], edges[i + 1][1]  # all the floor it could stand on
     first, last = i == 0, i == len(rows.lines) - 1
     low = "the wall" if first else _name(rows, i - 1).lower()
     high = "the wall" if last else _name(rows, i + 1).lower()
-    found = [(0, line.y_mm, "where it stands")]
+    found = [(0, low_mm, "where it stands")]
 
     def beside(rank: int, gap: int, why: str, *, wall: bool = False) -> None:
         """The places with this much floor on one side, toward a wall or toward other rows."""
@@ -161,6 +164,7 @@ def row_places(design: Design, row: int, rules: RuleSet) -> list[Target]:
                           f"{s.beside_column_mm:,} mm before a column"))  # fmt: skip
     found.append((4, (start + end - deep) // 2, f"halfway from {low} to {high}"))
     axis, off = _across(rows)
+    off += ahead
 
     def fits(at: int) -> bool:
         """Whether every pod, MDA and cross tray still has its room with the line there."""
@@ -218,7 +222,7 @@ def _name(rows: RowPlan, line: int) -> str:
 
 def _edges(rows: RowPlan) -> list[tuple[int, int]]:
     """The strips of floor before the first line, between each two and after the last."""
-    at = [(0, 0), *((x.y_mm, x.y_mm + rows.size_mm(x)[1]) for x in rows.lines),
+    at = [(0, 0), *(rows.floor_mm(x) for x in rows.lines),
           (rows.room.width_mm, rows.room.width_mm)]  # fmt: skip
     return [(a[1], b[0]) for a, b in pairwise(at)]
 
@@ -233,18 +237,19 @@ def _moved(rows: RowPlan, to_mm: Mapping[int, float]) -> RowPlan:
     bands, lines = _bands(rows.room), []
     for i, x in enumerate(rows.lines):
         y, s = go.get(i, x.y_mm), rows.spacing_of(x)
-        reach = s.cabinet_mm[1] + s.door_swing_mm
-        hit = any(a - reach < y < b + s.door_swing_mm for a, b in bands)
-        lines.append(x if y == x.y_mm else replace(x, y_mm=y, touched=hit))
-    new = replace(rows, lines=tuple(lines))
-    for i, (a, b) in enumerate(_edges(new)):
+        new = replace(x, y_mm=y)
+        lo, hi = rows.floor_mm(new)
+        hit = any(a < hi + s.door_swing_mm and lo - s.door_swing_mm < b for a, b in bands)
+        lines.append(x if y == x.y_mm else replace(new, touched=hit))
+    moved = replace(rows, lines=tuple(lines))
+    for i, (a, b) in enumerate(_edges(moved)):
         if a <= b:
             continue
         if i == 0 or i == len(lines):
-            raise RuleError(f"{_name(new, min(i, len(lines) - 1))} would stand outside the room.")
-        raise RuleError(f"{_name(new, i - 1)} and {_name(new, i).lower()} would stand in each "
+            raise RuleError(f"{_name(moved, min(i, len(lines) - 1))} would stand outside the room.")
+        raise RuleError(f"{_name(moved, i - 1)} and {_name(moved, i).lower()} would stand in each "
                         "other, or change places.")  # fmt: skip
-    return new
+    return moved
 
 
 def _again(plan: PodPlan, rows: RowPlan) -> PodPlan:
@@ -298,7 +303,7 @@ def _spaced(rows: RowPlan, s: Spacing, rules: RuleSet) -> list[Problem]:
                 wrong("beside-column", f"{where} has {clear:,} mm clear beside a column; the least "
                                        f"is {s.beside_column_mm:,} mm.")  # fmt: skip
     for i, x in enumerate(rows.lines):
-        deep = rows.size_mm(x)[1]
+        deep, (lo, hi) = rows.size_mm(x)[1], rows.floor_mm(x)
         near, far = s.tray_mm if x.front < 0 else (deep - s.tray_mm[1], deep - s.tray_mm[0])
         if any(c0 - s.tray_gap_mm < x.y_mm + far and x.y_mm + near < c1 + s.tray_gap_mm
                for c0, c1 in bands):  # fmt: skip
@@ -306,5 +311,5 @@ def _spaced(rows: RowPlan, s: Spacing, rules: RuleSet) -> list[Problem]:
                               f"or within {s.tray_gap_mm:,} mm of one.")  # fmt: skip
         out += [Problem("door", f"{_name(rows, i)} would stand in front of {d.name}.", (d.name,),
                         "error") for d in rows.room.doors if d.at_row_ends
-                and d.span_mm[0] - deep < x.y_mm < d.span_mm[1]]  # fmt: skip
+                and d.span_mm[0] < hi and lo < d.span_mm[1]]  # fmt: skip
     return out

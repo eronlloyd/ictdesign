@@ -94,8 +94,9 @@ Five pods, each with its spare CDU. That is the price of cooling in this room: t
 positions side by side, and the network racks between them break up some runs, so keep a few more open than
 `places_needed` says.
 
-The warning is about the other 15 % of the heat. A GB200 rack leaves 18 kW to the room's air. Air
-handlers and rear doors are not placed: the plan only says how much they have to take. The error is about what
+The warning is about the other 15 % of the heat. A GB200 rack leaves 18 kW to the room's air. This function places no
+air handlers or rear doors: the plan only says how much they have to take. A hall's file can place both
+([Cool a planned hall with rear doors](rear-doors-and-coolant-loops.md)). The error is about what
 hangs over the fullest rows: [see what holds the busways](#see-what-holds-the-busways).
 
 ## Check each row's power
