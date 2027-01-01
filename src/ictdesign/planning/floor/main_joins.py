@@ -17,7 +17,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from ...geometry.plan import Box, Point, boxes_overlap, grow_box
-from ...pathways.pipe_fittings import PipeFitting, valve_for
+from ...pathways.pipe_fittings import PipeFitting, riser, valve_for
 from ...pathways.services import ServiceRun, service_rule
 from ...precision import COINCIDENT_MM, fmt
 from ...problems import Problem
@@ -25,9 +25,11 @@ from ...spaces.hall import top_mm
 from ...spaces.keys import rack_name
 from .mains import Main
 from .overhead import over_floor
+from .under_mains import on_panels, solids_under, valve_under
 
 if TYPE_CHECKING:
-    from ...spaces.floor import Layout
+    from ...spaces.floor import Layout, Pathway
+    from ...spaces.raised_floor import RaisedFloor
 
 __all__ = ["with_joins"]
 
@@ -37,7 +39,9 @@ _FAR_MM = 1500.0  # the farthest a valve stands from its main
 _GAP_MM = 25.0  # between a valve and the riser
 
 
-def with_joins(layout: Layout, mains: Iterable[Main], only: Container[str] | None = None
+def with_joins(layout: Layout, mains: Iterable[Main], only: Container[str] | None = None, *,
+               floor: RaisedFloor | None = None, trays: Iterable[Pathway] = (),
+               on: Iterable[tuple[str, Box]] = ()
                ) -> tuple[Layout, list[Problem]]:  # fmt: skip
     """The layout with a riser and a shutoff valve at each join of a row's pipe and a main.
 
@@ -49,12 +53,16 @@ def with_joins(layout: Layout, mains: Iterable[Main], only: Container[str] | Non
         What ``mains.mains`` made.
     only
         Put them on these rows' pipes, by name, and leave the others where they are.
+    floor, trays, on
+        The raised floor that some mains lie under, more trays down there, and what stands on its
+        panels beside the cabinets.
 
     Returns
     -------
     tuple[Layout, list[Problem]]
         A copy with its ``service_fittings``, and a ``valve-reach`` warning that names the valves
-        with no place where a hand reaches them. Those stand next to their main.
+        with no place where a hand reaches them, and a ``valve-tile`` warning for those under a
+        raised floor with no panel over them that can be lifted. Those stand next to their main.
     """
     runs = {r.name: r for r in layout.service_runs}
     joins = [(m, j) for m in mains for j in m.joins if j.pipe in runs and m.name in runs
@@ -62,14 +70,28 @@ def with_joins(layout: Layout, mains: Iterable[Main], only: Container[str] | Non
     kept = [f for f in layout.service_fittings if only is not None and f.run not in only]
     out = list(kept)
     bare = replace(layout, service_fittings=[])
-    out += [_riser(runs[j.pipe], runs[m.name], j.at_mm) for m, j in joins]
+    one = {(m.name, j.at_mm): j for m, j in reversed(joins)}  # two rows in one line share theirs
+    out += [riser(runs[j.pipe], runs[m.name], j.at_mm) for m, j in joins
+            if one[m.name, j.at_mm] is j]  # fmt: skip
     if only is None:
         out += _under_links(runs, [m for m in mains if m.name in runs])
     there = [(o.name, o.box_mm, o.low_mm, o.high_mm) for o in over_floor(bare)] if joins else []
     there += [(rack_name(layout, p), p.box_mm, 0.0, top_mm(p)) for p in layout.racks]
     there += [(f.name, f.box_mm, f.elevation_mm, f.elevation_mm + f.height_mm) for f in out]
-    stuck = []
+    low = solids_under(replace(layout, service_fittings=out), floor, trays) if floor else []
+    panels = on_panels(layout, on) if floor else []
+    stuck: list[str] = []
+    shut: list[tuple[str, str]] = []
     for m, j in joins:
+        if floor and runs[j.pipe].elevation_mm < 0:
+            own = [t for t in low if t[0] != f"{j.pipe} riser to {m.name}"]
+            valve, over = valve_under(runs[j.pipe], runs[m.name], j.at_mm, own, floor, panels)
+            out.append(valve)
+            low.append((valve.name, valve.box_mm, valve.elevation_mm,
+                        valve.elevation_mm + valve.height_mm))  # fmt: skip
+            if over:
+                shut.append((valve.name, over))
+            continue
         valve, clear = _valve(runs[j.pipe], runs[m.name], j.at_mm, there,
                               float(layout.floor.ceiling_mm))  # fmt: skip
         out.append(valve)
@@ -84,22 +106,14 @@ def with_joins(layout: Layout, mains: Iterable[Main], only: Container[str] | Non
             "valve-reach", f"{n} shutoff valve{'' if n == 1 else 's'} on the coolant mains, such "
             f"as {stuck[0]}, {'has' if n == 1 else 'have'} no place with {room} free on any side "
             "for a hand.", tuple(stuck), "warning"))  # fmt: skip
+    problems += [Problem("valve-tile", f"The {name} is under a floor tile that can't be lifted: "
+                         f"{over}. Move it, or keep that tile free.", (name,), "warning")
+                 for name, over in shut]  # fmt: skip
     return replace(layout, service_fittings=out), problems
 
 
 def _axis(r: ServiceRun) -> int:
     return 0 if r.points[0][1] == r.points[1][1] else 1
-
-
-def _riser(pipe: ServiceRun, main: ServiceRun, at: Point) -> PipeFitting:
-    """The short pipe from a run up to the one that lies over it, as wide as the lower."""
-    half, low = pipe.width_mm / 2, pipe.elevation_mm + pipe.height_mm
-    high = main.elevation_mm - low
-    x, y = at
-    return PipeFitting(f"{pipe.name} riser to {main.name}", "riser", pipe.name, main.name,
-                       pipe.kind, pipe.size, _tidy((x - half, y - half, x + half, y + half)),
-                       round(low, 1), round(high, 1),
-                       round(pipe.kg_per_m * (high + pipe.height_mm) / 1000, 1))  # fmt: skip
 
 
 def _under_links(runs: dict[str, ServiceRun], mains: Sequence[Main]) -> Iterator[PipeFitting]:
@@ -110,7 +124,7 @@ def _under_links(runs: dict[str, ServiceRun], mains: Sequence[Main]) -> Iterator
                 on = runs[m.name]
                 if (m.joins and on.kind == link.kind and on.elevation_mm < link.elevation_mm
                         and boxes_overlap(grow_box((*at, *at), 1.0), on.box_mm)):  # fmt: skip
-                    yield _riser(on, link, at)
+                    yield riser(on, link, at)
 
 
 def _valve(pipe: ServiceRun, main: ServiceRun, at: Point, there: Sequence[_Thing],

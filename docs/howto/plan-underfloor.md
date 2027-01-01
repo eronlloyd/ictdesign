@@ -62,7 +62,7 @@ Here is the example hall in Python, with its trunks below and its cords overhead
 >>> best = finish(hall, found.designs, ask["rules"])[0]
 >>> said = results(hall, ask["rules"], found, [best])
 >>> # What it says about the space down there
->>> for note in said["notes"][-4:]:
+>>> for note in said["notes"][-5:-1]:
 ...     print("-", note)
 - under the floor, 348 m of tray between the pedestals, and 48 openings for cables. Brackets on the pedestals would carry up to 0.59 kN (132 lb) each, with every tray at its rated load.
 - airflow panels: 265 of “Directional aluminum grate, 60% open, 1,500 lb”. At 12.5 Pa the cooling units supply 933,338 m³/h, 48,238 of it through the joints and openings.

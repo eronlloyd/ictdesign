@@ -2517,7 +2517,7 @@
     "PipeFitting": {
       "type": "object",
       "title": "PipeFitting",
-      "description": "A ``riser`` or a ``valve`` (its ``kind``) on a ``run`` of the layout's ``service_runs``, for a ``size`` of ``data/row_services.toml``. ``main`` is the run that a riser turns up into, or that a valve shuts its own run off from, and ``service`` what its pipe is: ``coolant-supply`` or ``coolant-return``. It fills ``box_mm`` in plan from ``elevation_mm`` up by ``height_mm``.",
+      "description": "A ``riser`` or a ``valve`` (its ``kind``) on a ``run`` of the layout's ``service_runs``, for a ``size`` of ``data/row_services.toml``. ``main`` is the run that a riser turns up or down into, or that a valve shuts its own run off from, and ``service`` what its pipe is: ``coolant-supply`` or ``coolant-return``. It fills ``box_mm`` in plan from ``elevation_mm`` up by ``height_mm``.",
       "properties": {
         "name": {
           "type": "string"

@@ -25,7 +25,7 @@ guide [Hand a hall plan over](https://www.ictdesign.dev/howto/hand-a-hall-plan-o
 >>> hall = example()
 >>> best = finish(hall, search(**hall.request(), target_value=4).designs[:1])[0]
 >>> [t.name for t in terms(best)][:6]
-['aisle', 'cold aisle', 'hot aisle', 'corridor', 'row', 'scalable unit (SU)']
+['aisle', 'cold aisle', 'hot aisle', 'corridor', 'main corridor', 'side corridor']
 >>> pages = handoff_pages(hall, best)
 >>> pages[2].title
 'Hall 1: for the architect'
@@ -58,9 +58,10 @@ from ..structural_loads import add_loads, load_types
 from .areas import RESERVED
 from .assumptions import PEOPLE, HallValue, Register, assumptions, structural
 from .coolant_loops import coolant_loops
+from .corridors import corridors
 from .doors import CHECK_IN, EMERGENCY, EQUIPMENT, door_ways
 from .overhead import Clear, clear_heights
-from .rules import FIXED, Limit, RuleSet, Setting
+from .rules import CODE_WINS, FIXED, Limit, RuleSet, Setting
 
 if TYPE_CHECKING:
     from ...spaces.floor import Layout
@@ -138,6 +139,10 @@ def _places(made: Finished) -> dict[str, Point]:
             out[f"{kind}-aisle"] = _middle(longest, 0.6)
     if ways := _corridors(made):
         out["corridor"] = _middle(ways[0], 0.9)
+    every = corridors(layout)
+    for kind, along in (("main", 0.06), ("side", 0.06), ("middle", 0.06), ("perimeter", 0.3)):
+        if at := [c.box_mm for c in every if c.kind == kind]:
+            out[f"{kind}-corridor"] = _middle(at[-1], along)
     groups: dict[str, list[Box]] = {}
     for p in layout.racks:
         if p.group:
@@ -227,8 +232,10 @@ def terms(made: Finished) -> list[HallTerm]:
     """
     at = _places(made)
     known = {t.slug: t for t in glossary()}
-    order = ("aisle", "cold-aisle", "hot-aisle", "closed-aisle", "corridor", "row", "scalable-unit",
-             "pod", "mda", "row-tray", "backbone-tray", "cross-tray", "row-crossing", "tray-tier",
+    order = ("aisle", "cold-aisle", "hot-aisle", "closed-aisle", "corridor",
+             "main-corridor", "side-corridor", "middle-corridor", "perimeter-corridor", "row",
+             "scalable-unit", "pod", "mda", "row-tray", "backbone-tray", "cross-tray",
+             "row-crossing", "tray-tier",
              "busway", "tap-box", "coolant-pipe", "coolant-main", "shutoff-valve", "cooling-unit",
              "power-rack", "air-handler", "rear-door", "racking", "raised-floor", "reserved-area",
              "check-in-door", "emergency-exit", "equipment-door")  # fmt: skip
@@ -242,7 +249,9 @@ def terms(made: Finished) -> list[HallTerm]:
 @dataclass(frozen=True, slots=True)
 class LimitRow:
     """A rule beside what the best layout measures: its ``value`` and ``measured`` in words, whether
-    it is ``met``, its ``basis``, its ``source`` and who must agree to change it (``ask``)."""
+    it is ``met``, its ``basis``, its ``source`` and who must agree to change it (``ask``).
+    ``recommended`` is the value recommended, in words, and ``short`` how far the layout is from it,
+    both empty where there is nothing to say."""
 
     rule: str
     name: str
@@ -252,6 +261,8 @@ class LimitRow:
     ask: str
     measured: str
     met: bool
+    recommended: str = ""
+    short: str = ""
 
 
 def _with(value: float | tuple[float, ...], unit: str) -> str:
@@ -289,11 +300,12 @@ def limit_rows(rules: RuleSet, made: Finished) -> list[LimitRow]:
     """
     out, sizes = [], _sizes(made)
 
-    def row(r: Setting | Limit, value: str, measured: str, met: bool) -> None:
+    def row(r: Setting | Limit, value: str, measured: str, met: bool, short: str = "") -> None:
         source = "; ".join(x for x in (r.source, r.tied_to and f"tied to {r.tied_to}") if x)
         out.append(LimitRow(r.id, r.name, value, r.basis, source or r.why,
-                            "nobody: it is fixed" if r.ask == FIXED else r.ask, measured,
-                            met))  # fmt: skip
+                            "nobody: it is fixed" if r.ask == FIXED else r.ask, measured, met,
+                            "" if r.recommended_value is None
+                            else _with(r.recommended_value, rules.unit(r.id)), short))  # fmt: skip
 
     for s in rules.settings:
         got = sizes.get(s.id)
@@ -303,12 +315,47 @@ def limit_rows(rules: RuleSet, made: Finished) -> list[LimitRow]:
         least = s.id.endswith("-min")
         v = min(got) if least else max(got)
         met = v >= s.value - 1 if least else v <= s.value + 1
-        row(s, _with(s.value, s.unit), _with(v, s.unit), met)
+        row(s, _with(s.value, s.unit), _with(v, s.unit), met, short_of(s, v) if met else "")
     for x in rules.limits:
         kept, unit, got_ = rules.value(x.id), rules.unit(x.id), made.design.limits[x.id]
         side = "at least" if x.at_most is None else "at most"
-        row(x, f"{side} {_with(kept, unit)}", _with(round(got_, 2), unit), x.met(got_))
+        met = x.met(got_)
+        row(x, f"{side} {_with(kept, unit)}", _with(round(got_, 2), unit), met,
+            x.short(got_) if met else "")  # fmt: skip
     return out
+
+
+def short_of(s: Setting, value: float) -> str:
+    """How far the least or the most that a layout has of a size is from the one recommended, in
+    words; nothing where it is as good, or none is recommended."""
+    least, r = s.id.endswith("-min"), s.recommended_value
+    if r is None or (value >= r - 1 if least else value <= r + 1):
+        return ""
+    return (f"{s.name} is {_with(value, s.unit)}: within the limit, and "
+            f"{_with(abs(value - r), s.unit)} {'short of' if least else 'over'} the "
+            f"{_with(r, s.unit)} recommended.")  # fmt: skip
+
+
+def advice(rules: RuleSet, made: Finished) -> list[str]:
+    """How far a layout is from each recommended value that it is short of.
+
+    Parameters
+    ----------
+    rules
+        The rules it was judged by.
+    made
+        The best design, as ``hall_results.finish`` made it.
+
+    Returns
+    -------
+    list[str]
+        A sentence for each.
+    """
+    if not any(x.recommended_value is not None for x in rules.settings) and not any(
+        x.recommended_value is not None for x in rules.limits
+    ):
+        return []
+    return [r.short for r in limit_rows(rules, made) if r.short]
 
 
 # --- a sheet -------------------------------------------------------------------------------------
@@ -711,8 +758,11 @@ def _limits(hall: str, rules: RuleSet, made: Finished, every: Register) -> _Shee
     tables = [_table("Rules, and what this layout measures",
                      (("Rule", 22), ("Value", 17), ("Layout", 15), ("Kept", 8), ("Basis", 13),
                       ("Source", 34), ("Who agrees to a change", 19)),
-                     rows=[(r.name, r.value, r.measured, "yes" if r.met else "NO", r.basis,
-                            r.source, r.ask) for r in rows])]  # fmt: skip
+                     rows=[(r.name, r.value + (f" (recommended {r.recommended})"
+                                               if r.recommended else ""),
+                            r.measured, ("yes, short of recommended" if r.short else "yes")
+                            if r.met else "NO", r.basis, r.source, r.ask)
+                           for r in rows])]  # fmt: skip
     goals = [(g.name, f"the {g.want}",
               f"{made.design.goals[g.id]:,.4g} {rules.unit(g.id)}".strip())
              for g in rules.goals]  # fmt: skip
@@ -725,7 +775,7 @@ def _limits(hall: str, rules: RuleSet, made: Finished, every: Register) -> _Shee
     )
     return _Sheet(f"{hall}: the limits it is planned to",
                   f"Every rule the plan keeps, and who has to agree before one changes. {said} "
-                  f"{_count(mine)}",
+                  f"{_count(mine)} {CODE_WINS[0].upper()}{CODE_WINS[1:]}",
                   _plan(_bare(made.layout)), tables, layout=made.layout,
                   keys=_colors(made))  # fmt: skip
 
@@ -968,6 +1018,8 @@ def _services(hall: HallFile, made: Finished, asked: Sequence[HallValue]) -> _Sh
               f"{r.used_pct:g} %", lpm(flows[r.name].flow_lpm) if r.name in flows else "no pipe")
              for r in sorted(p.rows, key=lambda r: _natural(r.name))]  # fmt: skip
     feed = [("The hall takes from its feed", f"{kw(p.feed_kw)}"),
+            *([("Of it, the air handlers" if p.air_handlers_kw else "And the air handlers",
+                kw(p.air_handlers_kw) if p.air_handlers_kw else _BLANK)] if found.air else []),
             ("The feed the building gives", _BLANK if p.services.hall_feed_kw is None
              else f"{kw(p.services.hall_feed_kw)}"),
             ("The most one pod takes", f"{kw(max(x.feed_kw for x in p.pods))}"),

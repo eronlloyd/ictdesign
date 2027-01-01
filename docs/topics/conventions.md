@@ -591,6 +591,10 @@ Terms used in one sense only (`data/glossary.toml`).
 | MPO | The multi-fiber push-on connector, generic; an MTP plug is a brand of MPO and is modeled as mpo. | A brand: maker names go only on a user's own vendor rows or notes. |
 | ERCES | Emergency responder communication enhancement system, the current term. | ERRCS, its former name, kept only as a deprecated alias. |
 | corridor | A circulation route that runs across the rows, from one end of the hall's lines to the other, wide enough for people and equipment. | An aisle, which runs along the rows. A pathway for cables: a backbone tray runs over a corridor, and is not one. |
+| main corridor | A corridor between two rows, with the backbone tray that joins their row trays over it or under its floor. | A side corridor, which has no backbone tray. |
+| side corridor | A corridor between two rows with no backbone tray along it: the ends of two pods' rows meet there. | A perimeter corridor, which lies along a wall. |
+| middle corridor | A side corridor with a door at one of its ends, kept clear from wall to wall as a way out through the middle of the hall. | Room to park or store anything: nothing may stand in it. |
+| perimeter corridor | The clear floor between the rows and a wall, all the way round the hall. | The working room in front of units that stand along the wall, which is part of it. |
 | aisle | The clear floor between two rows that stand face to face or back to back, along their length. | A corridor, which runs across the rows. |
 | cold aisle | An aisle the cabinets' fronts face, where the cool air goes in. |  |
 | hot aisle | An aisle the cabinets' rears face, where the warm air comes out. |  |

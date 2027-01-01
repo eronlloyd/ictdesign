@@ -31,6 +31,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from itertools import pairwise
 
 from ..parts.assembly import Placement
@@ -307,6 +308,9 @@ def _beam(length_mm: float, ei_nmm2: float, supports_mm: Sequence[float],
     return _Beam(x, u[::2], moment, reactions)
 
 
+_same_beam = lru_cache(maxsize=4096)(_beam)  # most of a row's trapezes are alike
+
+
 def check_anchors(frame: Frame, structure: str) -> list[Problem]:
     """What of a frame's anchors can't hold to the structure over it, one problem for each kind.
 
@@ -398,8 +402,8 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
         s = m.section
         own = (0.0, m.length_mm, s.weight_kg_per_m / 1000 * G_N_PER_KG)
         while True:
-            beam = _beam(m.length_mm, s.modulus_mpa * s.inertia_mm4, at, points[m.name],
-                         [own, *spreads[m.name]])  # fmt: skip
+            beam = _same_beam(m.length_mm, s.modulus_mpa * s.inertia_mm4, tuple(at),
+                              tuple(points[m.name]), (own, *spreads[m.name]))  # fmt: skip
             up = [(n, i) for i, n in enumerate(beam.reactions_n)
                   if not at_least(n / G_N_PER_KG, 0)]  # fmt: skip
             if not up or len(at) < 3:

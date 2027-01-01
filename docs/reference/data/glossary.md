@@ -19,7 +19,7 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 
 ## `[[term]]`
 
-34 rows.
+38 rows.
 
 | `slug` | `term` | `means` | `not` | `avoid` | `instead` | `basis` | Source |
 |---|---|---|---|---|---|---|---|
@@ -31,6 +31,10 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 | mpo | MPO | The multi-fiber push-on connector, generic; an MTP plug is a brand of MPO and… | A brand: maker names go only on a user's own vendor rows or notes. | [] |  | standard | [3] |
 | erces | ERCES | Emergency responder communication enhancement system, the current term. | ERRCS, its former name, kept only as a deprecated alias. | [] |  | standard | [4] |
 | corridor | corridor | A circulation route that runs across the rows, from one end of the hall's lin… | An aisle, which runs along the rows. A pathway for cables: a backbone tray ru… | [] |  | convention | [5] |
+| main-corridor | main corridor | A corridor between two rows, with the backbone tray that joins their row tray… | A side corridor, which has no backbone tray. | [] |  | convention | [5] |
+| side-corridor | side corridor | A corridor between two rows with no backbone tray along it: the ends of two p… | A perimeter corridor, which lies along a wall. | [] |  | convention | [5] |
+| middle-corridor | middle corridor | A side corridor with a door at one of its ends, kept clear from wall to wall … | Room to park or store anything: nothing may stand in it. | [] |  | convention | [5] |
+| perimeter-corridor | perimeter corridor | The clear floor between the rows and a wall, all the way round the hall. | The working room in front of units that stand along the wall, which is part o… | [] |  | convention | [5] |
 | aisle | aisle | The clear floor between two rows that stand face to face or back to back, alo… | A corridor, which runs across the rows. | [] |  | convention | [5] |
 | cold-aisle | cold aisle | An aisle the cabinets' fronts face, where the cool air goes in. |  | [] |  | convention | [5] |
 | hot-aisle | hot aisle | An aisle the cabinets' rears face, where the warm air comes out. |  | [] |  | convention | [5] |

@@ -10,21 +10,26 @@ import pytest
 from ictdesign.data import by_slug
 from ictdesign.draw import svg_file
 from ictdesign.geometry.plan import boxes_overlap
+from ictdesign.pathways.services import check_services
 from ictdesign.planning.floor import coolant_loops as loops_module
 from ictdesign.planning.floor import rear_doors as module
 from ictdesign.planning.floor.assumptions import assumptions
 from ictdesign.planning.floor.coolant_loops import coolant_loops, loops_sheet
-from ictdesign.planning.floor.hall_file import example_texts, loads
+from ictdesign.planning.floor.hall_file import example, example_texts, loads
 from ictdesign.planning.floor.hall_parts import model
-from ictdesign.planning.floor.hall_results import plan, results
+from ictdesign.planning.floor.hall_results import finish, plan, results
 from ictdesign.planning.floor.hall_services import HallPower, HallService
 from ictdesign.planning.floor.handoff import handoff_pages
 from ictdesign.planning.floor.mirror import mirror, mirror_room, misfits
 from ictdesign.planning.floor.moving import move_rows, row_places
 from ictdesign.planning.floor.part_list import ids_in
+from ictdesign.planning.floor.racking import HallRacking
+from ictdesign.planning.floor.raised import HallRaisedFloor
 from ictdesign.planning.floor.rear_doors import behind_mm, rear_door_of
 from ictdesign.planning.floor.rows import row_plans
 from ictdesign.planning.floor.rules import RuleError
+from ictdesign.planning.floor.search import search
+from ictdesign.planning.floor.underfloor import HallUnderfloor
 from ictdesign.planning.structural_loads import structural_loads
 from ictdesign.spaces.cooling import CoolingError, pipe_limit, rear_door
 from ictdesign.spaces.floor_plan import floor_plan
@@ -314,3 +319,36 @@ def test_the_command_writes_the_diagram(tmp_path):
     code, _, err = run(tmp_path / "hall.toml", "-o", tmp_path / "out", "--quiet")
     assert code == 0, err
     assert "</svg>" in (tmp_path / "out" / "layout-1-loops.svg").read_text()
+
+
+# --- pipes under a raised floor ---
+
+
+@pytest.mark.parametrize("racked", [False, True])
+def test_mains_under_a_raised_floor_join_the_coolant_and_leave_the_water(racked):
+    water = [HallService(f"water-{way}", at, -500, "dn150")
+             for way, at in (("supply", 250), ("return", 450))]  # fmt: skip
+    coolant = [HallService(f"coolant-{way}", at, -500, "dn150")
+               for way, at in (("supply", 850), ("return", 1050))]  # fmt: skip
+    hall = replace(
+        example(),
+        raised_floor=HallRaisedFloor(900, weight_kg={"GPU*": 1470, "*": 900}),
+        underfloor=HallUnderfloor(cables=()),
+        power=HallPower(it_kw={"GPU*": 60, "*": 10}, liquid_pct={"GPU*": 80}, rear_door=("GPU*",)),
+        racking=HallRacking() if racked else None,
+        service=(*coolant, *water),
+    )
+    rules = hall.ruleset()
+    made = finish(hall, search(**{**hall.request(rules), "keep": 1}).designs, rules)[0]
+    served, layout = made.served, made.layout
+    assert served.doors and served.water_flows()
+    assert {m.pod for m in served.mains} == {g.pod for g in served.power.gear}
+    runs = {r.name: r for r in layout.service_runs}
+    joined = [runs[j.pipe] for m in served.mains for j in m.joins]
+    assert joined and {r.kind for r in joined} == {"coolant-supply", "coolant-return"}
+    assert {r.kind for r in layout.service_runs} >= {"water-supply", "water-return"}
+    assert not [p for p in check_services(layout) if p.severity == "error"]
+    held = [p for p in served.missing if p.kind == "valve-tile"]
+    assert racked or not held  # a racking post may hold one down
+    # a rear door hangs on its cabinet and opens, so it doesn't hold a tile down
+    assert not {name for name, _ in served.stands} & {g.name for g in served.doors}

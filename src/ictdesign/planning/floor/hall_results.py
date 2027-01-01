@@ -14,7 +14,7 @@ layout with how full its trays are.
 >>> found = search(**request, target_value=8)
 >>> said = results(hall, request["rules"], found)
 >>> said["layouts"][0]["goals"]["pods"], said["most_pods_possible"], len(said["notes"])
-(8, 9, 3)
+(8, 9, 4)
 """
 
 from __future__ import annotations
@@ -44,6 +44,7 @@ from .block_totals import said as blocks_said
 from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
 from .columns import assumed_note
+from .corridors import add_corridors, check_fronts
 from .device_power import device_power, power_problems
 from .diverse_paths import diverse_paths, second_tray
 from .door_sheet import add_doors
@@ -57,6 +58,7 @@ from .hall_joints import Crossing, check_building_joints, crossings, joints_said
 from .hall_parts import hung
 from .hall_services import KEPT
 from .hall_wifi import add_access_points
+from .handoff import advice
 from .hang import drop_loads
 from .lights import add_lights
 from .mixed import MixedRacks, check_blocks
@@ -68,7 +70,7 @@ from .power_sheet import notes as power_notes
 from .power_sheet import said as power_said
 from .raised import add_raised
 from .rows import Spacing
-from .rules import RuleError
+from .rules import CODE_WINS, RuleError
 from .structure import notes as load_notes
 from .structure import said as loads_said
 from .underfloor import add_underfloor
@@ -372,12 +374,14 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         notes += _distribution(best.plan)
         notes += _areas(hall, closed, made[0].problems)
         notes += _first(check_raceways(closed)) + _first(check_tray_supports(closed))
+        notes += _first(check_fronts(closed))
         overhead, said = _overhead(closed)
         notes += said
         if hall.ceiling:
             devices = device_loads(made[0])
             ceilings = hall.ceilings(closed, devices)
             notes += _ceiling(ceilings, "the trays and devices" if devices else "the trays")
+        notes += advice(rules, made[0])
         built = made[0].buildout
         routes = built.routes if built else hall.equipment_routes(closed)
         notes += _moved(hall, routes)
@@ -427,6 +431,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             floor["phases"] = [_phase(built, end) for end in built.ends]
             notes += [p.message for p in built.problems]
             notes += _floor_work(built) if made[0].under else []
+    notes.append(CODE_WINS)
     return {"hall": hall.name,
             **({"hall_files": list(hall.files)} if len(hall.files) > 1 else {}),
             "rules": rules.digest, "search": found.digest,
@@ -555,6 +560,7 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     made = finished or finish(hall, [design])[0]
     closed = made.layout
     d = add_fills(_bare(made), design.cabling)
+    add_corridors(d, closed)
     if made.served:
         _add_gear(d, made.served.gear)
     if hall.room.column_grid:
