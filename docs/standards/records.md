@@ -157,6 +157,10 @@ named everywhere else, rack and device types from the catalog by slug (one of yo
 A [module](../reference/modules/stamps.md) of repeatable infrastructure, such as a pod of racks,
 is written the same way, `ictdesign.module`, with its sub-modules by slug.
 
+A script or an agent can edit a saved layout without the Python model:
+[`spaces.layout_edits`](../reference/spaces/layout_edits.md) adds, changes, moves and removes its parts
+by key, as the guide to [designing with an agent](../howto/mcp-server.md#lay-out-a-floor) shows.
+
 ## Errors that name the field
 
 Reading checks every value against its field's type and runs the model's own checks. A bad

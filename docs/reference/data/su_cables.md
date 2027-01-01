@@ -37,7 +37,7 @@ or needs; confirm them with NVIDIA before ordering.
 | dgx-h100 | dgx-h100 | DGX SuperPOD with DGX H100 | 32 | node | RA-11333-001 | V11 | 2023-09-22 | 2025-11-19 | true | [1] |
 | dgx-h200 | dgx-h200 | DGX SuperPOD with DGX H200 | 32 | node | RA-11336-001 | V2 | 2025-04-14 | 2026-09-02 | true | [2] |
 | dgx-b200 | dgx-b200 | DGX SuperPOD with DGX B200 | 32 | node | RA-11334-001 | V08 | 2025-04-24 | 2026-09-02 | true | [3] |
-| dgx-b300-ethernet | dgx-b300-ndr | DGX SuperPOD with DGX B300, Spectrum-4 Ethernet | 64 | node | RA-11337-001 | V01 | 2025-05-29 | 2025-11-19 | true | [4] |
+| dgx-b300-ethernet | dgx-b300-ethernet | DGX SuperPOD with DGX B300, Spectrum-4 Ethernet | 64 | node | RA-11337-001 | V01 | 2025-05-29 | 2025-11-19 | true | [4] |
 | dgx-b300-xdr | dgx-b300-xdr | DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand | 72 | node | RA-11339-001 | V01 | 2025-07-23 | 2026-09-02 | true | [5] |
 | dgx-gb200 | dgx-gb200 | DGX SuperPOD with DGX GB200 NVL72 | 144 | compute tray | RA-11338-001 | V01 | 2025-06-16 | 2025-11-19 | false | [6] |
 | dgx-gb300 | dgx-gb300 | DGX SuperPOD with DGX GB300 NVL72 | 144 | compute tray |  |  |  | 2025-11-07 | false | [7] |

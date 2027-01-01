@@ -591,13 +591,15 @@ class Pathway:
 
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
-    """Something in a layout that does not fit or line up: its ``kind``, a ``message`` and the
-    indexes of the racks concerned (``refs``). Grid, pathway and airflow problems are
-    warnings: advice rather than a mistake."""
+    """Something in a layout that does not fit or line up: its ``kind``, a ``message`` and what it
+    concerns, by key (``keys``, as ``spaces.keys`` makes them). ``refs`` has the indexes of the
+    racks concerned, which change when a rack is taken out of the layout; the keys don't. Grid,
+    pathway and airflow problems are warnings: advice rather than a mistake."""
 
     kind: str  # floor, keepout, overlap, clearance, grid, alignment, space, hierarchy, load,
     # pathway, separation, airflow, key, derived-height
     refs: tuple[int, ...] = ()
+    keys: tuple[str, ...] = field(default=(), kw_only=True)
 
     def __post_init__(self):
         if self.kind in _WARNINGS and self.severity == "error":

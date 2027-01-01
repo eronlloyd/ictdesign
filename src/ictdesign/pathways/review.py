@@ -55,6 +55,7 @@ from .components import (
     VERTICAL_KINDS,
     Component,
     carrier_of,
+    check_ends,
     check_fittings,
     check_supports,
     check_waterfalls,
@@ -407,7 +408,8 @@ class TrayRoute(Route):
         ("ladder", "basket", "solid", "ventilated", "channel", "runway")
     )
     checks: ClassVar[tuple[Callable[[Route, Carried], Sequence[Problem]], ...]] = (
-        _obstructed, _sized, _whole(check_moves), _whole(check_fittings), _whole(check_widths),
+        _obstructed, _sized, _whole(check_moves), _whole(check_ends), _whole(check_fittings),
+        _whole(check_widths),
         _supports, _whole(check_waterfalls), _whole(check_joints), _firestop, _plan, _overloaded,
         _trapezes,
     )  # fmt: skip

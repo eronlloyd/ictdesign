@@ -20,16 +20,22 @@ taking the shortest.
 
 **Rip-up and reroute.** The first pass is greedy: each cable is routed once, on the fill the
 cables before it left, so a cable placed early can take room a later one needed. When that
-pass leaves a cable out for want of room (its conflict holds ``fill`` or
-``stacking-depth``), negotiated congestion takes over for at most ``iterations``
-rounds (8 by default; never a wall-clock limit): every cable is routed again each round, a
-run with no room costing more each round instead of being taken out, and every run left over
-its limit gains a history cost of its length. A final pass then routes with hard limits and
-those history costs, and the better of the two passes is kept (fewer cables left out, then
-the tie order), so rip-up never does worse than the greedy pass. The stamp records the
+pass leaves a cable out for want of room (its conflict holds ``fill`` or ``stacking-depth``),
+negotiated congestion takes over for at most ``iterations`` rounds (8 by default; never a
+wall-clock limit): every cable is routed again each round, a run with no room costing more
+each round instead of being taken out, and every run left over its limit gains a history cost
+of its length. A final pass then routes with hard limits and those history costs, and the
+better of the two passes is kept (fewer cables left out, a bundle counting each of its cables,
+then the tie order), so rip-up never does worse than the greedy pass. The stamp records the
 iterations allowed, the rounds taken and the history costs. A route's ``cost`` includes the
 congestion and history it paid. ``iterations=0`` gives the greedy pass alone, and
 ``routing.exact`` measures either against the best assignment there is.
+
+**Bottlenecks.** Where the trays plainly can't hold the cables that must pass them, no round
+can help. ``routing.bottleneck`` proves it where it can, by counting the cables that have no
+way round some full runs against what those runs hold; once no more cables are left out than it
+proves must be, negotiation is skipped. ``Assignment.bottlenecks`` names the runs, the cables
+that need them and the cables they hold.
 
 **Rules per cable.** Each ``Request`` is judged by its own ``listing`` (a plenum takes only
 plenum-listed cables, an unlisted outside plant cable only so far inside), and a run never
@@ -65,6 +71,7 @@ from ..pathways import tray as tray_fill
 from ..pathways.components import product
 from ..spaces.floor import Layout, Pathway
 from ..units import in_to_mm
+from .bottleneck import Bottleneck, bottlenecks
 from .graph import Edge, Graph, RoutingError, digest
 from .rules import Finding, Rules, _length, rule_rows
 from .search import Cost, Route, shortest
@@ -122,12 +129,14 @@ class Fill:
 @dataclass(frozen=True)
 class Assignment:
     """The cables in the ``order`` routed, each ``placed`` (in that order), each run's
-    ``fills`` and a ``stamp`` of the whole."""
+    ``fills`` and a ``stamp`` of the whole. ``bottlenecks`` are the runs proven unable to hold
+    the cables that must pass them, whatever the routing; empty when none was proven."""
 
     order: tuple[str, ...]
     placed: tuple[Placed, ...]
     fills: tuple[Fill, ...]
     stamp: str
+    bottlenecks: tuple[Bottleneck, ...] = ()
 
     def route(self, name: str) -> Route | None:
         """The route of the cable ``name``."""
@@ -389,8 +398,8 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
     history: dict[str, int] = {}
     rounds = 0
     placed, state = _pass(graph, order, rules, setup, history)
-    if iterations and any({"fill", "stacking-depth", "segregation"} & set(p.conflict)
-                          for p in placed):  # fmt: skip
+    short, certain = _short(graph, placed, state)
+    if iterations and _crowded(placed) > certain:
         # some cable found no room (not just no way): negotiate, route again with what that
         # taught, and keep whichever pass did better, so rip-up never does worse than greedy
         history, rounds = _negotiate(graph, order, rules, setup, iterations)
@@ -398,6 +407,7 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
             again = _pass(graph, order, rules, setup, history)
             if _score(again[0]) < _score(placed):
                 placed, state = again
+                short, _ = _short(graph, placed, state)
             else:
                 history = {}
     fills = _fills(state, placed)
@@ -408,7 +418,7 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
                     "congestion_factor": congestion_factor,
                     "iterations": iterations, "rounds": rounds,
                     "history": sorted(history.items())})  # fmt: skip
-    return Assignment(tuple(r.name for r in order), tuple(placed), tuple(fills), stamp)
+    return Assignment(tuple(r.name for r in order), tuple(placed), tuple(fills), stamp, short)
 
 
 def _pass(graph: Graph, order: Sequence[Request], rules: Rules, setup: tuple,
@@ -432,12 +442,30 @@ def _pass(graph: Graph, order: Sequence[Request], rules: Rules, setup: tuple,
     return placed, state
 
 
+_ROOM = frozenset({"fill", "stacking-depth", "segregation"})  # the rules about room
+
+
+def _crowded(placed: Sequence[Placed]) -> int:
+    """The cables left out for want of room, a bundle counting each of its cables."""
+    return sum(p.request.cable.count for p in placed if p.route is None and _ROOM & set(p.conflict))
+
+
+def _short(graph: Graph, placed: Sequence[Placed],
+           state: _State) -> tuple[tuple[Bottleneck, ...], int]:  # fmt: skip
+    """The bottlenecks a pass met and the fewest cables any pass leaves out for want of room
+    (``routing.bottleneck``); none when it left none out."""
+    out = [p.request for p in placed if p.route is None and _ROOM & set(p.conflict)]
+    if not out:
+        return (), 0
+    could = [p.request for p in placed if p.route is not None or _ROOM & set(p.conflict)]
+    return bottlenecks(graph, could, out, state)
+
+
 def _score(placed: Sequence[Placed]) -> tuple:
-    """A pass's score, lower better: the cables left out, then the routes' costs summed part
-    by part (the tie order)."""
-    routes = [p.route for p in placed if p.route]
-    total = sum((r.cost for r in routes), Cost())
-    return (len(placed) - len(routes), total)
+    """A pass's score, lower better: the cables left out (a bundle counts each of its cables),
+    then the routes' costs summed part by part (the tie order)."""
+    left = sum(p.request.cable.count for p in placed if p.route is None)
+    return left, sum((p.route.cost for p in placed if p.route), Cost())
 
 
 def _negotiate(graph: Graph, order: Sequence[Request], rules: Rules, setup: tuple,
