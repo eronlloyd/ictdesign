@@ -173,6 +173,7 @@ nav = [
         { "Keep a placement that breaks a rule" = "howto/rules-set-aside.md" },
         { "Check a hall against an OCP platform" = "howto/check-a-hall-against-ocp.md" },
         { "Cool a planned hall with rear doors" = "howto/rear-doors-and-coolant-loops.md" },
+        { "Plan a room from the building's model" = "howto/room-from-building.md" },
         { "Plan a large GB200 hall" = "howto/plan-a-large-hall.md" },
       ] },
       { "Power and bonding" = [
