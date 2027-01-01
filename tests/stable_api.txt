@@ -1820,7 +1820,7 @@ ictdesign.ifc.from_uuid(u)
 ictdesign.ifc.global_id(key)
 ictdesign.ifc.ifc_model(layout, plant=, *, schema=, project=, site=, building=, detail=, bonding=, raised_floor=, bonding_grid=, hung=, share=)
 ictdesign.ifc.layout_from_ifc(path, *, story=)
-ictdesign.ifc.read_ifc(path, *, story=, kernel=)
+ictdesign.ifc.read_ifc(path, *, story=, kernel=, whole=)
 ictdesign.ifc.require_ifcopenshell()
 ictdesign.ifc.site_from_ifc(path, *, story=, space=, kinds=, racks=, uses=)
 ictdesign.ifc.site_layout(model, *, kinds=, name=, racks=, uses=)
@@ -1838,18 +1838,20 @@ ictdesign.ifc.mapping.MappingError
 ictdesign.ifc.mapping.PROPERTY_ENUMERATIONS
 ictdesign.ifc.mapping.SCHEMAS
 ictdesign.ifc.mapping.resolve(schema, ifc_class, predefined, *, object_type=)
-ictdesign.ifc.model.Element(key, ifc_class, predefined, object_type, name, origin, x_axis=, description=, tag=, type_key=, geometry=, style=, psets=, quantities=, ports=, parent=, space=, systems=, assigned_to=, supports=, attributes=)
+ictdesign.ifc.model.Element(key, ifc_class, predefined, object_type, name, origin, x_axis=, description=, tag=, type_key=, geometry=, style=, psets=, quantities=, ports=, parent=, space=, systems=, assigned_to=, supports=, attributes=, *, voids=, fills=, level=)
 ictdesign.ifc.model.Element.global_id
-ictdesign.ifc.model.ElementType(key, ifc_class, predefined, object_type, name, psets=, geometry=, style=, details=)
+ictdesign.ifc.model.ElementType(key, ifc_class, predefined, object_type, name, psets=, geometry=, style=, details=, *, attributes=)
 ictdesign.ifc.model.ElementType.global_id
 ictdesign.ifc.model.Geometry(kind, box=, outline=, z0=, dz=, dx=, radius=, wall=, path=, points=, faces=)
 ictdesign.ifc.model.Group(key, name, members=, object_type=, description=, psets=, ifc_class=)
 ictdesign.ifc.model.Group.global_id
-ictdesign.ifc.model.IfcModel(schema, project, site, building, story, story_key, elevation_mm, spaces=, types=, elements=, systems=, connections=, zones=, story_psets=, *, groups=)
+ictdesign.ifc.model.IfcModel(schema, project, site, building, story, story_key, elevation_mm, spaces=, types=, elements=, systems=, connections=, zones=, story_psets=, *, groups=, site_key=, building_key=, story_at_mm=, story_x_axis=, project_key=, levels=)
 ictdesign.ifc.model.IfcModel.element(key)
 ictdesign.ifc.model.IfcModel.ports()
 ictdesign.ifc.model.IfcModelError
 ictdesign.ifc.model.LeftOutWarning
+ictdesign.ifc.model.Level(key, ifc_class, name, parent=, origin=, x_axis=, description=, psets=, attributes=)
+ictdesign.ifc.model.Level.global_id
 ictdesign.ifc.model.PHASES
 ictdesign.ifc.model.Port(key, name, kind=, flow=, system=, at=, description=)
 ictdesign.ifc.model.Port.global_id
@@ -1864,9 +1866,9 @@ ictdesign.ifc.model.left_out(layout)
 ictdesign.ifc.model.route_text(points)
 ictdesign.ifc.model.surface(record, sheet=)
 ictdesign.ifc.read.IfcReadError
-ictdesign.ifc.read.from_ifc(file, *, story=, kernel=)
+ictdesign.ifc.read.from_ifc(file, *, story=, kernel=, whole=)
 ictdesign.ifc.read.layout_from_ifc(path, *, story=)
-ictdesign.ifc.read.read_ifc(path, *, story=, kernel=)
+ictdesign.ifc.read.read_ifc(path, *, story=, kernel=, whole=)
 ictdesign.ifc.read.to_layout(model)
 ictdesign.ifc.site.CARRIER_TYPES
 ictdesign.ifc.site.KEEPOUT_CLASSES

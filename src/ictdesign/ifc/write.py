@@ -272,11 +272,14 @@ class _Writer:
     # --- objects -------------------------------------------------------------------------------
 
     def type_object(self, t: ElementType):
-        kw = {"GlobalId": t.global_id, "Name": t.name, "PredefinedType": t.predefined}
+        kw: dict[str, Any] = {"GlobalId": t.global_id, "Name": t.name}
+        if t.predefined:  # a door style of IFC4 has none
+            kw["PredefinedType"] = t.predefined
         if t.object_type:
             kw["ElementType"] = t.object_type
         if t.ifc_class == "IfcFurnitureType":
             kw["AssemblyPlace"] = "FACTORY"
+        kw.update(dict(t.attributes))
         obj = self.e(t.ifc_class, **kw)
         if t.geometry:
             self.maps_for = getattr(self, "maps_for", {})
@@ -289,19 +292,11 @@ class _Writer:
         return obj
 
     def element(self, el: Element, rel, types: dict[str, ElementType]):
-        if el.parent and el.parent in self.frames:  # placed relative to what it is part of
-            rel, (po, pa) = self.frames[el.parent]
-            dx, dy = el.origin[0] - po[0], el.origin[1] - po[1]
-            loc = (
-                round(dx * pa[0] + dy * pa[1], 3) + 0.0,
-                round(-dx * pa[1] + dy * pa[0], 3) + 0.0,
-                round(el.origin[2] - po[2], 3) + 0.0,
-            )
-            ax = (
-                round(el.x_axis[0] * pa[0] + el.x_axis[1] * pa[1], 9) + 0.0,
-                round(-el.x_axis[0] * pa[1] + el.x_axis[1] * pa[0], 9) + 0.0,
-            )
-            placement = self.local(rel, loc, ax)
+        # placed relative to what it is part of, cut through, or stands on
+        host = next((k for k in (el.parent, el.voids, el.level) if k and k in self.frames), "")
+        if host:
+            rel, frame = self.frames[host]
+            placement = self.local(rel, *_within(frame, el.origin, el.x_axis))
         else:
             placement = self.local(rel, el.origin, el.x_axis)
         self.frames[el.key] = (placement, (el.origin, el.x_axis))
@@ -333,7 +328,8 @@ class _Writer:
             kw["LongName"] = el.description or None
             kw.pop("Description", None)
             kw.pop("Tag", None)  # spatial elements have no tag: the code is in ICT_Space
-        obj = self.e(el.ifc_class, **kw)
+        # one of a standard case needs its material layers, which a model doesn't have
+        obj = self.e(el.ifc_class.removesuffix("StandardCase"), **kw)
         self.objects[el.key] = obj
         self.psets(el.key, obj, _with_id(el.key, el.psets))
         self.quantities(el.key, obj, el.quantities)
@@ -353,48 +349,97 @@ class _Writer:
                    ports)  # fmt: skip
         return obj
 
+    def levels(self, children: dict[str, list]) -> None:
+        """Every site, building and story of a model that was read whole, each in its place in
+        what it is part of."""
+        m = self.m
+        story = ((*m.story_at_mm, float(m.elevation_mm)), m.story_x_axis)
+        for lv in m.levels:
+            if lv.parent:
+                up, frame = self.frames[lv.parent]
+                placement = self.local(up, *_within(frame, lv.origin, lv.x_axis))
+            else:
+                placement = self.local(None, *_out_of(story, lv.origin, lv.x_axis))
+            self.frames[lv.key] = (placement, (lv.origin, lv.x_axis))
+            kw: dict[str, Any] = {"GlobalId": lv.global_id, "Name": lv.name or None,
+                                  "ObjectPlacement": placement,
+                                  "CompositionType": "ELEMENT"}  # fmt: skip
+            if lv.description:
+                kw["Description"] = lv.description
+            kw.update(dict(lv.attributes))
+            if lv.ifc_class == "IfcBuildingStorey" and m.schema == "IFC4":
+                kw["Elevation"] = float(m.elevation_mm) + lv.origin[2]
+            obj = self.objects[lv.key] = self.e(lv.ifc_class, **kw)
+            self.psets(lv.key, obj, lv.psets)
+            children.setdefault(lv.parent, []).append(obj)
+
+    def one_story(self, project) -> tuple[Any, Any, Any]:
+        """The one story with its site and building: its placement, itself and its building."""
+        m = self.m
+        site_pl = self.local(None)
+        site = self.e("IfcSite", self.gid(m.site_key or f"site:{m.site}"), None, m.site, None,
+                      None, site_pl, None, None, "ELEMENT")  # fmt: skip
+        if not m.building:  # outside plant: the elements stand on the site itself (ifc.osp)
+            self.psets(m.story_key, site, m.story_psets)
+            self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None,
+                   project, [site])  # fmt: skip
+            return site_pl, site, site
+        bldg_pl = self.local(site_pl)
+        building = self.e("IfcBuilding", self.gid(m.building_key or f"building:{m.building}"),
+                          None, m.building, None, None, bldg_pl, None, None,
+                          "ELEMENT")  # fmt: skip
+        story_pl = self.local(bldg_pl, (*m.story_at_mm, float(m.elevation_mm)), m.story_x_axis)
+        story = self.e("IfcBuildingStorey", self.gid(m.story_key), None, m.story, None,
+                       None, story_pl, None, None, "ELEMENT",
+                       # deprecated in IFC 4.3 (IFC102): the placement carries the elevation
+                       None if m.schema != "IFC4" else float(m.elevation_mm))  # fmt: skip
+        self.psets(m.story_key, story, m.story_psets)
+        self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None,
+               project, [site])  # fmt: skip
+        self.e("IfcRelAggregates", self.gid("rel:aggregates:site"), None, None, None, site,
+               [building])  # fmt: skip
+        self.e("IfcRelAggregates", self.gid("rel:aggregates:building"), None, None, None,
+               building, [story])  # fmt: skip
+        return story_pl, story, building
+
+    def by_level(self, elements: Iterable[Element]) -> list[tuple[str, list]]:
+        """What was written for each element, by the key of the level it is on: ``story`` for
+        the model's own."""
+        out: dict[str, list] = {}
+        for el in elements:
+            out.setdefault(el.level if el.level in self.objects else "story", []).append(
+                self.objects[el.key])  # fmt: skip
+        return list(out.items())
+
     # --- the file -------------------------------------------------------------------------------
 
     def write(self, issued, author: str, organization: str, notice: str, version: str,
               ifcopenshell) -> Any:  # fmt: skip
         m, f = self.m, self.f
-        project = self.e("IfcProject", self.gid(f"project:{m.project}"), None, m.project, notice
+        project = self.e("IfcProject", self.gid(m.project_key or f"project:{m.project}"), None,
+                         m.project, notice
                          or None)  # fmt: skip
         project.UnitsInContext = self.units()
         project.RepresentationContexts = [self.contexts()]
-        site_pl = self.local(None)
-        site = self.e("IfcSite", self.gid(f"site:{m.site}"), None, m.site, None, None, site_pl,
-                      None, None, "ELEMENT")  # fmt: skip
-        if m.building:
-            bldg_pl = self.local(site_pl)
-            building = self.e("IfcBuilding", self.gid(f"building:{m.building}"), None,
-                              m.building, None, None, bldg_pl, None, None, "ELEMENT")  # fmt: skip
-            story_pl = self.local(bldg_pl, (0.0, 0.0, float(m.elevation_mm)))
-            story = self.e("IfcBuildingStorey", self.gid(m.story_key), None, m.story, None,
-                           None, story_pl, None, None, "ELEMENT",
-                           # deprecated in IFC 4.3 (IFC102): the placement carries the elevation
-                           None if m.schema != "IFC4" else float(m.elevation_mm))  # fmt: skip
-            self.psets(m.story_key, story, m.story_psets)
+        children: dict[str, list] = {}  # what each site, building, story and room is made of
+        if m.levels:
+            self.levels(children)
             self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None,
-                   project, [site])  # fmt: skip
-            self.e("IfcRelAggregates", self.gid("rel:aggregates:site"), None, None, None, site,
-                   [building])  # fmt: skip
-            self.e("IfcRelAggregates", self.gid("rel:aggregates:building"), None, None, None,
-                   building, [story])  # fmt: skip
-        else:  # outside plant: the elements stand on the site itself (ifc.osp)
-            story_pl, story, building = site_pl, site, site
-            self.psets(m.story_key, site, m.story_psets)
-            self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None,
-                   project, [site])  # fmt: skip
+                   project, children.pop(""))  # fmt: skip
+            (story_pl, _), story = self.frames[m.story_key], self.objects[m.story_key]
+            building = self.objects.get(m.building_key) or self.objects.get(m.site_key) or story
+        else:
+            story_pl, story, building = self.one_story(project)
         types = {t.key: t for t in m.types}
         for t in m.types:
             self.type_object(t)
         # spaces: top-level ones in the story, nested ones in their parent space
         for el in m.spaces:
             self.element(el, story_pl, types)
-        children: dict[str, list] = {}
         for el in m.spaces:
-            children.setdefault(el.parent or m.story_key, []).append(self.objects[el.key])
+            children.setdefault(el.parent or el.level or m.story_key, []).append(
+                self.objects[el.key]
+            )
         for parent, objs in children.items():
             host = story if parent == m.story_key else self.objects[parent]
             self.e("IfcRelAggregates", self.gid(f"rel:aggregates:{parent}"), None, None, None,
@@ -402,15 +447,23 @@ class _Writer:
         # elements, each placed in the story's frame
         for el in m.elements:
             self.element(el, story_pl, types)
-        contained = [self.objects[e.key] for e in m.elements if not e.parent]
-        if contained:
-            self.e("IfcRelContainedInSpatialStructure", self.gid("rel:contains:story"), None,
-                   None, None, contained, story)  # fmt: skip
+        for level, objs in self.by_level(e for e in m.elements if not e.parent and not e.voids):
+            self.e("IfcRelContainedInSpatialStructure", self.gid(f"rel:contains:{level}"), None,
+                   None, None, objs, self.objects.get(level, story))  # fmt: skip
+        for el in m.elements:
+            if el.voids:
+                self.e("IfcRelVoidsElement", self.gid(f"rel:voids:{el.key}"), None, None, None,
+                       self.objects[el.voids], self.objects[el.key])  # fmt: skip
+        for el in m.elements:
+            if el.fills and el.fills in self.objects:
+                self.e("IfcRelFillsElement", self.gid(f"rel:fills:{el.key}"), None, None, None,
+                       self.objects[el.fills], self.objects[el.key])  # fmt: skip
         for el in m.zones:  # coordination zones: placed in the story and referenced by it
             self.element(el, story_pl, types)
-        if m.zones:
-            self.e("IfcRelReferencedInSpatialStructure", self.gid("rel:references:zones"), None,
-                   None, None, [self.objects[z.key] for z in m.zones], story)  # fmt: skip
+        for level, objs in self.by_level(m.zones):
+            name = "zones" if level == "story" else f"zones:{level}"
+            self.e("IfcRelReferencedInSpatialStructure", self.gid(f"rel:references:{name}"), None,
+                   None, None, objs, self.objects.get(level, story))  # fmt: skip
         parts: dict[str, list] = {}
         for el in m.elements:
             if el.parent:
@@ -420,7 +473,7 @@ class _Writer:
                    self.objects[parent], objs)  # fmt: skip
         in_space: dict[str, list] = {}
         for el in m.elements:
-            if el.space and el.space in self.objects:
+            if el.space and el.space in self.objects and el.space != el.level:
                 in_space.setdefault(el.space, []).append(self.objects[el.key])
         for sk, objs in in_space.items():
             self.e("IfcRelReferencedInSpatialStructure", self.gid(f"rel:references:{sk}"), None,
@@ -484,6 +537,29 @@ def _with_id(key: str, psets):
     if any(name == ID_PSET for name, _ in psets):
         return psets
     return (*psets, (ID_PSET, (("Id", ("IfcIdentifier", key)),)))
+
+
+def _is_hole(e: Element) -> bool:
+    return bool(e.voids) or e.ifc_class.startswith("IfcOpening")
+
+
+def _within(frame, origin, x_axis):
+    """A place and its x axis as seen from another (``frame``, its own origin and x axis)."""
+    (po, pa), (ox, oy, oz), (ax, ay) = frame, origin, x_axis
+    dx, dy = ox - po[0], oy - po[1]
+    return ((round(dx * pa[0] + dy * pa[1], 3) + 0.0, round(-dx * pa[1] + dy * pa[0], 3) + 0.0,
+             round(oz - po[2], 3) + 0.0),
+            (round(ax * pa[0] + ay * pa[1], 9) + 0.0,
+             round(-ax * pa[1] + ay * pa[0], 9) + 0.0))  # fmt: skip
+
+
+def _out_of(frame, origin, x_axis):
+    """The other way: a place given from ``frame``, as seen from where that one is given."""
+    (po, pa), (ox, oy, oz), (ax, ay) = frame, origin, x_axis
+    return ((round(po[0] + ox * pa[0] - oy * pa[1], 3) + 0.0,
+             round(po[1] + ox * pa[1] + oy * pa[0], 3) + 0.0, round(po[2] + oz, 3) + 0.0),
+            (round(ax * pa[0] - ay * pa[1], 9) + 0.0,
+             round(ax * pa[1] + ay * pa[0], 9) + 0.0))  # fmt: skip
 
 
 def _ccw(loop):
@@ -608,8 +684,10 @@ def model_to_ifc(
     from .. import __version__
 
     ifcopenshell = require_ifcopenshell()
-    # a model knows no more which wall an opening cuts, and one that cuts nothing is not valid IFC
-    solid = [e for e in model.elements if e.ifc_class != "IfcOpeningElement"]
+    # an opening that cuts nothing is not valid IFC, and one that does comes after what it cuts
+    written = {e.key for e in model.elements if not _is_hole(e)}
+    solid = [e for e in model.elements if not _is_hole(e)]
+    solid += [e for e in model.elements if _is_hole(e) and e.voids in written]
     # a part of something that ``added_parts`` left out stands in the story
     there = {e.key for e in (*solid, *model.spaces)}
     solid, spaces = ([replace(e, parent="") if e.parent and e.parent not in there else e
