@@ -35,6 +35,7 @@ from ...spaces.floor import floor_plan
 from ..power_cooling import add_heat
 from .coolant_loops import coolant_loops
 from .coolant_loops import said as loops_said
+from .mv_sources import add_sources
 from .rules import RuleError
 
 if TYPE_CHECKING:
@@ -74,7 +75,8 @@ def said(found: Served, layout: Layout) -> dict[str, Any]:
         size. ``air_handlers``: the ``heat_kw`` left to the air, what each takes (``each_kw``), how
         many that ``needed``, the ``spare`` ones and how many are ``placed``. ``rear_doors``: how
         many are ``placed`` and the ``heat_kw`` they take. ``loops``: each pod's coolant loops
-        (``coolant_loops.said``). With a ``[power]`` in
+        (``coolant_loops.said``). ``mv_sources``: the medium-voltage sources outside the
+        ``wall``, which pods each one ``feeds`` and where the ``units`` stand. With a ``[power]`` in
         the hall's file also its ``it_kw``, all of it heat, the ``feed_kw`` it takes with its
         cooling units and power racks, the ``pods`` and the ``rows``, and what is ``assumed`` and
         whom to ``ask``.
@@ -110,6 +112,13 @@ def said(found: Served, layout: Layout) -> dict[str, Any]:
                                "spare": a.spare, "placed": len(a.units)}  # fmt: skip
         if found.power and found.power.air_handlers_kw:
             out["air_handlers"]["power_kw"] = found.power.air_handlers_kw
+    if (m := found.sources) and m.units:
+        out["mv_sources"] = {
+            "source": m.feed.source.slug, "rating_mw": m.feed.rating_mw, "spare": m.feed.spare,
+            "load_kw": m.feed.load_kw, "wall": m.wall, "clear_mm": m.clear_mm,
+            "feeds": [{"name": b.name, "pods": list(b.loads_kw), "load_kw": b.load_kw,
+                       "used_pct": b.used_pct, "input_a": b.input_a} for b in m.feed.blocks],
+            "units": [{"name": u.name, "box_mm": list(u.box_mm)} for u in m.units]}  # fmt: skip
     if not (p := found.power):
         return out
     if found.doors:
@@ -188,6 +197,12 @@ def notes(found: Served) -> list[str]:
             f", {_kw(p.air_handlers_kw)} of it for the air handlers." if p.air_handlers_kw else
             ", without the air handlers' own power, which the hall's file doesn't give."
         )  # fmt: skip
+    if m := found.sources:
+        n = len(m.feed.blocks)
+        said.append(f"{n} medium-voltage source{'' if n == 1 else 's'} of {m.feed.rating_mw:g} MW "
+                    f"and {m.feed.spare} spare stand outside the {m.wall} wall and feed "
+                    f"{_kw(m.feed.load_kw)} of DC load, with no power racks in the rows. Check "
+                    "what is outside that wall: the plan doesn't show it.")  # fmt: skip
     if found.closer:
         least = min(c.support_mm for c in found.closer)
         rows = list(dict.fromkeys(found.row_of.get(n, n) for c in found.closer
@@ -238,6 +253,8 @@ def power_sheet(found: Served, layout: Layout, name: str = "") -> Drawing:
         raise RuleError("The hall's file has no [power], so there is nothing to draw.")
     title = f"{name}: power and cooling" if name else "Power and cooling"
     d = floor_plan(replace(layout, connections=[]), clearances=False, problems=False, title=title)
+    if found.sources:
+        add_sources(d, found.sources)
     d = add_heat(d, replace(found.power, layout=layout, gear=found.gear))
     box = d.bounds()
     assert box is not None  # a plan has its room

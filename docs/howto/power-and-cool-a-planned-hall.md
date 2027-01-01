@@ -11,7 +11,9 @@ also needs coolant distribution units (CDUs) on the floor, and busways and pipes
 takes room from cabinets and trays, so it belongs in the same plan. This guide adds it to a hall's file.
 
 It covers what is in the hall: the loads, the cooling units and air handlers, the services over the rows, the
-mains between them, and what joins them to each cabinet. What feeds the hall from outside isn't placed.
+mains between them, and what joins them to each cabinet. Of what feeds
+the hall from outside, it places only medium-voltage sources, in
+[Feed a hall at medium voltage](feed-a-hall-at-medium-voltage.md).
 
 ## Say what the cabinets draw
 

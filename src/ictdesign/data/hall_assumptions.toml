@@ -817,6 +817,62 @@ used = "The positions kept in each pod"
 source = "Each value has its own: see data/structural_loads.toml and data/planning.toml"
 
 [[found]]
+key = "mv_rating_mw"
+what = "power.mv_rating_mw"
+name = "DC power of one medium-voltage source"
+unit = "MW"
+used = "How many sources the hall needs"
+source = "Each value has its own: see data/ocp.toml and data/planning.toml"
+
+[[found]]
+key = "mv_spare"
+what = "power.mv_spare"
+name = "Spare medium-voltage sources"
+unit = ""
+used = "The sources outside the hall"
+source = "Each value has its own: see data/ocp.toml and data/planning.toml"
+
+[[found]]
+key = "mv_efficiency_pct"
+what = "medium-voltage source efficiency"
+name = "Efficiency of the medium-voltage sources"
+unit = "%"
+used = "What the hall takes from its feed"
+source = "Each value has its own: see data/ocp.toml and data/planning.toml"
+
+[[found]]
+key = "mv_direct"
+what = "cabinets on 800 V DC"
+name = "Voltage the DC-fed cabinets take"
+unit = "V DC"
+used = "No power racks in the rows"
+source = "Each value has its own: see data/ocp.toml and data/planning.toml"
+
+[[found]]
+key = "mv_wall"
+what = "power.mv_wall"
+name = "Wall the medium-voltage sources stand outside"
+unit = ""
+used = "Where the sources stand"
+source = "Each value has its own: see data/ocp.toml and data/planning.toml"
+
+[[found]]
+key = "mv_clear_mm"
+what = "power.mv_clear_mm"
+name = "Working space round a medium-voltage source"
+unit = "mm"
+used = "Where the sources stand"
+source = "Each value has its own: see data/ocp.toml and data/planning.toml"
+
+[[found]]
+key = "mv_size"
+what = "medium-voltage source size"
+name = "Length, depth and height of a medium-voltage source"
+unit = "mm"
+used = "Where the sources stand"
+source = "Each value has its own: see data/ocp.toml and data/planning.toml"
+
+[[found]]
 key = "voltage_v"
 what = "power.voltage_v"
 name = "Voltage of the busways"

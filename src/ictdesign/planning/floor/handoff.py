@@ -1165,6 +1165,15 @@ def _mains_taps_air(found: Served, layout: Layout, behind_mm: float = 0.0) -> li
                  ("Its water, supply and return", _BLANK),
                  ("Power of its fans, which the feed leaves out", _BLANK)]  # fmt: skip
         out.append(_table("Air handlers", (("What", 74), ("Is", 54, "end")), rows_))
+    if mv := found.sources:
+        out.append(_table("Medium-voltage sources", (
+            ("Source", 18), ("Feeds", 60), ("Load", 20, "end"), ("Used", 14, "end"),
+            (f"At {mv.feed.source.input_kv:g} kV", 16, "end")),
+            [(b.name, ", ".join(b.loads_kw), fmt(b.load_kw, "load_kw", commas=True, places=0),
+              f"{b.used_pct:g} %", f"{b.input_a:g} A") for b in mv.feed.blocks]
+            + [(f"SST-R{i}", "spare", "", "", "") for i in range(1, mv.feed.spare + 1)],
+            f"Each gives up to {mv.feed.rating_mw:g} MW of 800 V DC and stands outside the "
+            f"{mv.wall} wall. What is there isn't in the plan: please check it."))  # fmt: skip
     return out
 
 

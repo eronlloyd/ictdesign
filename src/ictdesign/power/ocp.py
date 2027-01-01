@@ -434,7 +434,8 @@ def spot_check(load_kw: float, spot: SpotFeed | None = None) -> SpotResult:
 class MvSource:
     """A medium-voltage source of the DC tier, for a single-line drawing's source block.
     ``ratings_mw`` is the DC power it comes rated for. ``min_efficiency_pct`` is its power train's
-    from half load up, and ``min_power_factor`` its input's from 20 % load up."""
+    from half load up, and ``min_power_factor`` its input's from 20 % load up. ``length_mm``,
+    ``depth_mm`` and ``height_mm`` are the largest outline its specification allows."""
 
     slug: str
     name: str
@@ -443,6 +444,9 @@ class MvSource:
     ratings_mw: tuple[float, ...]
     min_efficiency_pct: float
     min_power_factor: float
+    length_mm: float
+    depth_mm: float
+    height_mm: float
     source: str
 
 

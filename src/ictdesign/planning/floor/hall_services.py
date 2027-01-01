@@ -15,6 +15,8 @@ asks next (``rows_only`` leaves the first four out):
 * ``layout.tap_boxes``: one for each circuit under the busways (``pathways.tap_boxes``);
 * ``air``: the air handlers along the walls for the heat the coolant leaves, when the file gives
   their capacity (``planning.floor.air_handlers``);
+* ``sources``: the medium-voltage sources outside the hall, when the file names one
+  (``planning.floor.mv_sources``);
 * ``doors``: the rear-door coolers behind the cabinets that have one
   (``planning.floor.rear_doors``);
 * ``flows`` and ``water_flows``: the coolant and the building's water each row takes against what
@@ -94,6 +96,7 @@ from .hangers import Closer, closer_hangers
 from .main_joins import with_joins
 from .mains import Main, MainRow, mains, pipe_for
 from .mixed import KEPT
+from .mv_sources import WALLS, MvSources, stand_outside
 from .raised import _posts
 from .rear_doors import KIND as REAR_DOOR
 from .rear_doors import WEIGHT_SOURCE as DOOR_WEIGHT
@@ -189,6 +192,12 @@ class HallPower:
     place of the library's. ``air_handler_power_kw`` is what one draws itself, which the hall's
     feed then has to give too, for each one that stands there; left out, it isn't counted.
 
+    ``mv_source`` is a medium-voltage source of ``power.ocp``, such as ``sst-34.5kv``. The cabinets
+    that ``dc`` lists then take its 800 V DC, with no power racks between. ``mv_rating_mw`` is the
+    rating of one, ``mv_spare`` how many stand by, ``mv_wall`` the wall they stand outside
+    (``north``, ``south``, ``east`` or ``west`` of the plan) and ``mv_clear_mm`` the working space
+    round each.
+
     ``rear_door`` lists those of the cabinets that have a rear-door cooler, which takes the heat the
     coolant leaves, up to ``rear_door_kw``. Every row then keeps room for one behind its cabinets
     (``behind_mm``): ``rear_door_mm`` is the depth of a door and the gap in front of it, and
@@ -221,6 +230,11 @@ class HallPower:
     air_handler_mm: tuple[float, float, float] | None = None
     air_handler_kg: float | None = None
     air_handler_power_kw: float | None = None
+    mv_source: str = ""
+    mv_rating_mw: float | None = None
+    mv_spare: int | None = None
+    mv_wall: str = ""
+    mv_clear_mm: float | None = None
     rear_door: tuple[str, ...] = ()
     rear_door_kw: float | None = None
     rear_door_rise_c: float | None = None
@@ -246,6 +260,7 @@ class HallPower:
                 self.air_handler_kw and 0 < draws < math.inf):  # fmt: skip
             raise RuleError("power.air_handler_power_kw: give what one air handler draws, over 0, "
                             "and the heat it takes, air_handler_kw.")  # fmt: skip
+        self._check_sources()
         if not self.rear_door and any(
             v is not None
             for v in (
@@ -266,6 +281,20 @@ class HallPower:
         self.air_handler()
         self.loads()
         self.needed(["Pod 1"])  # says what is wrong with the rest
+
+    def _check_sources(self) -> None:
+        """Say what is wrong with the medium-voltage sources."""
+        more = [n for n, v in (("mv_rating_mw", self.mv_rating_mw), ("mv_spare", self.mv_spare),
+                               ("mv_wall", self.mv_wall or None),
+                               ("mv_clear_mm", self.mv_clear_mm)) if v is not None]  # fmt: skip
+        if more and not self.mv_source:
+            raise RuleError(f"power.{more[0]}: name the source as mv_source, such as sst-34.5kv.")
+        if self.mv_source and not self.dc:
+            raise RuleError("power.mv_source: list the cabinets that take its 800 V DC as dc.")
+        if self.mv_wall and self.mv_wall not in WALLS:
+            raise RuleError(f"power.mv_wall: {self.mv_wall!r} is not one of {', '.join(WALLS)}.")
+        if (self.mv_clear_mm or 0) < 0:
+            raise RuleError("power.mv_clear_mm: give 0 or more.")
 
     def loads(self) -> tuple[RackLoad, ...]:
         """What the cabinets draw, the first that fits first.
@@ -307,7 +336,8 @@ class HallPower:
         return Services(self.cdu, self.power_rack, self.busway, self.coolant, self.rise_c,
                         self.cdu_spare, self.power_rack_spare, self.voltage_v,
                         self.utilization_pct, self.paths, self.spare_paths, self.busways_per_path,
-                        self.pod_feed_kw, self.hall_feed_kw)  # fmt: skip
+                        self.pod_feed_kw, self.hall_feed_kw, self.mv_source, self.mv_rating_mw,
+                        self.mv_spare)  # fmt: skip
 
     def unit_positions(self, place_mm: float = 600) -> int:
         """The cabinet positions, ``place_mm`` wide, that one cooling unit takes side by side."""
@@ -488,7 +518,8 @@ class Served:
     together, and ``trays`` the trays under the floor, every tray tier. ``low`` are the
     pipes under the rows before the mains. ``doors`` are the rear doors behind the cabinets, whose
     water comes back ``door_rise_c`` warmer, and ``building_rise_c`` is the same for the cooling
-    units' water. Made by ``serve``."""
+    units' water. ``sources`` are the medium-voltage sources outside the hall, None without any.
+    Made by ``serve``."""
 
     layout: Layout
     power: PowerCooling | None
@@ -506,6 +537,7 @@ class Served:
     doors: tuple[Gear, ...] = ()
     door_rise_c: float = 0.0
     building_rise_c: float = 0.0
+    sources: MvSources | None = None
 
     def load(self, cabinet: str) -> RackLoad | None:
         """What a cabinet draws, by its name; None when the file doesn't say."""
@@ -817,13 +849,14 @@ class Served:
             ``power-paths``, busways that don't share out over the paths; ``pipe-none`` and
             ``pipe-size``, for the coolant and for the building's water; ``row-density``, a row that
             gives the coolant more heat than a cabinet of its length ever does; ``no-busbar``,
-            DC-fed cabinets with no busbar over them where others have one; ``tap-box``, cabinets
-            with no room for a tap box on their busway;
-            ``main-none`` and ``main-size``, a pod whose coolant mains have no clear way or need
-            more than one pipe; ``valve-reach``, shutoff valves that no hand reaches,
+            DC-fed cabinets with no busbar over them where others have one, or where medium-voltage
+            sources feed them; ``mv-place``, a wall with no room outside it for those sources;
+            ``tap-box``, cabinets with no room for a tap box on their
+            busway; ``main-none`` and ``main-size``, a pod whose coolant mains have no clear
+            way or need more than one pipe; ``valve-reach``, shutoff valves that no hand reaches,
             and ``valve-tile``, those under a tile that can't be lifted;
-            ``air-handler``, fewer places along the walls than the heat left to
-            the air takes; ``branch-line``, a cabinet that needs more than one hose; and what
+            ``air-handler``, fewer places along the walls than the heat left to the air takes;
+            ``branch-line``, a cabinet that needs more than one hose; and what
             ``pathways.connections.check_connections`` says.
         """
         out = list(self.missing)
@@ -894,7 +927,8 @@ class Served:
     def _paths(self, rows: Mapping[str, list[PlacedRack]]) -> list[Problem]:
         out = []
         paths = self.power.services.paths if self.power else None
-        busbars = any(k["dc-busbar"] for k in self._runs.values())
+        # power racks can feed the cabinets beside them by cable, and sources outside can't
+        busbars = bool(self.sources) or any(k["dc-busbar"] for k in self._runs.values())
         for row, racks in rows.items():
             n = len(self._runs[row]["ac-busway"])
             if paths and n % paths:
@@ -1159,7 +1193,7 @@ def _doors(done: Served, power: HallPower, made: PowerCooling) -> Served:
 
 
 def _with_the_rest(done: Served, power: HallPower, way_mm: float) -> Served:
-    """A hall with its coolant mains, its tap boxes and its air handlers."""
+    """A hall with its coolant mains, its tap boxes, its air handlers and its sources."""
     layout, laid, wrong = mains(done.layout, _main_rows(done))
     low: tuple[ServiceRun, ...] = ()
     if done.floor:
@@ -1217,14 +1251,34 @@ def _with_the_rest(done: Served, power: HallPower, way_mm: float) -> Served:
             new["air_handler_kg"] = Parameter(
                 item.max_weight_kg or 0.0, "mechanical", "assumed", WEIGHT_SOURCE,
                 f"an air handler of {item.max_weight_kg:,g} kg")  # fmt: skip
+    sources = None
+    if made and made.mv:
+        clear = default("mv-clear-mm")
+        sources = stand_outside(layout, made.mv, wall=power.mv_wall, clear_mm=float(
+            clear.value if power.mv_clear_mm is None else power.mv_clear_mm))  # fmt: skip
+        src = made.mv.source
+        size = f"{src.length_mm:.0f} x {src.depth_mm:.0f} x {src.height_mm:.0f}"
+        new["mv_size"] = Parameter(size, "electrical", "assumed", src.source,
+                                   f"medium-voltage sources of {size} mm")  # fmt: skip
+        if power.mv_clear_mm is None:
+            new["mv_clear_mm"] = Parameter(
+                clear.value, "electrical", "assumed", clear.source,
+                f"{fmt(float(clear.value), 'length_mm', commas=True, places=0)} clear round each "
+                "medium-voltage source")  # fmt: skip
+        if not power.mv_wall:
+            new["mv_wall"] = Parameter(
+                sources.wall, "architectural", "assumed", "The wall with the fewest doors, and the "
+                "longest of those", f"medium-voltage sources outside the {sources.wall} wall, "
+                "where the plan doesn't show what is there")  # fmt: skip
     if made:
         fans = (power.air_handler_power_kw or 0.0) * len(air.units) if air else 0.0
         made = replace(made, layout=layout, air_handlers_kw=fans,
                        assumptions={**made.assumptions, **new})  # fmt: skip
     return replace(done, layout=layout, power=made, mains=tuple(laid), air=air,
-                   tap_box=power.tap_box, low=low,
+                   tap_box=power.tap_box, low=low, sources=sources,
                    missing=(*done.missing, *wrong, *out_of_reach, *no_room,
-                            *([p] if air and (p := air.problem()) else [])))  # fmt: skip
+                            *([p] if air and (p := air.problem()) else []),
+                            *([p] if sources and (p := sources.problem()) else [])))  # fmt: skip
 
 
 def _main_rows(done: Served, *, under: bool = False) -> dict[str, list[MainRow]]:

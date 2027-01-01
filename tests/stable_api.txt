@@ -3831,7 +3831,7 @@ ictdesign.power.ocp.MvFeed.count
 ictdesign.power.ocp.MvFeed.failures
 ictdesign.power.ocp.MvFeed.load_kw
 ictdesign.power.ocp.MvFeed.passes
-ictdesign.power.ocp.MvSource(slug, name, input_kv, output_v, ratings_mw, min_efficiency_pct, min_power_factor, source)
+ictdesign.power.ocp.MvSource(slug, name, input_kv, output_v, ratings_mw, min_efficiency_pct, min_power_factor, length_mm, depth_mm, height_mm, source)
 ictdesign.power.ocp.OcpError
 ictdesign.power.ocp.PowerRack(slug, name, height_mm, tall_height_mm, width_mm, depth_mm, target_load_lb, output, max_kw, cable_kw, source)
 ictdesign.power.ocp.PowerRack.target_load_kg

@@ -253,8 +253,9 @@ The values nobody gave are listed under the drawing and in `feed.assumed`: here 
 reserve bus, because the specification, a draft (0.3.0), leaves open how a spare takes over. The current leaves out the
 sources' own fans and controls, and the loads leave out what is lost in the DC run.
 
-The plan above still has its power racks. Racks that take 800 V DC directly do without them, but the planner counts
-power racks for every DC-fed rack, and it doesn't place the sources.
+The plan above still has its power racks. Racks that take 800 V DC directly do without them: give
+`Services(mv_source="sst-34.5kv")`, and the plan has none, with the same feed as `plan.mv`.
+[Feed a hall at medium voltage](feed-a-hall-at-medium-voltage.md) does it from a hall's file and places the sources.
 
 ## Draw it
 
