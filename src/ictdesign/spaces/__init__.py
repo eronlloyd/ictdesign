@@ -10,12 +10,12 @@ through their pathways (``routes``), one coordinate frame from plan to 3D (``fra
 for every element (``keys``), NetBox objects and back (``netbox``) and one review that runs
 every check a layout has something for (``review``); a building's TIA-607
 telecommunications bonding, checked and sized, with its busbars and bonds on the floor plan
-(``bonding``), its backbone cabling and riser pathways, checked (``backbone``), its entrance
-conduits, protectors and demarcation points (``entrance``), the sizes of its telecommunications
-rooms for the area they serve (``sizing``), a small room's heat and cooling units (``heatgain``)
-and its light level (``lightlevel``), where a hall's columns could stand before its structure is
-modeled (``structural``), the grid lines through the columns it has (``column_lines``), its
-raised floor, framed and checked under its cabinets
+(``bonding``) and counted (``bonding_parts``), its backbone cabling and riser pathways, checked
+(``backbone``), its entrance conduits, protectors and demarcation points (``entrance``), the
+sizes of its telecommunications rooms for the area they serve (``sizing``), a small room's heat
+and cooling units (``heatgain``) and its light level (``lightlevel``), where a hall's columns
+could stand before its structure is modeled (``structural``), the grid lines through the columns
+it has (``column_lines``), its raised floor, framed and checked under its cabinets
 (``raised_floor``), the way in over it (``raised_floor_access``), the air through it
 (``raised_floor_airflow``), the bonding grid under it (``raised_floor_bonding``) and the order of
 work on it in a live room (``raised_floor_work``), its capacity plan, one set of numbers every
