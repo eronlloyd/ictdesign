@@ -68,7 +68,6 @@ from typing import Any
 from ..draw import (
     INK,
     MUTED,
-    RACK_UNIT_MM,
     RACK_WIDTH_MM,
     Circle,
     Drawing,
@@ -407,7 +406,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
             if dt.u_height == 0:
                 continue
             y = _unit_top(rt, p.position, dt.u_height)
-            made = _Dev(p.name, n, y, dt.u_height * RACK_UNIT_MM, side,
+            made = _Dev(p.name, n, y, dt.u_height * rt.unit_mm, side,
                         dt.front_ports if side == "front" else dt.rear_ports)  # fmt: skip
             made.label = p.name + (f" · {roles[p.name]}" if p.name in roles else "")
             _lay_out(made, num_w, text, pitch)
@@ -487,7 +486,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     line_h = text * 1.2
     item_h = 2 * line_h + text * 0.3
     zones = {(n, side): _Zone(pitch) for n in range(len(cols)) for side in ("left", "right")}
-    heights = [types[c.rack_type_slug].u_height * RACK_UNIT_MM for c in cols]
+    heights = [rt.u_height * rt.unit_mm for rt in (types[c.rack_type_slug] for c in cols)]
     tallest = max(heights)
     zone_lo, zone_hi = (0.0, _INF) if bus == "top" else (-_INF, tallest)
     flags: list[Flag] = []
@@ -773,8 +772,8 @@ def _racks(doc: Trace, racks) -> list:
 
 def _unit_top(rt, position: float, height_u: float) -> float:
     if rt.desc_units:
-        return (position - rt.starting_unit) * RACK_UNIT_MM
-    return (rt.top_unit + 1 - (position + height_u)) * RACK_UNIT_MM
+        return (position - rt.starting_unit) * rt.unit_mm
+    return (rt.top_unit + 1 - (position + height_u)) * rt.unit_mm
 
 
 def _flip(side: str) -> str:
@@ -914,7 +913,7 @@ def _spec(doc: Trace, i: int, row: dict) -> str:
 def _rack_items(col: _Col, rt, num_w: float, text: float, k: float) -> list:
     """A rack's face: rails, unit numbers on both rails (E-3), plain devices (E-1) with their
     port banks (E-2)."""
-    h = rt.u_height * RACK_UNIT_MM
+    h = rt.u_height * rt.unit_mm
     x = col.x
     out: list = [
         Rect(x + num_w, 0, RACK_WIDTH_MM, h, fill="#f4f4f2", stroke=MUTED, width=0.25 * k,
@@ -924,13 +923,13 @@ def _rack_items(col: _Col, rt, num_w: float, text: float, k: float) -> list:
         Rect(x + num_w + RACK_WIDTH_MM - RAIL_MM, 0, RAIL_MM, h, fill="#d6d5cf", stroke=MUTED,
              width=0.13 * k, layer="equipment"),
     ]  # fmt: skip
-    step = max(1, math.ceil(text * 1.1 / RACK_UNIT_MM))
+    step = max(1, math.ceil(text * 1.1 / rt.unit_mm))
     for j in range(rt.u_height):
         u = rt.starting_unit + j
         if (u - rt.starting_unit) % step and u != rt.top_unit:
             continue
-        y = _unit_top(rt, u, 1) + RACK_UNIT_MM / 2
-        size = min(text, RACK_UNIT_MM * step * 0.8)
+        y = _unit_top(rt, u, 1) + rt.unit_mm / 2
+        size = min(text, rt.unit_mm * step * 0.8)
         out.append(Text(x + num_w - text * 0.2, y, str(u), size, MUTED, anchor="end",
                         layer="equipment/labels"))  # fmt: skip
         out.append(Text(x + num_w + RACK_WIDTH_MM + text * 0.2, y, str(u), size, MUTED,
