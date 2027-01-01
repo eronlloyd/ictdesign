@@ -77,10 +77,18 @@ def test_every_layout_found_comes_back_as_it_was(found, request_):
         loads_turned(),
         text(more="\n[racking]\n"),
         text(more='\n[power]\nit_kw = {"GPU*" = 30, "*" = 5}\nliquid_pct = {"GPU*" = 80}\n'),
+        text(more='\n[power]\nit_kw = {"GPU*" = 60, "*" = 5}\nrear_door = ["GPU*"]\n'),
         text("mda = 8 ", "mda = 30 "),
         text("sus = 8 ", "sus = 11 "),
     ],
-    ids=["rows north to south", "racking", "cooling units", "large MDAs", "large pods"],
+    ids=[
+        "rows north to south",
+        "racking",
+        "cooling units",
+        "rear doors",
+        "large MDAs",
+        "large pods",
+    ],  # fmt: skip
 )
 def test_other_halls_come_back_too(hall):
     file = loads(hall)
@@ -95,9 +103,11 @@ def test_other_halls_come_back_too(hall):
         assert got.goals == d.goals
 
 
-def test_a_line_nobody_uses_keeps_its_number():
+@pytest.mark.parametrize("behind_mm", [0, 427])
+def test_a_line_nobody_uses_keeps_its_number(behind_mm):
     """Two pods of two lines each side of a corridor and one line left over between."""
-    found = search(**example().request())
+    request = {**example().request(), "behind_mm": behind_mm}
+    found = search(**request)
     d = max(found.designs, key=lambda d: len(d.plan.pods))
     plan = d.plan
     line = next(m for m in plan.mdas).lines[0]
@@ -108,7 +118,7 @@ def test_a_line_nobody_uses_keeps_its_number():
     layout = less.place(room, example().rack())
     t = LayoutTemplate.of(saved(layout))
     assert t.lines[line - 1] is None
-    got = again(example().request(), layout).best
+    got = again(request, layout).best
     assert [c.name for c in got.plan.cabinets()] == [c.name for c in less.cabinets()]
     rows = {r.rack.name: r.group.name for r in layout.racks}
     assert {r.rack.name: r.group.name for r in got.layout.racks} == rows

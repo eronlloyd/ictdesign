@@ -81,6 +81,23 @@ def test_n14_each_row_ends_where_the_way_along_the_wall_begins():
     assert nearer[:2] == [40, 40]
 
 
+def test_a_slanted_wall_keeps_its_way_along_the_floor_behind_a_row_too():
+    """With 427 mm behind the cabinets for rear doors (#937), a line that faces north ends where the
+    floor behind it meets the way: 427 mm farther down the wall, so 0.75 x 427 = 320 mm sooner."""
+    sizes = dataclasses.replace(SIZES, behind_mm=427)
+    base = fit_pods(Room.of(room(rect(0, 0, LONG, WIDE)), "x"), sizes, RACKS).best.rows
+    top = 36_000
+    here = dataclasses.replace(base, room=Room.of(room(slant(top)), "x"))
+    fronts = set()
+    for n, line in enumerate(base.lines):
+        fronts.add(line.front)
+        south = line.y_mm + 1070 + (427 if line.front < 0 else 0)
+        full = [p[3][2] for p in base.positions() if p[0] == n]
+        by_hand = [x for x in full if x <= top - 0.75 * south - 1500]
+        assert [p[3][2] for p in here.positions() if p[0] == n] == by_hand
+    assert fronts == {-1, 1}
+
+
 def test_n14_a_wall_measured_square_to_it():
     corners = slant(30_000, wide=12_000)
     (span,) = clear_spans(corners, 6000, 7070, 1200)

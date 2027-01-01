@@ -686,9 +686,12 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
         racks += stood
         if raised and stood:
             most = fmt(max(x.weight_kg for x in stood), "mass_kg", commas=True, places=0)
+            what = ("cooling units, power racks and rear doors"
+                    if any(g.item.kind == "rear-door" for g in gear)
+                    else "cooling units and power racks")  # fmt: skip
             problems.append(Problem("gear-on-floor", f"The raised floor isn't checked under "
-                                    f"{len(stood):,} cooling units and power racks, up to {most} "
-                                    "each: ask its maker, or stand them on the slab.",
+                                    f"{len(stood):,} {what}, up to {most} each: "
+                                    "ask its maker, or stand them on the slab.",
                                     tuple(x.name for x in stood), "warning"))  # fmt: skip
     moves = _on_the_move(routes, impact_factor)
     overhead, strips = _strips(layout, cabling, kg_per_m or {}, assumed, problems)

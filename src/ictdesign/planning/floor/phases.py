@@ -176,16 +176,18 @@ class HallBuildout:
 @dataclass(frozen=True, slots=True)
 class PhasePower:
     """What the cabinets in by the end of a phase draw, ``it_kw``, all of it heat: ``liquid_kw``
-    to the coolant and the rest, ``air_kw``, to the room. ``unknown`` names the cabinets with no
-    load given, which count as 0. CDUs, power racks and their losses aren't in it."""
+    to the coolant, ``door_kw`` to the rear doors and the rest, ``air_kw``, to the room. ``unknown``
+    names the cabinets with no load given, which count as 0. CDUs, power racks and their losses
+    aren't in it."""
 
     it_kw: float
     liquid_kw: float
     unknown: tuple[str, ...] = ()
+    door_kw: float = 0.0
 
     @property
     def air_kw(self) -> float:
-        return round(self.it_kw - self.liquid_kw, 1)
+        return round(self.it_kw - self.liquid_kw - self.door_kw, 1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -462,7 +464,7 @@ class Buildout:
         loads = (*want.loads(more), *power) if want else power
         if not loads:
             return None
-        it = liquid = 0.0
+        it = liquid = door = 0.0
         unknown = []
         for name, n in self.of_cabinet.items():
             if n > phase:
@@ -473,8 +475,9 @@ class Buildout:
                 unknown.append(name)
                 continue
             it += found.it_kw
-            liquid += found.it_kw * found.liquid_fraction
-        return PhasePower(round(it, 1), round(liquid, 1), tuple(unknown))
+            liquid += found.liquid_kw
+            door += found.door_kw
+        return PhasePower(round(it, 1), round(liquid, 1), tuple(unknown), round(door, 1))
 
     def loads(self, phase: int) -> HallLoads | None:
         """What the hall puts on its structure at the end of a phase, with the cables of every

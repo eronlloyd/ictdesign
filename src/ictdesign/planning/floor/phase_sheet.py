@@ -115,10 +115,13 @@ def said(end: PhaseEnd) -> list[str]:
            f"In place then: {numbered('pod', end.pods)}, {_many(end.cabinets, 'cabinet')}, "
            f"{_many(end.cables, 'cable')}."]  # fmt: skip
     handlers = tuple(g for g in end.gear if g.startswith("Air handler "))
+    doors = tuple(g for g in end.gear if g.endswith(" rear door"))
     more = [f"{len(x):,} {one if len(x) == 1 else many}" for x, one, many in (
                 (end.services, "service over its rows", "services over its rows"),
-                (tuple(g for g in end.gear if g not in handlers), "cooling unit or power rack",
-                 "cooling units and power racks"), (handlers, "air handler", "air handlers"))
+                (tuple(g for g in end.gear if g not in {*handlers, *doors}),
+                 "cooling unit or power rack", "cooling units and power racks"),
+                (handlers, "air handler", "air handlers"),
+                (doors, "rear door", "rear doors"))
             if x]  # fmt: skip
     if more:
         out.append(
@@ -130,8 +133,10 @@ def said(end: PhaseEnd) -> list[str]:
                    f"{fmt(f.fill_pct, 'fill_pct', places=1)} full{limit}.")  # fmt: skip
     if p := end.power:
         less = f" ({_many(len(p.unknown), 'cabinet')} not counted)" if p.unknown else ""
+        rear = (f"{fmt(p.door_kw, 'door_kw', commas=True, places=0)} to the rear doors, "
+                if p.door_kw else "")  # fmt: skip
         out.append(f"Cabinets draw {fmt(p.it_kw, 'it_kw', commas=True, places=0)}{less}: "
-                   f"{fmt(p.liquid_kw, 'liquid_kw', commas=True, places=0)} to the coolant, "
+                   f"{fmt(p.liquid_kw, 'liquid_kw', commas=True, places=0)} to the coolant, {rear}"
                    f"{fmt(p.air_kw, 'air_kw', commas=True, places=0)} to the air.")  # fmt: skip
     if end.loads:
         checks = end.loads.checks

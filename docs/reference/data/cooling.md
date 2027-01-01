@@ -40,7 +40,7 @@ with the flow in L/min, up to max_flow_lpm.
 
 ## `[[limit]]`
 
-6 rows.
+10 rows.
 
 | `slug` | `value` | Source |
 |---|---|---|
@@ -50,6 +50,10 @@ with the flow in L/min, up to max_flow_lpm.
 | coupling-coolant-c | 65 | [3] |
 | tcs-pipe-low-c | 20 | [4] |
 | tcs-pipe-high-c | 70 | [4] |
+| pipe-speed-m-per-s | 3 | [5] |
+| liquid-cluster-kw-per-m | 82 | [6] |
+| air-cluster-kw-per-m | 49 | [7] |
+| liquid-rack-kw-per-m | 1100 | [8] |
 
 **Sources**
 
@@ -57,6 +61,10 @@ with the flow in L/min, up to max_flow_lpm.
 2. US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design: ASHRAE's recommended intake range, 18 to 27 °C
 3. OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: the hottest coolant a coupling works at
 4. OCP Modular Technology Cooling System for Cloud Scale, Rev 1: the TCS pipe system's design temperature range, 20 °C to 70 °C
+5. OCP Open Data Center 1.0.0 (12 November 2026), Table 3: the most heat each pipe carries follows from a fluid speed of 3 m/s, after the pipe sizing chapter of the ASHRAE Handbook of Fundamentals
+6. OCP Open Data Center 1.0.0 (12 November 2026), 6.1: 25 kW for each foot of racks to liquid by 2028, averaged over a cluster
+7. OCP Open Data Center 1.0.0 (12 November 2026), 6.1: 15 kW for each foot of racks to air by 2028, averaged over a cluster
+8. OCP Open Data Center 1.0.0 (12 November 2026), 6.3: 335 kW to liquid for each foot of a rack's width, the most one is planned for
 
 ## `[[coupling]]`
 

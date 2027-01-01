@@ -148,3 +148,26 @@ source = "OCP Modular Technology Cooling System for Cloud Scale, Rev 1: the TCS 
 slug = "tcs-pipe-high-c"
 value = 70
 source = "OCP Modular Technology Cooling System for Cloud Scale, Rev 1: the TCS pipe system's design temperature range, 20 °C to 70 °C"
+
+# What a pipe and a meter of cabinets are planned for. A cluster's numbers are averages over all of
+# its rows; a rack's are the most that one reaches.
+
+[[limit]]
+slug = "pipe-speed-m-per-s"
+value = 3
+source = "OCP Open Data Center 1.0.0 (12 November 2026), Table 3: the most heat each pipe carries follows from a fluid speed of 3 m/s, after the pipe sizing chapter of the ASHRAE Handbook of Fundamentals"
+
+[[limit]]
+slug = "liquid-cluster-kw-per-m"
+value = 82
+source = "OCP Open Data Center 1.0.0 (12 November 2026), 6.1: 25 kW for each foot of racks to liquid by 2028, averaged over a cluster"
+
+[[limit]]
+slug = "air-cluster-kw-per-m"
+value = 49
+source = "OCP Open Data Center 1.0.0 (12 November 2026), 6.1: 15 kW for each foot of racks to air by 2028, averaged over a cluster"
+
+[[limit]]
+slug = "liquid-rack-kw-per-m"
+value = 1100
+source = "OCP Open Data Center 1.0.0 (12 November 2026), 6.3: 335 kW to liquid for each foot of a rack's width, the most one is planned for"

@@ -1215,6 +1215,37 @@
         },
         "air_handler_power_kw": {
           "type": "number"
+        },
+        "rear_door": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rear_door_kw": {
+          "type": "number"
+        },
+        "rear_door_rise_c": {
+          "type": "number"
+        },
+        "rear_door_mm": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "rear_door_kg": {
+          "type": "number"
+        },
+        "building_rise_c": {
+          "type": "number"
         }
       },
       "required": [],
