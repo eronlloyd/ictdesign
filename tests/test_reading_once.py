@@ -1,6 +1,7 @@
 """Work that a design of many racks would repeat is done once. Counted, not timed, so that a busy
 machine can't fail it."""
 
+import importlib
 import math
 import random
 from pathlib import Path
@@ -19,8 +20,10 @@ from ictdesign.planning.floor.rows import Room, Spacing
 from ictdesign.planning.floor.rules import RuleError
 from ictdesign.planning.floor.search import search
 from ictdesign.planning.floor.walks import walks
-from ictdesign.spaces import racks
+from ictdesign.spaces import floor, racks, routes
+from ictdesign.spaces.floor import Floor, Layout, Pathway, PlacedRack
 
+search_module = importlib.import_module("ictdesign.planning.floor.search")
 BUILDING = Path(__file__).parents[1] / "docs/blog/files/mixed-use-building.ifc"
 TEXT = """rack A, generic-2-post-45u
 U45 PP-1, patch-panel-24-1u
@@ -138,3 +141,52 @@ def test_what_holds_a_part_of_a_building_is_looked_up_once_for_all_its_floors(mo
     for _, model in floors:  # each floor is what reading it alone gives
         alone = read.read_ifc(BUILDING, story=model.story_key.removeprefix("ifc:"), kernel=True)
         assert alone == model
+
+
+def test_racks_and_pathways_are_sized_once_to_find_where_they_meet(monkeypatch):
+    kind = racks.rack_type("generic-cabinet-42u-600x1070")
+    placed = [PlacedRack(racks.Rack(kind, name=f"R{n}"), 600 * n, 1000) for n in range(12)]
+    ways = [Pathway(f"W{n}", ((0, 300 * n), (6900, 300 * n))) for n in range(9)]
+    ways.append(Pathway("Short", ((-3000, 1500), (-100, 1500))))  # its end drops into the first
+    room = Layout(floor=Floor(9000, 4000), racks=placed, pathways=ways)
+    sized, frame = [], floor.frame
+    monkeypatch.setattr(floor, "frame", lambda t: sized.append(t) or frame(t))
+    met = routes.drops(room)
+    assert len(sized) == len(placed)
+    monkeypatch.undo()
+    alone = [
+        (n, d.pathway, d.point, d.vertical_mm)
+        for n, p in enumerate(placed)
+        for w in ways
+        for d in routes.drops(Layout(floor=Floor(9000, 4000), racks=[p], pathways=[w]))
+    ]
+    assert [(d.rack, d.pathway, d.point, d.vertical_mm) for d in met] == alone
+    assert (0, "Short", (-100, 1500)) in [x[:3] for x in alone]
+    assert len({d.pathway for d in met}) > 2
+
+
+def test_a_pathway_with_no_length_meets_no_rack():
+    assert routes.drops(Layout(floor=Floor(9000, 4000), pathways=[Pathway("W", ((1, 1),))])) == []
+
+
+def test_a_plan_that_waits_in_a_search_keeps_its_cables(monkeypatch):
+    """Fewer are laid again than when none are kept, and the layouts are the same."""
+    hall = hall_file.example()
+    laid, cabling = [], search_module.cabling
+    monkeypatch.setattr(
+        search_module, "cabling", lambda *a, **k: laid.append(a) or cabling(*a, **k)
+    )
+
+    def first_start():
+        laid.clear()
+        told = []
+        found = search(
+            **hall.request(hall.ruleset()), progress=told.append, stop=lambda: bool(told)
+        )
+        return len(laid), [(d.goals, d.limits, d.cabling.plan) for d in found.designs]
+
+    kept, layouts = first_start()
+    monkeypatch.setattr(search_module, "_HELD", 0)
+    again, same = first_start()
+    assert layouts and layouts == same
+    assert kept < again
