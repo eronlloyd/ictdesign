@@ -77,7 +77,7 @@ replaces them.
 
 ## `[[default]]`
 
-31 rows.
+32 rows.
 
 | `slug` | `value` | Source |
 |---|---|---|
@@ -109,9 +109,10 @@ replaces them.
 | busway-gap-mm | 100 | [26] |
 | cdu-spare | 1 | [27] |
 | air-handler-spare | 1 | [28] |
-| power-rack-spare | 1 | [29] |
-| power-rack-efficiency-pct | 96.5 | [30] |
-| dc-cable-m | 5 | [31] |
+| hanger-least-mm | 600 | [29] |
+| power-rack-spare | 1 | [30] |
+| power-rack-efficiency-pct | 96.5 | [31] |
+| dc-cable-m | 5 | [32] |
 
 **Sources**
 
@@ -143,6 +144,7 @@ replaces them.
 26. Planning default: 100 mm between busways, side by side and one above the other, for tap boxes and hands; set from the busway's installation manual
 27. Planning default: one coolant distribution unit more than each pod needs, so one can be serviced; set from the mechanical design
 28. Planning default: one air handler more than the hall needs, so one can be serviced; set from the mechanical design
-29. Planning default: one power rack more than each pod needs, so one can be serviced; set from the electrical design
-30. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), table 9: the least efficiency at full load on 415 V
-31. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 8.4: the length its voltage drop budget is given for
+29. Planning default: hangers along a tray, busway or pipe no closer together than 600 mm, so that a person's arms and shoulders get in between them; set from the structural engineer's hanger design
+30. Planning default: one power rack more than each pod needs, so one can be serviced; set from the electrical design
+31. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), table 9: the least efficiency at full load on 415 V
+32. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 8.4: the length its voltage drop budget is given for

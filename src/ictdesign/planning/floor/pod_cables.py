@@ -65,7 +65,7 @@ from .rows import RowPlan
 from .rules import RuleError
 
 __all__ = ["PodCable", "PodCabling", "PodRoute", "PodRun", "PodStretch", "add_fills",
-           "add_tray_tiers", "cabling", "tray_strip"]  # fmt: skip
+           "add_tray_tiers", "cabling", "through_openings", "tray_strip"]  # fmt: skip
 
 _like = lru_cache(maxsize=1 << 16)(fnmatchcase)  # a search asks the same of every plan
 _WITHIN = ("su", "pod", "hall")
@@ -158,7 +158,8 @@ class PodStretch:
 class PodCabling:
     """The cables of a ``plan`` in the trays of its ``layout``: the ``assemblies``, each pair of
     cabinets joined (``routes``, by name), how many of each assembly run there (``loads``), and the
-    same by fabric (``runs``). Made by ``cabling``."""
+    same by fabric (``runs``). ``ways_in`` is how much longer a cable is at each cabinet
+    than straight down from its tray, by ``through_openings``. Made by ``cabling``."""
 
     plan: PodPlan
     layout: Layout
@@ -175,6 +176,8 @@ class PodCabling:
     )
     # the routes whose cables are pulled in now, over the others; all of them when None
     _pulled: frozenset[str] | None = field(repr=False, default=None)
+    # how much longer a cable is at each cabinet than straight down from its tray, in mm
+    ways_in: Mapping[str, float] = field(repr=False, default_factory=dict)
 
     @cached_property
     def _stretches(self) -> tuple[PodStretch, ...]:
@@ -825,6 +828,63 @@ class _Ways:
             if lo < hi:
                 out.append((tray, lo, hi))
         return out, flat, tied, letter
+
+
+def through_openings(cabling: PodCabling, layout: Layout) -> PodCabling:
+    """A hall's cables with the length of each from where its bundle goes into the cabinet.
+
+    Without this, a cable comes straight down from its tray to the top of the cabinet. Once the
+    layout's ``connections`` say how each cabinet's cables leave the tray and go in, the length
+    counts that way at each end: along the tray from the cabinet's middle to where the bundle
+    leaves it, then the bundle's own length. Where a cabinet has more than one bundle, every cable
+    counts the longest, since the bundle of each isn't said.
+
+    Parameters
+    ----------
+    cabling
+        The cables, from ``cabling``.
+    layout
+        The layout they are in, after ``pathways.connections.connect``.
+
+    Returns
+    -------
+    PodCabling
+        A copy with new lengths in its ``routes``. A cabinet with no bundles from a tray over it
+        keeps the length it had.
+    """
+    service = {w.name: w.service for w in layout.pathways}
+    racks = {r.rack.name: r.box_mm for r in layout.racks}
+    way_in: dict[str, float] = {}
+    for c in layout.connections:
+        if c.service != "telecom" or c.run not in service or c.rack not in racks:
+            continue
+        x0, y0, x1, y1 = racks[c.rack]
+        x, y, _ = c.points[0]
+        ex, ey, _ = c.points[-1]
+        # the bundle turns across the tray only, so what doesn't change is how far along it is
+        along = abs(x - (x0 + x1) / 2) if abs(x - ex) <= abs(y - ey) else abs(y - (y0 + y1) / 2)
+        way_in[c.rack] = max(way_in.get(c.rack, 0.0), along + c.length_mm)
+    if not way_in:
+        return cabling
+    plan = cabling.plan
+    cabinets = plan.cabinets()
+    first = cabinets[0].name
+    prefix = next((n.removesuffix(first) for n in racks if n.endswith(first)), "")
+    trays = next((t for t in plan.trays.systems() if not isinstance(t, FloorTrays)), None)
+    if trays is None:
+        return cabling
+    down = _levels(plan, cabinets, cabling.layout, prefix, plan.tray_lines(trays))[1]
+    return with_ways_in(cabling, {prefix + name: way_in[prefix + name] - both / 2
+                                  for name, both in down.items() if prefix + name in way_in}
+                        )  # fmt: skip
+
+
+def with_ways_in(cabling: PodCabling, ways_in: Mapping[str, float]) -> PodCabling:
+    """The cables with the length of each changed by what its cabinets' ``ways_in`` say."""
+    routes = {name: r if r.under else replace(
+                  r, length_mm=r.length_mm + ways_in.get(r.a, 0.0) + ways_in.get(r.b, 0.0))
+              for name, r in cabling.routes.items()}  # fmt: skip
+    return replace(cabling, routes=routes, ways_in=ways_in)
 
 
 def _back(legs: Iterable[Leg]) -> list[Leg]:

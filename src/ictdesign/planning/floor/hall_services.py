@@ -86,6 +86,8 @@ from ..power_cooling import (
 )
 from ..reference import PlanningError, default
 from .air_handlers import WEIGHT_SOURCE, AirHandlers, air_handlers, capacity
+from .hangers import Closer, closer_hangers
+from .main_joins import with_joins
 from .mains import Main, MainRow, mains, pipe_for
 from .mixed import KEPT
 from .rules import RuleError
@@ -394,7 +396,9 @@ class Served:
     of each busway, pipe, busbar and power tray, by its name, and ``kinds`` the kind of each
     cabinet. ``missing`` are the services that could not be placed. ``floor`` is the raised floor,
     when some of them run under it. ``mains`` join the rows' pipes to the cooling units, and ``air``
-    is the air handlers, None when the file gives no capacity for one. Made by ``serve``."""
+    is the air handlers, None when the file gives no capacity for one. ``tap_box`` is the size of
+    tap box when the file chose it. ``closer`` are the runs whose hangers ``hang`` set closer
+    together. Made by ``serve``."""
 
     layout: Layout
     power: PowerCooling | None
@@ -405,6 +409,8 @@ class Served:
     floor: RaisedFloor | None = None
     mains: tuple[Main, ...] = ()
     air: AirHandlers | None = None
+    tap_box: str = ""
+    closer: tuple[Closer, ...] = ()
 
     def load(self, cabinet: str) -> RackLoad | None:
         """What a cabinet draws, by its name; None when the file doesn't say."""
@@ -574,6 +580,47 @@ class Served:
         return connect(layout, feeds=self._feeds(layout, cabling), floor=self.floor,
                        taken=self._taken(layout, cabling))  # fmt: skip
 
+    def hang(self, layout: Layout) -> tuple[Served, Layout]:
+        """A layout with its hangers closer together where the usual ones are over their ratings
+        (``hangers.closer_hangers``).
+
+        Parameters
+        ----------
+        layout
+            The layout, with its racking up.
+
+        Returns
+        -------
+        tuple[Served, Layout]
+            This with its ``closer``, and a copy of the layout.
+        """
+        if not self.power:
+            return self, layout
+        layout, closer = closer_hangers(layout, refit=self._refit)
+        layout, wrong = with_joins(layout, self.mains)
+        missing = [p for p in self.missing if p.kind != "valve-reach"]
+        made = self.power
+        if closer:
+            least = default("hanger-least-mm")
+            new = Parameter(least.value, "structural", "assumed", least.source,
+                            "hangers no closer together than "
+                            f"{fmt(float(least.value), 'length_mm', places=0)}")  # fmt: skip
+            made = replace(made, assumptions={**made.assumptions, "hanger_least_mm": new})
+        return replace(self, closer=tuple(closer), power=made,
+                       missing=(*missing, *wrong)), layout  # fmt: skip
+
+    def _refit(self, layout: Layout, runs: set[str]) -> Layout:
+        """A layout whose hangers moved, with the tap boxes, risers and valves of some runs clear of
+        them."""
+        mine = [t for t in self.taps() if t.run in runs]
+        if mine:
+            boxes = {(b.rack, b.run, b.circuit): b
+                     for b in tap_boxes(layout, mine, size=self.tap_box)[0]}  # fmt: skip
+            kept = [boxes.get((b.rack, b.run, b.circuit)) if b.run in runs else b
+                    for b in layout.tap_boxes]  # fmt: skip
+            layout = replace(layout, tap_boxes=[b for b in kept if b])
+        return with_joins(layout, self.mains, runs)[0]
+
     def _taken(self, layout: Layout, cabling: PodCabling | None) -> list[Box]:
         """The openings in the floor's panels for cables, which no hose or whip goes through."""
         from .underfloor import cable_openings
@@ -605,7 +652,8 @@ class Served:
             ``pipe-size``; ``no-busbar``, DC-fed cabinets with no busbar over them where others
             have one; ``tap-box``, cabinets with no room for a tap box on their busway;
             ``main-none`` and ``main-size``, a pod whose coolant mains have no clear way or need
-            more than one pipe; ``air-handler``, fewer places along the walls than the heat left to
+            more than one pipe; ``valve-reach``, shutoff valves that no hand reaches;
+            ``air-handler``, fewer places along the walls than the heat left to
             the air takes; ``branch-line``, a cabinet that needs more than one hose; and what
             ``pathways.connections.check_connections`` says.
         """
@@ -853,7 +901,8 @@ def _with_the_rest(done: Served, power: HallPower, way_mm: float) -> Served:
     """A hall with its coolant mains, its tap boxes and its air handlers."""
     layout, laid, wrong = mains(done.layout, _main_rows(done))
     boxes, no_room = tap_boxes(layout, done.taps(), size=power.tap_box)
-    layout, air = replace(layout, tap_boxes=boxes), None
+    layout, out_of_reach = with_joins(replace(layout, tap_boxes=boxes), laid)
+    air = None
     made = done.power
     new: dict[str, Parameter] = {}
     if laid:
@@ -864,6 +913,13 @@ def _with_the_rest(done: Served, power: HallPower, way_mm: float) -> Served:
                                  pipes[sizes[-1]]["source"],
                                  f"coolant mains of {' and '.join(sizes)} for up to "
                                  f"{_lpm(most)}")  # fmt: skip
+    if valves := sorted({f.size for f in layout.service_fittings if f.kind == "valve"}):
+        row = by_slug("row_services", "valve")[valves[-1]]
+        kg = fmt(row["weight_kg"], "weight_kg", places=0)
+        new["valves"] = Parameter(", ".join(valves), "mechanical", "assumed", row["source"],
+                                  f"{' and '.join(valves)} butterfly valves of "
+                                  f"{kg} where the rows join the mains"
+                                  )  # fmt: skip
     if boxes and not power.tap_box:
         known = by_slug("busway", "tap_box")
         sizes = sorted({b.size for b in boxes}, key=lambda k: known[k]["amperage_a"])
@@ -896,7 +952,8 @@ def _with_the_rest(done: Served, power: HallPower, way_mm: float) -> Served:
     if made:
         made = replace(made, layout=layout, assumptions={**made.assumptions, **new})
     return replace(done, layout=layout, power=made, mains=tuple(laid), air=air,
-                   missing=(*done.missing, *wrong, *no_room,
+                   tap_box=power.tap_box,
+                   missing=(*done.missing, *wrong, *out_of_reach, *no_room,
                             *([p] if air and (p := air.problem()) else [])))  # fmt: skip
 
 

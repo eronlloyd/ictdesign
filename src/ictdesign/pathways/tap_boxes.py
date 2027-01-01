@@ -161,27 +161,29 @@ def tap_boxes(layout: Layout, taps: Iterable[Tap], *,
 
 
 def tap_kg_per_m(layout: Layout) -> dict[str, float]:
-    """What the tap boxes under each busway add to a meter of it, by the busway's name.
+    """What the tap boxes under each busway add to a meter of it, and the risers and valves on each
+    pipe (``service_fittings``), by the run's name.
 
     Parameters
     ----------
     layout
-        The layout, with its ``tap_boxes``.
+        The layout, with its ``tap_boxes`` and ``service_fittings``.
 
     Returns
     -------
     dict[str, float]
-        The weight of its boxes over its length, in kg/m; no entry for a busway with none.
+        The weight of them over its length, in kg/m; no entry for a run with none.
     """
-    if not layout.tap_boxes:
+    if not (layout.tap_boxes or layout.service_fittings):
         return {}
     long = {r.name: math.dist(*r.points) / 1000 for r in layout.service_runs}
     long |= {w.name: sum(math.dist(a, b) for a, b in pairwise(w.points)) / 1000
              for w in layout.pathways}  # fmt: skip
     kg: dict[str, float] = defaultdict(float)
-    for b in layout.tap_boxes:
-        if long.get(b.run):
-            kg[b.run] += b.weight_kg / long[b.run]
+    each = [(b.run, b.weight_kg) for b in layout.tap_boxes]
+    for run, weight_kg in each + [(f.run, f.weight_kg) for f in layout.service_fittings]:
+        if long.get(run):
+            kg[run] += weight_kg / long[run]
     return dict(kg)
 
 

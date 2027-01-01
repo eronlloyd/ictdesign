@@ -167,6 +167,27 @@ for mains only. Each main keeps clear of the columns, the trays, the busways and
 way for them is named in `best.served.missing`, and so is a row whose pipes are too small for what its units send out to
 the others.
 
+Each row's pipe turns up into its main through a short riser. Beside the riser is a shutoff valve, so one row can be
+shut off while the others run ([`with_joins`](../reference/planning/floor/main_joins.md)):
+
+```pycon
+>>> # How many risers and valves there are, and where one valve is
+>>> from collections import Counter
+>>> fittings = best.layout.service_fittings
+>>> Counter(f.kind for f in fittings)
+Counter({'riser': 66, 'valve': 42})
+>>> valve = next(f for f in fittings if f.kind == "valve")
+>>> valve.name, valve.box_mm, valve.elevation_mm
+('Row 5 coolant supply valve', (7290.0, 5815.0, 7370.0, 6031.0), 2876.2)
+>>> # A valve that no hand can reach would be listed here
+>>> [p.message for p in best.served.missing if p.kind == "valve-reach"]
+[]
+```
+
+A valve goes in the nearest place along the pipe where nothing is in its way and one side has 300 mm free for a hand.
+Its size and that room are ours until a valve is chosen ([`row_services.toml`](../reference/data/row_services.md)). The
+risers that a link between two mains stands on need no valve, as every row has its own.
+
 ## Plug in the tap boxes
 
 A cabinet's whip starts at a tap box, which plugs into the busway and holds the breaker of one circuit
@@ -175,7 +196,6 @@ hangers. The size is the smallest that carries the circuit, unless `tap_box` und
 
 ```pycon
 >>> # How many there are of each size
->>> from collections import Counter
 >>> Counter(b.size for b in best.layout.tap_boxes)
 Counter({'tap-63a': 768, 'tap-32a': 352})
 >>> # A busway with no room for one of its boxes would be listed here
@@ -185,6 +205,32 @@ Counter({'tap-63a': 768, 'tap-32a': 352})
 
 The busways hang high enough to leave room for the boxes, and for hands between them and the trays, where the ceiling
 allows it.
+
+## Hang more trapezes where a row is heavy
+
+A row's tray, busways and pipes hang from the same trapezes where their hangers line up. Each trapeze gets the largest
+rods and clamps it needs. A pipe's hangers stand far apart, so one that falls in with four busways can still be over
+what a clamp holds. The hangers over that row then stand closer together
+([`closer_hangers`](../reference/planning/floor/hangers.md)), at the widest spacing where each one holds its load and
+runs into nothing new:
+
+```pycon
+>>> # The rows that need it, and how far apart their hangers are now
+>>> for c in best.served.closer:
+...     print(
+...         f"{c.runs[0]} and {len(c.runs) - 1} more: {c.support_mm:,.0f} mm, "
+...         f"{c.before} trapezes become {c.after}"
+...     )
+Row 3 tray and 6 more: 4,900 mm, 24 trapezes become 25
+Row 23 tray and 6 more: 4,900 mm, 24 trapezes become 25
+Row 8 busway A1 and 5 more: 2,100 mm, 9 trapezes become 13
+Row 20 busway A1 and 5 more: 2,100 mm, 9 trapezes become 13
+Row 28 busway A1 and 5 more: 2,100 mm, 9 trapezes become 13
+```
+
+None stands closer than 600 mm, so that a person's arms still fit between two: that least spacing is on the list for the
+structural engineer to confirm. If a row is still over its rating there, the check names it with its load, and it needs
+inserts in the slab.
 
 ## Cool what the coolant leaves
 
@@ -212,24 +258,36 @@ takes it, no tighter than its least bend:
 ```pycon
 >>> # How many feeds reach the racks from above
 >>> Counter(c.service for c in best.layout.connections)
-Counter({'power': 1120, 'telecom': 512, 'coolant': 384})
+Counter({'power': 1120, 'telecom': 528, 'coolant': 384})
 >>> # What is still wrong, by kind
 >>> problems = best.served.check(best.layout, best.design.cabling)
 >>> for kind, n in Counter(p.kind for p in problems).items():
 ...     print(n, kind)
-1 support
 72 no-connection
 >>> # What one of them says
 >>> print(next(p.message for p in problems if p.kind == "no-connection"))
-4 of the 8 bundles from Row 1 tray into P01-SPINE1 fit: a wider cabinet, or openings in its roof, would take the rest.
+4 of the 8 bundles from Row 1 tray into P01-SPINE1 fit. They are 57 mm thick: a cabinet at least 713 mm wide has room for all its cables down its front.
 ```
 
-The network cabinets take several bundles each, and the roof openings of a cabinet 600 mm wide are too small for
-all of them. A wider cabinet has more room. Heavier rows need two layers of busways, and a whip from the upper
-layer may find no way down between those under it: the same check names each one. The other line is about the hangers:
-some trapezes are over their ratings even on the largest rods and clamps here, with the tap boxes counted, so they need
-inserts in the slab or closer spacing. [Connect the services over a row to its cabinets](services-over-a-row.md) says
-how the openings are used and how to move the cables to vertical managers.
+The network cabinets take several bundles each. Bundles share an opening, or the strip beside the equipment, side by
+side and one behind the other. Here two go down each side, and a cabinet 600 mm wide has no room for more, so the check
+says how wide one would have to be. Where the bundles go in by openings in the roof, it says how many more openings
+would take the rest. Heavier rows need two layers of busways, and a whip from the upper layer may find no way down
+between those under it: the same check names each one.
+[Connect the services over a row to its cabinets](services-over-a-row.md) says how the openings are used and how to move
+the cables to vertical managers.
+
+Once the bundles are in place, each cable is as long as its way through them: along the tray from the cabinet, then down
+the bundle. The bill of materials and the assembly schedule use that length:
+
+```pycon
+>>> # A cable from the first compute cabinet to the first spine, as the search had it and as it is now
+>>> name = next(n for n in best.design.cabling.routes if "SPINE1" in n)
+>>> name, [round(x.cabling.routes[name].length_mm) for x in (found.designs[0], best.design)]
+('P01-SU01-NET to P01-SPINE1', [7894, 9221])
+```
+
+Structured cables that you connect port to port take the same way in the [building model](hall-ifc.md).
 
 ## Get it from the command
 
@@ -237,9 +295,9 @@ how the openings are used and how to move the cables to vertical managers.
 
 - `layout-1-power.svg` is the sheet above.
 - `--json` gives the load, the heat and the feed of every pod and row, with what is assumed under `power`.
-- `--model` adds the CDUs, air handlers, pipes, busways and tap boxes to the building model with types of their own,
+- `--model` adds the CDUs, air handlers, pipes, valves, busways and tap boxes to the building model with types of their own,
   and the hoses and whips to its parts list.
-- `--handoff` prints the mains, tap boxes and air handlers for the engineers, with every size we assumed and who
+- `--handoff` prints the mains, shutoff valves, tap boxes and air handlers for the engineers, with every size we assumed and who
   confirms it.
 
 With `[structure]` in the file, the hung load includes every service at its own weight, with the pipes full and the tap boxes on

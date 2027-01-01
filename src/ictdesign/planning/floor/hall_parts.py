@@ -272,7 +272,9 @@ def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
                       connections=[c for c in made.layout.connections if n == max(
                           laid.get(c.run, 1), (cabinets or {}).get(c.rack, 1))],
                       tap_boxes=[b for b in made.layout.tap_boxes if n == max(
-                          laid.get(b.run, 1), (cabinets or {}).get(b.rack, 1))])  # fmt: skip
+                          laid.get(b.run, 1), (cabinets or {}).get(b.rack, 1))],
+                      service_fittings=[f for f in made.layout.service_fittings if n == max(
+                          laid.get(f.run, 1), laid.get(f.main, 1))])  # fmt: skip
         lines += service_parts(now)
         lines += _gear_parts(g for g in _gear(made) if (gear or {}).get(g.name, 1) == n)
     return out

@@ -337,6 +337,28 @@ def _runs(d: Drawing, layout: Layout, below: bool) -> None:
                    title=f"{r.name} · {r.elevation_mm:g} AFF"))  # fmt: skip
 
 
+def _fittings(d: Drawing, layout: Layout) -> None:
+    """The risers and the shutoff valves on the pipes: a circle, and two triangles tip to tip along
+    the pipe."""
+    runs = {r.name: r for r in layout.service_runs}
+    for f in layout.service_fittings:
+        d.styles.setdefault(f"pipe-{f.kind}", Style(fill="#ffffff", stroke="#0b4f8a", width=10.0,
+                                                    layer="pathways/services"))  # fmt: skip
+        x0, y0, x1, y1 = f.box_mm
+        x, y = (x0 + x1) / 2, (y0 + y1) / 2
+        says = f"{f.name} · {f.elevation_mm:g} AFF"
+        if f.kind == "riser":
+            d.add(Circle(x, y, (x1 - x0) / 2, style="pipe-riser", title=says))
+            continue
+        run = runs.get(f.run)
+        half, flat = max(x1 - x0, y1 - y0) / 2, run is None or run.points[0][1] == run.points[1][1]
+        for s in (-1, 1):  # drawn as long as the body is wide, to read at the plan's scale
+            ends = [(s * half, half), (s * half, -half)]
+            d.add(Polygon(((x, y), *((x + u, y + v) if flat else (x + v, y + u)
+                                     for u, v in ends)), style="pipe-valve",
+                          title=says))  # fmt: skip
+
+
 def _roof_openings(layout: Layout) -> set[tuple[str, str]]:
     """The cabinets and openings that something comes down into."""
     return {(c.rack, c.opening) for c in layout.connections if c.points[0][2] >= 0}
@@ -355,6 +377,7 @@ def _services(d: Drawing, layout: Layout) -> None:
         x0, y0, x1, y1 = b.box_mm
         d.add(Rect(x0, y0, x1 - x0, y1 - y0, style="tap-box",
                    title=f"{b.name} · {b.elevation_mm:g} AFF"))  # fmt: skip
+    _fittings(d, layout)
     used = _roof_openings(layout)
     if not used:
         return
@@ -1747,6 +1770,8 @@ def floor_plan(
              (f"service-{k}", _SERVICE_LOOKS[k][1])
              for k, low in dict.fromkeys((r.kind, r.elevation_mm < 0)
                                          for r in layout.service_runs)]  # fmt: skip
+    if any(f.kind == "valve" for f in layout.service_fittings):
+        keys.append(("pipe-valve", "Shutoff valve at a coolant main"))
     if layout.tap_boxes:
         keys.append(("tap-box", "Tap box under a busway"))
     if layout.backboards:

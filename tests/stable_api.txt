@@ -5539,7 +5539,7 @@ ictdesign.spaces.floor.Grid.y_label(j)
 ictdesign.spaces.floor.Keepout(name, outline, kind=, z_min_mm=, z_max_mm=, source_id=, openings=, uses=, access=, *, hinge=, opens=)
 ictdesign.spaces.floor.Keepout.leads_out
 ictdesign.spaces.floor.Keepout.on_floor
-ictdesign.spaces.floor.Layout(floor, spaces=, racks=, pathways=, name=, perforated=, power_separation_mm=, containment=, zones=, heights=, outlets=, consolidation_points=, devices=, switches=, pathway_items=, barriers=, systems=, bonding=, entrance=, enclosures=, risers=, profile=, *, plenums=, guide_lines=, racking=, service_runs=, connections=, tap_boxes=, backboards=, building=, mirrored_from=)
+ictdesign.spaces.floor.Layout(floor, spaces=, racks=, pathways=, name=, perforated=, power_separation_mm=, containment=, zones=, heights=, outlets=, consolidation_points=, devices=, switches=, pathway_items=, barriers=, systems=, bonding=, entrance=, enclosures=, risers=, profile=, *, plenums=, guide_lines=, racking=, service_runs=, connections=, tap_boxes=, service_fittings=, backboards=, building=, mirrored_from=)
 ictdesign.spaces.floor.Layout.aisles()
 ictdesign.spaces.floor.Layout.ceiling(space=)
 ictdesign.spaces.floor.Layout.check()
@@ -5555,7 +5555,7 @@ ictdesign.spaces.floor.Layout.row(racks, start, *, facing=, group=, gap_mm=, **k
 ictdesign.spaces.floor.Layout.select(group=, role=, *, status=, tag=, space=)
 ictdesign.spaces.floor.Layout.unstacked()
 ictdesign.spaces.floor.LayoutError
-ictdesign.spaces.floor.Pathway(name, points, width_mm=, elevation_mm=, kind=, service=, depth_mm=, carrier=, product=, source_id=, bend_radius_mm=, section_mm=, divider=, climb_deg=, finish=, fitted=, held_by=, corner_radii_mm=, foot_mm=, upper=, slack_at=)
+ictdesign.spaces.floor.Pathway(name, points, width_mm=, elevation_mm=, kind=, service=, depth_mm=, carrier=, product=, source_id=, bend_radius_mm=, section_mm=, divider=, climb_deg=, finish=, fitted=, held_by=, corner_radii_mm=, foot_mm=, upper=, slack_at=, support_mm=)
 ictdesign.spaces.floor.Pathway.boxes()
 ictdesign.spaces.floor.Pathway.reversed()
 ictdesign.spaces.floor.Pathway.tray_tier(number)

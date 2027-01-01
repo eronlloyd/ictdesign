@@ -376,6 +376,11 @@ class Buildout:
             tap_boxes=[
                 b for b in whole.tap_boxes if laid.get(b.run, 1) <= phase and b.rack in there
             ],
+            service_fittings=[
+                f
+                for f in whole.service_fittings
+                if max(laid.get(f.run, 1), laid.get(f.main, 1)) <= phase
+            ],
             containment=[c for c in whole.containment if c.a in rows and c.b in rows],
         )
 

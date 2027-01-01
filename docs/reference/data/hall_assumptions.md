@@ -130,7 +130,7 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 
 ## `[[found]]`
 
-38 rows.
+40 rows.
 
 | `key` | `what` | `name` | `unit` | `used` | Source |
 |---|---|---|---|---|---|
@@ -172,6 +172,8 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 | air_handler_spare | power.air_handler_spare | Spare air handlers in the hall |  | The places kept along the walls | [3] |
 | air_handler_mm | power.air_handler_mm | Width, depth and height of an air handler | mm | The places kept along the walls | [3] |
 | air_handler_kg | power.air_handler_kg | An air handler in service | kg | The floor load checks | [3] |
+| valves | shutoff valves | Shutoff valves where the rows' pipes join the mains |  | The places of the valves, the room to reach them, and what hangs from the cei… | [3] |
+| hanger_least_mm | least hanger spacing | Closest that hangers may stand along a row | mm | The hangers over the rows that carry more than the usual ones hold | [3] |
 
 **Sources**
 

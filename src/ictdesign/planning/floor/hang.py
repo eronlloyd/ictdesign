@@ -496,6 +496,8 @@ def solids_over(layout: Layout) -> list[Solid]:
             for s in layout.service_runs]  # fmt: skip
     out += [Solid(b.name, b.box_mm, b.elevation_mm, b.elevation_mm + b.height_mm)
             for b in layout.tap_boxes]  # fmt: skip
+    out += [Solid(f.name, f.box_mm, f.elevation_mm, f.elevation_mm + f.height_mm)
+            for f in layout.service_fittings]  # fmt: skip
     for c in closures(layout):
         high = c.containment.top_mm(layout)
         out += [Solid(name, box, 0.0, high) for box, name in c.barriers()]

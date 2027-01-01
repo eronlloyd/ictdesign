@@ -86,7 +86,7 @@ planner deals it like the others, and `open_places(..., kept="SERVICE")` gives t
 >>> for problem in plan.check():
 ...     print(problem)
 warning (air): 236 racks leave more than 15 kW each to the room's air, up to 18 kW: give them rear doors or in-row coolers.
-error (support): 5 trapezes are over their ratings on the largest rods and clamps, such as one under Row 6 tray: hang them from inserts in the slab, or closer together.
+error (support): 5 trapezes are over their ratings on the largest rods and clamps, such as the one that holds 451 kg under Row 6 tray: hang them from inserts in the slab, or closer together.
 ```
 
 Five pods, each with its spare CDU. That is the price of cooling in this room: three pods. In a file for

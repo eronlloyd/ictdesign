@@ -1264,7 +1264,7 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
     stands on a splice where the spans leave room to move it."""
     (x0, y0, z), (x1, y1, _) = seg.points
     length = seg.length_mm
-    span = prod.span_m * 1000
+    span = min(prod.span_m * 1000, w.support_mm or math.inf)
     reach0, reach1 = (_end_reach(carrier, prod, e) for e in ends)
     lo = min(reach0 / 2, length / 2)
     hi = max(length - reach1 / 2, length / 2)

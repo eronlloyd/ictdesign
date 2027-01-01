@@ -59,6 +59,7 @@ from ..errors import ICTDesignError, pick
 from ..geometry.plan import Point, bounding_box, boxes_overlap, grow_box
 from ..precision import COINCIDENT_MM, fmt
 from ..problems import Problem
+from .pipe_fittings import valve_for
 
 if TYPE_CHECKING:
     from ..geometry.plan import Box
@@ -126,6 +127,7 @@ class ServiceRun:
     size: str = ""
     wall_mm: float = 0.0  # of a pipe
     drip_pan: bool = False
+    support_mm: float | None = None  # the most between its hangers; None for what its size allows
 
     def __post_init__(self) -> None:
         (ax, ay), (bx, by) = self.points
@@ -409,15 +411,16 @@ def as_pathways(layout: Layout) -> list[Pathway]:
     return [Pathway(r.name, r.points, r.width_mm, r.elevation_mm,
                     "overhead" if r.elevation_mm >= 0 else "underfloor", service=r.service,
                     product=f"{catalog.get(r.kind, 'pipe')}:{r.size or _USUAL[r.kind]}",
-                    depth_mm=r.height_mm) for r in layout.service_runs]  # fmt: skip
+                    depth_mm=r.height_mm, support_mm=r.support_mm)
+            for r in layout.service_runs]  # fmt: skip
 
 
 def service_parts(layout: Layout) -> list[tuple[float, str, str, str, str]]:
-    """What a layout's ``service_runs`` take, its ``tap_boxes``, and the hoses and whips that join
-    its services to their cabinets, as lines of a bill of materials.
+    """What a layout's ``service_runs`` take, its ``tap_boxes`` and ``service_fittings``, and
+    the hoses and whips that join its services to their cabinets, as lines of a bill of materials.
 
-    Bundles of cables aren't parts: their cables are counted with the cabling. Fittings, valves and
-    joints aren't counted, nor are the short pipes between a row's pipe and its main.
+    Bundles of cables aren't parts: their cables are counted with the cabling. Joints and the
+    pipes' own fittings aren't counted, but for the risers and shutoff valves at the mains.
 
     Parameters
     ----------
@@ -443,6 +446,13 @@ def service_parts(layout: Layout) -> list[tuple[float, str, str, str, str]]:
     boxes = Counter(b.size for b in layout.tap_boxes)
     out += [(n, "each", f"busway:{size}", by_slug("busway", "tap_box")[size]["name"], "accessory")
             for size, n in sorted(boxes.items())]  # fmt: skip
+    pipes = by_slug("row_services", "pipe")
+    valves = Counter(f.size for f in layout.service_fittings if f.kind == "valve")
+    out += [(n, "each", f"generic:shutoff-valve-{size}", valve_for(size).name, "accessory")
+            for size, n in sorted(valves.items())]  # fmt: skip
+    risers = Counter(f.size for f in layout.service_fittings if f.kind == "riser")
+    out += [(n, "each", f"generic:riser-{size}", f"Riser to a main, {pipes[size]['name']}",
+             "accessory") for size, n in sorted(risers.items())]  # fmt: skip
     joins: dict[tuple[str, float, bool], list[float]] = {}
     for c in layout.connections:
         if c.service != "telecom":

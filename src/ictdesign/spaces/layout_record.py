@@ -97,6 +97,7 @@ _WHERE = {
     "pathways.drops": ("Drop", "PullBox", "Sleeve", "SurfaceRaceway"),
     "pathways.firestop": ("RatedBarrier",),
     "pathways.guide_lines": ("GuideLine",),
+    "pathways.pipe_fittings": ("PipeFitting",),
     "pathways.services": ("ServiceRun",),
     "pathways.systems": ("PathwaySystem",),
     "pathways.tap_boxes": ("TapBox",),

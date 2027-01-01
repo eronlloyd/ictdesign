@@ -5,6 +5,8 @@
 # [[pipe]]: a row header, by its outside diameter od_in and wall wall_in. Its weight is worked out
 # from them, full of coolant. nominal_lpm is the flow it is meant for and max_lpm the most it takes;
 # supports are at most span_ft apart. main = true marks the sizes for mains, which no row's pipe is.
+# [[valve]]: the shutoff valve on a row's pipe of the same slug: length_mm along the pipe, across_mm
+# its body's width and height, and its weight_kg with its lever.
 # [[busbar]]: a DC busbar's housing: width_in across the row, height_in, weight_lb_per_ft, and the
 # span_ft between its supports.
 # [[link]]: what joins a service to a cabinet, by the service it is for: od_mm and the least
@@ -72,6 +74,24 @@ main = true
 basis = "ours"
 source = "ASME B36.19M pipe sizes, schedule 10S. Flows: ictdesign.dev, the speed that the 6 in row header of Vertiv SL-80583 has at its nominal and maximum flows, about 2.4 and 4.9 m/s; supports: the spacing for steel pipe full of water in MSS SP-58. The mechanical engineer sizes the mains (needs validation, pending)"
 
+[[valve]]
+slug = "dn100"
+name = "Shutoff valve, butterfly, for 4 in / DN100 pipe"
+length_mm = 70
+across_mm = 165
+weight_kg = 7
+basis = "ours"
+source = "ictdesign.dev stand-in: about the size of a lug butterfly valve with a lever for this pipe; take it from the valve chosen (needs validation, pending)"
+
+[[valve]]
+slug = "dn150"
+name = "Shutoff valve, butterfly, for 6 in / DN150 pipe"
+length_mm = 80
+across_mm = 216
+weight_kg = 11
+basis = "ours"
+source = "ictdesign.dev stand-in: about the size of a lug butterfly valve with a lever for this pipe; take it from the valve chosen (needs validation, pending)"
+
 [[busbar]]
 slug = "dc-busbar"
 name = "DC busbar, stand-in size"
@@ -119,6 +139,12 @@ slug = "service-gap-mm"
 value = 25
 basis = "ours"
 source = "ictdesign.dev design choice: room for a hand between two services; take the makers' access clearances where they give them"
+
+[[rule]]
+slug = "valve-reach-mm"
+value = 300
+basis = "ours"
+source = "ictdesign.dev design choice: room on one side of a shutoff valve for a hand and its lever; take the clearance from the valve chosen (needs validation, pending)"
 
 [[rule]]
 slug = "base-rim-mm"

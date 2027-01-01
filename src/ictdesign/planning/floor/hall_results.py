@@ -63,7 +63,7 @@ from .mixed import MixedRacks, check_blocks
 from .open_floor import floor_left_m2
 from .overhead import check_overhead, clear_heights, over_floor
 from .phases import buildout
-from .pod_cables import add_fills, cabling
+from .pod_cables import add_fills, cabling, through_openings, with_ways_in
 from .power_sheet import notes as power_notes
 from .power_sheet import said as power_said
 from .raised import add_raised
@@ -198,10 +198,9 @@ def finish(hall: HallFile, designs: Iterable[Design], rules: RuleSet | None = No
     if hall.racking:
         alike = groupby(out, key=lambda m: (tuple(m.design.goals.values()), m.design.left_out))
         out = [m for _, tied in alike for m in sorted(tied, key=by_racking)]
-    best = [_with_devices(hall, m) for m in out[:1]]
+    best = [_with_devices(hall, _hung_closer(m)) for m in out[:1]]
     if joins:
-        best = [replace(m, layout=m.served.connect(m.layout, m.design.cabling), joined=True)
-                if m.served else m for m in best]  # fmt: skip
+        best = [_joined(m, m.served) if m.served else m for m in best]
     best = [_with_floor(hall, m) for m in best]
     if hall.security:
         best = [replace(m, secured=hall.secure(m.layout, m.cameras)) for m in best]
@@ -211,6 +210,21 @@ def finish(hall: HallFile, designs: Iterable[Design], rules: RuleSet | None = No
         best = [replace(m, ways=hall.ways_in(m.layout, m.buildout.of_door if m.buildout else None))
                 for m in best]  # fmt: skip
     return best + out[1:]
+
+
+def _hung_closer(made: Finished) -> Finished:
+    """A layout with more hangers where what its rows carry is too much for the usual ones."""
+    if not made.served:
+        return made
+    served, layout = made.served.hang(made.layout)
+    return replace(made, served=served, layout=layout)
+
+
+def _joined(made: Finished, served: Served) -> Finished:
+    """A layout with its services joined to each cabinet, and its cables as long as that takes."""
+    layout = served.connect(made.layout, made.design.cabling)
+    cabling = through_openings(made.design.cabling, layout)
+    return replace(made, design=replace(made.design, cabling=cabling), layout=layout, joined=True)
 
 
 def _with_floor(hall: HallFile, made: Finished,
@@ -835,8 +849,9 @@ def every_cable(hall: HallFile, design: Design) -> PodCabling:
         The cables, each the way it had in the search.
     """
     got = design.cabling
-    return cabling(got.plan, got.layout, hall.cables(), slack_mm=got.slack_mm,
-                   standard=got.standard, fill_limit_pct=got.fill_limit_pct)  # fmt: skip
+    every = cabling(got.plan, got.layout, hall.cables(), slack_mm=got.slack_mm,
+                    standard=got.standard, fill_limit_pct=got.fill_limit_pct)  # fmt: skip
+    return with_ways_in(every, got.ways_in) if got.ways_in else every
 
 
 def bill(hall: HallFile, design: Design) -> CableBill:

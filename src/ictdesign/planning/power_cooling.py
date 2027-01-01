@@ -58,7 +58,7 @@ from ..geometry.plan import Box, bounding_box, box_inside, boxes_overlap
 from ..pathways.services import column_boxes, service_rule
 from ..pathways.trapezes import Trapeze, fit_trapezes, is_over
 from ..power.circuits import Feed
-from ..precision import EPS, within
+from ..precision import EPS, fmt, within
 from ..problems import Problem
 from ..spaces.capacity import Parameter
 from ..spaces.cooling import Fluid, flow_lpm, fluid, limit
@@ -426,12 +426,15 @@ class PowerCooling:
                                f"the room's air, up to {max(kw for _, kw in hot):g} kW: give them "
                                "rear doors or in-row coolers.", tuple(n for n, _ in hot),
                                "warning"))  # fmt: skip
-        if self.rows and (over := [t for t, r in self.supports() if is_over(r)]):
-            holds = list(dict.fromkeys(h.pathway for t in over for h in t.holds))
-            out.append(Problem("support", f"{len(over):,} trapezes are over their ratings on the "
-                               f"largest rods and clamps, such as one under {holds[0]}: hang them "
-                               "from inserts in the slab, or closer together.",
-                               tuple(holds)))  # fmt: skip
+        if self.rows and (over := [x for x in self.supports() if is_over(x[1])]):
+            holds = list(dict.fromkeys(h.pathway for t, _ in over for h in t.holds))
+            n, (first, load) = len(over), over[0]
+            kg = fmt(sum(a.load_kg for a in load.anchors), "load_kg", commas=True, places=0)
+            out.append(Problem("support", f"{n:,} trapeze{'s are' if n > 1 else ' is'} over "
+                               f"{'their ratings' if n > 1 else 'its rating'} on the largest rods "
+                               f"and clamps, such as the one that holds {kg} under "
+                               f"{first.holds[0].pathway}: hang them from inserts in the slab, or "
+                               "closer together.", tuple(holds)))  # fmt: skip
         if self.without_load:
             out.append(Problem("load", f"{len(self.without_load):,} racks have no load given and "
                                f"count as 0 kW, such as {self.without_load[0]}.",

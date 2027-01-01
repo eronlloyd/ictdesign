@@ -54,6 +54,7 @@ if TYPE_CHECKING:  # typed here, imported where used: these modules import this 
     from ..pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway
     from ..pathways.firestop import RatedBarrier
     from ..pathways.guide_lines import GuideLine
+    from ..pathways.pipe_fittings import PipeFitting
     from ..pathways.services import ServiceRun
     from ..pathways.systems import PathwaySystem
     from ..pathways.tap_boxes import TapBox
@@ -494,7 +495,7 @@ class Pathway:
     and turns onto its level. ``upper`` gives the width and depth of the trays stacked over
     it along the same way, from tray tier 2 up; a tray tier not in it is as large as this one.
     ``slack_at`` puts a section with spools in a fiber raceway at each of its points, to hold the
-    slack of cords."""
+    slack of cords. ``support_mm`` sets its supports closer together than its product needs."""
 
     name: str
     points: tuple[Point, ...]
@@ -518,6 +519,7 @@ class Pathway:
     foot_mm: float | None = None  # the height it rises from at its first point; None: level there
     upper: tuple[tuple[float, float], ...] = ()  # width and depth of tray tier 2 and up, in mm
     slack_at: tuple[Point, ...] = ()  # where a fiber raceway has a section that holds slack
+    support_mm: float | None = None  # the most between its supports; None for its product's span
 
     def reversed(self) -> Pathway:
         """This pathway drawn the other way: from its last point to its first.
@@ -659,6 +661,7 @@ class Layout:
     service_runs: list[ServiceRun] = field(default_factory=list)  # busbars, pipes: over_row
     connections: list[Connection] = field(default_factory=list)  # pathways.connections.connect
     tap_boxes: list[TapBox] = field(default_factory=list)  # pathways.tap_boxes.tap_boxes
+    service_fittings: list[PipeFitting] = field(default_factory=list)  # risers and valves of pipes
     backboards: list[Backboard] = field(default_factory=list)  # plywood on the walls
     building: BuildingRoom | None = None  # None: the room is made up, or drawn here
     mirrored_from: str = ""  # the name of the layout it is the mirror image of

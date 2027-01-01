@@ -685,15 +685,19 @@ def _at(p: PlacedRack, name: str, top: float, jobs: list[_Job], near: Sequence[t
                 if s.service == "telecom":  # keep the sides even
                     extra += SIDE_MM * (turn if e.name == OVER_FRONT else
                                         sum(u[0] == e.name for u in used))  # fmt: skip
-                for du, dv in _places(e, what.od_mm):
-                    x, y = p.local(e.left_mm + du, e.back_mm + dv)
+                spots = [(dv, *p.local(e.left_mm + du, e.back_mm + dv))
+                         for du, dv in _places(e, what.od_mm)]  # fmt: skip
+                far = max((abs(v[2 - s.along] - s.at_mm) for v in spots), default=0.0)
+                for dv, x, y in spots:
                     if fits(x, y, what.od_mm) and all(
                         at_least(math.hypot(x - ux, y - uy), (od + what.od_mm) / 2 + CLEAR_MM)
                         for _, _, ux, uy, od in used
                     ):
                         a, c = (x, y) if s.along == 0 else (y, x)
-                        # the outer of two down one side goes first, or it shuts the other out
-                        outer = 2 * dv if e.name == OVER_FRONT and bundles > len(into) else 0.0
+                        # the outer of two into one place goes first, or it shuts the other out
+                        outer = 0.0
+                        if s.service == "telecom" and bundles > len(into):
+                            outer = 2 * (dv if e.name == OVER_FRONT else far - abs(c - s.at_mm))
                         goals.append((e.name, a, c, extra + outer))
                         ends.append(e)
             solids = [b for n, b in near if n != s.name] + others + made
@@ -725,7 +729,8 @@ def _at(p: PlacedRack, name: str, top: float, jobs: list[_Job], near: Sequence[t
                     pts.append(at)
             got.append(Connection(s.name, name, hole, s.service, tuple(pts), what.od_mm,
                                   what.bend_radius_mm, bundle, bundles))  # fmt: skip
-            used.append((hole, s.service, pts[-1][0], pts[-1][1], what.od_mm))
+            end = (a, goals[n][2]) if s.along == 0 else (goals[n][2], a)
+            used.append((hole, s.service, *end, what.od_mm))
             made += [(min(q[0], w[0]) - r, min(q[1], w[1]) - r, min(q[2], w[2]),
                       max(q[0], w[0]) + r, max(q[1], w[1]) + r, max(q[2], w[2]))
                      for q, w in pairwise(pts)]  # fmt: skip
@@ -857,6 +862,44 @@ def _no_room(p: PlacedRack, ways: Sequence[_Entry], what: Link,
                             f"another {size} doesn't fit.")  # fmt: skip
 
 
+def _side_by_side(room_mm: float, od_mm: float) -> int:
+    """How many things this thick fit side by side."""
+    return max(0, math.floor((room_mm + CLEAR_MM) / (od_mm + CLEAR_MM) + EPS))
+
+
+def _what_would(p: PlacedRack, ways: Sequence[_Entry], mine: Sequence[Connection],
+                there: Sequence[Connection]) -> str:  # fmt: skip
+    """What would take the bundles that a cabinet has no room for."""
+    od, short = mine[0].od_mm, mine[0].bundles - len(mine)
+    size = f"{'It is' if short == 1 else 'They are'} {fmt(od, 'od_mm', places=0)} thick"
+    left = "the one left" if short == 1 else f"the {short} left"
+    if _no_room(p, ways, Link(od, mine[0].bend_radius_mm), there) is None:
+        return f"There is room for {left}, but something is in the way."
+    if ways[0].name != OVER_FRONT:
+        best = max(ways, key=lambda e: len(list(_places(e, od))))
+        more = math.ceil(short / max(1, len(list(_places(best, od)))))
+        what = "another opening" if more == 1 else f"{more} more openings"
+        return f"{size}: {what} like “{best.name}” would take {left}."
+    wide = _front_for(od * math.sqrt(mine[0].bundles), ways[0].width_mm)
+    return (f"{size}: a cabinet at least {fmt(wide, 'width_mm', places=0)} wide has room for all "
+            "its cables down its front.")  # fmt: skip
+
+
+def _front_for(od_mm: float, strip_mm: float) -> int:
+    """The least width of a cabinet with room beside its equipment, at both sides, for cables as
+    thick as this in one bundle, in as many bundles as the room there makes of them. ``strip_mm``
+    is the room that is too little."""
+    strip = math.floor(strip_mm)
+    while True:
+        strip += 1
+        most = min(strip, _FRONT_DEEP_MM)
+        many = max(1, math.ceil((od_mm / most) ** 2 - EPS))
+        each = od_mm / math.sqrt(many)
+        if 2 * _side_by_side(strip, each) * _side_by_side(_FRONT_DEEP_MM, each) >= many:
+            wide: int = math.ceil(PANEL_WIDTH_MM) + 2 * strip
+            return wide
+
+
 def check_connections(layout: Layout, *, reach_mm: float = REACH_MM,
                       links: Mapping[str, Link] | None = None,
                       feeds: Feeds | None = None, floor: RaisedFloor | None = None,
@@ -923,8 +966,8 @@ def check_connections(layout: Layout, *, reach_mm: float = REACH_MM,
                                    (name, s.name)))  # fmt: skip
             elif len(mine) < mine[0].bundles:
                 out.append(Problem("no-connection", f"{len(mine)} of the {mine[0].bundles} bundles "
-                                   f"from {s.name} into {name} fit: a wider cabinet, or openings "
-                                   "in its roof, would take the rest.",
+                                   f"from {s.name} into {name} fit. "
+                                   f"{_what_would(p, ways, mine, by_rack.get(name, ()))}",
                                    (name, s.name)))  # fmt: skip
             for c in mine if ways else ():
                 inside.setdefault(c.opening, set()).add(s.service)
