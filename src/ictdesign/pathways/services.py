@@ -65,19 +65,21 @@ if TYPE_CHECKING:
     from ..geometry.plan import Box
     from ..spaces.floor import Layout, Pathway, PlacedRack
 
-__all__ = ["SERVICES", "ServiceError", "RowService", "ServiceRun", "service_rule", "run_of",
-           "over_row", "column_boxes", "nearest_lane", "clear_of_columns", "as_made", "as_pathways",
-           "service_parts", "check_services"]  # fmt: skip
+__all__ = ["SERVICES", "WATER", "ServiceError", "RowService", "ServiceRun", "service_rule",
+           "run_of", "over_row", "column_boxes", "nearest_lane", "clear_of_columns", "as_made",
+           "as_pathways", "service_parts", "check_services"]  # fmt: skip
 
 SERVICES = {"telecom-tray": "telecom", "power-tray": "power", "ac-busway": "power",
-            "dc-busbar": "power", "coolant-supply": "coolant",
-            "coolant-return": "coolant"}  # fmt: skip
-"""Each kind of service over a row, and what it carries: telecom, power or coolant."""
+            "dc-busbar": "power", "coolant-supply": "coolant", "coolant-return": "coolant",
+            "water-supply": "coolant", "water-return": "coolant"}  # fmt: skip
+"""Each kind of service over a row, and what it carries: telecom, power or coolant. The building's
+water, for cooling units and rear doors (``WATER``), is one more coolant in a pipe."""
+WATER = ("water-supply", "water-return")
 
 _NAMES = {"dc-busbar": "DC busbar", "ac-busway": "AC busway"}
 _USUAL = {"telecom-tray": "generic:ladder-24x4", "power-tray": "generic:ladder-12x4",
           "ac-busway": "track-400a", "dc-busbar": "dc-busbar", "coolant-supply": "dn100",
-          "coolant-return": "dn100"}  # fmt: skip
+          "coolant-return": "dn100", "water-supply": "dn100", "water-return": "dn100"}  # fmt: skip
 
 
 class ServiceError(ICTDesignError):

@@ -92,6 +92,46 @@ basis = "convention"
 source = "ictdesign design convention, for planned halls (#994)"
 
 [[term]]
+slug = "main-corridor"
+term = "main corridor"
+means = "A corridor between two rows, with the backbone tray that joins their row trays over it or under its floor."
+not = "A side corridor, which has no backbone tray."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "side-corridor"
+term = "side corridor"
+means = "A corridor between two rows with no backbone tray along it: the ends of two pods' rows meet there."
+not = "A perimeter corridor, which lies along a wall."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "middle-corridor"
+term = "middle corridor"
+means = "A side corridor with a door at one of its ends, kept clear from wall to wall as a way out through the middle of the hall."
+not = "Room to park or store anything: nothing may stand in it."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "perimeter-corridor"
+term = "perimeter corridor"
+means = "The clear floor between the rows and a wall, all the way round the hall."
+not = "The working room in front of units that stand along the wall, which is part of it."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
 slug = "aisle"
 term = "aisle"
 means = "The clear floor between two rows that stand face to face or back to back, along their length."
@@ -230,6 +270,16 @@ avoid = []
 instead = ""
 basis = "convention"
 source = "ictdesign design convention, for planned halls (#994)"
+
+[[term]]
+slug = "rear-door"
+term = "rear door"
+means = "A cooler behind a cabinet: the air that leaves the cabinet goes through it and gives its heat to the building's chilled water."
+not = "The cabinet's own door, or a door of the hall."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention, for planned halls (#937)"
 
 [[term]]
 slug = "cooling-unit"

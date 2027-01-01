@@ -35,8 +35,6 @@ between pull points.
 []
 """
 
-import csv
-import io
 import itertools
 import math
 from collections.abc import Iterable
@@ -49,6 +47,7 @@ from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
 from ..precision import fmt
 from ..problems import Problem as BaseProblem
+from ..schedules import csv_text
 from ..spaces.floor import Layout
 from ..units import in_to_mm
 from .bends import _turn_deg
@@ -789,11 +788,13 @@ def schedule_csv(layout: Layout) -> str:
     str
         CSV text, one line a row.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(SCHEDULE_HEADER)
-    writer.writerows(schedule(layout))
-    return buffer.getvalue()
+    from ..spaces.keys import item_key
+
+    return csv_text(
+        SCHEDULE_HEADER,
+        schedule(layout),
+        map(item_key, sorted(layout.pathway_items, key=lambda i: i.tag)),
+    )
 
 
 def schedule_table(

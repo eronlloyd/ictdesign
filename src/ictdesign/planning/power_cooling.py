@@ -86,7 +86,8 @@ class RackLoad:
     """What each rack named ``racks`` draws (``*`` stands for any letters): its ``it_kw``, the
     share of its heat the coolant takes, and its ``supply``: ``ac`` from the busway, or ``dc`` from
     a power rack at ±400 V. ``source`` says where the numbers come from; ``assumed`` marks them as
-    still to be confirmed."""
+    still to be confirmed. ``rear_door_kw`` is the most heat that a rear-door cooler behind each
+    takes of what the coolant leaves, 0 for a rack without one."""
 
     racks: str
     it_kw: float
@@ -94,13 +95,26 @@ class RackLoad:
     supply: Literal["ac", "dc"] = "ac"
     source: str = ""
     assumed: bool = True
+    rear_door_kw: float = 0.0
 
     def __post_init__(self):
+        if self.rear_door_kw < 0:
+            raise PlanningError(f"{self.racks}: a rear door takes 0 kW or more.")
         if self.it_kw < 0 or not 0 <= self.liquid_fraction <= 1:
             raise PlanningError(f"{self.racks}: a load is not below 0 kW, and the share the "
                                 "coolant takes is from 0 to 1.")  # fmt: skip
         if self.supply not in ("ac", "dc"):
             raise PlanningError(f"{self.racks}: a rack's supply is ac or dc, not {self.supply}.")
+
+    @property
+    def liquid_kw(self) -> float:
+        """The heat the coolant takes."""
+        return self.it_kw * self.liquid_fraction
+
+    @property
+    def door_kw(self) -> float:
+        """The heat its rear door takes: all that the coolant leaves, or as much as it can."""
+        return min(self.it_kw - self.liquid_kw, self.rear_door_kw)
 
     @classmethod
     def of_system(cls, racks: str, slug: str, *, supply: Literal["ac", "dc"] = "ac") -> RackLoad:
@@ -297,7 +311,8 @@ class PodService:
     positions all of them take, spares included. ``area_m2`` is its rows' footprint with half of
     the space to the next row, or to the wall, before and behind each. ``dc_run_mm`` is the
     farthest a DC-fed rack stands from the nearest power rack, along the rows and across them.
-    ``dc_kw`` is the load of its DC-fed racks."""
+    ``dc_kw`` is the load of its DC-fed racks, and ``door_kw`` the heat its rear doors take, in the
+    building's water and not the coolant."""
 
     name: str
     racks: int
@@ -314,11 +329,12 @@ class PodService:
     dc_run_mm: float | None
     outline_mm: Box
     dc_kw: float = 0.0
+    door_kw: float = 0.0
 
     @property
     def air_kw(self) -> float:
         """The heat left to the room's air."""
-        return round(self.heat_kw - self.liquid_kw, 1)
+        return round(self.heat_kw - self.liquid_kw - self.door_kw, 1)
 
     @property
     def heat_kw_per_m2(self) -> float:
@@ -340,6 +356,7 @@ class PowerCooling:
     assumptions: dict[str, Parameter]
     air_kw: tuple[tuple[str, float], ...]  # each rack's heat left to the air, by name
     without_load: tuple[str, ...]
+    air_handlers_kw: float = 0.0  # what the room's air handlers draw, when it is known
 
     @property
     def heat_kw(self) -> float:
@@ -348,8 +365,8 @@ class PowerCooling:
 
     @property
     def feed_kw(self) -> float:
-        """All the hall's racks, CDUs and power racks draw."""
-        return round(sum(p.feed_kw for p in self.pods), 1)
+        """All the hall's racks, CDUs and power racks draw, with its air handlers."""
+        return round(sum(p.feed_kw for p in self.pods) + self.air_handlers_kw, 1)
 
     def supports(self, **how: Any) -> list[tuple[Trapeze, FrameResult]]:
         """The trapezes that hold the hall's trays and busways, each on the lightest rods and
@@ -455,6 +472,7 @@ class _Draw:
     it_kw: float = 0.0
     liquid_kw: float = 0.0
     supply: str = "ac"
+    door_kw: float = 0.0
 
 
 Taker = tuple[str, float, float]  # pod, and the point its gear should be near
@@ -570,7 +588,7 @@ def _draws(layout: Layout, loads: Sequence[RackLoad],
         called = p.rack.name, kinds.get(p.rack.name, p.rack.name)
         load = next((x for x in loads if any(fnmatchcase(c, x.racks) for c in called)), None)
         if load:
-            draws.append(_Draw(p, load.it_kw, load.it_kw * load.liquid_fraction, load.supply))
+            draws.append(_Draw(p, load.it_kw, load.liquid_kw, load.supply, load.door_kw))
             continue
         draws.append(_Draw(p, rack_kw(p)))
         if p.rack.power_budget_w is None and not p.rack.devices:
@@ -681,7 +699,7 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
         pathways=[*layout.pathways, *busways],
         floor=replace(layout.floor, keepouts=[*layout.floor.keepouts, *things]),
     )
-    air = tuple((d_.rack.rack.name, round(d_.it_kw - d_.liquid_kw, 2)) for d_ in draws)
+    air = tuple((d_.rack.rack.name, round(d_.it_kw - d_.liquid_kw - d_.door_kw, 2)) for d_ in draws)
     return PowerCooling(out, s, tuple(gear), rows, tuple(pods), assumed, air, tuple(without))
 
 
@@ -794,9 +812,10 @@ def _service(n: _Need, s: Services, cdu: Equipment, power_rack: Equipment,
     area = round(sum(bays[d.rack.rack.name] for d in n.draws), 1)
     feed = n.heat_kw + takes - n.dc_kw + len(n.cdu_at) * pumps
     box = _around(d.rack.box_mm for d in n.draws)
+    door = round(sum(d.door_kw for d in n.draws), 1)
     return PodService(n.pod, len(n.draws), round(n.heat_kw, 1), round(n.liquid_kw, 1), n.flow_lpm,
                       round(feed, 1), area, len(n.cdu_at), n.cdus, len(n.rack_at), n.power_racks,
-                      places, run, box, round(n.dc_kw, 1)), gear  # fmt: skip
+                      places, run, box, dc_kw=round(n.dc_kw, 1), door_kw=door), gear  # fmt: skip
 
 
 def _row_areas(layout: Layout, most_mm: float = math.inf, *,
@@ -988,7 +1007,8 @@ def _layer(full: list[float], many: int, step: float) -> list[float]:
 # --- drawing -------------------------------------------------------------------------------
 
 GEAR_COLORS = {"cdu": ("#1f6fb5", "CDU"), "power-rack": ("#6b3fa0", "Power rack"),
-               "air-handler": ("#0b7285", "Air handler")}  # fmt: skip
+               "air-handler": ("#0b7285", "Air handler"),
+               "rear-door": ("#2b8a3e", "Rear door")}  # fmt: skip
 TAGS = "pathways/labels"  # the layer of a floor plan's pathway tags
 _HEAT_COLORS = ("#fdeecb", "#f9c97c", "#f0975a", "#d9574a", "#a02a4c")  # light to dark: more heat
 
@@ -1043,6 +1063,8 @@ def add_heat(d: Drawing, plan: PowerCooling, *, layer: str = "heat") -> Drawing:
         x0, y0, x1, y1 = g.box_mm
         d.add(Rect(x0, y0, x1 - x0, y1 - y0, style=f"heat-{g.item.kind}", layer=layer,
                    title=f"{g.name}: {g.item.name}"))  # fmt: skip
+        if g.item.kind == "rear-door":
+            continue  # one behind every cabinet: the key says what they are
         wide, deep = max(x1 - x0, y1 - y0), min(x1 - x0, y1 - y0)
         says = g.pod or g.name.rpartition(" ")[2]
         fit = min(0.8 * wide * size / text_width(says, size), 0.5 * deep, size)

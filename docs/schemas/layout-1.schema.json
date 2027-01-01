@@ -1945,7 +1945,7 @@
     "Keepout": {
       "type": "object",
       "title": "Keepout",
-      "description": "Where nothing may stand: a ``column``, ``shaft``, ``door`` swing, ``electrical`` gear, the ``working-space`` in front of it (``clearances.working_space``), cooling ``equipment``, or anything ``other``. With a height range above the finished floor it is overhead (or under the floor): a ``lighting`` fixture, a ``sprinkler`` head (``z_min_mm`` at its deflector), a ``duct``, a ``beam``, ``plumbing``, or a ``slab`` of the building above, which supports over it hang from and risers pass through its ``openings``. Only keepouts that start at the floor keep racks off it; the others are checked against pathways and coordination zones.",
+      "description": "Where nothing may stand: a ``column``, ``shaft``, ``door`` swing, ``electrical`` gear, the ``working-space`` in front of it (``clearances.working_space``), cooling ``equipment``, a cabinet's ``rear-door`` cooler, which narrows the aisle behind it, or anything ``other``. With a height range above the finished floor it is overhead (or under the floor): a ``lighting`` fixture, a ``sprinkler`` head (``z_min_mm`` at its deflector), a ``duct``, a ``beam``, ``plumbing``, or a ``slab`` of the building above, which supports over it hang from and risers pass through its ``openings``. Only keepouts that start at the floor keep racks off it; the others are checked against pathways and coordination zones.",
       "properties": {
         "name": {
           "type": "string"
@@ -2517,7 +2517,7 @@
     "PipeFitting": {
       "type": "object",
       "title": "PipeFitting",
-      "description": "A ``riser`` or a ``valve`` (its ``kind``) on a ``run`` of the layout's ``service_runs``, for a ``size`` of ``data/row_services.toml``. ``main`` is the run that a riser turns up into, or that a valve shuts its own run off from, and ``service`` what its pipe is: ``coolant-supply`` or ``coolant-return``. It fills ``box_mm`` in plan from ``elevation_mm`` up by ``height_mm``.",
+      "description": "A ``riser`` or a ``valve`` (its ``kind``) on a ``run`` of the layout's ``service_runs``, for a ``size`` of ``data/row_services.toml``. ``main`` is the run that a riser turns up or down into, or that a valve shuts its own run off from, and ``service`` what its pipe is: ``coolant-supply`` or ``coolant-return``. It fills ``box_mm`` in plan from ``elevation_mm`` up by ``height_mm``.",
       "properties": {
         "name": {
           "type": "string"

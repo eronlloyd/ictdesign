@@ -1,5 +1,5 @@
 ---
-index: 413
+index: 430
 group: "Spaces and data halls"
 summary: "a large GB200 hall of 12-unit pods from its two files: how many pods fit around 40 columns, how full the trays are, and what moving both MDAs into the first pod does to them."
 ---

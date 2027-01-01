@@ -135,6 +135,76 @@ fill is fixed: No tray past its own limit.
 
 Write `rules.digest` beside a result. Two results with the same digest were judged by the same rules.
 
+## Say what you would rather have
+
+A limit says what a design must meet. `recommended` says what you'd rather have, on the better side of it.
+A design between the two passes, and `judge` says how far off it is:
+
+```pycon
+>>> from ictdesign.planning.floor.hall_file import example as example_hall
+>>> from ictdesign.planning.floor.rules import loads
+>>> from ictdesign.planning.floor.search import search
+>>> # The hall that the library's example file plans
+>>> hall = search(**example_hall().request(), target_value=4).designs[0].layout
+>>> # Hot aisles at least 1,200 mm wide, and better 2,000
+>>> text = """
+... format = "ictdesign.layout-rules"
+... schema = 1
+... name = "Room for people"
+...
+... [[limit]]
+... id = "hot-aisle"
+... name = "Narrowest hot aisle"
+... measure = "aisle_mm"
+... args = {kind = "hot"}
+... at_least = 1200
+... recommended = 2000
+... basis = "owner"
+... tied_to = "NFPA 70, 110.26 working space: wider"
+... why = "Two people pass behind open doors"
+... ask = "owner"
+... """
+>>> judged = loads(text).judge(hall)
+>>> judged.ok, judged.advice[0].message
+(True, 'Narrowest hot aisle is 1829 mm: within the limit, and 171 mm short of the 2000 mm recommended.')
+```
+
+A setting of the search, such as the narrowest aisle, takes a `recommended` value too.
+[`ictutils hall-plan`](plan-a-hall.md) says the same in its notes, and the sheet of limits in
+[the handoff sheets](hand-a-hall-plan-over.md) shows both values.
+
+## Tie a value to another
+
+Some limits only make sense beside another value: an aisle at least as wide as a cabinet is deep, so that one
+can be pulled out of its row. In place of a number, a value can follow a dimension of the hall's largest cabinet
+(`width_mm`, `depth_mm` or `height_mm`) or another rule, `times` a number and `plus` another:
+
+```pycon
+>>> # Room to pull a cabinet out, and 150 mm for a hand on each side of it
+>>> follows = text.replace("at_least = 1200", 'at_least = {cabinet = "depth_mm", plus = 300}')
+>>> room = loads(follows)
+>>> # What it comes to for two cabinets: width, depth and height
+>>> room.for_cabinet(600, 1070, 2000).value("hot-aisle")
+1370
+>>> room.for_cabinet(600, 1200, 2200).value("hot-aisle")
+1500
+>>> # A rule can't follow itself
+>>> try:
+...     loads(text.replace("at_least = 1200", 'at_least = {rule = "hot-aisle"}'))
+... except RuleError as e:
+...     print(e)
+line 11: hot-aisle follows itself
+```
+
+With a hall's file the cabinet is the hall's own, so the limit changes when the cabinet does. Change the rule that
+another one follows, and both change.
+
+## Know which rules win
+
+A rule file holds your design's limits. Where the code your jurisdiction adopted asks for more, the code wins, and
+the authority having jurisdiction decides what it asks for. Every result of `ictutils hall-plan` and the sheet of
+limits say so.
+
 ## Keep a project's rules apart
 
 A project's file `extends` another and holds only what differs. A rule with the same `id` changes
@@ -178,6 +248,11 @@ A rule can name any of these. `measures()` gives them with their units and argum
 | `areas` | How many areas, such as pods | `name` |
 | `walk_m` | The longest walk to a door | `doors`, `way_mm`, `one_blocked` |
 | `check_in_walk_m` | The walk from [the check-in door](hall-doors.md) to a pod: the longest, or the average | `stat`, `name`, `way_mm` |
+| `aisle_mm` | How wide the aisles are, `hot`, `cold` or both | `kind`, `stat` |
+| `corridor_mm` | How wide the corridors are, by [their kind](pods-and-trays.md#tell-the-corridors-apart) | `kind`, `stat` |
+| `row_m` | How long the rows are | `name`, `stat` |
+| `door_mm` | How wide the doors are, by [their use](hall-doors.md) | `use`, `stat` |
+| `ceiling_mm` | The ceiling's height | |
 | `open_floor_m2` | The largest rectangle of floor nothing needs | `shortest_side_mm`, `work_mm`, `door_mm`, `corridor_mm` |
 
 The first four need cables: a tray study, or the
@@ -189,7 +264,7 @@ write a function of the study and give its unit. The rest of its arguments are t
 in `args`:
 
 ```pycon
->>> from ictdesign.planning.floor.rules import loads, measure
+>>> from ictdesign.planning.floor.rules import measure
 >>> # A measure of your own
 >>> @measure("tiers")
 ... def most_tray_tiers(study):

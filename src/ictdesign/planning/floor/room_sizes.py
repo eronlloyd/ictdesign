@@ -213,10 +213,10 @@ class RoomStudy:
 
 def _widths(s: Spacing, most_mm: int) -> Iterator[tuple[int, int]]:
     """Each number of lines, and the least width that takes them."""
-    lines, width = 1, 2 * s.wall_mm + s.cabinet_mm[1]
+    lines, width = 1, 2 * s.wall_mm + s.deep_mm
     while width <= most_mm:
         yield lines, width
-        lines, width = lines + 1, width + s.aisle_mm[0] + s.cabinet_mm[1]
+        lines, width = lines + 1, width + s.aisle_mm[0] + s.deep_mm
 
 
 Least = tuple[int, int, tuple[int, ...]]  # pods, the least length for them, and its rows
@@ -340,7 +340,7 @@ def snug_rooms(spacing: Spacing, racks: PodRacks, trays: PodTrays | None = None,
     """
     least = _least(spacing, racks, mda_lines, most_length_mm, most_width_mm,
                    _main_mm(spacing, trays))  # fmt: skip
-    line_mm = spacing.aisle_mm[0] + spacing.cabinet_mm[1]
+    line_mm = spacing.aisle_mm[0] + spacing.deep_mm
     why: list[RuleError] = []
 
     def fitted(pods: int, length: int, width: int) -> SnugRoom | None:

@@ -819,6 +819,7 @@ def _hall_files(hall, made, args) -> list[str]:
     a list of every cable when the hall has fabrics, and a section through what is overhead."""
     from .draw import svg_file
     from .parts.assembly import BOM_HEADER
+    from .planning.floor.coolant_loops import coolant_loops, loops_sheet
     from .planning.floor.door_sheet import door_sheet
     from .planning.floor.fabrics import cable_list
     from .planning.floor.hall_results import bill, device_plans, every_cable, loads_plan, plan
@@ -859,6 +860,7 @@ def _hall_files(hall, made, args) -> list[str]:
         "layout-1-phases-parts.csv",
         "layout-1-floor-work.csv",
         "layout-1-power.svg",
+        "layout-1-loops.svg",
         "layout-1-doors.svg",
         "layout-1-way-in.svg",
         "layout-1-handoff.pdf",
@@ -874,6 +876,8 @@ def _hall_files(hall, made, args) -> list[str]:
             plans["loads"] = loads
         if (served := made[0].served) and served.power:
             plans["power"] = power_sheet(served, made[0].layout, hall.name)
+            if coolant_loops(served):
+                plans["loops"] = loops_sheet(served, hall.name)
         if made[0].secured:
             plans["doors"] = door_sheet(made[0].secured, hall.name)
         if made[0].ways:
@@ -1153,7 +1157,7 @@ def _cmd_hall_size(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
             raise InputError("say how many pods the hall must hold: ictutils hall-size 8")
         found = hall_sizes(
             sizes(ask["rules"], ask.get("post_gap_mm", 0), ask.get("bay_cabinets", (4,)),
-                  rack=ask["rack"])[0],
+                  rack=ask["rack"], behind_mm=ask.get("behind_mm", 0))[0],
             racks, {} if args.pods is None else args.pods, ask["trays"], columns=columns,
             keep=args.keep,
             step_mm=round(length_mm(args.step)), most_length_mm=round(length_mm(args.longest)),

@@ -73,7 +73,7 @@ def test_schedule():
     assert rows[0] == ("TR-2", "telecommunications room", "3.4 x 3", "10.2", "336",
                        "3 m x 2.2 m", "ok")  # fmt: skip
     assert rows[1][-2:] == ("14 m²", "ok")
-    assert schedule_csv(lay).splitlines()[0].startswith("Space,Kind,Size (m)")
+    assert schedule_csv(lay).splitlines()[0].startswith("Id,Space,Kind,Size (m)")
     assert len(schedule_table(lay).rows) == 2
 
 

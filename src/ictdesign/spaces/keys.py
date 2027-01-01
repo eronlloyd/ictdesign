@@ -42,7 +42,7 @@ the same key, and ``Layout.check`` includes it.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from ..parts.assembly import parent_key, part_key
 
@@ -57,8 +57,15 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["rack_key", "rack_name", "row_key", "find_rack", "space_key", "keepout_key",
            "pathway_key", "run_key", "device_key", "device_keys", "port_key", "cable_key",
-           "outlet_key", "served_device_key",
+           "outlet_key", "served_device_key", "item_key", "link_key",
            "part_key", "parent_key", "unique_key", "keys", "duplicates"]  # fmt: skip
+
+
+class Item(Protocol):
+    """An element with a ``tag``."""
+
+    @property
+    def tag(self) -> str: ...
 
 
 def _source(element) -> str:
@@ -375,6 +382,63 @@ def served_device_key(device: ServedDevice) -> str:
         The key.
     """
     return f"served-device:{device.tag}"
+
+
+# What an element of the physical channel is called in its key, by its class; a sleeve and a pull
+# box are named as their parts are (``pathways.assemblies``).
+_ITEMS = {
+    "ConsolidationPoint": "consolidation-point", "Enclosure": "enclosure", "Drop": "drop",
+    "Sleeve": "sleeve", "SurfaceRaceway": "raceway", "PullBox": "pull-box",
+    "Penetration": "penetration", "Busbar": "busbar", "Bond": "bond",
+    "EntranceConduit": "entrance-conduit", "EntranceCable": "entrance-cable",
+    "Protector": "protector", "Demarc": "demarc",
+}  # fmt: skip
+
+
+def item_key(item: Item) -> str:
+    """A tagged element of the physical channel: a consolidation point, an enclosure, an element
+    of ``Layout.pathway_items``, ``Layout.bonding`` or ``Layout.entrance``, or a penetration
+    (``pathways.firestop.penetrations``).
+
+    Parameters
+    ----------
+    item
+        The element.
+
+    Returns
+    -------
+    str
+        The key.
+
+    Examples
+    --------
+    >>> from ictdesign.pathways.drops import Sleeve
+    >>> from ictdesign.spaces.bonding import Busbar
+    >>> item_key(Sleeve("SL-1", 0, 0, diameter_mm=100)), item_key(Busbar("SBB-1", 0, 0))
+    ('sleeve:SL-1', 'busbar:SBB-1')
+    """
+    return f"{_ITEMS[type(item).__name__]}:{item.tag}"
+
+
+def link_key(panel_port: str) -> str:
+    """A horizontal cable, by the panel port it ends on, which both its ends are labeled with.
+
+    Parameters
+    ----------
+    panel_port
+        The panel port's TIA-606 identifier (``cabling.horizontal.Link.panel_port``).
+
+    Returns
+    -------
+    str
+        The key.
+
+    Examples
+    --------
+    >>> link_key("2TR.A01-35:01")
+    'cable:2TR.A01-35:01'
+    """
+    return f"cable:{panel_port}"
 
 
 def keys(layout: Layout) -> list[tuple[str, str]]:

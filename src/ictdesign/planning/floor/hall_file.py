@@ -125,6 +125,7 @@ from ...spaces.racks import (
     RACK_UNIT_MM,
     Rack,
     RackType,
+    rack_height,
     rack_type,
     roof_openings,
 )
@@ -246,10 +247,11 @@ class HallRoom:
     the empty room that was read from one, ``saved`` as JSON (``serialize.dumps``) beside this
     file; or, without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its
     ``door``s. A room that isn't a rectangle has an ``outline`` in place of the two sizes: its
-    corners in order, with every wall square to the building. When the columns aren't known,
-    ``column_grid`` assumes some from the longest span (``columns.HallColumnGrid``). The floor's
-    rolling load for one wheel, ``rolling_kn``, and the load it carries spread evenly,
-    ``distributed_kn_m2``, are the structural engineer's to give: a model doesn't have them."""
+    corners in order. Its walls may slant; cabinets, rows and trays stay square to the building.
+    When the columns aren't known, ``column_grid`` assumes some from the longest span
+    (``columns.HallColumnGrid``). The floor's rolling load for one wheel, ``rolling_kn``, and
+    the load it carries spread evenly, ``distributed_kn_m2``, are the structural
+    engineer's to give: a model doesn't have them."""
 
     ifc: str = ""
     space: str = ""
@@ -713,7 +715,7 @@ class HallFile:
             return 0, 0
         ask = self.request(rules)
         s = sizes(ask["rules"], ask.get("post_gap_mm", 0), ask.get("bay_cabinets", (4,)),
-                  rack=ask["rack"])[0]  # fmt: skip
+                  rack=ask["rack"], behind_mm=ask.get("behind_mm", 0))[0]  # fmt: skip
         most = []
         for racks in (ask["racks"], self._racks(kept=False)):
             found = 0
@@ -782,14 +784,25 @@ class HallFile:
                         (self.power, self.service, self.raised_floor))  # fmt: skip
 
     def ruleset(self) -> RuleSet:
-        """The rules in its rule file.
+        """The rules in its rule file. Those that follow a cabinet's size go by the largest of
+        this hall's.
 
         Raises
         ------
         RuleError
             They can't be read.
         """
-        return load_rules(Path(self.folder) / self.rules)
+        return self._sized(load_rules(Path(self.folder) / self.rules))
+
+    def _sized(self, rules: RuleSet) -> RuleSet:
+        if not rules.follows:
+            return rules
+        every = [self.cabinet, *(b.cabinet for b in self.block if b.cabinet)]
+        types = [_cabinet(c, "cabinet").rack_type for c in every]
+        wide, deep, high = (max(v or 0.0 for v in of) for of in zip(
+            *((t.outer_width_mm, t.outer_depth_mm, rack_height(t).mm) for t in types),
+            strict=True))  # fmt: skip
+        return rules.for_cabinet(wide, deep, high)
 
     def ceilings(self, layout: Layout, hung: Sequence[Hung] = ()) -> list[GridCheck]:
         """The structural ceilings of ``[ceiling]`` that would hold what hangs in a layout, each
@@ -1626,7 +1639,7 @@ class HallFile:
         self.stock_lengths()  # say what is wrong with them before the search
         some = planned and set(planned.fabrics) != {c.fabric for c in cables}
         on = {"fabrics": planned.fabrics} if planned and some else {}
-        rules, room = rules or self.ruleset(), self.layout()
+        rules, room = self._sized(rules or self.ruleset()), self.layout()
         racks = self._racks()
         choice = self.check_in_choice()
         if self.equipment and (self.equipment.doors or not (choice and
@@ -1638,6 +1651,8 @@ class HallFile:
         gaps: dict[str, Any] = (
             {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
         )
+        if self.power and (behind := self.power.behind_mm):
+            gaps["behind_mm"] = behind
         if self.room.column_grid and self.room.column_grid.move:
             every = [x for size in sizes(rules, **gaps, rack=rack) for _, x in starts(size)]
             room = settle(room, self.room.column_grid, every, racks, trays,

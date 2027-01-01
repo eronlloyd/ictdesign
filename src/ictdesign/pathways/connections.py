@@ -404,6 +404,8 @@ class _Way:
     link: Link
     sides: tuple[float, float]  # how far across it may go: over the cabinet, and to its run
     beside: dict[float, list[tuple[float, float, float, float]]] = field(default_factory=dict)
+    planes: dict[float, tuple[tuple[float, float, float, float, bool], ...]] = field(
+        default_factory=dict)  # fmt: skip
 
     def _near(self, a: float) -> list[tuple[float, float, float, float]]:
         """Where the middle of the connection can't be in the plane at ``a`` along the run, for the
@@ -450,16 +452,37 @@ class _Way:
             z for z in zs if self.top_mm < z < s.high_mm + 2 * need
         )
 
+    def seen(self, a: float) -> tuple[tuple[float, float, float, float, bool], ...]:
+        """All that the search sees in the plane at ``a`` along the run: what it turns beside, and
+        whether it has to keep clear of it too."""
+        if a not in self.planes:
+            k, r = self.source.along, self.link.od_mm / 2 + CLEAR_MM
+            self.planes[a] = tuple(sorted(
+                {(s[1 - k], s[4 - k], s[2], s[5], s[k] < a + r - 0.01 and s[k + 3] > a - r + 0.01)
+                 for s in self.solids if s[k] < a + r and s[k + 3] > a - r}))  # fmt: skip
+        return self.planes[a]
+
+    def _apart(self) -> list[int]:
+        """The goals worth looking for: of those as far across, in planes that look the same, only
+        the first of the cheapest can be the one found."""
+        best: dict[Any, int] = {}
+        for n, (_, a, c, cost) in enumerate(self.goals):
+            m = best.setdefault((c, self.seen(a)), n)
+            if cost < self.goals[m][3]:
+                best[c, self.seen(a)] = n
+        return sorted(best.values())
+
     def find(self) -> tuple[int, list[tuple[float, float]], float] | None:
         """The goal reached, the corners on the way as (across, z), and the height an S bend
         starts at (0 for none)."""
         s, need = self.source, self.link.bend_radius_mm
-        grid = [self._levels(g[1]) for g in self.goals]
+        grid = {a: self._levels(a) for a in {g[1] for g in self.goals}}
         mid = (s.low_mm + s.high_mm) / 2
         start = []
         pitch = self.link.od_mm + CLEAR_MM
         out = min(2, int((s.half_mm - self.link.od_mm / 2) // pitch)) if s.tray else 0
-        for n, g in enumerate(self.goals):
+        for n in self._apart():
+            g = self.goals[n]
             for i in range(-out, out + 1):  # cables leave a tray at its middle, or beside it
                 start.append(((n, s.at_mm + i * pitch, s.low_mm, "down", 0.0), g[3] + abs(i)))
             if not s.tray:
@@ -478,7 +501,7 @@ class _Way:
             if way == "in":
                 return
             _, a, goal, _ = self.goals[n]
-            cs, zs = grid[n]
+            cs, zs = grid[a]
             if way == "down":
                 off = abs(goal - c)
                 if (
@@ -596,22 +619,19 @@ def _bundles(what: Link, s: _Source, ways: list[list[_Entry]]
 
 def _found(way: _Way, box: tuple[float, float, float, float], known: dict[Any, Any]
            ) -> tuple[int, list[tuple[float, float]], float] | None:  # fmt: skip
-    """``way.find``, once for all the cabinets where it is the same but for where they stand: most
-    of a row's are."""
+    """``way.find``, once for all the cabinets where what it sees is the same but for where they
+    stand: most of a row's are."""
     s, k = way.source, way.source.along
-    at, on = box[1 - k], box[k]
-    ends = box[k] - NEAR_MM, box[k + 2] + NEAR_MM  # what is farther along makes no difference
+    at = box[1 - k]
 
-    def off(v: float, by: float) -> float:
-        return round(v - by, 2)
+    def off(v: float) -> float:
+        return round(v - at, 2)
 
-    solids = sorted((off(max(b[k], ends[0]), on), off(min(b[k + 3], ends[1]), on),
-                     off(b[1 - k], at), off(b[4 - k], at), b[2], b[5]) for b in way.solids
-                    if b[k] < ends[1] and b[k + 3] > ends[0])  # fmt: skip
-    key = (k, off(s.at_mm, at), s.low_mm, s.high_mm, s.half_mm, s.tray, way.top_mm, way.link,
-           off(way.sides[0], at), off(way.sides[1], at),
-           tuple((name, off(a, on), off(c, at), cost) for name, a, c, cost in way.goals),
-           tuple(solids))  # fmt: skip
+    planes = {a: tuple((off(c0), off(c1), *rest) for c0, c1, *rest in way.seen(a))
+              for a in {g[1] for g in way.goals}}  # fmt: skip
+    key = (off(s.at_mm), s.low_mm, s.high_mm, s.half_mm, s.tray, way.top_mm, way.link,
+           off(way.sides[0]), off(way.sides[1]),
+           tuple((off(c), cost, planes[a]) for _, a, c, cost in way.goals))  # fmt: skip
     if key not in known:
         got = way.find()
         known[key] = got and (got[0], [(c - at, z) for c, z in got[1]], got[2])

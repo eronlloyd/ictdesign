@@ -10,7 +10,8 @@
 * An **MDA** takes the positions nearest the middle main corridors. Its lines hold nothing else.
 * A **row tray** runs over each row in use, a **backbone tray** along each main corridor, and
   **cross trays** join the backbone trays: over an aisle, or over the way along a wall. A **row
-  crossing** (``PodPlan.with_row_crossing``) joins the row trays of a pod between the rows' ends.
+  crossing** (``PodPlan.with_row_crossing``) runs across the rows of a pod between their ends: it
+  joins their trays, or passes over them on a tray tier of its own.
 * With ``PodTrays(backbone_trays=2)``, two backbone trays run over each main corridor, A and B, one
   along each side, so that the trunks to two MDAs can run apart. It is for a hall whose
   availability requirement asks for that: the main corridors must be wide enough for both.
@@ -42,7 +43,7 @@ from math import ceil, floor, hypot
 from string import ascii_uppercase
 
 from ...geometry.plan import boxes_overlap
-from ...pathways.components import sweep_radius
+from ...pathways.components import LEAST_WATERFALL_MM, sweep_radius
 from ...pathways.raceway_parts import leg_mm, size_slug
 from ...pathways.trapezes import TrapezeParts
 from ...pathways.tray_supports import support
@@ -252,6 +253,31 @@ class PodTrays:
         return tuple(given.get(n) or getattr(self, kind)
                      for n in range(2, max(given, default=1) + 1))  # fmt: skip
 
+    def over_rows(self, tray_tier: int) -> None:
+        """Refuse a tray tier for a tray that passes over the row trays, when they use it or leave
+        no room under it.
+
+        Parameters
+        ----------
+        tray_tier
+            The tray tier it is to hang on.
+
+        Raises
+        ------
+        RuleError
+            The row trays use it, or the tray under it is too deep.
+        """
+        stack = [self.row_in, *self.upper_in("row_in")]
+        if tray_tier <= len(stack):
+            raise RuleError(f"The row trays use tray tier {len(stack)}: a row crossing passes over "
+                            f"them on tray tier {len(stack) + 1} or up.")  # fmt: skip
+        deep = stack[-1][1] * IN
+        room = TIER_MM * (tray_tier - len(stack)) - profile(TrapezeParts().profile).height_mm
+        if not within(deep, room):
+            raise RuleError(f"The row trays are {fmt(deep, 'depth_mm', places=0)} deep, and a row "
+                            f"crossing on tray tier {tray_tier} leaves them "
+                            f"{fmt(room, 'room_mm', places=0)}.")  # fmt: skip
+
     @property
     def widest(self) -> PodTrays:
         """The same trays with each kind as wide as its widest tray tier: what has to keep clear of
@@ -442,11 +468,14 @@ class Mda:
 @dataclass(frozen=True, slots=True)
 class RowCrossing:
     """A tray across the rows of one pod, between their ends: the ``pod``, the ``side`` of its
-    main corridor (0 or 1) and where its center runs along the rows."""
+    main corridor (0 or 1) and where its center runs along the rows. It hangs at the row trays'
+    height and meets each at a cross fitting, unless it has a ``tray_tier`` of its own over
+    theirs."""
 
     pod: int
     side: int
     x_mm: float
+    tray_tier: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -582,8 +611,14 @@ class PodPlan:
             out.append(self._tray(t, at.cross_name(i), (min(xs), y), (max(xs), y), "cross_in"))
         for c in () if isinstance(t, FloorTrays) else self.crossings:
             ys = [tray[n] for n in self.pods[c.pod - 1].lines]
-            out.append(self._tray(t, f"Pod {c.pod} row crossing {'AB'[c.side]}",
-                                  (c.x_mm, min(ys)), (c.x_mm, max(ys)), "row_in"))  # fmt: skip
+            if c.tray_tier > 1:  # past the outer row trays: one that ends over a tray joins it
+                half = t.row_in[0] * IN / 2
+                ys = [min(ys) - half, max(ys) + half]
+            w = self._tray(t, f"Pod {c.pod} row crossing {'AB'[c.side]}",
+                           (c.x_mm, min(ys)), (c.x_mm, max(ys)), "row_in")  # fmt: skip
+            if c.tray_tier > 1:
+                w = replace(w, elevation_mm=w.elevation_mm + TIER_MM * (c.tray_tier - 1), upper=())
+            out.append(w)
         return out
 
     def trays_fit(self) -> bool:
@@ -630,9 +665,13 @@ class PodPlan:
             w = replace(w, kind="underfloor", bend_radius_mm=t.bend_radius_mm)
         return w
 
-    def with_row_crossing(self, pod: int, side: int) -> PodPlan:
+    def with_row_crossing(self, pod: int, side: int, *, tray_tier: int = 1) -> PodPlan:
         """The plan with a tray across a pod's rows on one side of its main corridor, as near the
         middle of the rows as it fits: a second way between those rows, off the backbone tray.
+
+        At the row trays' height it meets each of them at a cross fitting. On a tray tier of its
+        own it passes over them with no fitting, so a cable gets to it only from a cabinet under
+        it, past the edge of the row tray.
 
         Parameters
         ----------
@@ -640,6 +679,9 @@ class PodPlan:
             The pod's number.
         side
             0 for the rows before the main corridor, 1 for those after it.
+        tray_tier
+            1 to meet the row trays. A higher one, over every tray tier they have, to pass over
+            them: each is ``spaces.floor.TIER_MM`` over the one below.
 
         Returns
         -------
@@ -650,14 +692,18 @@ class PodPlan:
         ------
         RuleError
             There is no such pod or side, the plan has no trays overhead, the pod has one line, the
-            crossing is there already, or no place leaves room for its fittings and clears the
-            columns.
+            crossing is there already, no place leaves room for its fittings and clears the
+            columns, or the row trays take its tray tier, the room under it, or the room for its
+            cables to come down to the cabinets.
         """
         if not 1 <= pod <= len(self.pods) or side not in (0, 1):
             raise RuleError(f"There is no pod {pod} with a side {side}.")
         p, t, rows = self.pods[pod - 1], self.trays.overhead, self.rows
         if t is None:
             raise RuleError("A row crossing is a tray overhead, and this plan has none there.")
+        over = tray_tier != 1
+        if over:
+            t.over_rows(tray_tier)
         t = t.widest
         if len(p.lines) < 2:
             raise RuleError(f"Pod {pod} has one line of rows, so there is nothing to join.")
@@ -679,13 +725,26 @@ class PodPlan:
         # past the backbone tray's fittings at one end, its own at the other
         own = t.fittings_mm(t.row_in, t.row_in) / 2
         lo, hi = (a + own, min(b, x - off)) if a < x else (max(a, x + off), b - own)
+        if over:  # no fittings to keep room for: only its own width over the cabinets
+            lo, hi = a + half, b - half
+            line = _lines(rows)
+            beside = min(max(y - half - line[n].y_mm,
+                             line[n].y_mm + rows.size_mm(line[n])[1] - y - half)
+                         for n, y in zip(p.lines, ys, strict=True))  # fmt: skip
+            if not within(LEAST_WATERFALL_MM, beside):
+                raise RuleError(f"Row trays {fmt(t.row_in[0], 'width_in')} in wide leave "
+                                f"{fmt(max(beside, 0.0), 'clear_mm', places=0)} of a cabinet "
+                                "uncovered, and the cables of a row crossing over them need "
+                                f"{fmt(LEAST_WATERFALL_MM, 'clear_mm', places=0)} to come down "
+                                "beside them.")  # fmt: skip
         y0, y1 = min(ys) - half - t.gap_mm, max(ys) + half + t.gap_mm
         shut = [(c[0], c[2]) for c in rows.room.columns if c[1] < y1 and c[3] > y0]
         at = _clear(lo, hi, (a + b) / 2, half + t.gap_mm, shut)
         if at is None:
-            raise RuleError(f"Pod {pod} has no place for a row crossing on that side: columns or "
-                            "the backbone tray's fittings are in its way everywhere.")  # fmt: skip
-        return replace(self, crossings=(*self.crossings, RowCrossing(pod, side, at)))
+            what = "columns" if over else "columns or the backbone tray's fittings"
+            raise RuleError(f"Pod {pod} has no place for a row crossing on that side: {what} are "
+                            "in its way everywhere.")  # fmt: skip
+        return replace(self, crossings=(*self.crossings, RowCrossing(pod, side, at, tray_tier)))
 
     def place(self, layout: Layout, rack: Rack, *, prefix: str = "") -> Layout:
         """The layout with every cabinet, tray, pod and MDA on it, to draw, check or export with

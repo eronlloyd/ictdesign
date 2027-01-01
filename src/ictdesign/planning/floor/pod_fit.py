@@ -312,7 +312,8 @@ def _beside_walls(room: Room, s: Spacing, racks: PodRacks, mda_lines: Sequence[i
     corridor over it, so that the wall takes no part of a row."""
     out: list[tuple[int, RowPlan | None]] = []
     bare = replace(racks, mdas=0, areas=None)
-    for x in sorted({v for g in room.missing for v in (g[0], g[2]) if 0 < v < room.length_mm}):
+    walls = [round(x) for x, _ in room.outline] or [v for g in room.missing for v in (g[0], g[2])]
+    for x in sorted({v for v in walls if 0 < v < room.length_mm}):
         halves = [_Along(p, s, main_mm)
                   for p in (_part(room, 0, x), _part(room, x, room.length_mm))]  # fmt: skip
         for lines in fit_lines(room, s):

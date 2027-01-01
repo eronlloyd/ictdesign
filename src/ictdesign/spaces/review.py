@@ -156,6 +156,8 @@ _CHECKS = (
            lambda x: x.floor.joints, _no("expansion joints")),
     _Check("overhead", "planning.floor.overhead.check_overhead",
            lambda x: x.pathways or x.service_runs, _no("pathways or services")),
+    _Check("fronts", "planning.floor.corridors.check_fronts",
+           lambda x: x.pathways and any(p.group for p in x.racks), _no("trays over rows of racks")),
     _Check("supports", "pathways.components.check_supports", _pathways, _no("pathways")),
     _Check("tray-supports", "pathways.tray_supports.check",
            lambda x: any(p.held_by for p in x.pathways), _no("trays on wall arms or hangers")),

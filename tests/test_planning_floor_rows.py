@@ -48,7 +48,9 @@ def broken(plan):
         return any(lo < d and hi > c and max(c - lo, hi - d) < b for c, d in a)
 
     across = {(c[1], c[3]) for c in r.columns}
-    y = [0, *(v for x in plan.lines for v in (x.y_mm, x.y_mm + s.cabinet_mm[1])), r.width_mm]
+    # the floor of a line: its cabinets, and what is kept behind them for rear doors
+    y = [0, *(v for x in plan.lines for v in (x.y_mm - s.behind_mm * (x.front > 0),
+              x.y_mm + s.cabinet_mm[1] + s.behind_mm * (x.front < 0))), r.width_mm]  # fmt: skip
     aisles = list(zip(y[::2], y[1::2], strict=True))
     for i, (a, b) in enumerate(aisles):
         end = i in (0, len(aisles) - 1)
@@ -183,6 +185,7 @@ def small_room(rng):
 def every_way_across(room, s):
     """The most lines for each number touched, by trying every place."""
     depth, best = s.cabinet_mm[1], {}
+    deep = depth + s.behind_mm  # a line's floor, its cabinets at the front of it
     bands = {(c[1], c[3]) for c in room.columns}
     merged = []
     for a, b in sorted(bands):
@@ -194,25 +197,26 @@ def every_way_across(room, s):
     def aisle(a, b):
         return all(d <= a or c >= b or max(c - a, b - d) >= s.beside_column_mm for c, d in merged)
 
-    def stands(y, front):
+    def stands(at, front):
+        y = at + s.behind_mm * (front > 0)
         for d in room.doors:
-            if d.at_row_ends and y < d.span_mm[1] and y + depth > d.span_mm[0]:
+            if d.at_row_ends and at < d.span_mm[1] and at + deep > d.span_mm[0]:
                 return None
         lo, hi = s.tray_mm if front < 0 else (depth - s.tray_mm[1], depth - s.tray_mm[0])
         if any(a < y + hi and b > y + lo for a, b in merged):
             return None
-        return any(a < y + depth + s.door_swing_mm and b > y - s.door_swing_mm for a, b in merged)
+        return any(a < at + deep + s.door_swing_mm and b > at - s.door_swing_mm for a, b in merged)
 
     def walk(n, hits, end, front):
         if n and room.width_mm - end >= s.wall_mm and aisle(end, room.width_mm):
             best[hits] = max(best.get(hits, 0), n)
         first = range(s.wall_mm, room.width_mm)
         for y in first if not n else range(end + s.aisle_mm[0], end + s.aisle_mm[1] + 1):
-            if y + depth <= room.width_mm and aisle(end, y):
+            if y + deep <= room.width_mm and aisle(end, y):
                 for f in (-1, 1) if not n else (-front,):
                     touched = stands(y, f)
                     if touched is not None:
-                        walk(n + 1, hits + touched, y + depth, f)
+                        walk(n + 1, hits + touched, y + deep, f)
 
     walk(0, 0, 0, 0)
     out, most = [], 0
@@ -272,6 +276,15 @@ def test_e7_no_way_across_or_along_a_small_room_is_better(seed):
             for i in range(r.cabinets)) for r in rows)  # fmt: skip
         assert got == every_way_along(room, SMALL, clean, touched, pairs)
         assert not pairs or len(rows) % 2 == 0
+
+
+@pytest.mark.parametrize("seed", range(60))
+@pytest.mark.parametrize("behind", [1, 2])
+def test_e7_nor_with_floor_kept_behind_every_line(seed, behind):
+    """The same for rows with rear-door coolers (#937)."""
+    room, sizes = small_room(random.Random(seed)), dataclasses.replace(SMALL, behind_mm=behind)
+    found = fit_lines(room, sizes)
+    assert [(sum(x.touched for x in p), len(p)) for p in found] == every_way_across(room, sizes)
 
 
 # --- E8, E10, E11 and E13, as far as rows go ---
@@ -357,10 +370,10 @@ def test_the_plan_places_racks_on_the_layout():
         plan.place(layout, Rack(rack_type("generic-cabinet-45u-800x1200"), name="Wide"))
 
 
-def test_a_room_with_a_slanted_wall_is_refused():
-    corner = ((0, 0), (9000, 0), (9000, 5000), (5000, 9000), (0, 9000))
-    with pytest.raises(RuleError, match="is slanted"):
-        Room.of(Layout(Floor("L", corner)))
+def test_a_room_whose_walls_cross_and_rows_along_neither_side_are_refused():
+    crossed = ((0, 0), (9000, 0), (9000, 5000), (5000, -2000), (0, 9000))
+    with pytest.raises(RuleError, match="meets the wall"):
+        Room.of(Layout(Floor("L", crossed)))
     with pytest.raises(RuleError, match="Rows run along"):
         Room.of(Layout(Floor("R", rect(0, 0, 9000, 9000))), "z")
 

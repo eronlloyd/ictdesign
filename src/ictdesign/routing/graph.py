@@ -731,14 +731,15 @@ def _drops(
         p = layout.racks[d.rack]
         x0, y0, x1, y1 = p.box_mm
         top = frame(p.rack.rack_type).height_mm
-        here = _run_node(b, w.name, d.point, f"{key}@{w.name}")
-        heres = [here] if here is not None else _nearest_each_way(b, w, d.point)
+        fall = falls.get((key, w.name))
+        point = d.point if fall is None else _across_from(fall, w, d.point)
+        here = _run_node(b, w.name, point, f"{key}@{w.name}")
+        heres = [here] if here is not None else _nearest_each_way(b, w, point)
         if not heres:
             continue
         rack = key  # at its top; its own node, never joined to one it happens to touch
         if rack not in b.nodes:  # (a tray resting on a cabinet is level with its top)
             b.nodes[rack] = Node(rack, "rack", _i(((x0 + x1) / 2, (y0 + y1) / 2, top)))
-        fall = falls.get((key, w.name))
         if fall is None and here is None:  # under a fitting: over the rack's waterfall there
             fall = next((c for (m, _), c in sorted(falls.items()) if m == key), None)
         for here in heres:
@@ -747,6 +748,20 @@ def _drops(
                           w.kind == "overhead", fall,
                           _radius(fall, fall_radius), p.box_mm,
                           hooks=carrier_of(w)[0] == "jhook")  # fmt: skip
+
+
+def _across_from(fall: Component, w, point: tuple[float, float]) -> tuple[float, float]:
+    """The point of ``w``'s run across from its waterfall: ``point``, where the rack is, unless
+    the waterfall is beside a tray that ``w`` passes over there."""
+    at = fall.points[0][:2]
+    a, c = min(itertools.pairwise(w.points), key=lambda s: _gap(point, *s))
+    n2 = math.dist(a, c) ** 2
+    if not n2:
+        return point
+    t = ((at[0] - point[0]) * (c[0] - a[0]) + (at[1] - point[1]) * (c[1] - a[1])) / n2
+    if abs(t) * math.sqrt(n2) <= SNAP_MM:
+        return point
+    return point[0] + t * (c[0] - a[0]), point[1] + t * (c[1] - a[1])
 
 
 def _radius(fall: Component | None, usual_mm: float) -> float:

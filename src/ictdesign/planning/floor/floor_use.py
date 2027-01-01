@@ -34,7 +34,10 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, fields, replace
 from functools import cache
 from itertools import pairwise
+from math import ceil, floor
 
+from ...geometry.plan import polygon_area
+from .outline import check_walls, outside
 from .pod_fit import _holds, fit_pods
 from .pods import PodPlan, PodRacks, PodTrays
 from .rows import Box, Room, Spacing
@@ -136,7 +139,8 @@ def floor_use(plan: PodPlan) -> FloorUse:
     boxes = [c.box for c in plan.cabinets()]
     cabinets = round(sum((x1 - x0) * (y1 - y0) for x0, y0, x1, y1 in boxes))
     held = sum(map(_area, columns)), _without(columns, areas)
-    inside = _area(whole) - sum(map(_area, room.missing))
+    inside = (round(polygon_area(room.outline)) if room.outline
+              else _area(whole) - sum(map(_area, room.missing)))  # fmt: skip
     edge = inside - sum(held) - free((x0, y0, x1, y1))
     parts = (cabinets, in_rows - cabinets, aisles, corridors, edge, held[1], held[0])
     return FloorUse(*(mm2 / 1e6 for mm2 in parts))
@@ -158,7 +162,7 @@ def most_cabinet_share(spacing: Spacing) -> float:
     """
     (wide, deep), most = spacing.cabinet_mm, spacing.row_cabinets[1]
     return (most * wide / (spacing.long_mm(most) + spacing.corridor_mm[0])
-            * deep / (deep + spacing.aisle_mm[0]))  # fmt: skip
+            * deep / (spacing.deep_mm + spacing.aisle_mm[0]))  # fmt: skip
 
 
 def length_steps(plan: PodPlan, *, spacing: Spacing | None = None,
@@ -199,18 +203,29 @@ def _steps(room: Room, sizes: Spacing, racks: PodRacks, trays: PodTrays,
         # what is missing beside the wall that moves stays missing beside it
         gone = tuple((a, b, length_mm if c == room.length_mm else min(c, length_mm), d)
                      for a, b, c, d in room.missing if a < length_mm)  # fmt: skip
-        there: Room = replace(room, length_mm=length_mm, columns=kept, missing=gone)
+        shape: tuple[tuple[float, float], ...] = ()
+        if room.outline:  # the corners in the far half go with the wall that moves
+            by = length_mm - room.length_mm
+            shape = tuple((x + by if x > room.length_mm / 2 else x, y) for x, y in room.outline)
+            check_walls(shape)
+            gone = tuple((floor(a), floor(b), ceil(c), ceil(d)) for a, b, c, d in outside(shape))
+        there: Room = replace(room, length_mm=length_mm, columns=kept, missing=gone,
+                              outline=shape)  # fmt: skip
         return there
 
     def pods(length_mm: int) -> int:
-        try:
+        try:  # a room shrunk until its walls cross holds nothing
             fit = fit_pods(at(length_mm), sizes, racks, trays, mda_lines=mda_lines)
         except RuleError:
             return 0
         return len(fit.best.pods)
 
     def holds(length_mm: int, count: int) -> bool:
-        return _holds(at(length_mm), sizes, racks, trays, count, mda_lines=mda_lines)
+        try:
+            there = at(length_mm)
+        except RuleError:
+            return False
+        return _holds(there, sizes, racks, trays, count, mda_lines=mda_lines)
 
     now, size = pods(room.length_mm), room.length_mm
     # a reserved area keeps its place, so the room can't end before it does

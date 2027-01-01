@@ -101,7 +101,7 @@ def test_schedule():
     assert schedule(lay)[0] == ("TE-1", "Wall-mount TE cabinet, 6U", "TE", "TE-1", "TR-3", "20",
                                 "48 ports")  # fmt: skip
     assert schedule(lay)[2][-1] == "48 splices"
-    assert schedule_csv(lay).splitlines()[0] == "Tag,Type,Kind,Space,Served from,Used,Capacity"
+    assert schedule_csv(lay).splitlines()[0] == "Id,Tag,Type,Kind,Space,Served from,Used,Capacity"
     assert len(schedule_table(lay).rows) == 3
 
 
