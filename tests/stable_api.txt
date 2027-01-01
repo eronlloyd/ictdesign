@@ -3940,7 +3940,7 @@ ictdesign.precision.REPORT_DECIMALS
 ictdesign.precision.STORE_DIGITS
 ictdesign.precision.SVG_DIGITS
 ictdesign.precision.UNIT_TEXT
-ictdesign.precision.UPRIGHT
+ictdesign.precision.UPRIGHT_TOLERANCE
 ictdesign.precision.at_least(value, minimum, eps=)
 ictdesign.precision.close(a, b, eps=)
 ictdesign.precision.coincident(p, q, tol_mm=)
