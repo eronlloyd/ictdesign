@@ -1,0 +1,56 @@
+# Conduit dimensions and support spacing by type and trade size, for pathways.components. The
+# inside areas (fill) are in ictdesign.pathways.conduit, from NEC Chapter 9 Table 4.
+#
+# [[outside]] rows give the outside diameters (od_in) of the conduit types in `types`, and
+# [[support]] rows the most distance between supports (spans_ft, or spans_m where the metric
+# value is used), each for the metric designators in `metric`, in the same order.
+# Confirm spacing against the code edition a project is built to (needs validation, pending).
+
+[[outside]]
+slug = "emt"
+types = ["emt"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+od_in = [0.706, 0.922, 1.163, 1.510, 1.740, 2.197, 2.875, 3.500, 4.000, 4.500]
+source = "Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): EMT outside diameters (needs validation, pending)"
+
+[[outside]]
+slug = "rmc"
+types = ["rmc"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+od_in = [0.840, 1.050, 1.315, 1.660, 1.900, 2.375, 2.875, 3.500, 4.000, 4.500]
+source = "Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): rigid metal conduit outside diameters (needs validation, pending)"
+
+[[outside]]
+slug = "pvc"
+types = ["pvc40", "pvc80"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+od_in = [0.840, 1.050, 1.315, 1.660, 1.900, 2.375, 2.875, 3.500, 4.000, 4.500]
+source = "Cantex, full line PVC electrical product catalog (2024), pp. 4-5: Schedule 40 and Schedule 80 conduit outside diameters, the same for both (needs validation, pending)"
+
+[[support]]
+slug = "emt"
+types = ["emt"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+spans_m = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+source = "NEC 358.30(A): EMT supported at least every 3 m (10 ft) (needs validation, pending)"
+
+[[support]]
+slug = "rmc"
+types = ["rmc"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+spans_m = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+source = "NEC 344.30(B): RMC supported at least every 3 m (10 ft) (needs validation, pending)"
+
+[[support]]
+slug = "rmc-threaded"
+types = ["rmc-threaded"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+spans_ft = [10, 10, 12, 14, 14, 16, 16, 20, 20, 20]
+source = "NEC 344.30(B)(2), straight runs of RMC with threaded couplings, as California Title 8, section 2761 lists the distances (needs validation, pending)"
+
+[[support]]
+slug = "pvc"
+types = ["pvc40", "pvc80"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+spans_ft = [3, 3, 3, 5, 5, 5, 6, 6, 7, 7]
+source = "NEC Table 352.30, as Cantex, full line PVC electrical product catalog (2024), p. 157 lists it (needs validation, pending)"

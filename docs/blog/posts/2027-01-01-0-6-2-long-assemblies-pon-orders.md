@@ -115,6 +115,10 @@ can't use raises an error, and a design that breaks a rule comes back as an answ
 
 ### Fixed
 
+PVC conduit was supported every 3 m whatever its size, which is too far apart. It now follows its
+trade size, from 3 ft (0.9 m) at 1/2 in to 7 ft (2.1 m) at 4 in, so check any layout with PVC conduit
+again. Rigid and PVC conduit also take their real outside diameters in drawings, clash checks and IFC.
+
 Match line notes no longer print over each other on a short strip, and a view on a sheet shows
 only the clipped part of a clipped drawing. The full list is in the
 [release notes](../../releases/0.6.2.md).

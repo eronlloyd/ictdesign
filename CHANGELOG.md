@@ -20,7 +20,8 @@ Version 0.6.2 finishes what 0.6.1 started. A long assembly or hybrid cable sprea
 sheets at a set scale, generic PON parts take your own part numbers and prices and become an order
 list, and the markups on one drawing set can be cloned onto others. Two new pages cover calibrating a
 Wi-Fi prediction with a survey and when the library raises an error or reports a problem. Nothing in
-your code needs to change.
+your code needs to change, but check any design with PVC conduit again: its supports were too far
+apart, and a layout now has more of them.
 
 ### Added
 - **Generic PON parts and an order list.** `network.pon.parts` has OLT line cards, ONTs, splitters,
@@ -43,6 +44,13 @@ your code needs to change.
   [Clone markups to other sets](https://www.ictdesign.dev/howto/markups/#clone-markups-to-other-sets) (#1225).
 
 ### Fixed
+- **PVC conduit supports were too far apart.** PVC conduit is supported as closely as its size needs,
+  3 ft (0.9 m) at 1/2 to 1 in up to 7 ft (2.1 m) at 4 in, where `pathways.components` spaced every
+  conduit type at 3 m and `check_supports` passed it. `conduit:rmc-threaded-53` and the other threaded
+  rigid sizes take the longer spacing that threaded couplings allow (#1091).
+- **Conduit outside diameters.** Rigid and PVC conduit are drawn, checked for clashes and written to
+  IFC at their real outside diameters, from the new `data/conduit_dimensions.toml`. A 4 in Schedule 80
+  conduit was 3.90 in across and is now 4.50 in (#1091).
 - **Clipped groups on sheets.** A `SheetSet` view drew all of a drawing's clipped groups
   (`Group.clip`); it now shows only the clipped part (#918).
 - **Match line notes on short strips.** `draw.paginate` printed the notes of two match lines over
