@@ -22,7 +22,8 @@ the rooms with a capacity plan:
   width, depth, underside elevation, carrier (from its predefined and object type) and service
   (power when it is in an electrical system). Trays stacked over each other stay apart, each at
   its elevation. Sections run on to the center of the ``IfcCableCarrierFitting`` between them, so
-  the trays join as they do in the model, and sections in one line become one pathway;
+  the trays join as they do in the model, and sections in one line become one pathway. Sections
+  and fittings that change level join the trays at each end of them (``ifc.tray_joins``);
 * sleeves and firestop devices that this library wrote (``pathways.sleeves``) as the same sleeves;
 * with ``racks``, each cabinet or rack as a ``PlacedRack`` with its own size.
 
@@ -46,8 +47,7 @@ read. Each hall, and each option for a hall, is then a layout of its own in the 
 coordinates. ``rooms_in(path)`` lists the rooms there are to choose from.
 
 What is not read: furniture, existing racks unless ``racks`` asks for them (a test fit plans its
-own), openings in walls, and carrier fittings that change
-level.
+own), openings in walls, and a riser to another story, past the end of the tray it leaves.
 """
 
 from __future__ import annotations
@@ -56,14 +56,13 @@ import hashlib
 import math
 import re
 from dataclasses import dataclass, replace
-from itertools import combinations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from ..precision import PARALLEL
 from .building_joints import Footprint, find_joints, named, named_gap
 from .model import Element, Geometry, IfcModel
 from .read import IfcReadError
+from .tray_joins import Solid, join_trays, slope_deg, stands
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..pathways.drops import Sleeve
@@ -105,7 +104,6 @@ _NOT_RACKS = re.compile(r"\b(filing|(lateral|vertical) files?|files? (cabinets?|
 _RACK_MM = ((400.0, 1300.0), (300.0, 1500.0), (1000.0, 3000.0))  # width, depth, height of one
 _LONG_MM = 1200.0  # longer than any tray is wide, so this side of a section is its length
 _LISTED = 20  # as many spaces as an error names
-_JOIN_MM = 25.0  # a tray's end this close to a fitting is in it
 
 _WORDS = (("fiberraceway", "raceway"), ("fiber raceway", "raceway"),
           ("basket", "basket"), ("wire mesh", "basket"), ("solid", "solid"),
@@ -285,7 +283,13 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
                 and _sleeve_of(e) is None]  # fmt: skip
     sizes = [_extents(e, shape(e)) for e in segments]
     widths = {min(a, c) for a, c in sizes if max(a, c) >= _LONG_MM}
-    fittings: list[_Shape] = []
+    solids = [_solid(shape(e)) for e in segments]
+    level = {(min(size), x.z1 - x.z0) for size, x in zip(sizes, solids, strict=True)
+             if x and max(size) >= _LONG_MM and not slope_deg(x)}  # fmt: skip
+    steep = {e.key for e, x in zip(segments, solids, strict=True)
+             if x and (stands(x, level) or slope_deg(x))}  # fmt: skip
+    fittings: list[Solid] = []
+    risers: list[Solid] = []
     placed: list[PlacedRack] = []
     pattern = re.compile(racks if isinstance(racks, str) else RACK_WORDS, re.IGNORECASE)
     for e in model.elements:
@@ -310,13 +314,16 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
         if cls == "IfcCableCarrierSegment" and (said_of := _sleeve_of(e)) is not None:
             sleeves.append(_sleeve(e, shape(e), said_of))
             continue
+        if cls == "IfcCableCarrierSegment" and e.key in steep:
+            risers.append(_solid(shape(e)))
+            continue
         if cls == "IfcCableCarrierSegment":
             w = _pathway(e, shape(e), model, widths)
             if w is not None:
                 pathways.append((_mark(e), w))
             continue
         if cls == "IfcCableCarrierFitting":
-            fittings.append(shape(e))
+            fittings.append(_solid(shape(e)))
             continue
         if racks and cls in RACK_CLASSES:
             t = types.get(e.type_key)
@@ -352,7 +359,10 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
     floor = Floor(model.story or "Floor", outline, keepouts=keepouts, ceiling_mm=ceiling,
                   elevation_mm=model.elevation_mm,
                   joints=find_joints(jointed, floors, columns))  # fmt: skip
-    lay = Layout(floor, spaces, pathways=_joined(pathways, fittings), name=name or model.project)
+    trays = join_trays(pathways, [f for f in fittings if f], risers)
+    trays = [replace(w, name=n) for n, w in zip(_unlike([w.name for w in trays]), trays,
+                                                strict=True)]  # fmt: skip
+    lay = Layout(floor, spaces, pathways=trays, name=name or model.project)
     lay.pathway_items += sleeves
     names = _unlike([r.rack.name for r in placed])
     for n, r in zip(names, placed, strict=True):
@@ -384,6 +394,11 @@ def _area(ring) -> float:
     return (
         sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1], strict=True)) / 2
     )
+
+
+def _solid(s: _Shape) -> Solid:
+    """A shape's points in the layout's frame (y south)."""
+    return Solid.of([(x, -y, z) for x, y, z in s.points])
 
 
 def _extents(e: Element, s: _Shape) -> tuple[float, float]:
@@ -473,91 +488,6 @@ def _rack(e: Element, s: _Shape, model: str, said: str) -> PlacedRack | None:
                     outer_height_mm=_r(high))  # fmt: skip
     return PlacedRack(Rack(kind, name=_mark(e) or e.name or "Rack"), min(xs), min(ys), facing,
                       status="active", source_id=e.key)  # fmt: skip
-
-
-def _joined(found: list[tuple[str, Pathway]], fittings: list[_Shape]) -> list[Pathway]:
-    """The sections run on to the middle of the fittings between them, those in one line and
-    alike made one."""
-    ways: dict[int, tuple[str, Pathway]] = dict(enumerate(found))
-
-    def ends_at(x0, y0, x1, y1, z) -> list[tuple[int, int]]:
-        out = []
-        for i, (_, w) in ways.items():
-            for k in (0, 1):
-                (x, y), (fx, fy) = w.points[k], w.points[1 - k]
-                inward = (x - fx) * ((x0 + x1) / 2 - x) + (y - fy) * ((y0 + y1) / 2 - y)
-                if (abs(w.elevation_mm - z) <= _JOIN_MM and x0 - _JOIN_MM <= x <= x1 + _JOIN_MM
-                        and y0 - _JOIN_MM <= y <= y1 + _JOIN_MM and inward > 0):  # fmt: skip
-                    out.append((i, k))
-        return out
-
-    for f in fittings:
-        if not f:
-            continue
-        xs, ys = [p[0] for p in f.outline], [p[1] for p in f.outline]
-        ends = ends_at(min(xs), min(ys), max(xs), max(ys), f.bottom)
-        lines = [ways[i][1].points for i, _ in ends]
-        at = next((x for a, b in combinations(lines, 2) if (x := _meet(a, b)) is not None),
-                  ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2))  # fmt: skip
-        for i, k in ends:
-            mark, w = ways[i]
-            p = _on_line(at, w.points)
-            if math.dist(p, at) <= _JOIN_MM:
-                p = (_r(at[0]), _r(at[1]))
-            pts = (p, w.points[1]) if k == 0 else (w.points[0], p)
-            ways[i] = (mark, replace(w, points=pts))
-    again = True
-    while again:
-        again = False
-        for i, j in combinations(ways, 2):
-            one = _in_line(ways[i], ways[j])
-            if one is not None:
-                ways[i] = one
-                del ways[j]
-                again = True
-                break
-    kept = [w for _, w in ways.values()]
-    return [replace(w, name=n) for n, w in zip(_unlike([w.name for w in kept]), kept, strict=True)]
-
-
-def _meet(a, b) -> tuple[float, float] | None:
-    """Where two lines, each through two points, cross; None when they are parallel."""
-    (x1, y1), (x2, y2) = a
-    (x3, y3), (x4, y4) = b
-    d = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3)
-    if abs(d) <= PARALLEL * math.dist(*a) * math.dist(*b):
-        return None
-    t = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / d
-    return x1 + t * (x2 - x1), y1 + t * (y2 - y1)
-
-
-def _on_line(p, line) -> tuple[float, float]:
-    """The foot of ``p`` on the line through two points."""
-    (x1, y1), (x2, y2) = line
-    n = math.dist(*line)
-    ux, uy = (x2 - x1) / n, (y2 - y1) / n
-    t = (p[0] - x1) * ux + (p[1] - y1) * uy
-    return _r(x1 + t * ux), _r(y1 + t * uy)
-
-
-def _in_line(a: tuple[str, Pathway], b: tuple[str, Pathway]) -> tuple[str, Pathway] | None:
-    """Two sections of one straight tray that touch end to end as one, else None."""
-    (ma, v), (mb, w) = a, b
-    if ma and mb and ma != mb:
-        return None
-    if any(getattr(v, k) != getattr(w, k) for k in ("width_mm", "depth_mm", "elevation_mm",
-                                                    "kind", "service", "carrier")):  # fmt: skip
-        return None
-    for i in (0, 1):
-        for j in (0, 1):
-            p, q, far, end = v.points[i], w.points[j], v.points[1 - i], w.points[1 - j]
-            if math.dist(p, q) > _JOIN_MM or math.dist(_on_line(end, v.points), end) > 1.0:
-                continue
-            if (p[0] - far[0]) * (end[0] - q[0]) + (p[1] - far[1]) * (end[1] - q[1]) <= 0:
-                continue
-            pts = (far, end) if i else (end, far)
-            return ma or mb, replace(v if ma or not mb else replace(v, name=w.name), points=pts)
-    return None
 
 
 def _story_of(space):
