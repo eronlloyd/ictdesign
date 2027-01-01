@@ -121,7 +121,7 @@ def _room(width: float) -> Block:
                  layer="data"),
         ]  # fmt: skip
         dx = x0 + door.offset_mm * scale
-        out.append(Rect(dx, y0 + h, door.width_mm * scale, wall, fill="white", stroke=MUTED,
+        out.append(Rect(dx, y0 + h, door.width_mm * scale, wall, fill="#ffffff", stroke=MUTED,
                         width=0.25, title=door.name, layer="data"))  # fmt: skip
         out.append(note(dx + door.width_mm * scale / 2, y0 + h - 3, door.name))
         for item in plan.items:

@@ -1,0 +1,10 @@
+id,id,write,means,source
+gap,gap,left 6 in from R1 right,A gap to another item,ictdesign.spaces.placing
+in-line,in-line,front aligned with R1 front,In line with another item,ictdesign.spaces.placing
+from-wall,from-wall,rear 24 in from north wall,A distance from a wall,ictdesign.spaces.placing
+numbered-wall,numbered-wall,front 36 in from wall 3,A wall of a room with an outline,ictdesign.spaces.placing
+room-center,room-center,center aligned with room center,In the middle of the room,ictdesign.spaces.placing
+on-guide,on-guide,front aligned with G1,On a guide,ictdesign.spaces.placing
+tile-column,tile-column,left aligned with tile AC west,On a side of a column of tiles,ictdesign.spaces.placing
+tile-row,tile-row,front 2 in from tile 05 north,Off a row of tiles,ictdesign.spaces.placing
+reason,reason,"left 6 in from R1 right, because they share a manager","Why, kept with the plan",ictdesign.spaces.placing

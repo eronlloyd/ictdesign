@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(80, ['25-pair-color-code', 'a-door-wired', 'aerial-clearances'])
+(81, ['25-pair-color-code', 'a-door-wired', 'aerial-clearances'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """

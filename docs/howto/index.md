@@ -358,6 +358,8 @@ package covers.
 - [Plan a room from the building's model](room-from-building.md): start a telecom room from the
   architect's model, place racks in it, put them back in the building, and check them against the
   next issue.
+- [Place racks by statements](place-racks-by-statements.md): lay out a telecom room by saying where
+  each rack and tray stands, move one and see the rest follow, and check clearances.
 - [Plan a large GB200 hall](plan-a-large-hall.md): a large GB200 hall of 12-unit pods from its two
   files: how many pods fit around 40 columns, how full the trays are, and what moving both MDAs into
   the first pod does to them.

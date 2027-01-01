@@ -195,6 +195,10 @@
     "revision": 5,
     "digest": "00a8803a4bea236826e0310bda4bffe019197bd0d1e55083ce5faa2f159eb909"
   },
+  "placing-by-statements": {
+    "revision": 1,
+    "digest": "384a89ec970af15953a34448e1432dc3d0c2b07fc9001140864751d9d70dc4d7"
+  },
   "plug-id-card": {
     "revision": 3,
     "digest": "77243aaf72ece5da83eec04cc0a852ac1edd15b0af8c7e5e9e3e48293f09b6cf"
