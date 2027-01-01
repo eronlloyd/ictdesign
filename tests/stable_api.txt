@@ -4025,6 +4025,7 @@ ictdesign.refsheets.connector_types()
 ictdesign.refsheets.copper_certification()
 ictdesign.refsheets.copper_channel()
 ictdesign.refsheets.credit(version=)
+ictdesign.refsheets.credited(drawing)
 ictdesign.refsheets.das_link_budget()
 ictdesign.refsheets.das_passives()
 ictdesign.refsheets.dc_plants()
@@ -4152,6 +4153,7 @@ ictdesign.refsheets.layout.STANDARD_LAYERS
 ictdesign.refsheets.layout.WARN
 ictdesign.refsheets.layout.YEAR
 ictdesign.refsheets.layout.credit(version=)
+ictdesign.refsheets.layout.credited(drawing)
 ictdesign.refsheets.layout.format_of(fmt)
 ictdesign.refsheets.layout.notice(year=, holder=, *, license=)
 ictdesign.refsheets.layout.place_logo(d, x, middle, width, styles, *, dark=)

@@ -72,12 +72,17 @@ They also come flat, for a narrow trench: see [`pathways.microtrench`](../../../
 | **Straight coupler** | Joins two tubes of one size | Where tube cables meet, indoors |
 | **Gas block** | Joins them, and seals around the cable | At the building entrance, always |
 | **End cap** | Closes an empty tube | Both ends of every spare |
-| **Reducing coupler** | Joins two sizes | Avoid it. The cable's tip can catch |
+| **Transition coupler** | Joins two sizes | Avoid it. The cable's tip can catch |
+| **Duct seal** | Closes a microduct round the cable in it | Both ends of every cable |
 | **Distribution box** | Holds many couplers in one place, on a wall | Where tube cables branch |
+| **Enclosure connector** | Takes a tube cable into a box | Each way in and out |
+| **Bulkhead connector** | Takes one microduct through a panel | Where the tubes end in a panel |
+| **Wall plate and top brackets** | Hold microducts in rows of 8 | Where they end on a wall |
 | **Drop-out or breakout** | Lets a few tubes leave the jacket | At a branch |
 
-The library counts the first three, and the boxes of [the sample apartment building](apartments.md). The others are on makers'
-sheets, and go on your parts list by hand.
+The library counts all but the last. [`blown_fiber.bom`](../../../../reference/pathways/blown_fiber.md) has the couplers,
+gas blocks and caps, and `blown_fiber.hardware` the rest, once you say which places are boxes, panels or brackets. The
+maker we read lists this hardware for 8.5 mm tubes only, and a line for another size says so.
 
 ---
 

@@ -621,6 +621,20 @@ Terms used in one sense only (`data/glossary.toml`).
 | check-in door | The door people come in and go out by, where who they are is checked. |  |
 | emergency exit | A door that is only for leaving, and is free to open from inside. |  |
 | equipment door | A door that cabinets and other equipment come in by. |  |
+| circulation | The floor that people and equipment move on: the aisles, the corridors and the floor that a door swings over. | A pathway: that carries cables, and nobody walks along it. |
+| pathway | What carries cables from one place to another: a tray, a conduit, a raceway or a line of hooks. | Circulation, which is the floor people move on. A tray over a corridor is a pathway; the corridor isn't. |
+| door swing | The floor a door passes over as it opens, which is part of the circulation and is kept clear. | The doorway itself, which is as wide as the door. |
+| hall | One room planned for cabinets: its walls, doors and columns, and everything that stands or hangs in it. | The building, which can have several halls. |
+| cabinet | An enclosed frame on the floor that holds equipment. "Rack" means the same where a frame's being closed makes no difference. | An open frame, where it does make one: that has no doors or sides. |
+| block | One of the kinds of pod in a hall that mixes them, such as GPU, storage or general compute. | One pod: a hall can have several pods of a block. |
+| phase | A part of the hall that opens on its own date, with the pods, MDAs and doors that open then. | One of the three phases of AC power. |
+| fabric | One network over the hall, with its own switches and cables, such as the compute, the storage or the management fabric. | All the cables of the hall: several fabrics can share its trays. |
+| scenario | The fabrics that are on together in one look at the hall, to compare how full the trays get. | A phase, which opens a part of the hall for good. |
+| cable assembly | A cable made to length with its connectors on. | Cable from a reel, which gets its connectors on site. |
+| floor grid | The lines between the floor's tiles, which name a place on the floor, such as B2. | The column grid, whose lines go through the building's columns. |
+| way in | How a load gets from the dock to its place: the doors, rooms, lifts and ramps it goes through, and then the hall's corridors and aisles. | The way people take to leave. |
+| expansion joint | A gap through the building that lets its two sides move apart and together. No row stands over it. | The splice that lets a tray move there. |
+| structural ceiling | A grid of channel hung from the building that trays, busways and aisle panels hang from in turn. | A suspended ceiling of tiles, which carries little more than itself. |
 
 ## Profiles
 

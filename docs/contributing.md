@@ -34,7 +34,8 @@ is run, and who decides, is in
   The Git history records who wrote what.
 - **No copied material.** Don't submit text, tables or code you don't have the right to
   license this way: a standard's text, a course manual, a vendor's code or a project under an
-  incompatible license (see [standards and sources](#standards-and-sources)).
+  incompatible license (see [standards and sources](#standards-and-sources)). If you hold a
+  standard, [check your change against it](#check-for-copied-wording) on your own computer.
 
 ## AI-assisted contributions
 
@@ -343,6 +344,21 @@ them; it never copies them:
 - **No course material.** Don't use course manuals, exam questions or training slides.
 - **No borrowed code.** Don't copy code from a project whose license isn't compatible with
   Apache-2.0, and name any compatible source you adapt in the pull request (and in `NOTICE`).
+
+#### Check for copied wording
+
+If you hold a standard, or any other document, check that none of its wording got into the
+repository. Save its text in a file outside the repository and run, on your own computer:
+
+```sh
+uv run python scripts/copied_text.py ~/standards/excerpt.txt
+```
+
+It lists each place in our files with 8 words in a row that are also in the document: the file, the
+line and how many words. Letter case, punctuation and line breaks don't count. It never prints or
+keeps the document's text, and it refuses a file inside the repository. Add `--text body.md` to check
+one file, such as a pull request's description. Don't give a standard's text to a coding agent, and
+don't run this where others can read the file.
 
 ### Clean room: OTDR files
 
