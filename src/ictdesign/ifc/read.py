@@ -231,7 +231,7 @@ class _Reader:
         n = math.hypot(m[0][0], m[1][0])
         x, y = (m[0][0] / n, m[1][0] / n) if n > precision.EPS else (1.0, 0.0)
         r = self.np.array([[x, y, 0.0], [-y, x, 0.0], [0.0, 0.0, 1.0]]) @ m
-        return None if self.np.allclose(r, self.np.identity(3), atol=precision.TILT) else r
+        return None if self.np.allclose(r, self.np.identity(3), atol=precision.UPRIGHT) else r
 
     # --- values -------------------------------------------------------------------------------
 

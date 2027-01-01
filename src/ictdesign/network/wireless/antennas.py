@@ -410,7 +410,7 @@ def write_msi(ant: AntennaType, *, frequency_mhz: float) -> str:
     """
     p = ant.pattern
     out = [f"NAME {ant.name}", "MAKE ictdesign.dev", f"FREQUENCY {frequency_mhz:g}",
-           f"GAIN {ant.gain_dbi:g} dBi", "TILT ELECTRICAL", f"COMMENT {ant.source}",
+           f"GAIN {ant.gain_dbi:g} dBi", "UPRIGHT ELECTRICAL", f"COMMENT {ant.source}",
            "HORIZONTAL 360"]  # fmt: skip
     out += [f"{a} {p.horizontal[a]:g}" for a in range(360)]
     out.append("VERTICAL 360")
