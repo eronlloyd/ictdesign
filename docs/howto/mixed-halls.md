@@ -172,8 +172,11 @@ yourself when there is no file:
 >>> from ictdesign.planning.scorecard import BlockLoad, score
 >>> # What the pods of each block hold together; nobody said how many GPUs the Compute block has
 >>> gpus = {"GPU": 4 * 6 * 96, "Storage": 0}
->>> held = {t.block: BlockLoad(gpus.get(t.block), t.it_kw, "the hall's file")
-...         for t in block_totals(made.design.plan, made.served) if t.block != "MDA"}
+>>> held = {
+...     t.block: BlockLoad(gpus.get(t.block), t.it_kw, "the hall's file")
+...     for t in block_totals(made.design.plan, made.served)
+...     if t.block != "MDA"
+... }
 >>> card = score(made.design, blocks=held)
 >>> for id in ("gpus", "gpus:GPU", "gpus:Compute", "it_mw", "it_mw:Storage", "density"):
 ...     m = card[id]
