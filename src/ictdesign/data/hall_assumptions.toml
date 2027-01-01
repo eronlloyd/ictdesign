@@ -621,20 +621,12 @@ ask = "electrical engineer"
 source = "Made up: put in the level the project works to, and the maker's figures"
 
 [[value]]
-field = "lights.light_lm"
-name = "Light from one light"
-unit = "lm"
-used = "How many lights there are"
+field = "lights.type"
+name = "Kind of light"
+unit = ""
+used = "How many lights there are, their load, their weight and what they run into"
 ask = "electrical engineer"
-source = "Made up: put in the level the project works to, and the maker's figures"
-
-[[value]]
-field = "lights.draw_w"
-name = "Power of one light"
-unit = "W"
-used = "The lights' load"
-ask = "electrical engineer"
-source = "Made up: put in the level the project works to, and the maker's figures"
+source = "The library's own choice of a row in data/light_fixtures.toml, which names the maker's sheet"
 
 [[value]]
 field = "lights.kept_pct"
@@ -649,38 +641,6 @@ field = "lights.height_mm"
 name = "Underside of the lights"
 unit = "mm"
 used = "The light level, and the clear heights"
-ask = "electrical engineer"
-source = "Made up: put in the level the project works to, and the maker's figures"
-
-[[value]]
-field = "lights.length_mm"
-name = "Length of a light"
-unit = "mm"
-used = "What it runs into"
-ask = "electrical engineer"
-source = "Made up: put in the level the project works to, and the maker's figures"
-
-[[value]]
-field = "lights.width_mm"
-name = "Width of a light"
-unit = "mm"
-used = "What it runs into"
-ask = "electrical engineer"
-source = "Made up: put in the level the project works to, and the maker's figures"
-
-[[value]]
-field = "lights.deep_mm"
-name = "Depth of a light"
-unit = "mm"
-used = "What it runs into"
-ask = "electrical engineer"
-source = "Made up: put in the level the project works to, and the maker's figures"
-
-[[value]]
-field = "lights.weight_kg"
-name = "Weight of a light"
-unit = "kg"
-used = "Its support"
 ask = "electrical engineer"
 source = "Made up: put in the level the project works to, and the maker's figures"
 

@@ -919,6 +919,7 @@ nav = [
         { "jhooks.toml" = "reference/data/jhooks.md" },
         { "joins.toml" = "reference/data/joins.md" },
         { "legibility.toml" = "reference/data/legibility.md" },
+        { "light_fixtures.toml" = "reference/data/light_fixtures.md" },
         { "linetypes.toml" = "reference/data/linetypes.md" },
         { "linkhealth.toml" = "reference/data/linkhealth.md" },
         { "locates.toml" = "reference/data/locates.md" },

@@ -1,0 +1,42 @@
+# Lights that hang over a hall. Read by ictdesign.planning.floor.lights.
+#
+# [[light]]: one linear LED light. `light_lm` is what leaves it, with its lens, and `draw_w` what it
+# draws. `length_mm`, `width_mm` and `deep_mm` are its size with the lens on, and `weight_kg` its
+# weight without what holds it.
+#
+# Generic names; the maker whose figures a row records is in its source. Read through a page
+# summarizer, and a project confirms every figure against the product it buys (needs validation,
+# pending).
+
+[[light]]
+slug = "strip-4ft-4300"
+name = "LED strip light, 4 ft, 4,300 lm"
+light_lm = 4292
+draw_w = 29.8
+length_mm = 1219
+width_mm = 93
+deep_mm = 93
+weight_kg = 3.7
+source = "Cooper Lighting Solutions, Metalux SNX lensed striplight specification sheet PS51908422 (page dated December 3, 2026): 4 ft, package 45 SL with the LW lens; 48 in long; 8.2 lb shipping weight, in place of its own; width and depth both taken as 3-5/8 in, the largest in its end views, which don't say which is which (needs validation, pending)"
+
+[[light]]
+slug = "strip-4ft-5900"
+name = "LED strip light, 4 ft, 5,900 lm"
+light_lm = 5944
+draw_w = 44.4
+length_mm = 1219
+width_mm = 93
+deep_mm = 93
+weight_kg = 3.7
+source = "Cooper Lighting Solutions, Metalux SNX lensed striplight specification sheet PS51908422 (page dated December 3, 2026): 4 ft, package 63 SL with the LW lens; 48 in long; 8.2 lb shipping weight, in place of its own; width and depth both taken as 3-5/8 in, the largest in its end views, which don't say which is which (needs validation, pending)"
+
+[[light]]
+slug = "slot-4ft-3400"
+name = "LED slot light, 4 ft, 3,400 lm"
+light_lm = 3400
+draw_w = 34
+length_mm = 1212.85
+width_mm = 101.6
+deep_mm = 88.9
+weight_kg = 2.66
+source = "LEDVANCE, LINEAR SLOT VALUE 4 ft WH Direct Light product datasheet, December 25, 2025 (needs validation, pending)"

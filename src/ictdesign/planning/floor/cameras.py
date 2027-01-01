@@ -23,7 +23,8 @@ well as it says. ``gaps`` is where it is not.
 Give the camera's figures for poor light and ``place_cameras`` also says whether it has enough
 (``security.lighting``). It takes the light on the face of a person who looks at the camera, from
 the lights that ``planning.floor.lights`` hung: in the doorway for a door's camera, and at the
-darkest place it covers for any other.
+darkest place it covers for any other. Close under a camera, from over 45 degrees above, it takes
+the light on top of the person instead, which is what the camera sees there.
 
 The tasks' pixel densities are planning values from ``data/security_video.toml`` that need
 validation (pending), and the camera is a made-up one: put your own in.
@@ -336,9 +337,11 @@ def _thin(floor: Sequence[Point], sees: int) -> list[Point]:
 
 def _lit(cameras: Sequence[HungCamera], places: Sequence[Sequence[Point]],
          lit: LightPlan) -> list[HungCamera]:  # fmt: skip
-    """The cameras, each with the least light on a face that looks at it from its places."""
+    """The cameras, each with the least light on a face that looks at it from its places. From
+    over 45 degrees above, it sees the top of a person more than the face, so that counts there."""
     z = target().face_m * 1000
-    looks = [(q, z, _bearing(q, c.placement.at))
+    looks = [(q, z, None if math.dist(q, c.placement.at) < c.spot.z_mm - z
+              else _bearing(q, c.placement.at))
              for c, at in zip(cameras, places, strict=True) for q in at]  # fmt: skip
     levels = iter(lit.on_faces(looks))
     return [replace(c, lux=min((next(levels) for _ in at), default=None))

@@ -1803,6 +1803,9 @@
         "least_pct": {
           "type": "number"
         },
+        "type": {
+          "type": "string"
+        },
         "light_lm": {
           "type": "number"
         },

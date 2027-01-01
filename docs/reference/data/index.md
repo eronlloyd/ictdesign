@@ -81,7 +81,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`framing.toml`](framing.md) | stud, box, rule | 10 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
 | [`glossary.toml`](glossary.md) | term | 29 |  |
-| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 123 |  |
+| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 118 |  |
 | [`hall_door_security.toml`](hall_door_security.md) | set, lock, limit | 11 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
@@ -93,6 +93,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`jhooks.toml`](jhooks.md) | hook, fastener, tree, open | 39 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
 | [`legibility.toml`](legibility.md) | clearance | 2 |  |
+| [`light_fixtures.toml`](light_fixtures.md) | light | 3 |  |
 | [`linetypes.toml`](linetypes.md) | linetype | 13 |  |
 | [`linkhealth.toml`](linkhealth.md) | ber, fec, limit, cause | 17 | provisional |
 | [`locates.toml`](locates.md) | color, separation, locating | 15 | provisional |

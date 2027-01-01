@@ -17,11 +17,11 @@ a `#` in front of every line:
 
 | Table | What it asks for | Main settings |
 |---|---|---|
-| `[lights]` | An average level down each aisle and corridor, and on the cabinets' fronts and rears | `lux`, `face_lux`, `light_lm`, `height_mm` |
+| `[lights]` | An average level down each aisle and corridor, and on the cabinets' fronts and rears | `lux`, `face_lux`, `type`, `height_mm` |
 | `[cameras]` | A person identified at each door and observed over the floor | `doors`, `floor`, `covered_pct`, `h_px`, `hfov_deg`, `color_lux`, `to` |
 | `[wireless]` | A signal over most of the open floor | `type`, `band`, `signal_dbm`, `covered_pct`, `row_loss_db`, `to` |
 
-`to` names the racks their cables may go to. The numbers in the example are made up: they come from no
+`to` names the racks their cables may go to. The levels in the example are made up: they come from no
 standard, so put in the levels your project works to and the figures of the products you buy.
 
 `ictutils hall-plan` then writes three more plans of the best layout: `layout-1-cameras.svg`,
@@ -56,13 +56,13 @@ few as reach the level. Places on the open floor that are still too dark then ge
 ```pycon
 >>> # How many lights, and the power they draw
 >>> len(best.lights.lights), best.lights.draw_w
-(174, 7830.0)
+(177, 7858.8)
 >>> # The light on the floor and on the cabinets, aisle by aisle
 >>> for lane in best.lights.lanes[:3]:
 ...     print(lane.name, lane.count, lane.lux, lane.face_lux)
-aisle row-13 to row-17 2 848.7 317.8
-aisle row-14 to row-18 1 716.2 272.3
-aisle row-15 to row-19 1 811.2 325.4
+aisle row-13 to row-17 2 835.9 311.3
+aisle row-14 to row-18 1 709.7 271.2
+aisle row-15 to row-19 1 804.2 322.9
 >>> d = plans["lights"]
 ```
 
@@ -74,6 +74,21 @@ above the floor. Cabinets, trays, columns and shut doors cast shadows. It adds n
 back by the ceiling and the cabinets. The light is a plain diffuser, so use the maker's photometric file
 and the lighting designer's calculation for the design itself.
 
+What one light gives, draws, measures and weighs is a row of
+[`light_fixtures.toml`](../reference/data/light_fixtures.md), which names the maker's sheet it came from.
+Choose another by its `type`, and put your own figures in place of the row's:
+
+```pycon
+>>> # The light used above and a smaller one, then the smaller one with your own weight
+>>> [
+...     (k.name, k.light_lm, k.draw_w)
+...     for k in (hall.lights.light, LightNeeds(type="slot-4ft-3400").light)
+... ]
+[('LED strip light, 4 ft, 5,900 lm', 5944, 44.4), ('LED slot light, 4 ft, 3,400 lm', 3400, 34)]
+>>> LightNeeds(type="slot-4ft-3400", weight_kg=3).light.weight_kg
+3
+```
+
 ## Cameras
 
 Each door gets the camera that looks at it most squarely. The floor then gets, one at a time, the camera
@@ -82,10 +97,10 @@ that sees most of what is still uncovered:
 ```pycon
 >>> # Each camera, its job and its cable
 >>> [(c.name, c.job, c.rack, c.cable_m) for c in best.cameras.cameras[:3]]
-[('CAM-01', 'Way in', 'MDA-A-07', 14.9), ('CAM-02', 'Exit', 'MDA-B-08', 28.7), ('CAM-03', 'floor', 'MDA-A-07', 18.6)]
+[('CAM-01', 'Way in', 'MDA-A-07', 14.9), ('CAM-02', 'Exit', 'MDA-B-08', 28.7), ('CAM-03', 'floor', 'MDA-B-07', 15.5)]
 >>> # How many cameras, and the share of the floor they see
 >>> len(best.cameras.cameras), best.cameras.covered_pct
-(25, 95.7)
+(25, 95.5)
 >>> d = plans["cameras"]
 ```
 
@@ -104,7 +119,7 @@ much light falls on the face of a person who looks at it, at the darkest place i
 >>> figures = replace(hall.cameras, color_lux=0.5, mono_lux=0.05, ir_range_m=15)
 >>> checked = place_cameras(best.lights.layout, figures, best.lights)
 >>> [(c.name, c.job, c.lux) for c in checked.cameras[:3]]
-[('CAM-01', 'Way in', 344.8), ('CAM-02', 'Exit', 323.0), ('CAM-03', 'floor', 82.0)]
+[('CAM-01', 'Way in', 363.8), ('CAM-02', 'Exit', 320.0), ('CAM-03', 'floor', 95.6)]
 >>> # An empty result: each has enough light
 >>> checked.problems
 ()
@@ -149,7 +164,7 @@ takes more, say so:
 >>> harder = replace(hall.wireless, row_loss_db=20)
 >>> from ictdesign.planning.floor.hall_wifi import place_access_points
 >>> len(place_access_points(best.cameras.layout, harder).points)
-4
+5
 ```
 
 ## Power over their cables
@@ -164,7 +179,7 @@ length and adds them up by rack:
 >>> for r in racks[:3]:
 ...     print(r.rack, len(r.ports), "devices,", r.reserved_w, "W kept,", r.sent_w, "W sent")
 MDA-A-02 3 devices, 42.0 W kept, 30.2 W sent
-MDA-A-07 4 devices, 56.0 W kept, 40.3 W sent
+MDA-A-07 3 devices, 42.0 W kept, 30.2 W sent
 MDA-A-08 5 devices, 101.0 W kept, 67.6 W sent
 >>> # An empty result: each gets its power
 >>> power_problems(racks)
@@ -180,7 +195,7 @@ so pick the `type` in `[cameras]` and `[wireless]` nearest to yours, and give th
 >>> turning = replace(hall.cameras, type="camera-ptz", pse="Type 2")
 >>> for p in power_problems(device_power(place_cameras(best.lights.layout, turning))):
 ...     print(p.message)
-CAM-05 and 24 more can't be powered as planned: A Type 2 PSE assigns classes up to 4, not 6. Class 6 needs four-pair power; a Type 2 PSE powers two pairs.
+CAM-11 and 24 more can't be powered as planned: A Type 2 PSE assigns classes up to 4, not 6. Class 6 needs four-pair power; a Type 2 PSE powers two pairs.
 ```
 
 `ictutils hall-plan` says both of the best layout. The cables are taken as 23 AWG with 10 m of cords.
@@ -197,7 +212,7 @@ no maker makes so long, is among the plan's `problems`:
 >>> # What a light hangs from, and how long its rod is
 >>> light = best.lights.lights[0]
 >>> light.spot.on, light.spot.rod_mm
-('structure', 1320.0)
+('structure', 1307.0)
 >>> # An empty result: everything has a place
 >>> best.lights.problems + best.cameras.problems + best.wireless.problems
 ()
@@ -216,7 +231,7 @@ of the hall take every rod and pole as one point:
 >>> points = device_loads(best)
 >>> # Rods and poles, and what hangs from them in kilograms
 >>> len(points), round(sum(p.kg for p in points))
-(377, 1590)
+(383, 1757)
 ```
 
 A device on a closed aisle's roof isn't counted, since the cabinets carry that roof. Racking isn't either, as
@@ -236,7 +251,7 @@ with theirs. [`planning.floor.hall_parts`](../reference/planning/floor/hall_part
 ...         print(quantity, unit, name)
 25 each Camera
 2 each Access point
-174 each Light
+177 each Light
 25 each Telescopic ceiling pole
 100 each Anchor for a ceiling pole's plate
 >>> # They are in the building model too

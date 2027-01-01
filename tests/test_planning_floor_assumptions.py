@@ -145,7 +145,10 @@ CHOICES = {
     "structure.rack_systems", "structure.kg_per_m", "structure.loads", "cameras.to",
     "cameras.color_lux", "cameras.mono_lux", "cameras.ir_range_m", "cameras.light_factor",
     "cameras.lights_off",  # nothing is asked of the light until the file gives these
-    "wireless.to", "wireless.anchor", "lights.anchor", "buildout.phase[].pods",
+    "wireless.to", "wireless.anchor", "lights.anchor",
+    "lights.light_lm", "lights.draw_w", "lights.length_mm", "lights.width_mm", "lights.deep_mm",
+    "lights.weight_kg",  # the row of lights.type has them until the file gives its own
+    "buildout.phase[].pods",
     "buildout.phase[].rest", "buildout.phase[].name", "buildout.phase[].date",
     "buildout.phase[].mdas", "buildout.phase[].doors", "buildout.trays",
     "buildout.rack_systems", "buildout.it_kw", "buildout.liquid_pct", "power.rack_systems",
