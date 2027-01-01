@@ -518,6 +518,7 @@ nav = [
       { "planning.floor.circulation" = "reference/planning/floor/circulation.md" },
       { "planning.floor.column_checks" = "reference/planning/floor/column_checks.md" },
       { "planning.floor.columns" = "reference/planning/floor/columns.md" },
+      { "planning.floor.device_moves" = "reference/planning/floor/device_moves.md" },
       { "planning.floor.device_power" = "reference/planning/floor/device_power.md" },
       { "planning.floor.distribution" = "reference/planning/floor/distribution.md" },
       { "planning.floor.diverse_paths" = "reference/planning/floor/diverse_paths.md" },

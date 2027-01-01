@@ -27,6 +27,9 @@ ELSEWHERE = {  # checks of a layout that ``review`` doesn't name, and why
     "the floor and overhead checks run here",
     "planning.floor.raised.check_raised": "lays out a raised floor too, for the hall planner",
     "planning.floor.underfloor.check_under": "lays out a raised floor too, for the hall planner",
+    "planning.floor.cameras.check_cameras": "takes what the planned cameras must do",
+    "planning.floor.hall_wifi.check_access_points": "takes what the planned access points must do",
+    "planning.floor.lights.check_lights": "takes how bright the hall must be",
 }
 
 

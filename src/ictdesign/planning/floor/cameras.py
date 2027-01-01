@@ -53,6 +53,7 @@ from .hang import (
     Body,
     Overhead,
     Spot,
+    blocked_place,
     cable_problems,
     check_drops,
     nearest_rack,
@@ -63,7 +64,8 @@ from .lights import LightPlan
 from .rules import RuleError
 from .walks import _doorstep, _merged, _whole
 
-__all__ = ["CameraNeeds", "CameraPlan", "HungCamera", "add_cameras", "place_cameras"]
+__all__ = ["CameraNeeds", "CameraPlan", "HungCamera", "add_cameras", "check_cameras",
+           "place_cameras"]  # fmt: skip
 
 GRID_MM = 500.0  # how far apart the places on the floor are that must be seen
 LIT_MM = 1000.0  # how fine the light on what a camera sees is looked at
@@ -290,14 +292,87 @@ def place_cameras(layout: Layout, needs: CameraNeeds | None = None,
         doorways.append(_doorstep(bounding_box(k.outline), layout.floor.outline,
                                   IN_THE_DOORWAY_MM)[0])  # fmt: skip
 
+    if needs.floor and floor:
+        have = 0
+        for p, s, _ in chosen:
+            have |= _sees(see(s.z_mm), needs, p, floor)
+        picked, _ = _cover(list(_views(over, needs, body, see, floor)), have, len(floor),
+                              needs.covered_pct, over, body)  # fmt: skip
+        chosen += [(v.placement, v.spot, "floor") for v in picked]
+    named = [(replace(p, camera=needs.camera(f"CAM-{n:02d}")), s, job)
+             for n, (p, s, job) in enumerate(chosen, 1)]  # fmt: skip
+    return _judged(layout, needs, named, doorways, lit, problems, see, floor)
+
+
+def check_cameras(layout: Layout, needs: CameraNeeds, cameras: Sequence[HungCamera],
+                  lit: LightPlan | None = None) -> CameraPlan:  # fmt: skip
+    """What cameras do from where they hang already, such as after the layout under them changed.
+
+    Parameters
+    ----------
+    layout
+        The hall, without the cameras.
+    needs
+        What they must do.
+    cameras
+        The cameras. None is moved, added or taken away; their cables are found again.
+    lit
+        The lights over the hall, for the light on what each camera looks at.
+
+    Returns
+    -------
+    CameraPlan
+        The cameras, with the problems ``place_cameras`` gives, and one for each camera with
+        something in its place.
+    """
+    over, body, sight = Overhead(layout), needs.body(), dict[float, _Sight]()
+    problems: list[Problem] = []
+    doorways: list[Point] = []
+
+    def see(z: float) -> _Sight:
+        if z not in sight:
+            sight[z] = _Sight(over, z)
+        return sight[z]
+
+    doors = {k.name: k for k in layout.floor.keepouts if k.kind == "door"} if needs.doors else {}
+    chosen = []
+    # The cameras at doors come first, as place_cameras has them.
+    for c in sorted(cameras, key=lambda c: c.job == "floor"):
+        if why := over.why_not(body, c.spot.at, c.spot.z_mm):
+            problems.append(blocked_place(c.name, why))
+        over.hang(body, c.spot)
+        chosen.append((c.placement, c.spot, c.job))
+        if c.job == "floor":
+            continue
+        door = doors.pop(c.job, None)
+        if door is None:
+            raise RuleError(f"{c.name} watches door {c.job}, which the layout doesn't have.")
+        person = _doorstep(bounding_box(door.outline), layout.floor.outline, IN_THE_DOORWAY_MM)[0]
+        doorways.append(person)
+        serves = task_range(c.placement.camera, c.placement.mount, needs.doors)
+        far = math.dist(c.placement.at, person)
+        turn = (_bearing(c.placement.at, person) - c.placement.facing_deg + 180) % 360 - 180
+        if (serves is None or not serves[0] * 1000 <= far <= serves[1] * 1000
+                or abs(turn) > c.placement.camera.hfov_deg / 2
+                or not see(c.spot.z_mm).clear(c.placement.at, person)):  # fmt: skip
+            problems.append(Problem(
+                "door-camera", f"{door.name}: {c.name} doesn't {needs.doors} a person in the "
+                "doorway from where it hangs.", (door.name,)))  # fmt: skip
+    problems += [Problem("door-camera", f"{name}: no camera watches it.", (name,))
+                 for name in doors]  # fmt: skip
+    floor = list(open_points(layout, GRID_MM))
+    return _judged(layout, needs, chosen, doorways, lit, problems, see, floor)
+
+
+def _judged(layout: Layout, needs: CameraNeeds, chosen: Sequence[tuple[Placement, Spot, str]],
+            doorways: Sequence[Point], lit: LightPlan | None, problems: list[Problem],
+            see: Callable[[float], _Sight], floor: Sequence[Point]) -> CameraPlan:  # fmt: skip
+    """The plan for named cameras in their places, those at ``doorways`` first."""
     covered, gaps = 100.0, tuple[Point, ...]()
     if needs.floor and floor:
         have = 0
         for p, s, _ in chosen:
             have |= _sees(see(s.z_mm), needs, p, floor)
-        picked, have = _cover(list(_views(over, needs, body, see, floor)), have, len(floor),
-                              needs.covered_pct, over, body)  # fmt: skip
-        chosen += [(v.placement, v.spot, "floor") for v in picked]
         gaps = tuple(q for n, q in enumerate(floor) if not have >> n & 1)
         covered = math.floor(1000 * (1 - len(gaps) / len(floor))) / 10
         if covered < needs.covered_pct:
@@ -305,10 +380,9 @@ def place_cameras(layout: Layout, needs: CameraNeeds | None = None,
                 "camera-gap", f"The cameras {needs.floor} people over {covered:g} % of the open "
                 f"floor; {needs.covered_pct:g} % is asked for.", (needs.floor,)))  # fmt: skip
 
-    cameras = []
-    for n, (p, s, job) in enumerate(chosen, 1):
-        name = f"CAM-{n:02d}"
-        p = replace(p, camera=needs.camera(name))
+    cameras, body = [], needs.body()
+    for p, s, job in chosen:
+        name = p.name
         rack, long = nearest_rack(layout, needs.to, s)
         cameras.append(HungCamera(p, s, job, rack, long))
         problems += cable_problems("camera-cable", name, needs.to, rack, long, needs.cable_m)

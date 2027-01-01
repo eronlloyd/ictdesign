@@ -49,7 +49,7 @@ from ...precision import EPS, fmt
 from ...problems import Problem
 from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout
-from .hang import Body, Overhead, Spot, check_drops, open_points
+from .hang import Body, Overhead, Spot, blocked_place, check_drops, open_points
 from .open_floor import _corridors
 from .outline import along_inner_walls, inside_parts, outside
 from .rules import RuleError
@@ -62,6 +62,7 @@ __all__ = [
     "LightType",
     "LitLane",
     "add_lights",
+    "check_lights",
     "light_type",
     "light_types",
     "place_lights",
@@ -72,6 +73,7 @@ STEP_MM = 600.0  # how far apart the places looked at along a lane are
 PART_MM = 300.0  # a light is worked out in parts no longer than this
 FAR_MM = 12000.0  # a light farther away than this adds too little to count
 FACE_MM = 10.0  # how far in front of a cabinet its face is looked at
+_OPEN = "the open floor"  # what a light that is in no line is up for
 _NARROW_MM = 600.0  # no lane is narrower
 LAYER = "lighting"
 
@@ -453,18 +455,66 @@ def place_lights(layout: Layout, needs: LightNeeds | None = None) -> LightPlan:
         if free is None:
             stuck.add(q)
             continue
-        hang(free, True, "the open floor")
+        hang(free, True, _OPEN)
         before = floor[q]
         for p in floor:
             floor[p] += lamps[-1].lux(*p, needs.at_mm)
         if floor[q] <= before + EPS:
             stuck.add(q)  # a light can't reach it from the nearest place one can hang
 
-    problems, lit = [], []
+    hung.sort(key=lambda h: (h[0].at[1], h[0].at[0]))
+    lights = [HungLight(f"L-{n:03d}", *h) for n, h in enumerate(hung, 1)]
+    return _judged(layout, needs, lights, lanes, lamps, floor, [])
+
+
+def check_lights(layout: Layout, needs: LightNeeds, lights: Sequence[HungLight]) -> LightPlan:
+    """What lights give from where they hang already, such as after the layout under them changed.
+
+    Parameters
+    ----------
+    layout
+        The hall, without the lights.
+    needs
+        How bright it must be.
+    lights
+        The lights. None is moved, added or taken away. Each counts for the aisle or corridor it
+        hangs over now.
+
+    Returns
+    -------
+    LightPlan
+        The lights, with the problems ``place_lights`` gives, and one for each light with something
+        in its place.
+    """
+    over = Overhead(layout)
+    over.keep_clear_of_devices()
+    shade, lanes = _Shade(over, needs), _lanes(layout)
+    problems, now = list[Problem](), list[HungLight]()
+    for e in lights:
+        body = needs.body(e.along_x)
+        if why := over.why_not(body, e.spot.at, e.spot.z_mm):
+            problems.append(blocked_place(e.name, why))
+        over.hang(body, e.spot)
+        x, y = e.spot.at
+        mine = [n.name for n in lanes if n.box[0] <= x <= n.box[2] and n.box[1] <= y <= n.box[3]]
+        # Where an aisle and a corridor cross, a light stays with the one it was put up for.
+        stays = e.lane == _OPEN or e.lane in mine
+        now.append(e if stays else replace(e, lane=mine[0] if mine else _OPEN))
+    lamps = [_Lamp(needs, e.spot, e.along_x, shade) for e in now]
+    floor = {q: sum(m.lux(*q, needs.at_mm) for m in lamps) for q in open_points(layout, GRID_MM)}
+    return _judged(layout, needs, now, lanes, lamps, floor, problems)
+
+
+def _judged(layout: Layout, needs: LightNeeds, lights: Sequence[HungLight],
+            lanes: Sequence[_Lane], lamps: Sequence[_Lamp], floor: dict[Point, float],
+            problems: list[Problem]) -> LightPlan:  # fmt: skip
+    """The plan for named lights in their places."""
+    least = needs.lux * needs.least_pct / 100
+    lit = []
     for lane in lanes:
         flat = [sum(m.lux(*q, needs.at_mm) for m in lamps) for q in lane.middle()]
         faces = [sum(m.lux(*q, needs.at_mm, way) for m in lamps) for q, way in lane.sides()]
-        got = LitLane(lane.name, lane.box, sum(of == lane.name for *_, of in hung),
+        got = LitLane(lane.name, lane.box, sum(e.lane == lane.name for e in lights),
                       round(_mean(flat), 1), round(min(flat), 1),
                       round(_mean(faces), 1) if faces else None)  # fmt: skip
         lit.append(got)
@@ -483,8 +533,6 @@ def place_lights(layout: Layout, needs: LightNeeds | None = None) -> LightPlan:
             "dark-floor", f"{fmt(share, 'share_pct')} of the open floor gets less than "
             f"{least:g} lux; the darkest place, {x / 1000:g} m east and {y / 1000:g} m south "
             f"of the plan's corner, gets {floor[x, y]:.0f}."))  # fmt: skip
-    hung.sort(key=lambda h: (h[0].at[1], h[0].at[0]))
-    lights = [HungLight(f"L-{n:03d}", *h) for n, h in enumerate(hung, 1)]
     problems += check_drops([(e.name, needs.body(), e.spot) for e in lights], anchor=needs.anchor,
                             above=layout.floor.structure.above)  # fmt: skip
     keep = [Keepout(e.name, rect(*_corner(needs, e)), kind="lighting", z_min_mm=e.spot.z_mm,
