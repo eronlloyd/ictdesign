@@ -38,7 +38,7 @@ from ..problems import Problem
 from ..spaces.framing import Box, FramedWall, Hole, bore
 from ..spaces.framing import check as check_holes
 from ..units import in_to_mm
-from .blown_fiber import Blown, BlownFiberError, Join, Network
+from .blown_fiber import Blown, BlownFiberError, Join, Network, hardware
 from .blown_fiber import bom as tube_bom
 from .blown_fiber import check as check_network
 from .microducts import INDOOR, Product
@@ -348,7 +348,8 @@ def check(mdu: Mdu) -> list[Problem]:
 
 
 def bom(mdu: Mdu) -> list[tuple[float, str, str, str, str]]:
-    """The parts, as ``blown_fiber.bom`` gives them, with the boxes on the walls.
+    """The parts, as ``blown_fiber.bom`` gives them, with the boxes on the walls, the connectors the
+    tubes go into them through and the seals at each cable's ends.
 
     Parameters
     ----------
@@ -361,4 +362,5 @@ def bom(mdu: Mdu) -> list[tuple[float, str, str, str, str]]:
         The lines: quantity, unit, slug, name and level.
     """
     boxes = (float(len(mdu.boxes)), "each", "distribution-box-large", mdu.boxes[0].label, "element")
-    return [*tube_bom(mdu.network), boxes]
+    places = [f"Box {f}" for f in range(1, mdu.floors + 1)]
+    return [*tube_bom(mdu.network), *hardware(mdu.network, boxes=places), boxes]
