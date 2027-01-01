@@ -182,4 +182,5 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
 | [`utility_colors.toml`](utility_colors.md) | color | 8 |  |
 | [`vault_hardware.toml`](vault_hardware.md) | rack, arm, part, rule, seal | 19 |  |
+| [`vertical_managers.toml`](vertical_managers.md) | manager | 7 |  |
 | [`way_in.toml`](way_in.md) | assumed | 9 |  |

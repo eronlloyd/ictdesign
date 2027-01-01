@@ -5787,7 +5787,8 @@ ictdesign.spaces.racks.RackType.top_unit
 ictdesign.spaces.racks.RailWidthIn
 ictdesign.spaces.racks.Role(slug, name, color=)
 ictdesign.spaces.racks.UNIT_PITCHES_MM
-ictdesign.spaces.racks.VerticalManager(name, left_mm, back_mm, width_mm, depth_mm, takes=)
+ictdesign.spaces.racks.VerticalManager(name, left_mm, back_mm, width_mm, depth_mm, takes=, product=, usable_mm2=)
+ictdesign.spaces.racks.VerticalManager.inside_mm2
 ictdesign.spaces.racks.WIDTHS_IN
 ictdesign.spaces.racks.check(rack)
 ictdesign.spaces.racks.device_type(slug)
