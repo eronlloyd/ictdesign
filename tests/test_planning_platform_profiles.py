@@ -59,8 +59,12 @@ def test_every_attribute_has_a_clause_and_a_source():
         assert p.source and p.attributes
         for a in p.attributes:
             assert a.clause and a.clause in a.source and a.measure in MEASURES
-            if a.optimum is not None:  # the optimum is the harder one
-                assert (a.optimum < a.acceptable) if a.most else (a.optimum > a.acceptable)
+            if a.optimum_value is not None:  # the optimum is the harder one
+                assert (
+                    (a.optimum_value < a.acceptable_value)
+                    if a.most
+                    else (a.optimum_value > a.acceptable_value)
+                )
 
 
 @pytest.mark.parametrize(
@@ -70,7 +74,7 @@ def test_every_attribute_has_a_clause_and_a_source():
      ("ocp-ml", "acceptable", "ocp-ml")],
 )  # fmt: skip
 def test_the_values_agree_with_the_aisle_profiles(slug, grade, row):
-    asked = {a.measure: getattr(a, grade) for a in platform(slug).attributes}
+    asked = {a.measure: getattr(a, f"{grade}_value") for a in platform(slug).attributes}
     p = aisle_profile(row)
     assert asked["cold_aisle_least"] == pytest.approx(p.cold_aisle_mm)
     assert asked["hot_aisle_least"] == pytest.approx(p.hot_aisle_mm)
@@ -78,7 +82,7 @@ def test_the_values_agree_with_the_aisle_profiles(slug, grade, row):
 
 
 def test_the_ml_rack_agrees_with_its_envelope():
-    asked = {a.measure: a.acceptable for a in platform("ocp-ml").attributes}
+    asked = {a.measure: a.acceptable_value for a in platform("ocp-ml").attributes}
     env = rack_envelopes()["ocp-ml-rack"]
     assert asked["floor_uniform"] == pytest.approx(env.load_kn_m2, abs=0.05)
     assert asked["cabinet_height_most"] == pytest.approx(env.height_mm)

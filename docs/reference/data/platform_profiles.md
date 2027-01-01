@@ -19,6 +19,12 @@ spaces.hall.check_profile uses; a test keeps them so. These are planning values:
 adopted codes and the equipment's manuals govern.
 ```
 
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {acceptable_mm = a low access floor is still acceptable, with notes} |
+
 ## `[[platform]]`
 
 3 rows.

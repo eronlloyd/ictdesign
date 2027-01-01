@@ -13,6 +13,11 @@
 # spaces.hall.check_profile uses; a test keeps them so. These are planning values: the document, the
 # adopted codes and the equipment's manuals govern.
 
+# Columns that may hold a zero (or a negative number), and why; every other number must be
+# positive (tests/test_data.py).
+[checks]
+zero = { acceptable_mm = "a low access floor is still acceptable, with notes" }
+
 [[platform]]
 slug = "ocp-colo"
 name = "OCP Ready colocation facility"

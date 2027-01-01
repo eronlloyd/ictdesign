@@ -106,18 +106,18 @@ def _said(v: float, unit: str) -> str:
 @dataclass(frozen=True, slots=True)
 class Attribute:
     """One thing a platform asks: its ``name``, the ``clause`` that has it, and the ``measure`` it
-    is held against (``MEASURES``, which has its ``unit``). ``acceptable`` is the value that is good
-    enough and ``optimum`` the better one, None when the document has one value only. They are the
-    least that will do, or with ``most`` the most. Under ``notes_below`` a value is acceptable, but
-    the document asks the site to explain it. ``basis`` says how the requirement is read."""
+    is held against (``MEASURES``, which has its ``unit``). ``acceptable_value`` is good enough
+    and ``optimum_value`` better, None when the document has one value only. They are the least
+    that will do, or with ``most`` the most. Under ``notes_below_value`` it is acceptable, but the
+    document asks the site to explain it. ``basis`` says how the requirement is read."""
 
     platform: str
     clause: str
     name: str
     measure: str
-    acceptable: float
-    optimum: float | None = None
-    notes_below: float | None = None
+    acceptable_value: float
+    optimum_value: float | None = None
+    notes_below_value: float | None = None
     most: bool = False
     basis: str = ""
     source: str = ""
@@ -127,12 +127,12 @@ class Attribute:
         """``mm``, ``kn`` or ``kn_m2``."""
         return MEASURES[self.measure]
 
-    def grade(self, measured: float) -> Grade:
-        """The grade of a measured value.
+    def grade(self, value: float) -> Grade:
+        """The grade of what was measured.
 
         Parameters
         ----------
-        measured
+        value
             The value, in ``unit``.
 
         Returns
@@ -140,15 +140,15 @@ class Attribute:
         Grade
             ``optimum``, ``acceptable`` or ``not-acceptable``.
         """
-        if self.optimum is not None and self._meets(measured, self.optimum):
+        if self.optimum_value is not None and self._meets(value, self.optimum_value):
             return "optimum"
-        return "acceptable" if self._meets(measured, self.acceptable) else "not-acceptable"
+        return "acceptable" if self._meets(value, self.acceptable_value) else "not-acceptable"
 
-    def _meets(self, measured: float, asked: float) -> bool:
+    def _meets(self, value: float, asked: float) -> bool:
         slack = _ROUNDING_MM if self.unit == "mm" else 0.0
         if self.most:
-            return within(measured, asked + slack)
-        return at_least(measured, asked - slack)
+            return within(value, asked + slack)
+        return at_least(value, asked - slack)
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,7 +194,7 @@ class Finding:
             Such as ``at least 1200 mm``.
         """
         a = self.attribute
-        v = a.acceptable if grade == "acceptable" else a.optimum
+        v = a.acceptable_value if grade == "acceptable" else a.optimum_value
         if v is None:
             return ""
         return f"{'at most' if a.most else 'at least'} {_said(v, a.unit)}" if v else "any"
@@ -238,7 +238,7 @@ class PlatformReport:
             return "not-known"
         if any(f.grade == "not-acceptable" for f in known):
             return "not-acceptable"
-        two = [f for f in known if f.attribute.optimum is not None]
+        two = [f for f in known if f.attribute.optimum_value is not None]
         return "optimum" if two and all(f.grade == "optimum" for f in two) else "acceptable"
 
     def problems(self, want: Literal["acceptable", "optimum"] = "acceptable") -> list[Problem]:
@@ -259,7 +259,7 @@ class PlatformReport:
             a = f.attribute
             severity: Literal["error", "warning"] = "error"
             short = f.grade == "not-acceptable" or (
-                want == "optimum" and f.grade == "acceptable" and a.optimum is not None
+                want == "optimum" and f.grade == "acceptable" and a.optimum_value is not None
             )
             asked = f.asked(want) or f.asked()
             if f.grade == "not-known":
@@ -286,8 +286,8 @@ class PlatformReport:
                 "grade": self.grade,
                 "findings": [{"clause": f.clause, "name": f.attribute.name,
                               "measure": f.attribute.measure, "unit": f.attribute.unit,
-                              "value": f.value, "acceptable": f.attribute.acceptable,
-                              "optimum": f.attribute.optimum, "most": f.attribute.most,
+                              "value": f.value, "acceptable": f.attribute.acceptable_value,
+                              "optimum": f.attribute.optimum_value, "most": f.attribute.most,
                               "grade": f.grade, "where": f.where, "note": f.note,
                               "basis": f.attribute.basis, "source": f.attribute.source}
                              for f in self.findings]}  # fmt: skip
@@ -505,8 +505,8 @@ def _finding(a: Attribute, measured: Measured) -> Finding:
     if a.measure.startswith("access_floor") and not v:
         return Finding(a, "optimum", None, "no access floor")
     grade, note = a.grade(v), ""
-    if a.notes_below is not None and grade == "acceptable" and v < a.notes_below:
-        note = f"Under {_said(a.notes_below, a.unit)} the document asks the site for notes."
+    if a.notes_below_value is not None and grade == "acceptable" and v < a.notes_below_value:
+        note = f"Under {_said(a.notes_below_value, a.unit)} the document asks the site for notes."
     return Finding(a, grade, v, _said(v, a.unit), where, note)
 
 

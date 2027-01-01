@@ -31,10 +31,22 @@ structural engineer has given the spread load the slab carries, and nothing else
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> # The room, its two doors and the one rating the engineer gave
 >>> doors = [
-...     Keepout("Equipment door", rect(0, 800, 100, 1200), "door", z_max_mm=2400,
-...             uses=("equipment",), access="restricted"),
-...     Keepout("Exit", rect(13900, 9500, 100, 1000), "door", z_max_mm=2100,
-...             uses=("emergency",), access="restricted"),
+...     Keepout(
+...         "Equipment door",
+...         rect(0, 800, 100, 1200),
+...         "door",
+...         z_max_mm=2400,
+...         uses=("equipment",),
+...         access="restricted",
+...     ),
+...     Keepout(
+...         "Exit",
+...         rect(13900, 9500, 100, 1000),
+...         "door",
+...         z_max_mm=2100,
+...         uses=("emergency",),
+...         access="restricted",
+...     ),
 ... ]
 >>> slab = Structure(distributed_kn_m2=9.6, source="Drawing S-001")
 >>> hall = Layout(Floor("Hall 2", rect(0, 0, 14000, 11500), doors, slab, ceiling_mm=3600))
