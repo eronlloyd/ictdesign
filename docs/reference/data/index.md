@@ -12,7 +12,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ampacity.toml`](ampacity.md) | ampacity, adjustment, small_conductor, rule | 79 | provisional |
 | [`antennas.toml`](antennas.md) | antenna | 6 | provisional |
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
-| [`assemblies_racks.toml`](assemblies_racks.md) | frame, pitch, part, line | 60 |  |
+| [`assemblies_racks.toml`](assemblies_racks.md) | frame, pitch, part, line, mounting | 93 |  |
 | [`av_acoustics.toml`](av_acoustics.md) | material, person, target, sti_band | 23 | provisional |
 | [`av_amplifiers.toml`](av_amplifiers.md) | line, rule | 5 | provisional |
 | [`av_cameras.toml`](av_cameras.md) | camera, rule | 5 | provisional |

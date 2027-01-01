@@ -195,9 +195,9 @@ package covers.
   proof where a goal is out of reach.
 - [Plan a hall from one command](plan-a-hall.md): from one TOML file and a building model to ranked
   data hall layouts, a plan of the best and advice on what would fit more, with one command.
-- [Specify a rack as a product](rack-products.md): a two-post telecom rack and an Open Rack V3 as
-  products: the frame, its accessories, one bill of materials, and checks of load, cross brace and
-  units.
+- [Specify a rack as a product](rack-products.md): a two-post telecom rack, a server cabinet and an
+  Open Rack V3 as products: the frame, its accessories, what fastens the equipment, one bill of
+  materials, and checks of load, cross brace and units.
 - [Build a rack from its parts](fitted-racks.md): a whole rack built from rack-scale parts: its bill
   of materials, busbar current, checks, front and solid views.
 - [Lay out a device's face](device-faces.md): where each port, module bay and inlet sits on a

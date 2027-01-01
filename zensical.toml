@@ -467,6 +467,7 @@ nav = [
       { "spaces.rack_cooling" = "reference/spaces/rack_cooling.md" },
       { "spaces.rack_equipment" = "reference/spaces/rack_equipment.md" },
       { "spaces.rack_flows" = "reference/spaces/rack_flows.md" },
+      { "spaces.rack_mounting" = "reference/spaces/rack_mounting.md" },
       { "spaces.rack_products" = "reference/spaces/rack_products.md" },
       { "spaces.rack_views" = "reference/spaces/rack_views.md" },
       { "spaces.rackbuild" = "reference/spaces/rackbuild.md" },

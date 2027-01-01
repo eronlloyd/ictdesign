@@ -15,7 +15,7 @@ from ictdesign.spaces.rack_products import (
     rack_parts,
     rack_product,
 )
-from ictdesign.spaces.racks import Device, Rack, RackError, device_type, rack_report
+from ictdesign.spaces.racks import Device, Rack, RackError, device_type, rack_report, rack_type
 
 
 def _kinds(problems):
@@ -84,13 +84,34 @@ def test_options_are_checked_and_order_does_not_matter():
         rack_product("orv4")
 
 
-def test_two_post_carries_devices_and_orv3_waits_for_its_units():
+def test_a_product_is_a_rack_type_to_mount_devices_in():
     rt = rack_product("two-post-45u").rack_type()
     panel = device_type("patch-panel-24-1u")
     report = rack_report(Rack(rt, devices=[Device(panel, 45)]))
     assert not report.problems
-    with pytest.raises(RackError, match="48 mm"):
-        rack_product("orv3").rack_type()
+    assert rack_product("orv3").rack_type() == rack_type("ocp-orv3-44ou")
+    rails = {s: rack_product(s).rack_type().width for s in rack_frames()}
+    assert rails == {"two-post-45u": 19, "cabinet-42u": 19, "cabinet-45u": 19, "orv3": 21,
+                     "mgx": 19, "orw": 23}  # fmt: skip
+    ru = rack_product("orv3").rack_type("RU")
+    assert (ru.u_height, ru.unit_mm, ru.slug) == (47, 44.45, "orv3-ru")
+
+
+@pytest.mark.parametrize("frame", [f for f in rack_frames().values() if f.catalog_type])
+def test_a_frame_agrees_with_its_rack_type(frame):
+    rt, pitch = rack_type(frame.catalog_type), frame.pitch()
+    assert (rt.u_height, rt.unit_mm) == (pitch.count, pitch.unit_mm)
+    assert (rt.outer_width_mm, rt.outer_height_mm, rt.outer_depth_mm) == (
+        frame.outer_width_mm, frame.outer_height_mm, frame.outer_depth_mm)  # fmt: skip
+    assert (rt.form_factor, rt.max_weight_kg) == (frame.form_factor, frame.load_kg)
+
+
+def test_a_cabinet_has_its_managers_inside():
+    d = product_elevation(rack_product("cabinet-45u", {"vertical-manager": 2}))
+    at = [(i.x, i.x + i.w) for i in d.items if getattr(i, "title", "") == "vertical manager"]
+    assert at == [(12.5, 162.5), (637.5, 787.5)]  # beside the 450 mm opening
+    with pytest.raises(RackError, match="takes no “vertical-manager”"):
+        rack_product("cabinet-42u", {"vertical-manager": 2})
 
 
 def test_load_counts_accessories():
