@@ -130,8 +130,8 @@ compute trays, 18 to a rack. The builder takes the shapes the reference architec
 The tests build each generation at every size its reference architecture tabulates and
 compare the counts. One size does not come out by the rule: at two SUs NVIDIA gives Vera
 Rubin NVL72 nine spines a plane where eight hold every uplink evenly, so that size is built
-with `spines=9`. DGX B300 on NDR has no published table yet and is marked provisional
-([#190](https://github.com/eronlloyd/ictdesign/issues/190)). DGX Rubin NVL8 is a single
+with `spines=9`. DGX B300 comes twice: on InfiniBand, one 800G port a GPU, and on Spectrum-4
+Ethernet, two 400G ports in two planes. DGX Rubin NVL8 is a single
 plane of eight rails, as its Table 4 has it: eight leaves and four spines an SU.
 
 ![The GB200 NVL72 fabric at two SUs in three tiers: eighteen core switches over each SU's twenty-four spines and thirty-two leaves, and 144 compute trays under each](images/gb200-fabric.svg)
@@ -254,10 +254,11 @@ puts the definition of the custom field it uses first:
 ## Fiber per GPU, generation to generation
 
 Counted per GPU, the fiber held at 16 lit fibers from DGX H100 to GB300 NVL72: each step in
-speed came from faster lanes, not more of them. GB200's third tier takes it to 24, and Vera
-Rubin NVL72's second plane to 32, with 1.6 Tb/s of scale-out per GPU.
+speed came from faster lanes, not more of them. GB200's third tier takes it to 24. A second
+plane takes it to 32: for DGX B300 on Ethernet, at the same 0.8 Tb/s per GPU as on InfiniBand, and for
+Vera Rubin NVL72, with 1.6 Tb/s.
 
-![Lit fibers and scale-out Tb/s per GPU for every generation at four SUs: 16 from H100 to GB300, 24 for GB200, 32 for Vera Rubin NVL72, and 144 for AMD Helios, provisional rows pale](images/fiber-per-gpu.svg)
+![Lit fibers and scale-out Tb/s per GPU for every generation at four SUs: 16 from H100 to GB300 on InfiniBand, 24 for GB200, 32 for B300 on Ethernet and Vera Rubin NVL72, and 144 for AMD Helios, the provisional row pale](images/fiber-per-gpu.svg)
 
 ## AMD Helios
 
