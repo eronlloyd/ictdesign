@@ -1,5 +1,5 @@
 ---
-index: 414
+index: 189
 group: "Spaces and data halls"
 summary: "feed a planned hall's cabinets 800 V DC from solid state transformers outside it: the settings in the hall's file, the cabinet positions you gain without power racks, where the sources stand, and the single line."
 ---

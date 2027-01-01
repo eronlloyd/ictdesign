@@ -1,10 +1,12 @@
 """The cables of a hall's pods and the fill of its trays (E12 of the test catalog of #994)."""
 
 import dataclasses
+import re
 
 import pytest
 
 from ictdesign.cabling.cables import CableLine
+from ictdesign.draw import to_svg
 from ictdesign.planning.floor.pod_cables import PodCable, add_fills, cabling
 from ictdesign.planning.floor.pod_fit import fit_pods
 from ictdesign.planning.floor.pods import PodRacks, pod_plans
@@ -197,3 +199,11 @@ def test_the_fills_are_drawn_on_their_trays(turned):
     assert lengths == pytest.approx(sorted(s.end_mm - s.start_mm for s in second))
     texts = {i.text for i in d.items if getattr(i, "layer", "") == "fills" and hasattr(i, "text")}
     assert "over the limit" in texts
+
+
+def test_the_plan_of_some_cabinets_leaves_out_the_rest():
+    plan = fit_pods(small_room(), SIZES, SMALL).best
+    layout = placed(plan)
+    one = next(r for r in layout.racks if r.group)
+    svg = to_svg(floor_plan(layout, show=[one], clearances=False, problems=False))
+    assert len(set(re.findall(r'data-id="rack:([^"/]+)"', svg))) == 1

@@ -312,6 +312,9 @@ package covers.
 - [Mix kinds of block in one hall](mixed-halls.md): plan one data hall with GPU pods, storage rows
   and general compute rows, each kind with its own cabinet, count, power and rules about what stands
   beside it.
+- [Feed a hall at medium voltage](feed-a-hall-at-medium-voltage.md): feed a planned hall's cabinets
+  800 V DC from solid state transformers outside it: the settings in the hall's file, the cabinet
+  positions you gain without power racks, where the sources stand, and the single line.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
@@ -352,9 +355,9 @@ package covers.
 - [Cool a planned hall with rear doors](rear-doors-and-coolant-loops.md): put a rear-door cooler
   behind each hot cabinet of a planned hall, run the building's water over the rows, and see the
   heat and flow of every pod's coolant loops.
-- [Feed a hall at medium voltage](feed-a-hall-at-medium-voltage.md): feed a planned hall's cabinets
-  800 V DC from solid state transformers outside it: the settings in the hall's file, the cabinet
-  positions you gain without power racks, where the sources stand, and the single line.
+- [Plan a large GB200 hall](plan-a-large-hall.md): a large GB200 hall of 12-unit pods from its two
+  files: how many pods fit around 40 columns, how full the trays are, and what moving both MDAs into
+  the first pod does to them.
 
 ## :ict-power: Power and bonding
 

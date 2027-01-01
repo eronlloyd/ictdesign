@@ -158,6 +158,7 @@ nav = [
         { "Power and cool a hall from under its floor" = "howto/power-and-cool-from-below.md" },
         { "Plan around a building's expansion joint" = "howto/building-expansion-joints.md" },
         { "Mix kinds of block in one hall" = "howto/mixed-halls.md" },
+        { "Feed a hall at medium voltage" = "howto/feed-a-hall-at-medium-voltage.md" },
         { "Plan the services and the schedule of a small telecom building" = "howto/small-building.md" },
         { "Keep a building's capacity plan in one file" = "howto/capacity-plan.md" },
         { "Survey a hall for 120 kW racks" = "howto/hall-survey.md" },
@@ -172,7 +173,7 @@ nav = [
         { "Keep a placement that breaks a rule" = "howto/rules-set-aside.md" },
         { "Check a hall against an OCP platform" = "howto/check-a-hall-against-ocp.md" },
         { "Cool a planned hall with rear doors" = "howto/rear-doors-and-coolant-loops.md" },
-        { "Feed a hall at medium voltage" = "howto/feed-a-hall-at-medium-voltage.md" },
+        { "Plan a large GB200 hall" = "howto/plan-a-large-hall.md" },
       ] },
       { "Power and bonding" = [
         { "Size an IDF UPS from the closet's PoE budget" = "howto/idf-ups.md" },
