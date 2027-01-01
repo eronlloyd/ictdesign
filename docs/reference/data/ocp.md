@@ -83,12 +83,12 @@ The OCP specifications are free to read at opencompute.org.
 
 2 rows.
 
-| `slug` | `name` | `input_kv` | `output_v` | `ratings_mw` | Source |
-|---|---|---|---|---|---|
-| sst-13.8kv | Solid state transformer, 13.8 kV to 800 V DC | 13.8 | 800 | [5] | [1] |
-| sst-34.5kv | Solid state transformer, 34.5 kV to 800 V DC | 34.5 | 800 | [5, 10] | [2] |
+| `slug` | `name` | `input_kv` | `output_v` | `ratings_mw` | `min_efficiency_pct` | `min_power_factor` | Source |
+|---|---|---|---|---|---|---|---|
+| sst-13.8kv | Solid state transformer, 13.8 kV to 800 V DC | 13.8 | 800 | [5] | 98 | 0.98 | [1] |
+| sst-34.5kv | Solid state transformer, 34.5 kV to 800 V DC | 34.5 | 800 | [5, 10] | 98 | 0.98 | [2] |
 
 **Sources**
 
-1. OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU A: 13.8 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 MW
-2. OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU B: 34.5 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 or 10 MW
+1. OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU A: 13.8 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 MW of DC output, power factor over 0.98 at 20 % load or more; section 4.3: 98 % efficient or better at 50 to 100 % load
+2. OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU B: 34.5 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 or 10 MW of DC output, power factor over 0.98 at 20 % load or more; section 4.3: 98 % efficient or better at 50 to 100 % load

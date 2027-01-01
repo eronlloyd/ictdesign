@@ -153,3 +153,38 @@ def test_sst_source_blocks():
     assert mv_source("sst-34.5kv").output_v == 800
     with pytest.raises(OcpError):
         mv_source("sst-69kv")
+
+
+def test_mv_sources_share_the_loads_whole_and_in_order():
+    from ictdesign.power.ocp import mv_feed, mv_source
+
+    sst = mv_source("sst-34.5kv")
+    f = mv_feed(sst, {"A": 6000, "B": 4000, "C": 1000}, rating_mw=10, spare=2)
+    assert [b.loads_kw for b in f.blocks] == [{"A": 6000, "B": 4000}, {"C": 1000}]
+    assert (f.count, f.load_kw, f.passes) == (4, 11000, True)  # exactly the rating fits
+    # by hand: 10,000 / (1.732 x 34.5 x 0.98 x 0.98) = 174.2 A
+    assert f.blocks[0].input_a == 174.2 and f.blocks[0].used_pct == 100
+    assert len(f.assumed) == 1 and "half load" in f.assumed[0]  # only C's source is so empty
+
+
+def test_mv_sources_say_what_was_assumed_and_what_is_over():
+    from ictdesign.power.ocp import mv_feed, mv_source
+
+    sst = mv_source("sst-34.5kv")
+    assert mv_feed(sst, {"A": 5000}).assumed == ("Sources of 5 MW", "1 spare source")
+    assert mv_feed(sst, {"A": 5001}).rating_mw == 10
+    assert mv_feed(mv_source(), {"A": 4000}).assumed == ("1 spare source",)  # one rating only
+    over = mv_feed(sst, {"A": 12000, "B": 100}, spare=0)
+    assert over.failures == ("A draws 12000 kW; one sst-34.5kv source gives up to 10000 kW.",)
+    assert len(over.blocks) == 2
+
+
+@pytest.mark.parametrize("how", [
+    {"loads_kw": {}}, {"loads_kw": {"A": 0}}, {"loads_kw": {"A": 1}, "rating_mw": 7},
+    {"loads_kw": {"A": 1}, "spare": -1},
+])  # fmt: skip
+def test_mv_sources_refuse_what_cannot_be(how):
+    from ictdesign.power.ocp import mv_feed, mv_source
+
+    with pytest.raises(OcpError):
+        mv_feed(mv_source("sst-34.5kv"), **how)

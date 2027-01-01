@@ -42,14 +42,14 @@ from dataclasses import dataclass, replace
 from functools import cache
 
 from ... import data
-from ...draw import Drawing, Rect, Style, Text, text_width
+from ...draw import Drawing, Meta, Rect, Style, Text, text_width
 from ...draw.drawing import text_box
 from ...geometry.plan import Box, Point, bounding_box, boxes_overlap, rect
 from ...precision import EPS, fmt
 from ...problems import Problem
 from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout
-from .hang import Body, Overhead, Spot, blocked_place, check_drops, open_points
+from .hang import Body, Overhead, Spot, blocked_place, check_drops, hung_key, open_points
 from .open_floor import _corridors
 from .outline import along_inner_walls, inside_parts, outside
 from .rules import RuleError
@@ -611,7 +611,8 @@ def add_lights(d: Drawing, plan: LightPlan, *, levels: bool = True) -> Drawing:
     for e in plan.lights:
         x, y, w, h = _corner(needs, e)
         d.add(Rect(x, y, w, h, fill="#ffffff", stroke="#a16207", width=30, layer=LAYER,
-                   title=f"{e.name}, {e.lane}"))  # fmt: skip
+                   title=f"{e.name}, {e.lane}",
+                   meta=Meta.of(hung_key("light", e.name), "light")))  # fmt: skip
     for lane in plan.lanes:
         x, y = lane.box_mm[0] + 300, (lane.box_mm[1] + lane.box_mm[3]) / 2
         says = f"{lane.lux:.0f} lx"

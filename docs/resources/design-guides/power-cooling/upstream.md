@@ -122,8 +122,9 @@ other or be told to shut down.
 | Loads of the MDA | This page's own | Network designer |
 | Where the UPSs and generators stand | Not placed here | Electrical engineer |
 
-A source that takes medium voltage and gives out 800 V DC directly is being planned by several makers. The library has
-no symbol for it on a single line yet.
+A source that takes medium voltage and gives out 800 V DC directly, a solid state transformer, is being planned by several
+makers. [Feed the DC at medium voltage](../../../howto/power-and-cooling.md#feed-the-dc-at-medium-voltage) counts
+them for this hall and draws their single line.
 
 ## Sources
 

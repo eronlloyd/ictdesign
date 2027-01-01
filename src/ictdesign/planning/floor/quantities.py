@@ -11,6 +11,7 @@ tray in one line.
 The counts are what the design holds, with nothing added for spares or waste, and each count of a
 tray's parts is typical and needs validation. What the layout has that is not counted, such as aisle
 containment, is in ``Quantities.notes``, so nothing is left out unsaid.
+``planning.floor.part_list`` has the same list part by part, with each part's id.
 
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.pod_fit import fit_pods
@@ -37,6 +38,7 @@ import math
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
+from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from ...data import by_slug
@@ -51,7 +53,7 @@ from ...units import mm_to_in
 from .cable_bom import NOT_COVERED, STOCK, CableBill
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
 
     from ...draw import Drawing
     from ...draw.sheets import Table
@@ -67,6 +69,7 @@ __all__ = [
     "Quantity",
     "priced_rows",
     "quantities",
+    "sized_parts",
 ]
 
 CABINETS, EQUIPMENT, TRAYS, _FITTED, _HARDWARE, CABLES = SECTIONS = (
@@ -280,26 +283,50 @@ def _pathways(layout: Layout, hung: Iterable[Trapeze]) -> list[Quantity]:
     """The pathway bill, with the pieces of trays that name no product listed by carrier and
     size. A tray tier with a size of its own is a tray here."""
     layout = layout.unstacked()
-    own = sorted((w for w in layout.pathways if not w.product), key=lambda w: -len(w.name))
+    sized = sized_parts(layout)
     long_m: defaultdict[str, float] = defaultdict(float)
-    for w in own:
-        long_m[_size(w)[0]] += sum(map(math.dist, w.points, w.points[1:])) / 1000
+    for w in layout.pathways:
+        if not w.product:
+            long_m[_size(w)[0]] += sum(map(math.dist, w.points, w.points[1:])) / 1000
     out: dict[tuple[str, str], Quantity] = {}
     for n, unit, part, name, level in bom(layout, hung=hung):
-        tray = next((w for w in own if part.startswith(f"pathway:{w.name}-")), None)
-        if tray is not None:
-            size, words = _size(tray)
-            what = part.removeprefix(f"pathway:{tray.name}-")
-            part = f"{size}-{what}"
-            name = name.replace(f"pathway:{tray.name}", words)
-            if what == "straight":
-                name += f", for {fmt(long_m[size], 'length_m', places=1)} of tray"
+        part, name, size = sized(part, name)
+        if size and part == f"{size}-straight":
+            name += f", for {fmt(long_m[size], 'length_m', places=1)} of tray"
         had = out.get((part, unit))
         much = round(n + (had.quantity if had else 0), 3)
         out[part, unit] = Quantity(LEVELS[level], part, name, much, unit)
     # Straight sections first, then the other pieces; accessories and hardware as the bill has them.
     return sorted(out.values(), key=lambda x: (list(LEVELS.values()).index(x.section),
                                                not x.part.endswith("-straight")))  # fmt: skip
+
+
+def sized_parts(layout: Layout) -> Callable[[str, str], tuple[str, str, str]]:
+    """What gives a part of a tray that names no product the name all trays of its size share.
+
+    Parameters
+    ----------
+    layout
+        The layout, each of its tray tiers a tray (``Layout.unstacked``).
+
+    Returns
+    -------
+    Callable[[str, str], tuple[str, str, str]]
+        From a part and its name, as ``pathways.assemblies.bom`` gives them: the part, its name and
+        its tray's size, empty for a part that is a product already.
+    """
+    own = {f"pathway:{w.name}": w for w in layout.pathways if not w.product}
+    longest = sorted(own, key=len, reverse=True)  # so that Row 1 is not taken for Row 1-2
+
+    @cache
+    def sized(part: str, name: str) -> tuple[str, str, str]:
+        way = next((k for k in longest if part.startswith(f"{k}-")), "")
+        if not way:
+            return part, name, ""
+        size, words = _size(own[way])
+        return f"{size}{part.removeprefix(way)}", name.replace(way, words), size
+
+    return sized
 
 
 def _size(w: Pathway) -> tuple[str, str]:

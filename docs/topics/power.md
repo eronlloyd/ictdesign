@@ -26,6 +26,7 @@ hands the engineer the loads:
 | Single-pair power to SPE devices | [`power.podl`](../reference/power/podl.md) | Nothing: it stays on the data cable |
 | Fault managed power (NEC Class 4) to remote rooms and devices | [`power.fmp`](../reference/power/fmp.md) | The transmitter's AC load |
 | OCP Open Rack V3 48 V racks | [`power.ocp`](../reference/power/ocp.md) | The power shelves' AC circuits |
+| How many medium-voltage sources an 800 V DC hall needs, with their loads | [`power.ocp`](../reference/power/ocp.md) | The load and current on each source, as a single line |
 | Power panels, feeds and power cables in NetBox | [`power.netbox`](../reference/power/netbox.md), and TRACE's [power plane](../standards/trace.md#annex-c-normative-optional-the-power-plane) | One record of what feeds what |
 
 Each module returns problems, not prose: a feed that leaves its equipment below the voltage

@@ -14,7 +14,8 @@ validation (#161):
   conductors, raceway and length, and ``PowerBus``, a heavy line.
 * Sources, drawn as circles: ``Utility`` (a sine wave) and ``Generator`` ("G").
 * Equipment, drawn as blocks that keep their text upright: ``TransferSwitch``, ``UPS`` (a
-  rectifier and an inverter), ``Rectifier`` (a DC plant's rectifiers), ``Panelboard`` (a bus
+  rectifier and an inverter), ``Rectifier`` (a DC plant's rectifiers), ``MvSource`` (a
+  medium-voltage solid state transformer, AC in and DC out), ``Panelboard`` (a bus
   with ``tap1`` … ``tapN`` anchors along its bottom), ``BDFB`` (a DC plant's fuse bay, drawn
   as a panelboard), ``RackPDU``, and ``FMPTransmitter`` and ``FMPReceiver``, the two ends of a
   fault managed power (NEC Class 4) circuit. Cabinets are ``schematic.telecom.Cabinet``.
@@ -52,8 +53,8 @@ __all__ = [
     # sources
     "Utility", "Generator",
     # equipment
-    "TransferSwitch", "UPS", "Rectifier", "Panelboard", "BDFB", "RackPDU", "FMPTransmitter",
-    "FMPReceiver",
+    "TransferSwitch", "UPS", "Rectifier", "MvSource", "Panelboard", "BDFB", "RackPDU",
+    "FMPTransmitter", "FMPReceiver",
     # earth
     "Ground",
     # device function numbers
@@ -499,6 +500,56 @@ class Rectifier(Box):
         each = f"{_num(d['amps_a'])} A" if "amps_a" in d else ""
         count = f"{_num(d['count'])} × {each}" if "count" in d and each else each
         return _join(count, str(d.get("redundancy", "")), str(d.get("volts", "")))
+
+
+class MvSource(Box):
+    """A medium-voltage source of an AI hall's DC tier: a solid state transformer that takes the
+    utility's voltage and gives 800 V DC. Drawn as one block, a transformer's two windings over a
+    rectifier's square, since what is inside is its maker's. No standard has a symbol for it that
+    we know of, so this one is ours and the legend names it. Its name goes beside it, as a label.
+
+    Anchors ``input`` (north) and ``output`` (south) as well as a box's. Its ratings: ``mw`` of DC
+    output, ``input_kv`` and ``output_v``, as ``power.ocp.mv_source`` has them.
+
+    >>> print(MvSource(mw=10, input_kv=34.5, output_v=800).rating_text())
+    10 MW
+    34.5 kV AC to 800 V DC
+    """
+
+    kind = "mv-source"
+    legend_text = "Medium-voltage source (solid state transformer)"
+    default_layer = "power"
+
+    def __init__(self, label: str = "", **kw: Any):
+        super().__init__("", label=label, **kw)
+
+    def size(self, ctx: Context) -> tuple[float, float]:
+        s = self.w_mm or ctx.unit_mm
+        return _r(s), _r(self.h_mm or 1.6 * s)
+
+    def local(self, ctx: Context, length_mm: float) -> tuple[list, dict[str, Point]]:
+        shapes, anchors = super().local(ctx, length_mm)
+        w, h = self.size(ctx)
+        top = h - w if h > w else h / 2  # the windings' part, over the converter's
+        r = min(top, w) * 0.3
+        g = ctx.font_mm * 1.1
+        shapes += [
+            Circle(_r(w / 2 - 0.7 * r), _r(top / 2), _r(r), style="winding"),
+            Circle(_r(w / 2 + 0.7 * r), _r(top / 2), _r(r), style="winding"),
+            _w(0, _r(top), w, _r(top)),
+            _w(0, h, w, _r(top)),
+            Text(_r(w * 0.28), _r(top + (h - top) * 0.3), "~", g, style="text"),
+            Text(_r(w * 0.72), _r(top + (h - top) * 0.72), "=", g, style="text"),
+        ]
+        anchors |= {"input": anchors["north"], "output": anchors["south"]}
+        return shapes, anchors
+
+    def rating_text(self) -> str:
+        d = self.data
+        volts = [f"{_num(d['input_kv'])} kV AC" if "input_kv" in d else "",
+                 f"{_num(d['output_v'])} V DC" if "output_v" in d else ""]  # fmt: skip
+        return _lines(f"{_num(d['mw'])} MW" if "mw" in d else "",
+                      " to ".join(v for v in volts if v))  # fmt: skip
 
 
 class Panelboard(Box):

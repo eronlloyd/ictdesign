@@ -59,7 +59,7 @@ from .rules import RuleError
 from .walks import _merged, _whole
 
 __all__ = ["Body", "Overhead", "Solid", "Spot", "blocked_place", "cable_problems", "check_drops",
-           "drop", "drop_loads", "nearest_rack", "open_points", "stations"]  # fmt: skip
+           "drop", "drop_loads", "hung_key", "nearest_rack", "open_points", "stations"]  # fmt: skip
 
 CLEAR_MM = 100.0  # the least room beside a device and its rods, to reach the nuts
 DEVICE_MM = 250.0  # a device whose size its type does not give
@@ -283,6 +283,30 @@ class Overhead:
         """The lowest roof of a closed aisle over a place."""
         over = [r for r in self.roofs if r.low_mm > z_mm and _over(r, at)]
         return min(over, key=lambda r: r.low_mm, default=None)
+
+
+def hung_key(kind: str, name: str) -> str:
+    """The id of a device over a hall, the same in its drawings, models and bills: the one that
+    ``spaces.keys`` gives it in the layout, where a light is a keepout.
+
+    Parameters
+    ----------
+    kind
+        ``camera``, ``access-point`` or ``light``.
+    name
+        The device's name.
+
+    Returns
+    -------
+    str
+        The id.
+
+    Examples
+    --------
+    >>> hung_key("camera", "CAM-01"), hung_key("light", "L-01")
+    ('served-device:CAM-01', 'keepout:L-01')
+    """
+    return f"{'keepout' if kind == 'light' else 'served-device'}:{name}"
 
 
 def blocked_place(name: str, why: str) -> Problem:

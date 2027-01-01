@@ -9,7 +9,11 @@ one hall:
 * each row is a rack group. NetBox keeps one list of rack groups for all its sites, so a row's
   name starts with its hall's: ``Hall 1 Row 13``;
 * each cabinet is a rack of its type, in its pod, row and role. Its place on the plan and the way
-  it faces are custom fields, and ``custom_fields`` defines each one that is used.
+  it faces are custom fields, and ``custom_fields`` defines each one that is used;
+* each pod, MDA, row and cabinet has its id (``spaces.keys``) in the custom field ``part_id``, the
+  one it has on the floor plan (``data-id`` in the SVG), in the IFC model (``ICT_Id``) and in a list
+  of parts (``planning.floor.part_list``). Two halls may have a cabinet of one id: its location
+  says which hall.
 
 ``import_tables`` turns that into the tables to import, in order. Each opens with the names of
 NetBox's import columns, and finds other objects by slug (``location.slug``), so two pods with one
@@ -30,7 +34,7 @@ to end on until the cabinets have devices. Nothing here talks to a NetBox server
 >>> data = hall_netbox(plan.place(ask["room"], ask["rack"]), "hq")
 >>> for name, objects in data.items():
 ...     print(name, len(objects))
-custom_fields 7
+custom_fields 8
 manufacturers 1
 locations 11
 rack_roles 3
@@ -40,9 +44,11 @@ racks 368
 >>> rack = data["racks"][0]
 >>> rack["name"], rack["location"], rack["group"], rack["custom_fields"]["facing"]
 ('MDA-A-01', 'hall-1-mda-a', 'hall-1-row-13', 'south')
+>>> rack["custom_fields"]["part_id"]
+'rack:MDA-A-01'
 >>> for name, rows in import_tables(data).items():
 ...     print(name, len(rows) - 1)
-1-custom-fields.csv 7
+1-custom-fields.csv 8
 2-manufacturers.csv 1
 3-locations.csv 11
 4-rack-roles.csv 3
@@ -60,6 +66,7 @@ from typing import Any
 
 from ...errors import ICTDesignError
 from ...spaces.floor import Layout, RackGroup
+from ...spaces.keys import rack_key, row_key, space_key
 from ...spaces.netbox import slugify, to_netbox
 
 __all__ = ["HallNetBoxError", "hall_name", "hall_netbox", "import_tables", "left_to_add"]
@@ -76,6 +83,7 @@ class HallNetBoxError(ICTDesignError):
 
 # Each custom field ``to_netbox`` writes: its label, NetBox type and meaning.
 FIELDS: dict[str, tuple[str, str, str]] = {
+    "part_id": ("Part id", "text", "The same id as on the drawings, in the IFC model and in bills"),
     "elevation_mm": ("Elevation (mm)", "decimal", "Height of the floor above the building's zero"),
     "level": ("Level", "text", "The story"),
     "space_kind": ("Kind of space", "text", "What the space is, such as eda or mda"),
@@ -189,12 +197,23 @@ def hall_netbox(layout: Layout, site: str, *, hall: str = "", status: str = "pla
             cf["served_by"] = slugs[cf["served_by"]]
     for x in made["racks"]:
         x["location"] = slugs[x["location"]]
+    for x, s in zip(made["locations"][1:], layout.spaces, strict=True):  # the first is the floor
+        x["custom_fields"] = {"part_id": space_key(s), **x["custom_fields"]}
+    for x, p in zip(made["racks"], layout.racks, strict=True):
+        x["custom_fields"] = {"part_id": rack_key(layout, p), **x["custom_fields"]}
+    rows = {slugify(_row_name(p.group, hall)): row_key(p.group.name)
+            for p in layout.racks if p.group is not None}  # fmt: skip
     for x in made["rack_groups"]:
+        x["custom_fields"] = {"part_id": rows[x["slug"]]}
         del x["site"]  # NetBox's rack groups belong to no site
         if x["description"] == PLAIN:
             x["description"] = ""
     used: dict[str, dict[str, None]] = {}
-    for kind, what in (("locations", "dcim.location"), ("racks", "dcim.rack")):
+    for kind, what in (
+        ("locations", "dcim.location"),
+        ("rack_groups", "dcim.rackgroup"),
+        ("racks", "dcim.rack"),
+    ):
         for x in made[kind]:
             kept = {k: v for k, v in x.get("custom_fields", {}).items() if v not in (None, "")}
             x["custom_fields"] = kept
@@ -211,13 +230,17 @@ def hall_netbox(layout: Layout, site: str, *, hall: str = "", status: str = "pla
             **made}  # fmt: skip
 
 
+def _row_name(group: RackGroup, hall: str) -> str:
+    return group.name if group.name.startswith(hall) else f"{hall} {group.name}"
+
+
 def _in_hall(layout: Layout, hall: str) -> Layout:
     """The layout with each row named after its hall."""
     groups: dict[RackGroup, RackGroup] = {}
     racks = []
     for p in layout.racks:
         if p.group is not None:
-            name = p.group.name if p.group.name.startswith(hall) else f"{hall} {p.group.name}"
+            name = _row_name(p.group, hall)
             g = groups.setdefault(p.group, RackGroup(slugify(name), name, p.group.color))
             p = replace(p, group=g)
         racks.append(p)

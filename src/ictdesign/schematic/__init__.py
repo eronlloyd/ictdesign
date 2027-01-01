@@ -40,9 +40,9 @@ tree with the level at every block and the EIRP at every antenna.
 
 Power symbols, in ``schematic.power`` (after IEEE 315): ``Breaker``, ``Fuse``,
 ``Disconnect``, ``Transformer``, ``Battery``, ``StaticSwitch``, ``Feeder``, ``PowerBus``,
-``Utility``, ``Generator``, ``TransferSwitch``, ``UPS``, ``Rectifier``, ``Panelboard``,
-``BDFB``, ``RackPDU``, ``FMPTransmitter``, ``FMPReceiver`` and ``Ground``. Each takes its ratings
-as keywords, drawn as a label, and ``device``, its IEEE C37.2 device number.
+``Utility``, ``Generator``, ``TransferSwitch``, ``UPS``, ``Rectifier``, ``MvSource``,
+``Panelboard``, ``BDFB``, ``RackPDU``, ``FMPTransmitter``, ``FMPReceiver`` and ``Ground``. Each
+takes its ratings as keywords, drawn as a label, and ``device``, its IEEE C37.2 device number.
 
 >>> from ictdesign.schematic import Arrow, Box, Schematic
 >>> with Schematic(title="Uplink") as d:
@@ -83,6 +83,7 @@ from .power import (
     Fuse,
     Generator,
     Ground,
+    MvSource,
     Panelboard,
     PowerBus,
     RackPDU,
@@ -122,7 +123,7 @@ __all__ = [
     # power symbols
     "Breaker", "Fuse", "Disconnect", "Transformer", "Battery", "Feeder", "Utility", "Generator",
     "TransferSwitch", "UPS", "Panelboard", "RackPDU", "Ground", "StaticSwitch", "PowerBus",
-    "Rectifier", "BDFB", "FMPTransmitter", "FMPReceiver",
+    "Rectifier", "MvSource", "BDFB", "FMPTransmitter", "FMPReceiver",
     # for elements of your own
     "Element", "Element2Term", "Context", "Placed", "Point", "DIRECTIONS", "LOCS",
 ]  # fmt: skip
