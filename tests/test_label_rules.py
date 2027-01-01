@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from ictdesign.draw import Drawing, Group, Line, Meta, Rect, Style, Text, Transform
+from ictdesign.draw import Drawing, Group, Line, Meta, Polyline, Rect, Style, Text, Transform
 from ictdesign.draw.label_rules import LabelRule, LabelRuleError, fields, label, place, things
 from ictdesign.draw.labels import text_box
 from ictdesign.draw.styles import (
@@ -179,3 +179,46 @@ def test_a_rule_laid_over_keeps_the_outline_and_leaves_label_boxes():
 
 def test_the_fields_of_a_drawing():
     assert fields(_trays(20, 60))["fill_pct"] == ("20", "60")
+
+
+def test_a_long_run_has_its_label_again_and_again():
+    def count(repeat, **more):
+        rules = [LabelRule("a", "id", repeat=repeat, **more)]
+        return _texts(label(_trays(20), rules))
+
+    assert count(None) == count(200) == count(1000) == ["T-1"]
+    assert count(100) == ["T-1"] * 3
+    drawn = label(_trays(20), [LabelRule("a", "id", repeat=100)])
+    xs = sorted(it.x for it in drawn.items if isinstance(it, Text))
+    assert [round(x) for x in xs] == [70, 170, 270]
+    with pytest.raises(LabelRuleError, match="over 0"):
+        LabelRule("a", "id", repeat=0)
+    sheet = StyleSheet("S", labels=(LabelRule("a", "id", repeat=100),))
+    assert loads_style(dumps_style(sheet)) == sheet
+
+
+def test_parts_that_share_a_label_repeat_it_where_they_are_long_enough():
+    d = Drawing(view=(0, 0, 400, 300), font=5)
+    for i, long in enumerate((80, 300, 120)):
+        d.add(Rect(20, 40 + 60 * i, long, 10, meta=Meta.of(f"T-{i}", "tray", system="S")))
+    assert _texts(label(d, [LabelRule("a", "id", per="system", repeat=100)])) == [
+        "T-1", "T-1", "T-1", "T-2"]  # fmt: skip
+
+
+def test_a_line_is_labeled_beside_its_longest_straight_and_along_all_of_it():
+    route = ((10, 10), (10, 60), (200, 60), (200, 260))
+    d = Drawing(view=(0, 0, 300, 300), font=5)
+    d.add(Polyline(route, meta=Meta.of("C", "cable")))
+    (one,) = (it for it in label(d, [LabelRule("a", "id")]).items if isinstance(it, Text))
+    assert one.x > 190 and abs(one.y - 160) < 20 and one.rotate == 90
+    many = label(d, [LabelRule("a", "id", repeat=100)])
+    spots = [(round(it.x), round(it.y)) for it in many.items if isinstance(it, Text)]
+    assert len(spots) == 4
+    assert sum(y < 60 for _, y in spots) >= 1  # and some on the way across
+    for place_ in ("inside", "around"):
+        (near,) = (
+            it
+            for it in label(d, [LabelRule("a", "id", place=place_)]).items
+            if isinstance(it, Text)
+        )
+        assert abs(near.x - 200) < 20 and abs(near.y - 160) < 20

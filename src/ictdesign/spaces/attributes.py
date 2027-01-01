@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from ..cabling.horizontal import Outlet
     from ..pathways.components import Component
     from ..pathways.routing import CablePlan, RoutedCable
+    from ..pathways.systems import PathwaySystem
     from ..problems import Problem
     from .floor import Keepout, Layout, Pathway, PlacedRack, Space
     from .racks import Device as RackDevice
@@ -66,6 +67,7 @@ if TYPE_CHECKING:
 __all__ = ["AttributesError", "attributes", "rack_attributes", "where"]
 
 Row = dict[str, object]
+BEND_RISKS = ("square", "tight", "unknown", "near", "ok")  # the worst first
 
 
 class AttributesError(ICTDesignError, ValueError):
@@ -116,13 +118,15 @@ def attributes(layout: Layout, *, cables: CablePlan | None = None,
     for served in layout.devices:
         table[served_device_key(served)] = _device(served)
     named = {m: s for s in layout.systems for m in s.pathways}
+    sums = {s.name: _system(layout, s) for s in layout.systems}
     whole: dict[str, Row] = {}
     for w in layout.pathways:
         whole[w.name] = _pathway(w)
         if (system := named.get(w.name)) is not None:
-            whole[w.name]["system"] = system.name
+            whole[w.name] |= {"system": system.name, **sums[system.name]}
         table[pathway_key(w)] = {**_is(pathway_key(w), "pathway"), **whole[w.name],
-                                 "length_m": _m(_length(w))}  # fmt: skip
+                                 "length_m": _m(_length(w)),
+                                 "total_bend_deg": _bends(w)}  # fmt: skip
         for n, (a, b) in enumerate(zip(w.points, w.points[1:], strict=False), 1):
             table[run_key(w, n)] = {**_is(run_key(w, n), "segment"), **whole[w.name],
                                     "length_m": _m(math.dist(a, b))}  # fmt: skip
@@ -208,6 +212,28 @@ def _length(w: Pathway) -> float:
     return sum(math.dist(a, b) for a, b in zip(w.points, w.points[1:], strict=False))
 
 
+def _bends(w: Pathway) -> float:
+    """What a pathway's own bends come to, with the one up from the floor if it starts there."""
+    from ..pathways.bends import turn_deg
+
+    turns = [turn_deg(*w.points[i : i + 3]) for i in range(len(w.points) - 2)]
+    return round(sum(turns) + (90.0 if w.foot_mm is not None else 0.0), 1)
+
+
+def _system(layout: Layout, s: PathwaySystem) -> Row:
+    """What a whole system comes to, for one label on it. One that branches has no bend total."""
+    from ..pathways.bends import BendError, bends
+
+    row: Row = {"system_length_m": _m(sum(_length(w) for w in layout.pathways
+                                          if w.name in s.pathways))}  # fmt: skip
+    try:
+        found = bends(layout, s.name)
+    except BendError:
+        return row
+    return {**row, "system_bends": len(found),
+            "system_bend_deg": round(found[-1].total_deg, 1) if found else 0.0}  # fmt: skip
+
+
 def _said(row: Row) -> Row:
     """A row without the fields that say nothing."""
     return {k: v for k, v in row.items() if v is not None and v != ""}
@@ -229,8 +255,11 @@ def _rack(layout: Layout, p: PlacedRack) -> Row:
 
 def _holds(rack: Rack) -> Row:
     """What a rack is and what is in it, wherever it stands."""
+    from .racks import rack_height
+
     t, devices = rack.rack_type, rack.devices
-    return {"type": t.model, "units": t.u_height, "devices": len(devices),
+    return {"type": t.model, "units": t.u_height, "height_mm": rack_height(t).mm,
+            "devices": len(devices),
             "power_w": sum(d.device_type.draw_w for d in devices) or None,
             "power_budget_w": rack.power_budget_w}  # fmt: skip
 
@@ -390,7 +419,7 @@ def _cable(layout: Layout, c: RoutedCable) -> Row:
             "bends": len(found), "total_bend_deg": c.total_bend_deg(),
             "tightest_mm": min(radii, default=None),
             "least_mm": max((b.need_mm for b in found), default=None) or None,
-            "bend_risk": next((r for r in ("square", "tight", "unknown", "near", "ok")
+            "bend_risk": next((r for r in BEND_RISKS
                                if r in risks), "ok"),
         })  # fmt: skip
     return row

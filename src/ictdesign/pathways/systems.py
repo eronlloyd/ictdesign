@@ -78,6 +78,7 @@ with a pathway system* walks through all of it.
 
 from __future__ import annotations
 
+import contextlib
 import math
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
@@ -93,6 +94,7 @@ from ..problems import Problem as BaseProblem
 if TYPE_CHECKING:
     from ..cabling.cables import CableLine
     from ..draw import Drawing, Style
+    from ..draw.label_rules import LabelRule
     from ..draw.styles import StyleSheet
     from ..spaces.floor import Layout, Pathway
     from .bends import Bend, Point3
@@ -897,7 +899,7 @@ class System(Sequence[Section]):
 
         return total_bend_deg(self.layout, self.name, start=start, end=end)
 
-    def label(self, drawing: Drawing, text: str = "{name}: {total_bend_deg:g}°", *,
+    def label(self, drawing: Drawing, text: str | LabelRule = "{name}: {total_bend_deg:g}°", *,
               project: Callable[[Point3], tuple[float, float, float]] | None = None,
               text_mm: float = 130.0) -> Drawing:  # fmt: skip
         """Put one label on the whole system, beside the middle of its longest straight, on a plan
@@ -909,7 +911,12 @@ class System(Sequence[Section]):
             A view of the layout, as for ``bends.mark``. The label is added to it.
         text
             What it says, as a format string. ``{name}``, ``{service}``, ``{length_m}``,
-            ``{total_bend_deg}`` and ``{bends}``, how many there are, are filled in.
+            ``{total_bend_deg}`` and ``{bends}``, how many there are, are filled in. Or a label rule
+            (``draw.label_rules``), which says how the label looks, where it goes and whether it is
+            repeated; it can ask for ``name``, ``service``, ``length_m``, ``bends``,
+            ``total_bend_deg`` (not of a system that branches) and ``pull_status``, the worst of
+            its sections. The same rule on every system of a plan is ``per="system"`` in a style
+            file, with the fields ``system_bend_deg`` and so on of ``spaces.attributes``.
         project
             A 3D view's ``ifc.view.projection`` with ``plan=True``; straight down by default.
         text_mm
@@ -927,8 +934,20 @@ class System(Sequence[Section]):
         BendError
             ``text`` asks for the bends of a system that branches.
         """
-        from .bends import _label
+        from .bends import BendError, _label, _label_by
 
+        if not isinstance(text, str):
+            status = {p.status for p in self.pulls()}
+            row: dict[str, object] = {
+                "id": f"system:{self.name}", "kind": "system", "part": "system",
+                "name": self.name, "service": self.service,
+                "length_m": round(self.length_mm / 1000, 3),
+                "pull_status": next((s for s in ("too-many-bends", "too-long", "ok")
+                                     if s in status), None)}  # fmt: skip
+            with contextlib.suppress(BendError):
+                row |= {"bends": len(self.bends()), "total_bend_deg": self.total_bend_deg()}
+            runs = [((*s.start, s.elevation_mm), (*s.end, s.elevation_mm)) for s in self.sections]
+            return _label_by(drawing, text, row, runs, project, text_mm)
         said = _filled(text, {
             "name": lambda: self.name, "service": lambda: self.service,
             "length_m": lambda: self.length_mm / 1000,

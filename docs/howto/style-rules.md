@@ -68,7 +68,7 @@ cables, and the trays also know what is in them:
 >>> table = attributes(room, cables=cables)
 >>> # One cabinet
 >>> table["rack:A1"]
-{'id': 'rack:A1', 'kind': 'rack', 'part': 'rack', 'name': 'A1', 'type': 'Cabinet, 42U, 600 × 1070 mm', 'units': 42, 'devices': 0, 'status': 'planned', 'facing': 'south', 'width_mm': 600.0, 'depth_mm': 1070.0}
+{'id': 'rack:A1', 'kind': 'rack', 'part': 'rack', 'name': 'A1', 'type': 'Cabinet, 42U, 600 × 1070 mm', 'units': 42, 'height_mm': 2000.0, 'devices': 0, 'status': 'planned', 'facing': 'south', 'width_mm': 600.0, 'depth_mm': 1070.0}
 >>> # One cable
 >>> table["cable:Backbone"]
 {'id': 'cable:Backbone', 'kind': 'cable', 'part': 'cable', 'name': 'Backbone', 'type': 'Custom 14 mm OD', 'count': 1, 'od_mm': 14.0, 'a': 'A2', 'b': 'B2', 'length_m': 10.17, 'bends': 6, 'total_bend_deg': 540, 'tightest_mm': 101, 'least_mm': 140, 'bend_risk': 'tight'}
@@ -221,6 +221,56 @@ when = "part = 'rack'"
 place = "inside"
 ```
 
+## Label a whole system, and a long run again and again
+
+The trays of a [pathway system](pathway-systems.md) share one label with `per="system"`, and the `system_` fields say what
+the whole of it comes to. `repeat` labels a long part once for each such length of it, in the drawing's units, since a
+reader of a large plan sees only the part of the sheet they are at:
+
+```pycon
+>>> from ictdesign.draw.label_rules import place
+>>> # One label for all the trays of a system
+>>> whole = LabelRule(
+...     "system",
+...     "system || ' · ' || round(system_length_m, 1) || ' m'",
+...     when="part = 'segment' and carrier = 'ladder'",
+...     per="system",
+...     style=Style(color="#1971c2"),
+... )
+>>> # The conduit's size, every 3 m of it
+>>> often = LabelRule(
+...     "size",
+...     "pathway || ' · ' || width_mm || ' mm'",
+...     when="carrier = 'conduit'",
+...     per="pathway",
+...     repeat=3000,
+... )
+>>> bare = apply_style(plan, StyleSheet("No labels", clear_labels=("*/labels",)))
+>>> repeated, placed = place(bare, [whole, often], data=table)
+>>> # Nothing was left out for want of room
+>>> placed.unplaced
+()
+```
+
+<!-- output: repeated as style-rules-repeat.svg -->
+![The plan with one label for both trays and the conduit's size on each long stretch of it](images/style-rules-repeat.svg)
+
+`System.label` and `RoutedCable.label` put a single label on a drawing, and take a rule too, where a
+[format string](total-bend.md) isn't enough:
+
+```pycon
+>>> # A cable's own label, red if a bend is too tight
+>>> bend_note = LabelRule(
+...     "bends",
+...     "name || ': ' || bends || ' bends, ' || total_bend_deg || '°'",
+...     color="if(bend_risk = 'ok', '#1971c2', '#c92a2a')",
+... )
+>>> noted = cables.cables[2].label(bare, bend_note)
+```
+
+<!-- output: noted as style-rules-cable.svg -->
+![The plan with a label beside one cable that gives its bends](images/style-rules-cable.svg)
+
 ## The same rules in 3D
 
 `model_view` takes the same style file and the same table. The rules' `material` colors the solids, and the labels
@@ -331,11 +381,11 @@ nothing about a part isn't in its row, and an expression reads it as `null`, so 
 
 | Part | Some of its fields |
 | --- | --- |
-| `rack` | `name`, `type`, `role`, `status`, `units`, `width_mm`, `depth_mm`, `power_w` |
+| `rack` | `name`, `type`, `role`, `status`, `units`, `width_mm`, `depth_mm`, `height_mm`, `power_w` |
 | `equipment` (in a rack) | `name`, `type`, `role`, `rack`, `position_u`, `units`, `power_w`, `weight_kg` |
 | `keepout` | `name`, `use`, `elevation_mm`, `top_mm` |
 | `space` | `name`, `area_m2` |
-| `pathway` | `name`, `system`, `service`, `carrier`, `product`, `width_mm`, `elevation_mm`, `length_m` |
+| `pathway` | `name`, `system`, `service`, `carrier`, `product`, `width_mm`, `elevation_mm`, `length_m`, `total_bend_deg`, `system_length_m`, `system_bends`, `system_bend_deg` |
 | `segment` | the pathway's own, and `stretch` (one name for the pieces between two branches), `length_m`, `fill_pct`, `cables`, `pull_bends_deg`, `pull_length_m`, `pull_status` |
 | `bend` and other fittings | `pathway`, `angle_deg`, `radius_mm`, `joins` |
 | `support` | `pathway`, `mount` |
