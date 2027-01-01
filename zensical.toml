@@ -477,6 +477,7 @@ nav = [
       { "spaces.site_plan" = "reference/spaces/site_plan.md" },
       { "spaces.site_schematic" = "reference/spaces/site_schematic.md" },
       { "spaces.sizing" = "reference/spaces/sizing.md" },
+      { "spaces.snapping" = "reference/spaces/snapping.md" },
       { "spaces.solids" = "reference/spaces/solids.md" },
       { "spaces.streets" = "reference/spaces/streets.md" },
       { "spaces.structural" = "reference/spaces/structural.md" },
