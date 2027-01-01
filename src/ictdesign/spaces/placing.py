@@ -55,6 +55,15 @@ wall, an item or another guide, and what is placed from it follows it:
 >>> [round(v, 1) for v in positions(lined)["R2"]]
 [1434.4, 991.6, 1954.4, 1371.6]
 
+``lay_tiles`` lays floor tiles, named as ``spaces.floor.Grid`` names them, to line things up with.
+Say which side of a column or a row of them, or of one tile:
+
+>>> floored = lay_tiles(plan, "24 in x 24 in, AA01 at 0 in from west wall, 6 in from north wall")
+>>> floored = place(floored, "R1", ["left aligned with tile AC west", "front aligned with tile 02 \
+south"])
+>>> [round(v, 1) for v in positions(floored)["R1"]]
+[1219.2, 991.6, 1739.2, 1371.6]
+
 ``lock`` settles an item or a guide: an edit that would move or change it is refused, even one
 to something it is placed from.
 
@@ -101,7 +110,7 @@ import re
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, fields, is_dataclass, replace
 from functools import cache
-from math import floor, hypot
+from math import ceil, floor, hypot
 from textwrap import wrap
 from typing import TYPE_CHECKING, Literal
 
@@ -117,6 +126,7 @@ from .walls import WallOpening, plan_shapes, walls
 
 if TYPE_CHECKING:
     from ..draw.sheets import Table
+    from .floor import Grid
 
 __all__ = [
     "Change",
@@ -133,6 +143,7 @@ __all__ = [
     "SetAside",
     "Statement",
     "Target",
+    "Tiles",
     "add",
     "align",
     "approve",
@@ -147,6 +158,7 @@ __all__ = [
     "guide",
     "infer",
     "keep",
+    "lay_tiles",
     "length_mm",
     "lock",
     "place",
@@ -177,6 +189,7 @@ KINDS = ("rack", "panel", "box")
 MAX_ITEMS = 200
 _FIRE = "#b42318"  # as on a floor plan
 _MAX_RATING_H = 4  # the longest rating building codes ask of a wall
+_LEAST_TILE_MM = 100.0
 NEC = "nec-110-26"
 
 
@@ -221,7 +234,9 @@ class Statement:
     ``edge`` is the item's ``front``, ``rear``, ``left`` or ``right``, its ``center`` line (half
     way from left to right) or its ``middle`` (half way from front to rear). ``to`` is ``"north
     wall"`` (or south, east, west), ``"room"`` for its center, or an item's name with its edge in
-    ``to_edge``, or a guide's name alone. ``reason`` is why, for whoever comes next; ``str``
+    ``to_edge``, or a guide's name alone. It can also be floor tiles, with the compass side of them
+    in ``to_edge`` or ``center``: ``"tile AC"`` for a column, ``"tile 05"`` for a row or ``"tile
+    AC05"`` for one tile. ``reason`` is why, for whoever comes next; ``str``
     leaves it out."""
 
     edge: str
@@ -345,12 +360,45 @@ class FireRating:
 
 
 @dataclass(frozen=True, slots=True)
+class Tiles:
+    """Floor tiles in a room: their size east to west and north to south, and one of them,
+    ``first``, with its northwest corner ``x_mm`` from the west wall and ``y_mm`` from the north.
+    Columns are lettered to the east, ``AA``, ``AB``, ``AC``, and rows numbered to the south from
+    ``01``, as ``spaces.floor.Grid`` names them."""
+
+    width_mm: float
+    depth_mm: float
+    first: str = "AA01"
+    x_mm: float = 0.0
+    y_mm: float = 0.0
+
+    def __str__(self) -> str:
+        w, d, x, y = (
+            fmt(v, exact=True) for v in (self.width_mm, self.depth_mm, self.x_mm, self.y_mm)
+        )
+        return f"{w} x {d}, {self.first} at {x} from west wall, {y} from north wall"
+
+    @property
+    def _grid(self) -> "Grid":
+        """The tiles as a grid of a layout, from AA01."""
+        from .floor import Grid
+
+        m = _TILE.match(self.first)
+        if not m or not m[1] or not m[2] or not int(m[2]):
+            raise PlanError(f"“{self.first}” is not a tile: use two letters and a number, such as "
+                            "AC05.")  # fmt: skip
+        i, j = _letter(m[1]), int(m[2]) - 1
+        origin = self.x_mm - i * self.width_mm, self.y_mm - j * self.depth_mm
+        return Grid("Floor tiles", origin, self.width_mm, self.depth_mm)
+
+
+@dataclass(frozen=True, slots=True)
 class RoomPlan:
     """A room, the ``guides`` across it and what stands in it. ``width_mm`` is east to west and
     ``depth_mm`` north to south. ``dropped`` has the rules that were dropped for a reason: they
-    are not checked. ``fire_ratings`` flags the walls that are
-    fire rated. Every edit gives a new plan, one ``revision`` on, and can't change what
-    ``locks`` hold."""
+    are not checked. ``fire_ratings`` flags the walls that are fire rated, and ``tiles`` are the
+    floor tiles to line things up with. Every edit gives a new plan, one ``revision`` on, and
+    can't change what ``locks`` hold."""
 
     name: str
     width_mm: float
@@ -363,6 +411,7 @@ class RoomPlan:
     locks: tuple[Lock, ...] = ()
     revision: int = 1
     fire_ratings: tuple[FireRating, ...] = ()
+    tiles: Tiles | None = None
 
     def item(self, name: str) -> Item:
         for i in self.items:
@@ -391,7 +440,7 @@ def _rack_size(slug: str) -> tuple[float, float]:
 
 _WALL = re.compile(r"^(north|south|east|west) wall$")
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$")
-
+_TILE = re.compile(r"^(?:tile )?([A-Z]{2})?([0-9]{2,3})?$")
 
 _COMMENT = re.compile(r"^\s*#.*|\s#(\s.*)?$")
 MAX_REASON = 300
@@ -422,6 +471,12 @@ def _target(text: str) -> tuple[str, str]:
     if text in ("room", "room center"):
         return "room", "center"
     name, _, edge = text.rpartition(" ")
+    if text.startswith("tile "):
+        m = _TILE.match(name)
+        if not m or not (m[1] or m[2]) or edge not in (*COMPASS, "center"):
+            raise PlanError(f"“{text}” is not a side of a tile: use tile AC west, tile 05 north or "
+                            "tile AC05 center.")  # fmt: skip
+        return name, edge
     if not name and _NAME.match(edge):
         return edge, ""  # a guide
     if edge not in EDGES or not name:
@@ -463,6 +518,11 @@ def _guide(text: str) -> Guide:
         raise PlanError(f"“{where}” should read as “48 in from north wall”, “6 in from R1 right”, "
                         "“aligned with R1 front” or “24 in south of G1”.")  # fmt: skip
     target, edge = _target(to)
+    if distance and _TILE.match(target):
+        raise PlanError(f"“{where}” doesn't say which way. Use “aligned with”.")
+    if edge == "center" and re.match(r"tile [A-Z]{2}[0-9]", target):
+        raise PlanError(f"The middle of {target} runs both ways. Use its column or row, such as "
+                        "“aligned with tile AC center”.")  # fmt: skip
     if edge in ("center", "middle") and distance:
         raise PlanError(f"“{where}” doesn't say which way. Use “aligned with”.")
     if not edge and not _WALL.match(target):
@@ -503,6 +563,21 @@ def _door(name: str, parts: list[str]) -> Door:
         else:
             raise PlanError(f"Door {name}: “{p}” doesn't read.")
     return Door(name, wall, length_mm(parts[1]), length_mm(distance), corner, swing, hinge)
+
+
+def _tiles(text: str) -> Tiles:
+    """Read floor tiles: ``24 in x 24 in, AC05 at 6 in from west wall, 8 in from north wall``, or
+    the size alone for tiles that start in the northwest corner."""
+    size, *at = (p.strip() for p in " ".join(text.split()).split(","))
+    tiles = Tiles(*_by(size))
+    if not at:
+        return tiles
+    first, _, x = at[0].partition(" at ")
+    found = [d.partition(" from ") for d in (x, *at[1:])]
+    if [w for _, _, w in found] != ["west wall", "north wall"]:
+        raise PlanError(f"“{text}” should read as “24 in x 24 in, AC05 at 6 in from west wall, 8 "
+                        "in from north wall”.")  # fmt: skip
+    return replace(tiles, first=first, x_mm=length_mm(found[0][0]), y_mm=length_mm(found[1][0]))
 
 
 def _item(kind: str, rest: str) -> Item:
@@ -566,6 +641,12 @@ def _valid(plan: RoomPlan) -> RoomPlan:
         raise PlanError("Give the room a width and a depth.")
     for i in plan.items:
         _clearance(i)
+    if t := plan.tiles:
+        if min(t.width_mm, t.depth_mm) < _LEAST_TILE_MM:
+            raise PlanError(f"Floor tiles should be {fmt(_LEAST_TILE_MM)} or more each way.")
+        if not (0 <= t.x_mm <= plan.width_mm and 0 <= t.y_mm <= plan.depth_mm):
+            raise PlanError(f"Tile {t.first} should start inside the room.")
+        _ = t._grid
     boxes = positions(plan)
     for g in plan.guides:
         axis, at = _guide_at(plan, boxes, g.name)
@@ -608,6 +689,10 @@ def from_text(text: str) -> RoomPlan:
                 raise PlanError("Start with the room, such as “room TR-1, 12 ft x 10 ft”.")
             elif word == "door":
                 plan = replace(plan, doors=(*plan.doors, _door(name, parts)))
+            elif word == "tiles":
+                if plan.tiles:
+                    raise PlanError("A room has one floor of tiles.")
+                plan = replace(plan, tiles=_tiles(rest))
             elif word in KINDS:
                 plan = replace(plan, items=(*plan.items, _item(word, rest)))
             elif word == "keep":
@@ -622,8 +707,8 @@ def from_text(text: str) -> RoomPlan:
             elif word == "dropped":
                 plan = replace(plan, dropped=(*plan.dropped, _rule(rest)))
             else:
-                raise PlanError(f"“{word}” is not one of room, door, guide, rack, panel, box, "
-                                "keep, dropped, fire-rated or lock.")  # fmt: skip
+                raise PlanError(f"“{word}” is not one of room, door, tiles, guide, rack, panel, "
+                                "box, keep, dropped, fire-rated or lock.")  # fmt: skip
         except PlanError as e:
             raise PlanError(f"Line {n}: {e}") from None
     if plan is None:
@@ -654,6 +739,7 @@ def to_text(plan: RoomPlan) -> str:
     out += [f"door {o.name}, {_door_said(o)}" for o in plan.doors]
     out += [f"fire-rated {f.wall} wall, {f.rating_h:g} h{_because(f.reason)}"
             for f in plan.fire_ratings]  # fmt: skip
+    out += [f"tiles {plan.tiles}"] if plan.tiles else []
     out += [f"guide {g.name}, {g}{_because(g.at.reason)}" for g in plan.guides]
     for i in plan.items:
         what = i.rack_type if i.kind == "rack" else (
@@ -676,6 +762,52 @@ def _axis(side: str) -> int:
 
 def _is_guide(plan: RoomPlan, name: str) -> bool:
     return any(g.name == name for g in plan.guides)
+
+
+def _is_line(plan: RoomPlan, name: str) -> bool:
+    """Whether it is something with no face, which is measured from either way: a guide, or the
+    edge of a tile."""
+    return name.startswith("tile ") or _is_guide(plan, name)
+
+
+def _letter(letters: str) -> int:
+    """The column a tile's letters are, from 0: 27 for ``BB``."""
+    return (ord(letters[0]) - 65) * 26 + ord(letters[1]) - 65
+
+
+def _tile_line(plan: RoomPlan, s: Statement, axis: int) -> float:
+    """Where the side of a tile that a statement refers to is along ``axis``."""
+    if not plan.tiles:
+        raise PlanError(f"“{s}”: {plan.name} has no floor tiles. Lay them first, such as “tiles "
+                        "24 in x 24 in”.")  # fmt: skip
+    m = _TILE.match(s.to)
+    column, row = (m[1], m[2]) if m else (None, None)
+    name = (column, row)[axis]
+    if name is None or (s.to_edge != "center" and _axis(s.to_edge) != axis):
+        raise PlanError(f"“{s}”: {s.to}'s {s.to_edge} runs the other way.")
+    grid = plan.tiles._grid
+    n = _letter(name) if axis == 0 else int(name) - 1
+    pitch = (grid.pitch_mm, grid.py)[axis]
+    low = grid.origin_mm[axis] + n * pitch
+    if n < 0 or low + pitch <= EPS_MM or low >= (plan.width_mm, plan.depth_mm)[axis] - EPS_MM:
+        raise PlanError(f"“{s}”: there is no {'row' if axis else 'column'} {name} of tiles in the "
+                        "room.")  # fmt: skip
+    if s.to_edge == "center":
+        return low + pitch / 2
+    return low + pitch if COMPASS[s.to_edge][axis] > 0 else low
+
+
+def _tile_lines(plan: RoomPlan, axis: int) -> list[tuple[str, float, float]]:
+    """The columns (or rows) of tiles in the room: each one's name, and where it starts and ends."""
+    if not plan.tiles:
+        return []
+    grid = plan.tiles._grid
+    origin, pitch = grid.origin_mm[axis], (grid.pitch_mm, grid.py)[axis]
+    size = (plan.width_mm, plan.depth_mm)[axis]
+    first = max(floor((EPS_MM - origin) / pitch), 0)
+    last = min(ceil((size - EPS_MM - origin) / pitch), 26 * 26 if axis == 0 else 999)
+    label = grid.y_label if axis else grid.x_label
+    return [(label(n), origin + n * pitch, origin + (n + 1) * pitch) for n in range(first, last)]
 
 
 def _root(plan: RoomPlan, name: str) -> str:
@@ -703,7 +835,12 @@ def _guide_at(plan: RoomPlan, boxes: dict[str, Box], name: str) -> tuple[int, fl
             raise PlanError(f"Guide {s.to} runs the other way, so {name} can't be {s.edge} of it.")
         return axis, at + COMPASS[s.edge][axis] * (s.distance_mm or 0.0)
     m = _WALL.match(s.to)
-    axis = _axis(m[1] if m else plan.item(s.to).side(s.to_edge))
+    if _TILE.match(s.to) and s.to.startswith("tile "):
+        across = s.to_edge in ("west", "east") or (
+            s.to_edge == "center" and bool(re.match("tile [A-Z]", s.to)))  # fmt: skip
+        axis = 0 if across else 1
+    else:
+        axis = _axis(m[1] if m else plan.item(s.to).side(s.to_edge))
     at, faces = _line(plan, boxes, s, axis)
     return axis, at + faces * (s.distance_mm or 0.0)
 
@@ -718,6 +855,8 @@ def _line(plan: RoomPlan, boxes: dict[str, Box], s: Statement, axis: int) -> tup
         return ((plan.width_mm, plan.depth_mm)[axis] if n > 0 else 0.0), -n  # it faces inward
     if s.to == "room":
         return (plan.width_mm, plan.depth_mm)[axis] / 2, 0
+    if s.to.startswith("tile "):
+        return _tile_line(plan, s, axis), 0
     if not s.to_edge:
         if not _is_guide(plan, s.to):
             raise PlanError(f"“{s}”: there is no guide “{s.to}”. For an item, give its edge too.")
@@ -744,7 +883,7 @@ def _start(plan: RoomPlan, boxes: dict[str, Box], it: Item, s: Statement) -> tup
     mine = 0 if s.edge in ("center", "middle") else COMPASS[side][axis]
     size = it.extent_mm[axis]
     if s.distance_mm is not None:
-        if _is_guide(plan, s.to):
+        if _is_line(plan, s.to):
             faces = -mine  # a line has no face: the edge looks at it
         # From a wall, into the room. From an item, away from the face that looks at it.
         if not faces or (not _WALL.match(s.to) and mine != -faces):
@@ -1215,6 +1354,32 @@ def rate(plan: RoomPlan, wall: str, hours: float, reason: str = "") -> RoomPlan:
     return _next(plan, fire_ratings=(*rest, FireRating(wall, float(hours), _reason(reason))))
 
 
+def lay_tiles(plan: RoomPlan, text: str) -> RoomPlan:
+    """Lay floor tiles to line things up with, or lay them another way, and what is placed from
+    them goes along.
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    text
+        Their size, and where one of them is: ``24 in x 24 in, AC05 at 6 in from west wall, 8 in
+        from north wall``. With the size alone, AA01 is in the northwest corner. Empty takes the
+        tiles away.
+
+    Returns
+    -------
+    RoomPlan
+        The plan with them, one revision on.
+
+    Raises
+    ------
+    PlanError
+        If the text doesn't read, or something is placed from a tile that would no longer be there.
+    """
+    return _next(plan, tiles=_tiles(text) if text.strip() else None)
+
+
 def remove(plan: RoomPlan, name: str) -> RoomPlan:
     """Take an item or a guide out. What was placed from it stays where it is, placed from the
     walls now; rules about it go."""
@@ -1509,7 +1674,7 @@ def _measure(plan: RoomPlan, boxes: dict[str, Box], rule: Rule) -> float:
     axis = _axis(side)
     at, faces = _line(plan, boxes, s, axis)
     mine = COMPASS[side][axis]
-    if _is_guide(plan, s.to):
+    if _is_line(plan, s.to):
         faces = -mine
     if s.edge in ("center", "middle") or not faces or (not _WALL.match(s.to) and mine != -faces):
         raise PlanError(f"“{rule}”: keep a distance between two faces that look at each other.")
@@ -1892,7 +2057,17 @@ def _item_changes(a: Item, b: Item) -> list[Change]:
 
 def _stands(to: str, names: set[str]) -> bool:
     """Whether what a statement refers to is still there."""
-    return bool(_WALL.match(to)) or to == "room" or to in names
+    return bool(_WALL.match(to)) or to == "room" or to.startswith("tile ") or to in names
+
+
+def _tile_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
+    was, now = before.tiles, after.tiles
+    if _alike(was, now):
+        return []
+    if now is None:
+        return [Change("room", "", "The floor tiles are taken away.")]
+    it_was = f" They were {was}." if was else ""
+    return [Change("room", "", f"The floor tiles are {now}.{it_was}")]
 
 
 def _guide_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
@@ -2021,7 +2196,7 @@ def compare(before: RoomPlan, after: RoomPlan) -> Comparison:
     if (before.width_mm, before.depth_mm) != (after.width_mm, after.depth_mm):
         out.append(Change("room", "", f"The room becomes {fmt(after.width_mm)} by "
                           f"{fmt(after.depth_mm)}."))  # fmt: skip
-    out += _door_changes(before, after)
+    out += _door_changes(before, after) + _tile_changes(before, after)
     out += [Change("removed", n, f"{n} is removed.") for n in old if n not in new]
     # Centers, so that turning a rack in place is not also a move.
     shift = {n: tuple((now[n][k] + now[n][k + 2] - was[n][k] - was[n][k + 2]) / 2 for k in (0, 1))
@@ -2163,6 +2338,12 @@ def targets(plan: RoomPlan, name: str, others: Sequence[str] = ()) -> list[Targe
     found += [(0 if e in SIDES else 3, Statement(e, g.name), f"on guide {g.name}")
               for g in plan.guides if _root(plan, g.name) not in users
               for e in EDGES if _axis(it.side(e)) == _guide_at(plan, boxes, g.name)[0]]  # fmt: skip
+    for e in SIDES:  # its west side goes to the west side of a tile
+        side = it.side(e)
+        axis = _axis(side)
+        found += [(3, Statement(e, f"tile {n}", side), f"on the {side} of tile "
+                   f"{'row' if axis else 'column'} {n}")
+                  for n, *_ in _tile_lines(plan, axis)]  # fmt: skip
     # Its own gap counts too, so an item can go back to the spacing it had.
     gaps = {s.distance_mm for i in plan.items for s in i.at if s.to_edge and s.distance_mm}
     for other in plan.items:
@@ -2322,6 +2503,7 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
                 text = f"{fmt(short[it.name, side][0])} clear,\n{fmt(c.side(side))} needed"
                 out.add(Text(x0 + (x1 - x0) * 0.6, y0 + (y1 - y0) * 0.6, text, 50, color=color,
                              layer="spaces/clearances/labels"))  # fmt: skip
+    out.add(*_tile_marks(plan))
     outline = walls(rect(0, 0, w, d))
     for f in plan.fire_ratings:
         dx, dy = COMPASS[f.wall]
@@ -2410,6 +2592,26 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
         out.add(Text(0, d + 640, "\n".join(["Reasons", *lines]), size, color=INK, anchor="start",
                      valign="top", layer="notes"))  # fmt: skip
     out.fit(120)
+    return out
+
+
+def _tile_marks(plan: RoomPlan) -> list:
+    """The floor tiles: their joints, and each column's and row's name in the first tile of it."""
+    out: list = []
+    size = plan.width_mm, plan.depth_mm
+    ink, layer = "#ced4da", "spaces/tiles"
+    for axis in (0, 1):
+        lines = _tile_lines(plan, axis)
+        for at in sorted({round(at, 3) for _, lo, hi in lines for at in (lo, hi)}):
+            if EPS_MM < at < size[axis] - EPS_MM:
+                ends = (at, 0.0, at, size[1]) if axis == 0 else (0.0, at, size[0], at)
+                out.append(Line(*ends, stroke=ink, width=6, layer=layer))
+        for name, lo, hi in lines:
+            lo, hi = max(lo, 0.0), min(hi, size[axis])
+            if hi - lo < 120:
+                continue  # a sliver, with no room for its name
+            x, y = ((lo + hi) / 2, 40.0) if axis == 0 else (45.0, (lo + hi) / 2)
+            out.append(Text(x, y, name, 50, color=MUTED, layer=f"{layer}/labels"))
     return out
 
 
@@ -2528,8 +2730,8 @@ def _mark(plan: RoomPlan, boxes: dict[str, Box], it: Item, s: Statement) -> list
     b = boxes[it.name]
     title = f"{it.name}: {s}"
     if s.distance_mm is None:
-        if _is_guide(plan, s.to):
-            return []  # the guide is there to see
+        if _is_line(plan, s.to):
+            return []  # the guide or the tile is there to see
         o = boxes.get(s.to, b)
         lo, hi = min(b[1 - axis], o[1 - axis]) - 60, max(b[3 - axis], o[3 - axis]) + 60
         ends = (at, lo, at, hi) if axis == 0 else (lo, at, hi, at)
@@ -2569,6 +2771,7 @@ EDITS: dict[str, Callable[..., RoomPlan]] = {
     "lock": lock,
     "unlock": unlock,
     "rate": rate,
+    "lay-tiles": lay_tiles,
 }
 
 

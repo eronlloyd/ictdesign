@@ -31,6 +31,9 @@ building too:
 >>> start.origin_mm
 (6000, 2000)
 
+The building's floor tiles come along with their names, so a rack can be lined up with ``tile AC
+west`` in the plan as in the building.
+
 A wall of the room that is one of the layout's rated ``barriers`` (``ifc.fire`` reads them from
 the model) is flagged with its rating.
 
@@ -68,10 +71,12 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
+from math import ceil
 
 from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, polygon_area
-from .floor import Keepout, Layout, PlacedRack, Space
+from .floor import Grid, Keepout, Layout, PlacedRack, Space
 from .placing import (
+    _LEAST_TILE_MM,
     EPS_MM,
     MAX_ITEMS,
     NEC,
@@ -81,6 +86,7 @@ from .placing import (
     PlanError,
     RoomPlan,
     Statement,
+    Tiles,
     _clearance,
     _free_name,
     _shift,
@@ -241,7 +247,10 @@ def from_layout(layout: Layout, space: str) -> RoomStart:
     others = [p for p in layout.racks if not p.source_id.startswith(_OURS)]
     if racks := [p.rack.name for p in others if boxes_overlap(p.box_mm, box)]:
         left_out.append(f"Racks that stand in the room already: {', '.join(racks)}.")
-    plan = RoomPlan(_named(room.name, set()), width, depth, tuple(doors), tuple(items))
+    tiles, missing = _tiles(layout, box)
+    left_out += missing
+    plan = RoomPlan(_named(room.name, set()), width, depth, tuple(doors), tuple(items),
+                    tiles=tiles)  # fmt: skip
     for name, reason in why.items():
         plan = lock(plan, name, reason)
     for wall, (hours, name, along, whole) in _ratings(layout, box).items():
@@ -252,6 +261,25 @@ def from_layout(layout: Layout, space: str) -> RoomStart:
     return RoomStart(replace(plan, revision=1), (box[0], box[1]), room.source_id,
                      tuple(left_out), tuple(to_verify), space=room.name,
                      source_ids=tuple((n, i) for n, i in ids if i))  # fmt: skip
+
+
+def _tiles(layout: Layout, box: Box) -> tuple[Tiles | None, list[str]]:
+    """The building's floor tiles as the room has them, with the names they have in the building,
+    from the first whole one; or why it has none."""
+    grid = layout.floor.tiles
+    if grid is None:
+        return None, []
+    if type(grid) is not Grid:  # a hall's tiles, named by their row and a number across
+        return None, [f"{grid.name} are not named by column and row, such as AC05."]
+    i, j = (max(ceil((box[k] - grid.origin_mm[k] - EPS_MM) / pitch), least) for k, pitch, least in (
+        (0, grid.pitch_mm, -grid.first), (1, grid.py, 0)))  # fmt: skip
+    x, y = (_mm(grid.origin_mm[k] + n * pitch - box[k]) for k, n, pitch in (
+        (0, i, grid.pitch_mm), (1, j, grid.py)))  # fmt: skip
+    if x > box[2] - box[0] or y > box[3] - box[1]:
+        return None, [f"{grid.name}: no tile of them starts in the room."]
+    if j > 998 or min(grid.pitch_mm, grid.py) < _LEAST_TILE_MM:
+        return None, [f"{grid.name} can't be a room plan's tiles."]
+    return Tiles(_mm(grid.pitch_mm), _mm(grid.py), grid.tile_name(i, j), x, y), []
 
 
 def to_layout(plan: RoomPlan, start: RoomStart, layout: Layout, *,
@@ -378,7 +406,7 @@ def next_issue(plan: RoomPlan, start: RoomStart, layout: Layout, *, space: str =
     ------
     PlanError
         The newer issue has no such room, its room can't be a room plan (``from_layout``), or a
-        guide would be outside it.
+        guide or a tile something is placed from would be outside it.
     """
     known = {s.source_id for s in layout.spaces if s.source_id}
     new = from_layout(layout, space or (
@@ -422,6 +450,7 @@ def next_issue(plan: RoomPlan, start: RoomStart, layout: Layout, *, space: str =
         doors=tuple(_hung(d, corrected.get(d.name)) for d in new.plan.doors),
         items=(*new.plan.items, *(i for i in after.items if i.name not in ours)),
         locks=(*new.plan.locks, *(k for k in after.locks if k.name not in ours)),
+        tiles=new.plan.tiles or plan.tiles,
         fire_ratings=(*new.plan.fire_ratings, *(
             f for f in plan.fire_ratings
             if f not in start.plan.fire_ratings and f.wall not in rated)),
@@ -456,6 +485,8 @@ def _not_ours(plan: RoomPlan, start: RoomStart, boxes: dict[str, Box]) -> list[s
     if plan.doors != start.plan.doors:
         out.append("The plan's doors are different. They are the building's, so they stay as they "
                    "were.")  # fmt: skip
+    if plan.tiles != start.plan.tiles:
+        out.append("The plan's floor tiles are different. The layout keeps the ones it has.")
     if (plan.width_mm, plan.depth_mm) != (start.plan.width_mm, start.plan.depth_mm):
         out.append("The plan's room is another size. Its walls are the building's, so they stay.")
     return out
