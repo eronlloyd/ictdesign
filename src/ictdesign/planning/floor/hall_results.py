@@ -186,7 +186,7 @@ def finish(hall: HallFile, designs: Iterable[Design], rules: RuleSet | None = No
         rules = hall.ruleset()
     out = []
     for d in designs:
-        served = hall.serve(d.plan, d.layout, d.cabling)
+        served = hall.serve(d.plan, d.layout, d.cabling, rules=rules)
         layout, fit, why = hall.close(served.layout if served else d.layout), None, ""
         try:
             fit = hall.rack_up(d.plan, layout)
@@ -578,14 +578,15 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
 
 
 def _add_gear(d: Drawing, gear: Sequence[Gear]) -> None:
-    """The cooling units and power racks over the trays, by name. The tags of the pathways are
-    hidden: several busways over a row have no room for theirs, and keep them as titles."""
+    """The cooling units, power racks and air handlers over the trays, by name. The tags
+    of the pathways are hidden: several busways over a row have no room for theirs, and keep them
+    as titles."""
     d.layers[TAGS] = replace(d.layers.get(TAGS, Layer()), visible=False)
-    d.layers.setdefault("gear", Layer(label="Cooling units and power racks"))
+    d.layers.setdefault("gear", Layer(label="Units on the floor"))
     for g in gear:
         x0, y0, x1, y1 = g.box_mm
         color, _ = GEAR_COLORS[g.item.kind]
-        says = g.name.partition(f"{g.pod} ")[2]
+        says = g.name.removeprefix(f"{g.pod} ")
         wide, deep = max(x1 - x0, y1 - y0), min(x1 - x0, y1 - y0)
         size = min(0.8 * wide * 100 / text_width(says, 100), 0.35 * deep)
         d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=color, stroke="#ffffff", width=20,

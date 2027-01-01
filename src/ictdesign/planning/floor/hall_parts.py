@@ -53,8 +53,9 @@ _KINDS = {
                      "WIRELESSACCESSPOINT"),
     "light": ("Light", "IfcLightFixture", "DIRECTIONSOURCE", ""),
 }  # fmt: skip
-# what a cooling unit and a power rack are in a building model, and their look
+# what a cooling unit, a power rack and an air handler are in a building model, and their look
 _GEAR = {"cdu": ("IfcHeatExchanger", "PLATE", "cooling"),
+         "air-handler": ("IfcUnitaryEquipment", "AIRHANDLER", "cooling"),
          "power-rack": ("IfcTransformer", "RECTIFIER", "power")}  # fmt: skip
 _READER_MM = 1070.0  # a card reader above the floor: our default, within reach of a wheelchair
 _PLATE_MM = 150.0, 150.0, 10.0  # a pole's ceiling plate as drawn: the makers' sheets give no size
@@ -227,9 +228,10 @@ def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
     share
         As for ``materials``.
     gear
-        The phase of each cooling unit and power rack, by its name.
+        The phase of each cooling unit, power rack and air handler, by its name.
     cabinets
-        The phase of each cabinet, by its name: its hose and its whips go in with it.
+        The phase of each cabinet, by its name: its hose, its whips and its tap boxes go in with
+        it.
 
     Returns
     -------
@@ -268,7 +270,9 @@ def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
         now = replace(made.layout, service_runs=[
                           r for r in made.layout.service_runs if laid.get(r.name, 1) == n],
                       connections=[c for c in made.layout.connections if n == max(
-                          laid.get(c.run, 1), (cabinets or {}).get(c.rack, 1))])  # fmt: skip
+                          laid.get(c.run, 1), (cabinets or {}).get(c.rack, 1))],
+                      tap_boxes=[b for b in made.layout.tap_boxes if n == max(
+                          laid.get(b.run, 1), (cabinets or {}).get(b.rack, 1))])  # fmt: skip
         lines += service_parts(now)
         lines += _gear_parts(g for g in _gear(made) if (gear or {}).get(g.name, 1) == n)
     return out
@@ -279,7 +283,7 @@ def _gear(made: Finished) -> tuple[Gear, ...]:
 
 
 def _gear_parts(gear: Iterable[Gear]) -> list[tuple[Any, ...]]:
-    """The cooling units and power racks, as lines of the bill."""
+    """The cooling units, power racks and air handlers, as lines of the bill."""
     count = Counter((g.item.slug, g.item.name) for g in gear)
     return [(n, "each", f"generic:{slug}", name, "element") for (slug, name), n in count.items()]
 
@@ -497,10 +501,8 @@ def _gear_elements(gear: Iterable[Gear], schema: str) -> list[Element]:
         cls, pre, look = _GEAR[g.item.kind]
         pre, obj = resolve(schema, cls, pre, object_type="")
         x0, y0, x1, y1 = g.box_mm
-        psets = (("ICT_FloorEquipment", (("Kind", ("IfcLabel", g.item.kind)),
-                                         ("Item", ("IfcLabel", g.item.name)),
-                                         ("Pod", ("IfcLabel", g.pod)),
-                                         ("Row", ("IfcLabel", g.row)))),)  # fmt: skip
+        said = (("Kind", g.item.kind), ("Item", g.item.name), ("Pod", g.pod), ("Row", g.row))
+        psets = (("ICT_FloorEquipment", tuple((k, ("IfcLabel", v)) for k, v in said if v)),)
         box = Geometry("box", (0.0, 0.0, 0.0, x1 - x0, y1 - y0, g.item.size_mm()[1]))
         out.append(Element(f"gear:{g.name}", cls, pre, obj, g.name, (x0, -y1, 0.0), tag=g.name,
                            style=look, psets=psets, geometry=(box,)))  # fmt: skip

@@ -55,6 +55,7 @@ from ..supports.racking import (
 from ..supports.strut import SupportError
 from .clashes import Solid, solids, touching
 from .components import Component, ComponentError, components
+from .tap_boxes import tap_kg_per_m
 from .trapezes import carried_mm
 from .trapezes import own_kg_per_m as _own
 from .trapezes import rated_kg_per_m as typical_kg_per_m
@@ -182,7 +183,7 @@ def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None
     given, most = kg_per_m or {}, rated_kg_per_m or {}
     if unknown := sorted({*given, *most} - {w.name for w in layout.pathways}):
         raise ComponentError(f"No pathway named {', '.join(unknown)}.")
-    length_mm = carried_mm(parts)
+    length_mm, taps = carried_mm(parts), tap_kg_per_m(layout)
     out: list[Carried | Resting] = []
     unrated = set()
     for c in parts:
@@ -191,9 +192,11 @@ def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None
         if typical_kg_per_m(c) is None and c.pathway not in given and c.pathway not in most:
             unrated.add(c.pathway)
         (x, y, z), (ux, _) = c.points[0], c.arms[0]
-        kg = load_kg_per_m(c, given.get(c.pathway), most.get(c.pathway)) * length_mm[c.key] / 1000
+        kg = load_kg_per_m(c, given.get(c.pathway), most.get(c.pathway))
+        kg = (kg + taps.get(c.pathway, 0.0)) * length_mm[c.key] / 1000
         out.append(Resting(c.key, (x, y), 1 if abs(ux) > 0.5 else 0, z, c.width_mm, kg))
-    out += [Carried(r.name, *r.points, r.elevation_mm, r.kg_per_m, r.width_mm)
+    out += [Carried(r.name, *r.points, r.elevation_mm, r.kg_per_m + taps.get(r.name, 0.0),
+                    r.width_mm)
             for r in layout.service_runs if _on(racking, r)]  # fmt: skip
     problems = [Problem("load-unknown", f"{name} has no rated load, so {racking.name} is checked "
                         "without its cables: give its weight in kg_per_m, or what it may "

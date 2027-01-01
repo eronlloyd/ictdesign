@@ -94,6 +94,7 @@ NEAR_MM = 700.0  # how far round a cabinet to look for what is in the way
 REACH_MM = 150.0  # how far beside a cabinet a service may run and still feed it
 _SHARED_MM = 2000.0  # how much longer a route may be to stay out of another service's opening
 _INSIDE_MM = 60.0  # how far a connection is drawn into the cabinet
+_STRAIGHT_MM = 0.5  # a connection this near the middle of its place goes straight in
 FRONT_MM = 300.0  # how far down the front cables are drawn with no horizontal manager to go to
 _FRONT_DEEP_MM = 150.0  # the room in front of a cabinet for the bundles that come down it
 _MOST_BUNDLES = 12  # a run's cables are split into no more bundles than this at one cabinet
@@ -423,6 +424,18 @@ class _Way:
                 return True
         return False
 
+    def _down_to(self, a: float, c: float, z: float) -> float:
+        """How low a stretch straight down from (``c``, ``z``) can go."""
+        return max((z1 for c0, c1, z0, z1 in self._near(a) if c0 < c < c1 and z0 < z),
+                   default=-math.inf)  # fmt: skip
+
+    def _across_to(self, a: float, c: float, z: float, sign: int) -> float:
+        """How far a level stretch from (``c``, ``z``) can go, to more (``sign`` 1) or less."""
+        near = [(c0, c1) for c0, c1, z0, z1 in self._near(a) if z0 < z < z1]
+        if sign > 0:
+            return min((c0 for c0, c1 in near if c1 > c), default=math.inf)
+        return max((c1 for c0, c1 in near if c0 < c), default=-math.inf)
+
     def _levels(self, a: float) -> tuple[list[float], list[float]]:
         """Where it is worth turning: beside, over and under everything near."""
         s, need = self.source, self.link.bend_radius_mm
@@ -468,10 +481,14 @@ class _Way:
             cs, zs = grid[n]
             if way == "down":
                 off = abs(goal - c)
-                if off < 0.5 and z - self.top_mm >= kept and cost + z - self.top_mm <= most:
+                if (
+                    off < _STRAIGHT_MM
+                    and z - self.top_mm >= kept
+                    and cost + z - self.top_mm <= most
+                ):
                     if not self._hit(a, (c, z), (c, self.top_mm)):
                         yield (n, goal, self.top_mm, "in", 0.0), cost + z - self.top_mm, None
-                elif 0.5 <= off <= 2 * need:
+                elif _STRAIGHT_MM <= off <= 2 * need:
                     high = math.sqrt(4 * need * off - off * off)
                     # The S starts as high as it can: at once, or below what is in its way.
                     for at in (z - kept, *(v for v in reversed(zs) if v < z - kept)):
@@ -486,20 +503,30 @@ class _Way:
                             if cost + far <= most:
                                 yield (n, goal, self.top_mm, "in", 0.0), cost + far, at
                             break
-                on = cost + need + z - self.top_mm + abs(goal - c)
-                for to in zs if on <= most else ():
-                    if z - to >= kept + need and not self._hit(a, (c, z), (c, to)):
-                        for turn in ("less", "more"):
+                turns = []
+                for turn, sign in (("less", -1), ("more", 1)):
+                    first = c + sign * 2 * need  # the nearest place it can turn down again
+                    on = 4 * need + abs(goal - first) - _STRAIGHT_MM + z - self.top_mm
+                    if (self.sides[0] - EPS <= first <= self.sides[1] + EPS
+                            and cost + on <= most + EPS):  # fmt: skip
+                        turns.append(turn)
+                low = self._down_to(a, c, z) if turns else 0.0
+                for to in zs if turns else ():
+                    if z - to >= kept + need and to >= max(low, self.top_mm + need - EPS):
+                        for turn in turns:
                             yield (n, c, to, turn, need), cost + z - to + need, None
                 return
             sign = -1 if way == "less" else 1
+            far = self._across_to(a, c, z, sign)
             for to in (*cs, goal):
                 if not self.sides[0] <= to <= self.sides[1]:
                     continue  # out into the aisle
+                again = 2 * need if abs(goal - to) > 2 * need else 0.0  # it must turn twice more
                 if (
                     (to - c) * sign >= kept + need
-                    and cost + abs(to - c) + need + abs(goal - to) + z - self.top_mm <= most
-                    and not self._hit(a, (c, z), (to, z))
+                    and cost + abs(to - c) + need + again + abs(goal - to) + z - self.top_mm
+                    <= most + EPS
+                    and (far - to) * sign >= 0
                 ):
                     yield (n, to, z, "down", need), cost + abs(to - c) + need, None
 

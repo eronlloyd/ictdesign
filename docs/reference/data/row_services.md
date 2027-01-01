@@ -9,7 +9,7 @@ ictdesign.pathways.connections. AC busways are in busway.toml, trays in tray_siz
 
 [[pipe]]: a row header, by its outside diameter od_in and wall wall_in. Its weight is worked out
 from them, full of coolant. nominal_lpm is the flow it is meant for and max_lpm the most it takes;
-supports are at most span_ft apart.
+supports are at most span_ft apart. main = true marks the sizes for mains, which no row's pipe is.
 [[busbar]]: a DC busbar's housing: width_in across the row, height_in, weight_lb_per_ft, and the
 span_ft between its supports.
 [[link]]: what joins a service to a cabinet, by the service it is for: od_mm and the least
@@ -22,16 +22,20 @@ chosen. All of it needs validation (pending).
 
 ## `[[pipe]]`
 
-2 rows.
+5 rows.
 
-| `slug` | `name` | `od_in` | `wall_in` | `nominal_lpm` | `max_lpm` | `span_ft` | `basis` | Source |
-|---|---|---|---|---|---|---|---|---|
-| dn100 | 4 in / DN100 stainless pipe, schedule 10S | 4.5 | 0.12 | 1300 | 2600 | 14 | published | [1] |
-| dn150 | 6 in / DN150 stainless pipe, schedule 10S | 6.625 | 0.134 | 3000 | 6000 | 17 | published | [1] |
+| `slug` | `name` | `od_in` | `wall_in` | `nominal_lpm` | `max_lpm` | `span_ft` | `basis` | `main` | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| dn100 | 4 in / DN100 stainless pipe, schedule 10S | 4.5 | 0.12 | 1300 | 2600 | 14 | published |  | [1] |
+| dn150 | 6 in / DN150 stainless pipe, schedule 10S | 6.625 | 0.134 | 3000 | 6000 | 17 | published |  | [1] |
+| dn200 | 8 in / DN200 stainless pipe, schedule 10S | 8.625 | 0.148 | 5100 | 10200 | 19 | ours | true | [2] |
+| dn250 | 10 in / DN250 stainless pipe, schedule 10S | 10.75 | 0.165 | 8000 | 16000 | 22 | ours | true | [2] |
+| dn300 | 12 in / DN300 stainless pipe, schedule 10S | 12.75 | 0.18 | 11300 | 22600 | 23 | ours | true | [2] |
 
 **Sources**
 
 1. ASME B36.19M pipe sizes, schedule 10S; Vertiv CoolChip fluid network data sheet SL-80583 gives 4 and 6 in row headers in 304L stainless steel, with their nominal and maximum flows; supports: the spacing for steel pipe full of water in MSS SP-58 (needs validation, pending)
+2. ASME B36.19M pipe sizes, schedule 10S. Flows: ictdesign.dev, the speed that the 6 in row header of Vertiv SL-80583 has at its nominal and maximum flows, about 2.4 and 4.9 m/s; supports: the spacing for steel pipe full of water in MSS SP-58. The mechanical engineer sizes the mains (needs validation, pending)
 
 ## `[[busbar]]`
 

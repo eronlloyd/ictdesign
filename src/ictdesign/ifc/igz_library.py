@@ -62,7 +62,7 @@ _KINDS = {
     "psu": "Power", "bbu": "Power", "monitor": "Power", "power-shelf": "Power",
     "battery-shelf": "Power", "power-rack": "Power", "compute": "Servers and trays",
     "switch": "Network", "cartridge": "Network", "manifold": "Cooling", "rear-door": "Cooling",
-    "cdu": "Cooling",
+    "cdu": "Cooling", "air-handler": "Cooling",
 }  # fmt: skip
 _HERE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
 

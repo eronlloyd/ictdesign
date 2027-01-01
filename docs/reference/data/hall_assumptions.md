@@ -130,7 +130,7 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 
 ## `[[found]]`
 
-33 rows.
+38 rows.
 
 | `key` | `what` | `name` | `unit` | `used` | Source |
 |---|---|---|---|---|---|
@@ -167,8 +167,14 @@ tests/test_planning_floor_assumptions.py, which fails for a field in neither pla
 | way in: lift_rated_kg | way_in.lift_rated_kg | Load a lift is rated for | kg | Whether the lift carries a load | [2] |
 | way in: rolling_kn | way_in.rolling_kn | Load on one wheel that the floors on the way in carry | kN | The floors on the way in | [2] |
 | way in: distributed_kn_m2 | way_in.distributed_kn_m2 | Spread load that the floors on the way in carry | kN/m² | The floors on the way in | [2] |
+| mains | coolant mains | Size of the coolant mains |  | The mains at the rows' ends, and what they weigh | [3] |
+| tap_box | power.tap_box | Tap boxes of the busways, one for each circuit |  | The room under the busways, and what hangs from the ceiling | [3] |
+| air_handler_spare | power.air_handler_spare | Spare air handlers in the hall |  | The places kept along the walls | [3] |
+| air_handler_mm | power.air_handler_mm | Width, depth and height of an air handler | mm | The places kept along the walls | [3] |
+| air_handler_kg | power.air_handler_kg | An air handler in service | kg | The floor load checks | [3] |
 
 **Sources**
 
 1. Each value has its own: see data/structural_loads.toml and data/planning.toml
 2. Each value has its own: see data/way_in.toml and data/structural_loads.toml
+3. Each value has its own: see data/row_services.toml, data/busway.toml, data/rack_equipment.toml and data/planning.toml

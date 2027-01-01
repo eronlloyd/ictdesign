@@ -27,7 +27,7 @@ __all__ = ["moved"]
 # The fields that hold places on the floor, whatever holds them. A place is x and y; a connection's
 # has a height too, which stays.
 PLACES = ("points", "outline", "openings", "origin_mm", "start", "end", "without", "broken",
-          "perforated", "slack_at")  # fmt: skip
+          "perforated", "slack_at", "box_mm")  # fmt: skip
 ALONG = (("x_mm", 0), ("y_mm", 1), ("xs_mm", 0), ("ys_mm", 1))
 _INSIDE = ("keepouts", "grids", "joists", "joints")  # the fields that hold more things with places
 
@@ -67,6 +67,8 @@ def _move(thing: Any, by: Point) -> None:
         if f.name in _INSIDE:
             for x in value:
                 _move(x, by)
+        elif f.name == "box_mm":
+            object.__setattr__(thing, f.name, (*_shifted(value[:2], by), *_shifted(value[2:], by)))
         elif f.name in PLACES:
             object.__setattr__(thing, f.name, _shifted(value, by))
         else:

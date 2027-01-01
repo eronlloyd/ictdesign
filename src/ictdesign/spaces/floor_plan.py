@@ -343,10 +343,18 @@ def _roof_openings(layout: Layout) -> set[tuple[str, str]]:
 
 
 def _services(d: Drawing, layout: Layout) -> None:
-    """Busways, busbars and pipes over the rows, and the openings they are connected to."""
+    """Busways, busbars and pipes over the rows, the tap boxes under the busways, and the openings
+    they are connected to."""
     from .keys import rack_name
 
     _runs(d, layout, below=False)
+    if layout.tap_boxes:
+        d.styles["tap-box"] = Style(fill="#ffffff", stroke=_SERVICE_LOOKS["ac-busway"][0],
+                                    width=8.0, layer="pathways/services")  # fmt: skip
+    for b in layout.tap_boxes:
+        x0, y0, x1, y1 = b.box_mm
+        d.add(Rect(x0, y0, x1 - x0, y1 - y0, style="tap-box",
+                   title=f"{b.name} · {b.elevation_mm:g} AFF"))  # fmt: skip
     used = _roof_openings(layout)
     if not used:
         return
@@ -409,7 +417,7 @@ def _coordination(d: Drawing, layout: Layout, sections, elevations=()) -> None:
         _racking(d, layout)
     if layout.backboards:
         _backboards(d, layout)
-    if layout.service_runs or layout.connections:
+    if layout.service_runs or layout.connections or layout.tap_boxes:
         _services(d, layout)
     for sl in sections:
         (ax, ay), (bx_, by_) = sl.start, sl.end
@@ -1739,6 +1747,8 @@ def floor_plan(
              (f"service-{k}", _SERVICE_LOOKS[k][1])
              for k, low in dict.fromkeys((r.kind, r.elevation_mm < 0)
                                          for r in layout.service_runs)]  # fmt: skip
+    if layout.tap_boxes:
+        keys.append(("tap-box", "Tap box under a busway"))
     if layout.backboards:
         keys.append(("backboard", "Plywood backboard"))
     if _roof_openings(layout):

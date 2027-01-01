@@ -56,6 +56,7 @@ if TYPE_CHECKING:  # typed here, imported where used: these modules import this 
     from ..pathways.guide_lines import GuideLine
     from ..pathways.services import ServiceRun
     from ..pathways.systems import PathwaySystem
+    from ..pathways.tap_boxes import TapBox
     from ..routing.rules import Plenum
     from ..supports.racking import Racking
     from .backboards import Backboard
@@ -657,6 +658,7 @@ class Layout:
     racking: list[Racking] = field(default_factory=list)  # put up with pathways.racking.put_up
     service_runs: list[ServiceRun] = field(default_factory=list)  # busbars, pipes: over_row
     connections: list[Connection] = field(default_factory=list)  # pathways.connections.connect
+    tap_boxes: list[TapBox] = field(default_factory=list)  # pathways.tap_boxes.tap_boxes
     backboards: list[Backboard] = field(default_factory=list)  # plywood on the walls
     building: BuildingRoom | None = None  # None: the room is made up, or drawn here
     mirrored_from: str = ""  # the name of the layout it is the mirror image of

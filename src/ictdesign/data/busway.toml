@@ -9,6 +9,9 @@
 # [[support]]: how the track is held: supports at most span_in apart, and sections up to
 # section_ft long.
 #
+# [[tap_box]]: a box that plugs into the track and feeds one cabinet's circuit: amperage_a it is
+# rated for, length_mm along the track, width_mm across it, height_mm below it, and weight_kg.
+#
 # Generic names only, no makers' part numbers. Take the sizes from the busway chosen.
 
 [[support]]
@@ -66,3 +69,36 @@ width_in = 4.09
 height_in = 9.13
 weight_lb_per_ft = 18.62
 source = "Vertiv Powerbar iMPB data sheet, SL-70397 (EN-NA), five-bar housings, listed to UL 857 and rated for continuous current: https://www.vertiv.com/4ad770/globalassets/shared/vertiv-powerbar-impb-data-sheet-sl-70397_en_na.pdf"
+
+[[tap_box]]
+slug = "tap-32a"
+name = "Tap box, 32 A, one circuit"
+amperage_a = 32
+length_mm = 233
+width_mm = 130
+height_mm = 232.5
+weight_kg = 4.5
+basis = "published"
+source = "Vertiv Powerbar iMPB tap-off units brochure, SL-71368: https://www.vertiv.com/49dbc9/globalassets/products/critical-power/busway-and-busduct/vertiv-powerbar-impb/vertiv-powerbar-impb-tap-off-units-brochure-sl-71368.pdf. The brochure gives three sizes without saying which is which: the longest along the track is our reading (needs validation, pending)"
+
+[[tap_box]]
+slug = "tap-63a"
+name = "Tap box, 63 A, one circuit"
+amperage_a = 63
+length_mm = 413
+width_mm = 130
+height_mm = 232.5
+weight_kg = 7
+basis = "published"
+source = "Vertiv Powerbar iMPB tap-off units brochure, SL-71368: https://www.vertiv.com/49dbc9/globalassets/products/critical-power/busway-and-busduct/vertiv-powerbar-impb/vertiv-powerbar-impb-tap-off-units-brochure-sl-71368.pdf. The brochure gives three sizes without saying which is which: the longest along the track is our reading (needs validation, pending)"
+
+[[tap_box]]
+slug = "tap-125a"
+name = "Tap box, 125 A, one circuit, stand-in size"
+amperage_a = 125
+length_mm = 593
+width_mm = 130
+height_mm = 232.5
+weight_kg = 9
+basis = "ours"
+source = "ictdesign.dev stand-in: no brochure with sizes for a 125 A box was found, so it has the longest housing of the 63 A ones (Vertiv SL-71368); take it from the busway chosen (needs validation, pending)"

@@ -32,7 +32,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 16 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
 | [`building_joints.toml`](building_joints.md) | assumed, crossing | 14 |  |
-| [`busway.toml`](busway.md) | support, busway | 6 |  |
+| [`busway.toml`](busway.md) | support, busway, tap_box | 9 |  |
 | [`cable_functions.toml`](cable_functions.md) | function | 7 |  |
 | [`cable_listings.toml`](cable_listings.md) | listing | 25 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |
@@ -80,8 +80,8 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`form_factors.toml`](form_factors.md) | form_factor, tab_color | 32 |  |
 | [`framing.toml`](framing.md) | stud, box, rule | 10 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
-| [`glossary.toml`](glossary.md) | term | 29 |  |
-| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 118 |  |
+| [`glossary.toml`](glossary.md) | term | 32 |  |
+| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 123 |  |
 | [`hall_door_security.toml`](hall_door_security.md) | set, lock, limit | 11 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
@@ -113,7 +113,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`outlets.toml`](outlets.md) | faceplate, mounting, work_area, link_rule | 19 |  |
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
 | [`pens.toml`](pens.md) | pen, layer | 22 |  |
-| [`planning.toml`](planning.md) | availability_class, system, default | 45 |  |
+| [`planning.toml`](planning.md) | availability_class, system, default | 46 |  |
 | [`plugs.toml`](plugs.md) | plug, polish, rf_plug | 23 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |
@@ -125,7 +125,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
 | [`raceway_parts.toml`](raceway_parts.md) | leg, maker, part | 298 |  |
 | [`raceways.toml`](raceways.md) | tube_fit, size | 9 |  |
-| [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 107 |  |
+| [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 113 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racking.toml`](racking.md) | tube, steel, rule | 22 |  |
 | [`racks.toml`](racks.md) | role, openings, managers, rack_type, device_type, module_type | 52 |  |
@@ -142,7 +142,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`room_sizing.toml`](room_sizing.md) | tr_size, rule | 4 |  |
 | [`room_uses.toml`](room_uses.md) | group, use | 35 |  |
 | [`routing_rules.toml`](routing_rules.md) | rule | 10 |  |
-| [`row_services.toml`](row_services.md) | pipe, busbar, link, rule | 11 |  |
+| [`row_services.toml`](row_services.md) | pipe, busbar, link, rule | 14 |  |
 | [`security_access.toml`](security_access.md) | link, point, lock_load, device_load, standby, power_rule, wire | 31 |  |
 | [`security_hardware.toml`](security_hardware.md) | category, function, finish, hinge_rule, egress_rule, fit_rule | 62 |  |
 | [`security_intrusion.toml`](security_intrusion.md) | sensor, delay | 7 |  |

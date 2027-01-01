@@ -313,6 +313,11 @@ value = 1
 source = "Planning default: one coolant distribution unit more than each pod needs, so one can be serviced; set from the mechanical design"
 
 [[default]]
+slug = "air-handler-spare"
+value = 1
+source = "Planning default: one air handler more than the hall needs, so one can be serviced; set from the mechanical design"
+
+[[default]]
 slug = "power-rack-spare"
 value = 1
 source = "Planning default: one power rack more than each pod needs, so one can be serviced; set from the electrical design"

@@ -39,7 +39,7 @@ ocp_documents.toml.
 
 ## `[[item]]`
 
-32 rows.
+38 rows.
 
 | `slug` | `name` | `purpose` | `label` | `kind` | `width_mm` | `height_mm` | `depth_mm` | `supply_w` | `airflow` | `input_w` | `backup_w` | `max_weight_kg` | `floor_standing` | `weight_kg` | `shipping_kg` | `load_w` | `cooling_w` | `flow_lpm` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -65,16 +65,22 @@ ocp_documents.toml.
 | blind-mate-manifold | Blind mate manifold, Open Rack V3 | Carries coolant up the rear of the rack, to and from each tray's couplings | MANIFOLD | manifold | 50.8 | 1984.41 | 56 |  |  |  |  |  |  |  |  |  |  |  | [18] |
 | rear-door-hx | Rear door heat exchanger, on floor mounts | Cools the air that leaves the rack, with liquid from the building | REAR DOOR | rear-door | 716 | 2397.78 | 331.91 |  |  |  |  |  | true |  |  |  |  |  | [19] |
 | cdu-2mw | Coolant distribution unit, 2 MW, liquid to liquid | Moves heat from the racks' coolant loop to the building's water, and keeps th… | CDU 2 MW | cdu | 1657.35 | 2322.58 | 1074.17 |  |  |  |  |  | true | 3129.8 | 2404 | 74000 | 2000000 | 1892.7 | [20] |
-| power-rack | Disaggregated power rack, 1.1 MW | Turns the building's AC into ±400 V DC for the power shelves of other racks | POWER RACK | power-rack | 600 | 2329 | 1219 | 1100000 |  |  |  | 2721.6 | true |  |  |  |  |  | [21] |
-| uqd-02 | Universal quick disconnect, size 02 |  | UQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 2.27 | [22] |
-| uqd-04 | Universal quick disconnect, size 04 |  | UQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 6.44 | [22] |
-| uqd-06 | Universal quick disconnect, size 06 |  | UQD06 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 11.36 | [22] |
-| uqd-08 | Universal quick disconnect, size 08 |  | UQD08 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 17.79 | [22] |
-| mqd-02 | Mini quick disconnect, size 02 |  | MQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 2.08 | [23] |
-| mqd-03 | Mini quick disconnect, size 03 |  | MQD03 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 4.54 | [23] |
-| mqd-04 | Mini quick disconnect, size 04 |  | MQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 6.81 | [23] |
-| bmqc | Blind mate quick connector, plug and socket |  | BMQC | coupling |  |  |  |  |  |  |  |  |  | 0.382 |  |  |  | 9 | [24] |
-| pbmc | Pivoting blind mate coupling |  | PBMC | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 36 | [25] |
+| crah-40kw | Computer room air handler, chilled water, 40.5 kW | Takes heat out of the room's air into the building's chilled water | CRAH 40 kW | air-handler | 1250 | 1980 | 850 |  |  |  |  |  | true |  |  |  | 40500 |  | [21] |
+| crah-56kw | Computer room air handler, chilled water, 55.5 kW | Takes heat out of the room's air into the building's chilled water | CRAH 56 kW | air-handler | 1650 | 1980 | 850 |  |  |  |  |  | true |  |  |  | 55500 |  | [21] |
+| crah-72kw | Computer room air handler, chilled water, 72.4 kW | Takes heat out of the room's air into the building's chilled water | CRAH 72 kW | air-handler | 2050 | 1980 | 850 |  |  |  |  |  | true |  |  |  | 72400 |  | [21] |
+| crah-85kw | Computer room air handler, chilled water, 85.2 kW | Takes heat out of the room's air into the building's chilled water | CRAH 85 kW | air-handler | 2450 | 1980 | 850 |  |  |  |  |  | true |  |  |  | 85200 |  | [21] |
+| crah-103kw | Computer room air handler, chilled water, 102.6 kW | Takes heat out of the room's air into the building's chilled water | CRAH 103 kW | air-handler | 2850 | 1980 | 850 |  |  |  |  |  | true |  |  |  | 102600 |  | [21] |
+| crah-120kw | Computer room air handler, chilled water, 119.7 kW | Takes heat out of the room's air into the building's chilled water | CRAH 120 kW | air-handler | 3250 | 1980 | 850 |  |  |  |  |  | true |  |  |  | 119700 |  | [21] |
+| power-rack | Disaggregated power rack, 1.1 MW | Turns the building's AC into ±400 V DC for the power shelves of other racks | POWER RACK | power-rack | 600 | 2329 | 1219 | 1100000 |  |  |  | 2721.6 | true |  |  |  |  |  | [22] |
+| uqd-02 | Universal quick disconnect, size 02 |  | UQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 2.27 | [23] |
+| uqd-04 | Universal quick disconnect, size 04 |  | UQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 6.44 | [23] |
+| uqd-06 | Universal quick disconnect, size 06 |  | UQD06 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 11.36 | [23] |
+| uqd-08 | Universal quick disconnect, size 08 |  | UQD08 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 17.79 | [23] |
+| mqd-02 | Mini quick disconnect, size 02 |  | MQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 2.08 | [24] |
+| mqd-03 | Mini quick disconnect, size 03 |  | MQD03 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 4.54 | [24] |
+| mqd-04 | Mini quick disconnect, size 04 |  | MQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 6.81 | [24] |
+| bmqc | Blind mate quick connector, plug and socket |  | BMQC | coupling |  |  |  |  |  |  |  |  |  | 0.382 |  |  |  | 9 | [25] |
+| pbmc | Pivoting blind mate coupling |  | PBMC | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 36 | [26] |
 
 **Sources**
 
@@ -98,11 +104,12 @@ ocp_documents.toml.
 18. OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 1: 50.8 x 56 mm greatest section, 1984.41 mm greatest length of tube
 19. OCP Project Deschutes, version 1.0.0 (26 February 2026), section 18.10, its mount included
 20. OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 3.1 and 3.2: 65.25 x 91.44 x 42.29 in, 6,900 lb wet and 5,300 lb dry, 500 gpm, 2,000 kW, 74 kW used
-21. OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 6 and table 1 (one of three sizes); 6,000 lb target load; 1.1 MW is the top of table 5
-22. OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: rated flow
-23. OCP MQD/MQDB Design Specification, version 1.0.0 (8 October 2026), operating table: minimum flow rating
-24. OCP Open Rack V3 Blind Mate Quick Connector Specification, Revision 1.0 (4 June 2024), tables 8.1.3 and 8.2.3 (193 g socket and 189 g plug at most) and its greatest flow rate, 9 L/min
-25. OCP Pivoting Blind Mate Coupling (PBMC) Specification, Revision 1.0 (15 April 2026), greatest flow rate; the plug alone weighs up to 330 g, so the pair has no weight here
+21. Munters EDPAC CRAC and CRAH data sheet 16466, March 2024: https://munters.com/globalassets/digizuite/16466-en-edpac-crac-crah-ps-en-202403pdf (sensible cooling on chilled water, unit length, depth and height; it gives no weight)
+22. OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 6 and table 1 (one of three sizes); 6,000 lb target load; 1.1 MW is the top of table 5
+23. OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: rated flow
+24. OCP MQD/MQDB Design Specification, version 1.0.0 (8 October 2026), operating table: minimum flow rating
+25. OCP Open Rack V3 Blind Mate Quick Connector Specification, Revision 1.0 (4 June 2024), tables 8.1.3 and 8.2.3 (193 g socket and 189 g plug at most) and its greatest flow rate, 9 L/min
+26. OCP Pivoting Blind Mate Coupling (PBMC) Specification, Revision 1.0 (15 April 2026), greatest flow rate; the plug alone weighs up to 330 g, so the pair has no weight here
 
 ## `[[holds]]`
 

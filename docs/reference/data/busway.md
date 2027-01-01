@@ -14,6 +14,9 @@ weight_lb_per_ft without its tap boxes. max_v is the highest voltage between lin
 [[support]]: how the track is held: supports at most span_in apart, and sections up to
 section_ft long.
 
+[[tap_box]]: a box that plugs into the track and feeds one cabinet's circuit: amperage_a it is
+rated for, length_mm along the track, width_mm across it, height_mm below it, and weight_kg.
+
 Generic names only, no makers' part numbers. Take the sizes from the busway chosen.
 ```
 
@@ -44,3 +47,18 @@ Generic names only, no makers' part numbers. Take the sizes from the busway chos
 **Sources**
 
 1. Vertiv Powerbar iMPB data sheet, SL-70397 (EN-NA), five-bar housings, listed to UL 857 and rated for continuous current: https://www.vertiv.com/4ad770/globalassets/shared/vertiv-powerbar-impb-data-sheet-sl-70397_en_na.pdf
+
+## `[[tap_box]]`
+
+3 rows.
+
+| `slug` | `name` | `amperage_a` | `length_mm` | `width_mm` | `height_mm` | `weight_kg` | `basis` | Source |
+|---|---|---|---|---|---|---|---|---|
+| tap-32a | Tap box, 32 A, one circuit | 32 | 233 | 130 | 232.5 | 4.5 | published | [1] |
+| tap-63a | Tap box, 63 A, one circuit | 63 | 413 | 130 | 232.5 | 7 | published | [1] |
+| tap-125a | Tap box, 125 A, one circuit, stand-in size | 125 | 593 | 130 | 232.5 | 9 | ours | [2] |
+
+**Sources**
+
+1. Vertiv Powerbar iMPB tap-off units brochure, SL-71368: https://www.vertiv.com/49dbc9/globalassets/products/critical-power/busway-and-busduct/vertiv-powerbar-impb/vertiv-powerbar-impb-tap-off-units-brochure-sl-71368.pdf. The brochure gives three sizes without saying which is which: the longest along the track is our reading (needs validation, pending)
+2. ictdesign.dev stand-in: no brochure with sizes for a 125 A box was found, so it has the longest housing of the 63 A ones (Vertiv SL-71368); take it from the busway chosen (needs validation, pending)

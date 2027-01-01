@@ -310,6 +310,84 @@ flow_lpm = 1892.7
 floor_standing = true
 source = "OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 3.1 and 3.2: 65.25 x 91.44 x 42.29 in, 6,900 lb wet and 5,300 lb dry, 500 gpm, 2,000 kW, 74 kW used"
 
+[[item]]
+slug = "crah-40kw"
+name = "Computer room air handler, chilled water, 40.5 kW"
+purpose = "Takes heat out of the room's air into the building's chilled water"
+label = "CRAH 40 kW"
+kind = "air-handler"
+width_mm = 1250
+height_mm = 1980
+depth_mm = 850
+cooling_w = 40500
+floor_standing = true
+source = "Munters EDPAC CRAC and CRAH data sheet 16466, March 2024: https://munters.com/globalassets/digizuite/16466-en-edpac-crac-crah-ps-en-202403pdf (sensible cooling on chilled water, unit length, depth and height; it gives no weight)"
+
+[[item]]
+slug = "crah-56kw"
+name = "Computer room air handler, chilled water, 55.5 kW"
+purpose = "Takes heat out of the room's air into the building's chilled water"
+label = "CRAH 56 kW"
+kind = "air-handler"
+width_mm = 1650
+height_mm = 1980
+depth_mm = 850
+cooling_w = 55500
+floor_standing = true
+source = "Munters EDPAC CRAC and CRAH data sheet 16466, March 2024: https://munters.com/globalassets/digizuite/16466-en-edpac-crac-crah-ps-en-202403pdf (sensible cooling on chilled water, unit length, depth and height; it gives no weight)"
+
+[[item]]
+slug = "crah-72kw"
+name = "Computer room air handler, chilled water, 72.4 kW"
+purpose = "Takes heat out of the room's air into the building's chilled water"
+label = "CRAH 72 kW"
+kind = "air-handler"
+width_mm = 2050
+height_mm = 1980
+depth_mm = 850
+cooling_w = 72400
+floor_standing = true
+source = "Munters EDPAC CRAC and CRAH data sheet 16466, March 2024: https://munters.com/globalassets/digizuite/16466-en-edpac-crac-crah-ps-en-202403pdf (sensible cooling on chilled water, unit length, depth and height; it gives no weight)"
+
+[[item]]
+slug = "crah-85kw"
+name = "Computer room air handler, chilled water, 85.2 kW"
+purpose = "Takes heat out of the room's air into the building's chilled water"
+label = "CRAH 85 kW"
+kind = "air-handler"
+width_mm = 2450
+height_mm = 1980
+depth_mm = 850
+cooling_w = 85200
+floor_standing = true
+source = "Munters EDPAC CRAC and CRAH data sheet 16466, March 2024: https://munters.com/globalassets/digizuite/16466-en-edpac-crac-crah-ps-en-202403pdf (sensible cooling on chilled water, unit length, depth and height; it gives no weight)"
+
+[[item]]
+slug = "crah-103kw"
+name = "Computer room air handler, chilled water, 102.6 kW"
+purpose = "Takes heat out of the room's air into the building's chilled water"
+label = "CRAH 103 kW"
+kind = "air-handler"
+width_mm = 2850
+height_mm = 1980
+depth_mm = 850
+cooling_w = 102600
+floor_standing = true
+source = "Munters EDPAC CRAC and CRAH data sheet 16466, March 2024: https://munters.com/globalassets/digizuite/16466-en-edpac-crac-crah-ps-en-202403pdf (sensible cooling on chilled water, unit length, depth and height; it gives no weight)"
+
+[[item]]
+slug = "crah-120kw"
+name = "Computer room air handler, chilled water, 119.7 kW"
+purpose = "Takes heat out of the room's air into the building's chilled water"
+label = "CRAH 120 kW"
+kind = "air-handler"
+width_mm = 3250
+height_mm = 1980
+depth_mm = 850
+cooling_w = 119700
+floor_standing = true
+source = "Munters EDPAC CRAC and CRAH data sheet 16466, March 2024: https://munters.com/globalassets/digizuite/16466-en-edpac-crac-crah-ps-en-202403pdf (sensible cooling on chilled water, unit length, depth and height; it gives no weight)"
+
 # --- racks beside the rack -------------------------------------------------------------------------
 
 [[item]]

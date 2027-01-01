@@ -2599,8 +2599,9 @@ def _backboard_elements(layout: Layout, schema: str) -> list[Element]:
 
 
 def _service_elements(layout: Layout, schema: str) -> list[Element]:
-    """Busways, busbars and pipes over the rows (``pathways.services``), what joins them to the
-    cabinets (``pathways.connections``) and the openings those go in by."""
+    """Busways, busbars and pipes over the rows (``pathways.services``), the tap boxes under the
+    busways (``pathways.tap_boxes``), what joins them to the cabinets (``pathways.connections``)
+    and the openings those go in by."""
     from ..spaces.hall import top_mm
     from ..spaces.keys import rack_name
 
@@ -2625,6 +2626,18 @@ def _service_elements(layout: Layout, schema: str) -> list[Element]:
                            _xyz(*a, r.elevation_mm), _dir(b[0] - a[0], b[1] - a[1]),
                            geometry=(shape,), style=r.kind, psets=(props,),
                            systems=systems.get(r.service, ())))  # fmt: skip
+    for tap in layout.tap_boxes:
+        pre, obj = resolve(schema, "IfcJunctionBox", "POWER")
+        x0, y0, x1, y1 = tap.box_mm
+        props = _pset("ICT_TapBox", ("Busway", _label(tap.run)), ("Rack", _label(tap.rack)),
+                      ("Circuit", ("IfcInteger", tap.circuit)), ("Size", _label(tap.size)),
+                      ("Weight", ("IfcMassMeasure", tap.weight_kg)))  # fmt: skip
+        out.append(Element(f"tap-box:{tap.name}", "IfcJunctionBox", pre, obj, tap.name,
+                           _xyz(x0, y1, tap.elevation_mm),
+                           geometry=(Geometry("box", (0.0, 0.0, 0.0, _r(x1 - x0), _r(y1 - y0),
+                                                      _r(tap.height_mm))),),
+                           style="ac-busway", psets=(props,),
+                           systems=("system:electrical",)))  # fmt: skip
     used = {(c.rack, c.opening) for c in layout.connections}
     for p in layout.racks if used else ():
         name = rack_name(layout, p)

@@ -98,13 +98,14 @@ RUNS = ("tray", "power", "coolant")  # what carries something along the hall
 STEEL = ("post", "beam of racking")
 FLOOR = ("door", "working-space", "reserved", POST_KIND)  # keepouts that are floor, not things
 _HOLDS_UP = ("beam", "slab")  # what a rod may run up to or past
-_SHUTS_IN = ("power", "coolant", "duct", "beam", "plumbing")  # over a tray, they keep hands out
+# over a tray, they keep hands out
+_SHUTS_IN = ("power", "tap box", "coolant", "duct", "beam", "plumbing")
 
 _LOOK = {"tray": ("#fff3d6", "#c27c00"), "power": ("#fbe3ea", "#a61e4d"),
          "coolant": ("#dcebfa", "#1c5aa3"), "support": ("#c9ced6", "#4a5568"),
          "roof": ("#e3f0fb", "#1c5aa3"), "lighting": ("#fff9c4", "#b08800"),
          "sprinkler": ("#ffe3e3", "#e03131"), "duct": ("#e7f5ff", "#1c7ed6"),
-         "device": ("#ebe4fb", "#6250d6")}  # fmt: skip
+         "device": ("#ebe4fb", "#6250d6"), "tap box": ("#f5c2cf", "#a61e4d")}  # fmt: skip
 _OTHER = ("#dee2e6", "#495057")
 _BAD = "#b42318"
 
@@ -116,7 +117,8 @@ _BAD = "#b42318"
 class Over:
     """One thing over the floor, or part of one: its ``name``, its ``kind``, its box in plan and
     the heights it fills. A trapeze's strut and rods are one each and ``hold`` the same pathways.
-    ``kind`` is ``tray``, ``power`` (a power tray, busway or busbar), ``coolant``, ``support``,
+    ``kind`` is ``tray``, ``power`` (a power tray, busway or busbar), ``tap box``,
+    ``coolant``, ``support``,
     ``post`` or ``beam of racking``, ``roof`` (of a closed aisle), ``device`` (a camera or an
     access point), or the kind of a ``spaces.floor.Keepout``, such as ``lighting``."""
 
@@ -154,6 +156,8 @@ def over_floor(layout: Layout) -> list[Over]:
                 for b in replace(w, width_mm=wide).boxes()]  # fmt: skip
     out += [Over(r.name, r.service, r.box_mm, r.elevation_mm, r.elevation_mm + r.height_mm)
             for r in layout.service_runs]  # fmt: skip
+    out += [Over(b.name, "tap box", b.box_mm, b.elevation_mm, b.elevation_mm + b.height_mm)
+            for b in layout.tap_boxes]  # fmt: skip
     for t in trapezes(layout, parts, share=True):
         holds = tuple(dict.fromkeys(h.pathway for h in t.holds))
         name = f"Trapeze under {_short(holds)}"

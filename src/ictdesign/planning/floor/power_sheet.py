@@ -62,7 +62,11 @@ def said(found: Served, layout: Layout) -> dict[str, Any]:
     dict
         ``services``: each busway, busbar, pipe and power tray with its ``row``, ``kind``, ``size``
         and the ``elevation_mm`` of its underside. ``connections``: how many hoses (``coolant``),
-        whips (``power``) and bundles of cables (``telecom``) reach a cabinet. With a ``[power]`` in
+        whips (``power``) and bundles of cables (``telecom``) reach a cabinet. ``mains``: each
+        coolant main with its ``pod``, ``kind``, ``size``, the ``flow_lpm`` in it, what its size is
+        meant for (``nominal_lpm``) and the ``rows`` it joins. ``tap_boxes``: how many of each
+        size. ``air_handlers``: the ``heat_kw`` left to the air, what each takes (``each_kw``), how
+        many that ``needed``, the ``spare`` ones and how many are ``placed``. With a ``[power]`` in
         the hall's file also its ``it_kw``, all of it heat, the ``feed_kw`` it takes with its
         cooling units and power racks, the ``pods`` and the ``rows``, and what is ``assumed`` and
         whom to ``ask``.
@@ -79,6 +83,16 @@ def said(found: Served, layout: Layout) -> dict[str, Any]:
                          "elevation_mm": w.elevation_mm})  # fmt: skip
     joins = Counter(c.service for c in layout.connections)
     out: dict[str, Any] = {"services": runs, "connections": dict(sorted(joins.items()))}
+    if found.mains:
+        out["mains"] = [{"name": m.name, "pod": m.pod, "kind": m.kind, "size": m.size,
+                         "flow_lpm": m.flow_lpm, "nominal_lpm": m.nominal_lpm,
+                         "rows": list(dict.fromkeys(j.row for j in m.joins))}
+                        for m in found.mains]  # fmt: skip
+    if layout.tap_boxes:
+        out["tap_boxes"] = dict(sorted(Counter(b.size for b in layout.tap_boxes).items()))
+    if a := found.air:
+        out["air_handlers"] = {"heat_kw": a.heat_kw, "each_kw": a.each_kw, "needed": a.needed,
+                               "spare": a.spare, "placed": len(a.units)}  # fmt: skip
     if not (p := found.power):
         return out
     flows = {f.row: f for f in found.flows()}
@@ -124,7 +138,7 @@ def notes(found: Served) -> list[str]:
     Returns
     -------
     list[str]
-        Two sentences; none when the hall's file has no ``[power]``.
+        Two sentences or three; none when the hall's file has no ``[power]``.
     """
     p = found.power
     if p is None:
@@ -135,6 +149,9 @@ def notes(found: Served) -> list[str]:
             f"{_kw(p.heat_kw - liquid)} to the room's air. With "
             f"{units:,} cooling unit{'' if units == 1 else 's'} the hall takes "
             f"{_kw(p.feed_kw)}."]  # fmt: skip
+    if a := found.air:
+        said.append(f"the room's air takes {a.needed} air handlers of {_kw(a.each_kw)} and "
+                    f"{a.spare} spare; {len(a.units)} stand along its walls.")  # fmt: skip
     if _open(p):
         said.append("power and cooling still assume "
                     + "; ".join(a.note for a in _open(p).values()) + ".")  # fmt: skip
@@ -171,7 +188,7 @@ def power_sheet(found: Served, layout: Layout, name: str = "") -> Drawing:
         raise RuleError("The hall's file has no [power], so there is nothing to draw.")
     title = f"{name}: power and cooling" if name else "Power and cooling"
     d = floor_plan(replace(layout, connections=[]), clearances=False, problems=False, title=title)
-    d = add_heat(d, replace(found.power, layout=layout))
+    d = add_heat(d, replace(found.power, layout=layout, gear=found.gear))
     box = d.bounds()
     assert box is not None  # a plan has its room
     size = max((layout.floor.bounds[2] - layout.floor.bounds[0]) / 140, 150)

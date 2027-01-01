@@ -225,6 +225,12 @@
         "$ref": "#/$defs/Connection"
       }
     },
+    "tap_boxes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TapBox"
+      }
+    },
     "backboards": {
       "type": "array",
       "items": {
@@ -3617,6 +3623,68 @@
       "required": [
         "tag",
         "points"
+      ],
+      "additionalProperties": false
+    },
+    "TapBox": {
+      "type": "object",
+      "title": "TapBox",
+      "description": "One tap box under a busway: the ``run`` it plugs into, the ``rack`` and which of its circuits there it feeds, its ``size`` in ``data/busway.toml``, its box in plan, the height of its underside, its own height and its weight.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "run": {
+          "type": "string"
+        },
+        "rack": {
+          "type": "string"
+        },
+        "circuit": {
+          "type": "integer"
+        },
+        "size": {
+          "type": "string"
+        },
+        "box_mm": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "elevation_mm": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        },
+        "weight_kg": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "run",
+        "rack",
+        "circuit",
+        "size",
+        "box_mm",
+        "elevation_mm",
+        "height_mm",
+        "weight_kg"
       ],
       "additionalProperties": false
     },

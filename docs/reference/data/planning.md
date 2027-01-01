@@ -77,7 +77,7 @@ replaces them.
 
 ## `[[default]]`
 
-30 rows.
+31 rows.
 
 | `slug` | `value` | Source |
 |---|---|---|
@@ -108,9 +108,10 @@ replaces them.
 | busway-utilization-pct | 80 | [25] |
 | busway-gap-mm | 100 | [26] |
 | cdu-spare | 1 | [27] |
-| power-rack-spare | 1 | [28] |
-| power-rack-efficiency-pct | 96.5 | [29] |
-| dc-cable-m | 5 | [30] |
+| air-handler-spare | 1 | [28] |
+| power-rack-spare | 1 | [29] |
+| power-rack-efficiency-pct | 96.5 | [30] |
+| dc-cable-m | 5 | [31] |
 
 **Sources**
 
@@ -141,6 +142,7 @@ replaces them.
 25. Planning default: a busway loaded to 80 % of its rating, as a continuous load on an 80 % rated breaker is taken (NEC's 125 % rule); 100 where the breaker ahead of it is rated for it
 26. Planning default: 100 mm between busways, side by side and one above the other, for tap boxes and hands; set from the busway's installation manual
 27. Planning default: one coolant distribution unit more than each pod needs, so one can be serviced; set from the mechanical design
-28. Planning default: one power rack more than each pod needs, so one can be serviced; set from the electrical design
-29. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), table 9: the least efficiency at full load on 415 V
-30. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 8.4: the length its voltage drop budget is given for
+28. Planning default: one air handler more than the hall needs, so one can be serviced; set from the mechanical design
+29. Planning default: one power rack more than each pod needs, so one can be serviced; set from the electrical design
+30. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), table 9: the least efficiency at full load on 415 V
+31. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 8.4: the length its voltage drop budget is given for

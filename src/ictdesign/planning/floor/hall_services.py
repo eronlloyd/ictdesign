@@ -8,16 +8,20 @@ DC busbar, a power tray or a coolant pipe, as far behind the cabinets' front and
 designer says (``pathways.services``). On a raised floor its height can be below 0, and then it
 runs under the row, as near the place asked for as the pedestals and the cable trays leave room.
 ``serve`` does both, and ``Served`` answers what the planner
-asks next:
+asks next (``rows_only`` leaves the first three out):
 
+* ``mains``: the supply and return mains that join a pod's cooling units to its rows
+  (``planning.floor.mains``);
+* ``layout.tap_boxes``: one for each circuit under the busways (``pathways.tap_boxes``);
+* ``air``: the air handlers along the walls for the heat the coolant leaves, when the file gives
+  their capacity (``planning.floor.air_handlers``);
 * ``flows``: the coolant each row takes against what its pipes carry;
 * ``connect``: a hose, a whip and a bundle to each cabinet that takes one, at its own size
   (``pathways.connections``);
 * ``check``: what falls short, by row.
 
 Where each service goes is always the design's to say: nothing here puts power at the rear or
-coolant at the front. The mains between the cooling units and the rows, air handlers and tap boxes
-are not placed. The guide
+coolant at the front. The guide
 [Power and cool a planned hall](https://www.ictdesign.dev/howto/power-and-cool-a-planned-hall/)
 uses it.
 
@@ -40,22 +44,35 @@ from __future__ import annotations
 
 import math
 from collections import Counter, defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal
 
 from ...data import by_slug
-from ...geometry.plan import bounding_box
+from ...geometry.plan import bounding_box, boxes_overlap
 from ...pathways.connections import Link, check_connections, connect, link
-from ...pathways.services import SERVICES, RowService, ServiceError, over_row, run_of
+from ...pathways.services import (
+    SERVICES,
+    RowService,
+    ServiceError,
+    ServiceRun,
+    as_made,
+    clear_of_columns,
+    column_boxes,
+    over_row,
+    run_of,
+)
+from ...pathways.tap_boxes import Tap, tap_boxes
 from ...pathways.underfloor import services_between_posts
 from ...precision import fmt, within
 from ...problems import Problem
+from ...spaces.capacity import Parameter
 from ...spaces.cooling import CoolingError, branch_line_for, flow_lpm, fluid
+from ...spaces.floor import Keepout, rect
 from ...spaces.hall import top_mm
-from ...spaces.rack_equipment import equipment
+from ...spaces.rack_equipment import Equipment, equipment
 from ...spaces.raised_floor import RaisedFloor, RaisedFloorError
 from ..power_cooling import (
     Gear,
@@ -67,7 +84,9 @@ from ..power_cooling import (
     places_needed,
     power_and_cooling,
 )
-from ..reference import PlanningError
+from ..reference import PlanningError, default
+from .air_handlers import WEIGHT_SOURCE, AirHandlers, air_handlers, capacity
+from .mains import Main, MainRow, mains, pipe_for
 from .mixed import KEPT
 from .rules import RuleError
 
@@ -131,7 +150,13 @@ class HallPower:
     ``positions`` is how many cabinet positions each pod keeps for its cooling units and power
     racks: as many as its load needs, and a few more, when it is left out, or 0 when they stand
     outside the rows. The rest is as ``planning.power_cooling.Services`` has it, and what is left
-    out of that is assumed and listed."""
+    out of that is assumed and listed.
+
+    ``tap_box`` is the size of the busways' tap boxes, the smallest that does for each cabinet when
+    left out. With ``air_handler_kw``, the heat one takes from the air, air handlers stand along the
+    walls for the heat the coolant doesn't take, ``air_handler_spare`` more than it needs.
+    ``air_handler_mm`` is the width, depth and height of one and ``air_handler_kg`` its weight, in
+    place of the library's."""
 
     rack_systems: dict[str, str] = field(default_factory=dict)
     it_kw: dict[str, float] = field(default_factory=dict)
@@ -152,6 +177,11 @@ class HallPower:
     busways_per_path: int | None = None
     pod_feed_kw: float | None = None
     hall_feed_kw: float | None = None
+    tap_box: str = ""
+    air_handler_kw: float | None = None
+    air_handler_spare: int | None = None
+    air_handler_mm: tuple[float, float, float] | None = None
+    air_handler_kg: float | None = None
 
     def __post_init__(self) -> None:
         if not self.rack_systems and not self.it_kw:
@@ -162,6 +192,11 @@ class HallPower:
                 raise RuleError(f"power.{name}: {extra[0]} has no load of its own.")
         if self.positions is not None and self.positions < 0:
             raise RuleError("power.positions: a pod keeps 0 positions or more.")
+        if self.tap_box and self.tap_box not in (boxes := by_slug("busway", "tap_box")):
+            raise RuleError(f"power.tap_box: {self.tap_box!r} is not one of {', '.join(boxes)}.")
+        if (self.air_handler_spare or 0) < 0 or (self.air_handler_kg or 1) <= 0:
+            raise RuleError("power: air_handler_spare is 0 or more, and air_handler_kg is over 0.")
+        self.air_handler()
         self.loads()
         self.needed(["Pod 1"])  # says what is wrong with the rest
 
@@ -177,6 +212,22 @@ class HallPower:
             return rack_loads(self.rack_systems, self.it_kw, self.liquid_pct, self.dc)
         except PlanningError as e:
             raise RuleError(f"power: {e}") from None
+
+    def air_handler(self) -> Equipment | None:
+        """The air handler that stands along the hall's walls, or None when the file gives no
+        capacity for one.
+
+        Raises
+        ------
+        RuleError
+            No unit has that capacity.
+        """
+        if self.air_handler_kw is None:
+            return None
+        try:
+            return capacity(self.air_handler_kw, self.air_handler_mm, self.air_handler_kg)
+        except ValueError as e:
+            raise RuleError(f"power.air_handler_kw: {e}") from None
 
     def services(self) -> Services:
         """How the hall is powered and cooled, with nothing assumed yet."""
@@ -315,7 +366,8 @@ class RowFlow:
         n = len(self.runs)
         most = "is meant for" if not over else "takes at most"
         limit = self.max_lpm if over else self.nominal_lpm
-        fits = next((k for k, p in pipes.items() if within(self.each_lpm, p["nominal_lpm"])), "")
+        pipes = {k: p for k, p in pipes.items() if not p.get("main") or k == self.size}
+        fits = pipe_for(self.each_lpm, rows=True)
         if fits:
             do = f"{fits} is the smallest that does"
         else:
@@ -341,7 +393,8 @@ class Served:
     what ``planning.power_cooling`` made of ``[power]``, None without one. ``row_of`` has the row
     of each busway, pipe, busbar and power tray, by its name, and ``kinds`` the kind of each
     cabinet. ``missing`` are the services that could not be placed. ``floor`` is the raised floor,
-    when some of them run under it. Made by ``serve``."""
+    when some of them run under it. ``mains`` join the rows' pipes to the cooling units, and ``air``
+    is the air handlers, None when the file gives no capacity for one. Made by ``serve``."""
 
     layout: Layout
     power: PowerCooling | None
@@ -350,6 +403,8 @@ class Served:
     missing: tuple[Problem, ...] = ()
     loads: tuple[RackLoad, ...] = ()
     floor: RaisedFloor | None = None
+    mains: tuple[Main, ...] = ()
+    air: AirHandlers | None = None
 
     def load(self, cabinet: str) -> RackLoad | None:
         """What a cabinet draws, by its name; None when the file doesn't say."""
@@ -370,13 +425,23 @@ class Served:
 
     @property
     def gear(self) -> tuple[Gear, ...]:
-        """The cooling units and power racks on the floor."""
-        return self.power.gear if self.power else ()
+        """The cooling units, power racks and air handlers on the floor."""
+        return (*(self.power.gear if self.power else ()), *(self.air.units if self.air else ()))
 
     @property
     def rows(self) -> dict[str, list[PlacedRack]]:
         """The cabinets of each row, by its name."""
         return _rows(self.layout)
+
+    @property
+    def in_columns(self) -> list[str]:
+        """The busways, pipes and power trays that a column leaves no way past, by name."""
+        columns = column_boxes(self.layout)
+        boxes = [(r.name, r.box_mm) for r in self.layout.service_runs if r.name in self.row_of]
+        boxes += [(w.name, b) for w in self.layout.pathways if w.name in self.row_of
+                  for b in as_made(w).boxes()]  # fmt: skip
+        return list(dict.fromkeys(n for n, b in boxes if any(boxes_overlap(b, c)
+                                                             for c in columns)))  # fmt: skip
 
     def flows(self) -> list[RowFlow]:
         """The coolant of each row that takes some, when the hall has pipes over any row.
@@ -405,6 +470,39 @@ class Served:
                                float(p["nominal_lpm"]), float(p["max_lpm"])))  # fmt: skip
         return out
 
+    def _ways(self, row: str, n: int) -> list[str]:
+        """The busways that feed the row's ``n``-th cabinet: one of each path's, by turns."""
+        ways = self._runs[row]["ac-busway"]
+        paths = (self.power.services.paths if self.power else None) or 1
+        return [mine[n % len(mine)] for path in range(min(paths, len(ways)))
+                if (mine := ways[path::paths])]  # fmt: skip
+
+    def taps(self) -> list[Tap]:
+        """What each cabinet fed AC takes from each busway over it: its share of the load with the
+        spare paths lost, at the hall's voltage and the most that a circuit is loaded to.
+
+        Returns
+        -------
+        list[Tap]
+            One for each cabinet and busway; none without a ``[power]``.
+        """
+        if not self.power:
+            return []
+        s = self.power.services
+        assert s.voltage_v is not None
+        assert s.utilization_pct is not None
+        out = []
+        for row, racks in self.rows.items():
+            for n, p in enumerate(sorted(racks, key=lambda p: p.box_mm)):
+                load = self.load(p.rack.name)
+                if load is None or not load.it_kw or load.supply == "dc":
+                    continue
+                ways = self._ways(row, n)
+                share = max(1, min(len(ways), (s.paths or 1) - (s.spare_paths or 0)))
+                va = load.it_kw * 1000 / share / (s.utilization_pct / 100)
+                out += [Tap(p.rack.name, w, va / (math.sqrt(3) * s.voltage_v)) for w in ways]
+        return out
+
     # --- to each cabinet ------------------------------------------------------------------------
 
     def _bundles(self, cabling: PodCabling | None) -> dict[str, Link]:
@@ -426,7 +524,6 @@ class Served:
 
     def _feeds(self, layout: Layout, cabling: PodCabling | None) -> Any:
         """What joins each cabinet to each run, as ``pathways.connections.connect`` asks it."""
-        paths = (self.power.services.paths if self.power else None) or 1
         bundles, whip = self._bundles(cabling), link("power")
         trays = _row_trays(layout)
         hoses: dict[str, Link | None] = {}
@@ -453,10 +550,8 @@ class Served:
                 elif load is None or load.it_kw:
                     for tray in runs["power-tray"]:
                         takes[name, tray] = whip
-                    ways = runs["ac-busway"]  # one of each path's, by turns
-                    for path in range(min(paths, len(ways))):
-                        mine = ways[path::paths]
-                        takes[name, mine[n % len(mine)]] = whip
+                    for way in self._ways(row, n):
+                        takes[name, way] = whip
         return lambda rack, run: takes.get((rack, run))
 
     def connect(self, layout: Layout, cabling: PodCabling | None = None) -> Layout:
@@ -508,7 +603,10 @@ class Served:
             and ``service-high``, a service lower than its row's cabinets or over the ceiling;
             ``power-paths``, busways that don't share out over the paths; ``pipe-none`` and
             ``pipe-size``; ``no-busbar``, DC-fed cabinets with no busbar over them where others
-            have one; ``branch-line``, a cabinet that needs more than one hose; and what
+            have one; ``tap-box``, cabinets with no room for a tap box on their busway;
+            ``main-none`` and ``main-size``, a pod whose coolant mains have no clear way or need
+            more than one pipe; ``air-handler``, fewer places along the walls than the heat left to
+            the air takes; ``branch-line``, a cabinet that needs more than one hose; and what
             ``pathways.connections.check_connections`` says.
         """
         out = list(self.missing)
@@ -624,7 +722,8 @@ def pod_cabinets(pods: HallPods | HallBlock) -> dict[str, str]:
 
 def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
           services: Sequence[HallService] = (), *, floor: RaisedFloor | None = None,
-          trays: Sequence[Pathway] = ()) -> Served:  # fmt: skip
+          trays: Sequence[Pathway] = (), rows_only: bool = False,
+          way_mm: float = 1200.0) -> Served:  # fmt: skip
     """Put a hall's cooling units, power racks and services in place.
 
     A row with a busway or a power tray of ``services`` gets no other busway: its load is checked
@@ -646,6 +745,10 @@ def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
         place between the pedestals that is clear of the trays.
     trays
         The trays under that floor, every tray tier.
+    rows_only
+        Leave out the tap boxes, the coolant mains and the air handlers.
+    way_mm
+        The clear way kept along the walls, in front of the air handlers.
 
     Returns
     -------
@@ -663,12 +766,25 @@ def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
     kinds = {c.name: c.kind for c in plan.cabinets()}
     loads = power.loads() if power else ()
     rows = _rows(layout)
+    units: list[Gear] = []
+    piped = {r for s in services if SERVICES[s.kind] == "coolant" and not s.under
+             for r in _over(s, rows, loads, kinds)[0]}  # fmt: skip
+    if piped and power:  # a row where only cooling units stand has their pipes over it too
+        try:
+            units = [g for g in power_and_cooling(
+                layout, loads, open_places(plan, kept=KEPT), power.services(),
+                kinds=kinds).gear if g.item.kind == "cdu"]  # fmt: skip
+        except PlanningError as e:
+            raise RuleError(f"power: {e}") from None
+        piped |= {g.row for g in units}
     wanted: dict[str, list[RowService]] = defaultdict(list)
     names: Counter[str] = Counter()
     row_of: dict[str, str] = {}
     missing = []
     for s in services:
         over, gone = _over(s, rows, loads, kinds)
+        if SERVICES[s.kind] == "coolant" and not s.rows and not s.under:
+            over = [r for r in rows if r in piped]
         if gone:
             missing.append(Problem(
                 "no-row", f"The {s.kind.replace('-', ' ')} runs over {' and '.join(gone)}, and "
@@ -691,6 +807,9 @@ def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
                                       max(s.elevation_mm + high[s.name] for s in ways))  # fmt: skip
             elif any(s.kind == "power-tray" for s in every):
                 own[row] = RowBusways("", 0, 0.0)
+        layout = _to_units(layout, row_of, units)
+        if row_of:
+            layout = clear_of_columns(layout, _across_rows(layout, row_of))
         if floor:
             low = [s.name for every in wanted.values() for s in every if s.elevation_mm < 0]
             layout = services_between_posts(floor, layout, low, trays)
@@ -700,13 +819,175 @@ def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
     if power:
         try:
             made = power_and_cooling(layout, loads, open_places(plan, kept=KEPT),
-                                     power.services(), kinds=kinds, own=own)  # fmt: skip
+                                     power.services(), kinds=kinds, own=own,
+                                     under_mm=_tap_high(power.tap_box))  # fmt: skip
         except PlanningError as e:
             raise RuleError(f"power: {e}") from None
         layout = made.layout
         row_of |= {w.name: w.name.partition(" busway ")[0] for w in layout.pathways
                    if w.product.startswith("busway:")}  # fmt: skip
-    return Served(layout, made, row_of, kinds, tuple(missing), loads, floor)
+    done = Served(layout, made, row_of, kinds, tuple(missing), loads, floor)
+    return done if rows_only or not power else _with_the_rest(done, power, way_mm)
+
+
+def _to_units(layout: Layout, row_of: Mapping[str, str], units: Sequence[Gear]) -> Layout:
+    """A layout whose coolant pipes over a row reach the cooling units that stand in it."""
+    at: dict[str, list[Box]] = defaultdict(list)
+    for g in units:
+        at[g.row].append(g.box_mm)
+
+    def longer(r: ServiceRun) -> ServiceRun:
+        boxes = at.get(row_of.get(r.name, ""))
+        if not boxes or r.service != "coolant" or r.elevation_mm < 0:
+            return r
+        (ax, ay), (bx, by) = r.points
+        x0, y0, x1, y1 = bounding_box([p for b in boxes for p in (b[:2], b[2:])])
+        if ay == by:
+            return replace(r, points=((min(ax, bx, x0), ay), (max(ax, bx, x1), by)))
+        return replace(r, points=((ax, min(ay, by, y0)), (bx, max(ay, by, y1))))
+
+    return replace(layout, service_runs=[longer(r) for r in layout.service_runs])
+
+
+def _with_the_rest(done: Served, power: HallPower, way_mm: float) -> Served:
+    """A hall with its coolant mains, its tap boxes and its air handlers."""
+    layout, laid, wrong = mains(done.layout, _main_rows(done))
+    boxes, no_room = tap_boxes(layout, done.taps(), size=power.tap_box)
+    layout, air = replace(layout, tap_boxes=boxes), None
+    made = done.power
+    new: dict[str, Parameter] = {}
+    if laid:
+        pipes = by_slug("row_services", "pipe")
+        sizes = sorted({m.size for m in laid}, key=lambda k: pipes[k]["nominal_lpm"])
+        most = max(m.flow_lpm for m in laid)
+        new["mains"] = Parameter(", ".join(sizes), "mechanical", "assumed",
+                                 pipes[sizes[-1]]["source"],
+                                 f"coolant mains of {' and '.join(sizes)} for up to "
+                                 f"{_lpm(most)}")  # fmt: skip
+    if boxes and not power.tap_box:
+        known = by_slug("busway", "tap_box")
+        sizes = sorted({b.size for b in boxes}, key=lambda k: known[k]["amperage_a"])
+        new["tap_box"] = Parameter(", ".join(sizes), "electrical", "assumed",
+                                   known[sizes[-1]]["source"],
+                                   f"{' and '.join(sizes)} tap boxes, one circuit "
+                                   "in each")  # fmt: skip
+    if (item := power.air_handler()) and made and power.air_handler_kw:
+        spare = default("air-handler-spare")
+        many = int(spare.value) if power.air_handler_spare is None else power.air_handler_spare
+        heat = sum(kw for _, kw in made.air_kw)
+        air = air_handlers(layout, heat, item, power.air_handler_kw, many, way_mm=way_mm)
+        stand = [Keepout(g.name, tuple(rect(b[0], b[1], b[2] - b[0], b[3] - b[1])), "equipment",
+                         0.0, g.item.size_mm()[1])
+                 for g in air.units for b in [g.box_mm]]  # fmt: skip
+        whole = replace(layout.floor, keepouts=[*layout.floor.keepouts, *stand])
+        layout = replace(layout, floor=whole)
+        if power.air_handler_spare is None:
+            new["air_handler_spare"] = Parameter(many, "mechanical", "assumed", spare.source,
+                                                 f"{many:g} spare air handler")  # fmt: skip
+        if power.air_handler_mm is None:
+            wide, high, deep = item.size_mm()
+            says = f"{wide:.0f} x {deep:.0f} x {high:.0f}"
+            new["air_handler_mm"] = Parameter(says, "mechanical", "assumed", item.source,
+                                              f"air handlers of {says} mm")  # fmt: skip
+        if item.weight_kg is None:
+            new["air_handler_kg"] = Parameter(
+                item.max_weight_kg or 0.0, "mechanical", "assumed", WEIGHT_SOURCE,
+                f"an air handler of {item.max_weight_kg:,g} kg")  # fmt: skip
+    if made:
+        made = replace(made, layout=layout, assumptions={**made.assumptions, **new})
+    return replace(done, layout=layout, power=made, mains=tuple(laid), air=air,
+                   missing=(*done.missing, *wrong, *no_room,
+                            *([p] if air and (p := air.problem()) else [])))  # fmt: skip
+
+
+def _main_rows(done: Served) -> dict[str, list[MainRow]]:
+    """The rows each pod's mains join: those that take coolant and those its units stand in."""
+    if not done.power:
+        return {}
+    takes, rows = {f.row: f.flow_lpm for f in done.flows()}, done.rows
+    over = {r.name for r in done.layout.service_runs if r.elevation_mm >= 0}
+    pods: dict[str, dict[str, int]] = defaultdict(dict)
+    for row, racks in rows.items():
+        if row in takes:
+            pod = next((p.space.name for p in racks if p.space and (x := done.load(p.rack.name))
+                        and x.liquid_fraction), "")  # fmt: skip
+            pods[pod][row] = 0
+    for g in done.power.gear:
+        if g.item.kind == "cdu":
+            pods[g.pod][g.row] = pods[g.pod].get(g.row, 0) + 1
+    out: dict[str, list[MainRow]] = {}
+    for pod, mine in pods.items():
+        every = []
+        for row, units in mine.items():
+            runs = done._runs[row]
+            pipes = [tuple(n for n in runs[k] if n in over)
+                     for k in ("coolant-supply", "coolant-return")]  # fmt: skip
+            racks = rows.get(row, [])
+            k = 0 if not racks or racks[0].facing in ("north", "south") else 1
+            ends = [b for p in racks for b in (p.box_mm[k], p.box_mm[k + 2])]
+            ends += [b for g in done.power.gear if g.row == row
+                     for b in (g.box_mm[k], g.box_mm[k + 2])]  # fmt: skip
+            every.append(MainRow(row, (min(ends), max(ends)), takes.get(row, 0.0), units,
+                                 pipes[0], pipes[1]))  # fmt: skip
+        out[pod] = every
+    return out
+
+
+@dataclass(frozen=True)
+class OverRows:
+    """What runs over the rows of a hall, for ``search`` to leave out the layouts where it can't.
+    ``put`` places it in one of them, as ``HallFile.serve`` does; ``said`` is all that it depends
+    on, and tells one request from another."""
+
+    put: Callable[[PodPlan, Layout, PodCabling | None], Served | None] = field(repr=False)
+    said: tuple[Any, ...] = ()
+
+    def stopped(self, plan: PodPlan, layout: Layout, cabling: PodCabling | None = None) -> str:
+        """Why a layout can't have it: what a column leaves no way past, or the busways it leaves
+        no room for side by side, so that some cabinets couldn't reach theirs. Empty when all of
+        it fits.
+
+        Parameters
+        ----------
+        plan
+            The pods on their rows.
+        layout
+            The plan in the room.
+        cabling
+            Its cables.
+
+        Returns
+        -------
+        str
+            The reason.
+        """
+        if not column_boxes(layout):
+            return ""
+        served = self.put(plan, layout, cabling)
+        if not served:
+            return ""
+        if stuck := served.in_columns:
+            more = f" and {len(stuck) - 1} more" * (len(stuck) > 1)
+            return f"A column leaves {stuck[0]}{more} no way past it."
+        if tight := [r.name for r in served.power.rows if r.crowded] if served.power else []:
+            return (f"A column leaves too little room for the busways over {' and '.join(tight)} "
+                    "to hang side by side.")  # fmt: skip
+        return ""
+
+
+def _across_rows(layout: Layout, row_of: Mapping[str, str]) -> dict[str, tuple[float, float]]:
+    """The stretch across its row that each service may move in: over its cabinets."""
+    across = {}
+    for row, racks in _rows(layout).items():
+        k = 1 if racks[0].facing in ("north", "south") else 0
+        across[row] = min(p.box_mm[k] for p in racks), max(p.box_mm[k + 2] for p in racks)
+    return {name: across[row] for name, row in row_of.items()}
+
+
+def _tap_high(size: str) -> float:
+    """The height of a tap box, or of the tallest when its size is still open."""
+    boxes = by_slug("busway", "tap_box")
+    return float(boxes[size]["height_mm"] if size else max(b["height_mm"] for b in boxes.values()))
 
 
 def _amps(slug: str) -> float:

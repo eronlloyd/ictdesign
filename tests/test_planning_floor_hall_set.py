@@ -150,7 +150,7 @@ def test_the_cabinets_names_go_where_they_dont_fit_and_the_trays_have_their_own_
 def test_the_busways_over_a_row_share_a_tag(full):
     _, _, made = full
     tagged = words(next(p for p in made.pages() if p.title.startswith("T-102")))
-    busways = [t for t in tagged if "busway" in t]
+    busways = [t for t in tagged if "busway" in t and "AFF" in t]
     assert len(busways) == 10 and all("busways A1 to D1" in t for t in busways)
 
 

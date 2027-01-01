@@ -5539,7 +5539,7 @@ ictdesign.spaces.floor.Grid.y_label(j)
 ictdesign.spaces.floor.Keepout(name, outline, kind=, z_min_mm=, z_max_mm=, source_id=, openings=, uses=, access=, *, hinge=, opens=)
 ictdesign.spaces.floor.Keepout.leads_out
 ictdesign.spaces.floor.Keepout.on_floor
-ictdesign.spaces.floor.Layout(floor, spaces=, racks=, pathways=, name=, perforated=, power_separation_mm=, containment=, zones=, heights=, outlets=, consolidation_points=, devices=, switches=, pathway_items=, barriers=, systems=, bonding=, entrance=, enclosures=, risers=, profile=, *, plenums=, guide_lines=, racking=, service_runs=, connections=, backboards=, building=, mirrored_from=)
+ictdesign.spaces.floor.Layout(floor, spaces=, racks=, pathways=, name=, perforated=, power_separation_mm=, containment=, zones=, heights=, outlets=, consolidation_points=, devices=, switches=, pathway_items=, barriers=, systems=, bonding=, entrance=, enclosures=, risers=, profile=, *, plenums=, guide_lines=, racking=, service_runs=, connections=, tap_boxes=, backboards=, building=, mirrored_from=)
 ictdesign.spaces.floor.Layout.aisles()
 ictdesign.spaces.floor.Layout.ceiling(space=)
 ictdesign.spaces.floor.Layout.check()

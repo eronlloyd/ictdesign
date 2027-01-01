@@ -295,8 +295,8 @@ package covers.
   from the loading dock to a data hall: every door, corridor, turn, ramp, lift and floor on the way,
   what each one allows, and what has to change where the load doesn't fit.
 - [Power and cool a planned hall](power-and-cool-a-planned-hall.md): give a planned hall its loads,
-  keep floor places for its cooling units, run busways and coolant pipes over its rows, and check
-  every hose, whip and bundle down to the cabinets.
+  stand its cooling units and air handlers, run busways, tap boxes and coolant pipes over its rows
+  with mains between them, and check every hose, whip and bundle down to the cabinets.
 - [Hand a hall plan over](hand-a-hall-plan-over.md): list every value a planned hall assumes, print
   a sheet for the architect and each engineer to confirm it on, put what comes back into the hall's
   file, and issue the hall as one drawing set.

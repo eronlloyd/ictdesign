@@ -94,7 +94,7 @@ import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
-from functools import lru_cache
+from functools import lru_cache, partial
 from glob import escape
 from importlib import resources
 from pathlib import Path
@@ -142,6 +142,7 @@ from .hall_services import (
     SPARE_POSITIONS,
     HallPower,
     HallService,
+    OverRows,
     Served,
     pod_cabinets,
     serve,
@@ -667,7 +668,8 @@ class HallFile:
             most.append(found)
         return most[0], most[1]
 
-    def serve(self, plan: PodPlan, layout: Layout, cabling: PodCabling | None = None
+    def serve(self, plan: PodPlan, layout: Layout, cabling: PodCabling | None = None, *,
+              rules: RuleSet | None = None, rows_only: bool = False
               ) -> Served | None:  # fmt: skip
         """A layout with its cooling units, power racks and services in place
         (``hall_services.serve``).
@@ -680,6 +682,10 @@ class HallFile:
             It in the room.
         cabling
             Its cables, to keep what runs under a raised floor off every tray tier there.
+        rules
+            The rules to use in place of those in its rule file, which then isn't read.
+        rows_only
+            Leave out the tap boxes, the coolant mains and the air handlers.
 
         Returns
         -------
@@ -698,8 +704,23 @@ class HallFile:
         if self.raised_floor and any(s.under for s in self.service):
             floor = _floor(layout, self.floor_grid(layout), self.raised_floor, ())
             trays = _tiers(layout, cabling)
-        served = serve(plan, layout, self.power, self.service, floor=floor, trays=trays)
+        way = 0.0
+        if self.power and self.power.air_handler_kw and not rows_only:
+            way = Spacing.of(rules or self.ruleset()).wall_mm
+        served = serve(plan, layout, self.power, self.service, floor=floor, trays=trays,
+                       rows_only=rows_only, way_mm=way)  # fmt: skip
         return confirm_power(served, self.confirmed)
+
+    def over_rows(self) -> OverRows:
+        """What runs over the hall's rows, for the search to keep clear of the columns.
+
+        Returns
+        -------
+        OverRows
+            It, from ``[power]`` and ``[[service]]``.
+        """
+        return OverRows(partial(self.serve, rows_only=True),
+                        (self.power, self.service, self.raised_floor))  # fmt: skip
 
     def ruleset(self) -> RuleSet:
         """The rules in its rule file.
@@ -1549,6 +1570,7 @@ class HallFile:
                 "cables": cables, "rack": rack, "trays": trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
                 "standard": s.standard, "keep": s.keep, **gaps, **on,
+                **({"over_rows": self.over_rows()} if self.power or self.service else {}),
                 **({"check_in": choice} if choice else {})}  # fmt: skip
 
 

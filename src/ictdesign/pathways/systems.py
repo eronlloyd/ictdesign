@@ -1268,7 +1268,7 @@ def rename_pathways(layout: Layout, names: Mapping[str, str]) -> None:
     services = {r.name for r in getattr(layout, "service_runs", ())}
     for f in fields(layout):
         kept = getattr(layout, f.name)
-        if f.name == "connections":  # these leave a tray or a service run
+        if f.name in ("connections", "tap_boxes"):  # these leave a tray or a service run
             kept[:] = [replace(c, run=names.get(c.run, c.run)) if c.run not in services else c
                        for c in kept]  # fmt: skip
         elif f.name not in ("pathways", "risers") and isinstance(kept, list):

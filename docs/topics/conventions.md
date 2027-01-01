@@ -601,6 +601,9 @@ Terms used in one sense only (`data/glossary.toml`).
 | backbone tray | The cable tray along a main corridor that the row trays join. |  |
 | cross tray | A cable tray across the hall that joins one backbone tray to the next. | A row crossing, which stays in one pod. |
 | row crossing | A cable tray across the rows of one pod, between their two ends. | A cross tray, which joins backbone trays. |
+| tap box | The box that plugs into a busway and holds the breaker of one circuit to a cabinet. | A whip: the cable from it to the cabinet. |
+| coolant main | A pipe across the rows' ends that joins a pod's cooling units to the pipes over its rows. A pod has one for supply and one for return. | The building's water, on the other side of the cooling units. |
+| air handler | A unit along the hall's walls that takes heat out of the room's air: what the cabinets don't give to their coolant. | A cooling unit (CDU). |
 | cooling unit (CDU) | A coolant distribution unit: it moves heat from the cabinets' coolant to the building's water, and keeps the two apart. | An air handler. |
 | power rack | A cabinet that turns the building's AC into the DC that other cabinets take. |  |
 | busway | An enclosed run of bus bars over a row that cabinets take their power from. |  |

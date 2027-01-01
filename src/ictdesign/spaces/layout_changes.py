@@ -43,7 +43,7 @@ __all__ = ["LayoutChange", "compare"]
 LISTS = ("racks", "pathways", "pathway_items", "systems", "guide_lines", "outlets",
          "consolidation_points", "devices", "switches", "enclosures", "containment", "zones",
          "plenums", "barriers", "bonding", "entrance", "risers", "racking", "service_runs",
-         "backboards", "connections")  # fmt: skip
+         "tap_boxes", "backboards", "connections")  # fmt: skip
 _UNITS = {"mm": "mm", "m": "m", "m2": "m²", "w": "W", "kw": "kW", "kg": "kg", "h": "h",
           "kn": "kN", "db": "dB", "dbm": "dBm", "mhz": "MHz", "deg": "°"}  # fmt: skip
 _PLACE = ("x_mm", "y_mm", "points", "outline")

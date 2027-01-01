@@ -114,12 +114,16 @@ def said(end: PhaseEnd) -> list[str]:
            f"{_many(end.new_cables, 'cable')}, {_many(len(end.trays), 'tray')}.",
            f"In place then: {numbered('pod', end.pods)}, {_many(end.cabinets, 'cabinet')}, "
            f"{_many(end.cables, 'cable')}."]  # fmt: skip
+    handlers = tuple(g for g in end.gear if g.startswith("Air handler "))
     more = [f"{len(x):,} {one if len(x) == 1 else many}" for x, one, many in (
                 (end.services, "service over its rows", "services over its rows"),
-                (end.gear, "cooling unit or power rack", "cooling units and power racks"))
+                (tuple(g for g in end.gear if g not in handlers), "cooling unit or power rack",
+                 "cooling units and power racks"), (handlers, "air handler", "air handlers"))
             if x]  # fmt: skip
     if more:
-        out.append(f"Also going in: {' and '.join(more)}.")
+        out.append(
+            f"Also going in: {' and '.join([', '.join(more[:-1]), more[-1]][len(more) < 2 :])}."
+        )
     if f := end.fullest:
         limit = "" if f.limit_pct is None else f", {fmt(f.limit_pct, 'limit_pct')} allowed"
         out.append(f"Fullest tray: {f.pathway}, tray tier {f.tier}, "

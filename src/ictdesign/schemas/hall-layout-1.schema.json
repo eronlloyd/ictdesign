@@ -1181,6 +1181,34 @@
         },
         "hall_feed_kw": {
           "type": "number"
+        },
+        "tap_box": {
+          "type": "string"
+        },
+        "air_handler_kw": {
+          "type": "number"
+        },
+        "air_handler_spare": {
+          "type": "integer"
+        },
+        "air_handler_mm": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "air_handler_kg": {
+          "type": "number"
         }
       },
       "required": [],
