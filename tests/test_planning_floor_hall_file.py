@@ -278,7 +278,7 @@ def test_a_room_read_before_needs_no_model(folder):
 
     path = folder / "campus.ifc"
     building().write(str(path))
-    chosen = next(r for r in rooms_in(path) if r.room == "Data hall 2")
+    chosen = next(r for r in rooms_in(path) if r.long_name == "Data hall 2")
     room = site_from_ifc(path, space=chosen.room_id)
     (folder / "hall-2.json").write_text(dumps(room, indent=None))
     path.unlink()

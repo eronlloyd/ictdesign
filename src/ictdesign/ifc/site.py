@@ -55,7 +55,7 @@ from __future__ import annotations
 import hashlib
 import math
 import re
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from itertools import combinations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -71,7 +71,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["KEEPOUT_CLASSES", "CARRIER_TYPES", "RACK_CLASSES", "RACK_WORDS", "site_layout",
            "site_from_ifc", "building_from_ifc", "floors_from_ifc",
-           "read_again", "rooms_in"]  # fmt: skip
+           "read_again", "ModelRoom", "rooms_in"]  # fmt: skip
 
 KEEPOUT_CLASSES = {
     "IfcColumn": "column", "IfcWall": "wall", "IfcWallStandardCase": "wall",
@@ -651,7 +651,26 @@ def site_from_ifc(path: str | Path, *, story: str | None = None, space: str | No
     return hall
 
 
-def rooms_in(path: str | Path) -> list[BuildingRoom]:
+@dataclass(frozen=True, slots=True)
+class ModelRoom:
+    """A room that a building model has: its ``name`` and ``long_name`` there, its GlobalId, and its
+    story's name and GlobalId. Revit writes a room's number as its name and its name as the long
+    name; other tools write a kind of room there."""
+
+    name: str
+    long_name: str
+    room_id: str
+    story: str
+    story_id: str
+
+    @property
+    def label(self) -> str:
+        """Its name and its long name, for a list to choose from."""
+        said = " ".join(dict.fromkeys(v for v in (self.name, self.long_name) if v))
+        return said or self.room_id
+
+
+def rooms_in(path: str | Path) -> list[ModelRoom]:
     """The rooms a building model has, to choose one for ``site_from_ifc`` to read.
 
     Only names are read, and no shapes, so a large model takes little longer than opening it.
@@ -663,7 +682,7 @@ def rooms_in(path: str | Path) -> list[BuildingRoom]:
 
     Returns
     -------
-    list[BuildingRoom]
+    list[ModelRoom]
         Each room that is on a story, lowest story first and then by name. Pass its ``room_id``
         as ``space``: two rooms can have the same name.
 
@@ -672,24 +691,18 @@ def rooms_in(path: str | Path) -> list[BuildingRoom]:
     IfcReadError
         The file cannot be read.
     """
-    from ..spaces.floor import BuildingRoom
     from .read import _open
 
-    f, sha256 = _open(path), _sha256(path)
-    found = [(s, at) for s in f.by_type("IfcSpace") if (at := _story_of(s)) is not None]
-    # Numbers in a name count as numbers, so that Hall 2 comes before Hall 10.
-    found.sort(key=lambda x: (x[1].Elevation or 0.0, x[1].Name or "", _spoken(_called(x[0])),
-                              x[0].id()))  # fmt: skip
-    return [BuildingRoom(Path(path).name, sha256, at.Name or "", at.GlobalId, _called(s),
-                         s.GlobalId) for s, at in found]  # fmt: skip
-
-
-def _called(space) -> str:
-    """What a space is called: its long name, which is a room's name where its name is a number."""
-    return space.LongName or space.Name or space.GlobalId
+    f = _open(path)
+    spaces = sorted(f.by_type("IfcSpace"), key=lambda s: s.id())
+    found = [(at.Elevation or 0.0, ModelRoom(s.Name or "", s.LongName or "", s.GlobalId,
+                                             at.Name or "", at.GlobalId))
+             for s in spaces if (at := _story_of(s)) is not None]  # fmt: skip
+    return [r for _, r in sorted(found, key=lambda x: (x[0], x[1].story, _spoken(x[1].label)))]
 
 
 def _spoken(name: str) -> list[tuple[str, int]]:
+    """A name to sort by: its numbers count as numbers, so that Hall 2 comes before Hall 10."""
     return [(word.casefold(), int(n or 0)) for word, n in re.findall(r"(\D*)(\d*)", name)]
 
 

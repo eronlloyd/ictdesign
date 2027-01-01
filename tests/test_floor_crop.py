@@ -274,17 +274,16 @@ def test_the_rooms_of_a_building_are_listed_to_choose_from(tmp_path):
     path = tmp_path / "campus.ifc"
     building().write(str(path))
     found = rooms_in(path)
-    assert [(r.story, r.room) for r in found][:4] == [
-        ("Level 1", "Data hall 1"),
-        ("Level 1", "Data hall 2"),
-        ("Level 1", "Storage"),
-        ("Level 1", "Storage"),
+    assert [(r.story, r.label) for r in found][:4] == [
+        ("Level 1", "101 Data hall 1"),
+        ("Level 1", "102 Data hall 2"),
+        ("Level 1", "103 Storage"),
+        ("Level 1", "104 Storage"),
     ]
     assert found[-1].story == "Level 2"
     assert found[2].room_id != found[3].room_id
     read = site_from_ifc(path, space=found[3].room_id).building
-    assert (read.room_id, read.story_id, read.sha256) == (
-        found[3].room_id, found[3].story_id, found[3].sha256)  # fmt: skip
+    assert (read.room_id, read.story_id) == (found[3].room_id, found[3].story_id)
 
 
 def test_a_model_with_no_rooms_lists_none(tmp_path):
