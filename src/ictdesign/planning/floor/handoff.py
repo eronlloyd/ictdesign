@@ -25,7 +25,7 @@ guide [Hand a hall plan over](https://www.ictdesign.dev/howto/hand-a-hall-plan-o
 >>> hall = example()
 >>> best = finish(hall, search(**hall.request(), target_value=4).designs[:1])[0]
 >>> [t.name for t in terms(best)][:6]
-['aisle', 'cold aisle', 'hot aisle', 'corridor', 'main corridor', 'side corridor']
+['circulation', 'pathway', 'aisle', 'cold aisle', 'hot aisle', 'corridor']
 >>> pages = handoff_pages(hall, best)
 >>> pages[2].title
 'Hall 1: for the architect'
@@ -139,6 +139,7 @@ def _places(made: Finished) -> dict[str, Point]:
             out[f"{kind}-aisle"] = _middle(longest, 0.6)
     if ways := _corridors(made):
         out["corridor"] = _middle(ways[0], 0.9)
+        out["circulation"] = _middle(ways[0], 0.5)
     every = corridors(layout)
     for kind, along in (("main", 0.06), ("side", 0.06), ("middle", 0.06), ("perimeter", 0.3)):
         if at := [c.box_mm for c in every if c.kind == kind]:
@@ -159,6 +160,8 @@ def _places(made: Finished) -> dict[str, Point]:
                                   or (p.space and p.space.name == pods[-1].name)]
                                  or [bounding_box(pods[-1].outline)])  # fmt: skip
         out["pod"] = (x0 + 0.85 * (x1 - x0), (y0 + y1) / 2)
+        if made.design.plan.racks.mixed:
+            out["block"] = (x0 + 0.15 * (x1 - x0), (y0 + y1) / 2)
     if mdas := [s for s in layout.spaces if s.name.startswith("MDA ")]:
         out["mda"] = _middle(bounding_box(mdas[0].outline), 0.25)
     trays = [w for w in layout.pathways if w.service != "power" and w.kind == "overhead"]
@@ -168,6 +171,8 @@ def _places(made: Finished) -> dict[str, Point]:
                               ("row-crossing", "* row crossing *", 0.5)):  # fmt: skip
         if found := [w for w in trays if fnmatchcase(w.name, word)]:
             out[slug] = _on(found[len(found) // 2].points, along)
+    if trays:
+        out["pathway"] = _on(trays[0].points, 0.2)
     if stacked := [w for w in trays if len(w.tray_tiers()) > 1]:
         out["tray-tier"] = _on(stacked[0].points, 0.6)
     if power := [w for w in layout.pathways if w.product.startswith("busway:")]:
@@ -200,6 +205,8 @@ def _places(made: Finished) -> dict[str, Point]:
                 out.setdefault(slug, _middle(bounding_box(k.outline), along))
     if layout.racking:
         out["racking"] = layout.racking[0].posts[0]
+    if joints := sure_joints(layout):
+        out["expansion-joint"] = _on(joints[0].points, 0.5)
     if made.raised:
         x0, _, _, y1 = layout.floor.bounds
         out["raised-floor"] = (x0 + 900.0, y1 - 900.0)
@@ -232,13 +239,13 @@ def terms(made: Finished) -> list[HallTerm]:
     """
     at = _places(made)
     known = {t.slug: t for t in glossary()}
-    order = ("aisle", "cold-aisle", "hot-aisle", "closed-aisle", "corridor",
-             "main-corridor", "side-corridor", "middle-corridor", "perimeter-corridor", "row",
-             "scalable-unit", "pod", "mda", "row-tray", "backbone-tray", "cross-tray",
-             "row-crossing", "tray-tier",
-             "busway", "tap-box", "coolant-pipe", "coolant-main", "shutoff-valve", "cooling-unit",
-             "power-rack", "air-handler", "rear-door", "racking", "raised-floor", "reserved-area",
-             "check-in-door", "emergency-exit", "equipment-door")  # fmt: skip
+    order = ("circulation", "pathway", "aisle", "cold-aisle", "hot-aisle", "closed-aisle",
+             "corridor", "main-corridor", "side-corridor", "middle-corridor",
+             "perimeter-corridor", "row", "scalable-unit", "pod", "block", "mda", "row-tray",
+             "backbone-tray", "cross-tray", "row-crossing", "tray-tier", "busway", "tap-box",
+             "coolant-pipe", "coolant-main", "shutoff-valve", "cooling-unit", "power-rack",
+             "air-handler", "rear-door", "racking", "raised-floor", "reserved-area",
+             "expansion-joint", "check-in-door", "emergency-exit", "equipment-door")  # fmt: skip
     return [HallTerm(known[s].term, known[s].means, known[s].not_.split(" Never ")[0], at[s])
             for s in order if s in at]  # fmt: skip
 

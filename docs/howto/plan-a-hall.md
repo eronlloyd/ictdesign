@@ -175,7 +175,10 @@ Python, the same file gives the arguments of a search:
 <!-- output: d as plan-a-hall.svg -->
 ![The example hall with eight pods either side of two main corridors, the two MDAs in blue, rows clear of the three columns, and every tray shaded by how much of its fill limit is used](images/plan-a-hall.svg)
 
-This is the drawing the command writes to `layout-1.svg`.
+This is the drawing the command writes to `layout-1.svg`. In the file it also has a line under it,
+"© 2026 ictdesign.dev · CC BY 4.0", with the year of the release. Every drawing and PDF the command writes
+says so, and so does its metadata. For a file of your own, [`credited`](../reference/refsheets/layout.md)
+adds the line to any drawing.
 [Put power and cooling on a hall plan](power-and-cooling.md) says whether those pods can be fed and
 cooled, and [Check a hall's structural loads](structural-loads.md) what they put on the floor and hang
 overhead. [Open a hall in phases](open-a-hall-in-phases.md) says what to buy and how full the trays are

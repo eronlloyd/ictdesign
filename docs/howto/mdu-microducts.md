@@ -164,11 +164,15 @@ schedule changes. The tubes, the couplers and the wall stay as they are:
 1013.1 m    Micro cable, 4 fibers, 3.9 mm
     32 each Straight coupler, 8.5/6 mm
     12 each End cap, 8.5/6 mm
+     6 each Enclosure connector, 19-way, 8.5/6 mm
+    32 each Enclosure connector, single, 8.5/6 mm
+    64 each Divisible duct seal, 8.5/6 mm, cable 3.9 mm
      4 each Distribution box, 20 x 20 x 7 in
 ```
 
 The lengths follow the lines as drawn, with no slack. Add what your crew leaves in each box and behind each
-outlet.
+outlet. Every tube cable goes into a box through an *enclosure connector*, and one that carries on to the floor above
+takes a second. Each cable has a *duct seal* at both ends, which keeps dust and water out of its microduct.
 
 ## What this leaves out
 

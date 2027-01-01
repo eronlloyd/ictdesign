@@ -46,6 +46,7 @@ from ..draw import (
     wrap,
 )
 from ..draw.drawing import ANNOTATIONS, STANDARD_LAYERS, Layer
+from ..draw.parts import leaf_shapes
 from ..draw.sheets import fold
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
@@ -105,6 +106,39 @@ def notice(year: str = YEAR, holder: str = CREDIT, *, license: str = LICENSE) ->
     '© 2026 ictdesign.dev · CC BY 4.0'
     """
     return f"© {year} {holder} · {license}"
+
+
+def credited(drawing: Drawing) -> Drawing:
+    """A drawing with the library's notice under it and in its metadata, for a file of its own.
+
+    Parameters
+    ----------
+    drawing
+        The drawing, which stays as it is. One that shows the notice already gets no second one.
+
+    Returns
+    -------
+    Drawing
+        A copy, a little taller, that says who made it and its license.
+
+    Examples
+    --------
+    >>> d = credited(Drawing(title="Hall 1").add(Rect(0, 0, 100, 50)).fit())
+    >>> d.items[-1].text == d.about["rights"] == notice()
+    True
+    """
+    said = notice()
+    about = {"creator": CREDIT, "publisher": CREDIT, "rights": said, "license": LICENSE_URL}
+    if drawing.title:
+        about["title"] = drawing.title
+    d = replace(drawing, items=list(drawing.items), about=about | drawing.about)
+    if any(isinstance(s, Text) and said in s.text for s, _ in leaf_shapes(d.items)):
+        return d
+    x, y, wide, tall = d.view
+    size = max(wide, tall) / 200
+    d.add(Text(x + size, y + tall + size, said, size, color=MUTED, anchor="start", layer="notes"))
+    d.view = (x, y, wide, tall + 2 * size)
+    return d
 
 
 def place_logo(d: Drawing, x: float, middle: float, width: float, styles: dict[str, Style], *,
