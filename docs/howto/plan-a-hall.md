@@ -179,7 +179,7 @@ This is the drawing the command writes to `layout-1.svg`.
 [Put power and cooling on a hall plan](power-and-cooling.md) says whether those pods can be fed and
 cooled, and [Check a hall's structural loads](structural-loads.md) what they put on the floor and hang
 overhead. [Open a hall in phases](open-a-hall-in-phases.md) says what to buy and how full the trays are
-as its pods go in. An agent can plan a hall too, with [the `hall_plan` tool](mcp-server.md#plan-a-data-hall).
+as its pods go in. [Plan a large GB200 hall](plan-a-large-hall.md) does it for a hall of 19 pods. An agent can plan a hall too, with [the `hall_plan` tool](mcp-server.md#plan-a-data-hall).
 
 ## Let your editor check the file
 
