@@ -296,7 +296,8 @@ class PodService:
     ``power_racks_needed`` that carry it without a spare, and ``places_needed`` is the cabinet
     positions all of them take, spares included. ``area_m2`` is its rows' footprint with half of
     the space to the next row, or to the wall, before and behind each. ``dc_run_mm`` is the
-    farthest a DC-fed rack stands from the nearest power rack, along the rows and across them."""
+    farthest a DC-fed rack stands from the nearest power rack, along the rows and across them.
+    ``dc_kw`` is the load of its DC-fed racks."""
 
     name: str
     racks: int
@@ -312,6 +313,7 @@ class PodService:
     places_needed: int
     dc_run_mm: float | None
     outline_mm: Box
+    dc_kw: float = 0.0
 
     @property
     def air_kw(self) -> float:
@@ -794,7 +796,7 @@ def _service(n: _Need, s: Services, cdu: Equipment, power_rack: Equipment,
     box = _around(d.rack.box_mm for d in n.draws)
     return PodService(n.pod, len(n.draws), round(n.heat_kw, 1), round(n.liquid_kw, 1), n.flow_lpm,
                       round(feed, 1), area, len(n.cdu_at), n.cdus, len(n.rack_at), n.power_racks,
-                      places, run, box), gear  # fmt: skip
+                      places, run, box, round(n.dc_kw, 1)), gear  # fmt: skip
 
 
 def _row_areas(layout: Layout, most_mm: float = math.inf, *,
