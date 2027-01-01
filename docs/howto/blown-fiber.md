@@ -200,6 +200,21 @@ The empty paths are the growth you have already paid to install. Each is capped 
    16 each End cap, 8.5/6 mm
 ```
 
+`hardware` counts what holds and seals the tubes. Here the microducts meet in a distribution box at TR-1, and a seal
+closes each end of every cable:
+
+```pycon
+>>> from ictdesign.pathways.blown_fiber import hardware
+>>> for quantity, unit, _, name, _ in hardware(net, boxes=["TR-1"]):
+...     print(f"{quantity:>5g} {unit:<5}{name}")
+    1 each Enclosure connector, 7-way, 8.5/6 mm
+    2 each Enclosure connector, single, 8.5/6 mm
+    4 each Divisible duct seal, 8.5/6 mm, cable 3.9 mm
+```
+
+Give it `panels` for the places where microducts end in a panel, and `brackets` for those where they end in rows on a
+wall.
+
 `schedule` gives the same network as rows for the crew that labels the tubes. For a tube cable that follows a
 route through trays, `Tube.along` takes its length and turns from the route: see
 [Route cables through tray, conduit and J-hooks](guide-lines.md).

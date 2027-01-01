@@ -80,7 +80,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`form_factors.toml`](form_factors.md) | form_factor, tab_color | 32 |  |
 | [`framing.toml`](framing.md) | stud, box, rule | 10 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
-| [`glossary.toml`](glossary.md) | term | 38 |  |
+| [`glossary.toml`](glossary.md) | term | 52 |  |
 | [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 136 |  |
 | [`hall_door_security.toml`](hall_door_security.md) | set, lock, limit | 11 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
@@ -99,7 +99,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`locates.toml`](locates.md) | color, separation, locating | 15 | provisional |
 | [`manager_fill.toml`](manager_fill.md) | fill | 7 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
-| [`microducts.toml`](microducts.md) | space, arrangement, look, part, box | 24 |  |
+| [`microducts.toml`](microducts.md) | space, arrangement, look, part, hardware, box | 30 |  |
 | [`microtrench_cover.toml`](microtrench_cover.md) | cover | 2 |  |
 | [`module_bays.toml`](module_bays.md) | module, bay, chassis, chassis_bay | 38 |  |
 | [`modules.toml`](modules.md) | module | 6 | provisional |

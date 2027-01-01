@@ -154,8 +154,30 @@ def test_too_large_says_how_many_it_holds():
 def test_superpod_unknown_and_too_big():
     with pytest.raises(KeyError, match="No SuperPOD"):
         superpod("dgx-a100")
-    with pytest.raises(ValueError, match="evenly"):
-        superpod("dgx-b300-ndr", 8)  # two tiers of 64-port switches run out
+    with pytest.raises(ValueError, match="holds 16 SUs"):
+        superpod("dgx-b300-ethernet", 17)  # two tiers of 128 400G ports run out
+
+
+# DGX B300, Spectrum-4 Ethernet (RA-11337-001), Table 3.1: SUs, leaves, spines, node-leaf and
+# leaf-spine cables. The table counts one cable for each GPU; its parts list at 4 SUs (4,096 of
+# each) counts one for each of a GPU's two 400G ports, as the library does.
+B300_ETHERNET = [(1, 16, 8, 512), (2, 32, 16, 1024), (4, 64, 32, 2048), (8, 128, 64, 4096),
+                 (16, 256, 128, 8192)]  # fmt: skip
+
+
+@pytest.mark.parametrize(("sus", "leaves", "spines", "gpu_cables"), B300_ETHERNET)
+def test_b300_ethernet_superpod_tables(sus, leaves, spines, gpu_cables):
+    c = fabric_counts(superpod("dgx-b300-ethernet", sus))
+    assert (c.leaves, c.spines) == (leaves, spines)
+    assert (c.node_links, c.spine_links) == (2 * gpu_cables, 2 * gpu_cables)
+
+
+def test_b300_ethernet_parts_list_and_old_name():
+    c = fabric_counts(superpod("dgx-b300-ethernet", 4))
+    assert (c.node_links, c.spine_links) == (4096, 4096)
+    assert (c.node_modules, c.modules - c.node_modules) == (2048, 2048 + 4096)
+    with pytest.warns(DeprecationWarning, match="dgx-b300-ethernet"):
+        assert superpod("dgx-b300-ndr", 1) == superpod("dgx-b300-ethernet", 1)
 
 
 @pytest.mark.parametrize(("nodes", "leaves", "spines", "node_links", "spine_links"), B300)
