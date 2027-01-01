@@ -2910,7 +2910,7 @@ def support_loads(
     from ..problems import Problem
 
     parts = components(layout) if parts is None else list(parts)
-    lines = {rc.cable.name: rc.cable.line for rc in plan.cables}
+    lines = {rc.cable.name: rc.cable.line for rc in plan.laid or plan.cables}
     sup = [c for c in parts if c.kind == "support"]
     loads: list[SupportLoad] = []
     out = []

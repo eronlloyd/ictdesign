@@ -18,8 +18,8 @@ with the slack asked for there. The ``problems`` found:
 An assembly's ``length_m`` is overall, so its trunk is that length less a leg
 (``Legs.leg_length_m``); staggered legs are longer by the stagger, one after the other, in the
 order of the racks served. Lengths follow the routing engine's way, round the centerline of each
-bend, as the cable schedule's do. The legs are not counted in the trays' fill: add them, and the
-trunk, to ``pathways.routing.route_cables`` as cables of their own.
+bend, as the cable schedule's do. To count the trunk and each leg in the trays' fill, give
+``pathways.routing.route_cables`` the placed breakout by its cable's name (``breakouts``).
 
 >>> from ictdesign.cabling.assemblies import Legs, assembly
 >>> from dataclasses import replace
