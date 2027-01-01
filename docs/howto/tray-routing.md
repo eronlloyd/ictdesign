@@ -217,6 +217,22 @@ validation (pending). Supports go within 2 ft of each fitting and at most a span
 `add_pathways(d, layout)` adds the same pieces to a drawing of your own, such as the fill plan.
 `components.check_fittings` warns of a straight run too short for the sweeps at its ends.
 
+Two trays join where their centerlines meet. One drawn only to the other's side looks joined on a plan, but it
+gets no tee and no cable can pass. `components.check_ends` finds it and says where to bring it:
+
+```pycon
+>>> from ictdesign.pathways.components import check_ends
+>>> near = Layout(Floor("Near miss", rect(0, 0, 9000, 9000)))
+>>> # Row A starts at the main tray's side, 300 mm from its centerline
+>>> near.pathways += [
+...     Pathway("Main", ((1000, 1000), (1000, 8000)), 600),
+...     Pathway("Row A", ((1300, 4000), (8000, 4000)), 300),
+... ]
+>>> for p in check_ends(near):
+...     print(p.message)
+Row A stops 300 mm short of Main's centerline, so the two trays don't join: bring Row A to (1000, 4000).
+```
+
 `look="revit"` draws the trays as Revit's default cable tray types do in plan at fine detail:
 thin black lines on white, a ladder's rails as double lines with its rungs, a solid bottom's
 sides, a wire basket's mesh. Here Row B is solid bottom tray and the spine wire basket:
