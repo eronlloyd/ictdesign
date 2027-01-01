@@ -41,6 +41,7 @@ These can come later. Each adds something to the report:
 | Which way each cable goes | `routes`, and a cable's `route` | The real path | The shortest way through the trays |
 | Stacked trays | `tray_tiers`, `tray_tier`, and `tray_tiers_mm` of a tray for sizes of their own | Fill of each tray tier | One tray tier, or all of one size |
 | When each cable goes in | `phase` | Fill after each phase | All in phase 1 |
+| Cables planned, decommissioned or removed | `status` of a cable | [The trays as they stand](#keep-the-file-current) | All `active` |
 | Slack coiled in a tray | `coils` | Its fill and height, and grips it blocks | None |
 | Slack at the ends | `slack_mm` | A longer reach | 0, and the report says so |
 | Cable diameter, pulling grip, bend radius | `od_mm`, `grip_od_mm`, `min_bend_radius_mm` of an assembly | The maker's values | What the builder line or cable type gives |
@@ -253,6 +254,81 @@ the routes again after one, or give the nodes' ids, which `--json` lists.
 
 A route named by a cable must join the racks its ends are in. When two routes join the same racks,
 each cable between them has to name the one it takes.
+
+## Keep the file current
+
+Trays drift from the design with every ticket that is closed. Export the closed tickets as CSV, one
+change a row, and apply them
+([`routing.tray_changes`](../reference/routing/tray_changes.md)):
+
+```text
+date,ticket,action,assembly,route,quantity,cable
+2027-02-01,OPS-101,decommission,Cat 6A cord,MDA to B1,18,
+2027-02-03,OPS-102,decommission,,,,T-003
+2027-02-09,OPS-107,remove,Cat 6A cord,MDA to B1,10,
+2027-02-09,OPS-108,remove,Cat 6A cord,MDA to Z9,8,
+```
+
+```console
+$ ictutils tray-study hall.json --changes closed.csv --save hall-now.json
+Tray         Tray tier  Cables  Fill   Limit  Verdict
+...
+3 changes applied, 1 refused, 0 already in the file; up to date to 2027-02-09; saved to hall-now.json
+MDA feed, tray tier 1, could give back points of fill: 0.8 from decommissioned cables
+...
+closed.csv: Row 5, ticket OPS-108: there is no route MDA to Z9; did you mean MDA to C6?
+...
+```
+
+| Action | What it does |
+|---|---|
+| `install` | Puts cables in: those `planned` there first, then any more as new rows |
+| `decommission` | Unplugs them. They still fill the tray, and their ports are free |
+| `remove` | Pulls them out: decommissioned ones first, then active ones |
+| `move` | Takes them `to_route`, `to_tray_tier` or both |
+
+A row names cables by `assembly`, `route` and `quantity` (and `tray_tier` above the first), or one
+cable by its id in `cable`. A route left out of the file is named by its racks: `MDA to B1`. A row
+that doesn't fit is left out whole and reported; nothing is guessed. When your ticketing system calls
+a column something else, say so: `--column "ticket=Change number"`.
+
+The report then shows the trays as they stand, without the cables still `planned`, and adds the
+fill you would gain by pulling the decommissioned cables. `--through 2027-02-05` stops at a date, for
+the trays as they stood that day. `--standing` gives the same report with no log.
+
+The saved file records the last day applied (`as_of`), and skips rows of that day or earlier. So you
+can apply the whole export again next week, as long as a day's tickets are all closed when you apply it.
+
+In Python, the fill of the fullest tray on each day something changed:
+
+```pycon
+>>> from ictdesign.routing.tray_changes import history, read_changes
+>>> log = read_changes("""date,ticket,action,assembly,route,quantity,cable
+... 2027-02-01,OPS-101,decommission,Cat 6A cord,MDA to B1,18,
+... 2027-02-09,OPS-107,remove,Cat 6A cord,MDA to B1,10,
+... """)
+>>> for row in history(example(), log):
+...     if row["pathway"] == "MDA feed":
+...         print(row["date"], row["cables"], row["fill_pct"])
+2027-02-01 764 30.16
+2027-02-09 754 29.41
+```
+
+During a move, the new cables go in before the old ones come out, so both fill the trays for a
+while. Check that before the work starts:
+
+```pycon
+>>> from ictdesign.routing.tray_changes import TrayChange, move_steps
+>>> # Move A6's 18 cords up to a second tray tier
+>>> move = TrayChange(
+...     "2027-03-01", "move", "Cat 6A cord", "A6 by the west", quantity=18, to_tray_tier=2
+... )
+>>> for row in move_steps(example(), move):
+...     if row["pathway"] == "MDA feed":
+...         print(row["tray_tier"], row["before_pct"], row["both_pct"], row["after_pct"])
+1 30.16 30.16 28.81
+2 0.0 1.35 1.35
+```
 
 ## When something is wrong
 
