@@ -2,7 +2,8 @@
 the EIA/ECA-310 rack unit and hole pattern of their rails (``rails``),
 written as text, one device a line (``rackbuild``), their plan, side, front and rear views
 (``rack_views``), racks as products with their accessories (``rack_products``)
-and what fastens the devices in them (``rack_mounting``), the
+and what fastens the devices in them (``rack_mounting``), a project's equipment spreadsheet
+held against the catalog (``equipment_sheets``), the
 rack-scale parts that go in them (``rack_equipment``) and whole racks built from those parts
 (``fitted_racks``), the clear space kept around them (``clearances``), and floors laid out with
 spaces, grids, rows of racks and pathways (``floor``), in height with coordination zones and aisle
