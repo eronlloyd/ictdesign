@@ -156,7 +156,7 @@ CHOICES = {
     "power.busways_per_path", "power.pod_feed_kw", "power.hall_feed_kw", "service[].size",
     "service[].rows", "service[].name", "service[].drip_pan", "search.rows_along",
     "search.mda_lines",
-    "search.keep", "search.scenario", "folder", "given",
+    "search.keep", "search.scenario", "template.keep", "folder", "given",
     "doors.check_in.among", "doors.check_in.height_mm", "doors.check_in.name",
     "doors.check_in.use", "security.controller.doors", "security.controller.name",
     "security.controller.outside_m", "security.controller.rack",
