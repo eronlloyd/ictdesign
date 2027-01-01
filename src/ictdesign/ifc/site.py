@@ -284,7 +284,7 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
     sizes = [_extents(e, shape(e)) for e in segments]
     widths = {min(a, c) for a, c in sizes if max(a, c) >= _LONG_MM}
     solids = [_solid(shape(e)) for e in segments]
-    level = {(min(size), x.z1 - x.z0) for size, x in zip(sizes, solids, strict=True)
+    level = {(min(size), x.z1_mm - x.z0_mm) for size, x in zip(sizes, solids, strict=True)
              if x and max(size) >= _LONG_MM and not slope_deg(x)}  # fmt: skip
     steep = {e.key for e, x in zip(segments, solids, strict=True)
              if x and (stands(x, level) or slope_deg(x))}  # fmt: skip

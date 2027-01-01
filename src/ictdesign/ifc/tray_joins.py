@@ -46,12 +46,12 @@ class Solid:
     """An element's points, in the layout's frame (mm, y south), and the box around them."""
 
     points: tuple[tuple[float, float, float], ...]
-    x0: float = 0.0
-    y0: float = 0.0
-    z0: float = 0.0
-    x1: float = 0.0
-    y1: float = 0.0
-    z1: float = 0.0
+    x0_mm: float = 0.0
+    y0_mm: float = 0.0
+    z0_mm: float = 0.0
+    x1_mm: float = 0.0
+    y1_mm: float = 0.0
+    z1_mm: float = 0.0
 
     @classmethod
     def of(cls, points: Sequence[tuple[float, float, float]]) -> Solid:
@@ -67,23 +67,25 @@ class Solid:
     @property
     def middle(self) -> tuple[float, float]:
         """The middle of its box in plan."""
-        return (self.x0 + self.x1) / 2, (self.y0 + self.y1) / 2
+        return (self.x0_mm + self.x1_mm) / 2, (self.y0_mm + self.y1_mm) / 2
 
     @property
     def height_mm(self) -> float:
         """How high its box is."""
-        return self.z1 - self.z0
+        return self.z1_mm - self.z0_mm
 
-    def near(self, x: float, y: float) -> bool:
+    def near(self, x_mm: float, y_mm: float) -> bool:
         """Whether a point of the plan is in its box, or as good as in it."""
-        return (self.x0 - _JOIN_MM <= x <= self.x1 + _JOIN_MM
-                and self.y0 - _JOIN_MM <= y <= self.y1 + _JOIN_MM)  # fmt: skip
+        return (self.x0_mm - _JOIN_MM <= x_mm <= self.x1_mm + _JOIN_MM
+                and self.y0_mm - _JOIN_MM <= y_mm <= self.y1_mm + _JOIN_MM)  # fmt: skip
 
     def touches(self, other: Solid) -> bool:
         """Whether the two boxes meet."""
-        return (max(self.x0, other.x0) <= min(self.x1, other.x1) + _JOIN_MM
-                and max(self.y0, other.y0) <= min(self.y1, other.y1) + _JOIN_MM
-                and max(self.z0, other.z0) <= min(self.z1, other.z1) + _JOIN_MM)  # fmt: skip
+        return (
+            max(self.x0_mm, other.x0_mm) <= min(self.x1_mm, other.x1_mm) + _JOIN_MM
+            and max(self.y0_mm, other.y0_mm) <= min(self.y1_mm, other.y1_mm) + _JOIN_MM
+            and max(self.z0_mm, other.z0_mm) <= min(self.z1_mm, other.z1_mm) + _JOIN_MM
+        )
 
 
 def _r(v: float) -> float:
@@ -112,7 +114,7 @@ def stands(solid: Solid, level: Collection[tuple[float, float]]) -> bool:
     >>> stands(Solid.of(box), {(300, 100)}), stands(Solid.of(box), {(300, 200)})
     (True, False)
     """
-    short, long = sorted((solid.x1 - solid.x0, solid.y1 - solid.y0))
+    short, long = sorted((solid.x1_mm - solid.x0_mm, solid.y1_mm - solid.y0_mm))
     if long > _RISER_MM or any(abs(solid.height_mm - deep) <= 1.0 for _, deep in level):
         return False
     return solid.height_mm > long or any(
@@ -147,8 +149,8 @@ def _slope(solid: Solid) -> tuple[float, tuple[float, float]]:
     Its lowest points are at one end of it and its highest at the other."""
     if solid.height_mm <= 1.0:
         return 0.0, (0.0, 0.0)
-    low = [p for p in solid.points if p[2] <= solid.z0 + 1.0]
-    high = [p for p in solid.points if p[2] >= solid.z1 - 1.0]
+    low = [p for p in solid.points if p[2] <= solid.z0_mm + 1.0]
+    high = [p for p in solid.points if p[2] >= solid.z1_mm - 1.0]
     dx, dy = (sum(p[k] for p in high) / len(high) - sum(p[k] for p in low) / len(low)
               for k in (0, 1))  # fmt: skip
     far = math.hypot(dx, dy)
@@ -213,7 +215,7 @@ class _Trays:
     def under(self, riser: Solid) -> bool:
         """Whether a tray runs past the foot of a riser."""
         x, y = riser.middle
-        return any(abs(w.elevation_mm + w.depth_mm / 2 - riser.z0) <= w.depth_mm + _JOIN_MM
+        return any(abs(w.elevation_mm + w.depth_mm / 2 - riser.z0_mm) <= w.depth_mm + _JOIN_MM
                    and _off_mm((x, y), w.points) <= w.width_mm / 2
                    for _, w in self.ways.values())  # fmt: skip
 
@@ -274,8 +276,8 @@ def _level_with(f: Solid, top: bool | None) -> Callable[[Pathway], bool]:
     with either when ``top`` is None."""
 
     def fits(w: Pathway) -> bool:
-        over = abs(w.elevation_mm + w.depth_mm - f.z1) <= _JOIN_MM
-        under = abs(w.elevation_mm - f.z0) <= _JOIN_MM
+        over = abs(w.elevation_mm + w.depth_mm - f.z1_mm) <= _JOIN_MM
+        under = abs(w.elevation_mm - f.z0_mm) <= _JOIN_MM
         return over or under if top is None else over if top else under
 
     return fits
@@ -285,9 +287,9 @@ def _comes_to(r: Solid, top: bool) -> Callable[[Pathway], bool]:
     """What says of a tray whether it is at the height of the top of a riser, or of its foot."""
 
     def fits(w: Pathway) -> bool:
-        upper = w.elevation_mm > (r.z0 + r.z1) / 2
-        return (upper == top and w.elevation_mm <= r.z1 + _JOIN_MM
-                and w.elevation_mm + w.depth_mm >= r.z0 - _JOIN_MM)  # fmt: skip
+        upper = w.elevation_mm > (r.z0_mm + r.z1_mm) / 2
+        return (upper == top and w.elevation_mm <= r.z1_mm + _JOIN_MM
+                and w.elevation_mm + w.depth_mm >= r.z0_mm - _JOIN_MM)  # fmt: skip
 
     return fits
 
@@ -319,7 +321,7 @@ def _by_riser(trays: _Trays, r: Solid, fittings: Sequence[Solid]
     both = [*low, *high]
     trays.run_on(both, r.middle)
     return _Change((_r(r.middle[0]), _r(r.middle[1])), trays.heights(both), climb,
-                   r.z0 if starts else None), used  # fmt: skip
+                   r.z0_mm if starts else None), used  # fmt: skip
 
 
 def _end(trays: _Trays, end: tuple[int, int]) -> tuple[tuple[float, float], Pathway]:
@@ -331,18 +333,18 @@ def _end(trays: _Trays, end: tuple[int, int]) -> tuple[tuple[float, float], Path
 def _fitting_at(r: Solid, top: bool, sloping: bool, fittings: Sequence[Solid]) -> int | None:
     """The fitting at the top or at the foot of a riser: of those it runs into, the one that fits
     it best, since the bends of stacked trays lie inside one another."""
-    z = r.z1 if top else r.z0
+    z = r.z1_mm if top else r.z0_mm
     best: tuple[float, int] | None = None
     for i, f in enumerate(fittings):
-        if not r.touches(f) or (f.z1 <= r.z1 if top else f.z0 >= r.z0):
+        if not r.touches(f) or (f.z1_mm <= r.z1_mm if top else f.z0_mm >= r.z0_mm):
             continue
         if sloping:
-            off = math.dist(r.middle, f.middle) + abs(z - (f.z0 + f.z1) / 2)
+            off = math.dist(r.middle, f.middle) + abs(z - (f.z0_mm + f.z1_mm) / 2)
         elif not f.near(*r.middle):
             continue
         else:
-            sides = (r.x0, r.x1, f.x0, f.x1), (r.y0, r.y1, f.y0, f.y1)
-            off = abs(z - (f.z0 if top else f.z1)) + sum(
+            sides = (r.x0_mm, r.x1_mm, f.x0_mm, f.x1_mm), (r.y0_mm, r.y1_mm, f.y0_mm, f.y1_mm)
+            off = abs(z - (f.z0_mm if top else f.z1_mm)) + sum(
                 min(abs(a0 - b0), abs(a1 - b1), abs(a0 + a1 - b0 - b1) / 2)
                 for a0, a1, b0, b1 in sides)  # fmt: skip
         if best is None or off < best[0]:
@@ -363,14 +365,14 @@ def _by_fittings(trays: _Trays, i: int, fittings: Sequence[Solid], used: set[int
     for j, g in enumerate(fittings):
         if low:
             break
-        if j != i and j not in used and g.z1 < f.z1 and g.z0 < f.z0 and f.touches(g):
+        if j != i and j not in used and g.z1_mm < f.z1_mm and g.z0_mm < f.z0_mm and f.touches(g):
             low = trays.ends(g, _level_with(g, False))
             taken, foot = {i, j}, g
     if not low:
         return None, set()
     (a, upper), (b, lower) = _end(trays, high[0]), _end(trays, low[0])
-    between = ((max(f.x0, foot.x0) + min(f.x1, foot.x1)) / 2,
-               (max(f.y0, foot.y0) + min(f.y1, foot.y1)) / 2)  # fmt: skip
+    between = ((max(f.x0_mm, foot.x0_mm) + min(f.x1_mm, foot.x1_mm)) / 2,
+               (max(f.y0_mm, foot.y0_mm) + min(f.y1_mm, foot.y1_mm)) / 2)  # fmt: skip
     across = trays.crossing([high[0], low[0]])
     climb = None
     if across is None:  # in line: two arcs one after the other, with nothing between them
