@@ -236,6 +236,21 @@ on pull requests that change the build
 Devices go in their racks unpositioned, and the NVLink switch trays and power shelves of the
 rack-scale systems are not yet devices.
 
+To find a record's rack, device or cable on a drawing later, give each its id before you import.
+[`netbox.with_ids`](../reference/netbox.md) does that for any of the library's NetBox exports, and
+puts the definition of the custom field it uses first:
+
+```pycon
+>>> from ictdesign.netbox import with_ids
+>>> # Every rack, device and labeled cable gets its id in the custom field part_id
+>>> data = with_ids(to_netbox(b, site="B200 lab"))
+>>> data["devices"][0]["custom_fields"], data["cables"][0]["custom_fields"]
+({'part_id': 'device:su1-r1-leaf1'}, {'part_id': 'cable:compute-1'})
+>>> # Create the field first: NetBox refuses an object whose custom field it doesn't know
+>>> data["custom_fields"][0]["name"], data["custom_fields"][0]["object_types"]
+('part_id', ['dcim.rack', 'dcim.device', 'dcim.cable'])
+```
+
 ## Fiber per GPU, generation to generation
 
 Counted per GPU, the fiber held at 16 lit fibers from DGX H100 to GB300 NVL72: each step in

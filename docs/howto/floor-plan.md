@@ -214,6 +214,8 @@ in hot and cold aisle pairs. Compare the two to choose the orientation of a hall
 locations for the floor and its spaces, rack roles, rack groups, rack types, racks and their
 devices. Each rack keeps its place on the plan in custom fields (`plan_x_mm`, `plan_y_mm`,
 `facing` and `grid_location`), and each location its outline and the space it is cabled from.
+Custom field `part_id` holds the id of each space, row, rack and device, the same as its `data-id`
+on the plan.
 `from_netbox(data, floor)` builds the layout again. The module only shapes data, so send it
 with pynetbox or the REST API.
 

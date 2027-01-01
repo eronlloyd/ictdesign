@@ -43,7 +43,8 @@ def test_every_output_has_the_same_ids(hall):
     for shown in (drawn, netbox, listed):
         assert check_ids(shown, model) == []
     named = {"rack:A-01", "rack:A-02", "rack:A-03", "space:Pod 1", "rack-group:Row 1"}
-    assert named == set(netbox) <= set(drawn) and "device:SW-1" in {*listed} & {*model}
+    assert named | {"device:SW-1"} == set(netbox) and named <= set(drawn)
+    assert "device:SW-1" in {*listed} & {*model}
 
 
 @pytest.mark.parametrize("share", [False, True])
@@ -94,7 +95,7 @@ def test_netbox_imports_the_id_of_a_row_by_its_own_name(hall):
     said = dict(zip(head, row, strict=True))
     assert said["name"] == "Hall 1 Row 1" and said["cf_part_id"] == "rack-group:Row 1"
     fields = {r[0]: r[3] for r in tables["1-custom-fields.csv"]}
-    assert fields["part_id"] == "dcim.location,dcim.rackgroup,dcim.rack"
+    assert fields["part_id"] == "dcim.location,dcim.rackgroup,dcim.rack,dcim.device"
 
 
 def test_ids_of_another_issue_are_found(hall):

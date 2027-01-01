@@ -7,8 +7,8 @@ For each generation of ``data/superpods.toml`` (all of them by default), builds 
 ``network.netbox.superpod_build``, creates every object through NetBox's REST API on a site of
 its own (device types and the rest are shared, and made only once), then reads the site back
 and compares devices by type, interfaces, transceiver modules by type, cables by fabric and
-type, and every cable's two ends with ``network.netbox.counts``. Exits 1 on any difference.
-Uses the standard library only.
+type, every cable's two ends and each part's id (``netbox.with_ids``) with
+``network.netbox.counts``. Exits 1 on any difference. Uses the standard library only.
 
 The slug ``ipam-campus`` instead loads a two-site address plan (``network.ipam``): its VLAN
 groups, VLANs, prefixes and gateway addresses, compared with ``network.ipam.netbox.counts``.
@@ -22,6 +22,7 @@ import urllib.error
 import urllib.request
 from collections import Counter
 
+from ictdesign.netbox import with_ids
 from ictdesign.network import ipam
 from ictdesign.network.ipam import netbox as ipam_netbox
 from ictdesign.network.netbox import counts, superpod_build, to_netbox
@@ -72,6 +73,8 @@ def missing(path: str, rows: list[dict], key: str, query=lambda r: "") -> list[d
 
 
 def load(data: dict) -> None:
+    create("extras/custom-fields/",
+           missing("extras/custom-fields/", data["custom_fields"], "name"))  # fmt: skip
     makers = missing("dcim/manufacturers/", data["manufacturers"], "slug")
     create("dcim/manufacturers/", makers)
     create("dcim/device-roles/", missing("dcim/device-roles/", data["device_roles"], "slug"))
@@ -96,7 +99,7 @@ def load(data: dict) -> None:
     devices = {d["name"]: d["id"] for d in create("dcim/devices/", [
         {"name": d["name"], "device_type": types[d["device_type"]], "role": roles[d["role"]],
          "site": site["id"], **({"rack": racks[d["rack"]]} if "rack" in d else {}),
-         **{k: d[k] for k in ("position", "face") if k in d}}
+         **{k: d[k] for k in ("position", "face", "custom_fields") if k in d}}
         for d in data["devices"]])}  # fmt: skip
     bays = {(b["device"]["name"], b["name"]): b["id"]
             for b in every(f"dcim/module-bays/?site_id={site['id']}")}  # fmt: skip
@@ -122,6 +125,7 @@ def read(site: str) -> dict:
     devices = every(f"dcim/devices/?site_id={s}")
     modules = every(f"dcim/modules/?site_id={s}")
     cables = every(f"dcim/cables/?site_id={s}")
+    racks = every(f"dcim/racks/?site_id={s}")
     n_ifaces = call("GET", f"dcim/interfaces/?site_id={s}&limit=1")["count"]
 
     def end(terms):
@@ -140,7 +144,12 @@ def read(site: str) -> dict:
                     if c.get("length") is not None},
         "ends": {c["label"]: (end(c["a_terminations"]), end(c["b_terminations"]))
                  for c in cables},
+        "part_ids": part_ids([*racks, *devices, *cables]),
     }  # fmt: skip
+
+
+def part_ids(objects: list[dict]) -> list[str]:
+    return sorted(x["custom_fields"]["part_id"] for x in objects)
 
 
 def ipam_plan() -> ipam.SitePlan:
@@ -234,13 +243,14 @@ def main(argv: list[str]) -> int:
             failed += ipam_round_trip()
             continue
         t0 = time.time()
-        data = to_netbox(superpod_build(slug, sus), site=f"{slug} {sus} SU")
+        data = with_ids(to_netbox(superpod_build(slug, sus), site=f"{slug} {sus} SU"))
         site = data["sites"][0]["slug"]
         if call("GET", f"dcim/sites/?slug={site}")["count"]:
             print(f"{slug}: site {site} exists; skipped", flush=True)
             continue
         load(data)
         want, got = counts(data), read(site)
+        want["part_ids"] = part_ids([*data["racks"], *data["devices"], *data["cables"]])
         diff = [k for k in want if want[k] != got[k]]
         c = want
         print(
