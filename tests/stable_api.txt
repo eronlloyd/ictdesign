@@ -2110,6 +2110,8 @@ ictdesign.network.pon.Link.max_loss_db
 ictdesign.network.pon.Link.min_loss_db
 ictdesign.network.pon.Link.receiver_power_dbm(loss_db)
 ictdesign.network.pon.LinkBudget(direction, wavelength_nm, link, max_loss, min_loss_db)
+ictdesign.network.pon.LinkBudget.design_margin_db
+ictdesign.network.pon.LinkBudget.keeps_margin
 ictdesign.network.pon.LinkBudget.max_loss_db
 ictdesign.network.pon.LinkBudget.overload_headroom_db
 ictdesign.network.pon.LinkBudget.passes
@@ -2117,6 +2119,7 @@ ictdesign.network.pon.LinkBudget.problems
 ictdesign.network.pon.LinkBudget.rx_max_dbm
 ictdesign.network.pon.LinkBudget.rx_min_dbm
 ictdesign.network.pon.LinkBudget.sensitivity_margin_db
+ictdesign.network.pon.LinkBudget.spare_db
 ictdesign.network.pon.Odn
 ictdesign.network.pon.Odn.from_dict(data)
 ictdesign.network.pon.Odn.ont(name, parent, *, length_m, port=, kind=, site=, splices=, connectors=, attenuation_db=)
@@ -2131,12 +2134,15 @@ ictdesign.network.pon.OdnReturnLoss.passes
 ictdesign.network.pon.OdnReturnLoss.problems
 ictdesign.network.pon.OdnReturnLoss.worst_onu
 ictdesign.network.pon.OntBudget(ont, path, length_m, pon_class, downstream, upstream)
+ictdesign.network.pon.OntBudget.keeps_margin
 ictdesign.network.pon.OntBudget.link(direction)
 ictdesign.network.pon.OntBudget.max_loss_db
 ictdesign.network.pon.OntBudget.min_loss_db
 ictdesign.network.pon.OntBudget.passes
 ictdesign.network.pon.OntBudget.problems
+ictdesign.network.pon.OntBudget.spare_db
 ictdesign.network.pon.OntLoss(ont, path, loss, range_db)
+ictdesign.network.pon.OntLoss.keeps_margin
 ictdesign.network.pon.OntLoss.margin_db
 ictdesign.network.pon.OntLoss.passes
 ictdesign.network.pon.OntReach(ont, fiber_km, room_km)
@@ -2161,7 +2167,7 @@ ictdesign.network.pon.PortReach(pon_class, onts, differential_km, category)
 ictdesign.network.pon.PortReach.passes
 ictdesign.network.pon.PortReach.problems
 ictdesign.network.pon.SITE_KINDS
-ictdesign.network.pon.SplitOption(split, fits, why, needs_attenuator, margin_db, splitters, olt_ports, fill_pct)
+ictdesign.network.pon.SplitOption(split, fits, why, needs_attenuator, margin_db, splitters, olt_ports, fill_pct, keeps_margin=)
 ictdesign.network.pon.System(slug, name, downstream_gbit_s, upstream_gbit_s, downstream_nm, upstream_nm, recommendation, source, max_logical_reach_km=)
 ictdesign.network.pon.WavelengthPlan(services, bands, clashes, elements)
 ictdesign.network.pon.WavelengthPlan.loss_db(element)
@@ -2196,6 +2202,8 @@ ictdesign.network.pon.systems()
 ictdesign.network.pon.tapped(taps, terminal_split, *, feeder_m, spacing_m, excess_loss_db, drop_m=, olt=)
 ictdesign.network.pon.wavelength_plan(names, *, gpon_upstream=, monitoring_nm=, guard_nm=)
 ictdesign.network.pon.budget.LinkBudget(direction, wavelength_nm, link, max_loss, min_loss_db)
+ictdesign.network.pon.budget.LinkBudget.design_margin_db
+ictdesign.network.pon.budget.LinkBudget.keeps_margin
 ictdesign.network.pon.budget.LinkBudget.max_loss_db
 ictdesign.network.pon.budget.LinkBudget.overload_headroom_db
 ictdesign.network.pon.budget.LinkBudget.passes
@@ -2203,12 +2211,15 @@ ictdesign.network.pon.budget.LinkBudget.problems
 ictdesign.network.pon.budget.LinkBudget.rx_max_dbm
 ictdesign.network.pon.budget.LinkBudget.rx_min_dbm
 ictdesign.network.pon.budget.LinkBudget.sensitivity_margin_db
+ictdesign.network.pon.budget.LinkBudget.spare_db
 ictdesign.network.pon.budget.OntBudget(ont, path, length_m, pon_class, downstream, upstream)
+ictdesign.network.pon.budget.OntBudget.keeps_margin
 ictdesign.network.pon.budget.OntBudget.link(direction)
 ictdesign.network.pon.budget.OntBudget.max_loss_db
 ictdesign.network.pon.budget.OntBudget.min_loss_db
 ictdesign.network.pon.budget.OntBudget.passes
 ictdesign.network.pon.budget.OntBudget.problems
+ictdesign.network.pon.budget.OntBudget.spare_db
 ictdesign.network.pon.budget.ont_budgets(g, root=, *, pon_class=, connectors_per_splitter=, end_connectors=, splices_per_run=, margin_db=, min_fiber_db_per_km=, write=)
 ictdesign.network.pon.cabinets.Fdh(name, type, modules)
 ictdesign.network.pon.cabinets.Fdh.distribution_used
@@ -2269,7 +2280,7 @@ ictdesign.network.pon.planner.PortPlan.passes
 ictdesign.network.pon.planner.PortPlan.problems
 ictdesign.network.pon.planner.PortPlan.splitters
 ictdesign.network.pon.planner.PortPlan.subscribers
-ictdesign.network.pon.planner.SplitOption(split, fits, why, needs_attenuator, margin_db, splitters, olt_ports, fill_pct)
+ictdesign.network.pon.planner.SplitOption(split, fits, why, needs_attenuator, margin_db, splitters, olt_ports, fill_pct, keeps_margin=)
 ictdesign.network.pon.planner.UNITS
 ictdesign.network.pon.planner.plan_area(name, units, *, distance_m, take_rate_pct=, growth_pct=, spare_pct=, pon_class=, splits=, split=, unit=, drop_m=)
 ictdesign.network.pon.planner.plan_areas(areas, **defaults)
@@ -2326,6 +2337,7 @@ ictdesign.network.pon.text.describe(odn)
 ictdesign.network.pon.text.diagnose(text)
 ictdesign.network.pon.text.parse(text)
 ictdesign.network.pon.tree.OntLoss(ont, path, loss, range_db)
+ictdesign.network.pon.tree.OntLoss.keeps_margin
 ictdesign.network.pon.tree.OntLoss.margin_db
 ictdesign.network.pon.tree.OntLoss.passes
 ictdesign.network.pon.tree.PON_CLASSES
@@ -2719,6 +2731,7 @@ ictdesign.optical.budget.LossItem(key, label, quantity, unit, loss_db)
 ictdesign.optical.budget.LossResult(inp, items, attenuation_db_per_km)
 ictdesign.optical.budget.LossResult.budget_db
 ictdesign.optical.budget.LossResult.formula
+ictdesign.optical.budget.LossResult.keeps_margin
 ictdesign.optical.budget.LossResult.margin_db
 ictdesign.optical.budget.LossResult.nominal_db
 ictdesign.optical.budget.LossResult.note
@@ -2733,12 +2746,15 @@ ictdesign.optical.budget.OpticalError
 ictdesign.optical.budget.PLANNING_CONNECTION_DB
 ictdesign.optical.budget.PLANNING_SPLICE_DB
 ictdesign.optical.budget.POWER_PRESETS
-ictdesign.optical.budget.PowerInput(preset, launch_power_min_dbm, launch_power_max_dbm, rx_sensitivity_dbm, rx_overload_dbm, path_penalty_db=, margin_db=, attenuation_max_db=, attenuation_min_db=)
+ictdesign.optical.budget.PowerInput(preset, launch_power_min_dbm, launch_power_max_dbm, rx_sensitivity_dbm, rx_overload_dbm, path_penalty_db=, margin_db=, attenuation_max_db=, attenuation_min_db=, design_margin_db=)
+ictdesign.optical.budget.PowerInput.from_loss(preset, loss, **overrides)
 ictdesign.optical.budget.PowerInput.from_preset(preset, **overrides)
 ictdesign.optical.budget.PowerPreset(label, launch_power_min_dbm, launch_power_max_dbm, rx_sensitivity_dbm, rx_overload_dbm, path_penalty_db=, margin_db=, attenuation_range_db=, family=, wavelength_nm=)
 ictdesign.optical.budget.PowerResult(inp)
 ictdesign.optical.budget.PowerResult.best_attenuation_db
+ictdesign.optical.budget.PowerResult.design_margin_db
 ictdesign.optical.budget.PowerResult.has_link
+ictdesign.optical.budget.PowerResult.keeps_margin
 ictdesign.optical.budget.PowerResult.max_attenuation_db
 ictdesign.optical.budget.PowerResult.min_attenuation_db
 ictdesign.optical.budget.PowerResult.note
