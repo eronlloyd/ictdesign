@@ -618,8 +618,8 @@ def hardware(network: Network, *, boxes: Sequence[str] = (), panels: Sequence[st
     tubes = {t.name: t for t in network.tubes}
     low, high = _hardware()["duct-seal"]["cable_od_mm"]
     for c in network.cables if seals else ():
-        ways = path(network, c.way).ways
-        for w in (ways[0], ways[-1]):
+        route = path(network, c.way).ways
+        for w in (route[0], route[-1]):
             add(1, "duct-seal", tubes[w[0]].product.microduct, f"|cable {c.od_mm:g} mm",
                 low - EPS <= c.od_mm <= high + EPS)  # fmt: skip
     return [(float(n), "each", slug, name, "accessory") for (slug, name), n in rows.items()]
