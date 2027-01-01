@@ -1,0 +1,460 @@
+# What kind of source a data row cites: a code, a standard, an owner's requirement, a maker's own
+# figures and so on. Read by ictdesign.validation, so that one person can check everything of one
+# kind (#1366).
+#
+# [[kind]]: slug, name (as a list of kinds shows it), about, source. A provision's `authority`
+# (ictdesign.provisions) uses four of the slugs for the same things: code, standard, owner and
+# practice. Most of a design's ahj, owner and specification sources belong to one project, so few
+# rows of this library have them.
+#
+# [[document]]: slug; kind, one of the slugs above; starts, how a row's `source` begins when it
+# cites the document first. Capitals don't matter, and where two fit, the longest counts. A row that
+# restates a document ("NFPA 70, as Eaton gives it") has that document's kind, not the restater's.
+# A source that no row here fits has no kind: add it here rather than guess, and leave it
+# out when it isn't clear. `source` says why the document has that kind.
+
+[[kind]]
+slug = "code"
+name = "Codes"
+about = "Codes and regulations with the force of law, once a state, a city or an agency adopts them"
+source = "ictdesign.dev"
+
+[[kind]]
+slug = "ahj"
+name = "AHJ requirements"
+about = "What the authority having jurisdiction over a project asks for beyond the code: its amendments, rulings and conditions of approval"
+source = "ictdesign.dev"
+
+[[kind]]
+slug = "owner"
+name = "Owner requirements"
+about = "An owner's own design standards and requirements, which bind through the contract"
+source = "ictdesign.dev"
+
+[[kind]]
+slug = "specification"
+name = "Project specifications"
+about = "Specifications for one project, and the master specifications they are written from"
+source = "ictdesign.dev"
+
+[[kind]]
+slug = "standard"
+name = "Industry standards"
+about = "Consensus standards, and the specifications and agreements an industry group publishes"
+source = "ictdesign.dev"
+
+[[kind]]
+slug = "practice"
+name = "Designer practices"
+about = "Good practice, planning defaults and choices of our own, which a designer may change with a reason"
+source = "ictdesign.dev"
+
+[[kind]]
+slug = "maker"
+name = "Manufacturers' data"
+about = "What a maker publishes about its own products: data sheets, catalogs, instructions and reference designs"
+source = "ictdesign.dev"
+
+[[document]]
+slug = "nec"
+kind = "code"
+starts = [
+  "NFPA 70",
+  "NEC ",
+]
+source = "NFPA's National Electrical Code, adopted by states and cities"
+
+[[document]]
+slug = "nfpa-13"
+kind = "code"
+starts = [
+  "NFPA 13",
+]
+source = "NFPA's sprinkler installation standard, which the building code requires"
+
+[[document]]
+slug = "nesc"
+kind = "code"
+starts = [
+  "ANSI C2",
+  "NESC ",
+]
+source = "IEEE's National Electrical Safety Code, adopted by state utility regulators"
+
+[[document]]
+slug = "icc"
+kind = "code"
+starts = [
+  "International Building Code",
+  "IBC ",
+  "ICC IBC",
+  "IRC ",
+]
+source = "The International Code Council's model codes, adopted by states and cities"
+
+[[document]]
+slug = "ada"
+kind = "code"
+starts = [
+  "2010 ADA Standards",
+]
+source = "Federal regulation under the Americans with Disabilities Act"
+
+[[document]]
+slug = "cfr"
+kind = "code"
+starts = [
+  "29 CFR",
+  "47 CFR",
+  "FHWA Office of Operations",
+  "RJ21X (USOC)",
+  "RJ11:",
+  "RJ14:",
+  "RJ25:",
+]
+source = "The Code of Federal Regulations: worker safety (29), telephone connections (47, part 68) and vehicle sizes (23)"
+
+[[document]]
+slug = "city-and-university-standards"
+kind = "owner"
+starts = [
+  "City of Houston HITS",
+  "University of Michigan, design guideline",
+  "George Mason University, Design Information Manual",
+]
+source = "Design standards these owners publish for work in their own buildings"
+
+[[document]]
+slug = "ufgs"
+kind = "specification"
+starts = [
+  "UFGS",
+]
+source = "Unified Facilities Guide Specifications, the masters that US military project specifications are written from"
+
+[[document]]
+slug = "va-master-specification"
+kind = "specification"
+starts = [
+  "US Department of Veterans Affairs, Master Specification",
+]
+source = "The master that the department's project specifications are written from"
+
+[[document]]
+slug = "tia"
+kind = "standard"
+starts = [
+  "ANSI/TIA",
+  "TIA-",
+  "Calibrated to TSB-184",
+  "DiMinico, IEEE 802.3bt public file",
+]
+source = "Telecommunications Industry Association standards and bulletins"
+
+[[document]]
+slug = "bicsi"
+kind = "standard"
+starts = [
+  "ANSI/BICSI",
+]
+source = "BICSI standards"
+
+[[document]]
+slug = "ieee"
+kind = "standard"
+starts = [
+  "IEEE ",
+  "Ethernet Alliance, Overview of 802.3bt",
+  "100 m channel for twisted-pair Ethernet (IEEE 802.3",
+]
+source = "IEEE standards"
+
+[[document]]
+slug = "iec-and-iso"
+kind = "standard"
+starts = [
+  "IEC ",
+  "ISO/IEC",
+  "Speech transmission index qualification as commonly described with IEC 60268-16",
+  "5/8-24 UNEF coupling thread",
+  "1/4-36 UNS coupling thread",
+  "7/16-28 UNEF coupling thread",
+  "Bayonet coupling over a 9.7 mm outer contact",
+  "Snap-on (quick-lock) coupling",
+  "M20 × 1 screw coupling",
+]
+source = "International standards; the coaxial plugs are parts of IEC 61169"
+
+[[document]]
+slug = "itu-and-smpte"
+kind = "standard"
+starts = [
+  "ITU-R",
+  "ITU-T",
+  "SMPTE",
+]
+source = "International and motion picture engineering standards"
+
+[[document]]
+slug = "scte"
+kind = "standard"
+starts = [
+  "ANSI/SCTE",
+]
+source = "Cable industry standards; 77 covers underground enclosures"
+
+[[document]]
+slug = "avixa"
+kind = "standard"
+starts = [
+  "ANSI/AVIXA",
+  "AVIXA ",
+  "Horizontal viewing area 60 degrees",
+]
+source = "Audiovisual industry standards"
+
+[[document]]
+slug = "asme-and-astm"
+kind = "standard"
+starts = [
+  "ASME ",
+  "ASTM ",
+  "Aluminum 1350 at",
+  "Copper-clad aluminum, 10 % copper",
+  "Copper-clad steel, 40 % IACS",
+  "Zinc-coated steel strand",
+]
+source = "Standards for materials and dimensions"
+
+[[document]]
+slug = "steel-and-poles"
+kind = "standard"
+starts = [
+  "ANSI/AISC",
+  "AISI S100",
+  "ANSI O5.1",
+  "AASHTO",
+]
+source = "Structural, pole and highway loading standards"
+
+[[document]]
+slug = "nema-and-eia"
+kind = "standard"
+starts = [
+  "NEMA ",
+  "EIA/ECA",
+  "ANSI/ICEA",
+  "Standard 25-pair telephone cable color code",
+]
+source = "Electrical, electronic and cable makers' association standards"
+
+[[document]]
+slug = "ul"
+kind = "standard"
+starts = [
+  "UL 1400",
+  "UL guide information",
+]
+source = "UL standards, and its guide to the systems it lists"
+
+[[document]]
+slug = "lumber"
+kind = "standard"
+starts = [
+  "American Softwood Lumber Standard",
+]
+source = "Voluntary product standard PS 20"
+
+[[document]]
+slug = "industry-agreements"
+kind = "standard"
+starts = [
+  "OCP ",
+  "100G CWDM4 MSA",
+  "100G PSM4 MSA",
+  "HDBaseT Alliance specification",
+  "VESA ",
+]
+source = "Specifications that industry groups and multi-source agreements publish"
+
+[[document]]
+slug = "our-own-choice"
+kind = "practice"
+starts = [
+  "ictdesign.dev",
+  "ictdesign convention",
+  "Our own",
+  "Our proposal",
+  "Ours",
+  "Design default",
+  "Generic ",
+  "Planning example",
+  "Provisional: AMD Helios",
+  "Accessible lay-in ceiling assumed",
+  "Nominal, for pultruded glass fiber sections",
+  "Class 2 PD power (poe.toml), typical",
+  "Class 3 PD power (poe.toml), typical",
+  "Class 4 PD power (poe.toml), typical",
+  "USB 2.0 passive cable length commonly given",
+]
+source = "The library's own planning values, assumptions and choices"
+
+[[document]]
+slug = "typical-products"
+kind = "practice"
+starts = [
+  "Typical",
+  "Wire mesh (basket) tray",
+  "Cable runway",
+  "Lay-in wireway",
+  "Underfloor tray carried",
+  "A floor stand's base plate",
+  "A waterfall (drop-out)",
+  "Two uprights a two-post rack",
+  "Two top angles a two-post rack",
+  "Two base angles a two-post rack",
+  "Twelve bolts join",
+  "24 to 40 screws ship",
+  "Vertical cable managers bolt",
+  "Horizontal cable managers take",
+  "A plate and J-bolts tie",
+  "A two-post rack is anchored",
+  "Nominal 5/8 in",
+  "Nominal 3/4 in",
+  "Modular brick",
+  "Generic:",
+  "Steel poles are rated",
+  "Concrete poles are rated",
+  "Composite poles are rated",
+  "Ultra-wide displays",
+  "Super ultra-wide displays",
+  "Card length and bracket height",
+]
+source = "Figures typical of many makers' products, for planning before one is chosen"
+
+[[document]]
+slug = "common-practice"
+kind = "practice"
+starts = [
+  "A common ",
+  "The common rule",
+  "Constant-voltage loudspeaker distribution",
+  "Loudspeakers driven directly",
+  "Feedback stability margin",
+  "Cable numbering after the practice",
+  "Ducts laid in a trench",
+  "Ducts set in a concrete envelope",
+  "Ducts pulled back",
+  "Microducts in a narrow saw cut",
+  "US Department of Energy, Best Practices Guide",
+  "1/0.8 = 1.25, so the battery",
+  "A design margin of 10 to 15 %",
+  "DoD TWEWG Technical Paper 4",
+]
+source = "Practice that guides and handbooks describe, which no standard sets"
+
+[[document]]
+slug = "counted-parts"
+kind = "practice"
+starts = [
+  "Two runs in line joined",
+  "One connector an end",
+  "One coupling a joint",
+  "An EMT elbow has plain ends",
+  "A rigid elbow is threaded",
+  "One end of a PVC elbow",
+  "One terminal adapter an end",
+  "Rigid conduit: a locknut",
+  "PVC: one locknut",
+  "One bushing an end",
+  "One clamp a support",
+  "A butt splice on each",
+  "A junction splice kit where",
+  "One strut a support",
+  "As at a trapeze",
+  "One stand a support",
+  "Two anchors a base plate",
+  "One fastener a J-hook",
+  "Two bolts a waterfall",
+]
+source = "How we count the small parts of an assembly; no document is cited"
+
+[[document]]
+slug = "pathway-makers"
+kind = "maker"
+starts = [
+  "ABB Thomas & Betts",
+  "Arlington Industries",
+  "Atkore Unistrut",
+  "Atlas Tube",
+  "Cantex",
+  "CommScope",
+  "Cooper B-Line",
+  "Dura-Line",
+  "DL.FP-10.22",
+  "Eaton",
+  "Legrand",
+  "nVent CADDY",
+  "Panduit, FiberRunner",
+  "Panduit J-Pro",
+  "Panduit, Pathways and Cable Bundling slides",
+  "Panduit, Wyr-Grid",
+  "Snake Tray",
+  "Southwire",
+  "unistrutohio.com",
+  "Wheatland Tube",
+  "The lower of Atkore Unistrut",
+  "One splice kit on each side",
+  "Where a basket turn meets",
+  "Where two runs meet in line, as at a joint",
+  "Bolted clamps to close the cuts",
+  "A cross made in the field",
+  "One radius kit a bend or tee",
+  "Two radius kits a cross",
+]
+source = "Makers of tray, raceway, conduit, duct, strut and fasteners"
+
+[[document]]
+slug = "firestop-makers"
+kind = "maker"
+starts = [
+  "Hilti",
+  "STI,",
+  "Size: STI",
+  "Size, weight and thickest wall: STI",
+  "Opening: STI",
+]
+source = "Makers of firestop devices"
+
+[[document]]
+slug = "floor-and-ceiling-makers"
+kind = "maker"
+starts = [
+  "Armstrong",
+  "Cooper Lighting",
+  "Gordon",
+  "Haworth",
+  "LEDVANCE",
+  "Tate",
+  "Upsite",
+]
+source = "Makers of raised floors, ceilings and lights"
+
+[[document]]
+slug = "equipment-makers"
+kind = "maker"
+starts = [
+  "Axis Communications",
+  "B-Tech AV",
+  "Canford",
+  "Chatsworth Products",
+  "Cisco",
+  "IBM",
+  "NVIDIA",
+  "Provisional: NVIDIA",
+  "Schneider Electric",
+  "Vertiv",
+  "Downstream level window and upstream transmit limit",
+  "Rollover console cable",
+]
+source = "Makers of IT, power, network and audiovisual equipment"

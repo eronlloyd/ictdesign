@@ -151,6 +151,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`security_video.toml`](security_video.md) | task, target | 7 |  |
 | [`sleeves.toml`](sleeves.md) | device, plate | 13 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 138 |  |
+| [`source_kinds.toml`](source_kinds.md) | kind, document | 37 |  |
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
 | [`standards.toml`](standards.md) | topic | 24 |  |
 | [`stock_lengths.toml`](stock_lengths.md) | part | 5 |  |

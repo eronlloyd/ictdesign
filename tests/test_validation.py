@@ -7,7 +7,8 @@ from importlib import resources
 import pytest
 
 from ictdesign import validation
-from ictdesign.validation import Answer, ValidationError, apply, pending
+from ictdesign.provisions import AUTHORITIES
+from ictdesign.validation import Answer, ValidationError, apply, kind_of, pending
 
 DATA = resources.files("ictdesign.data")
 TRACK = "busway:support/track"
@@ -48,6 +49,45 @@ def test_planner_rows_come_first():
     flags = [i.planner for i in pending()]
     assert flags == sorted(flags, reverse=True) and any(flags) and not all(flags)
     assert {f"{stem}.toml" for stem in validation._PLANNER} <= set(validation._files())
+
+
+def test_every_kind_is_known_and_no_start_is_given_twice():
+    slugs = [k.slug for k in validation.kinds()]
+    assert len(set(slugs)) == len(slugs) and set(AUTHORITIES) <= set(slugs)
+    starts = validation._starts()
+    assert {kind for _, kind in starts} <= set(slugs)
+    assert len({start for start, _ in starts}) == len(starts)
+
+
+@pytest.mark.parametrize(
+    ("source", "kind"),
+    [
+        ("NFPA 70 (2023) Table 310.16, as Eaton gives it", "code"),
+        ("nec 300.22(C)", "code"),
+        ("City of Houston HITS 27 05 26; needs validation", "owner"),
+        ("UFGS 27 05 26 (November 2025), Section 2.3.4.1", "specification"),
+        ("ANSI/TIA-607, as in City of Houston HITS 27 05 26", "standard"),
+        ("Our own practice", "practice"),
+        ("Provisional: NVIDIA DGX SuperPOD reference architecture", "maker"),
+        ("Provisional: AMD Helios, assumed", "practice"),
+        ("A letter that cites NFPA 70", ""),
+    ],
+)
+def test_kind_is_that_of_the_document_cited_first(source, kind):
+    assert kind_of(source) == kind
+
+
+def test_the_longest_start_that_fits_counts(monkeypatch):
+    rows = [{"kind": "maker", "starts": ["ACME"]}, {"kind": "standard", "starts": ["Acme code"]}]
+    monkeypatch.setattr(validation, "_data_rows", lambda *_: rows)
+    found = validation._starts.__wrapped__()
+    assert found == [("acme code", "standard"), ("acme", "maker")]
+
+
+def test_nearly_every_row_has_a_kind():
+    items = pending()
+    assert all(i.kind == kind_of(i.source) for i in items)
+    assert sum(not i.kind for i in items) < 0.05 * len(items)
 
 
 def test_every_row_can_be_answered():
