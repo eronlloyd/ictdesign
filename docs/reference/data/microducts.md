@@ -77,18 +77,40 @@ ictdesign.pathways.blown_fiber. The tubes themselves are in duraline.toml.
 
 ## `[[part]]`
 
-3 rows.
+4 rows.
 
-| `slug` | `name` | `joins` | `blocks_gas` | Source |
-|---|---|---|---|---|
-| coupler | Straight coupler | true | false | [1] |
-| gas-block | Gas block connector | true | true | [2] |
-| end-cap | End cap | false | false | [1] |
+| `slug` | `name` | `joins` | `blocks_gas` | `cable_od_mm` | `sizes` | Source |
+|---|---|---|---|---|---|---|
+| coupler | Straight coupler | true | false |  |  | [1] |
+| gas-block | Gas block connector | true | true | [3.3, 4] |  | [2] |
+| transition-coupler | Transition coupler | true | false |  | [[5-3.5, 8.5-6]] | [3] |
+| end-cap | End cap | false | false |  |  | [1] |
 
 **Sources**
 
 1. Dura-Line, Enterprise brochure (7.2023), pp. 18-20 (needs validation, pending)
-2. Dura-Line, Enterprise brochure (7.2023), pp. 18-20: seals a path against gas and water (needs validation, pending)
+2. Dura-Line, Enterprise brochure (7.2023), pp. 18-20: seals a path against gas and water, with a cable of 3.3 to 4.0 mm in 8.5/6 mm (needs validation, pending)
+3. Dura-Line, Enterprise brochure (7.2023), pp. 18-19: 8.5 mm by 5 mm, and by 8 mm, a tube that is not in this library (needs validation, pending)
+
+## `[[hardware]]`
+
+5 rows.
+
+| `slug` | `name` | `ways` | `cable_od_mm` | `a_row` | Source |
+|---|---|---|---|---|---|
+| enclosure-connector | Enclosure connector | [1, 2, 3, 4, 7, 12, 19, 24] |  |  | [1] |
+| duct-seal | Divisible duct seal |  | [1.5, 5] |  | [2] |
+| bulkhead-connector | Bulkhead connector |  |  |  | [3] |
+| wall-plate | Microduct wall plate with its first row |  |  | 8 | [4] |
+| top-bracket | Microduct top bracket |  |  | 8 | [5] |
+
+**Sources**
+
+1. Dura-Line, Enterprise brochure (7.2023), p. 20: single to 24-way, to take a tube cable into a distribution box (needs validation, pending)
+2. Dura-Line, Enterprise brochure (7.2023), pp. 18-19: seals the space between a cable and its microduct, for cables of 1.5 to 5.0 mm (needs validation, pending)
+3. Dura-Line, Enterprise brochure (7.2023), p. 19; that it takes one microduct through a panel is ours (needs validation, pending)
+4. Dura-Line, Enterprise brochure (7.2023), p. 19: a plate, two brackets and six screws for a row of 8. The page also says to order a top bracket for the first row: ask the maker (needs validation, pending)
+5. Dura-Line, Enterprise brochure (7.2023), p. 19: one for each row of 8 after the first (needs validation, pending)
 
 ## `[[box]]`
 
