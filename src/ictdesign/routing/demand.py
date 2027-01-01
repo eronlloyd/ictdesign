@@ -285,7 +285,8 @@ def plan(graph: Graph, layout: Layout, need: Demand, *, slack_mm: int = 0, split
     splits
         How many times, at most, the bundles left out for want of room (fill or stacking
         depth) are each split in two and every bundle routed again; the plan is the earliest
-        round that placed the most cables.
+        round that placed the most cables. Splitting stops early once the trays are proven to
+        hold no more (``routing.bottleneck``).
     **kw
         Passed on to ``routing.assign`` (``rules``, ``standard``, ``fill_limit_pct``…).
     """
@@ -303,6 +304,9 @@ def plan(graph: Graph, layout: Layout, need: Demand, *, slack_mm: int = 0, split
                    and {"fill", "stacking-depth"} & set(p.conflict)}  # fmt: skip
         if not crowded or split >= splits:
             break
+        crowded = _worth_splitting(done, crowded)
+        if not crowded:
+            break  # the trays hold no more, however the bundles are split
         split += 1
         again = []
         for b, name, n in groups:
@@ -333,6 +337,22 @@ def plan(graph: Graph, layout: Layout, need: Demand, *, slack_mm: int = 0, split
     return Plan(done, tuple(cuts), tuple((k[0], k[1], v) for k, v in sorted(bill.items())),
                 tuple((k, n, why) for k, (n, why) in sorted(unplaced.items())), split,
                 {name: b.flow for b, name, _ in groups if b.flow})  # fmt: skip
+
+
+def _worth_splitting(done: Assignment, crowded: set[str]) -> set[str]:
+    """The ``crowded`` bundles worth splitting. Those that must pass a proven bottleneck
+    (``Assignment.bottlenecks``) can gain only what is left out past its ``short``, so only
+    enough of them for that are split, in name order; every other crowded bundle is."""
+    counts = {p.request.name: p.request.cable.count for p in done.placed}
+    keep = set(crowded)
+    for b in done.bottlenecks:
+        mine = sorted(crowded & set(b.requests))
+        gain = sum(counts[name] for name in mine) - b.short
+        for name in mine:
+            if gain <= 0:
+                keep.discard(name)
+            gain -= counts[name]
+    return keep
 
 
 __all__ = [

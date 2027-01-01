@@ -831,6 +831,7 @@ def _hall_files(hall, made, args) -> list[str]:
     from .planning.floor.power_sheet import power_sheet
     from .planning.floor.recheck import INDEX, write_index
     from .planning.floor.way_sheet import way_sheet
+    from .refsheets.layout import credited
     from .serialize import dumps
 
     folder, files = Path(args.out), []
@@ -874,7 +875,7 @@ def _hall_files(hall, made, args) -> list[str]:
         (folder / name).unlink(missing_ok=True)
     if made:
         files.append(str(folder / "layout-1.svg"))
-        _write(files[-1], svg_file(plan(hall, made[0].design, made[0])))
+        _write(files[-1], svg_file(credited(plan(hall, made[0].design, made[0]))))
         plans = device_plans(made[0])
         if loads := loads_plan(hall, made[0]):
             plans["loads"] = loads
@@ -890,7 +891,7 @@ def _hall_files(hall, made, args) -> list[str]:
             plans["way-in"] = way_sheet(made[0].ways, hall.name)
         for name, d in plans.items():
             files.append(str(folder / f"layout-1-{name}.svg"))
-            _write(files[-1], svg_file(d))
+            _write(files[-1], svg_file(credited(d)))
         tables: dict[str, list[tuple]] = {}
         if hall.fabrics():
             tables["layout-1-cables.csv"] = cable_list(every_cable(hall, made[0].design))
@@ -898,7 +899,7 @@ def _hall_files(hall, made, args) -> list[str]:
             tables["layout-1-bom.csv"] = bill(hall, made[0].design).rows()
         if phased := made[0].buildout:
             files.append(str(folder / "layout-1-phases.svg"))
-            _write(files[-1], svg_file(phase_sheet(phased)))
+            _write(files[-1], svg_file(credited(phase_sheet(phased))))
             bills = [phased.bill(end.number).rows() for end in phased.ends]
             if hall.cables():
                 tables["layout-1-phases-bom.csv"] = _by_phase(bills[0][0], [b[1:] for b in bills])
@@ -915,7 +916,7 @@ def _hall_files(hall, made, args) -> list[str]:
         files.append(str(folder / "layout-1-overhead.svg"))
         raised = made[0].raised
         above = overhead_section(made[0].layout, floor=raised.floor if raised else None)
-        _write(files[-1], svg_file(above))
+        _write(files[-1], svg_file(credited(above)))
         files += _hall_cabling(hall, made[0], args, folder)
         if args.model:
             files += _hall_model(folder, made[0])
