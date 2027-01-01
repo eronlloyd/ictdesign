@@ -50,6 +50,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from .. import precision
 from ..errors import ICTDesignError
 from . import require_ifcopenshell
 from .model import Element, ElementType, Geometry, Group, IfcModel, Level, Port, System
@@ -128,7 +129,7 @@ class _Reader:
         m = self.inverse @ self.matrix(obj)
         x, y = float(m[0][0]), float(m[1][0])
         n = (x * x + y * y) ** 0.5
-        if n <= 1e-9:  # its x axis is upright, which ``tilt`` tells
+        if n <= precision.EPS:  # its x axis is upright, which ``tilt`` tells
             x, y, n = 1.0, 0.0, 1.0
         origin = (_r(m[0][3]), _r(m[1][3]), _r(m[2][3]))
         return origin, (round(x / n, 9) + 0.0, round(y / n, 9) + 0.0)
@@ -228,9 +229,9 @@ class _Reader:
         that stands upright."""
         m = (self.inverse @ self.matrix(obj))[:3, :3]
         n = math.hypot(m[0][0], m[1][0])
-        x, y = (m[0][0] / n, m[1][0] / n) if n > 1e-9 else (1.0, 0.0)
+        x, y = (m[0][0] / n, m[1][0] / n) if n > precision.EPS else (1.0, 0.0)
         r = self.np.array([[x, y, 0.0], [-y, x, 0.0], [0.0, 0.0, 1.0]]) @ m
-        return None if self.np.allclose(r, self.np.identity(3), atol=1e-7) else r
+        return None if self.np.allclose(r, self.np.identity(3), atol=precision.TILT) else r
 
     # --- values -------------------------------------------------------------------------------
 
