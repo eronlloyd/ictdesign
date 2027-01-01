@@ -550,7 +550,7 @@ def _cells(row: ET.Element, shared: Sequence[str]) -> list[str]:
                 at = at * 26 + ord(ch) - 64
             at -= 1
         if at >= _MAX_COLUMNS:
-            raise ValueError(at)
+            raise SheetError("The worksheet has a cell past the last column Excel allows.")
         out += [""] * (at + 1 - len(out))
         kind, v = c.get("t", "n"), c.find(f"{_MAIN}v")
         text = v.text or "" if v is not None else ""
