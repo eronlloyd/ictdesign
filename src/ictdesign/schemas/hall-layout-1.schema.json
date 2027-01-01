@@ -1212,6 +1212,9 @@
         },
         "air_handler_kg": {
           "type": "number"
+        },
+        "air_handler_power_kw": {
+          "type": "number"
         }
       },
       "required": [],

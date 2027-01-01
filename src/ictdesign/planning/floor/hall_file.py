@@ -125,6 +125,7 @@ from ...spaces.racks import (
     RACK_UNIT_MM,
     Rack,
     RackType,
+    rack_height,
     rack_type,
     roof_openings,
 )
@@ -783,14 +784,25 @@ class HallFile:
                         (self.power, self.service, self.raised_floor))  # fmt: skip
 
     def ruleset(self) -> RuleSet:
-        """The rules in its rule file.
+        """The rules in its rule file. Those that follow a cabinet's size go by the largest of
+        this hall's.
 
         Raises
         ------
         RuleError
             They can't be read.
         """
-        return load_rules(Path(self.folder) / self.rules)
+        return self._sized(load_rules(Path(self.folder) / self.rules))
+
+    def _sized(self, rules: RuleSet) -> RuleSet:
+        if not rules.follows:
+            return rules
+        every = [self.cabinet, *(b.cabinet for b in self.block if b.cabinet)]
+        types = [_cabinet(c, "cabinet").rack_type for c in every]
+        wide, deep, high = (max(v or 0.0 for v in of) for of in zip(
+            *((t.outer_width_mm, t.outer_depth_mm, rack_height(t).mm) for t in types),
+            strict=True))  # fmt: skip
+        return rules.for_cabinet(wide, deep, high)
 
     def ceilings(self, layout: Layout, hung: Sequence[Hung] = ()) -> list[GridCheck]:
         """The structural ceilings of ``[ceiling]`` that would hold what hangs in a layout, each
@@ -1627,7 +1639,7 @@ class HallFile:
         self.stock_lengths()  # say what is wrong with them before the search
         some = planned and set(planned.fabrics) != {c.fabric for c in cables}
         on = {"fabrics": planned.fabrics} if planned and some else {}
-        rules, room = rules or self.ruleset(), self.layout()
+        rules, room = self._sized(rules or self.ruleset()), self.layout()
         racks = self._racks()
         choice = self.check_in_choice()
         if self.equipment and (self.equipment.doors or not (choice and
