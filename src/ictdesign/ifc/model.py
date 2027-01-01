@@ -318,6 +318,7 @@ _FITTING = {"bend": ("BEND", ""), "tee": ("TEE", ""), "cross": ("CROSS", ""),
             "connector": ("CONNECTOR", ""), "reducer": ("REDUCER", ""),
             "waterfall": ("TRANSITION", "WATERFALL"),
             "blind-end": ("USERDEFINED", "BLINDEND"),
+            "box-connector": ("CONNECTOR", "BOXCONNECTOR"),
             "trumpet-flare": ("USERDEFINED", "TRUMPETFLARE"),
             "end-elbow": ("BEND", "VERTICALOUTSIDE"),
             "vertical-outside-bend": ("BEND", "VERTICALOUTSIDE"),
@@ -513,6 +514,13 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
         return (_waterfall_shape(c),)
     if c.kind == "blind-end":
         return (Geometry("box", (0.0, _r(-h), 0.0, _SHEET_MM * 2, _r(2 * h), _r(d))),)
+    if c.kind == "box-connector":  # a frame against the box, its opening as large as the tray
+        from ..pathways.components import BOX_RIM_MM
+
+        t, rim = _SHEET_MM * 2, BOX_RIM_MM
+        return (*(Geometry("box", (-t, _r(y), _r(-rim), t, rim, _r(d + rim)))
+                  for y in (-h - rim, h)),
+                Geometry("box", (-t, _r(-h), _r(-rim), t, _r(2 * h), rim)))  # fmt: skip
     if "hinged-splice" in c.fitted:
         return _hinge_shape(c, d)
     if c.carrier == "conduit":
@@ -661,6 +669,8 @@ def _turn_rungs(c: Component) -> tuple[Geometry, ...]:
             x = lo + (hi - lo) * (i + 0.5) / n + _OFF_MM
             rungs += [(_turned((x, y0), u), _turned((x, y1), u))
                       for y0, y1 in _across_ring(ring, x)]  # fmt: skip
+        if c.branch_hand:  # a wye's last rungs would end in the open mouth of its branch
+            rungs = [r for r in rungs if all(_on_a_side(q, edges) for q in r)]
     out = []
     for (x0, y0), (x1, y1) in rungs:
         long = math.dist((x0, y0), (x1, y1)) or 1.0
@@ -669,6 +679,12 @@ def _turn_rungs(c: Component) -> tuple[Geometry, ...]:
         out.append(Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in quad),
                             z0=0.0, dz=25.0))  # fmt: skip
     return tuple(out)
+
+
+def _on_a_side(q: tuple[float, float], edges: Sequence[Sequence[tuple[float, float]]]) -> bool:
+    """Whether a point is on one of a fitting's side edges."""
+    return any(math.dist(a, q) + math.dist(q, b) - math.dist(a, b) <= COINCIDENT_MM
+               for e in edges for a, b in pairwise(e))  # fmt: skip
 
 
 def _mesh_junction(c: Component) -> tuple[Geometry, ...]:
@@ -1096,12 +1112,14 @@ _COVER_SLOT_MM = 60.0  # a slot across a ventilated cover, and the metal between
 
 
 def _fitted_shape(c: Component) -> tuple[Geometry, ...]:
-    """The covers, solid bottom, side panels and divider fitted to a length, turn or climb."""
+    """The covers, solid bottom, side panels, divider and bridge on a length, turn or climb."""
     if not c.fitted:
         return ()
-    from ..pathways.components import ALONG, accessories
+    from ..pathways.components import ALONG, BRIDGE, accessories
 
     where = [(slug, on) for slug in c.fitted if (on := accessories()[slug]["on"]) in ALONG]
+    if BRIDGE in c.fitted:  # its plate sits on top of the sides, where a cover would
+        where.append((BRIDGE, "top"))
     w, d, t = c.product.width_mm, c.depth_mm, _SHEET_MM * 1.5
     lift = _RUNG_LIFT_MM.get(c.carrier, t)  # on top of the rungs or the wires
     heights = {"top": (d, d + t), "bottom": (lift, lift + t), "middle": (lift, d),

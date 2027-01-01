@@ -3103,6 +3103,8 @@ ictdesign.pathways.assemblies.part_types()
 ictdesign.pathways.components.BEND_MULTIPLIER
 ictdesign.pathways.components.CARRIERS
 ictdesign.pathways.components.Component(key, kind, pathway, carrier, product, points, width_mm, depth_mm, service=, arms=, angle_deg=, mount=, pathways=, radius_mm=, reach_mm=, arm_widths_mm=, vertical=, fitted=, spools=, tubes=, *, arm_depths_mm=, arm_reaches_mm=, arm_offsets_mm=)
+ictdesign.pathways.components.Component.branch_deg
+ictdesign.pathways.components.Component.branch_hand
 ictdesign.pathways.components.Component.length_mm
 ictdesign.pathways.components.Component.mouth
 ictdesign.pathways.components.Component.mouths()
@@ -4189,10 +4191,12 @@ ictdesign.refsheets.subnetting.prefix_rows()
 ictdesign.refsheets.subnetting.prefix_table()
 ictdesign.routing.ALGORITHM_VERSION
 ictdesign.routing.Alternative(avoids, route, lost_on, by)
-ictdesign.routing.Assignment(order, placed, fills, stamp)
+ictdesign.routing.Assignment(order, placed, fills, stamp, bottlenecks=)
 ictdesign.routing.Assignment.route(name)
 ictdesign.routing.Barrier(name, points, rating_h=, sleeves=)
 ictdesign.routing.BendPoint(name, key, kind, at, turn_deg, plane, radius_mm, distance_mm, need_mm, margin_mm, risk, loss_db=)
+ictdesign.routing.Bottleneck(keys, pathways, cable, need, holds, requests=)
+ictdesign.routing.Bottleneck.short
 ictdesign.routing.CeilingZone(name, outline, values=)
 ictdesign.routing.CeilingZone.assumption(slug)
 ictdesign.routing.CeilingZone.cable_z_mm()
@@ -4263,7 +4267,7 @@ ictdesign.routing.shortest(graph, a, b, *, slack_mm=, cable=, bend_radius_mm=, r
 ictdesign.routing.slack_plan(layout, graph, assignment, slack, stores, *, title=)
 ictdesign.routing.verify(route, layout, *, rules=)
 ictdesign.routing.verify_assignment(assignment, layout)
-ictdesign.routing.assign.Assignment(order, placed, fills, stamp)
+ictdesign.routing.assign.Assignment(order, placed, fills, stamp, bottlenecks=)
 ictdesign.routing.assign.Assignment.route(name)
 ictdesign.routing.assign.Fill(key, pathway, cables, fill_pct, limit_pct, depth_mm=)
 ictdesign.routing.assign.Placed(request, route, reason=, conflict=)
