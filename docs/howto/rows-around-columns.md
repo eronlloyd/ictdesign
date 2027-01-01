@@ -43,7 +43,8 @@ turns them:
 (38000, 20000, 2, ['Way in', 'Exit'])
 ```
 
-The room has to be a rectangle, square to the axes.
+The rows run square to the axes. The room itself may have [corners missing or slanted
+walls](room-shapes.md): a row then ends where the clear way along its wall begins.
 
 ## Give the sizes to keep
 

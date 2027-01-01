@@ -37,8 +37,9 @@ conduit as ``conduit:emt-27``, a type of ``pathways.conduit`` and its metric des
 * ``jhook`` along a J-hook pathway, at its spacing and at each turn, instead of segments;
 * ``waterfall`` on an open tray's edge over each rack that drops out of it, one a rack
   (``spaces.routes.drops``), on the edge toward the rack front, where its cables are
-  patched. ``check_waterfalls`` finds a row's tray whose waterfall lips miss the cabinet
-  faces.
+  patched. A tray that passes over another above a rack, with no fitting, has its own beside
+  the lower one, where the rack isn't covered by it. ``check_waterfalls`` finds a row's tray
+  whose waterfall lips miss the cabinet faces.
 
 Each component has a stable ``key`` (``spaces.keys``): ``pathway:Ladder A:2`` for the second
 run, ``fitting:Ladder A:v1`` for the turn at its second point, ``fitting:Ladder A:r1+Ladder
@@ -1017,6 +1018,53 @@ def _falls_past(w: Pathway, o: Pathway, p) -> bool:
         [_unit(a, b) for a, b in pairwise(t.points) if along(a, b, p) is not None] for t in (w, o)
     ]
     return any(abs(ax * by - ay * bx) <= PARALLEL for ax, ay in ways[0] for bx, by in ways[1])
+
+
+def _passes_over(w: Pathway, o: Pathway) -> bool:
+    """Whether tray ``w`` crosses over tray ``o`` at an angle with no fitting between them: it is
+    clear above it, and neither ends on the other."""
+    if w.service != o.service or w.elevation_mm < o.elevation_mm + o.depth_mm - _EPS:
+        return False
+    for one, other in ((w, o), (o, w)):
+        for end in (one.points[0], one.points[-1]):
+            if any(along(a, b, end) is not None for a, b in pairwise(other.points)):
+                return False
+    return True
+
+
+def _beside_lower(
+    w: Pathway, box: tuple[float, float, float, float], lower: Sequence[Pathway], p
+) -> tuple[tuple[float, float], float] | None:
+    """Where cables leave tray ``w`` for the rack with plan box ``box`` past the trays ``lower``
+    that it passes over there: the middle of the widest stretch of ``w`` over the rack with none
+    of them under it, and how wide that is. None when it is under ``LEAST_WATERFALL_MM``, or
+    when one of them runs along ``w``."""
+    a, b = next((s for s in pairwise(w.points) if along(*s, p) is not None), w.points[:2])
+    ux, uy = _unit(a, b)
+
+    def span(x0, y0, x1, y1) -> tuple[float, float]:
+        ts = [(x - p[0]) * ux + (y - p[1]) * uy for x in (x0, x1) for y in (y0, y1)]
+        return min(ts), max(ts)
+
+    lo, hi = span(*box)
+    lo, hi = max(lo, span(*a, *a)[0]), min(hi, span(*b, *b)[0])
+    taken = []
+    for o in lower:
+        for (c, d), at in zip(pairwise(o.points), o.boxes(), strict=True):
+            if at[0] < box[2] and box[0] < at[2] and at[1] < box[3] and box[1] < at[3]:
+                vx, vy = _unit(c, d)
+                if abs(ux * vy - uy * vx) <= PARALLEL:
+                    return None
+                taken.append(span(*at))
+    clear, at_mm = [], lo
+    for t0, t1 in [*sorted(taken), (hi, hi)]:
+        clear.append((min(t0, hi) - at_mm, at_mm))
+        at_mm = max(at_mm, t1)
+    wide, start = max(clear)
+    if wide < LEAST_WATERFALL_MM - _EPS:
+        return None
+    t = start + wide / 2
+    return (p[0] + ux * t, p[1] + uy * t), wide
 
 
 @dataclass(frozen=True, slots=True)
@@ -2022,20 +2070,35 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         gap = min(math.dist(p, _foot(p, a, b)) for a, b in pairwise(o.points))
         return gap >= (w.width_mm + o.width_mm) / 2
 
-    for d in drops(layout):
+    dropping = drops(layout)
+    over: dict[int, list[Pathway]] = {}  # the open trays over each rack
+    for d in dropping:
+        w = layout.pathways[d.index]
+        if carriers[w.name][0] in DROPS_OUT and w.kind == "overhead":
+            over.setdefault(d.rack, []).append(w)
+    for d in dropping:
         # a waterfall on the first open tray over each rack, and on each other one beside it,
         # clear of the first (a second, diverse feed), and on a tray stacked over one of the
-        # same service, as its cables fall past the edge of the lower; never on a tray that
-        # meets the first in a fitting over the rack
+        # same service, as its cables fall past the edge of the lower; on a tray that passes over
+        # one at an angle, beside the lower one; never on a tray that meets the first in a fitting
+        # over the rack
         w = layout.pathways[d.index]
         carrier, prod = carriers[w.name]
         if carrier not in DROPS_OUT or w.kind != "overhead":
             continue
-        if not all(apart(w, o, d.point) or _falls_past(w, o, d.point)
-                   for o in served.get(d.rack, ())):  # fmt: skip
-            continue
-        served.setdefault(d.rack, []).append(w)
         p = layout.racks[d.rack]
+        near = [o for o in over[d.rack] if o is not w and not apart(w, o, d.point)]
+        lower = [o for o in near if _passes_over(w, o)]
+        if not all(o in lower or _passes_over(o, w) or _falls_past(w, o, d.point)
+                   for o in near if any(o is x for x in served.get(d.rack, ()))):  # fmt: skip
+            continue
+        leaves_at, widest = d.point, 300.0
+        if lower:
+            found = _beside_lower(w, p.box_mm, lower, d.point)
+            if found is None:
+                continue
+            leaves_at, widest = found[0], min(found[1], widest)
+        served.setdefault(d.rack, []).append(w)
         (fa, fb) = p.front_edge
         cx, cy = (fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2
         under = next(((a, b) for a, b in pairwise(w.points)
@@ -2079,8 +2142,9 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             h = 0.0  # in the middle of the tray
         out.append(Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}", "waterfall",
                              w.name, carrier, prod,
-                             (_pt(d.point[0] + nx * h, d.point[1] + ny * h, w.elevation_mm),),
-                             _exit_width_mm(_exit(w, carrier, prod), min(prod.outer_mm, 300.0),
+                             (_pt(leaves_at[0] + nx * h, leaves_at[1] + ny * h,
+                                  w.elevation_mm),),
+                             _exit_width_mm(_exit(w, carrier, prod), min(prod.outer_mm, widest),
                                             prod),
                              prod.depth_mm, w.service,
                              arms=((nx + 0.0, ny + 0.0),), mount=rk,
@@ -2170,6 +2234,7 @@ _RUNWAY_FIT_MM = 10.0  # how far off its height a raceway's plate on a ladder ra
 ROD_CLEARANCE_MM = 25.0  # between a hanger rod and the waterfall beside it
 SPLICE_MM = 200.0  # how long the plates that splice two lengths of tray are, for drawing
 WATERFALL_LIP_MM = 100.0  # how far a waterfall's curved lip reaches past the tray edge (4 in)
+LEAST_WATERFALL_MM = 100.0  # the narrowest waterfall fitted beside a tray under it (4 in)
 
 
 def _tray_supports() -> tuple:

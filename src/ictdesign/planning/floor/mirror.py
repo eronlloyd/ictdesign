@@ -100,7 +100,9 @@ def mirror_room(room: Room, axis: str = "x") -> Room:
     doors.sort(key=lambda d: (d.at_row_ends, d.span_mm, d.name))
     return replace(room, columns=tuple(sorted(box(c) for c in room.columns)), doors=tuple(doors),
                    areas=tuple(sorted(box(c) for c in room.areas)),
-                   missing=tuple(sorted(box(c) for c in room.missing)))  # fmt: skip
+                   missing=tuple(sorted(box(c) for c in room.missing)),
+                   outline=tuple((size - x, y) if along else (x, size - y)
+                                 for x, y in room.outline))  # fmt: skip
 
 
 def _alike(one: Room, two: Room) -> None:

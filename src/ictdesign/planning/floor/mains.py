@@ -38,12 +38,13 @@ from .hang import solids_over
 from .overhead import check_overhead
 
 if TYPE_CHECKING:
-    from ...spaces.floor import Layout
+    from ...spaces.floor import Layout, Pathway
+    from ...spaces.raised_floor import RaisedFloor
 
-__all__ = ["Join", "Main", "MainRow", "mains", "pipe_for"]
+__all__ = ["Join", "Main", "MainRow", "mains", "pipe_for", "row_sides"]
 
 _Thing = tuple[Box, float, float]  # its box in plan, its underside and its top
-_KINDS = ("coolant-supply", "coolant-return")
+KINDS = ("coolant-supply", "coolant-return")
 _STEP_MM = 25.0  # how far apart the places tried are
 _FAR_MM = 4000.0  # the farthest past the rows' ends
 _ROD_MM = 120.0  # room beside a pipe for its rods
@@ -114,9 +115,11 @@ def pipe_for(flow_lpm: float, *, rows: bool = False) -> str:
                 "")  # fmt: skip
 
 
-def mains(layout: Layout, pods: Mapping[str, Sequence[MainRow]]
+def mains(layout: Layout, pods: Mapping[str, Sequence[MainRow]], *,
+          floor: RaisedFloor | None = None, trays: Sequence[Pathway] = (),
+          on: Sequence[tuple[str, Box]] = ()
           ) -> tuple[Layout, list[Main], list[Problem]]:  # fmt: skip
-    """The mains of each pod, with the pipes over its rows carried on to them.
+    """The mains of each pod, with the pipes over its rows, or under them, carried on to them.
 
     Parameters
     ----------
@@ -125,6 +128,9 @@ def mains(layout: Layout, pods: Mapping[str, Sequence[MainRow]]
     pods
         The rows of each pod, by its name: those whose cabinets take coolant and those where its
         cooling units stand.
+    floor, trays, on
+        The raised floor, when the rows' pipes run under it and so do the mains
+        (``planning.floor.under_mains``), more trays down there, and what stands on its panels.
 
     Returns
     -------
@@ -134,6 +140,8 @@ def mains(layout: Layout, pods: Mapping[str, Sequence[MainRow]]
         largest pipe is meant for, and ``pipe-size``, a row whose pipes are too small for what its
         cooling units send out to the others.
     """
+    from .under_mains import lay_under
+
     out: list[Main] = []
     problems: list[Problem] = []
     for pod, rows in pods.items():
@@ -151,6 +159,22 @@ def mains(layout: Layout, pods: Mapping[str, Sequence[MainRow]]
                                     f"one main of {top} is meant for ({_lpm(p['nominal_lpm'])}): "
                                     f"run {many} of each, or split the pod's cooling in {many}.",
                                     (pod,), source=p["source"]))  # fmt: skip
+            continue
+        if floor:
+            under = lay_under(layout, pod, rows, size, floor, trays, on)
+            if under is None:
+                problems.append(Problem("main-none", f"{pod} has no clear way under the floor "
+                                        f"across its rows' ends for a supply and a return main of "
+                                        f"{size}: a higher floor, or pipes nearer its panels, "
+                                        "would make one.", (pod, *(r.name for r in rows)),
+                                        "warning"))  # fmt: skip
+                continue
+            new = {p.name: p for p in under.longer}
+            nominal = float(by_slug("row_services", "pipe")[size]["nominal_lpm"])
+            out += [Main(m.name, pod, m.kind, size, round(flow, 1), nominal, under.joins[m.name])
+                    for m in under.mains]  # fmt: skip
+            whole = [*(new.get(r.name, r) for r in layout.service_runs), *under.mains]
+            layout = replace(layout, service_runs=whole)
             continue
         laid = _lay(layout, pod, rows, size, flow)
         if laid is None:
@@ -259,12 +283,12 @@ def _lay(layout: Layout, pod: str, rows: Sequence[MainRow], size: str, flow: flo
                      if z >= top + _STRUT_MM and z < way.ceiling_mm})  # fmt: skip
     best: _Try | None = None
     seen = 0
-    od = run_of("", RowService(_KINDS[0], 0, 0, size), ((0, 0), (1, 0))).height_mm
+    od = run_of("", RowService(KINDS[0], 0, 0, size), ((0, 0), (1, 0))).height_mm
     for z, over in ((z, over) for over in (0.0, od + _STRUT_MM) for z in levels):
         if over and best:
             break  # side by side where they can, one over the other where they can't
         for skip in range(_SKIPS):
-            t = _tried(way, pod, _sides(rows), runs, k, (z, z + over), size, skip)
+            t = _tried(way, pod, row_sides(rows), runs, k, (z, z + over), size, skip)
             if t is None:
                 break
             t = replace(t, clashes=_hung_badly(near, t, ours))
@@ -305,7 +329,7 @@ def _hung_badly(near: Layout, t: _Try, ours: set[str]) -> int:
                for p in check_overhead(replace(near, service_runs=every)))  # fmt: skip
 
 
-def _sides(rows: Sequence[MainRow]) -> list[list[MainRow]]:
+def row_sides(rows: Sequence[MainRow]) -> list[list[MainRow]]:
     """The rows by where they stand along their own way: those on one side of a corridor are one
     group."""
     out: list[list[MainRow]] = []
@@ -347,7 +371,7 @@ def _tried(way: _Way, pod: str, sides: Sequence[Sequence[MainRow]], runs: Mappin
            ) -> _Try | None:  # fmt: skip
     """The pod's mains with the supply and the return at these heights, leaving out the first
     ``skip`` places; None when they have no clear place there."""
-    od = run_of("", RowService(_KINDS[0], 0, heights[0], size), ((0, 0), (1, 0))).width_mm
+    od = run_of("", RowService(KINDS[0], 0, heights[0], size), ((0, 0), (1, 0))).width_mm
     pipes = [_thing(runs[n]) for r in (r for s in sides for r in s) for n in (*r.supply, *r.back)]
 
     def run(name: str, kind: str, a: Point, b: Point, up: float) -> ServiceRun:
@@ -364,8 +388,8 @@ def _tried(way: _Way, pod: str, sides: Sequence[Sequence[MainRow]], runs: Mappin
     for i, side in enumerate(sides):
         places = _places(sides, i, od)[skip:]
         word = "" if len(sides) == 1 else f" {i + 1}"
-        for kind, z in zip(_KINDS, heights, strict=True):
-            mine = [(r, n) for r in side for n in (r.supply if kind == _KINDS[0] else r.back)]
+        for kind, z in zip(KINDS, heights, strict=True):
+            mine = [(r, n) for r in side for n in (r.supply if kind == KINDS[0] else r.back)]
             for at in places:
                 carried, some = [], []
                 for r, n in mine:
@@ -377,7 +401,7 @@ def _tried(way: _Way, pod: str, sides: Sequence[Sequence[MainRow]], runs: Mappin
                               and not boxes_overlap(p.box_mm, b)
                               for b, _, h in way.trays)  # fmt: skip
                     carried.append(replace(on, drip_pan=p.drip_pan or pan))
-                    many = len(r.supply if kind == _KINDS[0] else r.back)
+                    many = len(r.supply if kind == KINDS[0] else r.back)
                     some.append(Join(r.name, n, pt(at, c),
                                      round(z - p.elevation_mm - p.height_mm, 1),
                                      round(r.flow_lpm / many, 1)))  # fmt: skip
@@ -390,7 +414,7 @@ def _tried(way: _Way, pod: str, sides: Sequence[Sequence[MainRow]], runs: Mappin
                 stubs = [_past(t, p, k) for t, (_, n) in zip(carried, mine, strict=True)
                          for p in [runs[n]]]  # fmt: skip
                 others = [_thing(runs[n]) for r in side
-                          for n in (r.back if kind == _KINDS[0] else r.supply)]  # fmt: skip
+                          for n in (r.back if kind == KINDS[0] else r.supply)]  # fmt: skip
                 laid = [*map(_thing, made), *map(_thing, longer), *rises]
                 if (way.clear([_thing(main)], [*pipes, *laid], hung=True)
                         and way.clear([s for s in stubs if s], [*others, *laid])
@@ -404,7 +428,7 @@ def _tried(way: _Way, pod: str, sides: Sequence[Sequence[MainRow]], runs: Mappin
             else:
                 return None
     for i in range(len(sides) - 1):
-        for kind, z in zip(_KINDS, heights, strict=True):
+        for kind, z in zip(KINDS, heights, strict=True):
             linked = _link(way, i, kind, at_side, made, [*pipes, *map(_thing, longer), *rises],
                            run, pt, pod, z, od, skip * _ASIDE_MM, last=len(sides) == 2)  # fmt: skip
             if linked is None:

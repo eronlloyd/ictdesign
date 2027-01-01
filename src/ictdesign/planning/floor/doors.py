@@ -45,9 +45,9 @@ from ...problems import Problem
 from ...spaces.floor import Keepout, Layout, PlacedRack
 from ...spaces.keys import rack_name
 from .open_floor import _corridors
-from .outline import along_inner_walls, inside_parts, outside
+from .outline import along_inner_walls, inside_parts, outside, slanted
 from .rules import RuleError, RuleSet
-from .walks import Walk, _doorstep, _whole, walks
+from .walks import Walk, _doorstep, _whole, _width, walks
 
 __all__ = ["DoorLimits", "DoorUse", "DoorWay", "PodWalks", "Use", "Wall", "check_doors",
            "check_in_doors", "door_ways", "pod_walks", "with_uses"]  # fmt: skip
@@ -219,28 +219,29 @@ def door_ways(layout: Layout, *, widest_mm: float | None = None) -> list[DoorWay
     -------
     list[DoorWay]
         One for each door, in the layout's order.
-
-    Raises
-    ------
-    RuleError
-        The room's walls aren't square to the axes.
     """
-    lanes = _lanes(layout)
+    lanes, outline = _lanes(layout), layout.floor.outline
+    steps = slanted(outline)
     most = math.inf if widest_mm is None else widest_mm
     out = []
     for k in _doors(layout):
         box = bounding_box(k.outline)
-        step, at = _doorstep(box, layout.floor.outline, 1)
+        step, at = _doorstep(box, outline, 1)
         axis = 0 if step[1] == at[1] else 1  # the way it faces
         ahead = step[axis] > at[axis]
         walls: tuple[Wall, Wall] = ("west", "east") if axis == 0 else ("north", "south")
-        wall, wide = walls[not ahead], box[3 - axis] - box[1 - axis]
+        wall, wide = walls[not ahead], _width(k, outline)
         met = [(_far(e.box, axis, at, ahead), n) for n, e in enumerate(lanes)
                if e.axis == axis and _in_line(e.box, axis, at)]  # fmt: skip
         if not met:
             out.append(DoorWay(k.name, wall, wide, "open floor"))
             continue
-        lane = lanes[min(met)[1]]
+        first, n = min(met)
+        lane = lanes[n]
+        if steps and lane.kind == "corridor":  # cut up by the wall: as wide as it soon gets
+            same = [lanes[m] for far, m in met if far <= first + _SOON_MM
+                    and (lanes[m].kind, lanes[m].name) == (lane.kind, lane.name)]  # fmt: skip
+            lane = max(same, key=lambda e: e.box[3 - axis] - e.box[1 - axis])
         low, high = lane.box[1 - axis], lane.box[3 - axis]
         if lane.kind != "corridor":
             out.append(DoorWay(k.name, wall, wide, lane.kind, lane.name))
@@ -250,6 +251,9 @@ def door_ways(layout: Layout, *, widest_mm: float | None = None) -> list[DoorWay
             off = abs(at[1 - axis] - (low + high) / 2)
             out.append(DoorWay(k.name, wall, wide, "corridor", lane.name, off))
     return out
+
+
+_SOON_MM = 2000.0  # how far past a door a corridor beside a slanted wall is measured
 
 
 @dataclass(frozen=True, slots=True)
@@ -275,8 +279,10 @@ def _lanes(layout: Layout) -> list[_Lane]:
         ("the north wall", 0, (x0, y0, x1, b)), ("the south wall", 0, (x0, d, x1, y1)),
         ("the west wall", 1, (x0, y0, a, y1)), ("the east wall", 1, (c, y0, x1, y1))]  # fmt: skip
     gone = outside(layout.floor.outline)
-    every += [(f"the inner {side} wall", axis, box)
-              for side, axis, box in along_inner_walls(gone, room, boxes)]  # fmt: skip
+    walls = slanted(layout.floor.outline)
+    inner = "" if walls else "inner "
+    every += [(f"the {inner}{side} wall", axis, box)
+              for side, axis, box in along_inner_walls(gone, room, boxes, walls)]  # fmt: skip
     out = [_Lane("corridor", f"the corridor along {name}", axis, part)
            for name, axis, box in every if box[3 - axis] > box[1 - axis]
            for part in inside_parts(box, gone, axis)]  # fmt: skip
@@ -324,11 +330,6 @@ def check_doors(layout: Layout, limits: DoorLimits | None = None, *,
     -------
     list[Problem]
         The problems, each naming its door.
-
-    Raises
-    ------
-    RuleError
-        The room's walls aren't square to the axes.
     """
     uses = {k.name: k.uses for k in _doors(layout)}
     if not any(uses.values()):

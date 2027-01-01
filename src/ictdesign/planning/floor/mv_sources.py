@@ -24,12 +24,13 @@ with it.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from ...draw import Drawing, Layer, Rect, Text, text_width
-from ...geometry.plan import Box, bounding_box
+from ...geometry.plan import Box, Point, bounding_box
 from ...power.ocp import MvFeed
 from ...precision import EPS
 from ...problems import Problem
@@ -76,18 +77,37 @@ class MvSources:
                        "another wall as mv_wall.", source=self.feed.source.source)  # fmt: skip
 
 
+def _faces(outline: Sequence[Point], at: Point) -> str:
+    """The side of the building that the wall nearest to a point faces, for a room of any shape."""
+    n = len(outline)
+    area = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(outline, (*outline[1:], outline[0]),
+                                                         strict=True))  # fmt: skip
+    best, side = math.inf, WALLS[0]
+    for i in range(n):
+        (ax, ay), (bx, by) = outline[i], outline[(i + 1) % n]
+        dx, dy = bx - ax, by - ay
+        if not (long := math.hypot(dx, dy)):
+            continue
+        along = min(max(((at[0] - ax) * dx + (at[1] - ay) * dy) / long**2, 0.0), 1.0)
+        far = math.hypot(at[0] - ax - along * dx, at[1] - ay - along * dy)
+        if far < best - EPS:
+            out_x, out_y = (dy, -dx) if area > 0 else (-dy, dx)
+            best = far
+            if abs(out_y) >= abs(out_x):
+                side = "south" if out_y > 0 else "north"
+            else:
+                side = "east" if out_x > 0 else "west"
+    return side
+
+
 def _door_spans(layout: Layout, wall: str) -> list[tuple[float, float]]:
-    """The stretches of a wall that its doors take."""
-    x0, y0, x1, y1 = layout.floor.bounds
+    """The stretches of a side of the hall that its doors take, a slanted wall's too."""
     k = 0 if wall in ("north", "south") else 1
-    at = {"north": y0, "south": y1, "west": x0, "east": x1}[wall]
     out = []
     for o in layout.floor.keepouts:
         b = bounding_box(o.outline)
-        if o.kind != "door" or not b[1 - k] - EPS <= at <= b[3 - k] + EPS:
-            continue
-        # a door whose end touches the corner is in the other wall
-        if b[k + 2] - b[k] >= b[3 - k] - b[1 - k]:
+        if o.kind == "door" and wall == _faces(
+                layout.floor.outline, ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)):  # fmt: skip
             out.append((b[k], b[k + 2]))
     return sorted(out)
 

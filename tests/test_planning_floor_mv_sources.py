@@ -107,6 +107,16 @@ def test_a_doors_way_out_stays_open():
     assert [u.box_mm[0] for u in found.units] == [7500, 7500, 7500]
 
 
+def test_a_door_in_a_slanted_or_recessed_wall_counts_for_the_side_it_faces():
+    # the north wall runs back 2 m from west to east, and its door is 1 m inside the corner
+    outline = [(0, 0), (20000, 2000), (20000, 12000), (0, 12000)]
+    for points in (outline, outline[::-1]):
+        door = Keepout("D1", rect(9400, 950, 1200, 100), kind="door")
+        found = stand_outside(Layout(Floor("Hall", points, keepouts=[door])), feed(),
+                              wall="north", clear_mm=CLEAR)  # fmt: skip
+        assert [u.box_mm[0] for u in found.units] == [0, 10900, 0]
+
+
 def test_left_out_the_wall_is_the_longest_of_those_with_the_fewest_doors():
     clear = {"clear_mm": CLEAR}
     north, south = (3000, 0, 1200, 100), (3000, 11900, 1200, 100)

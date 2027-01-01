@@ -122,9 +122,6 @@ def test_doors_in_every_wall_and_a_room_that_is_not_a_rectangle():
     assert w.longest.points == ((9500, 3500), (500, 3500), (500, 1500), (0, 1500)) or (
         w.longest.points[0] == (9500, 3500)
     )
-    slanted = ((0, 0), (10_000, 0), (8000, 4000), (0, 4000))
-    with pytest.raises(RuleError, match="square to the axes"):
-        walks(room(0, 0, door("W", 0, 1000, 100, 1000), outline=slanted))
 
 
 def two_doors():

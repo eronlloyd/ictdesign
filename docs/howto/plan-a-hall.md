@@ -46,6 +46,7 @@ and what makes one better. `hall.toml` says the rest:
 | What carries the hall | `[structure]` | [The slab, the structural engineer's ratings and what the cabinets weigh](structural-loads.md#check-them-from-the-halls-file). The structural loads aren't checked when it is left out |
 | Cameras, Wi-Fi and lights | `[cameras]`, `[wireless]`, `[lights]` | [What each must do](hall-devices.md); the best layout then gets them. None are placed when they are left out |
 | What the title blocks say | `[sheets]` | The project, the client, the firm, the dates and the revisions on [the drawing set](hand-a-hall-plan-over.md#issue-the-hall-as-a-drawing-set). The set is in the hall's name on A1 when it is left out |
+| A layout to keep | `[template]` | [A saved layout](layout-as-a-template.md) whose rows and pods stay, or its rows alone. The hall is searched when it is left out |
 | How to search | `[search]` | Which way the rows run, slack at the cable ends, how many layouts to keep |
 
 Every number in the example is made up. Replace them with your project's, and give the building model
@@ -79,6 +80,7 @@ MPO trunk  routed                37.39            768
 Note: the room is made up: give a building model (ifc) before relying on it.
 Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
 Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8. Diverse paths are preferred; the hall's availability requirement says whether they are required.
+Note: these limits are design choices. Where the adopted code or the authority having jurisdiction asks for more, that wins.
 Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layouts.csv, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv, hall-1/layouts/layout-1-overhead.svg
 ```
 
@@ -142,6 +144,7 @@ Pods: 8 under the rules as they are; 9 asked for.
 Note: the room is made up: give a building model (ifc) before relying on it.
 Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
 Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8. Diverse paths are preferred; the hall's availability requirement says whether they are required.
+Note: these limits are design choices. Where the adopted code or the authority having jurisdiction asks for more, that wins.
 Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layouts.csv, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv, hall-1/layouts/layout-1-overhead.svg
 ```
 
@@ -239,5 +242,6 @@ other file:
 - any other list, such as `[[cable]]`, takes the place of the whole list;
 - `leave_out = ["racking", "area.Lift parking"]` drops what the variation doesn't want.
 
-A variation may extend another one.
+A variation may extend another one. To keep a layout you already have and change the rest, [use it as a
+template](layout-as-a-template.md).
 [`planning.floor.hall_source`](../reference/planning/floor/hall_source.md) reads them.

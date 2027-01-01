@@ -63,7 +63,7 @@ in:
 >>> best = finish(hall, found.designs, ask["rules"])[0]
 >>> said = results(hall, ask["rules"], found, [best])
 >>> # What it says about the floor
->>> for note in said["notes"][-6:]:
+>>> for note in said["notes"][-7:-1]:
 ...     print("-", note)
 - raised floor, 600 mm: 3,696 tiles, 2,296 of “Steel panel filled with concrete, 2,500 lb”, 1,400 of “Steel panel filled with concrete, 1,250 lb”. The heaviest pedestal puts 9.34 kN (2,100 lb) on the slab, at Q46, for the structural engineer to check.
 - A stronger panel is laid at 2,296 tiles (E4, E5, E6, E7 and 2,292 more).

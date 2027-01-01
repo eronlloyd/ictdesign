@@ -261,8 +261,8 @@ package covers.
   roof: cabinets at rest, a rack rolling in, and full trays overhead, checked against the structural
   engineer's ratings or assumed ones.
 - [Plan a room that isn't a rectangle, or whose columns aren't known](room-shapes.md): plan a data
-  hall in an L-shaped or stepped room, and estimate its columns from a longest span while there is
-  no building model.
+  hall in an L-shaped or stepped room or one with slanted walls, and estimate its columns from a
+  longest span while there is no building model.
 - [Give a hall's layout back to the architect](hall-ifc.md): a planned hall as an IFC file that lies
   exactly on the architect's model, with nothing in it twice, GlobalIds that last from one issue to
   the next, and a list of what changed between two layouts.
@@ -288,6 +288,9 @@ package covers.
 - [Open a hall in phases](open-a-hall-in-phases.md): say which pods of a planned hall go in when,
   then get the tray fills, the cables to buy, the power and the way in for each phase, and one plan
   of each side by side.
+- [Use a saved layout as a template](layout-as-a-template.md): a saved hall layout used again: the
+  same rows and pods with other cables, other pods on the same rows, and the same layout in another
+  hall.
 - [Secure a hall's doors](secure-hall-doors.md): give every door of a planned data hall its lock,
   reader and alarm, check that people can always get out, wire the doors to a controller, and let
   the search pick the check-in door.

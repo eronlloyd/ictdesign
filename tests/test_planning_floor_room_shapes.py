@@ -282,9 +282,9 @@ def test_n10_only_the_floor_inside_the_walls_counts():
 @pytest.mark.parametrize(
     ("corners", "said"),
     [
-        (((0, 0), (10_000, 0), (8000, 5000), (0, 5000)), "from .* is slanted"),
+        (((0, 0), (10_000, 0), (2000, 5000), (8000, 5000)), "meets the wall from"),
         (((0, 0), (9, 0), (9, 5), (4, 5), (4, -2), (0, -2)), "meets the wall from"),
-        (((0, 0), (10_000, 0), (10_000, 5000)), "slanted|walls"),
+        (((0, 0), (10_000, 0)), "walls"),
         # a hole joined to the outline by a wall there and back
         (((0, 0), (9000, 0), (9000, 9000), (0, 9000), (0, 4000), (3000, 4000), (3000, 6000),
           (6000, 6000), (6000, 3000), (3000, 3000), (3000, 4000), (0, 4000)), "no holes"),
@@ -293,9 +293,10 @@ def test_n10_only_the_floor_inside_the_walls_counts():
 def test_n11_walls_it_cannot_plan_are_named(corners, said):
     with pytest.raises(RuleError, match=said) as e:
         check_walls(corners)
-    assert "square" in str(e.value)
-    with pytest.raises(RuleError, match="square"):
-        Room.of(room(corners))
+    assert str(e.value)[0].isupper()
+    if len(corners) > 2:
+        with pytest.raises(RuleError, match=said):
+            Room.of(room(corners))
     with pytest.raises(RuleError, match="outline: "):
         loads(file(f"outline = {[list(p) for p in corners]}"))
 

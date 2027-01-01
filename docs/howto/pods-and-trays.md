@@ -127,12 +127,65 @@ the rows as the columns and the backbone tray's fittings allow:
 
 ```pycon
 >>> # Add a tray across the rows of the first pod
->>> crossed = plan.with_row_crossing(pod=1, side=0)
+>>> crossed = plan.with_row_crossing(pod=1, side=1)
 >>> crossed.crossings[0].x_mm
-4200.0
+15030.0
 >>> [w.name for w in crossed.pathways()][-1]
-'Pod 1 row crossing A'
+'Pod 1 row crossing B'
+>>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
+>>> d = floor_plan(crossed.place(hall, cabinet), clearances=False, problems=False)
 ```
+
+<!-- output: d as row-crossing.svg -->
+![The hall in plan with six pods. A short tray crosses the two rows of the first pod east of the main corridor, over the hot aisle between them, with a cross fitting where it meets the cross tray there](images/row-crossing.svg)
+
+At the row trays' height it meets each of them at a fitting, so any cable in those rows can turn onto it.
+
+### Keep it apart from the row trays
+
+Give the crossing a tray tier of its own, and it passes 300 mm over the row trays with no fitting between
+them. It then needs no room for fittings, and serves only the cabinets under it. A cable comes up past the
+edge of the row tray, goes over, and drops to a cabinet in another row:
+
+```pycon
+>>> from ictdesign.pathways.components import components
+>>> from ictdesign.routing import build, shortest
+>>> # The same crossing, one tray tier up
+>>> over = plan.with_row_crossing(pod=1, side=1, tray_tier=2)
+>>> tray = [w for w in over.pathways() if "row crossing" in w.name][0]
+>>> tray.elevation_mm, over.trays.elevation_mm
+(3000.0, 2700.0)
+>>> # The cabinets whose cables reach it
+>>> raised = over.place(hall, cabinet)
+>>> falls = [c for c in components(raised) if c.kind == "waterfall" and c.pathway == tray.name]
+>>> under = sorted(c.mount for c in falls)
+>>> under
+['rack:P01-SU02-GPU2', 'rack:P01-SU02-GPU3', 'rack:P01-SU06-GPU4', 'rack:P01-SU07-NET']
+>>> # A cable from the first to the last, over the crossing
+>>> route = shortest(build(raised), under[0], under[-1])
+>>> f"{route.length_mm / 1000:.1f} m"
+'4.7 m'
+```
+
+Look at it from the side before you settle on it. This cut runs beside the crossing, from one row to the
+other:
+
+```pycon
+>>> from ictdesign.planning.floor.overhead import overhead_section
+>>> from ictdesign.spaces.hall import SectionLine
+>>> # Cut 400 mm west of the crossing, and look at what hangs there
+>>> (x, top), (_, bottom) = tray.points
+>>> line = SectionLine("A", (x - 400, top - 1500), (x - 400, bottom + 1500))
+>>> d = overhead_section(raised, line)
+```
+
+<!-- output: d as row-crossing-section.svg -->
+![A section across two rows of cabinets and the hot aisle between them. Three trays hang at 2,700 mm, and the row crossing passes over all three at 3,000 mm. The hangers of the three trays run through it, and three warnings under the drawing say so](images/row-crossing-section.svg)
+
+The three warnings are work that is left to do: the hangers of the trays under the crossing run up through
+it, so those trays have to hang from other places there, or from the crossing's own trapezes.
+[The overhead section](overhead-section.md) explains the drawing and its checks, which also name a ceiling
+or a busway in the crossing's way.
 
 ## Find the most pods the hall can hold
 
@@ -226,6 +279,49 @@ Where an intersection is congested, [a cable bridge](cable-bridges.md) is an opt
 keeps the flows apart. [Check that two MDAs' trunks run apart](diverse-trunks.md) shows which trays carry
 both.
 
+## Tell the corridors apart
+
+An aisle runs along the rows. A corridor runs across them, or round them, and where it lies says what
+kind it is: a **main** corridor has a backbone tray, a **side** corridor lies between two rows and has
+none, a **middle** corridor is a side corridor with a door at its end, which makes it a way out to keep
+clear, and a **perimeter** corridor lies along a wall.
+[`planning.floor.corridors`](../reference/planning/floor/corridors.md) finds them from where things
+stand, and names them on the plan:
+
+```pycon
+>>> from ictdesign.planning.floor.corridors import add_corridors, corridors
+>>> # Each corridor, its kind and its width at the narrowest
+>>> for c in corridors(fuller):
+...     print(f"{c.name}: {c.kind}, {c.width_mm:,.0f} mm")
+Corridor 1: main, 1,830 mm
+Corridor 2: main, 1,830 mm
+Side corridor 1: side, 1,830 mm
+West perimeter corridor: perimeter, 1,200 mm
+North perimeter corridor: perimeter, 2,804 mm
+East perimeter corridor: perimeter, 3,710 mm
+South perimeter corridor: perimeter, 4,732 mm
+>>> d = add_corridors(floor_plan(fuller, clearances=False, problems=False), fuller)
+```
+
+<!-- output: d as kinds-of-corridor.svg -->
+![The hall with eight pods and the name of each corridor: two main corridors under the backbone trays, a side corridor between the ends of the rows, and a perimeter corridor along each wall](images/kinds-of-corridor.svg)
+
+`check_fronts` looks along each row for a cabinet whose front isn't by its tray's edge as it should be, so
+that its cables can't drop straight down in front of it:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.planning.floor.corridors import check_fronts
+>>> # Every cabinet is in line: nothing to say
+>>> check_fronts(fuller)
+[]
+>>> # Push one 100 mm back from its tray
+>>> back = 100 if fuller.racks[0].facing == "north" else -100
+>>> moved = [replace(fuller.racks[0], y_mm=fuller.racks[0].y_mm + back), *fuller.racks[1:]]
+>>> print(check_fronts(replace(fuller, racks=moved))[0].message)
+MDA-A-01 in Row 13 stands 100 mm behind its place by the front edge of Row 13 tray: move it there, so that its cables go straight down its front.
+```
+
 ## Measure the walk out and the open floor
 
 [`planning.floor.walks`](../reference/planning/floor/walks.md) measures how far people walk from the
@@ -273,7 +369,6 @@ least 4 m each way:
 The error says what stands in the way:
 
 ```pycon
->>> from dataclasses import replace
 >>> from ictdesign.planning.floor.rules import RuleError
 >>> # Too many cabinets asked for, and it says why
 >>> try:

@@ -759,6 +759,14 @@ def _cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
         if args.assemblies or args.handoff or args.sheets:
             _needs_pdf()
         hall = load(args.hall)
+        if hall.template and args.target is not None:
+            raise InputError("--target tries other layouts, and this hall keeps the one in its "
+                             "[template]: leave one of the two out")  # fmt: skip
+        if hall.template and args.out:
+            kept = Path(hall.folder) / hall.template.layout
+            if kept.resolve().parent == Path(args.out).resolve():
+                raise InputError(f"--out {args.out}: the [template] {kept} is in that folder, "
+                                 "where new layouts would take its place")  # fmt: skip
         how: dict[str, Any] = hall.request() | {"workers": args.workers}
         if args.out:
             how["folder"] = Path(args.out) / "searched"
@@ -1047,9 +1055,13 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
         steel = ("Posts", "Steel (kg)") if hall.racking else ()
         blocks = [b.name for b in hall.block]
         text = _table(rows, ("Layout", *head, "Pods left out", *steel, *blocks))
-        text += (
-            f"\n\nNo layout under these rules can hold more than {_count(found.at_most, 'pod')}."
-        )
+        if hall.template:
+            what = "Its rows" if hall.template.keep == "rows" else "Its rows, pods and MDAs"
+            text += (f"\n\nFrom the template {hall.template.layout}. {what} stand as they did, and "
+                     "no others were tried.")  # fmt: skip
+        else:
+            most = _count(found.at_most, "pod")
+            text += f"\n\nNo layout under these rules can hold more than {most}."
     else:
         text = f"No layout found meets every limit. {found.reason}".rstrip()
     if len(hall.files) > 1:

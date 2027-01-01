@@ -93,6 +93,7 @@ from .main_joins import with_joins
 from .mains import Main, MainRow, mains, pipe_for
 from .mixed import KEPT
 from .mv_sources import WALLS, MvSources, stand_outside
+from .raised import _posts
 from .rules import RuleError
 
 if TYPE_CHECKING:
@@ -161,7 +162,8 @@ class HallPower:
     left out. With ``air_handler_kw``, the heat one takes from the air, air handlers stand along the
     walls for the heat the coolant doesn't take, ``air_handler_spare`` more than it needs.
     ``air_handler_mm`` is the width, depth and height of one and ``air_handler_kg`` its weight, in
-    place of the library's.
+    place of the library's. ``air_handler_power_kw`` is what one draws itself, which the hall's
+    feed then has to give too, for each one that stands there; left out, it isn't counted.
 
     ``mv_source`` is a medium-voltage source of ``power.ocp``, such as ``sst-34.5kv``. The cabinets
     that ``dc`` lists then take its 800 V DC, with no power racks between. ``mv_rating_mw`` is the
@@ -193,6 +195,7 @@ class HallPower:
     air_handler_spare: int | None = None
     air_handler_mm: tuple[float, float, float] | None = None
     air_handler_kg: float | None = None
+    air_handler_power_kw: float | None = None
     mv_source: str = ""
     mv_rating_mw: float | None = None
     mv_spare: int | None = None
@@ -212,6 +215,10 @@ class HallPower:
             raise RuleError(f"power.tap_box: {self.tap_box!r} is not one of {', '.join(boxes)}.")
         if (self.air_handler_spare or 0) < 0 or (self.air_handler_kg or 1) <= 0:
             raise RuleError("power: air_handler_spare is 0 or more, and air_handler_kg is over 0.")
+        if (draws := self.air_handler_power_kw) is not None and not (
+                self.air_handler_kw and 0 < draws < math.inf):  # fmt: skip
+            raise RuleError("power.air_handler_power_kw: give what one air handler draws, over 0, "
+                            "and the heat it takes, air_handler_kw.")  # fmt: skip
         self._check_sources()
         self.air_handler()
         self.loads()
@@ -428,8 +435,9 @@ class Served:
     when some of them run under it. ``mains`` join the rows' pipes to the cooling units, and ``air``
     is the air handlers, None when the file gives no capacity for one. ``tap_box`` is the size of
     tap box when the file chose it. ``closer`` are the runs whose hangers ``hang`` set closer
-    together. ``sources`` are the medium-voltage sources outside the hall, None without any. Made by
-    ``serve``."""
+    together, and ``trays`` the trays under the floor, every tray tier. ``low`` are the
+    pipes under the rows before the mains. ``sources`` are the
+    medium-voltage sources outside the hall, None without any. Made by ``serve``."""
 
     layout: Layout
     power: PowerCooling | None
@@ -442,6 +450,8 @@ class Served:
     air: AirHandlers | None = None
     tap_box: str = ""
     closer: tuple[Closer, ...] = ()
+    trays: tuple[Pathway, ...] = ()
+    low: tuple[ServiceRun, ...] = ()
     sources: MvSources | None = None
 
     def load(self, cabinet: str) -> RackLoad | None:
@@ -465,6 +475,11 @@ class Served:
     def gear(self) -> tuple[Gear, ...]:
         """The cooling units, power racks and air handlers on the floor."""
         return (*(self.power.gear if self.power else ()), *(self.air.units if self.air else ()))
+
+    @property
+    def stands(self) -> list[tuple[str, Box]]:
+        """The name and the footprint of each of them."""
+        return [(g.name, g.box_mm) for g in self.gear]
 
     @property
     def rows(self) -> dict[str, list[PlacedRack]]:
@@ -628,9 +643,13 @@ class Served:
         """
         if not self.power:
             return self, layout
+        if self.low and (posts := _posts(layout)):
+            clear, layout = self._past(layout, list(posts.values()))
+            return clear.hang(layout)
         layout, closer = closer_hangers(layout, refit=self._refit)
-        layout, wrong = with_joins(layout, self.mains)
-        missing = [p for p in self.missing if p.kind != "valve-reach"]
+        layout, wrong = with_joins(layout, self.mains, floor=self.floor, trays=self.trays,
+                                   on=self.stands)  # fmt: skip
+        missing = [p for p in self.missing if p.kind not in ("valve-reach", "valve-tile")]
         made = self.power
         if closer:
             least = default("hanger-least-mm")
@@ -640,6 +659,39 @@ class Served:
             made = replace(made, assumptions={**made.assumptions, "hanger_least_mm": new})
         return replace(self, closer=tuple(closer), power=made,
                        missing=(*missing, *wrong)), layout  # fmt: skip
+
+    def _past(self, layout: Layout, posts: Sequence[Box]) -> tuple[Served, Layout]:
+        """What runs under the floor moved clear of the racking posts that go down to the slab,
+        with its mains laid again."""
+        floor = self.floor
+        assert floor is not None
+        names = {r.name for r in self.low}
+        mine = {r.name for r in layout.service_runs if r.elevation_mm < 0} - names
+        gone = [f for f in layout.service_fittings if f.elevation_mm >= 0]
+        layout = replace(layout, service_fittings=gone, service_runs=[
+            r for r in layout.service_runs if r.name not in mine])  # fmt: skip
+        try:  # as long as they are with their mains, then as long as their rows again
+            layout = services_between_posts(floor, layout, [r.name for r in self.low], self.trays,
+                                            posts)  # fmt: skip
+        except RaisedFloorError as e:
+            raise RuleError(f"service: {e}") from None
+        at = {r.name: r.points for r in layout.service_runs}
+
+        def back(r: ServiceRun) -> ServiceRun:
+            k = 1 if r.points[0][1] == r.points[1][1] else 0  # the axis it moved along
+            v = at[r.name][0][k]
+            a, b = ((p[0], v) if k else (v, p[1]) for p in r.points)
+            return replace(r, points=(a, b))
+
+        short = {r.name: back(r) for r in self.low}
+        layout = replace(layout, service_runs=[short.get(r.name, r)
+                                               for r in layout.service_runs])  # fmt: skip
+        layout, laid, wrong = mains(layout, _main_rows(replace(self, layout=layout), under=True),
+                                    floor=floor, trays=self.trays, on=self.stands)  # fmt: skip
+        every = {p.message: p for p in (*self.missing, *wrong)
+                 if p in wrong or "under the floor" not in p.message}  # fmt: skip
+        return replace(self, mains=(*(m for m in self.mains if m.name not in mine), *laid),
+                       missing=tuple(every.values()), low=()), layout  # fmt: skip
 
     def _refit(self, layout: Layout, runs: set[str]) -> Layout:
         """A layout whose hangers moved, with the tap boxes, risers and valves of some runs clear of
@@ -685,7 +737,8 @@ class Served:
             have one, or where medium-voltage sources feed them; ``mv-place``, a wall with no room
             outside it for those sources; ``tap-box``, cabinets with no room for a tap box on their
             busway; ``main-none`` and ``main-size``, a pod whose coolant mains have no clear
-            way or need more than one pipe; ``valve-reach``, shutoff valves that no hand reaches;
+            way or need more than one pipe; ``valve-reach``, shutoff valves that no hand reaches,
+            and ``valve-tile``, those under a tile that can't be lifted;
             ``air-handler``, fewer places along the walls than the heat left to the air takes;
             ``branch-line``, a cabinet that needs more than one hose; and what
             ``pathways.connections.check_connections`` says.
@@ -849,7 +902,7 @@ def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
     loads = power.loads() if power else ()
     rows = _rows(layout)
     units: list[Gear] = []
-    piped = {r for s in services if SERVICES[s.kind] == "coolant" and not s.under
+    piped = {r for s in services if SERVICES[s.kind] == "coolant"
              for r in _over(s, rows, loads, kinds)[0]}  # fmt: skip
     if piped and power:  # a row where only cooling units stand has their pipes over it too
         try:
@@ -865,7 +918,7 @@ def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
     missing = []
     for s in services:
         over, gone = _over(s, rows, loads, kinds)
-        if SERVICES[s.kind] == "coolant" and not s.rows and not s.under:
+        if SERVICES[s.kind] == "coolant" and not s.rows:
             over = [r for r in rows if r in piped]
         if gone:
             missing.append(Problem(
@@ -908,7 +961,8 @@ def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
         layout = made.layout
         row_of |= {w.name: w.name.partition(" busway ")[0] for w in layout.pathways
                    if w.product.startswith("busway:")}  # fmt: skip
-    done = Served(layout, made, row_of, kinds, tuple(missing), loads, floor)
+    done = Served(layout, made, row_of, kinds, tuple(missing), loads, floor,
+                  trays=tuple(trays))  # fmt: skip
     return done if rows_only or not power else _with_the_rest(done, power, way_mm)
 
 
@@ -920,7 +974,7 @@ def _to_units(layout: Layout, row_of: Mapping[str, str], units: Sequence[Gear]) 
 
     def longer(r: ServiceRun) -> ServiceRun:
         boxes = at.get(row_of.get(r.name, ""))
-        if not boxes or r.service != "coolant" or r.elevation_mm < 0:
+        if not boxes or r.service != "coolant":
             return r
         (ax, ay), (bx, by) = r.points
         x0, y0, x1, y1 = bounding_box([p for b in boxes for p in (b[:2], b[2:])])
@@ -934,8 +988,15 @@ def _to_units(layout: Layout, row_of: Mapping[str, str], units: Sequence[Gear]) 
 def _with_the_rest(done: Served, power: HallPower, way_mm: float) -> Served:
     """A hall with its coolant mains, its tap boxes, its air handlers and its sources."""
     layout, laid, wrong = mains(done.layout, _main_rows(done))
+    low: tuple[ServiceRun, ...] = ()
+    if done.floor:
+        low = tuple(r for r in layout.service_runs if r.elevation_mm < 0)
+        layout, under, stuck = mains(layout, _main_rows(done, under=True), floor=done.floor,
+                                     trays=done.trays, on=done.stands)  # fmt: skip
+        laid, wrong = [*laid, *under], [*wrong, *stuck]
     boxes, no_room = tap_boxes(layout, done.taps(), size=power.tap_box)
-    layout, out_of_reach = with_joins(replace(layout, tap_boxes=boxes), laid)
+    layout, out_of_reach = with_joins(replace(layout, tap_boxes=boxes), laid, floor=done.floor,
+                                      trays=done.trays, on=done.stands)  # fmt: skip
     air = None
     made = done.power
     new: dict[str, Parameter] = {}
@@ -1003,20 +1064,23 @@ def _with_the_rest(done: Served, power: HallPower, way_mm: float) -> Served:
                 "longest of those", f"medium-voltage sources outside the {sources.wall} wall, "
                 "where the plan doesn't show what is there")  # fmt: skip
     if made:
-        made = replace(made, layout=layout, assumptions={**made.assumptions, **new})
+        fans = (power.air_handler_power_kw or 0.0) * len(air.units) if air else 0.0
+        made = replace(made, layout=layout, air_handlers_kw=fans,
+                       assumptions={**made.assumptions, **new})  # fmt: skip
     return replace(done, layout=layout, power=made, mains=tuple(laid), air=air,
-                   tap_box=power.tap_box, sources=sources,
+                   tap_box=power.tap_box, low=low, sources=sources,
                    missing=(*done.missing, *wrong, *out_of_reach, *no_room,
                             *([p] if air and (p := air.problem()) else []),
                             *([p] if sources and (p := sources.problem()) else [])))  # fmt: skip
 
 
-def _main_rows(done: Served) -> dict[str, list[MainRow]]:
-    """The rows each pod's mains join: those that take coolant and those its units stand in."""
+def _main_rows(done: Served, *, under: bool = False) -> dict[str, list[MainRow]]:
+    """The rows each pod's mains join, overhead or ``under`` the floor: those that take
+    coolant and those its units stand in."""
     if not done.power:
         return {}
     takes, rows = {f.row: f.flow_lpm for f in done.flows()}, done.rows
-    over = {r.name for r in done.layout.service_runs if r.elevation_mm >= 0}
+    over = {r.name for r in done.layout.service_runs if (r.elevation_mm < 0) == under}
     pods: dict[str, dict[str, int]] = defaultdict(dict)
     for row, racks in rows.items():
         if row in takes:

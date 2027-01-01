@@ -71,7 +71,7 @@ The same in Python, for the example hall. The loads are made up, so use your own
 >>> best = finish(hall, found.designs, ask["rules"])[0]
 >>> said = results(hall, ask["rules"], found, [best])
 >>> print(next(n for n in said["notes"] if "busbar" in n))
-under the floor, 318 m of pipe, busway and busbar, and 192 openings for hoses and whips. They stand on the slab, on supports that are not placed or counted.
+under the floor, 524 m of pipe, busway and busbar, and 192 openings for hoses and whips. They stand on the slab, on supports that are not placed or counted.
 >>> best.under.ok
 True
 ```
@@ -81,7 +81,7 @@ of them and of the trays and services at its height:
 
 ```pycon
 >>> # The two pipes under row 2
->>> supply, back = best.layout.service_runs[:2]
+>>> supply, back = (r for r in best.layout.service_runs if r.name.startswith("Row 2 coolant"))
 >>> for run in (supply, back):
 ...     print(f"{run.name}: {run.width_mm:.0f} mm wide, its middle at y = {run.points[0][1]:.0f} mm")
 Row 2 coolant supply: 168 mm wide, its middle at y = 3706 mm
@@ -89,6 +89,40 @@ Row 2 coolant return: 168 mm wide, its middle at y = 3900 mm
 ```
 
 Nothing is moved up or down. If no place within a tile is clear, the checks name what it runs into.
+
+## Join the rows to their cooling units
+
+A pod's cooling units feed the pipes of the row they stand in. A supply and a return main across the rows carry
+the coolant to the pod's other rows, under the floor as well:
+
+```pycon
+>>> # The mains of the first pod, and the rows whose pipes join each
+>>> runs = {run.name: run for run in best.layout.service_runs}
+>>> for m in best.served.mains[:2]:
+...     main = runs[m.name]
+...     print(f"{m.name}: {m.size} for {m.flow_lpm:,.0f} L/min, {main.elevation_mm:,.0f} mm")
+...     print("  joins", ", ".join(sorted(j.row for j in m.joins)))
+Pod 1 coolant supply main: dn150 for 2,276 L/min, -693 mm
+  joins Row 1, Row 2, Row 5, Row 6
+Pod 1 coolant return main: dn150 for 2,276 L/min, -693 mm
+  joins Row 1, Row 2, Row 5, Row 6
+```
+
+Each lies in a lane between the pedestals, close under the rows' pipes or over them, clear of columns, trays and
+the racking's posts. Where a pod has rows on both sides of a corridor, the mains run in that corridor and the pipes
+of both sides come to them. A short riser makes each join, with a shutoff valve on the row's side.
+
+A hand reaches a valve through the panel over it, so the valves go where that panel can be lifted. One with no such
+place is named, with what stands on its panel:
+
+```pycon
+>>> from collections import Counter
+>>> Counter(f.kind for f in best.layout.service_fittings)
+Counter({'valve': 42, 'riser': 24})
+>>> # Valves under a panel that can't be lifted: none here
+>>> [p.message for p in best.served.missing if p.kind == "valve-tile"]
+[]
+```
 
 ## Look at a cabinet from the side
 
@@ -125,7 +159,6 @@ below:
 ## See every way in
 
 ```pycon
->>> from collections import Counter
 >>> # Every connection that starts under the floor
 >>> below = [c for c in best.layout.connections if c.points[0][2] < 0]
 >>> Counter((c.service, c.opening) for c in below)
@@ -167,7 +200,7 @@ turn between the pipe and the panel, and each gets a `no-connection` problem.
 ```
 
 <!-- output: d as power-and-cool-from-below.svg -->
-![The example hall in plan: six pods with their cooling units, telecom trays overhead shaded by their fill, two dashed coolant pipes under the rear of the rows of GPU cabinets, and airflow panels in the cold aisles](images/power-and-cool-from-below.svg)
+![The example hall in plan: six pods with their cooling units, telecom trays overhead shaded by their fill, two dashed coolant pipes under the rear of the rows of GPU cabinets and the mains that join them in the corridors, and airflow panels in the cold aisles](images/power-and-cool-from-below.svg)
 
 The dashed bands behind the cabinets are the pipes under the floor. The pipes also count in
 [the air's way under the floor](raised-floor-airflow.md): a note says where trays and pipes leave it less than the
@@ -182,7 +215,9 @@ list, where the hoses under the floor have a line of their own:
 >>> for quantity, unit, _, name, *_ in materials(best):
 ...     if "hose" in name or "pipe" in name:
 ...         print(f"{quantity:,} {unit}: {name}")
-318.0 m: 6 in / DN150 stainless pipe, schedule 10S
+523.827 m: 6 in / DN150 stainless pipe, schedule 10S
+42 each: Shutoff valve, butterfly, for 6 in / DN150 pipe
+24 each: Riser to a main, 6 in / DN150 stainless pipe, schedule 10S
 384 each: Coolant hose to a cabinet, 38 mm outside, up to 0.6 m under the floor
 ```
 
@@ -190,7 +225,7 @@ list, where the hoses under the floor have a line of their own:
 
 - What holds the pipes and busways. They stand on the slab, and their stands are not placed or counted. Power trays
   sit on brackets on the pedestals, as [other trays](plan-underfloor.md) do.
-- The mains from the CDUs to the rows, valves, and leak detection.
+- The pipes from the cooling units to the building's own water, what the mains stand on, and leak detection.
 - Which wiring and pipe a code allows where the space under the floor carries air. In the United States, look at NEC
   Section 300.22(C) and Article 645 with the engineer of record.
 - How the air moves round the pipes. Nothing is simulated.
