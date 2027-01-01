@@ -289,6 +289,7 @@ nav = [
       { "pathways.ductbank_views" = "reference/pathways/ductbank_views.md" },
       { "pathways.elevation" = "reference/pathways/elevation.md" },
       { "pathways.firestop" = "reference/pathways/firestop.md" },
+      { "pathways.fitting_supports" = "reference/pathways/fitting_supports.md" },
       { "pathways.grids" = "reference/pathways/grids.md" },
       { "pathways.grips" = "reference/pathways/grips.md" },
       { "pathways.guide_lines" = "reference/pathways/guide_lines.md" },

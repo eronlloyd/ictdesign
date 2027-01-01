@@ -42,6 +42,7 @@ import math
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from fractions import Fraction
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
@@ -1743,7 +1744,8 @@ def _bracket(c: Component, y0: float, y1: float, high: float) -> list[tuple[str,
     what is between the two."""
     wide, t = _BRACKET_MM
     kind = tray_supports.support(c.mount).mount
-    if kind == "runway":
+    if kind in ("runway", "cabinet", "roof"):
+        wide = 152.0 if kind == "roof" else wide  # a base is 6 in wide
         return [("bracket", "Bracket", Geometry("box", (
             _r(-wide / 2), _r(y0), 0.0, wide, _r(y1 - y0),
             _r(max(t, c.points[0][2] - c.points[1][2])))))]  # fmt: skip
@@ -1814,7 +1816,8 @@ def _support(c: Component, schema: str) -> list[Element]:
         y0, y1 = sorted(_local(ax, (q[0] - x, y - q[1]))[1] for q in (a, b))
         parts = [("strut", "Strut channel", Geometry("box", (
             _r(-half), _r(y0), _r(-STRUT_MM), STRUT_MM, _r(y1 - y0), STRUT_MM)))]  # fmt: skip
-        if c.carrier == "raceway":
+        on = tray_supports.support(c.mount).mount
+        if c.carrier == "raceway" or on in ("c", "cabinet", "roof"):
             parts = _bracket(c, y0, y1, size.high_mm)
             if (found := tray_supports.rod_at(c)) is not None:
                 (rx, ry), low = found
@@ -1823,6 +1826,13 @@ def _support(c: Component, schema: str) -> list[Element]:
                 parts.append(("rod:1", "Threaded rod", Geometry("box", (
                     _r(lx - d / 2), _r(ly - d / 2), _r(low - bottom - _BRACKET_MM[1] * 2), _r(d),
                     _r(d), _r(top - low + _BRACKET_MM[1] * 2)))))  # fmt: skip
+        elif on == "rope":
+            d = in_to_mm(float(Fraction(size.rod)))
+            for i, ((rx, ry), _) in enumerate(tray_supports.rods_at(c), 1):
+                lx, ly = _local(ax, (rx - x, y - ry))
+                parts.append((f"rope:{i}", "Wire rope", Geometry("box", (
+                    _r(lx - d / 2), _r(ly - d / 2), _r(-STRUT_MM), _r(d), _r(d),
+                    _r(top - bottom + STRUT_MM)))))  # fmt: skip
         elif top - bottom > 1:
             d = rod("1/2").diameter_mm
             parts.append(("rod:1", "Threaded rod", Geometry("box", (

@@ -213,7 +213,7 @@ class PodTrays:
         if self.backbone_trays == 2 and self.cross_trays != 2:
             raise RuleError("Two backbone trays need two cross trays: with one, the trunks of both "
                             "MDAs would share it.")  # fmt: skip
-        if self.held_by and support(self.held_by).mount not in ("center", "rod", "c"):
+        if self.held_by and support(self.held_by).mount not in ("center", "rod", "c", "rope"):
             raise RuleError(f"Row trays run over cabinets, away from the walls, so {self.held_by} "
                             "cannot hold them: use center-hanger.")  # fmt: skip
 

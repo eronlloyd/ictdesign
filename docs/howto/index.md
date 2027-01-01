@@ -83,9 +83,9 @@ package covers.
   cords over cabinets: the size for a count of cords, adapters between sizes, flares and cut-in
   tees, an exit over each rack and what it takes, brackets, slack sections and tubes down to the
   racks, the parts list, an order by a maker's part numbers and the 3D model.
-- [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from the wall it runs
-  along, or by one rod through its middle: which arm holds it, how far apart, what the load puts on
-  each, the parts list, the 3D model and the hall planner.
+- [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from a wall, one rod,
+  wire ropes, the cabinets under it, a raised floor's pedestals or a roof: which arm holds it, how
+  far apart, what the load puts on each, the parts list, the 3D model and the hall planner.
 - [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for fill, the
   smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes.
 - [Check J-hooks for count and load](check-j-hooks.md): how many cables a J-hook holds and what it

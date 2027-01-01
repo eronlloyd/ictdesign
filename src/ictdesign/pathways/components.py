@@ -1387,13 +1387,13 @@ def _beside_joints(at: list[float], seg: Component, layout: Layout,
 def _held_by(layout: Layout, w: Pathway, carrier: str, seg: Component, at: tuple[float, float],
              top_z: float) -> tuple[str, tuple[Point3, Point3]] | None:  # fmt: skip
     """The support a pathway's ``held_by`` names, at a place on it, and its two points: a wall arm's
-    from the tray to the wall, a plate's from the tray to the ladder rack under it, any other's from
-    the ceiling to the tray. None where it is not made for the tray, or has no wall in reach or no
-    ladder rack right under it, and a trapeze stands in
+    from the tray to the wall, a plate's, clips' or base's from the tray to the ladder rack, cabinet
+    or roof under it, any other's from the ceiling to the tray. None where it is not made for the
+    tray, or has no wall in reach or nothing right under it, and a trapeze stands in
     (``pathways.tray_supports.check`` says so)."""
     if not w.held_by:
         return None
-    from .tray_supports import runway_under, size_for, support, wall_beside
+    from .tray_supports import cabinet_under, runway_under, size_for, support, wall_beside
 
     kind, z = support(w.held_by), seg.points[0][2]
     if carrier not in kind.carriers:
@@ -1402,13 +1402,24 @@ def _held_by(layout: Layout, w: Pathway, carrier: str, seg: Component, at: tuple
         size = size_for(kind, seg.width_mm)
         if kind.mount in ("trapeze", "post") or size is None:
             return None
-        if kind.mount == "c" and top_z - z <= size.high_mm:  # no room for it under the ceiling
+        if (
+            kind.mount == "c" and top_z - z < size.high_mm - _EPS
+        ):  # no room for it under the ceiling
             return None
         if kind.mount == "runway":
             under = runway_under(layout, w, at)
             if under is None or abs(under[1] - size.high_mm) > _RUNWAY_FIT_MM:
                 return None
             return kind.slug, (_pt(*at, z), _pt(*at, z - under[1]))
+        if kind.mount == "cabinet":
+            top = cabinet_under(layout, at, z)
+            if top is None or top[1] > size.high_mm + _EPS:
+                return None
+            return kind.slug, (_pt(*at, z), _pt(*at, z - top[1]))
+        if kind.mount == "roof":  # the layout's floor is the roof
+            if abs(z - size.high_mm) > _RUNWAY_FIT_MM:
+                return None
+            return kind.slug, (_pt(*at, z), _pt(*at, 0.0))
         return kind.slug, (_pt(*at, top_z), _pt(*at, z))
     (x0, y0, _), (x1, y1, _) = seg.points
     found = wall_beside(layout, at, _unit((x0, y0), (x1, y1)))
@@ -2161,6 +2172,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         name: tuple(s for s in slugs if where[s] in ALONG) for name, slugs in fitted.items()
     }
     racks = {rack_key(layout, p): p for p in layout.racks}
+    from .fitting_supports import fitting_supports
+
     out = [replace(c, tubes=exit_tubes(c, racks[c.mount]))
            if c.kind == "waterfall" and c.carrier == "raceway" else c for c in out]  # fmt: skip
     out = _rods_clear(out)
@@ -2176,7 +2189,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         if any(a in END_PIECES for a in fitted[w.name]):
             start = [(*w.points[0], w.elevation_mm)] if w.name in foot_radius else []
             out += _open_ends(w, *carriers[w.name], [*met, *start])
-    return _one_hook_each(layout, _clear_hangers(out, layout.pathways, layout.pathways)), short
+    out = _clear_hangers(out, layout.pathways, layout.pathways)
+    return _one_hook_each(layout, [*out, *fitting_supports(layout, out)]), short
 
 
 _PLAIN = (
@@ -2680,23 +2694,19 @@ def _sections(run: Component, section: float | None, a, u, s0: float, s1: float,
 
 TRAPEZE_OVERHANG_MM = OVERHANG_MM  # how far a trapeze bar reaches past the tray each side, typical
 ROD_INSET_MM = INSET_MM  # a hanger rod's distance in from the bar's end, typical
-_FITTING_SUPPORT_MM = 609.6  # a support within 2 ft of each side of a fitting (pending)
-_FITTING_SUPPORT_SOURCE = ("NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: "
-                          "supports within 2 ft of each side of a fitting (needs validation, "
-                          "pending)")  # fmt: skip
 
 
 def rods(c: Component) -> list[tuple[float, float]]:
     """Where a trapeze support's two hanger rods are, in plan, or the one of a center hanger or a
-    raceway's bracket; none for a stand, a wall arm or a plate on a ladder rack."""
+    raceway's bracket, or a wire rope support's two ropes; none for a support that hangs from
+    nothing."""
     if c.kind != "support" or len(c.points) < 2:
         return []
     p = c.points[0][:2]
     if c.mount != "trapeze":
-        from .tray_supports import rod_at
+        from .tray_supports import rods_at
 
-        found = rod_at(c)
-        return [found[0]] if found else []
+        return [at for at, _ in rods_at(c)]
     u = c.arms[0] if c.arms else (1.0, 0.0)
     n = (u[1], -u[0])
     reach = c.width_mm / 2 + TRAPEZE_OVERHANG_MM - ROD_INSET_MM
@@ -2715,7 +2725,7 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
       edge (supports are moved off waterfalls where the run has room, so this flags one that has
       none);
     * ``support-fitting``: an overhead bend, tee or cross with no support within
-      ``_FITTING_SUPPORT_MM`` of the fitting on one of its runs;
+      2 ft (18 in for a basket tray 24 in wide or more) of the fitting on one of its runs;
     * ``support-span``: supports further apart than the run's support span;
     * ``support-end``: a run's free end with no support within reach of it (2 ft for tray,
       3 ft for conduit);
@@ -2742,6 +2752,7 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
     """
     from ..geometry.plan import inside
     from ..problems import Problem
+    from .fitting_supports import fitting_rule, without_support
     from .trapezes import trapezes
 
     parts = components(layout) if parts is None else list(parts)
@@ -2801,6 +2812,8 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
             continue
         p = c.points[0][:2]
         h = max(c.reach_mm, c.width_mm / 2)  # where the fitting ends along each arm
+        rule = fitting_rule(c)
+        within_mm = in_to_mm(rule["within_in"])
         bare = []
         for ax, ay in c.arms:
             near = False
@@ -2812,16 +2825,22 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
                 q = s.points[0][:2]
                 t = (q[0] - p[0]) * ax + (q[1] - p[1]) * ay
                 off = abs(-(q[0] - p[0]) * ay + (q[1] - p[1]) * ax)
-                if off <= _EPS + 1 and 0 < t <= here + _FITTING_SUPPORT_MM + _EPS:
+                if off <= _EPS + 1 and 0 < t <= here + within_mm + _EPS:
                     near = True
                     break
             if not near:
                 bare.append(_compass(ax, ay))
         if bare:
             out.append(Problem("support-fitting", f"{c.key} ({c.kind}) has no support within "
-                               f"{fmt(_FITTING_SUPPORT_MM, 'mm')} on its {', '.join(bare)} run"
+                               f"{fmt(within_mm, 'mm')} on its {', '.join(bare)} run"
                                f"{'s' if len(bare) > 1 else ''}: add one on each side.",
-                               (c.key,), "warning", _FITTING_SUPPORT_SOURCE))  # fmt: skip
+                               (c.key,), "warning", rule["source"]))  # fmt: skip
+    for c in without_support(layout, parts):
+        slug = "basket-fitting-center" if c.carrier == "basket" else "fitting-center"
+        out.append(Problem("support-wide-fitting", f"{c.key} ({c.kind}) is wide enough to need a "
+                           "support under its middle, and something is in the way of one: hold it "
+                           "another way, or move what is in the way.", (c.key,), "warning",
+                           _support_rules()[slug]["source"]))  # fmt: skip
     out += _check_stands(layout, parts)
     return out + _check_runs(parts)
 

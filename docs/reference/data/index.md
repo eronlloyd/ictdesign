@@ -162,7 +162,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`strut.toml`](strut.md) | profile, lateral, material, hole, rod, nut, anchor, deflection | 43 |  |
 | [`su_cables.toml`](su_cables.md) | architecture, fabric, part, length, count, total, question | 228 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
-| [`support_rules.toml`](support_rules.md) | rule | 8 |  |
+| [`support_rules.toml`](support_rules.md) | rule | 11 |  |
 | [`takeoff.toml`](takeoff.md) | pen | 4 |  |
 | [`telco.toml`](telco.md) | group, rj21, six, console | 7 |  |
 | [`tenant_drops.toml`](tenant_drops.md) | drop | 3 |  |
@@ -176,7 +176,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`tray_joints.toml`](tray_joints.md) | growth, joint | 9 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 7 |  |
 | [`tray_sizes.toml`](tray_sizes.md) | family | 3 |  |
-| [`tray_supports.toml`](tray_supports.md) | support | 10 |  |
+| [`tray_supports.toml`](tray_supports.md) | support | 16 |  |
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |
 | [`underlay.toml`](underlay.md) | feature, placement | 18 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
