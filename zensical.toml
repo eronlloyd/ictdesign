@@ -431,6 +431,7 @@ nav = [
       { "spaces.building_joints" = "reference/spaces/building_joints.md" },
       { "spaces.capacity" = "reference/spaces/capacity.md" },
       { "spaces.clearances" = "reference/spaces/clearances.md" },
+      { "spaces.column_lines" = "reference/spaces/column_lines.md" },
       { "spaces.containment" = "reference/spaces/containment.md" },
       { "spaces.cooling" = "reference/spaces/cooling.md" },
       { "spaces.device_faces" = "reference/spaces/device_faces.md" },

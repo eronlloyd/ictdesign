@@ -14,7 +14,8 @@ telecommunications bonding, checked and sized, with its busbars and bonds on the
 conduits, protectors and demarcation points (``entrance``), the sizes of its telecommunications
 rooms for the area they serve (``sizing``), a small room's heat and cooling units (``heatgain``)
 and its light level (``lightlevel``), where a hall's columns could stand before its structure is
-modeled (``structural``), its raised floor, framed and checked under its cabinets
+modeled (``structural``), the grid lines through the columns it has (``column_lines``), its
+raised floor, framed and checked under its cabinets
 (``raised_floor``), the way in over it (``raised_floor_access``), the air through it
 (``raised_floor_airflow``), the bonding grid under it (``raised_floor_bonding``) and the order of
 work on it in a live room (``raised_floor_work``), its capacity plan, one set of numbers every
