@@ -283,7 +283,7 @@ def _used(hall: HallFile, when: str) -> bool:
     """Whether the plan uses a value that only some halls need."""
     p = hall.power
     if when == "no-model":
-        return not hall.room.ifc
+        return hall.room.assumed
     if when == "new-door":
         return bool(hall.doors and hall.doors.check_in and not hall.doors.check_in.among)
     if when == "no-people":

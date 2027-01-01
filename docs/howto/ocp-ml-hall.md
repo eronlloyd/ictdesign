@@ -170,3 +170,6 @@ error (load): The floor's 35 kN/m² rating is less than the 41.0 kN/m² an OCP M
 Each problem carries the spec's section in its `source`. The profile's values are planning
 values from the spec: the spec, the adopted codes and the equipment's manuals govern, and
 where TIA, BICSI or code is stricter, it still governs.
+
+[Check a hall against an OCP platform](check-a-hall-against-ocp.md) grades a finished layout clause by
+clause, with the floor's ratings and the doors, for this hall and two other OCP profiles.

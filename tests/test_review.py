@@ -19,6 +19,7 @@ ELSEWHERE = {  # checks of a layout that ``review`` doesn't name, and why
     "spaces.hall.check_heights": "check_layout runs it",
     "spaces.hall.check_profile": "check_layout runs it",
     "pathways.jhooks.check_climbs": "takes the J-hook runs; pathways.review runs it",
+    "planning.platform_profiles.check_platform": "takes the platform to hold the layout against",
     "planning.floor.recheck.recheck": "compares a layout with a newer model of its building",
     "planning.floor.recheck.recheck_in": "compares a layout with its room as it is now",
     "planning.floor.doors.check_in_doors": "names the check-in doors",

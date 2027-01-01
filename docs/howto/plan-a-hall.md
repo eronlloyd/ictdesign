@@ -24,7 +24,7 @@ and what makes one better. `hall.toml` says the rest:
 
 | Data | In `hall.toml` | Notes |
 |---|---|---|
-| The room | `[room]` | `ifc`, and `space` for one room of a building. Without a model, its size, `column`s and `door`s. For [an L-shaped room, or columns nobody knows yet](room-shapes.md), its `outline` and a `column_grid` |
+| The room | `[room]` | `ifc`, and `space` for one room of a building. Or [`saved`](one-hall.md#plan-the-hall-without-the-whole-model), that room read before. Without a model, its size, `column`s and `door`s. For [an L-shaped room, or columns nobody knows yet](room-shapes.md), its `outline` and a `column_grid` |
 | An expansion joint | `[[joint]]` | [Where a joint of the building goes through the room, and how far it moves](building-expansion-joints.md). One the model names is found without it |
 | What a pod is made of | `[pods]` | The cabinets of a scalable unit in order from the corridor, how many units, the racks they share, the MDAs |
 | Several kinds of pod | `[[block]]`, `[[block_rule]]` | [GPU pods beside storage and compute](mixed-halls.md), each kind with its own cabinet and count, and which stand together. All pods are alike when they are left out |
@@ -107,6 +107,8 @@ processors and finds the same layouts. The folder then holds:
 
 [Compare two hall layouts](compare-hall-layouts.md) scores any of them: its GPUs and megawatts, its
 cables, its walks and its floor load, on its own or beside another.
+[Check a hall against an OCP platform](check-a-hall-against-ocp.md) grades one against a platform's
+requirements.
 
 The notes at the end are what to look at before you rely on a layout: a made-up room, an assembly
 shorter than its longest run, or [MDAs whose trunks don't run apart](diverse-trunks.md).

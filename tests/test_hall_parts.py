@@ -9,11 +9,13 @@ import pytest
 from ictdesign.cli import main
 from ictdesign.ifc.write import model_to_ifc
 from ictdesign.pathways.assemblies import bom
+from ictdesign.pathways.trapezes import fit_trapezes
 from ictdesign.planning.floor.cameras import CameraNeeds
 from ictdesign.planning.floor.hall_file import example_texts, load, write_example
 from ictdesign.planning.floor.hall_parts import Hung, elements, hung, materials, model, parts
-from ictdesign.planning.floor.hall_results import finish
+from ictdesign.planning.floor.hall_results import device_plans, finish, plan
 from ictdesign.planning.floor.hang import Body, Spot, check_drops
+from ictdesign.planning.floor.part_list import check_ids, ids_in
 from ictdesign.planning.floor.rules import RuleError
 from ictdesign.planning.floor.search import search
 
@@ -124,6 +126,16 @@ def test_the_hall_has_every_device_in_both(made):
     assert not any(part.startswith("pathway:") for part in got)
 
 
+def test_a_device_has_one_id_on_the_plans_and_in_the_model(made, folder):
+    devices = {h.key for h in hung(made[0])}
+    there = ids_in(model(made[0]))
+    assert devices <= set(there) and len(there) == len(set(there))
+    whole = plan(load(folder / "hall.toml"), made[0].design, made[0])
+    assert devices <= set(ids_in(whole))
+    for d in (whole, *device_plans(made[0]).values()):
+        assert check_ids(ids_in(d), there) == []
+
+
 @pytest.mark.parametrize("schema", ["IFC4X3_ADD2", "IFC4"])
 def test_the_model_writes_to_ifc(made, schema):
     pytest.importorskip("ifcopenshell")
@@ -164,4 +176,5 @@ def test_the_model_draws_the_shared_trapezes_that_the_list_counts(made):
     listed = {row[2]: row[0] for row in materials(made[0], share=True)}
     on_rods = sum(2 for h in hung(made[0]) if h.frame)  # a device's rods have no hardware counted
     assert drawn["generic:beam-clamp-3-8"] + on_rods == listed["generic:beam-clamp-3-8"]
-    assert any(e.key.startswith("trapeze:") for e in m.elements)
+    fitted = {t.key for t, _ in fit_trapezes(made[0].layout, share=True)}
+    assert fitted and fitted <= {e.key for e in m.elements}  # each is drawn under its own id

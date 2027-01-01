@@ -8,12 +8,14 @@ from ictdesign.power.dc import Load, Plant, feed
 from ictdesign.power.ups import Ups
 from ictdesign.schematic import Schematic, power
 from ictdesign.schematic.elements import Box, Label, SchematicError
-from ictdesign.schematic.models import from_dc_plant, from_ups
+from ictdesign.schematic.models import from_dc_plant, from_mv_feed, from_ups
 from ictdesign.schematic.power import (
     BDFB,
+    Disconnect,
     FMPReceiver,
     FMPTransmitter,
     Fuse,
+    MvSource,
     PowerBus,
     Rectifier,
     StaticSwitch,
@@ -39,7 +41,7 @@ def test_new_symbols_draw_and_have_legends():
     assert r.input == r.west and r.output == r.east
     assert "Class 4 TX" in tx.text and "2 kW" in tx.text
     assert d.drawing() is not None
-    for cls in (Rectifier, PowerBus, StaticSwitch, FMPTransmitter, FMPReceiver, BDFB):
+    for cls in (Rectifier, PowerBus, StaticSwitch, FMPTransmitter, FMPReceiver, BDFB, MvSource):
         text, sample = cls().legend()
         assert text and type(sample) is cls
     assert PowerBus(volts="-48 V", amps_a=400).rating_text() == "-48 V, 400 A"
@@ -105,3 +107,23 @@ def test_voltage_drop_schedule_lists_each_circuit_and_its_problems():
     assert any(t.startswith("4. PP-1A-14 needs") for t in _flags(d))
     with pytest.raises(SchematicError, match="at least one circuit"):
         from_circuits([])
+
+
+def test_mv_single_line_draws_each_source_its_loads_and_the_reserve():
+    from ictdesign.power.ocp import mv_feed, mv_source
+
+    sst = mv_source("sst-34.5kv")
+    loads = {"Pod 1": 4000, "Pod 2": 4000, "Pod 3": 4000}
+    d = from_mv_feed(mv_feed(sst, loads, rating_mw=10), "Hall 1")
+    sources = [e for e in d.elements if isinstance(e, MvSource)]
+    assert [e.id for e in sources] == ["SST-R1", "SST-1", "SST-2"]
+    assert all(e.input == e.north and e.output == e.south for e in sources)
+    ties = [e for e in d.elements if isinstance(e, Disconnect)]
+    assert len(ties) == 2 and not any(t.closed for t in ties)
+    texts = [e.text for e in d.elements if isinstance(e, Label)]
+    assert "- 1 spare source" in texts and not _flags(d)
+
+    alone = from_mv_feed(mv_feed(sst, {"Pod 1": 12000}, rating_mw=10, spare=0))
+    assert not [e for e in alone.elements if isinstance(e, Disconnect)]
+    assert not any("Assumed" in e.text for e in alone.elements if isinstance(e, Label))
+    assert any("12000 kW" in t for t in _flags(alone))
