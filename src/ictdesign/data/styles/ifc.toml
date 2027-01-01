@@ -105,6 +105,12 @@ material = { color = [0.16, 0.47, 0.75] }
 [styles.coolant-return]
 material = { color = [0.36, 0.72, 0.82] }
 
+[styles.water-supply]
+material = { color = [0.17, 0.54, 0.24] }
+
+[styles.water-return]
+material = { color = [0.55, 0.78, 0.30] }
+
 [styles.opening]
 material = { color = [0.08, 0.08, 0.09] }
 

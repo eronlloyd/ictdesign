@@ -42,7 +42,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ..draw import RACK_UNIT_MM
 from ..spaces.floor import Layout
 from ..spaces.keys import rack_key
 from ..spaces.racks import rack_height
@@ -156,7 +155,7 @@ def equip(graph: Graph, layout: Layout, managers: Sequence[Manager] = ()) -> Gra
             tops.append((top, land))
         rt = pr.rack.rack_type
         height = rack_height(rt).mm
-        rails = (height - rt.u_height * RACK_UNIT_MM) / 2  # the rails centered in the height
+        rails = (height - rt.u_height * rt.unit_mm) / 2  # the rails centered in the height
         (fa, fb), (bx0, by0, bx1, by1) = pr.front_edge, pr.box_mm
         span = math.dist(fa, fb)
         ux, uy = (fb[0] - fa[0]) / span, (fb[1] - fa[1]) / span  # across the front, left to right
@@ -170,7 +169,7 @@ def equip(graph: Graph, layout: Layout, managers: Sequence[Manager] = ()) -> Gra
         down_x, down_y = cx + sign * ux * off, cy + sign * uy * off
         name = m.name if m else f"{key} side"
         heights = sorted({rails + ((d.position or 0) - rt.starting_unit
-                                   + d.device_type.u_height / 2) * RACK_UNIT_MM
+                                   + d.device_type.u_height / 2) * rt.unit_mm
                           for d in devices})  # fmt: skip
         r = m.radius_mm if m else None
         bend = r if r is not None else 50.0  # free air inside the cabinet: drawn round 50 mm
@@ -206,7 +205,7 @@ def equip(graph: Graph, layout: Layout, managers: Sequence[Manager] = ()) -> Gra
             prev, pz, level[z] = nid, zl, nid
         for d in devices:
             z = rails + ((d.position or 0) - rt.starting_unit
-                         + d.device_type.u_height / 2) * RACK_UNIT_MM  # fmt: skip
+                         + d.device_type.u_height / 2) * rt.unit_mm  # fmt: skip
             start = nodes[level[z]].at
             listed = ports(d)
             for face in ("front", "rear"):

@@ -609,6 +609,7 @@ Terms used in one sense only (`data/glossary.toml`).
 | coolant main | A pipe across the rows' ends that joins a pod's cooling units to the pipes over its rows. A pod has one for supply and one for return. | The building's water, on the other side of the cooling units. |
 | shutoff valve | The valve where the pipe over a row joins a coolant main. It shuts off that row while the others run. | The valves at each cabinet's own hoses, which come with the cabinet. |
 | air handler | A unit along the hall's walls that takes heat out of the room's air: what the cabinets don't give to their coolant. | A cooling unit (CDU). |
+| rear door | A cooler behind a cabinet: the air that leaves the cabinet goes through it and gives its heat to the building's chilled water. | The cabinet's own door, or a door of the hall. |
 | cooling unit (CDU) | A coolant distribution unit: it moves heat from the cabinets' coolant to the building's water, and keeps the two apart. | An air handler. |
 | power rack | A cabinet that turns the building's AC into the DC that other cabinets take. |  |
 | busway | An enclosed run of bus bars over a row that cabinets take their power from. |  |

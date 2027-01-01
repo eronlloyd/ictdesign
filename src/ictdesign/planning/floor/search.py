@@ -174,7 +174,7 @@ class Found:
 
 
 def sizes(rules: RuleSet, post_gap_mm: int = 0,
-          bay_cabinets: Sequence[int] = (4,), rack: Rack | None = None
+          bay_cabinets: Sequence[int] = (4,), rack: Rack | None = None, behind_mm: int = 0
           ) -> list[Spacing]:  # fmt: skip
     """The sizes the rules give, with the gaps for the posts of racking: one for each bay.
 
@@ -188,6 +188,8 @@ def sizes(rules: RuleSet, post_gap_mm: int = 0,
         How many cabinets stand between two gaps.
     rack
         The cabinet for every place; one of 600 by 1070 mm by default.
+    behind_mm
+        The floor every row keeps behind its cabinets for rear-door coolers; 0 for none.
 
     Returns
     -------
@@ -199,7 +201,7 @@ def sizes(rules: RuleSet, post_gap_mm: int = 0,
     RuleError
         A size is out of range, or there is no bay.
     """
-    s = Spacing.of(rules, rack)
+    s = replace(Spacing.of(rules, rack), behind_mm=behind_mm)
     if not post_gap_mm:
         return [s]
     if not bay_cabinets:
@@ -248,8 +250,8 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
            keep: int = 5, target_value: float | None = None,
            post_gap_mm: int = 0, bay_cabinets: Sequence[int] = (4,),
            fabrics: Sequence[str] = (), check_in: CheckInChoice | None = None,
-           over_rows: OverRows | None = None, template: LayoutTemplate | None = None,
-           template_keep: Keep = "pods", workers: int = 1,
+           over_rows: OverRows | None = None, behind_mm: int = 0,
+           template: LayoutTemplate | None = None, template_keep: Keep = "pods", workers: int = 1,
            folder: str | Path | None = None,
            progress: Callable[[Progress], object] | None = None,
            stop: Callable[[], bool] | None = None) -> Found:  # fmt: skip
@@ -296,6 +298,8 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         What runs over the rows besides trays (``planning.floor.hall_services.OverRows``). A plan
         where a column leaves one of them no way past, or too little room, is left out, and
         ``Found.broken`` counts it under ``services-past-columns``.
+    behind_mm
+        The floor every row keeps behind its cabinets for rear-door coolers; 0 for none.
     template
         A saved layout to start from in place of looking for rows
         (``planning.floor.layout_template``). Its rows run as they did, whatever ``rows_along``
@@ -334,10 +338,10 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         raise RuleError(f'template_keep is "pods" or "rows", not {template_keep}.')
     ask = _Ask(room, rules, racks, tuple(cables), rack, trays or PodTrays(),
                tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value,
-               post_gap_mm, tuple(fabrics), check_in, over_rows, template, template_keep,
-               tuple(bay_cabinets) if template else ())  # fmt: skip
+               post_gap_mm, tuple(fabrics), check_in, over_rows, behind_mm, template,
+               template_keep, tuple(bay_cabinets) if template else ())  # fmt: skip
     bays = {s: f", a post every {s.bay_cabinets} cabinets" if post_gap_mm else ""
-            for s in sizes(rules, post_gap_mm, bay_cabinets, rack)}  # fmt: skip
+            for s in sizes(rules, post_gap_mm, bay_cabinets, rack, behind_mm)}  # fmt: skip
     todo = [(f"rows along {axis}, {name}{bay}", axis, x) for axis in dict.fromkeys(rows_along)
             for s, bay in bays.items() for name, x in starts(s)]  # fmt: skip
     if template:
@@ -394,6 +398,7 @@ class _Ask:
     fabrics: tuple[str, ...] = ()
     check_in: CheckInChoice | None = None
     over_rows: OverRows | None = None
+    behind_mm: int = 0
     template: LayoutTemplate | None = None
     template_keep: Keep = "pods"
     template_bays: tuple[int, ...] = ()
@@ -512,7 +517,8 @@ def _fit(ask: _Ask, axis: str, spacing: Spacing) -> tuple[tuple[PodPlan, ...], i
     """The plans of one start, the most pods any could have, and why there are none."""
     try:
         if ask.template:
-            each = sizes(ask.rules, ask.post_gap_mm, ask.template_bays or (4,), ask.rack)
+            each = sizes(ask.rules, ask.post_gap_mm, ask.template_bays or (4,), ask.rack,
+                         ask.behind_mm)  # fmt: skip
             plans = ask.template.plans(Room.of(ask.room, axis), each, ask.rules, ask.racks,
                                        ask.trays, mda_lines=ask.mda_lines,
                                        keep=ask.template_keep)  # fmt: skip
@@ -843,7 +849,9 @@ class _Kept:
                         ", tier=()", ", upper=()", ", building=None, mirrored_from=''",
                         ", together=()", ", check_in=None", ", joints=()",
                         ", block=''", ", backbone_trays=1", ", beside=''",
-                        ", over_rows=None",
+                        ", over_rows=None", ", behind_mm=0", ", rear_door=()",
+                        ", rear_door_kw=None", ", rear_door_rise_c=None", ", rear_door_mm=None",
+                        ", rear_door_kg=None", ", building_rise_c=None",
                         ", template=None, template_keep='pods', template_bays=()"):  # fmt: skip
             text = text.replace(nothing, "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]

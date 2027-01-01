@@ -46,7 +46,6 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal
 
-from ..draw.layout import RACK_UNIT_MM
 from ..errors import ICTDesignError
 from ..spaces.keys import rack_name
 from .graph import RoutingError
@@ -541,8 +540,9 @@ class _Known:
         if not e.device:
             return None
         d = self.devices[e.device]
-        f = frame(self.racks[d.rack])
-        return f.height_mm - f.base_mm - (d.u - 1 + d.u_height / 2) * RACK_UNIT_MM
+        rt = self.racks[d.rack]
+        f = frame(rt)
+        return f.height_mm - f.base_mm - (d.u - 1 + d.u_height / 2) * rt.unit_mm
 
     def drops_m(self, c: StudyCable) -> float:
         return round(sum(self.drop_mm(e) or 0.0 for e in (c.a, c.b)) / 1000, 2)

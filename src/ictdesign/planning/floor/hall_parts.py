@@ -53,10 +53,12 @@ _KINDS = {
                      "WIRELESSACCESSPOINT"),
     "light": ("Light", "IfcLightFixture", "DIRECTIONSOURCE", ""),
 }  # fmt: skip
-# what a cooling unit, a power rack and an air handler are in a building model, and their look
-_GEAR = {"cdu": ("IfcHeatExchanger", "PLATE", "cooling"),
-         "air-handler": ("IfcUnitaryEquipment", "AIRHANDLER", "cooling"),
-         "power-rack": ("IfcTransformer", "RECTIFIER", "power")}  # fmt: skip
+# what each unit on the floor is in a building model: its class, predefined type and object type,
+# and its look
+_GEAR = {"cdu": ("IfcHeatExchanger", "PLATE", "", "cooling"),
+         "air-handler": ("IfcUnitaryEquipment", "AIRHANDLER", "", "cooling"),
+         "rear-door": ("IfcHeatExchanger", "USERDEFINED", "REARDOOR", "cooling"),
+         "power-rack": ("IfcTransformer", "RECTIFIER", "", "power")}  # fmt: skip
 _READER_MM = 1070.0  # a card reader above the floor: our default, within reach of a wheelchair
 _PLATE_MM = 150.0, 150.0, 10.0  # a pole's ceiling plate as drawn: the makers' sheets give no size
 _POLE_ANCHOR = PartType("generic:pole-anchor", "Anchor for a ceiling pole's plate", "anchor",
@@ -290,7 +292,7 @@ def _gear(made: Finished) -> tuple[Gear, ...]:
 
 
 def _gear_parts(gear: Iterable[Gear]) -> list[tuple[Any, ...]]:
-    """The cooling units, power racks and air handlers, as lines of the bill."""
+    """The cooling units, power racks, air handlers and rear doors, as lines of the bill."""
     count = Counter((g.item.slug, g.item.name) for g in gear)
     return [(n, "each", f"generic:{slug}", name, "element") for (slug, name), n in count.items()]
 
@@ -512,14 +514,14 @@ def model(
 
 
 def _gear_elements(gear: Iterable[Gear], schema: str) -> list[Element]:
-    """The cooling units and power racks on the floor, each a box of its size."""
+    """The cooling units, power racks, air handlers and rear doors, each a box of its size."""
     from ...ifc.mapping import resolve
     from ...ifc.model import Element, Geometry
 
     out = []
     for g in gear:
-        cls, pre, look = _GEAR[g.item.kind]
-        pre, obj = resolve(schema, cls, pre, object_type="")
+        cls, pre, word, look = _GEAR[g.item.kind]
+        pre, obj = resolve(schema, cls, pre, object_type=word)
         x0, y0, x1, y1 = g.box_mm
         said = (("Kind", g.item.kind), ("Item", g.item.name), ("Pod", g.pod), ("Row", g.row))
         psets = (("ICT_FloorEquipment", tuple((k, ("IfcLabel", v)) for k, v in said if v)),)

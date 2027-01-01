@@ -57,6 +57,7 @@ from .rows import (
     _aisles_from,
     _bands,
     _both,
+    _line,
     _standing,
 )
 from .rules import RuleError, RuleSet
@@ -257,7 +258,7 @@ class LayoutTemplate:
 
     def _lines(self, room: Room, s: Spacing) -> tuple[Line, ...]:
         """Its lines in the room, with an empty one where the numbers skip a line."""
-        bands, depth = _bands(room), s.cabinet_mm[1]
+        bands = _bands(room)
         out: list[Line] = []
         skipped = 0
         for at in self.lines:
@@ -265,8 +266,8 @@ class LayoutTemplate:
                 skipped += 1
                 continue
             y, front = at
-            reach = depth + s.door_swing_mm
-            hit = any(a - reach < y < b + s.door_swing_mm for a, b in bands)
+            floor, reach = _floor(s, y, front), s.deep_mm + s.door_swing_mm
+            hit = any(a - reach < floor < b + s.door_swing_mm for a, b in bands)
             line = Line(y, front, hit)
             if skipped:
                 out += self._between(room, s, out[-1] if out else None, line, skipped)
@@ -277,10 +278,11 @@ class LayoutTemplate:
     def _between(self, room: Room, s: Spacing, before: Line | None, after: Line,
                  count: int) -> list[Line]:  # fmt: skip
         """So many empty lines before a line, and after another or the wall, as far along as they
-        fit, each facing the way its neighbors don't."""
-        bands, depth, stand = _bands(room), s.cabinet_mm[1], _standing(room, s, _bands(room))
+        fit, each facing the way its neighbors don't. Places are where the floor of a line starts,
+        with what is kept behind its cabinets."""
+        bands, depth, stand = _bands(room), s.deep_mm, _standing(room, s, _bands(room))
         fronts = [after.front * (-1) ** (count - i) for i in range(count)]
-        ends = [(before.y_mm + depth,) * 2] if before else [(0, 0)]
+        ends = [(_floor(s, before.y_mm, before.front) + depth,) * 2] if before else [(0, 0)]
         sizes = s.aisle_mm if before else (s.wall_mm, room.width_mm)
         reach: list[list[Span]] = []
         for front in fronts:
@@ -289,7 +291,7 @@ class LayoutTemplate:
             reach.append(_both(may, sorted(free)))
             ends, sizes = [(a + depth, b + depth) for a, b in reach[-1]], s.aisle_mm
         out: list[Line] = []
-        y = after.y_mm
+        y = _floor(s, after.y_mm, after.front)
         for front, spans in zip(reversed(fronts), reversed(reach), strict=True):
             starts = _aisle_starts(y, bands, s.beside_column_mm, *s.aisle_mm)
             found = _both([(a - depth, b - depth) for a, b in starts], spans)
@@ -297,8 +299,13 @@ class LayoutTemplate:
                 raise RuleError(f"{self.name} skips {count} empty lines of rows, and the rules "
                                 "leave them no place.")  # fmt: skip
             y = found[-1][1]
-            out.append(Line(y, front, any(a <= y <= b for a, b in stand[front, True])))
+            out.append(_line(s, y, front, any(a <= y <= b for a, b in stand[front, True])))
         return out[::-1]
+
+
+def _floor(s: Spacing, y_mm: int, front: int) -> int:
+    """Where the floor of a line starts, with what is kept behind its cabinets for rear doors."""
+    return y_mm - s.behind_mm * (front > 0)
 
 
 # --- reading a layout ----------------------------------------------------------------------
