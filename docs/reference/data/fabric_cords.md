@@ -12,6 +12,9 @@ The first rows are typical figures from NVIDIA's guides, not one maker's data sh
 two are one maker's parts, a thinner cord and an indoor trunk, with a trunk's fiber count
 (fibers) and the NEC listing (listing). Take a project's cords from their maker when they are
 chosen.
+
+[[panel]]: how many MPO connectors a patch housing lands in front (ports) in how many rack
+units (rack_units). One maker's, as a planning density: take a project's from its maker.
 ```
 
 ## `[[cord]]`
@@ -33,3 +36,19 @@ chosen.
 3. NVIDIA Data Center Best Practices with DGX B300, DGX cabling types: Cat6 copper 0.295 in (7.55 mm), up to 30 m. Its weight, printed as 0.3 lb (0.136 kg) a foot, is not used: that is ten times a single cord. Weight from Belden 2412F (Cat6 plenum, 7.37 mm) technical data, 41 lb/1000 ft (61 kg/km), taken as a stand-in
 4. Corning, EDGE8 MTP PRO jumper JE8E808GE8-NA010F (ecatalog): 8 fibers OS2 (G.652.D, G.657.A1), MTP PRO APC both ends, 2 mm, 3.5 kg/km, plenum (OFNP); minimum bend radius 10 mm installed, 30 mm during installation
 5. Corning, EDGE MTP trunk G7575E4TPNDDU150F (ecatalog): 144 fibers, 12.5 mm, 122 kg/km, plenum (OFNP), minimum bend radius 62.5 mm in operation, 187.5 mm during installation. That part is OM3; a single-mode trunk of the same count is taken to be the same size
+
+## `[[panel]]`
+
+3 rows.
+
+| `slug` | `name` | `ports` | `rack_units` | Source |
+|---|---|---|---|---|
+| mpo-housing-1u | MPO patch housing, 1U, 48 ports | 48 | 1 | [1] |
+| mpo-housing-1u-dense | MPO patch housing, 1U, 72 ports | 72 | 1 | [2] |
+| mpo-housing-4u | MPO patch housing, 4U, 288 ports | 288 | 4 | [3] |
+
+**Sources**
+
+1. Corning, EDGE8 solutions specification sheet 0310_NAFTA_AEN (2018-05-01), housings: EDGE8-01U, 48 MTP ports (384 fibers)
+2. Corning, EDGE8 solutions specification sheet 0310_NAFTA_AEN (2018-05-01), housings: EDGE8-01U-SP, 72 MTP ports (576 fibers)
+3. Corning, EDGE8 solutions specification sheet 0310_NAFTA_AEN (2018-05-01), housings: EDGE8-04U, 288 MTP ports (2,304 fibers)

@@ -70,7 +70,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`entrance.toml`](entrance.md) | rule, media | 5 |  |
 | [`erces.toml`](erces.md) | profile | 2 | provisional |
 | [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd, code | 31 |  |
-| [`fabric_cords.toml`](fabric_cords.md) | cord | 5 |  |
+| [`fabric_cords.toml`](fabric_cords.md) | cord, panel | 8 |  |
 | [`fiber_colors.toml`](fiber_colors.md) | color, stripe, jacket | 24 | provisional |
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |
