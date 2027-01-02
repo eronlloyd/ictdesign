@@ -259,6 +259,39 @@ It traces the longest route unless you name another, to both functions: `trace="
 P01-SU01-NET"`. What you get is an ordinary `Sequence`, so you can change a caption, drop a step or
 add your own.
 
+## Let the planner explain its result
+
+The steps above are yours to write. To see what a search found and what is wrong with it, the planner writes them:
+[`explain`](../reference/planning/floor/explain.md) shows the result, what limits it, how near each rule it is, every
+kind of problem with the parts it is about, and how many values are still to confirm. What must be fixed comes before
+what is only worth a look:
+
+```pycon
+>>> from ictdesign.planning.floor.explain import explain
+>>> # Steps, captions and marks all come from the result
+>>> explained = explain(hall, search(**hall.request()))
+>>> print(explained.script())
+1. Hall 1: 8 pods and 368 cabinets. No layout of this room can hold more than 9 pods
+2. What limits the count: the doors. With none to keep clear, no more than 10 pods
+3. Fullest tray: 22.3 %, where the rule is at most 50 %
+4. Longest walk to a door: 37.69 m, where the rule is at most 45 m
+5. To review: the trunks of MDA A and MDA B share 99.6 m of tray
+6. One cut in the red trays takes a pod off both. That can happen to 7 of the 8 pods
+7. Still to confirm: 25 assumed values, 13 of them by the telecom designer
+>>> svg = explained.svg()
+
+```
+
+<!-- output: svg as explain-hall-result.svg -->
+![Animated: the plan of the hall with its pods lit in turn, rings around the two doors that limit the count, the trays shaded by how full they are with an arrow at the fullest, the longest walk to a door, then the trays that both MDAs share in red and purple](images/explain-hall-result.svg)
+
+It is made anew from each result, so it can't fall behind the design. `explained.sequence` is an ordinary `Sequence`, to
+change or to keep with the hall. From the command line, `ictutils hall-plan hall.toml -o layouts --explain` writes the
+same animation as `layout-1-explained.svg` and prints the steps.
+
+[`problems`](../reference/planning/floor/hall_results.md) gives the findings themselves, each with its `severity`, its
+`message` and the names of its parts (`refs`).
+
 ## Ask about it
 
 A question can be answered on the drawing itself: a person picks the parts, and

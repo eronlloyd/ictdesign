@@ -564,6 +564,7 @@ nav = [
       { "planning.floor.door_sheet" = "reference/planning/floor/door_sheet.md" },
       { "planning.floor.doors" = "reference/planning/floor/doors.md" },
       { "planning.floor.equipment" = "reference/planning/floor/equipment.md" },
+      { "planning.floor.explain" = "reference/planning/floor/explain.md" },
       { "planning.floor.fabrics" = "reference/planning/floor/fabrics.md" },
       { "planning.floor.floor_sheets" = "reference/planning/floor/floor_sheets.md" },
       { "planning.floor.floor_use" = "reference/planning/floor/floor_use.md" },

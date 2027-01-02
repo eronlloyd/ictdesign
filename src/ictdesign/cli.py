@@ -805,7 +805,7 @@ def _cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
             return PASS
         if not args.hall:
             raise InputError("give the hall's file, or --example FOLDER to write one to start from")
-        for option in ("model", "assemblies", "study", "handoff", "sheets"):
+        for option in ("model", "assemblies", "study", "handoff", "sheets", "explain"):
             if getattr(args, option) and not args.out:
                 raise InputError(f"--{option} needs --out FOLDER to write to")
         if args.model:
@@ -859,10 +859,24 @@ def _cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Te
         file, data["sheets"], said_too = _hall_sheets(hall, made[0], how["rules"], Path(args.out))
         files.append(file)
         text += "\n" + said_too
+    if made and args.explain:
+        file, data["explained"] = _hall_explained(hall, found, made, how["rules"], Path(args.out))
+        files.append(file)
+        text += f"\n\nThe result, step by step:\n{data['explained']}"
     if files:
         text += f"\nWritten: {', '.join(files)}"
     _emit(out, data, args.json, text)
     return PASS if found.designs and (advice is None or advice.met) else FAIL
+
+
+def _hall_explained(hall, found, made, rules, folder: Path) -> tuple[str, str]:
+    """The best layout's result as an animation, and its steps in words."""
+    from .planning.floor.explain import explain
+
+    shown = explain(hall, found, rules=rules, finished=made)
+    file = str(folder / "layout-1-explained.svg")
+    _write(file, shown.svg())
+    return file, shown.script()
 
 
 def _goals(rules, got) -> str:
@@ -924,6 +938,7 @@ def _hall_files(hall, made, args) -> list[str]:
         "layout-1-handoff.pdf",
         "layout-1-assumptions.csv",
         "layout-1-sheets.pdf",
+        "layout-1-explained.svg",
     ):  # an earlier search's
         (folder / name).unlink(missing_ok=True)
     if made:
@@ -2649,6 +2664,12 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="with --out, also write the best layout as a numbered drawing set (PDF): a cover, an "
         "index, plans, sections, schedules and the hand-off sheets",
+    )
+    p.add_argument(
+        "--explain",
+        action="store_true",
+        help="with --out, also write an animation that explains the best layout: what limits it, "
+        "its rules, its problems and what is still to confirm (SVG)",
     )
     p.add_argument("--quiet", action="store_true", help="don't say how far the search is")
     p.add_argument("--example", metavar="FOLDER",
