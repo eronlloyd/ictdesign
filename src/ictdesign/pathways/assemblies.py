@@ -91,6 +91,7 @@ from ..supports.strut import anchor_for
 from ..units import in_to_mm
 from .components import (
     ALONG,
+    BEND_SEGMENTS,
     BRIDGE,
     END_PIECES,
     OPEN_TRAYS,
@@ -101,6 +102,7 @@ from .components import (
     carrier_of,
     components,
     fitting_kinds,
+    segment_count,
     stock_length,
 )
 from .jhooks import open_supports
@@ -208,7 +210,7 @@ def _sized(c: Component, what: str, label: str, level: str = "element") -> PartT
 
 
 def _kind(what: str) -> str:
-    return re.sub(r"-\d+(x\d+)*$", "", what) or "part"
+    return re.sub(r"-\d+(\.\d+)?(x\d+)*$", "", what) or "part"
 
 
 def _angle(c: Component) -> int:
@@ -448,6 +450,13 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
     elif kind in TURNS and assembly_lines("prefab-turn", carrier):
         method = "prefab"
         lines = _lines("prefab-turn", c)
+    elif BEND_SEGMENTS in c.fitted:
+        method, n = "segments", segment_count(c)
+        label = accessories()[BEND_SEGMENTS]["label"]
+        segment = f"{BEND_SEGMENTS}-{_degrees(c, n)}"
+        lines = [Line(_sized(c, segment, f"{label} {_degrees(c, n)}°"), n)]
+        if n > 1:
+            lines += _lines("segment-joint", c, n - 1)
     else:
         lines = [Line(_piece(c))]
     lines += sized
@@ -457,9 +466,15 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
     slug = f"{piece.slug}-{method}" if method else f"{piece.slug}-assembly"
     if kind == "riser" and sized:
         slug += f"-{_riser_joints(c)}-joint"
-    name = f"{piece.name}{', made in the field' if method == 'field' else ''}"
+    made = {"field": ", made in the field", "segments": ", made of segments"}.get(method, "")
+    name = f"{piece.name}{made}"
     ifc = "IfcCableCarrierSegment" if kind == "riser" else "IfcCableCarrierFitting"
     return AssemblyType(slug, name, _kind(piece.kind), tuple(lines), ifc_class=ifc)
+
+
+def _degrees(c: Component, n: int) -> str:
+    """The angle each of a vertical bend's ``n`` segments turns, as it is ordered."""
+    return f"{(90.0 if c.angle_deg is None else c.angle_deg) / n:g}"
 
 
 def _riser_joints(c: Component) -> int:

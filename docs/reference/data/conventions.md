@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-55 rows.
+56 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -91,6 +91,7 @@ design it checks, matched against applies_to.
 | anchor-suits-structure | pathways | A hanger rod's anchor suits what is over it: a clamp on the flange of a steel… | convention | error | [anchor-structure] | [] | In a slab that stands already the structural engineer chooses the anchor. | [ictdesign.supports.checks.check_anchors, tests/test_trapezes.py::test_the_an… | [] | 2026-12-29 | [10] |
 | support-load-in-full | pathways | A support is checked for the tray's own weight as well as its full rated load… | convention | error | [] | [] | With a cable plan or a weight for each meter given, the cables count at that. | [ictdesign.supports.checks.most_mm, tests/test_trapezes.py::test_what_an_anch… | [] | 2026-12-29 | [10] |
 | racking-base-plate | pathways | A racking post's base plate fits the gap between cabinets, with room for its … | convention | error | [racking-plate] | [] |  | [ictdesign.pathways.racking.in_the_way, tests/test_racking.py::test_base_plat… | [] | 2026-12-29 | [10] |
+| labeled-view-spread-out | drawings | In a labeled 3D view, the parts that are named stand apart on the page and no… | convention | warning | [] | [] |  | [tests/test_refsheet_tray_parts.py::test_the_named_spots_stand_apart, tests/t… | [] | 2027-01-02 | [11] |
 
 **Sources**
 
@@ -104,6 +105,7 @@ design it checks, matched against applies_to.
 8. Minimum bend radius by cable type as cited in bend_radius.toml (TIA-568.0, TIA-569); square turns are an ictdesign design convention
 9. The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention
 10. ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)
+11. ictdesign design convention, from a review of a telecom room drawing on 2027-01-01
 
 ## `[[profile]]`
 

@@ -19,6 +19,8 @@ section-joint  where two straight sections of one run meet (the second and later
 fitting-arm    each arm of a fitting, where it meets a section or another fitting
 connector      a splice connector fitting (two runs in line)
 field-turn     a turn cut and bent in the field from a straight section (wire basket)
+hinged-turn    a turn of two straight lengths joined by adjustable plates
+segment-joint  where two segments of a vertical bend meet
 prefab-turn    a prefabricated turn (radius kit) for a carrier usually turned in the field
 trapeze        a trapeze support, besides its strut, rods and anchors (strut.toml)
 riser-support  a riser's fixing to a wall
@@ -35,7 +37,7 @@ and installation guides and a project should confirm them against the product it
 
 ## `[[part]]`
 
-19 rows.
+20 rows.
 
 | `slug` | `name` | `kind` | `level` | `unit` | `carriers` | Source |
 |---|---|---|---|---|---|---|
@@ -55,9 +57,10 @@ and installation guides and a project should confirm them against the product it
 | waterfall-bolt | Waterfall mounting bolt, nut and washer | bolt | hardware | each | [ladder, ventilated, solid, basket, channel, runway] | [14] |
 | expansion-splice-kit | Expansion splice kit (two slotted plates) | splice-kit | accessory | each | [ladder, ventilated, solid, channel, basket] | [15] |
 | hinged-splice-kit | Hinged splice kit (two adjustable plates) | splice-kit | accessory | each | [ladder, ventilated, solid] | [16] |
-| bonding-jumper | Bonding jumper, 16 in | jumper | accessory | each | [ladder, ventilated, solid, channel, basket, runway, wireway] | [17] |
-| raceway-junction | Raceway junction kit | splice-kit | accessory | each | [raceway] | [18] |
-| raceway-bracket | Raceway support bracket | hold-down | accessory | each | [raceway] | [19] |
+| vertical-splice-kit | Adjustable vertical splice kit (two plates) | splice-kit | accessory | each | [ladder, ventilated, solid] | [17] |
+| bonding-jumper | Bonding jumper, 16 in | jumper | accessory | each | [ladder, ventilated, solid, channel, basket, runway, wireway] | [18] |
+| raceway-junction | Raceway junction kit | splice-kit | accessory | each | [raceway] | [19] |
+| raceway-bracket | Raceway support bracket | hold-down | accessory | each | [raceway] | [20] |
 
 **Sources**
 
@@ -77,13 +80,14 @@ and installation guides and a project should confirm them against the product it
 14. A waterfall (drop-out) bolted to the tray's side rail or edge wire, typically with two bolts (needs validation, pending)
 15. ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28: a pair of expansion plates, each side with a jumper (needs validation, pending)
 16. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs with hardware (needs validation, pending)
-17. Snake Tray, aluminum cable tray accessories (snaketray.com): 16 in long, from 6 AWG copper up (needs validation, pending)
-18. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 5 to 25: every joint between sections and fittings takes one junction kit (needs validation, pending)
-19. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 28 to 30: a bracket kit holds the raceway on a rod, a strut or a ladder rack (needs validation, pending)
+17. Eaton, B-Line series Cable Tray Systems (CA302006EN): vertical adjustable splice plates, sold in pairs with hardware (needs validation, pending)
+18. Snake Tray, aluminum cable tray accessories (snaketray.com): 16 in long, from 6 AWG copper up (needs validation, pending)
+19. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 5 to 25: every joint between sections and fittings takes one junction kit (needs validation, pending)
+20. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 28 to 30: a bracket kit holds the raceway on a rod, a strut or a ladder rack (needs validation, pending)
 
 ## `[[line]]`
 
-30 rows.
+31 rows.
 
 | `slug` | `on` | `part` | `quantity` | `widths_in` | `quantities` | `turns` | Source |
 |---|---|---|---|---|---|---|---|
@@ -113,10 +117,11 @@ and installation guides and a project should confirm them against the product it
 | jhook-jhook-fastener | jhook | jhook-fastener | 1 |  |  |  | [23] |
 | waterfall-waterfall-bolt | waterfall | waterfall-bolt | 2 |  |  |  | [24] |
 | hinged-turn-hinged-splice-kit | hinged-turn | hinged-splice-kit | 1 |  |  |  | [25] |
-| section-joint-raceway-junction | section-joint | raceway-junction | 1 |  |  |  | [26] |
-| fitting-arm-raceway-junction | fitting-arm | raceway-junction | 1 |  |  |  | [27] |
-| connector-raceway-junction | connector | raceway-junction | 1 |  |  |  | [26] |
-| trapeze-raceway-bracket | trapeze | raceway-bracket | 1 |  |  |  | [28] |
+| segment-joint-vertical-splice-kit | segment-joint | vertical-splice-kit | 1 |  |  |  | [26] |
+| section-joint-raceway-junction | section-joint | raceway-junction | 1 |  |  |  | [27] |
+| fitting-arm-raceway-junction | fitting-arm | raceway-junction | 1 |  |  |  | [28] |
+| connector-raceway-junction | connector | raceway-junction | 1 |  |  |  | [27] |
+| trapeze-raceway-bracket | trapeze | raceway-bracket | 1 |  |  |  | [29] |
 
 **Sources**
 
@@ -145,6 +150,7 @@ and installation guides and a project should confirm them against the product it
 23. One fastener a J-hook (needs validation, pending)
 24. Two bolts a waterfall (needs validation, pending)
 25. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): a pair joins two lengths cut to the angle (needs validation, pending)
-26. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a joint (needs validation, pending)
-27. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): two for an elbow, three for a tee, four for a cross (needs validation, pending)
-28. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a support (needs validation, pending)
+26. Ours: one pair where two segments of a vertical bend meet; ask the maker (needs validation, pending)
+27. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a joint (needs validation, pending)
+28. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): two for an elbow, three for a tee, four for a cross (needs validation, pending)
+29. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a support (needs validation, pending)

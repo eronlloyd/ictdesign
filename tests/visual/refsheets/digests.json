@@ -97,6 +97,15 @@
     "letter": "265f6c9cbe0e7ba829c13c773b703dde3b461e365e0247d18e1948f2480a57b4",
     "a4": "3efbfaac5f0d8344eff3dd1ee60e3fd731aa77fe294dd9ce7b8c18a57f68bcdc"
   },
+  "cable-tray-parts": {
+    "wide": "02d71c84ac9025fe6b35f996bc92ffab15bf4b37f4a33d5dc478c373386f75ce",
+    "letter": "3ec1f19be9aa295420594ddad4196c99d65551c95617d1de7d62dd6e30338398",
+    "a4": "5e5b8e7657dcaada40ca61403a8598d6f6f6c451289cf0d2456cacaf856d6da2"
+  },
+  "cable-tray-parts/support-1": {
+    "letter": "306133be130ca22f2b8a6dcbe3db8629a696f47e6e2d9308316320be882be0a2",
+    "a4": "05f2a6de945f95f561c82586c5159e9e5a1fb50a44396c23bd7fe8bff2f168d2"
+  },
   "cable-tray-sizes": {
     "wide": "e84f6f6fc227dbaa5933c7b812ddc8cb030921777e9681ff1ed8b73a21778412",
     "letter": "53ca39c84c0b1fedc184e630e1e101c8d157e92cbd202aca132eeaf3faa84f1d",

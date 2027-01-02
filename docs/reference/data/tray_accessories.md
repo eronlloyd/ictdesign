@@ -10,7 +10,8 @@ length, and one for each fitting.
 
 `on` is where it goes: `top`, `bottom`, `sides` or `middle` along the tray, `ends` on each end that
 meets nothing, `equipment` on each end that stops against the side of a cabinet, `turns` at each
-turn of an angle no fitting is made at, `junctions` at each level tee and cross (on top, in place
+turn of an angle no fitting is made at, `climbs` at each vertical bend, which is then made of straight
+segments that turn at most `segment_deg` each, `junctions` at each level tee and cross (on top, in place
 of a cover), `branches` where the
 pathway's end meets the side of a run that goes on through, or `drops` where cables leave
 the tray over a rack. A fiber raceway's drop also gives its `opening_in` along the raceway (or
@@ -24,52 +25,56 @@ names only (needs validation, pending).
 
 ## `[[accessory]]`
 
-21 rows.
+23 rows.
 
-| `slug` | `label` | `on` | `carriers` | `solid_bottom` | `opening_in` | `hood_in` | `sizes` | `radius_in` | `cords` | `opening_out_in` | `openings_in` | `junctions` | `flare_mm` | `flares_mm` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cover | Cover, solid | top | [ladder, ventilated, solid, basket, channel, raceway] |  |  |  |  |  |  |  |  |  |  |  | [1] |
-| cover-ventilated | Cover, ventilated | top | [ladder, ventilated, solid, basket, channel] |  |  |  |  |  |  |  |  |  |  |  | [2] |
-| solid-bottom | Solid bottom | bottom | [ladder, ventilated, basket] | true |  |  |  |  |  |  |  |  |  |  | [3] |
-| side-panels | Solid side panels | sides | [ladder, basket] |  |  |  |  |  |  |  |  |  |  |  | [4] |
-| divider | Divider | middle | [ladder, ventilated, solid, basket, channel, raceway] |  |  |  |  |  |  |  |  |  |  |  | [5] |
-| blind-end | Blind end | ends | [ladder, ventilated, solid, basket, channel, raceway] |  |  |  |  |  |  |  |  |  |  |  | [6] |
-| box-connector | Box connector | equipment | [ladder, ventilated, solid, basket, channel] |  |  |  |  |  |  |  |  |  |  |  | [7] |
-| hinged-splice | Hinged splice | turns | [ladder, ventilated, solid] |  |  |  |  |  |  |  |  |  |  |  | [8] |
-| crossover-bridge | Crossover bridge | junctions | [ladder, ventilated, solid, basket] |  |  |  |  |  |  |  |  |  |  |  | [9] |
-| bottom-drop-out | Drop-out through the bottom | drops | [ladder, ventilated, solid, basket] |  |  |  |  |  |  |  |  |  |  |  | [10] |
-| side-exit-2 | Side exit, 2 in | drops | [raceway] |  | 2 | 4 | [4x4, 6x4, 12x4, 24x4] | 2 | [[2, 350], [3, 150]] |  |  |  |  |  | [11] |
-| side-exit-4 | Side exit, 4 in | drops | [raceway] |  | 4 | 4 | [4x4, 6x4, 12x4, 24x4] | 2 | [[2, 700], [3, 300]] |  |  |  |  |  | [12] |
-| side-exit-2-low | Side exit, 2 in, low profile | drops | [raceway] |  | 2 | 2 | [6x2, 4x4, 6x4, 12x4] | 2 | [[2, 350], [3, 150]] |  |  |  |  |  | [13] |
-| side-exit-12 | Side exit, 12 in | drops | [raceway] |  | 12 | 4 | [12x4, 24x4] | 2 |  | 4 |  |  |  |  | [14] |
-| downspout | Downspout | drops | [raceway] |  |  |  | [2x2, 6x2, 4x4, 6x4, 12x4] | 2 |  |  | [[2x2, 2, 2], [6x2, 2, 2], [4x4, 4, 4], [6x4, 4, 4], [12x4, 6, 4]] | 2 |  |  | [15] |
-| side-downspout-12 | Side downspout, 12 in | drops | [raceway] |  | 12 |  | [24x4] | 3 |  | 6.5 |  | 2 |  |  | [16] |
-| side-downspout-24 | Side downspout, 24 in | drops | [raceway] |  | 24 |  | [24x4] | 3 |  | 6.5 |  | 2 |  |  | [17] |
-| island-tee | Island tee, 12 in | drops | [raceway] |  | 12 |  | [12x4] | 2 |  | 6.5 |  | 2 |  |  | [18] |
-| trumpet-flare | Trumpet flare | ends | [raceway] |  |  |  |  | 2 |  |  |  |  | [51, 55] | [[12x4, 63.5, 54.5], [24x4, 78, 63]] | [19] |
-| end-elbow | Down elbow with a trumpet flare | ends | [raceway] |  |  |  |  | 2 |  |  |  | 1 |  |  | [20] |
-| cut-in-tee | Cut-in tee | branches | [raceway] |  |  |  |  |  |  |  |  |  |  |  | [21] |
+| `slug` | `label` | `on` | `carriers` | `solid_bottom` | `segment_deg` | `opening_in` | `hood_in` | `sizes` | `radius_in` | `cords` | `opening_out_in` | `openings_in` | `junctions` | `flare_mm` | `flares_mm` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| cover | Cover, solid | top | [ladder, ventilated, solid, basket, channel, raceway] |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
+| cover-ventilated | Cover, ventilated | top | [ladder, ventilated, solid, basket, channel] |  |  |  |  |  |  |  |  |  |  |  |  | [2] |
+| cover-flanged | Cover, solid, flanged | top | [ladder, ventilated, solid, channel] |  |  |  |  |  |  |  |  |  |  |  |  | [3] |
+| solid-bottom | Solid bottom | bottom | [ladder, ventilated, basket] | true |  |  |  |  |  |  |  |  |  |  |  | [4] |
+| side-panels | Solid side panels | sides | [ladder, basket] |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
+| divider | Divider | middle | [ladder, ventilated, solid, basket, channel, raceway] |  |  |  |  |  |  |  |  |  |  |  |  | [6] |
+| blind-end | Blind end | ends | [ladder, ventilated, solid, basket, channel, raceway] |  |  |  |  |  |  |  |  |  |  |  |  | [7] |
+| box-connector | Box connector | equipment | [ladder, ventilated, solid, basket, channel] |  |  |  |  |  |  |  |  |  |  |  |  | [8] |
+| hinged-splice | Hinged splice | turns | [ladder, ventilated, solid] |  |  |  |  |  |  |  |  |  |  |  |  | [9] |
+| bend-segments | Vertical bend segment | climbs | [ladder, ventilated, solid] |  | 30 |  |  |  |  |  |  |  |  |  |  | [10] |
+| crossover-bridge | Crossover bridge | junctions | [ladder, ventilated, solid, basket] |  |  |  |  |  |  |  |  |  |  |  |  | [11] |
+| bottom-drop-out | Drop-out through the bottom | drops | [ladder, ventilated, solid, basket] |  |  |  |  |  |  |  |  |  |  |  |  | [12] |
+| side-exit-2 | Side exit, 2 in | drops | [raceway] |  |  | 2 | 4 | [4x4, 6x4, 12x4, 24x4] | 2 | [[2, 350], [3, 150]] |  |  |  |  |  | [13] |
+| side-exit-4 | Side exit, 4 in | drops | [raceway] |  |  | 4 | 4 | [4x4, 6x4, 12x4, 24x4] | 2 | [[2, 700], [3, 300]] |  |  |  |  |  | [14] |
+| side-exit-2-low | Side exit, 2 in, low profile | drops | [raceway] |  |  | 2 | 2 | [6x2, 4x4, 6x4, 12x4] | 2 | [[2, 350], [3, 150]] |  |  |  |  |  | [15] |
+| side-exit-12 | Side exit, 12 in | drops | [raceway] |  |  | 12 | 4 | [12x4, 24x4] | 2 |  | 4 |  |  |  |  | [16] |
+| downspout | Downspout | drops | [raceway] |  |  |  |  | [2x2, 6x2, 4x4, 6x4, 12x4] | 2 |  |  | [[2x2, 2, 2], [6x2, 2, 2], [4x4, 4, 4], [6x4, 4, 4], [12x4, 6, 4]] | 2 |  |  | [17] |
+| side-downspout-12 | Side downspout, 12 in | drops | [raceway] |  |  | 12 |  | [24x4] | 3 |  | 6.5 |  | 2 |  |  | [18] |
+| side-downspout-24 | Side downspout, 24 in | drops | [raceway] |  |  | 24 |  | [24x4] | 3 |  | 6.5 |  | 2 |  |  | [19] |
+| island-tee | Island tee, 12 in | drops | [raceway] |  |  | 12 |  | [12x4] | 2 |  | 6.5 |  | 2 |  |  | [20] |
+| trumpet-flare | Trumpet flare | ends | [raceway] |  |  |  |  |  | 2 |  |  |  |  | [51, 55] | [[12x4, 63.5, 54.5], [24x4, 78, 63]] | [21] |
+| end-elbow | Down elbow with a trumpet flare | ends | [raceway] |  |  |  |  |  | 2 |  |  |  | 1 |  |  | [22] |
+| cut-in-tee | Cut-in tee | branches | [raceway] |  |  |  |  |  |  |  |  |  |  |  |  | [23] |
 
 **Sources**
 
 1. Eaton, B-Line series Cable Tray Systems (CA302006EN): flat and flanged solid covers for straight sections and fittings (needs validation, pending)
 2. Eaton, B-Line series Cable Tray Systems (CA302006EN): ventilated covers, which let heat out (needs validation, pending)
-3. Eaton, B-Line series Cable Tray Systems (CA302006EN) and Legrand, Cablofil catalog: a sheet laid in a ladder or wire tray. Counting it as a solid-bottom tray for fill is our reading of NEC 392.22(A) (needs validation, pending)
-4. Ours: a sheet inside each side of a wire tray, or closing a ladder's sides below its rails; ask the maker whether it is offered (needs validation)
-5. Eaton, B-Line series Cable Tray Systems (CA302006EN): barrier strips, straight and for fittings (needs validation, pending)
-6. Snake Tray, aluminum cable tray accessories (snaketray.com): an end cap, a barrier at the end of a tray run (needs validation, pending)
-7. Eaton, B-Line series Cable Tray Systems (CA302006EN), pp. 111 and 231: joins the end of a tray to a distribution cabinet or control center, and the frame type stiffens the opening. On a basket it is ours: ask the maker (needs validation, pending)
-8. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs, no bonding jumper needed, a support within 24 in on each side (needs validation, pending)
-9. Legrand, Cablofil wire basket accessory sheets CABCS0710 (HXB) and CABCS0709 (RHXB): a plate over a cross fitting; over a tee, and on trays of other kinds, it is ours, so ask the maker (needs validation, pending)
-10. Snake Tray, aluminum cable tray accessories (snaketray.com): a rounded drop-out that protects cable as it leaves the tray; fitting it through the bottom is ours (needs validation, pending)
-11. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 2 in: clips over the side wall with no cutting, 2 x 2 in opening, 4 in over the wall; Panduit, FiberRunner specification sheets (06/2026): spill-over with 2x2 exit (needs validation, pending)
-12. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 4 in: clips over the side wall with no cutting, 4 x 4 in opening, 4 in over the wall; Panduit, FiberRunner specification sheets (06/2026): spill-over with 4x4 exit (needs validation, pending)
-13. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 59 to 61, Low-Profile Express Exit: 2 in over the wall, 2 x 2 in opening (needs validation, pending)
-14. Panduit, FiberRunner High-Capacity Cable Exits (FRFL55-SA-ENG, 10/2026): 12 x 4 in spill-over, 2 in bend radius; no count of cords and no height given, so its height is taken as the smaller exits' (needs validation, pending)
-15. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 6 to 20: a section with an opening down, 4 x 4 in from 4 x 4 and 6 x 4 in raceway and 6 x 4 in from 12 x 4 in; Panduit's vertical tees are the same (needs validation, pending)
-16. Panduit, FiberRunner High-Capacity Cable Exits (FRFL55-SA-ENG, 10/2026): 3 in bend radius, open to the side of 24 x 4 in channel; CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 55: island T with a 12 in exit, whose flare ends 165 mm past the raceway's side (needs validation, pending)
-17. Panduit, FiberRunner High-Capacity Cable Exits (FRFL55-SA-ENG, 10/2026): 3 in bend radius, open to the side of 24 x 4 in channel. How far it opens out is taken as the 12 in one's (needs validation, pending)
-18. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 12 and 51: a tee with a spool in it and a trumpet flare on its side exit, which leads cords straight down; the flare's lip is 318 mm from the raceway's centerline, 166 mm past its side (needs validation, pending)
-19. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 27, 35, 42, 50 and 56: 51 mm long and 109 to 111 mm wider than the inside of 6 x 2, 4 x 4 and 6 x 4 in raceway; 12 x 4 and 24 x 4 in have their own. The 2 x 2 in one is not drawn, and is taken as the 6 x 2 in one's (needs validation, pending)
-20. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 1: a 90 degree down elbow with a trumpet flare over the equipment (needs validation, pending)
-21. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 11 to 25: a tee whose branch is cut into the side of a raceway in place, with its hardware (needs validation, pending)
+3. Eaton, B-Line series Cable Tray Systems (CA302006EN): flanged solid covers, whose edges turn down over the side rails (needs validation, pending)
+4. Eaton, B-Line series Cable Tray Systems (CA302006EN) and Legrand, Cablofil catalog: a sheet laid in a ladder or wire tray. Counting it as a solid-bottom tray for fill is our reading of NEC 392.22(A) (needs validation, pending)
+5. Ours: a sheet inside each side of a wire tray, or closing a ladder's sides below its rails; ask the maker whether it is offered (needs validation)
+6. Eaton, B-Line series Cable Tray Systems (CA302006EN): barrier strips, straight and for fittings (needs validation, pending)
+7. Snake Tray, aluminum cable tray accessories (snaketray.com): an end cap, a barrier at the end of a tray run (needs validation, pending)
+8. Eaton, B-Line series Cable Tray Systems (CA302006EN), pp. 111 and 231: joins the end of a tray to a distribution cabinet or control center, and the frame type stiffens the opening. On a basket it is ours: ask the maker (needs validation, pending)
+9. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs, no bonding jumper needed, a support within 24 in on each side (needs validation, pending)
+10. Eaton, B-Line series Cable Tray Systems (CA302006EN): adjustable vertical bend segments. That each turns 30° at most is ours: ask the maker (needs validation, pending)
+11. Legrand, Cablofil wire basket accessory sheets CABCS0710 (HXB) and CABCS0709 (RHXB): a plate over a cross fitting; over a tee, and on trays of other kinds, it is ours, so ask the maker (needs validation, pending)
+12. Snake Tray, aluminum cable tray accessories (snaketray.com): a rounded drop-out that protects cable as it leaves the tray; fitting it through the bottom is ours (needs validation, pending)
+13. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 2 in: clips over the side wall with no cutting, 2 x 2 in opening, 4 in over the wall; Panduit, FiberRunner specification sheets (06/2026): spill-over with 2x2 exit (needs validation, pending)
+14. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 4 in: clips over the side wall with no cutting, 4 x 4 in opening, 4 in over the wall; Panduit, FiberRunner specification sheets (06/2026): spill-over with 4x4 exit (needs validation, pending)
+15. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 59 to 61, Low-Profile Express Exit: 2 in over the wall, 2 x 2 in opening (needs validation, pending)
+16. Panduit, FiberRunner High-Capacity Cable Exits (FRFL55-SA-ENG, 10/2026): 12 x 4 in spill-over, 2 in bend radius; no count of cords and no height given, so its height is taken as the smaller exits' (needs validation, pending)
+17. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 6 to 20: a section with an opening down, 4 x 4 in from 4 x 4 and 6 x 4 in raceway and 6 x 4 in from 12 x 4 in; Panduit's vertical tees are the same (needs validation, pending)
+18. Panduit, FiberRunner High-Capacity Cable Exits (FRFL55-SA-ENG, 10/2026): 3 in bend radius, open to the side of 24 x 4 in channel; CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 55: island T with a 12 in exit, whose flare ends 165 mm past the raceway's side (needs validation, pending)
+19. Panduit, FiberRunner High-Capacity Cable Exits (FRFL55-SA-ENG, 10/2026): 3 in bend radius, open to the side of 24 x 4 in channel. How far it opens out is taken as the 12 in one's (needs validation, pending)
+20. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 12 and 51: a tee with a spool in it and a trumpet flare on its side exit, which leads cords straight down; the flare's lip is 318 mm from the raceway's centerline, 166 mm past its side (needs validation, pending)
+21. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 27, 35, 42, 50 and 56: 51 mm long and 109 to 111 mm wider than the inside of 6 x 2, 4 x 4 and 6 x 4 in raceway; 12 x 4 and 24 x 4 in have their own. The 2 x 2 in one is not drawn, and is taken as the 6 x 2 in one's (needs validation, pending)
+22. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 1: a 90 degree down elbow with a trumpet flare over the equipment (needs validation, pending)
+23. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 11 to 25: a tee whose branch is cut into the side of a raceway in place, with its hardware (needs validation, pending)

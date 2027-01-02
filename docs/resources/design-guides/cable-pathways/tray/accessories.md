@@ -23,12 +23,14 @@ the bill of materials:
 ...     print(f"{slug}: {row['label']}, on {', '.join(row['carriers'])}")
 cover: Cover, solid, on ladder, ventilated, solid, basket, channel, raceway
 cover-ventilated: Cover, ventilated, on ladder, ventilated, solid, basket, channel
+cover-flanged: Cover, solid, flanged, on ladder, ventilated, solid, channel
 solid-bottom: Solid bottom, on ladder, ventilated, basket
 side-panels: Solid side panels, on ladder, basket
 divider: Divider, on ladder, ventilated, solid, basket, channel, raceway
 blind-end: Blind end, on ladder, ventilated, solid, basket, channel, raceway
 box-connector: Box connector, on ladder, ventilated, solid, basket, channel
 hinged-splice: Hinged splice, on ladder, ventilated, solid
+bend-segments: Vertical bend segment, on ladder, ventilated, solid
 crossover-bridge: Crossover bridge, on ladder, ventilated, solid, basket
 bottom-drop-out: Drop-out through the bottom, on ladder, ventilated, solid, basket
 side-exit-2: Side exit, 2 in, on raceway
@@ -90,6 +92,7 @@ And they are counted:
 | Accessory | Add it for | What it costs |
 | --- | --- | --- |
 | Solid cover | Drips, dust, falling objects, sunlight, shielding | Heat stays in; power cables may have to be derated |
+| Flanged cover | The same, where its turned-down edges keep it from sliding off sideways | A little width on each side, so leave room for it |
 | Ventilated cover | Falling objects where heat must leave | Lets water through |
 | Solid bottom or liner | Small cables that sag or are marked by wires | The lower fill limit of a solid tray |
 | Side panels | Shielding, or keeping small cables in | Cables can no longer leave over the side unseen |
@@ -141,6 +144,11 @@ cabinet to it, and stiffens the opening. Name them the same way:
 
 A fourth, the **crossover bridge**, goes on every level tee and cross of its tray: see [waterfalls, drop-outs and
 cable bridges](waterfalls.md#cable-bridges).
+
+**Vertical bend segments** make each climb's bends from straight pieces that turn up to 30° each, joined by adjustable
+plates, in place of one made bend. Use them where the angle isn't certain until the tray is up. Name them with
+`fitted=("bend-segments",)`; the bill of materials then counts the segments and the plates between them. How far a
+segment turns differs by maker, so check it.
 
 A hinged turn has no radius: its inside corner is square, so check the cables' bend there. Put a support within 24 in
 (600 mm) on each side of it.

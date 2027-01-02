@@ -3171,7 +3171,7 @@ ictdesign.pathways.components.FRONT_TOLERANCE_MM
 ictdesign.pathways.components.MATERIALS
 ictdesign.pathways.components.Material(label, color)
 ictdesign.pathways.components.OPEN_TRAYS
-ictdesign.pathways.components.Product(catalog, slug, carrier, width_mm, depth_mm, span_m, source, conduit=, size=, spacing_m=, material=, radius_mm=, section_m=, kg_per_m=)
+ictdesign.pathways.components.Product(catalog, slug, carrier, width_mm, depth_mm, span_m, source, conduit=, size=, spacing_m=, material=, radius_mm=, section_m=, kg_per_m=, ventilated=)
 ictdesign.pathways.components.Product.name
 ictdesign.pathways.components.Product.outer_mm
 ictdesign.pathways.components.ROD_CLEARANCE_MM
@@ -4074,6 +4074,7 @@ ictdesign.refsheets.bonding_and_grounding_riser()
 ictdesign.refsheets.busbar_and_liquid_loop()
 ictdesign.refsheets.cable_categories()
 ictdesign.refsheets.cable_listings()
+ictdesign.refsheets.cable_tray_parts()
 ictdesign.refsheets.cable_tray_sizes()
 ictdesign.refsheets.common_equations()
 ictdesign.refsheets.conduit_pulling()
