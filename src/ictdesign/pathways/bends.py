@@ -38,7 +38,7 @@ branch have no one way from end to end, so they raise a ``BendError`` that says 
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import combinations, pairwise
 from typing import TYPE_CHECKING, Literal
@@ -48,6 +48,7 @@ from ..precision import EPS, fmt
 
 if TYPE_CHECKING:
     from ..draw import Drawing
+    from ..draw.label_rules import LabelRule
     from ..draw.sheets import Table
     from ..geometry.plan import Box
     from ..routing.bends import BendPoint
@@ -115,7 +116,7 @@ class _Joint:
     turns: tuple[tuple[float, float], ...]  # degrees, and the height
 
 
-def _turn_deg(a: Point, b: Point, c: Point) -> float:
+def turn_deg(a: Point, b: Point, c: Point) -> float:
     """How far a line through three points turns at the middle one."""
     return abs(_signed_deg(a, b, c))
 
@@ -145,7 +146,7 @@ def _joints(layout: Layout, names: Iterable[str]) -> list[_Joint]:
         if len(_meet(ends, a)) == 2:
             before, after = _inner(a[0], a[1]), _inner(b[0], b[1])
             out.append(_Joint((a[0].name, a[1]), (b[0].name, b[1]), 0.0,
-                              ((_turn_deg(before, a[2], after), a[0].elevation_mm),)))  # fmt: skip
+                              ((turn_deg(before, a[2], after), a[0].elevation_mm),)))  # fmt: skip
     links = [lk for lk in _links(layout, {w.name: carrier_of(w) for w in layout.pathways})
              if {lk.ends.name, lk.other.name} <= named
              and len(lk.arms[lk.other.name]) == 1]  # fmt: skip
@@ -577,6 +578,23 @@ def _label(drawing: Drawing, text: str, line: Sequence[tuple[Point3, Point3]], *
         Rect(x0, y0, x1 - x0, y1 - y0, rx=text_mm / 4, fill=color, stroke=color,
              width=text_mm / 12, layer="bends", title=text),
         Text(*middle, text, text_mm, color="#ffffff", layer="bends"))  # fmt: skip
+
+
+def _label_by(drawing: Drawing, rule: LabelRule, record: Mapping[str, object],
+              runs: Sequence[Sequence[Point3]],
+              project: Callable[[Point3], tuple[float, float, float]] | None,
+              text_mm: float) -> Drawing:  # fmt: skip
+    """The labels a rule asks for on one run, drawn as some lines: one on the longest, and with
+    ``repeat`` more."""
+    from ..draw.label_rules import Thing, place
+
+    def flat(p: Point3) -> Point:
+        x, y = (p[0], p[1]) if project is None else project(p)[:2]
+        return (x, y)
+
+    lines = [tuple(flat(p) for p in run) for run in runs]
+    rule = replace(rule, per=rule.per or "id", size=text_mm if rule.size is None else rule.size)
+    return place(drawing, [rule], parts=[Thing(record, (at,), at) for at in lines])[0]
 
 
 @dataclass(frozen=True, slots=True)

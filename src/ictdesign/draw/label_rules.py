@@ -24,8 +24,12 @@ parts of a drawing can be asked for.
 **One label for several parts**: with ``per="system"``, the parts with the same ``system`` share one
 label, on the longest of them.
 
+**A long run** has its label again and again with ``repeat``, one for each such length of it, as a
+plan of a building needs: the reader sees only the part of the sheet they are at.
+
 **Placement**: a long part, such as a tray, is labeled along its line, a compact one inside itself
-where the label fits and round it where it doesn't. ``place`` says otherwise.
+where the label fits and round it where it doesn't. ``place`` says otherwise. A part drawn as a line
+alone, such as a cable, is labeled beside its longest straight.
 
 A style file (``draw.styles``) keeps rules as ``[[labels]]`` tables.
 """
@@ -40,6 +44,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, Any, Literal
 
 from ..errors import ICTDesignError
+from ..geometry.plan import line_length, point_along
 from ..precision import EPS
 from .expressions import UNDERLAY, Expression, ExpressionError, joined, parse
 from .labels import Label, Placement, place_labels
@@ -92,6 +97,10 @@ class LabelRule:
         Rules with a higher one are placed first, and so get the best places.
     callout
         Whether a label with no room beside its part may move off and point to it with a line.
+    repeat
+        How much of a long part has a label of its own, in drawing units: with 10000 on a plan in
+        mm, a run of 35 m has three. With ``per``, every part as long as this has its own, and the
+        longest has one in any case. None for one label.
     """
 
     name: str
@@ -105,8 +114,12 @@ class LabelRule:
     per: str = ""
     priority: int = 0
     callout: bool = True
+    repeat: float | None = None
 
     def __post_init__(self) -> None:
+        if self.repeat is not None and self.repeat <= 0:
+            raise LabelRuleError(f"Label rule {self.name!r}: repeat is a length over 0, not "
+                                 f"{self.repeat:g}.")  # fmt: skip
         if self.place not in PLACES:
             raise LabelRuleError(f"Label rule {self.name!r}: place is one of {', '.join(PLACES)}, "
                                  f"not {self.place!r}.")  # fmt: skip
@@ -124,10 +137,11 @@ class LabelRule:
 @dataclass(frozen=True, slots=True)
 class Thing:
     """Something a label can be for: its attributes, and the outlines it is drawn with, in the
-    drawing's coordinates."""
+    drawing's coordinates. ``path`` is the line of a part drawn as one line and nothing else."""
 
     record: Mapping[str, object]
     outlines: tuple[tuple[Point, ...], ...]
+    path: tuple[Point, ...] = ()
 
 
 def things(drawing: Drawing, data: Mapping[str, Mapping[str, object]] | None = None) -> list[Thing]:
@@ -150,6 +164,7 @@ def things(drawing: Drawing, data: Mapping[str, Mapping[str, object]] | None = N
 
     records: dict[str, dict[str, object]] = {}
     drawn: dict[str, list[tuple[Point, ...]]] = {}
+    closed: set[str] = set()
 
     def walk(items: Iterable[Any], t: Transform, own: Meta) -> None:
         for it in items:
@@ -162,18 +177,23 @@ def things(drawing: Drawing, data: Mapping[str, Mapping[str, object]] | None = N
             elif mine.id and type(it).__name__ in _DRAWN and not _under(mine):
                 records.setdefault(mine.id, {}).update(
                     {k: v for k, v in joined(mine, data).items() if v != ""})  # fmt: skip
+                if type(it).__name__ in _CLOSED:
+                    closed.add(mine.id)
                 drawn.setdefault(mine.id, []).append(
                     tuple(t.apply(x, y) for x, y in shape_points(it)))  # fmt: skip
 
     walk(drawing.items, Transform(), Meta())
-    return [Thing(record, tuple(drawn[key])) for key, record in records.items()]
+    return [Thing(record, tuple(drawn[key]),
+                  drawn[key][0] if key not in closed and len(drawn[key]) == 1 else ())
+            for key, record in records.items()]  # fmt: skip
 
 
 def _under(meta: Meta) -> bool:
     return ("drawn", UNDERLAY) in meta.data
 
 
-_DRAWN = frozenset({"Rect", "Circle", "Polygon", "Polyline", "Curve", "Arc", "Line"})
+_CLOSED = frozenset({"Rect", "Circle", "Polygon"})
+_DRAWN = _CLOSED | {"Polyline", "Curve", "Arc", "Line"}
 
 
 def fields(parts: Drawing | Iterable[Thing] | Mapping[str, Mapping[str, object]]
@@ -238,10 +258,10 @@ def labels(parts: Sequence[Thing], rules: Sequence[LabelRule], *, size: float,
         mine = [t for t, names in zip(parts, held, strict=True)
                 if (not names if r.otherwise else r.name in names)]  # fmt: skip
         said = parse(r.text)
-        for t in _shared(mine, r.per) if r.per else mine:
+        for t in _shared(mine, r.per, r.repeat) if r.per else mine:
             text = _said(said, t.record, known)
             if text:
-                out.append(_label(r, t, text, size, known))
+                out += _repeated(r, _label(r, t, text, size, known), t)
     return out
 
 
@@ -252,15 +272,44 @@ def _said(e: Expression, record: Mapping[str, object], known: Mapping[str, objec
     return "" if value is None else _text(value).strip()
 
 
-def _shared(parts: Sequence[Thing], per: str) -> Iterator[Thing]:
-    """One part for each value of a field: the longest that has it."""
+def _repeated(r: LabelRule, one: Label, t: Thing) -> list[Label]:
+    """A part's label, or one for each stretch of it when the rule repeats it. Only the middle one
+    may move off on a line to the part: the others are there to spare the reader a look for it."""
+    if r.repeat is None or one.area or not isinstance(one.target[0], tuple):
+        return [one]
+    line = t.path or one.target
+    total = line_length(line)
+    count = math.floor(total / r.repeat + EPS)
+    if count < 2:
+        return [one]
+    step = total / count
+    return [replace(one, target=_stretch(line, n * step, (n + 1) * step),
+                    callout=one.callout and n == count // 2) for n in range(count)]  # fmt: skip
+
+
+def _stretch(line: Sequence[Point], start: float, end: float) -> tuple[Point, ...]:
+    """A line from one distance along it to another."""
+    points, run = [point_along(line, start)[0]], 0.0
+    for a, b in pairwise(line):
+        run += math.dist(a, b)
+        if start + EPS < run < end - EPS:
+            points.append(b)
+    return (*points, point_along(line, end)[0])
+
+
+def _shared(parts: Sequence[Thing], per: str, repeat: float | None) -> Iterator[Thing]:
+    """One part for each value of a field: the longest that has it, and with ``repeat`` every other
+    as long as that."""
     groups: dict[object, list[Thing]] = {}
     for t in parts:
         value = t.record.get(per)
         if value is not None and value != "":
             groups.setdefault(value, []).append(t)
     for group in groups.values():
-        yield max(group, key=lambda t: round(math.dist(*_shape(t)[0]), 1))
+        size = {id(t): round(line_length(t.path or _shape(t)[0]), 1) for t in group}
+        longest = max(group, key=lambda t: size[id(t)])
+        yield from (t for t in group
+                    if t is longest or (repeat is not None and size[id(t)] >= repeat))  # fmt: skip
 
 
 def _label(r: LabelRule, t: Thing, text: str, size: float, known: Mapping[str, object]) -> Label:
@@ -279,12 +328,15 @@ def _label(r: LabelRule, t: Thing, text: str, size: float, known: Mapping[str, o
         place = "along" if math.dist(*line) > LONG * max(wide, EPS) else "inside"
     target: tuple[Any, ...] = line
     clearance = wide / 2
+    if place == "inside" and t.path:
+        target, place = _middle(line), "around"
     if place == "inside":
         target, clearance = max(t.outlines, key=_area), 0.0
         if len(target) < 3:
             target, place = _middle(line), "around"
     if place == "around":
-        target, clearance = _middle(line), math.hypot(math.dist(*line), wide) / 2
+        target = _middle(line)
+        clearance = 0.0 if t.path else math.hypot(math.dist(*line), wide) / 2
     return Label(text, size, target, area=place == "inside", priority=r.priority,
                  clearance=clearance, callout=r.callout,
                  style=r.style if isinstance(r.style, str) else "",
@@ -316,7 +368,7 @@ def in_sight(t: Thing, seen: Sequence[Point]) -> Thing:
     """
     (a, b), wide = _shape(t)
     size = math.dist(a, b)
-    if not seen or size <= LONG * max(wide, EPS):
+    if t.path or not seen or size <= LONG * max(wide, EPS):
         return t
     ux, uy = (b[0] - a[0]) / size, (b[1] - a[1]) / size
     step = max(wide, size / 40)
@@ -349,7 +401,9 @@ def _area(points: Sequence[Point]) -> float:
 
 def _shape(t: Thing) -> tuple[tuple[Point, Point], float]:
     """The line down the middle of a part, and how wide the part is: those of the narrowest box
-    round it, turned as it has to be."""
+    round it, turned as it has to be. A line alone has its longest straight."""
+    if len(t.path) > 1:
+        return max(pairwise(t.path), key=lambda ends: round(math.dist(*ends), 1)), 0.0
     points = [p for outline in t.outlines for p in outline]
     best: tuple[float, tuple[Point, Point], float] | None = None
     seen = set[float]()

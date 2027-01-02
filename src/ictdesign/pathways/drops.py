@@ -50,7 +50,7 @@ from ..problems import Problem as BaseProblem
 from ..schedules import csv_text
 from ..spaces.floor import Layout
 from ..units import in_to_mm
-from .bends import _turn_deg
+from .bends import turn_deg
 from .conduit_parts import BOX_RULE, box_length_mm, box_rules, box_size_mm, conduit_bodies
 from .pull import NEC_MAX_BENDS_DEG
 from .sizes import TRADE_SIZES
@@ -514,7 +514,7 @@ def pull_sections(layout: Layout, pathway: str) -> list[tuple[str, str, float, f
                 marks.append((pos + t, box.tag, 0.0))
         pos += math.dist(a, b)
         if i + 2 < len(pts):
-            marks.append((pos, "", _turn_deg(a, b, pts[i + 2])))
+            marks.append((pos, "", turn_deg(a, b, pts[i + 2])))
     marks.sort()
     out = []
     start, start_pos, bends = f"{pathway} start", 0.0, 0.0
@@ -719,7 +719,7 @@ def _box_problems(layout: Layout, box: PullBox, points, rule: str) -> list[Probl
                            f"{fmt(need, 'mm', places=0)}.",
                            (box.tag,), "warning", box_rules()[rule]["source"]))  # fmt: skip
     for a, b, c in zip(points, points[1:], points[2:], strict=False):
-        if math.dist(b, (box.x_mm, box.y_mm)) <= 1.0 and _turn_deg(a, b, c) > 1.0:
+        if math.dist(b, (box.x_mm, box.y_mm)) <= 1.0 and turn_deg(a, b, c) > 1.0:
             out.append(Problem("pull-box", f"Pull box {box.tag} stands where {box.pathway} turns: "
                                "keep the elbow and move the box onto a straight run.", (box.tag,),
                                "warning", _CORNER_SOURCE))  # fmt: skip

@@ -67,6 +67,7 @@ from .components import runs as joined_runs
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.trace import Trace
     from ..draw import Drawing
+    from ..draw.label_rules import LabelRule
     from ..routing.bends import BendPoint
     from ..routing.search import Route as RoutingRoute
     from ..spaces.floor import Layout
@@ -263,7 +264,7 @@ class RoutedCable:
         """
         return sum(b.turn_deg for b in self.bend_points(start, end))
 
-    def label(self, drawing: Drawing, text: str = "{name}: {total_bend_deg:g}°", *,
+    def label(self, drawing: Drawing, text: str | LabelRule = "{name}: {total_bend_deg:g}°", *,
               od_multiple: float | None = None,
               project: Callable[[Point3], tuple[float, float, float]] | None = None,
               text_mm: float = 130.0) -> Drawing:  # fmt: skip
@@ -276,7 +277,10 @@ class RoutedCable:
             A view of the layout, as for ``bends.mark``. The label is added to it.
         text
             What it says, as a format string. ``{name}``, ``{length_m}``, ``{total_bend_deg}`` and
-            ``{bends}``, how many there are, are filled in.
+            ``{bends}``, how many there are, are filled in. Or a label rule
+            (``draw.label_rules``), which says how the label looks, where it goes and whether it is
+            repeated; it can ask for ``name``, ``length_m``, ``bends``, ``total_bend_deg`` and
+            ``bend_risk``, the worst of its bends.
         od_multiple
             As for ``bend_points``.
         project
@@ -296,10 +300,20 @@ class RoutedCable:
         SystemError
             ``text`` asks for something else.
         """
-        from .bends import _label
+        from ..spaces.attributes import BEND_RISKS
+        from .bends import _label, _label_by
         from .systems import _filled
 
         found = self.bend_points(od_multiple=od_multiple)
+        if not isinstance(text, str):
+            assert self.path is not None  # bend_points checked
+            risks = {b.risk for b in found}
+            return _label_by(drawing, text, {
+                "id": f"cable:{self.name}", "kind": "cable", "part": "cable", "name": self.name,
+                "length_m": round(self.length_m, 2), "bends": len(found),
+                "total_bend_deg": self.total_bend_deg(),
+                "bend_risk": next((r for r in BEND_RISKS if r in risks), "ok"),
+            }, [self.path.points()], project, text_mm)  # fmt: skip
         said = _filled(text, {
             "name": lambda: self.name, "length_m": lambda: self.length_m,
             "total_bend_deg": self.total_bend_deg, "bends": lambda: len(found)})  # fmt: skip
