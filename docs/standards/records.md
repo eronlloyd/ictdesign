@@ -241,7 +241,6 @@ schema until its `format` and `schema` are added.
 [version](../schemas/version-1.schema.json) ·
 [layout](../schemas/layout-1.schema.json) ·
 [module](../schemas/module-1.schema.json) ·
-[sequence](../schemas/sequence-1.schema.json)
 [sequence](../schemas/sequence-1.schema.json) ·
 [tracker](../schemas/tracker-1.schema.json)
 
