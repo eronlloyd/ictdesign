@@ -102,11 +102,12 @@ Keys: homes (how many one port serves), path_loss_db (the most the path itself c
 A site has {p["parent"]}. It needs a subnet for {p["wifi"]} Wi-Fi clients, one for {p["cameras"]} cameras and one for {p["doors"]} door controllers, with 25 % growth in each, as the library plans them.
 Keys: wifi, cameras, doors (each subnet, such as "10.0.0.0/24"), utilization_pct (of the parent, as the library reports it)."""  # noqa: E501 (a prompt's line)
     if slug == "closet":
-        return f"""Answer three questions about a telecom closet, from the server's tools alone.
+        return f"""Answer four questions about a telecom closet, from the server's tools alone.
 1. What is the smallest EMT (metric designator, mm) that takes {p["cables"]} Category 6A cables within the fill limit?
 2. A switch with a 740 W PoE budget powers {p["aps"]} Class 6 access points and {p["cams"]} Class 4 cameras. How many devices would it deny?
 3. Does 10GBASE-LR work over a path that loses {p["loss"]:g} dB, and with what margin at the receiver?
-Keys: emt_size, poe_denied, link_works (true or false), link_margin_db (negative if short)."""  # noqa: E501 (a prompt's line)
+4. What NEXT does a Category 6A channel have to keep at 250 MHz?
+Keys: emt_size, poe_denied, link_works (true or false), link_margin_db (negative if short), next_limit_db."""  # noqa: E501 (a prompt's line)
     if slug == "check":
         s = p["top"]
         return f"""Check a rack with the MCP server.
@@ -330,9 +331,15 @@ def _closet(p, folder):
     from ictdesign import api
 
     r = api.power_budget("10gbase-lr", p["loss"])
-    # Null until the server has tools for conduit fill and PoE.
-    return {"emt_size": None, "poe_denied": None, "link_works": r["passes"],
-            "link_margin_db": round(r["sensitivity_margin_db"], 2)}  # fmt: skip
+    answer = {"emt_size": None, "poe_denied": None, "link_works": r["passes"],
+              "link_margin_db": round(r["sensitivity_margin_db"], 2),
+              "next_limit_db": None}  # fmt: skip
+    if not hasattr(api, "conduit"):  # a release whose server had no tools for conduit and PoE
+        return answer
+    fill = api.conduit([{"cable_type": "cat6a", "count": p["cables"]}])
+    poe = api.poe(740, [{"name": "AP", "count": p["aps"], "pd_class": 6},
+                        {"name": "Camera", "count": p["cams"], "pd_class": 4}])  # fmt: skip
+    return {**answer, "emt_size": fill["size"], "poe_denied": poe["denied_count"]}
 
 
 def _check(p, folder):

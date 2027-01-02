@@ -1,0 +1,126 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "battery": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "properties": {
+          "cells": {
+            "type": "integer"
+          },
+          "end_v_per_cell": {
+            "type": "number"
+          },
+          "minutes": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "strings": {
+            "type": "integer"
+          },
+          "watts_per_cell": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          }
+        }
+      },
+      "efficiency": {
+        "anyOf": [
+          {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "loads_w": {
+        "items": {
+          "type": "number"
+        },
+        "type": "array"
+      },
+      "module_kva": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "module_kw": {
+        "type": "number"
+      },
+      "modules": {
+        "default": 1,
+        "type": "integer"
+      },
+      "power_factor": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "redundancy": {
+        "default": "N",
+        "enum": [
+          "N",
+          "N+1",
+          "N+2",
+          "2N",
+          "2N+1"
+        ],
+        "type": "string"
+      },
+      "runtime_target_min": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      }
+    },
+    "required": [
+      "loads_w",
+      "module_kw"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}

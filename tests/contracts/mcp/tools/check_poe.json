@@ -1,0 +1,72 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "base_w": {
+        "default": 0,
+        "type": "number"
+      },
+      "budget_w": {
+        "type": "number"
+      },
+      "devices": {
+        "items": {
+          "properties": {
+            "awg": {
+              "type": "integer"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "draw_w": {
+              "type": "number"
+            },
+            "length_m": {
+              "type": "number"
+            },
+            "name": {
+              "type": "string"
+            },
+            "pd_class": {
+              "type": "integer"
+            },
+            "priority": {
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "method": {
+        "default": "class",
+        "enum": [
+          "class",
+          "draw"
+        ],
+        "type": "string"
+      },
+      "pse": {
+        "default": "Type 4",
+        "enum": [
+          "Type 1",
+          "Type 2",
+          "Type 3",
+          "Type 4"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "budget_w",
+      "devices"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}

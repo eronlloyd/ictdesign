@@ -41,7 +41,7 @@ A client configured by a JSON file, such as Claude Desktop, takes the same comma
 }
 ```
 
-The agent then sees two dozen tools, a guide to the text forms (also sent as the server's
+The agent then sees the tools below, a guide to the text forms (also sent as the server's
 instructions), each data table and JSON Schema as a resource, the identifier and polarity
 rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
 [`api.rules`](../reference/api.md)), and five prompts.
@@ -54,6 +54,10 @@ rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
 | `check_rack` | a rack's units, weight, power and airflow |
 | `check_cross_connect` | the ports and plugs of the cables between racks |
 | `power_budget` | an optical preset over a path of a given loss |
+| `check_conduit`, `check_tray` | the fill of a conduit or a tray, its limit, and the smallest size that takes the cables |
+| `check_poe` | a switch's PoE demand, what is left and the devices it would deny |
+| `check_ups` | a UPS's load, heat and runtime |
+| `find` | the library's Python functions by words, with how to import and call each |
 | `plan_ip`, `check_ip` | subnets allocated from a block, or checked |
 | `render` | an assembly, channel, rack or cross-connect drawn as SVG |
 | `design_edit`, `design_check`, `design_from_text` | a whole design as one document |
@@ -99,6 +103,62 @@ Every result carries `ok` and `problems`. A line that does not read is a problem
 
 A call the server can't take at all, such as an unknown table or a text past the input
 limit, comes back as an MCP tool error with its message instead.
+
+## Size a conduit, a tray or a power budget
+
+`check_conduit` gives the smallest size that takes the cables, or checks the size you name.
+`check_tray` does the same for a tray's width:
+
+```pycon
+>>> from ictdesign import api
+>>> # The smallest EMT for 42 Category 6A cables
+>>> r = api.conduit([{"cable_type": "cat6a", "count": 42}])
+>>> r["size"], r["trade_size_in"], r["fill_pct"]
+(78, '3', 33.6)
+>>> # The same cables in a 2 in EMT
+>>> api.conduit([{"cable_type": "cat6a", "count": 42}], size=53)["problems"][0]["message"]
+'EMT 53 is 88.5 % full, over the 40 % limit. The smallest that takes them is 78.'
+>>> # 200 cables in a 12 in ladder
+>>> api.tray([{"cable_type": "cat6a", "count": 200}], width_mm=304.8)["problems"][0]["message"]
+'The tray is 29.5 % full: within the 50 % limit, and over the 25 % target for a new installation.'
+```
+
+`check_poe` counts each port by its class, and turns down the lowest priority first. `check_ups` needs
+the maker's efficiency curve to give the heat, and the maker's discharge table to give the runtime:
+without them those values are null, never a guess.
+
+```pycon
+>>> # Six access points to keep, and two cameras
+>>> r = api.poe(
+...     370,
+...     [
+...         {"name": "AP", "count": 6, "pd_class": 6, "priority": 1},
+...         {"name": "Camera", "count": 2, "pd_class": 4},
+...     ],
+... )
+>>> r["demand_w"], r["denied"]
+(420.0, ['Camera 2', 'Camera 1'])
+>>> # A 10 kW UPS, with no battery data
+>>> r = api.ups([6000, 1500], module_kw=10)
+>>> r["utilization_pct"], r["heat_w"], r["runtime_min"]
+(75.0, None, None)
+```
+
+## Find what the server doesn't cover
+
+The server has no tool for copper channel limits, branch circuits, splice plans, a PON of your own,
+wireless, sheet sets, or IFC and NetBox files. The library does, from Python. An agent that can run Python finds the
+function with `find`, which gives its import line, how it is called and its page in the docs:
+
+```pycon
+>>> # The limits of a copper channel
+>>> f = api.find("copper channel limits")["found"][0]
+>>> f["import"], f["signature"]
+('from ictdesign.copper.transmission import limits', "limits(category: str, link: str='channel') -> LinkLimits")
+```
+
+An agent that can't run Python should say that the server can't tell. The guide the server sends tells
+it so.
 
 ## Build a design step by step
 
@@ -364,7 +424,15 @@ rules as two TOML texts, and `hall_example` gives a made-up pair to change:
 {'pods': 8, 'tray-room': 22.3}
 >>> r["svg"].startswith("<svg")
 True
+>>> # Its aisles and corridors, and what it rests on that nobody confirmed
+>>> r["layouts"][0]["aisles_mm"], r["layouts"][0]["corridors_mm"]
+([1829.0], [1830.0])
+>>> len(r["assumed"]), r["assumed"][0]["name"], r["assumed"][0]["ask"]
+(25, 'Row tray, width and depth', 'telecom designer')
 ```
+
+`assumed` is the list that `ictutils hall-plan --handoff` writes: each value, where it comes from and
+who can confirm it. Have the agent show it with the plan.
 
 The rules decide which layout is best, so a person can read and change what the agent optimizes for.
 Each call searches for 15 seconds at most, says whether it `finished`, and plans a room up to
