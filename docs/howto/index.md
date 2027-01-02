@@ -375,6 +375,9 @@ package covers.
 - [Plan a large GB200 hall](plan-a-large-hall.md): a large GB200 hall of 12-unit pods from its two
   files: how many pods fit around 40 columns, how full the trays are, and what moving both MDAs into
   the first pod does to them.
+- [Study a hall from a template](study-a-hall-template.md): a data hall described as a few fields
+  and filled with a reference architecture's scalable units, with vertical cable managers sized for
+  each kind of rack and its trays cut where their density changes.
 
 ## :ict-power: Power and bonding
 

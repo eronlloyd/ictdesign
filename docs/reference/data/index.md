@@ -52,7 +52,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule, expansion, movement, body_rule | 55 |  |
 | [`conduit_supports.toml`](conduit_supports.md) | support | 17 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 68 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 69 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 23 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
