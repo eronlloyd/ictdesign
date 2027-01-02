@@ -15,8 +15,12 @@ the building; nothing here replaces that.
 rule was given for.
 [[bay]]: bay sizes that sources call common or economical.
 [[floor_load]]: floor and roof loads that sources name for data halls.
-[[combination]]: the factors on dead (d), live (l) and roof live (lr) load in each strength
-combination of gravity loads.
+[[combination]]: the factors on dead (d), live (l), roof live (lr) and snow (s) load in each
+strength combination of gravity loads. What hangs from a level counts as dead load. Snow is the
+strength-level load of ASCE 7-22; a snow load from an older edition is lower and needs its factors.
+[[framing]]: framing systems by name: the members on and between the column lines, the kind of
+column, the floors usually over a hall, and the loads to start from. Dead loads are a level's own
+weight, without what hangs from it.
 [[steel]] and [[hss]]: the steel of a square hollow section column and the sizes tried.
 [[concrete]]: the concrete, bars and factors of a tied square concrete column.
 [checks]: the numbers in this file that may be zero, and why; every other number is positive.
@@ -30,7 +34,7 @@ combination of gravity loads.
 
 ## `[[member]]`
 
-7 rows.
+9 rows.
 
 | `slug` | `label` | `span_depth_ratio` | `min_span_mm` | `max_span_mm` | Source |
 |---|---|---|---|---|---|
@@ -41,6 +45,8 @@ combination of gravity loads.
 | joist-girder | joist girder | 12 | 6096 | 30480 | [5] |
 | plate-girder | steel plate girder | 15 | 12192 | 30480 | [6] |
 | steel-truss | steel truss | 12 | 12192 | 91440 | [7] |
+| double-tee | precast double tee | 30 | 9144 | 27432 | [8] |
+| inverted-tee | precast inverted tee beam | 16 | 7620 | 24384 | [9] |
 
 **Sources**
 
@@ -51,6 +57,8 @@ combination of gravity loads.
 5. Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): joist girder span to depth of 12, 20 to 100 ft; Steel Joist Institute, Properly Specifying Steel Joists (2019): about 12 or less
 6. Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): plate girder span to depth of 15, 40 to 100 ft
 7. Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): truss span to depth of 12, 40 to 300 ft
+8. S. Lee, Structure sizes for concrete (Carnegie Mellon University, course 48-215): about span over 30, 30 to 90 ft; the PCI Design Handbook's load tables (2017) give a 24 in double tee without topping for 30 to 78 ft
+9. S. Lee, Structure sizes for concrete (Carnegie Mellon University, course 48-215): about span over 16, 25 to 80 ft
 
 ## `[[bay]]`
 
@@ -96,19 +104,39 @@ combination of gravity loads.
 
 ## `[[combination]]`
 
-3 rows.
+5 rows.
 
-| `slug` | `d` | `l` | `lr` | Source |
-|---|---|---|---|---|
-| 1.4D | 1.4 | 0 | 0 | [1] |
-| 1.2D + 1.6L + 0.5Lr | 1.2 | 1.6 | 0.5 | [2] |
-| 1.2D + 1.6Lr + 1.0L | 1.2 | 1 | 1.6 | [3] |
+| `slug` | `d` | `l` | `lr` | `s` | Source |
+|---|---|---|---|---|---|
+| 1.4D | 1.4 | 0 | 0 | 0 | [1] |
+| 1.2D + 1.6L + 0.5Lr | 1.2 | 1.6 | 0.5 | 0 | [2] |
+| 1.2D + 1.6Lr + 1.0L | 1.2 | 1 | 1.6 | 0 | [3] |
+| 1.2D + 1.6L + 0.3S | 1.2 | 1.6 | 0 | 0.3 | [4] |
+| 1.2D + 1.0S + 1.0L | 1.2 | 1 | 0 | 1 | [5] |
 
 **Sources**
 
 1. ASCE 7-22 Section 2.3.1, the first basic strength combination, gravity loads only (to confirm against your edition)
 2. ASCE 7-22 Section 2.3.1, the second basic strength combination, gravity loads only (to confirm against your edition)
 3. ASCE 7-22 Section 2.3.1, the third basic strength combination, gravity loads only, with the full live load as for floors over 100 lb/ft² (to confirm against your edition)
+4. ASCE 7-22 Section 2.3.1, the second basic strength combination with snow in place of roof live load (to confirm against your edition)
+5. ASCE 7-22 Section 2.3.1, the third basic strength combination with snow in place of roof live load; the factor on snow went from 1.6 to 1.0 when ground snow loads became strength-level ones, as Snow and Rain Loads in ASCE 7-22 (STRUCTURE magazine) explains (to confirm against your edition)
+
+## `[[framing]]`
+
+3 rows.
+
+| `slug` | `label` | `girder` | `beam` | `column` | `floors_above` | `roof_dead_kn_m2` | `roof_live_kn_m2` | `floor_dead_kn_m2` | `floor_live_kn_m2` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|
+| joist-roof | slab on grade with a joist roof | joist-girder | steel-joist-roof | steel | 0 | 1.2 | 0.96 | 5 | 11.49 | [1] |
+| multistory-steel | multistory steel | composite-beam | composite-beam | steel | 1 | 1.2 | 0.96 | 5 | 11.49 | [2] |
+| precast | precast concrete | inverted-tee | double-tee | concrete | 0 | 3.6 | 0.96 | 5 | 11.49 | [3] |
+
+**Sources**
+
+1. Our own assumption: a roof of 25 lb/ft² with its steel, against about 24 lb/ft² without its ceiling and services in a worked example by Vukazich (San José State University); the roof live load is the roof-live row above, and a floor over it is taken as in multistory-steel
+2. Our own assumption: one more hall overhead, a floor of 104 lb/ft² with its concrete on steel deck, its steel and its finishes, and the roof of joist-roof; the live loads are the linwood-2023 and roof-live rows above
+3. PCI Design Handbook load tables (2017): a 10 ft wide, 24 in double tee weighs 47 lb/ft² alone and 84 lb/ft² with 3 in of topping. Our own assumption: 20 lb/ft² more for the beams under it and 8 lb/ft² for roofing; the live loads are the linwood-2023 and roof-live rows above
 
 ## `[[steel]]`
 

@@ -25,6 +25,7 @@ from dataclasses import asdict, dataclass, replace
 from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
+from ...data import by_slug
 from ...draw import Group, Layer, Meta, Rect, Text, text_width
 from ...geometry.plan import bounding_box
 from ...pathways.raceways import check as check_raceways
@@ -34,6 +35,7 @@ from ...spaces.building_joints import sure_joints
 from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
 from ...spaces.raised_floor import load_text
+from ...spaces.structural import StructuralError
 from ...supports.racking import tube
 from ..power_cooling import GEAR_COLORS, TAGS
 from ..structural_loads import add_loads
@@ -43,7 +45,7 @@ from .block_totals import block_totals
 from .block_totals import said as blocks_said
 from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
-from .columns import assumed_note
+from .columns import assumed_note, column_sizes, sizes_note
 from .corridors import add_corridors, check_fronts
 from .device_power import device_power, power_problems
 from .diverse_paths import diverse_paths, second_tray
@@ -310,6 +312,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         hangers ``along_ft`` and ``across_ft`` apart, how many ``hangers``, and the ``used_pct`` of
         its rating. When its columns are assumed, ``columns`` is where each one stands in the best
         layout, by its center.
+        When their file names the ``framing`` too, ``column_sizes`` has the first sizes: the load
+        on the busiest column and the column that carries it, and the depths of the girders and of
+        the members between them.
         When it has two MDAs or more, ``paths`` says what the trunks of each two share in the best
         layout: the MDAs ``a`` and ``b``, the ``gap_m`` between them, whether they are ``diverse``,
         the ``corridors`` and the ``shared_tray_m``, and the pods that losing one tray or fitting
@@ -359,6 +364,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             {"name": k.name, "x_mm": (a + c) / 2, "y_mm": (b + e) / 2, "size_mm": c - a}
             for k in room.floor.keepouts if k.kind == "column"
             for a, b, c, e in [bounding_box(k.outline)]]}  # fmt: skip
+        framed, said = _framed(hall, room)
+        columns |= framed
+        notes += said
     if found.crowded and found.designs:
         notes.append(found.crowded + " The layouts listed keep the limit.")
     if found.designs:
@@ -453,6 +461,49 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
             **doors, **columns,
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
+
+
+def _framed(hall: HallFile, room: Layout) -> tuple[dict[str, Any], list[str]]:
+    """First sizes for the assumed columns and the members over them, and what to say of them."""
+    want = hall.room.column_grid
+    if want is None:
+        return {}, []
+    try:
+        found = column_sizes(room, want, ceiling_mm=hall.room.ceiling_mm,
+                             hung_kn_m2=hung_from(hall)[0])  # fmt: skip
+    except StructuralError as e:
+        return {}, [f"the assumed columns have no first size: {e}"]
+    if found is None:
+        return {}, []
+    said = {"framing": want.framing, "girder_depth_mm": found.girder_depth_mm,
+            "beam_depth_mm": found.beam_depth_mm}  # fmt: skip
+    if found.columns:
+        said |= {"tributary_m2": found.tributary_m2, "factored_kn_m2": found.factored_kn_m2,
+                 "combination": found.combination, "load_kn": found.load_kn,
+                 "column": found.column.label, "capacity_kn": found.column.capacity_kn,
+                 "finished_mm": found.finished_mm}  # fmt: skip
+    return {"column_sizes": said}, [sizes_note(found, want),
+                                    *(n[0].lower() + n[1:] for n in found.notes)]  # fmt: skip
+
+
+def hung_from(hall: HallFile) -> tuple[float, str]:
+    """What may hang from the structure over a hall, in kN/m², and where the value is from: its
+    file's ``[structure]``, or the value assumed for every hall.
+
+    Parameters
+    ----------
+    hall
+        The hall.
+
+    Returns
+    -------
+    tuple[float, str]
+        The load and its source, empty when the file gives it.
+    """
+    if hall.structure and hall.structure.hanging_kn_m2 is not None:
+        return hall.structure.hanging_kn_m2, ""
+    row = by_slug("structural_loads", "rating")["hanging"]
+    return float(row["hanging_kn_m2"]), row["source"]
 
 
 def problems(hall: HallFile, made: Finished, rules: RuleSet | None = None) -> list[Problem]:

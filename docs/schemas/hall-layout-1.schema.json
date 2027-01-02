@@ -785,6 +785,24 @@
         },
         "move": {
           "type": "boolean"
+        },
+        "framing": {
+          "type": "string"
+        },
+        "floors_above": {
+          "type": "integer"
+        },
+        "floor_live_kn_m2": {
+          "type": "number"
+        },
+        "snow_kn_m2": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        },
+        "min_column_mm": {
+          "type": "number"
         }
       },
       "required": [],

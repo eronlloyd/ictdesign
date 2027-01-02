@@ -160,7 +160,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`standards.toml`](standards.md) | topic | 24 |  |
 | [`stock_lengths.toml`](stock_lengths.md) | part | 5 |  |
 | [`strand.toml`](strand.md) | strand | 4 | provisional |
-| [`structural.toml`](structural.md) | member, bay, floor_load, combination, steel, hss, concrete | 29 |  |
+| [`structural.toml`](structural.md) | member, bay, floor_load, combination, framing, steel, hss, concrete | 36 |  |
 | [`structural_loads.toml`](structural_loads.md) | load, floor_type, rating, rack, rule | 21 | provisional |
 | [`strut.toml`](strut.md) | profile, lateral, material, hole, rod, nut, anchor, column, deflection | 44 |  |
 | [`su_cables.toml`](su_cables.md) | architecture, fabric, part, length, count, total, question | 228 |  |

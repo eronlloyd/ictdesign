@@ -156,12 +156,13 @@ Longer spans put more on each column and need deeper members.
 [`estimate`](../reference/spaces/structural.md) takes the loads of every level the columns carry
 and sizes the busiest column. This hall has one story on a slab on grade, so its columns carry
 the roof alone: 1.2 kN/m² assumed for the roof and its steel, 1.0 kN/m² assumed for the trays,
-piping and busway hung from it, and the least roof live load of 0.96 kN/m² (20 lb/ft²):
+piping and busway hung from it, and the least roof live load of 0.96 kN/m² (20 lb/ft²). What hangs
+has an input of its own, since it is the load the cabling design controls:
 
 ```pycon
 >>> from ictdesign.spaces.structural import Level, estimate
 >>> # A first size for the steel: what the roof weighs, in kN/m²
->>> roof = Level("Roof", dead_kn_m2=1.2 + 1.0, roof_live_kn_m2=0.96)
+>>> roof = Level("Roof", dead_kn_m2=1.2, hung_kn_m2=1.0, roof_live_kn_m2=0.96)
 >>> e = estimate(fit.grid, [roof], height_mm=7000, girders_along="y")
 >>> # The area one column carries, and its load
 >>> e.tributary_m2, e.combination, e.factored_kn_m2, e.load_kn
@@ -205,6 +206,44 @@ sections in the table carry that, and a concrete column finishes at the full 600
 When the finished size comes out larger than the grid was fitted with, `notes` says so: fit
 again with the larger `column_mm`.
 
+The check looks at loads straight down alone, and a real column also bends and gets knocked. Give
+`min_column_mm`, the least side of the column before its cover, to leave room for that. Snow goes on
+the roof as `snow_kn_m2`, and the combination that gives the most is used, with the snow or with the
+roof live load:
+
+```pycon
+>>> # A snowy site, and no column under 250 mm
+>>> snowy = Level("Roof", dead_kn_m2=1.2, hung_kn_m2=1.0, roof_live_kn_m2=0.96, snow_kn_m2=2.5)
+>>> e = estimate(fit.grid, [snowy], height_mm=7000, girders_along="y", min_column_mm=250)
+>>> e.combination, e.load_kn
+('1.2D + 1.0S + 1.0L', 689.7)
+>>> e.column.label, e.finished_mm
+('HSS 254 x 254 x 9.5 mm', 354.0)
+```
+
+Use the roof's snow load at the strength level, as ASCE 7-22 gives it. One worked out with an older
+edition is lower, and needs that edition's factors.
+
+## Start from a framing system
+
+When nobody has said how the building is carried, start from a named system. Each row of `framing` in
+[`structural.toml`](../reference/data/structural.md) has the members, the kind of column and the loads
+to begin with:
+
+```pycon
+>>> from ictdesign.spaces.structural import framings
+>>> # The same grid carried three ways, with 1.0 kN/m² hung
+>>> for system in framings().values():
+...     e = system.estimate(fit.grid, height_mm=7000, hung_kn_m2=1.0, girders_along="y")
+...     print(f"{system.slug}: {e.load_kn:,.0f} kN, {e.column.label}")
+joist-roof: 560 kN, HSS 203 x 203 x 6.4 mm
+multistory-steel: 3,852 kN, HSS 356 x 356 x 12.7 mm
+precast: 947 kN, 300 mm square concrete
+```
+
+Multistory steel has one more hall overhead, which is where its load comes from. Say how many floors
+there are with `floors_above`, and what they carry with `live_kn_m2`.
+
 ## Hand the grid on
 
 The fitted grid goes into a floor as keepouts, so
@@ -218,6 +257,9 @@ layout file as its `[columns]` table:
 >>> fit.grid.columns_table(rows_along="x")
 {'size_mm': 600.0, 'along_rows_mm': [7200.0, 21400.0, 35600.0, 49800.0], 'across_rows_mm': [9300.0, 18900.0]}
 ```
+
+A hall layout file can also do the whole estimate for a room with no model:
+[name the framing](room-shapes.md#size-the-columns) beside the longest span.
 
 ## Show the grid on a floor plan
 
@@ -253,7 +295,7 @@ hide and show. Pass `visible=False` to start with it hidden.
 - Reduction of live load for area, and the column's own weight.
 - Bending in the columns, and the rounded corners of a hollow section, which the manual's
   tables take a few percent of area for.
-- Rooftop equipment, snow, rain and ponding: add them to the roof level's loads.
+- Rooftop equipment, rain, ponding and snow that drifts: add them to the roof level's loads.
 
 Every rule and factor has a row with its source in `structural.toml`. The member depths are from
 Ruddy and Ioannides's *Rules of Thumb for Steel Design* (AISC) and the Steel Joist Institute's

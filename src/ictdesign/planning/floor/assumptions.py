@@ -451,6 +451,37 @@ def _of_columns(hall: HallFile, made: Finished) -> Iterator[HallValue]:
     yield HallValue("columns", "Columns, where the plan shows them", n, "",
                     "Where rows and corridors fit", PEOPLE["structural"],
                     "Estimated from the longest span the hall's file gives")  # fmt: skip
+    yield from _of_framing(hall)
+
+
+def _of_framing(hall: HallFile) -> Iterator[HallValue]:
+    """The loads the first sizes of the assumed columns are worked out with."""
+    want = hall.room.column_grid
+    if not want or not want.framing:
+        return
+    system = want.system()
+    used, ask = "First sizes for the columns and what spans them", PEOPLE["structural"]
+    yield HallValue("room.column_grid.roof_dead_kn_m2", "Weight of the roof with its steel or "
+                    "concrete", system.roof_dead_kn_m2, "kN/m²", used, ask,
+                    system.source)  # fmt: skip
+    if want.floors_above is None:
+        yield HallValue("room.column_grid.floors_above", "Floors over the hall",
+                        system.floors_above, "", used, ask,
+                        f"Usual with {system.label}")  # fmt: skip
+    n = system.floors_above if want.floors_above is None else want.floors_above
+    if n:
+        yield HallValue("room.column_grid.floor_dead_kn_m2", "Weight of each floor above",
+                        system.floor_dead_kn_m2, "kN/m²", used, ask, system.source)  # fmt: skip
+        if want.floor_live_kn_m2 is None:
+            yield HallValue("room.column_grid.floor_live_kn_m2", "Load on each floor above",
+                            system.floor_live_kn_m2, "kN/m²", used, ask,
+                            system.source)  # fmt: skip
+    if want.snow_kn_m2 is None:
+        yield HallValue("room.column_grid.snow_kn_m2", "Snow on the roof", 0.0, "kN/m²", used, ask,
+                        "Left out until the site's snow load is known")  # fmt: skip
+    if want.height_mm is None:
+        yield HallValue("room.column_grid.height_mm", "Height of a column", hall.room.ceiling_mm,
+                        "mm", used, ask, "The room's ceiling (room.ceiling_mm)")  # fmt: skip
 
 
 def _of_joints(made: Finished) -> Iterator[HallValue]:

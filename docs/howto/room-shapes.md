@@ -165,6 +165,34 @@ span, and they stay where they are unless more pods fit:
 Pods are counted before any cable is laid when the lines move. Moving takes seconds in a room this size and
 over a minute in one of 15,000 m².
 
+### Size the columns
+
+Name what carries the building in `framing`, and the results also say about how large the columns are and how
+deep the girders and the members between them come, which is height the trays can't have. The systems are
+`joist-roof`, `multistory-steel` and `precast`:
+
+```pycon
+>>> from ictdesign.planning.floor.hall_results import results
+>>> # A joist roof on those columns, with snow on it
+>>> framed = loads(
+...     before
+...     + estimated.replace("= 12000}", '= 12000, framing = "joist-roof", snow_kn_m2 = 1.5}')
+...     + after
+... )
+>>> sizes = results(framed, rules, search(**framed.request(rules)))["column_sizes"]
+>>> # The busiest column, and the steel over it
+>>> sizes["load_kn"], sizes["column"], sizes["finished_mm"]
+(529.9, 'HSS 152 x 152 x 6.4 mm', 252.4)
+>>> sizes["girder_depth_mm"], sizes["beam_depth_mm"]
+(850.0, 500.0)
+```
+
+The load that may hang from the structure is `hanging_kn_m2` of `[structure]`, or the value assumed for every
+hall. Give `floors_above` and `floor_live_kn_m2` for a hall with floors over it, `height_mm` for columns taller
+than the ceiling, and `min_column_mm` for the smallest column to take. Every load nobody gave is in the
+[list of what is still assumed](structural-loads.md#list-what-is-still-assumed). [The column grid guide](column-grid.md#start-from-a-framing-system)
+explains the systems and what the estimate leaves out.
+
 !!! warning "Estimated columns are an assumption"
 
     The plan and the notes say so, and give the spans. The structural engineer has to confirm where the

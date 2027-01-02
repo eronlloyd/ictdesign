@@ -19,6 +19,8 @@ from ictdesign.spaces.structural import (
     estimate,
     factored_kn_m2,
     fit_columns,
+    framing,
+    framings,
     hits,
     member_depth_mm,
     members,
@@ -125,6 +127,53 @@ def test_the_governing_combination_matches_a_hand_calculation():
     assert column_load_kn(100, [roof]) == 400.0
 
 
+def test_snow_stands_in_for_the_roof_live_load_and_what_hangs_counts_as_dead():
+    """1.2 x (1.2 + 1.0) + 1.0 x 2.5 = 5.14; 1.2 x 7.2 + 1.6 x 10 + 0.3 x 2.5 = 25.39."""
+    roof = Level("Roof", dead_kn_m2=1.2, roof_live_kn_m2=0.96, hung_kn_m2=1.0, snow_kn_m2=2.5)
+    assert factored_kn_m2([roof]) == (5.14, "1.2D + 1.0S + 1.0L")
+    floor = Level("Floor", dead_kn_m2=5.0, live_kn_m2=10.0)
+    assert factored_kn_m2([roof, floor]) == (25.39, "1.2D + 1.6L + 0.3S")
+    both = Level("Roof", dead_kn_m2=2.2, roof_live_kn_m2=0.96)
+    hung = Level("Roof", dead_kn_m2=1.2, roof_live_kn_m2=0.96, hung_kn_m2=1.0)
+    assert factored_kn_m2([both]) == factored_kn_m2([hung])
+    with pytest.raises(StructuralError, match="not negative"):
+        Level("Roof", dead_kn_m2=1.0, snow_kn_m2=-1)
+
+
+def test_a_least_column_size_holds_when_the_load_needs_less():
+    assert steel_column(100, 4000, min_side_mm=250).side_mm == 254.0
+    assert steel_column(100, 4000, min_side_mm=254).side_mm == 254.0
+    assert concrete_column(10, min_side_mm=410).side_mm == 450
+    with pytest.raises(StructuralError, match="of 450 mm or more"):
+        steel_column(100, 4000, min_side_mm=450)
+    g = ColumnGrid(36000, 24000, (12000, 24000), (12000,))
+    roof = [Level("Roof", dead_kn_m2=2.0)]
+    assert estimate(g, roof, height_mm=6000, min_column_mm=300).finished_mm == 404.8
+    with pytest.raises(StructuralError, match="not negative"):
+        estimate(g, roof, height_mm=6000, min_column_mm=-1)
+
+
+def test_a_framing_brings_its_members_and_loads():
+    """A joist roof by hand: 1.2 x (1.2 + 1.2) + 1.6 x 0.96 = 4.416 kN/m² on 144 m²."""
+    g = ColumnGrid(36000, 24000, (12000, 24000), (12000,))
+    e = framing("joist-roof").estimate(g, height_mm=6000, hung_kn_m2=1.2)
+    assert (e.factored_kn_m2, e.load_kn) == (4.416, 635.9)
+    assert (e.girder_depth_mm, e.beam_depth_mm) == (1000, 500)
+    steel = framing("multistory-steel")
+    assert [v.name for v in steel.levels()] == ["Roof", "Floor 1 above"]
+    assert [v.name for v in steel.levels(floors_above=2)] == [
+        "Roof", "Floor 2 above", "Floor 1 above"]  # fmt: skip
+    assert steel.levels(live_kn_m2=25)[1].live_kn_m2 == 25
+    assert framing("precast").estimate(g, height_mm=6000).beam_depth_mm == 400  # 12000 / 30
+    for f in framings().values():
+        assert {f.girder, f.beam} <= set(members())
+        f.estimate(g, height_mm=6000, hung_kn_m2=1.2)
+    with pytest.raises(StructuralError, match="Unknown framing 'timber'"):
+        framing("timber")
+    with pytest.raises(StructuralError, match="floors above"):
+        steel.levels(floors_above=-1)
+
+
 def test_a_steel_column_matches_a_hand_calculation():
     """HSS 203.2 x 9.53 at 6 m: t = 8.863, A = 6,889 mm², r = 79.42 mm, KL/r = 75.5,
     Fe = 345.9 MPa, Fcr = 0.658^(345/345.9) x 345 = 227.3 MPa, 0.9 x 227.3 x 6,889 = 1,409 kN."""
@@ -187,7 +236,16 @@ def test_girders_may_run_either_way():
 
 
 def test_every_row_has_a_source_and_members_have_a_span_range():
-    for table in ("member", "bay", "floor_load", "combination", "steel", "hss", "concrete"):
+    for table in (
+        "member",
+        "bay",
+        "floor_load",
+        "combination",
+        "framing",
+        "steel",
+        "hss",
+        "concrete",
+    ):
         assert all(r["source"] for r in rows("structural", table))
     assert all(m.min_span_mm < m.max_span_mm and m.span_depth_ratio > 0
                for m in members().values())  # fmt: skip
