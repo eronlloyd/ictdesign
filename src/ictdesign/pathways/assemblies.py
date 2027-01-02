@@ -91,6 +91,7 @@ from ..supports.strut import anchor_for
 from ..units import in_to_mm
 from .components import (
     ALONG,
+    BRIDGE,
     END_PIECES,
     SNAP_MM,
     Component,
@@ -546,6 +547,8 @@ def _along(c: Component) -> list[Line]:
     straight = c.kind in ("segment", "riser")
     for slug in c.fitted:
         row = accessories()[slug]
+        if slug == BRIDGE:
+            out.append(Line(_bridge(c)))
         if row["on"] not in ALONG:
             continue
         what = f"{slug}-straight" if straight else f"{slug}-{c.kind}"
@@ -562,10 +565,40 @@ def _along(c: Component) -> list[Line]:
     return out
 
 
+def _junction_widths(c: Component) -> tuple[float, float]:
+    """The widths of the two trays that meet at a tee or cross, the first arm's line first."""
+    widths = c.arm_widths_mm or (c.width_mm,) * len(c.arms)
+    x, y = c.arms[0]
+    along: list[float] = []
+    across: list[float] = []
+    for (u, v), w in zip(c.arms, widths, strict=True):
+        (along if abs(u * x + v * y) > math.sqrt(0.5) else across).append(w)
+    return max(along), max(across or along)
+
+
+def _bridge(c: Component) -> PartType:
+    """The crossover bridge on a junction: a maker's kit for its two widths, if there is one."""
+    from .bridge_kits import kits_for
+
+    row = accessories()[BRIDGE]
+    one, other = _junction_widths(c)
+    kit = next(iter(kits_for(one, other)), None) if c.kind == "cross" else None
+    if kit:
+        return PartType(kit.slug, f"{row['label']}, {kit.maker} {kit.part}", BRIDGE, "accessory",
+                        source=kit.source)  # fmt: skip
+    wide = "x".join(str(round(w)) for w in sorted((one, other), reverse=True))
+    return PartType(f"generic:{BRIDGE}-{c.kind}-{wide}", f"{row['label']}, {c.kind}, trays "
+                    f"{wide.replace('x', ' and ')} mm wide, made to order", BRIDGE, "accessory",
+                    source=row["source"])  # fmt: skip
+
+
 def _with_fitted(t: AssemblyType, c: Component) -> AssemblyType:
     if not c.fitted:
         return t
     size = f"-{_q(c.length_mm)}mm" if c.kind in ("segment", "riser") else ""
+    if BRIDGE in c.fitted:
+        one, other = _junction_widths(c)
+        size = f"-{round(one)}x{round(other)}mm"
     return replace(t, slug=f"{t.slug}-{'-'.join(c.fitted)}{size}", lines=(*t.lines, *_along(c)))
 
 

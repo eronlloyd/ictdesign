@@ -1096,12 +1096,14 @@ _COVER_SLOT_MM = 60.0  # a slot across a ventilated cover, and the metal between
 
 
 def _fitted_shape(c: Component) -> tuple[Geometry, ...]:
-    """The covers, solid bottom, side panels and divider fitted to a length, turn or climb."""
+    """The covers, solid bottom, side panels, divider and bridge on a length, turn or climb."""
     if not c.fitted:
         return ()
-    from ..pathways.components import ALONG, accessories
+    from ..pathways.components import ALONG, BRIDGE, accessories
 
     where = [(slug, on) for slug in c.fitted if (on := accessories()[slug]["on"]) in ALONG]
+    if BRIDGE in c.fitted:  # its plate sits on top of the sides, where a cover would
+        where.append((BRIDGE, "top"))
     w, d, t = c.product.width_mm, c.depth_mm, _SHEET_MM * 1.5
     lift = _RUNG_LIFT_MM.get(c.carrier, t)  # on top of the rungs or the wires
     heights = {"top": (d, d + t), "bottom": (lift, lift + t), "middle": (lift, d),

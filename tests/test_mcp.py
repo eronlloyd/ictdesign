@@ -243,3 +243,29 @@ def test_the_rules_resources():
     assert pol["methods"]["B"]["descriptor"].startswith("B / Type-B / KU-KU")
     with pytest.raises(api.ApiError, match="the topics are"):
         api.rules("nope")
+
+
+def test_tray_branches_from_racks_and_from_a_point():
+    async def calls(c):
+        study = (await c.call_tool("tray_study_example", {})).structured_content["study"]
+        one = await c.call_tool("tray_branches", {"study": study, "drawing": "diagram"})
+        two = await c.call_tool("tray_branches", {"study": study, "start": ["MDA", "HDA"],
+                                                  "phase": 1})  # fmt: skip
+        at = {"tray": "West avenue", "x_mm": 3400, "y_mm": 4000}
+        point = await c.call_tool("tray_branches", {"study": study, "point": at})
+        half = await c.call_tool("tray_branches", {"study": study, "point": {"tray": "Row A"}})
+        wrong = await c.call_tool("tray_branches", {"study": study, "start": ["NONE"]})
+        return one, two, point, half, wrong
+
+    one, two, point, half, wrong = run(calls)
+    r = one.structured_content
+    assert r["start"] == "MDA" and r["svg"].startswith("<svg") and not r["ok"]
+    assert any("the limit is" in p["message"] for p in r["problems"])
+    for b in r["branches"]:  # what comes on goes off again
+        assert sum(x["cables"] for x in b["exits"]) == b["cables"]
+        assert sum(x["cables"] for x in b["flows"]) == b["cables"]
+    assert two.structured_content["start"] == "MDA, HDA"
+    roots = [b for b in point.structured_content["branches"] if b["from"] is None]
+    assert {b["heading"] for b in roots} == {"north", "south"}
+    assert half.is_error and "x_mm, y_mm missing" in half.content[0].text
+    assert not wrong.structured_content["ok"]
