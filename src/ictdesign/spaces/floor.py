@@ -630,8 +630,10 @@ class Layout:
     """A floor with its spaces, placed racks, pathways and perforated tiles, and (from
     ``spaces.hall``) its aisle containment, coordination zones and the heights its checks
     keep. ``building`` says which model and room it was planned in, and ``mirrored_from`` the
-    layout it mirrors. ``design.from_layout`` writes its racks, devices and ``patch_cables`` as
-    a short document. ``check`` finds what does not fit; ``floor_plan`` draws it."""
+    layout it mirrors; ``turned_deg`` is how far the building is turned in it, clockwise about its
+    origin (``spaces.floor_turn``). ``design.from_layout`` writes its racks, devices and
+    ``patch_cables`` as a short document. ``check`` finds what does not fit; ``floor_plan`` draws
+    it."""
 
     floor: Floor
     spaces: list[Space] = field(default_factory=list)
@@ -671,6 +673,7 @@ class Layout:
     mirrored_from: str = ""  # the name of the layout it is the mirror image of
     patch_cables: list[str] = field(default_factory=list)  # lines of cabling.patching
     basis: tuple[Basis, ...] = ()  # the editions of codes and standards it is held to
+    turned_deg: float = 0.0  # clockwise from how the building's model has it (spaces.floor_turn)
 
     def ceiling(self, space: Space | None = None) -> float:
         """The clear height of ``space`` above the finished floor: its own ``ceiling_mm``, else

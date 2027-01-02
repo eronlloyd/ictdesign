@@ -162,9 +162,60 @@ over to the new floor:
 `racks=placed.layout.racks` brings the racks of the last issue with their devices. Keep `issue.start` and the
 plan for the issue after this one.
 
+## Plan a room at an angle
+
+A room in a wing often stands at an angle to the rest of the building. Its plan is drawn square all the same:
+the building is turned until two of the room's walls run up and across the page, and the plan's north wall is the
+one that faces nearest to north. This wing stands at 30 degrees, with the room in its corner:
+
+```pycon
+>>> room = ((3000, 1000), (6464.1, 3000), (4964.1, 5598.1), (1500, 3598.1))
+>>> door = ((2019.6, 3898.1), (2799, 4348.1), (2724, 4478), (1944.6, 4028))
+>>> hall = ((3000, 1000), (10794.2, 5500), (8294.2, 9830.1), (500, 5330.1))
+>>> wing = Layout(
+...     Floor("East wing", hall, [Keepout("D102", door, "door")]),
+...     [Space("telecommunications-room", "TR 1.02", room)],
+... )
+>>> start = from_layout(wing, "TR 1.02")
+>>> # Place R1 from the room's own walls.
+>>> plan = placing.add(
+...     start.plan,
+...     "rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in",
+...     ["right 600 mm from east wall", "rear 24 in from north wall"],
+... )
+>>> placing.check(plan)
+[]
+>>> d = placing.drawing(plan)
+
+```
+
+<!-- output: d as room-at-an-angle.svg -->
+![TR 1.02 drawn square, 4 m by 3 m: rack R1 near the northeast corner with its clearances in front and behind, and door D102 in the south wall](images/room-at-an-angle.svg)
+
+The N on the drawing is the plan's north, and `to_verify` says how far that is from the building's.
+`turned_deg` is how far the building was turned, clockwise, and `in_building` gives a place in the plan as the
+building has it, such as the room's northeast corner:
+
+```pycon
+>>> start.to_verify[0]
+"The plan's north is 30 degrees east of the building's."
+>>> start.turned_deg
+-30.0
+>>> start.in_building((4000, 0))
+(6464.102, 3000.0)
+
+```
+
+`to_layout` gives the whole floor turned as far, since a rack in a layout faces one of four ways. Its
+`turned_deg` says so, and [`write_ifc_beside`](../reference/ifc/beside.md) puts the racks at the building's own
+angle in the file you send the architect. The building's floor tiles and column lines can't be turned with it, and
+neither can racks and trays of the building's own model. They are listed in `left_out`. Racks you placed
+elsewhere on the floor can't be turned either, so `to_layout` stops with the reason: plan rooms at different
+angles in layouts of their own.
+
 ## What it doesn't do
 
-A room that stands at an angle in the building is refused with the reason. Plan it in the
+A room in which no two walls are square to each other is refused with the reason. Plan it in the
 [layout](../reference/spaces/floor.md) instead. A room that isn't a rectangle keeps its shape, and its walls are
 numbered for the statements to name. Rules, guides, locks and reasons stay with the plan:
 [keep a placement that breaks a rule](rules-set-aside.md) shows how to put them on a sheet.

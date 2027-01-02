@@ -472,6 +472,7 @@ nav = [
       { "spaces.floor_crop" = "reference/spaces/floor_crop.md" },
       { "spaces.floor_move" = "reference/spaces/floor_move.md" },
       { "spaces.floor_plan" = "reference/spaces/floor_plan.md" },
+      { "spaces.floor_turn" = "reference/spaces/floor_turn.md" },
       { "spaces.frame" = "reference/spaces/frame.md" },
       { "spaces.framing" = "reference/spaces/framing.md" },
       { "spaces.hall" = "reference/spaces/hall.md" },
