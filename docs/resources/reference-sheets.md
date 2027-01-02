@@ -122,11 +122,11 @@ Rollable ribbon packs up to 8 times the fibers of loose tube into the same cross
 
 ### Optical loss budget, worked: will the link close?
 
-r3 · 1 page
+r4 · 1 page
 
-[![Four worked steps. 1. Link attenuation: A equals α times L plus n sub c times a sub c plus n sub s times a sub s plus M sub c; equals 0.4 dB/km times 2.5 km plus 2 times 0.5 dB plus 4 times 0.1 dB plus 3 dB; equals 5.4 dB. 2. Attenuation the transceivers allow: A sub max equals P sub min minus S sub rx minus P sub pen minus M; equals −8.2 dBm minus open −14.4 dBm close minus 0 dB minus 0 dB; equals 6.2 dB. 3. Power at the receiver: P sub R equals P sub min minus A; equals −8.2 dBm minus 5.4 dB; equals −13.6 dBm is at least S sub rx plus P sub pen equals −14.4 dBm. 4. What is left: spare equals A sub max minus A equals 0.8 dB. A stacked bar shows the link attenuation by component, fiber 1 dB, connectors (mated pairs) 1 dB, splices 0.4 dB, cable margin 3 dB, against 6.2 dB allowed, leaving 0.8 dB spare.](sheets/optical-loss-budget.png){ loading=lazy }](sheets/optical-loss-budget-letter.pdf)
+[![Four worked steps. 1. Link loss: A equals α times L plus n sub c times a sub c plus n sub s times a sub s; equals 0.4 dB/km times 2.5 km plus 2 times 0.5 dB plus 4 times 0.1 dB; equals 2.4 dB. 2. Attenuation the transceivers allow: A sub max equals P sub min minus S sub rx minus P sub pen minus M; equals −8.2 dBm minus open −14.4 dBm close minus 0 dB minus 0 dB; equals 6.2 dB. 3. Power at the receiver: P sub R equals P sub min minus A; equals −8.2 dBm minus 2.4 dB; equals −10.6 dBm is at least S sub rx plus P sub pen equals −14.4 dBm. 4. What is left: spare equals A sub max minus A equals 3.8 dB. A stacked bar shows the link loss by component, fiber 1 dB, connectors (mated pairs) 1 dB, splices 0.4 dB, against 6.2 dB allowed, leaving 3.8 dB spare, of which 3 dB is the margin to keep.](sheets/optical-loss-budget.png){ loading=lazy }](sheets/optical-loss-budget-letter.pdf)
 
-Add up what the link loses, subtract it from what the transceivers allow, and check the power left at the receiver. This 2.5 km 10GBASE-LR link loses 5.4 dB of the 6.2 dB its optics allow, so −13.6 dBm reaches the receiver with 0.8 dB to spare.
+Add up what the link loses, subtract it from what the transceivers allow, and check the power left at the receiver. This 2.5 km 10GBASE-LR link loses 2.4 dB of the 6.2 dB its optics allow, so −10.6 dBm reaches the receiver with 3.8 dB to spare. That covers the 3 dB margin kept for repairs and aging.
 
 - **Print:** [PDF, US Letter](sheets/optical-loss-budget-letter.pdf) · [PDF, ISO A4](sheets/optical-loss-budget-a4.pdf)
 - **Share:** [PNG, 1920 × 1080](sheets/optical-loss-budget.png) · [SVG](sheets/optical-loss-budget.svg)
@@ -641,11 +641,11 @@ Underground plant is drawn in orange, the communication locate color; aerial str
 
 ### PON at a glance: wavelengths, loss classes and a split worked
 
-r4 · 1 page
+r5 · 1 page
 
-[![Wavelength bands on one scale from 1250 to 1600 nm: GPON B+ downstream 1480–1500 nm, upstream 1260–1360 nm; GPON C+ downstream 1480–1500 nm, upstream 1290–1330 nm; XGS-PON N1, N2, E1, E2 downstream 1575–1580 nm, upstream 1260–1280 nm. Attenuation range of each path loss class: GPON B+ 13 to 28 dB; GPON C+ 17 to 32 dB; XGS-PON N1 14 to 29 dB; XGS-PON N2 16 to 31 dB; XGS-PON E1 18 to 33 dB; XGS-PON E2 20 to 35 dB. Systems: GPON (ITU-T G.984.2) 2.49 Gb/s down, 1.24 Gb/s up; XGS-PON (ITU-T G.9807.1) 9.95 Gb/s down, 9.95 Gb/s up. A 1:32 split worked: Fiber 0.74 dB; Connectors (mated pairs) 3 dB; Splices 0.6 dB; Splitters 1:8 and 1:4 18 dB; Cable margin 3 dB; Total, against class B+ 13 to 28 dB 25.34 dB.](sheets/pon-at-a-glance.png){ loading=lazy }](sheets/pon-at-a-glance-letter.pdf)
+[![Wavelength bands on one scale from 1250 to 1600 nm: GPON B+ downstream 1480–1500 nm, upstream 1260–1360 nm; GPON C+ downstream 1480–1500 nm, upstream 1290–1330 nm; XGS-PON N1, N2, E1, E2 downstream 1575–1580 nm, upstream 1260–1280 nm. Attenuation range of each path loss class: GPON B+ 13 to 28 dB; GPON C+ 17 to 32 dB; XGS-PON N1 14 to 29 dB; XGS-PON N2 16 to 31 dB; XGS-PON E1 18 to 33 dB; XGS-PON E2 20 to 35 dB. Systems: GPON (ITU-T G.984.2) 2.49 Gb/s down, 1.24 Gb/s up; XGS-PON (ITU-T G.9807.1) 9.95 Gb/s down, 9.95 Gb/s up. A 1:32 split worked: Fiber 0.74 dB; Connectors (mated pairs) 3 dB; Splices 0.6 dB; Splitters 1:8 and 1:4 18 dB; Total, against class B+ 13 to 28 dB 22.34 dB.](sheets/pon-at-a-glance.png){ loading=lazy }](sheets/pon-at-a-glance-letter.pdf)
 
-GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 1290–1330 nm band, clear of XGS-PON's 1260–1280 nm. The class sets the loss the ODN must fall within: a 1:32 split over 2.46 km loses 25.34 dB, inside class B+ with 2.66 dB to spare.
+GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 1290–1330 nm band, clear of XGS-PON's 1260–1280 nm. The class sets the loss the ODN must fall within: a 1:32 split over 2.46 km loses 22.34 dB, inside class B+ with 5.66 dB to spare, more than the 3 dB to keep for repairs and aging.
 
 - **Print:** [PDF, US Letter](sheets/pon-at-a-glance-letter.pdf) · [PDF, ISO A4](sheets/pon-at-a-glance-a4.pdf)
 - **Share:** [PNG, 1920 × 1080](sheets/pon-at-a-glance.png) · [SVG](sheets/pon-at-a-glance.svg)
@@ -654,9 +654,9 @@ GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 12
 
 ### PON split plans and loss: centralized and cascaded, to 32 and 64
 
-r3 · 1 page
+r4 · 1 page
 
-[![Table of PON split plans with the worst ONT's loss and its margin against GPON B+, GPON C+, XGS-PON N1 (up): 1:32, 32 ONTs, 24.4 dB, margins +3.6 dB, +7.6 dB, +3.7 dB; 1:64, 64 ONTs, 27.8 dB, margins +0.2 dB, +4.2 dB, +0.3 dB; 1:2 → 1:16, 32 ONTs, 26.1 dB, margins +1.9 dB, +5.9 dB, +2.0 dB; 1:4 → 1:8, 32 ONTs, 26.1 dB, margins +1.9 dB, +5.9 dB, +2.0 dB; 1:8 → 1:4, 32 ONTs, 26.1 dB, margins +1.9 dB, +5.9 dB, +2.0 dB; 1:8 → 1:8, 64 ONTs, 29.3 dB, margins -1.3 dB, +2.7 dB, -1.2 dB. Bar chart of the margins. Table of splitter loss: 1:2 3.9 dB; 1:4 7.4 dB; 1:8 10.6 dB; 1:16 14.1 dB; 1:32 17.5 dB; 1:64 20.9 dB.](sheets/split-plans.png){ loading=lazy }](sheets/split-plans-letter.pdf)
+[![Table of PON split plans with the worst ONT's loss and its margin against GPON B+, GPON C+, XGS-PON N1 (up): 1:32, 32 ONTs, 21.4 dB, margins +6.6 dB, +10.6 dB, +6.7 dB; 1:64, 64 ONTs, 24.8 dB, margins +3.2 dB, +7.2 dB, +3.3 dB; 1:2 → 1:16, 32 ONTs, 23.1 dB, margins +4.9 dB, +8.9 dB, +5.0 dB; 1:4 → 1:8, 32 ONTs, 23.1 dB, margins +4.9 dB, +8.9 dB, +5.0 dB; 1:8 → 1:4, 32 ONTs, 23.1 dB, margins +4.9 dB, +8.9 dB, +5.0 dB; 1:8 → 1:8, 64 ONTs, 26.3 dB, margins +1.7 dB, +5.7 dB, +1.8 dB. Bar chart of the margins. Table of splitter loss: 1:2 3.9 dB; 1:4 7.4 dB; 1:8 10.6 dB; 1:16 14.1 dB; 1:32 17.5 dB; 1:64 20.9 dB.](sheets/split-plans.png){ loading=lazy }](sheets/split-plans-letter.pdf)
 
 A split plan divides one OLT port among 32 or 64 homes, in one splitter or in a cascade. The splits cost nearly the same either way; what decides the plan is the margin the farthest home has left in the optics' class.
 

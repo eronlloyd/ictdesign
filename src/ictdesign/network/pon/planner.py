@@ -14,8 +14,9 @@ outputs' worth of splitters; each splitter takes one OLT port once it serves any
 ports run from as few as the subscribers fill to one per splitter. The **fill** is the
 subscribers over the outputs built. A ratio *fits* when a balanced 1:n at the area's distance
 closes the class's budget in both directions (``ont_budgets``, the worst case) and its reach
-(``port_reach``); the planner picks the largest ratio that fits, which needs the fewest ports,
-unless a ``split`` is given. Splits in cascade lose the same as one of their product, so
+(``port_reach``). Of the ratios that fit, the planner picks the largest that also keeps the 3 dB
+cable margin (or, where none does, the largest that fits), since a larger ratio needs fewer
+ports, unless a ``split`` is given. Splits in cascade lose the same as one of their product, so
 the ratio stands for a cascade too.
 
 >>> from ictdesign.network.pon import plan_area
@@ -25,10 +26,13 @@ the ratio stands for a cascade too.
 >>> c = p.chosen
 >>> c.splitters, c.olt_ports, round(c.fill_pct, 1)
 (7, (3, 7), 35.7)
->>> [(o.split, o.fits) for o in p.options]
-[(8, True), (16, True), (32, True), (64, False)]
->>> p.options[-1].why
-'Over the power budget: the path can lose 29.5 dB, over the class maximum of 28 dB.'
+>>> [(o.split, o.fits, o.keeps_margin) for o in p.options]
+[(8, True, True), (16, True, True), (32, True, True), (64, True, False)]
+>>> round(p.options[-1].margin_db, 2)
+1.5
+>>> far = plan_area("Oak", 60, distance_m=15000)
+>>> far.options[-1].why
+'Over the power budget: the path can lose 29.3 dB, over the class maximum of 28 dB.'
 """
 
 import math
@@ -59,6 +63,7 @@ class SplitOption:
     splitters: int
     olt_ports: tuple[int, int]  # (fewest, most): filled in order, or one per splitter
     fill_pct: float  # subscribers over outputs built
+    keeps_margin: bool = True  # fits, and still has the cable margin to spare
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,7 +128,9 @@ def plan_area(name: str, units: int, *, distance_m: float, take_rate_pct: float 
     if split is not None:
         chosen = next(o for o in options if o.split == split)
     else:
-        chosen = max((o for o in options if o.fits), key=lambda o: o.split, default=None)
+        chosen = max(
+            (o for o in options if o.fits), key=lambda o: (o.keeps_margin, o.split), default=None
+        )
     return AreaPlan(name, unit, units, subscribers, spares, outputs, cls, options, chosen)
 
 
@@ -131,8 +138,7 @@ def _option(n: int, cls: PathClass, distance_m: float, drop_m: float, subscriber
             outputs: int) -> SplitOption:  # fmt: skip
     plan = gpon([n], feeder_m=distance_m - drop_m, drop_m=drop_m)
     b = ont_budgets(plan, pon_class=cls.slug, write=False)["ont-1"]
-    margin = min(min(k.sensitivity_margin_db, cls.max_loss_db - k.max_loss_db)
-                 for k in (b.downstream, b.upstream))  # fmt: skip
+    margin = b.spare_db
     why = ""
     if not at_least(margin, 0.0):
         if not within(b.max_loss_db, cls.max_loss_db):
@@ -148,7 +154,8 @@ def _option(n: int, cls: PathClass, distance_m: float, drop_m: float, subscriber
     ports = (math.ceil(subscribers / n) if subscribers else 0, splitters if subscribers else 0)
     fill = 100 * subscribers / (splitters * n)
     return SplitOption(n, not why, why, not at_least(b.min_loss_db, cls.min_loss_db), margin,
-                       splitters, ports, fill)  # fmt: skip
+                       splitters, ports, fill,
+                       not why and at_least(margin, b.downstream.design_margin_db))  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)

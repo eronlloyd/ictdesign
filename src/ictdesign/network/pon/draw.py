@@ -9,21 +9,21 @@ one drawing.
 
 At the first splitter of that tree, 2 km out, the path has lost 0.6 dB of fiber at 1490 nm,
 three connectors (1.5 dB), two splices (0.2 dB) and the 1:4 splitter's G.671 maximum (7.4 dB);
-each ONT adds the rest of the path and the 3 dB cable margin.
+each ONT adds the rest of the path.
 
 The losses are those of ``ont_budgets``: fiber at the class's wavelength, connectors and
 splices at their planning loss and each splitter at the most ITU-T G.671 lets it lose. The
-cable margin counts once, at the ONT, so a splitter's figure is the loss without it.
+cable margin is kept, not lost, so no figure counts it.
 
 >>> from ictdesign.network.pon import cascaded
 >>> from ictdesign.network.pon.draw import budget_charts, split_plan, stage_losses
 >>> odn = cascaded([4, 8], 2000, distribution_m=[800], drop_m=50)
 >>> losses = stage_losses(odn, pon_class="gpon-b-plus")
 >>> losses["s1-1"], losses["s2-1"], losses["ont-1"]
-(9.7, 21.74, 25.45)
+(9.7, 21.74, 22.45)
 >>> d = split_plan(odn, pon_class="gpon-b-plus")
 >>> d.title
-'Split plan, GPON class B+: worst ONT ont-1, 25.4 dB'
+'Split plan, GPON class B+: worst ONT ont-1, 22.4 dB'
 >>> for c in budget_charts(odn, pon_class="gpon-b-plus"):
 ...     print(c.title)
 Loss per ONT against GPON class B+
@@ -74,8 +74,7 @@ def stage_losses(odn: Odn | Graph, root: Hashable | None = None, *,
                  splices_per_run: int = 2,
                  margin_db: float = DEFAULT_MARGIN_DB) -> dict[Hashable, float]:  # fmt: skip
     """The most the path from the OLT has lost at each splitter's outputs and at each ONT, at
-    ``direction``'s wavelength of ``pon_class``. Splitters leave out the cable margin; ONTs
-    count it, as ``ont_budgets`` does.
+    ``direction``'s wavelength of ``pon_class``, without the cable margin.
 
     Parameters
     ----------
@@ -94,7 +93,7 @@ def stage_losses(odn: Odn | Graph, root: Hashable | None = None, *,
     splices_per_run
         Splices in each run.
     margin_db
-        The cable margin, counted at the ONTs.
+        The cable margin to keep, as ``ont_budgets`` takes it; it changes no loss.
 
     Returns
     -------
@@ -123,7 +122,7 @@ def stage_losses(odn: Odn | Graph, root: Hashable | None = None, *,
                 connector_count=end_connectors // 2 + connectors_per_splitter * len(splitters),
                 splice_count=splices_per_run * i, other_loss_db=sum(splitters), margin_db=0.0,
             ))  # fmt: skip
-            out[n] = round(loss.total_db, 2)
+            out[n] = round(loss.nominal_db, 2)
         out[ont] = round(budgets[ont].link(direction).max_loss_db, 2)
     return out
 

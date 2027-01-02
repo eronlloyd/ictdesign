@@ -23,7 +23,10 @@ def test_fit_follows_the_budget_at_the_distance():
     for o in p.options:
         b = pon.ont_budgets(pon.gpon([o.split], feeder_m=5950, drop_m=50), write=False)["ont-1"]
         assert o.fits == b.passes or (o.fits and not b.passes and o.needs_attenuator)
-    assert p.chosen.split == max(o.split for o in p.options if o.fits)
+        assert o.keeps_margin == (o.fits and o.margin_db >= 3)
+    # A 1:64 works here with less than 3 dB to spare, so the planner takes the 1:32.
+    assert p.options[-1].fits and not p.options[-1].keeps_margin
+    assert p.chosen.split == max(o.split for o in p.options if o.keeps_margin) == 32
     # XGS-PON E2 has 7 dB more than B+: a 1:64 fits far further out.
     assert plan_area("A", 100, distance_m=15000, pon_class="xgs-pon-e2").chosen.split == 64
 

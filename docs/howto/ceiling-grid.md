@@ -230,3 +230,6 @@ Points closer together than the hangers count as one, and a point and what is sp
 That is a cautious rule of ours: the makers don't say how the two combine. The ratings are for loads
 straight down that don't move, were read from the makers' documents by a program, and need validation.
 In [a hall's file](plan-a-hall.md), `[ceiling]` asks for the same list for the best layout.
+
+Where nothing can hang at all, [brackets and stands of strut](strut-frames.md) hold from a wall, the floor
+or a cabinet's top.

@@ -10,6 +10,7 @@ import pytest
 from ictdesign.cli import main
 from ictdesign.parts.prices import PriceList
 from ictdesign.pathways.assemblies import bom
+from ictdesign.pathways.trapezes import fit_trapezes
 from ictdesign.planning.floor.cable_bom import (
     NOT_COVERED,
     ROUTED,
@@ -200,7 +201,9 @@ def test_quantities_against_a_count_by_hand():
 
 def test_no_part_of_a_tray_is_lost_or_named_after_it(layout):
     lines = [x for x in quantities(layout).lines if x.section != "Cabinets"]
-    assert sum(x.quantity for x in lines) == pytest.approx(sum(r[0] for r in bom(layout)))
+    held = [t for t, _ in fit_trapezes(layout)]  # a long one under a tee takes a deeper strut
+    assert sum(x.quantity for x in lines) == pytest.approx(
+        sum(r[0] for r in bom(layout, hung=held)))  # fmt: skip
     assert not any("pathway:" in x.part + x.description for x in lines)
     assert len({(x.part, x.unit) for x in lines}) == len(lines)
 

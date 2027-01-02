@@ -94,7 +94,7 @@ This design keeps 24 in and leaves the height for that tier.
 ...     loads = [max(a.load_kg for a in r.anchors) for t, r in found if name in str(t.holds)]
 ...     print(f"{name}: {len(loads)} hangers, up to {max(loads):.0f} kg on an anchor")
 Backbone: 3 hangers, up to 167 kg on an anchor
-Offices: 6 hangers, up to 34 kg on an anchor
+Offices: 7 hangers, up to 34 kg on an anchor
 Machine line: 5 hangers, up to 126 kg on an anchor
 ```
 
@@ -123,9 +123,9 @@ rests more of its weight there than halfway to each side, up to a quarter more. 
 3 each Straight section, generic:solid-12x4
 1 each Horizontal bend 90°, generic:solid-12x4
 4 each Splice plate kit (two plates)
-8.7376 m Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted
-27.7564 m Threaded rod, 3/8 in
-28 each Hold-down clip (tray to support)
+9.2964 m Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted
+29.739 m Threaded rod, 3/8 in
+30 each Hold-down clip (tray to support)
 8 each Wire basket splice kit (clamp washers and bolts)
 ```
 

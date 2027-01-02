@@ -50,6 +50,9 @@ accessories, then hardware, each in the order first met:
 (4, 'each', 'generic:basket-splice-kit', 'Basket splice kit', 'accessory')
 (8, 'each', 'generic:bolt-m6x20', 'M6 × 20 bolt, nut and washer', 'hardware')
 
+``bom_table`` is the same list as a schedule for a sheet or a spreadsheet, and ``bom_drawing``
+draws it.
+
 Anything with a ``parts()`` method that returns ``Line``s explodes and counts the same way, so
 a library type can be an assembly type without changing its own fields: a cable assembly
 (``cabling.assemblies.Assembly.parts``) is its plugs, its cable by length and any power pairs.
@@ -62,15 +65,19 @@ import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Literal, Protocol, get_args, runtime_checkable
+from typing import TYPE_CHECKING, Any, Literal, Protocol, get_args, runtime_checkable
 
 from ..errors import ICTDesignError
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+    from ..draw.sheets import Table
+
 __all__ = ["LEVELS", "UNITS", "BOM_HEADER", "Level", "AssemblyError", "Placement", "PartType",
            "Line", "AssemblyType", "Composite", "Occurrence", "part_key", "parent_key",
-           "explode", "bom"]  # fmt: skip
+           "explode", "bom", "bom_table", "bom_drawing"]  # fmt: skip
 
 Level = Literal["element", "accessory", "hardware"]
 LEVELS: tuple[Level, ...] = get_args(Level)
@@ -367,3 +374,73 @@ def bom(occurrences: Iterable[Occurrence], levels: Sequence[str] = LEVELS) -> li
     rank = {lv: i for i, lv in enumerate(LEVELS)}
     rows = sorted(totals.values(), key=lambda r: rank[r[4]])
     return [(_round(r[0]), *r[1:]) for r in rows if r[4] in levels]
+
+
+_HEADINGS = {"element": "Main parts", "accessory": "Accessories", "hardware": "Hardware"}
+
+
+def bom_table(occurrences: Iterable[Occurrence], *, title: str = "Bill of materials",
+              size_mm: float = 2.0, notes: Sequence[str] = ()) -> Table:  # fmt: skip
+    """The bill of materials of any occurrences as a schedule: the main parts, then the
+    accessories, then the hardware, each under a heading.
+
+    Parameters
+    ----------
+    occurrences
+        What to count, from any package.
+    title
+        The schedule's title.
+    size_mm
+        The height of its text.
+    notes
+        Notes to set under it.
+
+    Returns
+    -------
+    Table
+        The schedule. ``Table.csv`` writes it for a spreadsheet.
+
+    Examples
+    --------
+    >>> cord = AssemblyType("cord", "Cord", "cord", (
+    ...     Line(PartType("generic:plug", "Plug", "plug", "accessory"), 2),
+    ...     Line(PartType("generic:cable", "Cable", "cable", unit="m"), 3)))
+    >>> print(bom_table([Occurrence("cord:1", cord)]).csv().splitlines()[1])
+    Main parts,3,m,generic:cable,Cable
+    """
+    from ..draw.sheets import Column, Heading, Table
+
+    rows: list[Any] = []
+    level = ""
+    for q, unit, slug, name, lv in bom(occurrences):
+        if lv != level:
+            level = lv
+            rows.append(Heading(_HEADINGS[lv]))
+        rows.append((f"{round(q, 2):g}", unit, slug, name))
+    cols = [Column("Qty", 14, "end"), Column("Unit", 12), Column("Part", 62), Column("Name", 82)]
+    return Table(title, cols, rows, size_mm, list(notes))
+
+
+def bom_drawing(occurrences: Iterable[Occurrence], *, title: str = "Bill of materials",
+                notes: Sequence[str] = ()) -> Drawing:  # fmt: skip
+    """``bom_table`` drawn on its own.
+
+    Parameters
+    ----------
+    occurrences
+        What to count, from any package.
+    title
+        The schedule's title.
+    notes
+        Notes to set under it.
+
+    Returns
+    -------
+    Drawing
+        The drawing.
+    """
+    from ..draw import Drawing
+
+    t = bom_table(occurrences, title=title, notes=notes)
+    return Drawing(view=(0, 0, t.width, t.height()), units="mm", stroke=0.25, font=2.0,
+                   title=title).add(*t.draw(0, 0))  # fmt: skip

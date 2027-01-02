@@ -49,7 +49,7 @@ runs they feed, one cable to the next. ``network.pon.osp_views`` draws them.
 [('HQ', 'HH-1', 103.0, 2), ('HH-1', 'Lab', 170.0, 2)]
 >>> b = budgets(site, pon)["ONT-1"]
 >>> b.length_m, round(b.max_loss_db, 2)
-(273.0, 17.13)
+(273.0, 14.13)
 """
 
 from __future__ import annotations
@@ -576,7 +576,7 @@ def _port_key(port: str) -> tuple[str, int]:
 @dataclass(frozen=True, slots=True)
 class Event:
     """One step of an ONT's loss ladder: what it is (``kind``: ``connector``, ``splice``,
-    ``fiber``, ``splitter``, ``attenuator`` or ``margin``), the ``place`` it is at (where a
+    ``fiber``, ``splitter`` or ``attenuator``), the ``place`` it is at (where a
     fiber span starts), its distance from the OLT (``at_m``), a span's ``length_m``, what it
     loses (``loss_db``), the running loss once it is passed (``total_db``) and a ``label``
     saying why it is there."""
@@ -600,7 +600,7 @@ def ladder(site: Site, pon: SitePon, ont: str, *, direction: str = "downstream",
     """Every loss on the path from the OLT to ``ont``, in order, with the running total: the
     OLT's port and ODF connectors, then for each leg its splices, fiber spans and the next
     splitter (its input connectors, its loss, its output connectors), then the terminal's
-    port, the drop, the ONT's connector and the cable margin. The losses are those of
+    port, the drop and the ONT's connector. The losses are those of
     ``budgets`` at the direction's wavelength, so the last total is its ``max_loss_db``.
 
     Parameters
@@ -699,8 +699,6 @@ def ladder(site: Site, pon: SitePon, ont: str, *, direction: str = "downstream",
             for _ in range(last):
                 add("connector", part.at, each["connectors"], f"{part.name}")
         where = part.at
-    if loss.margin_db:
-        add("margin", where, loss.margin_db, "cable margin")
     return out
 
 

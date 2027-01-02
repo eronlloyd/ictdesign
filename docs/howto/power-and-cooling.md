@@ -168,10 +168,10 @@ The hall's [list of parts](hall-netbox.md) counts what `supports()` picks:
 ...     print(quantity, part)
 58 generic:beam-clamp-1-2
 14 generic:beam-clamp-3-4
-706 generic:beam-clamp-3-8
+722 generic:beam-clamp-3-8
 10 generic:beam-clamp-5-8
 >>> clamps(slab)
-[('generic:channel-insert-3-8', 788)]
+[('generic:channel-insert-3-8', 804)]
 ```
 
 Without `hung=` it picks them itself, for beam clamps. `share=True` hangs what lines up from one trapeze, as
@@ -188,7 +188,7 @@ Without `hung=` it draws a separate 3/8 in trapeze for each tray and busway:
 ...     print(n, rod)
 58 Threaded rod, 1/2 in
 14 Threaded rod, 3/4 in
-706 Threaded rod, 3/8 in
+722 Threaded rod, 3/8 in
 10 Threaded rod, 5/8 in
 ```
 
