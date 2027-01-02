@@ -8,9 +8,23 @@ import pytest
 
 from ictdesign.cabling.cables import CableLine
 from ictdesign.draw import Circle, Line, Polygon, Polyline, Text
+from ictdesign.ifc.model import _fitted_shape
+from ictdesign.pathways.assemblies import bom
 from ictdesign.pathways.bridge_kits import kits, kits_for
 from ictdesign.pathways.bridge_views import drawing
-from ictdesign.pathways.bridges import Bridge, BridgeError, Cross, Flow, Spool, propose
+from ictdesign.pathways.bridges import (
+    Bridge,
+    BridgeError,
+    Cross,
+    Flow,
+    Spool,
+    at_junctions,
+    propose,
+)
+from ictdesign.pathways.components import components
+from ictdesign.pathways.routing import Cable, route_cables
+from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+from ictdesign.spaces.racks import Rack, rack_type
 
 CROSS = Cross("Row 3", 762, 762, 152.4, 304.8)
 MIDWAY = 74.7  # (152.4 - 3) / 2: a 3 mm plate halfway up the tray
@@ -413,3 +427,84 @@ def test_a_kit_is_drawn_with_its_rolled_edge_and_posts():
 def test_what_makes_no_sense_is_refused(make, says):
     with pytest.raises(BridgeError, match=says):
         make()
+
+
+# --- at the tees and crosses of a layout (#1082) ---
+
+
+def crossing(*fitted, row=900, backbone=1500, slant=0.0):
+    """Two basket trays that cross, a branch off the row, and the cables through them."""
+    c, s = math.cos(slant), math.sin(slant)
+
+    def at(x, y):
+        return 4000 + x * c - y * s, 4000 + x * s + y * c
+
+    room = Layout(Floor("TR", rect(0, 0, 9000, 9000), ceiling_mm=3500))
+    ends = {"W": (-3300, 0), "E": (3300, 0), "N": (0, -3300), "S": (0, 3300), "T": (2000, 3300)}
+    for name, (x, y) in ends.items():
+        room.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name=name), *at(x, y))
+
+    def tray(name, a, b, width_in, fitted=()):
+        return Pathway(name, (at(*a), at(*b)), width_in * 25.4, 2600, fitted=fitted,
+                       product=f"generic:basket-{width_in}x4")  # fmt: skip
+
+    room.pathways += [
+        tray("Row", (-3600, 0), (3600, 0), 18, fitted),
+        tray("Backbone", (0, -3600), (0, 3600), 24),
+        tray("Branch", (2000, 0), (2000, 3600), 12),
+    ]
+    plan = route_cables(room, [Cable("Along", "W", "E", cable(count=row)),
+                               Cable("Across", "N", "S", cable(count=backbone)),
+                               Cable("Turn", "W", "S", cable(count=100)),
+                               Cable("Turn too", "W", "S", cable(count=100)),
+                               Cable("Down", "E", "T", cable(count=600))])  # fmt: skip
+    return room, plan
+
+
+@pytest.mark.parametrize("slant", [0.0, math.radians(20)])
+def test_a_bridge_is_proposed_at_a_busy_cross_from_the_cables_routed_through_it(slant):
+    room, plan = crossing(slant=slant)
+    (found,) = at_junctions(room, plan)  # the tee with the branch is as full, but nothing crosses
+    assert found.at_mm == pytest.approx((4000, 4000, 2600))
+    cross = found.proposal.bridge.cross
+    assert cross.row_width_mm == pytest.approx(457.2)
+    assert cross.backbone_width_mm == pytest.approx(609.6)
+    assert [k.part for k in found.kits] == ["RHXB600-450KIT"]
+    flows = {(f.a, f.b): f.cable.count for f in found.proposal.bridge.flows}
+    assert flows == {("west", "east"): 900, ("north", "south"): 1500, ("west", "south"): 200}
+    # by hand: 3 mm cords, 900 + 200 across the row's 457.2 x 101.6 mm, 1,500 + 200 the backbone's
+    cord = math.pi / 4 * 9 / 101.6 * 100
+    fills = {f.place: f.fill_pct for f in found.proposal.before}
+    assert fills["west"] == pytest.approx(1100 * cord / 457.2, abs=0.01)
+    assert fills["south"] == pytest.approx(1700 * cord / 609.6, abs=0.01)
+    assert fills["middle"] == pytest.approx(900 * cord / 457.2 + 1500 * cord / 609.6, abs=0.01)
+
+
+def test_no_bridge_is_proposed_where_the_crossing_is_not_busy():
+    room, plan = crossing(row=100, backbone=100)
+    assert at_junctions(room, plan) == []
+    assert len(at_junctions(room, plan, busy_pct=1)) == 1
+
+
+def test_a_bridge_fitted_to_a_tray_goes_on_each_of_its_tees_and_crosses():
+    plain, _ = crossing()
+    assert not any("bridge" in name.lower() for *_, name, _ in bom(plain))  # only when asked for
+    room, _ = crossing("cover", "crossover-bridge")
+    fitted = {c.kind: c.fitted for c in components(room) if c.kind in ("cross", "tee", "segment")}
+    assert fitted["cross"] == fitted["tee"] == ("crossover-bridge",)  # in place of the cover
+    assert "crossover-bridge" not in fitted["segment"]
+    counted = [(n, part) for n, _, part, _, _ in bom(room) if "bridge" in part or "hxb" in part]
+    assert sorted(counted) == [(1, "cablofil-rhxb600-450"),
+                               (1, "generic:crossover-bridge-tee-457x305")]  # fmt: skip
+
+
+def test_a_fitted_bridge_is_drawn_on_top_of_the_trays_sides():
+    def tops(room):
+        cross = next(c for c in components(room) if c.kind == "cross")
+        return [g for g in _fitted_shape(cross) if g.kind == "prism"]
+
+    assert tops(crossing()[0]) == []
+    (plate,) = tops(crossing("crossover-bridge")[0])
+    assert plate.z0 == pytest.approx(101.6)
+    xs = [x for x, _ in plate.outline]
+    assert max(xs) - min(xs) == pytest.approx(609.6 + 2 * 304.8, abs=1)  # to the fitting's ends

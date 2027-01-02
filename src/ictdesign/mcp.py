@@ -16,7 +16,8 @@ longer than ``api.MAX_SECONDS`` comes back as a tool error.
 - Tools: ``lookup``; ``check_assembly``, ``check_channel``, ``check_rack``,
   ``check_cross_connect``; ``power_budget``; ``plan_ip`` and ``check_ip``; ``render``; and
   ``design_edit``, ``design_check``, ``design_from_text`` and
-  ``design_from_drawing`` for a whole design (``ictdesign.design``); and ``hall_example`` and
+  ``design_from_drawing`` for a whole design (``ictdesign.design``); ``layout_edit`` and
+  ``layout_check`` for a floor (``ictdesign.spaces.layout_edits``); and ``hall_example`` and
   ``hall_plan`` to lay out a data hall (``ictdesign.planning.floor``).
 - Resources: each data table as JSON (``ictdesign://tables/{table}``), each model's JSON
   Schema (``ictdesign://schemas/{model}``), the identifier and polarity rules
@@ -72,11 +73,28 @@ Have a drawing instead? design_from_drawing(data) gives the design an SVG (its t
 DXF or PNG (base64) carries, when it was drawn with its design inside. For a large file, run
 the command `ictutils design FILE -o design.json` where you can, rather than send it.
 
+Floor layout (layout_edit, layout_check): a JSON record of a floor with what stands on it, in mm,
+x to the east and y to the south from the north-west corner. Start with layout_edit(layout=null,
+edits=[{"op": "start", "name": "Level 2", "width_mm": 12000, "depth_mm": 9000}, ...]) and pass the
+layout it returns to the next call. Ops: start, add (part, then its fields), add-row (names,
+rack_type, x_mm, y_mm), change (key, then fields; null puts one back to its default), move (key,
+by_mm [east, south] or to_mm), remove (key). A key is the part and its name: rack:A01,
+space:TR-2, pathway:Ladder A, outlet:2-101; the floor itself is floor. Parts include space, rack,
+device (in a rack), keepout, pathway, pathway-system, outlet, served-device, access-point, sleeve,
+barrier, busbar and bond; a wrong part or field is refused with the ones there are, and
+ictdesign://schemas/layout has every field. Problems on the floor carry the keys they concern.
+
 Hall plan (hall_example, hall_plan): two TOML texts, the hall (room, columns, doors, pods,
 cables, trays) and its rules (settings, limits, goals). Start from hall_example(), change the
 numbers and call hall_plan(hall, rules). Every value in the example is made up: say so, and ask
 the person for theirs. A room from a building model, a large hall, or advice on which rule to
 change needs the command `ictutils hall-plan`.
+
+Tray study (tray_study_example, tray_branches): a JSON document of racks, trays, assemblies and
+the cables between racks. Start from tray_study_example(), put in the person's own, and call
+tray_branches(study, start=["MDA"]) for how full each tray is as the cables branch out, or with
+point={"tray": ..., "x_mm": ..., "y_mm": ...} for what passes one place. The fill limits it uses
+await validation: say so.
 
 Name things as the identifier rules say (resource ictdesign://rules/identifiers, the
 TIA-606 forms such as 1DC.AD02-35:01), and see ictdesign://rules/polarity for the TIA-568.3
@@ -116,6 +134,11 @@ TOOLS: dict[str, tuple[Any, str]] = {
                     "problems. Edits apply all or none."),
     "design_check": (api.design_check, "Check a design document: every problem at its path "
                      "in the document."),
+    "layout_edit": (api.layout_edit, "Apply edits to a floor layout (null to begin one) and check "
+                    "it: spaces, racks and their devices, pathways, outlets and the rest, each "
+                    "named by its key, such as rack:A01. Edits apply all or none."),
+    "layout_check": (api.layout_check, "Check a floor layout with every check that applies to "
+                     "what is on it: each problem, with the keys of the parts it concerns."),
     "design_from_text": (api.design_from_text, "Start a design document from a "
                          "cross-connect's text."),
     "design_from_drawing": (api.design_from_drawing, "Get back the design document a PDF, "
@@ -128,6 +151,12 @@ TOOLS: dict[str, tuple[Any, str]] = {
                   "columns and doors: the best layouts under the rules, what each goal and limit "
                   "measures, the most pods the room could hold, notes on cable lengths, "
                   "containment and equipment routes, and a floor plan as SVG when svg is true."),
+    "tray_study_example": (api.tray_study_example, "A small made-up hall's racks, trays and "
+                           "cables, as a JSON tray study to change and give to tray_branches."),
+    "tray_branches": (api.tray_branches, "Follow cables from racks, or from a point on a tray, "
+                      "through every tray they branch onto: each branch's cables by type, its fill "
+                      "step by step against the limit, where cables join and leave, and what is "
+                      "over. Draws it as SVG too, over the floor plan or as a Sankey diagram."),
 }  # fmt: skip
 
 _PLAN_CHANNEL = """\
