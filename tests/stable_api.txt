@@ -3053,6 +3053,8 @@ ictdesign.parts.assembly.Placement.point(x_mm, y_mm)
 ictdesign.parts.assembly.Placement.then(child)
 ictdesign.parts.assembly.UNITS
 ictdesign.parts.assembly.bom(occurrences, levels=)
+ictdesign.parts.assembly.bom_drawing(occurrences, *, title=, notes=)
+ictdesign.parts.assembly.bom_table(occurrences, *, title=, size_mm=, notes=)
 ictdesign.parts.assembly.explode(occ)
 ictdesign.parts.assembly.parent_key(key)
 ictdesign.parts.assembly.part_key(parent, role, n)
