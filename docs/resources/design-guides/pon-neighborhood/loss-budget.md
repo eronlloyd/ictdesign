@@ -14,7 +14,7 @@ lie **between 14 and 29 dB**. Both ends of that range matter.
 >>> budgets = net.budgets()
 >>> worst = max(budgets.values(), key=lambda b: b.downstream.max_loss_db)
 >>> worst.ont, round(worst.length_m), round(worst.downstream.max_loss_db, 1)
-('ONT-P-0418', 1838, 25.7)
+('ONT-P-0418', 1838, 22.7)
 ```
 
 It is on the fifth splitter of the fourth hub, 1.8 km from the OLT. A **loss ladder** shows where the
@@ -29,11 +29,12 @@ light goes on that path:
 ```
 
 <!-- output: d as loss-ladder.svg -->
-![The loss along the path to the farthest home: small steps for connectors, splices and fiber, one step of 17.5 dB at the splitter, and a 3 dB margin at the end, 25.65 dB in all inside the band from 14 to 29 dB](images/loss-ladder.svg)
+![The loss along the path to the farthest home: small steps for connectors, splices and fiber, and one step of 17.5 dB at the splitter, 22.65 dB in all inside the band from 14 to 29 dB](images/loss-ladder.svg)
 
 One step is much larger than all the others. The splitter takes 17.5 dB, and nearly 2 km of fiber
-takes half a decibel. The last step, 3 dB, isn't a part at all. It is a **margin** for the repairs
-and the aging of the next decades.
+takes half a decibel. The dashed line 3 dB inside the limit is a **margin** to keep for the repairs
+and the aging of the next decades. The path works anywhere in the band, and keeps its margin above
+that line.
 
 ## Every home
 
@@ -43,7 +44,7 @@ and the aging of the next decades.
 ```
 
 <!-- output: d as loss-chart.svg -->
-![How many homes lose how much, downstream and upstream: all 500 lie between 25 and 26 dB](images/loss-chart.svg)
+![How many homes lose how much, downstream and upstream: all 500 lie between 22 and 23 dB](images/loss-chart.svg)
 
 All 500 homes are within one decibel of each other, near or far, because they all pass the same kind
 of splitter. The two directions differ a little, since fiber loses more at 1270 nm than at 1577 nm:
@@ -53,10 +54,10 @@ of splitter. The two directions differ a little, since fiber loses more at 1270 
 >>> down = min(b.downstream.sensitivity_margin_db for b in budgets.values())
 >>> up = min(b.upstream.sensitivity_margin_db for b in budgets.values())
 >>> round(down, 1), round(up, 1)
-(3.3, 3.0)
+(6.3, 6.0)
 ```
 
-About 3 dB is left in the weaker direction, on top of the margin already counted.
+About 6 dB is left in the weaker direction: the 3 dB to keep, and 3 dB more.
 
 ## Too much light
 

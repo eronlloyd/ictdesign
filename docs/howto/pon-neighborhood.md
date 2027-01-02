@@ -180,10 +180,10 @@ with [`ont_budgets`](../reference/network/pon/budget.md):
 >>> b = d.budgets()
 >>> worst = max(b.values(), key=lambda x: x.downstream.max_loss_db)
 >>> worst.ont, round(worst.length_m), round(worst.downstream.max_loss_db, 2)
-('ONT-P-0617', 3089, 26.03)
+('ONT-P-0617', 3089, 23.03)
 >>> # How much signal is to spare, down and up
 >>> round(worst.downstream.sensitivity_margin_db, 2), round(worst.upstream.sensitivity_margin_db, 2)
-(2.97, 2.45)
+(5.97, 5.45)
 ```
 
 [`pon_tree`](../reference/network/pon/ftth_views.md) draws one row for each PON, as its light
@@ -198,7 +198,7 @@ The OLT ports are given out splice case by splice case, so each splice case's PO
 ```
 
 <!-- output: tree as pon-neighborhood-tree.svg -->
-![The PON tree: four OLTs down the left, their 41 ports each through a 1 dB attenuator, three splice cases and eight hubs to 41 splitters, each with 21 to 27 green outputs and the rest gray, and the worst loss of each between 25.1 and 26.0 dB](images/pon-neighborhood-tree.svg)
+![The PON tree: four OLTs down the left, their 41 ports each through a 1 dB attenuator, three splice cases and eight hubs to 41 splitters, each with 21 to 27 green outputs and the rest gray, and the worst loss of each between 22.1 and 23.0 dB](images/pon-neighborhood-tree.svg)
 
 ```pycon
 >>> chart = loss_chart(d, b)
@@ -207,7 +207,7 @@ The OLT ports are given out splice case by splice case, so each splice case's PO
 <!-- output: chart as pon-neighborhood-loss.svg -->
 ![How many ONTs lose how much at most, attenuators included: all inside the class's 14 to 29 dB](images/pon-neighborhood-loss.svg)
 
-Every path closes with more than 3 dB to spare. The other end of the range is the catch: the
+Every path closes with more than 5 dB to spare, so it keeps 3 dB for repairs and aging. The other end of the range is the catch: the
 least a path can lose counts the 1:32 splitter's ITU-T G.671 minimum and no fiber, splice or
 connector, 13.3 dB, under XGS-PON N1's floor of 14 dB. So the design gives each OLT port the
 smallest fixed attenuator on hand that lifts its least loss over the floor while its farthest

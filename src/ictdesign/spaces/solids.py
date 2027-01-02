@@ -113,7 +113,7 @@ def _rack(layout: Layout, p: PlacedRack) -> Solid:
 
 def solids(layout: Layout) -> list[Solid]:
     """The layout's spaces, keepouts, racks, pathway runs and containment as solids."""
-    from .keys import keepout_key, run_key, space_key
+    from .keys import containment_key, keepout_key, run_key, space_key
 
     fl = layout.floor
 
@@ -152,7 +152,7 @@ def solids(layout: Layout) -> list[Solid]:
         if box is None:
             continue
         x0, y0, x1, y1 = box
-        out.append(Solid(f"containment:{c.label}", "containment", c.label, "extrusion",
+        out.append(Solid(containment_key(c), "containment", c.label, "extrusion",
                          outline=outline(((x0, y0), (x1, y0), (x1, y1), (x0, y1))),
                          z0=_r(fl.elevation_mm), z1=_r(fl.elevation_mm + c.top_mm(layout)),
                          attributes=(("kind", c.kind), ("roof", c.roof),

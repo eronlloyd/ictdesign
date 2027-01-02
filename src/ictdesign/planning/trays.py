@@ -54,7 +54,7 @@ from typing import TYPE_CHECKING, Any
 from ..cabling.cables import CableLine
 from ..cabling.constructions import cable as fiber_cable
 from ..cabling.interconnects import Cord, cords
-from ..errors import UnknownNameError
+from ..errors import UnknownNameError, pick
 from ..network.frontend import ethernet_counts, superpod_ethernet
 from ..network.rail import RailError, fabric_counts, superpod, superpods
 from ..network.topology import optic as optic_row
@@ -70,7 +70,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.floor import Layout
 
 
-__all__ = ["ROUTES", "Cord", "Derating", "FiberScaling", "RouteCheck", "RouteLoad",
+__all__ = ["ROUTES", "Cord", "Derating", "FiberScaling", "PatchField", "RouteCheck", "RouteLoad",
            "SwitchRacks", "TrayPlan", "cord", "cords", "fiber_scaling", "paths_needed",
            "route_loads", "switch_racks", "tier_limit", "tray_capacity"]  # fmt: skip
 
@@ -220,11 +220,11 @@ _CLEAN = Derating()
 @dataclass(frozen=True, slots=True)
 class SwitchRacks:
     """The racks a fabric's switches take, by rack units: ``switch_u`` a switch, ``usable_u``
-    a rack after its patch fields and managers; ``leaves_per_su`` and ``spines`` the
-    compute fabric's switches, ``leaf_racks_per_su`` and ``spine_racks`` the racks they need.
-    ``lost_per_spine_rack`` is the share of leaf-to-spine capacity one spine rack takes with
-    it, the spines spread evenly over the racks. Ethernet, storage and management switches
-    are not counted."""
+    a rack after the ``reserve_u`` kept for its patch fields and managers; ``leaves_per_su``
+    and ``spines`` the compute fabric's switches, ``leaf_racks_per_su`` and ``spine_racks`` the
+    racks they need. ``lost_per_spine_rack`` is the share of leaf-to-spine capacity one spine
+    rack takes with it, the spines spread evenly over the racks. Ethernet, storage and
+    management switches are not counted."""
 
     ra: str
     sus: int
@@ -236,6 +236,7 @@ class SwitchRacks:
     cores: int
     leaf_racks_per_su: int
     spine_racks: int
+    reserve_u: int = 4
 
     @property
     def spines_per_rack(self) -> int:
@@ -298,7 +299,7 @@ def switch_racks(ra: str, sus: int, *, rack_u: int = 42, reserve_u: int = 4,
                             f"{spine_racks}.")  # fmt: skip
     leaves = c.leaves // sus
     return SwitchRacks(ra, sus, row["switch_type"], u, usable, leaves, c.spines, c.cores,
-                       math.ceil(leaves / per_rack), spine_racks or need)  # fmt: skip
+                       math.ceil(leaves / per_rack), spine_racks or need, reserve_u)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -335,11 +336,37 @@ class RouteLoad:
 
 
 @dataclass(frozen=True, slots=True)
+class PatchField:
+    """The patch fields at one end of a route's trunks. ``route`` is the route class and
+    ``end`` where they stand: ``"network racks"`` and ``"spine racks"`` (or ``"core racks"``),
+    or ``"rows"`` and ``"spines"`` for pooled trunks between shared fields. There are
+    ``fields`` of them, and the figures are the fullest one's: ``links`` patched in front, a
+    cord each; ``trunks`` landed behind; the ``ports`` those trunks bring, one for each of
+    their connectors, lit or not; and the ``rack_units`` of ``panel`` housings that holds."""
+
+    route: str
+    label: str
+    end: str
+    fields: int
+    links: int
+    trunks: int
+    ports: int
+    rack_units: int
+    panel: str
+
+    @property
+    def spare(self) -> int:
+        """The ports with a trunk behind and no cord in front."""
+        return self.ports - self.links
+
+
+@dataclass(frozen=True, slots=True)
 class TrayPlan:
     """A fabric's tray capacity: the generation (``ra``), its size (``sus``, ``racks``,
     ``gpus``, IT load ``mw``), the load per route class (``routes``), the fabric links per
     tier (``node_links``, ``spine_links``, ``core_links``), the assumptions it made
-    (``notes``) and the ``derating`` it sized the tray with."""
+    (``notes``), the ``derating`` it sized the tray with and, where the MDA route is trunked,
+    the ``patch_fields`` at both ends of its trunks."""
 
     ra: str
     sus: int
@@ -354,6 +381,7 @@ class TrayPlan:
     routes: tuple[RouteLoad, ...]
     notes: tuple[str, ...]
     derating: Derating = _CLEAN
+    patch_fields: tuple[PatchField, ...] = ()
 
     def route(self, name: str) -> RouteLoad:
         """A route class by name (``row``, ``mda``, ``core``, ``oob``)."""
@@ -403,6 +431,13 @@ class _Trunk:
     weight_kg_per_m: float | None
     listing: str | None
     min_bend_radius_mm: float | None
+
+
+def _panel(slug: str) -> dict:
+    """A patch housing, a panel of ``data/fabric_cords.toml``."""
+    from ..data import by_slug
+
+    return pick(by_slug("fabric_cords", "panel"), slug, "patch panel")
 
 
 def _trunk(slug: str) -> _Trunk:
@@ -462,7 +497,7 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
                   grip_od_mm: float | None = None, headroom_mm: float = 0.0,
                   trunk_pairs: int | None = None, backbone_paths: int = 1,
                   row_paths: int = 1, max_width_in: int | None = None,
-                  trunk_base: int = 8,
+                  trunk_base: int = 8, patch_panel: str = "mpo-housing-4u",
                   connection_db: float = PLANNING_CONNECTION_DB) -> TrayPlan:  # fmt: skip
     """The tray a fabric of ``data/superpods.toml`` takes, per route class.
 
@@ -534,6 +569,9 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
     trunk_base
         The fibers on each of a trunk's connectors: 8 (Base-8) carries a DR4 link on every
         connector; 12 (Base-12) carries one on each 12-fiber MPO, leaving 4 fibers dark.
+    patch_panel
+        The housing the trunks land in, a panel of ``data/fabric_cords.toml``, whose ports and
+        height give each patch field's rack units (``TrayPlan.patch_fields``).
     connection_db
         The loss of each mated pair the trunks add, against the optic's channel budget (0.5 dB
         by default; low-loss MPO connectors are specified lower).
@@ -656,6 +694,7 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
             notes.append(f"Ethernet uplinks not counted: {e}")
     fibers_per_link = fabric_optic["lit_fibers"]
     mda_fill = None
+    patching: list[PatchField] = []
     if pulled and mda == "cord":
         raise PlanningError("pulled applies to trunk assemblies; cords are laid in: give a "
                             "trunk for mda.")  # fmt: skip
@@ -686,7 +725,43 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
                     trunk.weight_kg_per_m)  # fmt: skip
 
         parts = [trunked("spine links", c.spine_links), trunked("Ethernet uplinks", up, 1)]
-        core = [trunked("core links", c.core_links, min(pairs, sw.spine_racks))]
+        core_pairs = min(pairs, sw.spine_racks)
+        core = [trunked("core links", c.core_links, core_pairs)]
+        housing = _panel(patch_panel)
+
+        def field(route, label, links, pairs, a, b):
+            """The fields at both ends of ``links`` over ``pairs`` of them: ``a`` and ``b``
+            name the end and count its fields."""
+            if not links:
+                return
+            each = math.ceil(links / pairs)
+            for end, n in (a, b):
+                over = math.ceil(pairs / n)  # the pairs that end in the fullest field
+                trunks = over * math.ceil(each / per_trunk)
+                ports = trunks * per_trunk
+                units = math.ceil(ports / housing["ports"]) * housing["rack_units"]
+                patching.append(PatchField(route, label, end, n, min(over * each, links), trunks,
+                                           ports, units, patch_panel))  # fmt: skip
+
+        if trunk_pairs is None:
+            ends = (("network racks", sw.leaf_racks_per_su * sus), ("spine racks", sw.spine_racks))
+        else:
+            ends = (("rows", pairs), ("spines", pairs))
+        field("mda", "spine links", c.spine_links, pairs, *ends)
+        field("mda", "Ethernet uplinks", up, 1, ("rows", 1), ("spines", 1))
+        field("core", "core links", c.core_links, core_pairs,
+              ("spine racks", core_pairs), ("core racks", core_pairs))  # fmt: skip
+        if trunk_pairs is None:
+            rack_u = sw.usable_u + sw.reserve_u
+            for f in patching:
+                switches = {"network racks": math.ceil(sw.leaves_per_su / sw.leaf_racks_per_su),
+                            "spine racks": sw.spines_per_rack}.get(f.end)  # fmt: skip
+                if f.route == "mda" and switches and (
+                        used := switches * sw.switch_u + f.rack_units) > rack_u:  # fmt: skip
+                    notes.append(f"the patch field at each of the {f.end} takes {f.rack_units}U: "
+                                 f"with {switches} switches of {sw.switch_u:g}U that is {used:g}U, "
+                                 f"more than a {rack_u}U rack: give the field racks of its own "
+                                 "(trunk_pairs)")  # fmt: skip
         loss = 2 * connection_db
         where = ("network-rack and spine-rack pairs" if trunk_pairs is None
                  else "pairs of patch fields, cross-connected to the racks")  # fmt: skip
@@ -728,7 +803,7 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
                      "basket's rating, conservative for a deeper one")  # fmt: skip
     return TrayPlan(ra, sus, racks, gpus, round(racks * kw / 1000, 3), kw, fill_fraction,
                     c.node_links, c.spine_links, c.core_links, tuple(routes),
-                    tuple(notes), derating)  # fmt: skip
+                    tuple(notes), derating, tuple(patching))  # fmt: skip
 
 
 def paths_needed(ra: str, sus: int, *, width_in: int = 24, tray_tiers: int = 2,

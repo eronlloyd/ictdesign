@@ -7,6 +7,9 @@
 # two are one maker's parts, a thinner cord and an indoor trunk, with a trunk's fiber count
 # (fibers) and the NEC listing (listing). Take a project's cords from their maker when they are
 # chosen.
+#
+# [[panel]]: how many MPO connectors a patch housing lands in front (ports) in how many rack
+# units (rack_units). One maker's, as a planning density: take a project's from its maker.
 
 [[cord]]
 slug = "mpo12-cord"
@@ -56,3 +59,24 @@ min_bend_radius_mm = 62.5
 fibers = 144
 listing = "OFNP"
 source = "Corning, EDGE MTP trunk G7575E4TPNDDU150F (ecatalog): 144 fibers, 12.5 mm, 122 kg/km, plenum (OFNP), minimum bend radius 62.5 mm in operation, 187.5 mm during installation. That part is OM3; a single-mode trunk of the same count is taken to be the same size"
+
+[[panel]]
+slug = "mpo-housing-1u"
+name = "MPO patch housing, 1U, 48 ports"
+ports = 48
+rack_units = 1
+source = "Corning, EDGE8 solutions specification sheet 0310_NAFTA_AEN (2018-05-01), housings: EDGE8-01U, 48 MTP ports (384 fibers)"
+
+[[panel]]
+slug = "mpo-housing-1u-dense"
+name = "MPO patch housing, 1U, 72 ports"
+ports = 72
+rack_units = 1
+source = "Corning, EDGE8 solutions specification sheet 0310_NAFTA_AEN (2018-05-01), housings: EDGE8-01U-SP, 72 MTP ports (576 fibers)"
+
+[[panel]]
+slug = "mpo-housing-4u"
+name = "MPO patch housing, 4U, 288 ports"
+ports = 288
+rack_units = 4
+source = "Corning, EDGE8 solutions specification sheet 0310_NAFTA_AEN (2018-05-01), housings: EDGE8-04U, 288 MTP ports (2,304 fibers)"

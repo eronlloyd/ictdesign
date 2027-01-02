@@ -338,6 +338,48 @@ the others. `densities=True` adds a band beside each tray with its fill from one
 Row B's tray is 10% full where it leaves the avenue and 44% just past B1: under the 50% limit, but far
 over the 16.1% that lets the trunks' grip through on the way to B6.
 
+## Start from several racks, or from a point on a tray
+
+B1's cords to the rest of the row are gray above: they are in the tray but don't come from the MDA.
+Name both cabinets to follow the cables of both, each in color:
+
+```pycon
+>>> # Start from both cabinets
+>>> both = busy.branches(["MDA", "B1"])
+>>> for b in both.branches:
+...     if b.pathway == "Row B":
+...         print(b.number, b.heading, b.count, b.steps[0].others)
+2 east 480 212
+5 east 254 0
+>>> # Draw them together
+>>> d = branch_plan(lay, both, sections=False, title="Hall 1: from the MDA and B1")
+```
+
+<!-- output: d as tray-branches-two-starts.svg -->
+![The plan with the cables of both cabinets in color: from the MDA along every row, and B1's thick copper beside them along Row B, narrowing at each cabinet](images/tray-branches-two-starts.svg)
+
+Where several of the racks drop onto one tray and their cables run the same way, they make one
+branch, measured from the first rack, and its `joins` say where each of the others comes on.
+
+Or ask who is in a tray at one point. `TrayPoint` follows every cable that passes it, both ways:
+
+```pycon
+>>> from ictdesign.routing.branches import TrayPoint
+>>> # What passes the west avenue between rows A and B?
+>>> passing = study.branches(TrayPoint("West avenue", 3400, 4000))
+>>> for b in passing.branches:
+...     print(b.number, b.pathway, b.heading, b.count, [passing.name(x.to) for x in b.exits])
+1 West avenue south 254 ['MDA feed']
+2 West avenue north 254 ['Row A']
+3 MDA feed west 254 ['MDA']
+4 Row A east 254 ['A1', 'A2', 'A3', 'A4', 'A5', 'A6']
+>>> # Draw it by distance from the point
+>>> d = branch_diagram(passing, sections=False)
+```
+
+<!-- output: d as tray-branches-point.svg -->
+![A Sankey diagram from a point on the west avenue: one way through the feed to the MDA, the other to Row A and a drop at each of its six cabinets](images/tray-branches-point.svg)
+
 ## Build it in phases
 
 Cabinets arrive over months. Give each load the `phase` it goes in with, here two cabinets of
@@ -468,6 +510,39 @@ where it is:
 
 `lifted` counts the cables over the coil as they are drawn, side by side by type. A crew finds
 them mixed, so take it as a guide.
+
+## Flows from a network
+
+With a network to start from, the cables need not be written out.
+[`routing.demand`](../reference/routing/demand.md) gathers its links into bundles, picks the part each
+takes, and routes them, and its plan has `branches` of its own. Here four servers each have two
+links to a leaf switch in B1, which has eight up to a spine in the MDA. `by="tier"` makes each layer
+of the network a flow; it can be `"optic"` or `"plane"` too, or a function of the link:
+
+```pycon
+>>> from ictdesign.network.topology import Device, NetLink, Topology
+>>> from ictdesign.routing.demand import demand, plan
+>>> # Where each device stands
+>>> devices = [Device("spine1", "spine", location="MDA"), Device("leaf1", "leaf", location="B1")]
+>>> devices += [Device(f"server{k}", "server", location=f"B{k}") for k in range(2, 6)]
+>>> # What links them
+>>> links = [NetLink("leaf1", "spine1", 400, count=8, optic="ndr-400g-sr4")]
+>>> links += [NetLink(f"server{k}", "leaf1", 400, count=2, optic="ndr-400g-sr4") for k in range(2, 6)]
+>>> fabric = Topology("Row B", devices=devices, links=links)
+>>> # Route it, and follow it out from the leaf
+>>> laid = plan(graph, lay, demand(fabric, by="tier"), slack_mm=1500)
+>>> net = laid.branches(lay, "B1")
+>>> for b in net.branches:
+...     print(b.pathway, b.heading, [(s.flow, s.count) for s in b.shares])
+Row B west [('leaf to spine', 8)]
+Row B east [('server to leaf', 8)]
+MDA feed west [('leaf to spine', 8)]
+>>> # Draw it
+>>> d = branch_plan(lay, net, sections=False, title="Row B's network")
+```
+
+<!-- output: d as tray-branches-network.svg -->
+![The plan with two flows from B1: its links to the servers running east along Row B, and its uplinks running west to the MDA](images/tray-branches-network.svg)
 
 ## One cross-section
 

@@ -7,7 +7,7 @@ Three limits cap how far an ONT can be:
 * the system's **logical reach**, the most its higher layers range (60 km for GPON, from
   G.984.2 Table 2a; XGS-PON sets none apart from fiber distance, G.9807.1 clause 5.6);
 * the **power budget**: the fiber the path could still add before either direction runs out
-  of margin, from ``ont_budgets`` at the coefficient of that direction's wavelength.
+  of budget, from ``ont_budgets`` at the coefficient of that direction's wavelength.
 
 Across the port, the **differential distance** (the farthest ONT less the nearest) must fit a
 category of the system (``gpon``, 20 km; XGS-PON ``dd20`` or ``dd40``). A larger category
@@ -19,7 +19,7 @@ allows a larger downstream path penalty (2 dB for DD40), which the budget pays f
 >>> r = port_reach(plan, pon_class="gpon-b-plus")
 >>> o = r.onts["ont-1"]
 >>> o.fiber_km, o.limit, round(o.spare_km, 1)
-(2.46, 'power budget', 6.0)
+(2.46, 'power budget', 13.5)
 >>> r.differential_km, r.category.slug, r.passes
 (0.0, 'gpon', True)
 
@@ -27,14 +27,14 @@ A 1:8 has budget to spare, so the class's 20 km of fiber binds first:
 
 >>> o = port_reach(gpon([8], feeder_m=2000), pon_class="gpon-b-plus").onts["ont-1"]
 >>> o.limit, round(o.spare_km, 2), round(o.room_km["power budget"], 2)
-('fiber distance', 17.95, 27.95)
+('fiber distance', 17.95, 35.45)
 """
 
 from collections.abc import Hashable
 from dataclasses import dataclass
 
 from ...draw.graph import Graph
-from ...optical.budget import DEFAULT_MARGIN_DB, WAVELENGTHS
+from ...optical.budget import WAVELENGTHS
 from ...precision import at_least, fmt, within
 from .budget import ont_budgets
 from .classes import (
@@ -106,11 +106,12 @@ class PortReach:
 def port_reach(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plus",
                differential: str = "", connectors_per_splitter: int = 2,
                end_connectors: int = 2, splices_per_run: int = 2,
-               margin_db: float = DEFAULT_MARGIN_DB, write: bool = True) -> PortReach:  # fmt: skip
-    """The reach of every ONT (``role == "ont"``) on the port at ``root`` against ``pon_class``,
-    and the port's differential distance against ``differential`` (a category slug such as
-    ``dd20`` or ``dd40``; by default the smallest the port fits). The loss counts as in
-    ``ont_budgets``. With ``write`` the ONT nodes get ``fiber_km``, ``reach_limit`` and
+               margin_db: float = 0.0, write: bool = True) -> PortReach:  # fmt: skip
+    """The reach of every ONT (``role == "ont"``) on the port at ``root`` against ``pon_class``, and
+    the port's differential distance against ``differential`` (a category slug such as ``dd20`` or
+    ``dd40``; by default the smallest the port fits). The loss counts as in ``ont_budgets``;
+    ``margin_db`` holds that much of the power budget back, to ask how far the port reaches with a
+    margin kept. With ``write`` the ONT nodes get ``fiber_km``, ``reach_limit`` and
     ``reach_spare_km``."""
     cls = path_class(pon_class)
     cats = differential_distances(cls.system.slug)
@@ -139,7 +140,7 @@ def port_reach(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
             room["logical reach"] = cls.system.max_logical_reach_km - km[n]
         spare = []
         for link in (b.downstream, b.upstream):
-            left = min(link.sensitivity_margin_db, cls.max_loss_db - link.max_loss_db)
+            left = link.spare_db - margin_db
             if link.direction == "downstream" and km[n] > _BASE_DIFFERENTIAL_KM:
                 left -= extra_penalty_db
             spare.append(left / WAVELENGTHS[link.wavelength_nm][1])
