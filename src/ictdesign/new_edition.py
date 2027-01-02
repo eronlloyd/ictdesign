@@ -45,6 +45,7 @@ import io
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, fields, replace
+from typing import Any
 
 from .data import DataError
 from .provisions import Document, Provision, Value, from_dict
@@ -72,11 +73,11 @@ class Step:
     action: str
     name: str = ""
     when: str = ""
-    changes: Mapping[str, object] = field(default_factory=dict)
+    changes: Mapping[str, Any] = field(default_factory=dict)
     why: str = ""
     by: str = ""
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         where = self.label
         if self.action not in ACTIONS:
             raise DataError(f"{where}: the step is one of {', '.join(ACTIONS)}, not "
@@ -169,7 +170,8 @@ def carry(previous: Document, edition: str, steps: Iterable[Step] = (), *, sourc
         p.point
         for p in previous
         if any(
-            (s := rows.get(at)) is not None and s.action == "remove" for at in _and_above(p.point)
+            (row := rows.get(at)) is not None and row.action == "remove"
+            for at in _and_above(p.point)
         )
     }
     kept: list[Provision] = []
@@ -226,7 +228,7 @@ def _stepped(p: Provision, edition: str, row: Step | None, own: Mapping[int, Ste
         new = replace(v, status="proposed", validated_by="", page="" if s else v.page)
         if k in own and s is not None:
             # A value's old wording doesn't describe its new number.
-            fresh = {"stated": ""} if "value" in s.changes else {}
+            fresh: dict[str, Any] = {"stated": ""} if "value" in s.changes else {}
             new = replace(new, **{**fresh, **s.changes, **_noted(v.note, s)})
         values.append(new if s is None or not s.by else _checked(new, s.by))
     new_row = replace(p, edition=edition, values=tuple(values), status="proposed", validated_by="")
@@ -239,7 +241,7 @@ def _stepped(p: Provision, edition: str, row: Step | None, own: Mapping[int, Ste
     return _checked(new_row, row.by) if row.by else new_row
 
 
-def _noted(note: str, s: Step) -> dict[str, str]:
+def _noted(note: str, s: Step) -> dict[str, Any]:
     """The row's note with the step's reason added to it."""
     if not s.why:
         return {}
@@ -299,10 +301,11 @@ def step_csv(previous: Document, steps: Iterable[Step] = ()) -> str:
                       "stated": v.stated, "clause": v.clause, "page": v.page})
                  for k, v in enumerate(p.values)]  # fmt: skip
         for k, row in rows:
-            s = taken.get((p.point, k))
-            filled = {} if s is None else {
-                "step": s.action, "why": s.why, "by": s.by,
-                **{c: str(s.changes[f]) for c, f in _NEW.items() if f in s.changes}}  # fmt: skip
+            took = taken.get((p.point, k))
+            filled = {} if took is None else {
+                "step": took.action, "why": took.why, "by": took.by,
+                **{c: str(took.changes[f]) for c, f in _NEW.items()
+                   if f in took.changes}}  # fmt: skip
             w.writerow({**row, **filled})
     return out.getvalue()
 
@@ -331,7 +334,7 @@ def read_steps(sheet: str) -> list[Step]:
     out = []
     for n, row in enumerate(rows, 2):
         cell = {k: (v or "").strip() for k, v in row.items() if k}
-        new: dict[str, object] = {f: cell[c] for c, f in _NEW.items() if cell.get(c)}
+        new: dict[str, Any] = {f: cell[c] for c, f in _NEW.items() if cell.get(c)}
         action = cell["step"].lower()
         if not action:
             if new:
