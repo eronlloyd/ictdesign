@@ -350,8 +350,9 @@ class FittedRack:
     def check(self) -> list[Problem]:
         """What is wrong with the rack: positions (``position``, ``overlap``), sizes (``width``,
         ``depth``), power (``power``, ``busbar``), its cabling
-        (``rack_cabling.cabling_problems``), and what ``rack_products.check`` finds. Unknown
-        outputs, loads and weights are warnings."""
+        (``rack_cabling.cabling_problems``), parts that don't say where their values come from
+        (``source``), and what ``rack_products.check`` finds. Unknown outputs, loads and weights
+        are warnings."""
         f, pitch = self.product.frame, self.product.frame.pitch(self.unit)
         out: list[Problem] = []
         seen: dict[int, int] = {}
@@ -381,6 +382,10 @@ class FittedRack:
                                    f"{f.outer_depth_mm:g} mm.", (i,), source=f.source))  # fmt: skip
         out += self._power_problems()
         out += cabling_problems(self)
+        for name in dict.fromkeys(p.item.name for p in self.placed if not p.item.source.strip()):
+            at = tuple(i for i, p in enumerate(self.placed) if p.item.name == name)
+            out.append(Problem("source", f"{name} has no source: say where its values come from.",
+                               at))  # fmt: skip
         if unknown := self._unknown("weighs_kg", lambda p: True):
             out.append(Problem("weight", f"No weight given for {'; '.join(unknown)}: the load "
                                "leaves them out.", (), "warning"))  # fmt: skip

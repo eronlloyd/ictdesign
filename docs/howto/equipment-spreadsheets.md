@@ -126,6 +126,22 @@ Power shelf, 1 OU, 72 kW installed, 60 kW with one spare: weight_kg is 44.906 in
 KVM drawer is not in the catalog (row 6)
 ```
 
+A part needs a size and a source before a design uses it. Its weight and load may come later, but
+[`check_parts`](../reference/spaces/part_checks.md) lists what is missing, so that no total is short
+without saying so:
+
+```pycon
+>>> from ictdesign.spaces.part_checks import check_parts
+>>> from ictdesign.spaces.racks import DeviceType
+>>> # The agreed parts, and one still waiting for its data sheet
+>>> drawer = DeviceType("KVM drawer", 1)
+>>> for p in check_parts([*parts.values(), drawer]):
+...     print(p)
+error (source): KVM drawer has no source: say where its values come from.
+warning (weight): KVM drawer has no weight: totals leave it out.
+warning (power): KVM drawer has no load: totals leave it out.
+```
+
 The catalog itself doesn't change. Keep the spreadsheet and the decisions with the project: the same
 two files always give the same parts. The project's own version then goes in its racks, so the weight
 and power checks use the values that were agreed:
