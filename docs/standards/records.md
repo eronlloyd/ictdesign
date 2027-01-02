@@ -161,6 +161,10 @@ A script or an agent can edit a saved layout without the Python model:
 [`spaces.layout_edits`](../reference/spaces/layout_edits.md) adds, changes, moves and removes its parts
 by key, as the guide to [designing with an agent](../howto/mcp-server.md#lay-out-a-floor) shows.
 
+An `ictdesign.design` is a short view of a layout: `design.from_layout` writes its racks, their
+devices, its `patch_cables` and the editions in its `basis`, and `design.into_layout` puts an edited
+one back. The layout keeps what a design has no place for, such as where a rack stands.
+
 ## Errors that name the field
 
 Reading checks every value against its field's type and runs the model's own checks. A bad

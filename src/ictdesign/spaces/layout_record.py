@@ -101,6 +101,7 @@ _WHERE = {
     "pathways.services": ("ServiceRun",),
     "pathways.systems": ("PathwaySystem",),
     "pathways.tap_boxes": ("TapBox",),
+    "references": ("Basis",),
     "routing.rules": ("Plenum",),
     "spaces.backboards": ("Backboard",),
     "spaces.backbone": ("Riser",),
