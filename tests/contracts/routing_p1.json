@@ -1,5 +1,5 @@
 {
- "algorithm_version": 13,
+ "algorithm_version": 14,
  "assign_relaxed": 6794252,
  "assign_settled": 6722044,
  "cabinets": 800,
@@ -12,5 +12,5 @@
  "route_relaxed": 1239,
  "route_settled": 1230,
  "rows": 20,
- "stamp": "74feb4a941e0058eb86af070493dd1bc19d843bc3dc7f987c5f90459067b74b3"
+ "stamp": "59270838e033171f4b785e2418a615449919a5fbc662bd9936582a00248a521a"
 }
