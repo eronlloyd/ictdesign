@@ -63,24 +63,25 @@ over the feeder, the distribution and a 150 m drop, against GPON B+:
 ...         drop_m=150.0,
 ...     )
 ...     losses = tree.ont_losses(plan, pon_class=pon_class, write=False)
-...     ont = max(losses.values(), key=lambda o: o.loss.total_db)
-...     return round(ont.loss.total_db, 2), round(ont.margin_db, 2)
+...     ont = max(losses.values(), key=lambda o: o.loss.nominal_db)
+...     return round(ont.loss.nominal_db, 2), round(ont.margin_db, 2)
 >>> # One splitter for 32 homes
 >>> worst([32], "gpon-b-plus")
-(24.75, 3.25)
+(21.75, 6.25)
 >>> # Two in a row, 4 then 8: still fine
 >>> worst([4, 8], "gpon-b-plus")
-(26.45, 1.55)
->>> # 64 homes: too much loss
+(23.45, 4.55)
+>>> # 64 homes: it works, with little to spare
 >>> worst([8, 8], "gpon-b-plus")
-(29.64, -1.64)
->>> # A stronger class makes it work
+(26.64, 1.36)
+>>> # A stronger class leaves room for repairs
 >>> worst([8, 8], "gpon-c-plus")
-(29.64, 2.36)
+(26.64, 5.36)
 
 ```
 
-A 1:64 cascade overruns class B+ at that distance but fits in C+. The split plans sheet tables
+A 1:64 cascade works on class B+ at that distance, but leaves less than the 3 dB most designs keep
+for repairs and aging. C+ keeps it. The split plans sheet tables
 the plans to 32 and 64 against GPON B+, C+ and XGS-PON N1, and charts each one's loss:
 
 ```pycon

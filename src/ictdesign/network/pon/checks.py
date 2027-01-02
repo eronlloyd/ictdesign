@@ -7,6 +7,7 @@ shape and one severity filter serve a PON as they serve a rack or a DAS:
 * ``loss``: a path can lose more than the class's maximum attenuation;
 * ``attenuator``: a path can lose less than the class's minimum: it needs an attenuator;
 * ``sensitivity``: a receiver may see less than its sensitivity with the path penalty;
+* ``margin``: a path works but leaves less than the cable margin to spare (a warning);
 * ``overload``: a receiver may see more than its overload;
 * ``orl``: the ODN returns less than the class's minimum optical return loss, from the OLT or
   from an ONU;
@@ -58,8 +59,8 @@ from .orl import DEFAULT_BACKSCATTER_DB, odn_return_loss
 from .reach import port_reach
 from .wavelengths import wavelength_plan
 
-KINDS = ("loss", "attenuator", "sensitivity", "overload", "orl", "reach", "differential",
-         "unused", "wavelengths")  # fmt: skip
+KINDS = ("loss", "attenuator", "sensitivity", "margin", "overload", "orl", "reach",
+         "differential", "unused", "wavelengths")  # fmt: skip
 
 
 class Problem(BaseProblem):
@@ -108,7 +109,7 @@ def check(odn: Odn | Graph, root: Hashable | None = None, *, pon_class: str = "g
     splices_per_run
         Splices in each run.
     margin_db
-        The cable margin.
+        The cable margin to keep; a path that works without keeping it gets a warning.
 
     Returns
     -------
@@ -136,6 +137,10 @@ def check(odn: Odn | Graph, root: Hashable | None = None, *, pon_class: str = "g
             out.append(Problem("attenuator", f"{ont}: the path can lose as little as "
                                f"{fmt(b.min_loss_db, 'db')}, under the class minimum of {low:g} "
                                "dB: add an attenuator.", (ont,), source=src))  # fmt: skip
+        if at_least(b.spare_db, 0.0) and not at_least(b.spare_db, margin_db):
+            out.append(Problem("margin", f"{ont}: the path works with {fmt(b.spare_db, 'db')} to "
+                               f"spare, less than the {margin_db:g} dB margin to keep.", (ont,),
+                               severity="warning", source=src))  # fmt: skip
         for link in (b.downstream, b.upstream):
             receiver = "ONU" if link.direction == "downstream" else "OLT"
             where = f"{ont}, {link.direction} at {link.wavelength_nm} nm"
@@ -154,7 +159,7 @@ def check(odn: Odn | Graph, root: Hashable | None = None, *, pon_class: str = "g
     reach = port_reach(g, root, pon_class=pon_class, differential=differential,
                        connectors_per_splitter=connectors_per_splitter,
                        end_connectors=end_connectors, splices_per_run=splices_per_run,
-                       margin_db=margin_db, write=False)  # fmt: skip
+                       write=False)  # fmt: skip
     for o in reach.onts.values():
         if not o.passes:
             out.append(Problem("reach", f"{o.ont} at {o.fiber_km:g} km is {-o.spare_km:.2f} "
