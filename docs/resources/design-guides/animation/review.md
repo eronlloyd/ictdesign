@@ -49,6 +49,7 @@ Here is the whole story as it came out the first time. It has the right steps in
 ...         ),
 ...     ),
 ... )
+>>> # The same drawing that the finished animation ends on
 >>> svg = timeline(draft, scene).svg()
 ```
 
@@ -72,6 +73,7 @@ compare the two:
 ...         for step, has in zip(sequence.steps, lasts)
 ...         if has < reading_s(step.caption)
 ...     ]
+>>> # No lines here would mean that every caption can be read
 >>> for name, has, needs in hurried(draft, scene):
 ...     print(f"{name}: {has} s, and its caption needs {needs} s")
 room: 1.1 s, and its caption needs 6.3 s
@@ -93,6 +95,7 @@ reviewer can write on them:
 ...     """A sheet with a still of every step, numbered."""
 ...     shots = stills(sequence, drawing)
 ...     x, y, w, h = shots[0][1].view
+...     # How much smaller each still is, and how far apart the rows are
 ...     k, high = width / w, width * h / w + 12
 ...     rows = -(-len(shots) // across)
 ...     board = Drawing(
