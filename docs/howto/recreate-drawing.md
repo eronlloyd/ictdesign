@@ -338,12 +338,10 @@ $ ictutils takeoff T-401.pdf --rack 565,360,25,45 --json > takeoff.json
 
 `--markup` writes the marked sheet [shown above](#check-the-clearance), and
 `--fail-on-clearance` makes the exit code 1 when a rack is short of clearance or it can't be told,
-for a job that should stop. `--clearance` takes another row of the clearances, or a provision's id
-with what its limit depends on:
+for a job that should stop:
 
 ```console
-$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --markup marked.pdf --fail-on-clearance \
-    --clearance nfpa-70:2023/working-space --given voltage_to_ground_v=277 --given condition=2
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --markup marked.pdf --fail-on-clearance
 ...
 Wrote marked.pdf
 ...
@@ -353,8 +351,17 @@ $ echo $?
 
 ![The sheet with a blue box round each rack found, green boxes round the other objects, an orange box round the tray, red clouds round the racks short of clearance and a note with the scale and the findings](images/takeoff-marked.png)
 
-Without that option a finished takeoff exits 0, whatever it found, since its findings rest on
+Without `--fail-on-clearance` a finished takeoff exits 0, whatever it found, since its findings rest on
 detections a person hasn't confirmed. A sheet it can't work from, such as a scan, exits 2.
+
+`--clearance` takes another row of the clearances, or a provision's id with what its limit depends on:
+
+```console
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --clearance nfpa-70:2023/working-space --given voltage_to_ground_v=277 --given condition=2
+...
+Clearances: 4 met, 2 missed, 0 unknown
+...
+```
 
 In Python, `t.quantities()` gives the same lines:
 
