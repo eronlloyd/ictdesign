@@ -1,5 +1,5 @@
 ---
-date: 2027-01-18T09:00:00
+date: 2027-02-23T00:00:00
 authors:
   - eronlloyd
 categories:
@@ -31,7 +31,7 @@ security drawings, a spreadsheet for lock power. The
 ## Start with the door
 
 The door is an opening with its hardware set and its readers, the same objects the
-[door schedule](2026-12-24-door-hardware.md) uses:
+[door schedule](2027-01-19-door-hardware.md) uses:
 
 ```pycon
 >>> from ictdesign.security.access import Door, Reader
@@ -184,6 +184,6 @@ riser, with the cameras and the head end:
   that people can leave
 - [Reference sheets](../../resources/reference-sheets.md#a-door-wired-devices-conductors-and-lock-power): the
   sheet, to print or download
-- [Door hardware sets, checked against the egress code](2026-12-24-door-hardware.md): the schedule this
+- [Door hardware sets, checked against the egress code](2027-01-19-door-hardware.md): the schedule this
   post starts from
 - [`security.wiring`](../../reference/security/wiring.md): the cables and details of a door

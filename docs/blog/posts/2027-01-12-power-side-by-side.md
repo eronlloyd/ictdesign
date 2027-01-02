@@ -1,11 +1,10 @@
 ---
-date: 2026-12-26T09:00:00
+date: 2027-01-12T00:00:00
 authors:
   - eronlloyd
 categories:
   - New features
 slug: power-side-by-side
-draft: true
 description: "Four reference sheets compare the ways to power ICT at the edge, PoE, Class 2 and 3, fault managed power and -48 V DC, by watts and distance, with DC plants and UPS runtime."
 tags:
   - power
