@@ -21,6 +21,7 @@ leaves out, so a 2-post frame with no data sheet still draws.
 (600.0, 1070.0, 160.0, 910.0)
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..draw import (
@@ -32,6 +33,7 @@ from ..draw import (
     Drawing,
     Group,
     Line,
+    Meta,
     Polygon,
     Rect,
     Style,
@@ -43,6 +45,7 @@ from ..draw.text import wrap
 from ..errors import ICTDesignError
 from ..precision import close
 from .clearances import Clearance, zones
+from .keys import device_keys
 from .racks import Device, Rack, RackType, elevation, rack_height
 
 _POST_MM = 45.0  # a frame's upright, in plan
@@ -351,7 +354,13 @@ def rack_plan(rack: Rack, clearance: Clearance | None = None) -> Drawing:
                     _plan_items(rack, clearance))  # fmt: skip
 
 
-def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
+def _rack_meta(rack: Rack, key: str) -> Meta:
+    key = key or (f"rack:{rack.name}" if rack.name else "")
+    return Meta.of(key, "rack") if key else Meta()
+
+
+def _side_items(rack: Rack, side: str, c: Clearance | None, *, key: str = "",
+                ids: Sequence[str] = ()) -> list:  # fmt: skip
     """Seen from the rack's ``side``: from the left the front is on the right, from the right
     it is on the left. x 0 is the left edge of the view's outline, y 0 the top, floor at y =
     height."""
@@ -359,6 +368,7 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
         raise ICTDesignError(f"Side must be left or right, not “{side}”.")
     rt = rack.rack_type
     f = frame(rt)
+    ids = ids or device_keys([rack])[0]
 
     def x(dist_from_front: float) -> float:
         return f.depth_mm - dist_from_front if side == "left" else dist_from_front
@@ -386,7 +396,7 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
                     layer="spaces/clearances/dimensions",
                 )
             )
-    out.append(Rect(0, 0, f.depth_mm, f.height_mm, style="outline"))
+    out.append(Rect(0, 0, f.depth_mm, f.height_mm, style="outline", meta=_rack_meta(rack, key)))
     if f.doors:
         out += [Rect(min(x(0), x(_SHELL_MM)), 0, _SHELL_MM, f.height_mm, style="shell"),
                 Rect(min(x(f.depth_mm), x(f.depth_mm - _SHELL_MM)), 0, _SHELL_MM, f.height_mm,
@@ -394,7 +404,7 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
     top_of_units = f.height_mm - f.base_mm - rt.u_height * rt.unit_mm
     for r in sorted({f.front_rail_mm, f.rear_rail_mm}):
         out.append(Rect(x(r) - 10, top_of_units, 20, rt.u_height * rt.unit_mm, style="rail"))
-    for dev in rack.devices:
+    for dev, name in zip(rack.devices, ids, strict=True):
         dt = dev.device_type
         if dev.position is None or not dt.u_height:
             continue
@@ -407,7 +417,7 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
         y = top_of_units + k * rt.unit_mm
         x0, x1 = sorted((x(a), x(b)))
         out.append(Rect(x0, y + 1, x1 - x0, dt.u_height * rt.unit_mm - 2, style="device-side",
-                        title=dev.label))  # fmt: skip
+                        title=dev.label, meta=Meta.of(name, "device")))  # fmt: skip
     for m in rt.managers:  # those on this side, in front of the rack as it is seen
         if (m.left_mm < f.width_mm / 2) == (side == "left"):
             x0, x1 = sorted((x(m.back_mm - m.depth_mm / 2), x(m.back_mm + m.depth_mm / 2)))
@@ -453,10 +463,11 @@ def rack_side(rack: Rack, side: str = "left", *, clearance: Clearance | None = N
                     _side_items(rack, side, clearance))  # fmt: skip
 
 
-def _face_items(rack: Rack, face: str, ports: bool = False) -> tuple[list, dict]:
+def _face_items(rack: Rack, face: str, ports: bool = False, *, key: str = "",
+                ids: Sequence[str] = ()) -> tuple[list, dict]:  # fmt: skip
     rt = rack.rack_type
     f = frame(rt)
-    el = elevation(rack, faces=(face,), ports=ports)
+    el = elevation(rack, faces=(face,), ports=ports, key=key, ids=ids)
     out: list = [Rect(0, 0, f.width_mm, f.height_mm, style="outline")]
     if f.doors:
         out.append(Rect(0, 0, _SHELL_MM * 2, f.height_mm, style="shell"))
@@ -468,8 +479,12 @@ def _face_items(rack: Rack, face: str, ports: bool = False) -> tuple[list, dict]
     if f.posts == 2:
         out.append(Rect(0, f.height_mm - 40, f.width_mm, 40, style="post", title="base"))
     top_of_units = f.height_mm - f.base_mm - rt.u_height * rt.unit_mm
-    kept = tuple(it for it in el.items if getattr(it, "style", "") != "face-title")
-    out.append(Group(kept, translate((f.width_mm - RACK_WIDTH_MM) / 2, top_of_units)))
+    kept = [it for it in el.items if getattr(it, "style", "") != "face-title"]
+    at = translate((f.width_mm - RACK_WIDTH_MM) / 2, top_of_units)
+    if meta := _rack_meta(rack, key):  # the empty rack is one part, under what is in it
+        empty, *kept = kept
+        out = [Group((*out, Group(empty.items, at)), meta=meta)]
+    out.append(Group(tuple(kept), at))
     out += _managers(rt, f, face) + _overall(rt, f)
     out.append(Line(-200, f.height_mm, f.width_mm + 200, f.height_mm, style="hidden"))  # floor
     out.append(Dim(0, 0, f.width_mm, 0, f"{f.width_mm:g}", 90, layer="equipment/dimensions"))

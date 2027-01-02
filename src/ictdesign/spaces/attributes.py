@@ -1,10 +1,10 @@
 """The attributes of everything on a floor layout, by key, for style and label rules to test.
 
 QGIS gives every feature a row in an attribute table, and its style and label rules are expressions
-over that row. ``attributes(layout)`` is that table for a layout: a row for each rack, space,
-pathway, outlet and device at an outlet, for each piece of a pathway (its sections, fittings and
-supports), and for each cable once the cables are routed. Drawings and models name their parts by
-the same keys (``spaces.keys``), so one table serves every view of the layout:
+over that row. ``attributes(layout)`` is that table for a layout: a row for each rack, device in a
+rack, space, keepout, pathway, outlet and device at an outlet, for each piece of a pathway (its
+sections, fittings and supports), and for each cable once the cables are routed. Drawings and models
+name their parts by the same keys (``spaces.keys``), so one table serves every view of the layout:
 
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> lay = Layout(Floor("Hall", rect(0, 0, 9000, 6000)))
@@ -15,10 +15,11 @@ the same keys (``spaces.keys``), so one table serves every view of the layout:
 >>> row["part"], row["pathway"], row["carrier"], row["width_mm"], row["length_m"]
 ('segment', 'Main', 'ladder', 304.8, 7.5)
 
-``part`` says what a row is about: ``rack``, ``space``, ``pathway``, ``segment``, ``bend``, ``tee``,
-``support``, ``outlet``, ``device``, ``cable`` and so on. It is the same in every view, where a
-drawing or a model has a ``kind`` of its own. Every quantity's name ends in its unit. A field that
-says nothing about a part isn't in its row, and reads as ``null`` in an expression.
+``part`` says what a row is about: ``rack``, ``equipment`` (a device in a rack), ``space``,
+``pathway``, ``segment``, ``bend``, ``tee``, ``support``, ``outlet``, ``device``, ``cable`` and so
+on. It is the same in every view, where a drawing or a model has a ``kind`` of its own. Every
+quantity's name ends in its unit. A field that says nothing about a part isn't in its row, and reads
+as ``null`` in an expression.
 
 **What fills it**: the layout itself, always. ``cables``, a routed ``pathways.routing.CablePlan``,
 adds a row for each cable and the fill of each section. ``problems``, the results of any checks,
@@ -27,7 +28,8 @@ adds ``problem`` (the worst: ``error`` or ``warning``), ``problems`` (how many) 
 or by its name.
 
 ``draw.styles.apply_style``, ``draw.label_rules.label`` and ``ifc.view.model_view`` take the table.
-``draw.label_rules.fields`` lists what is in it.
+``draw.label_rules.fields`` lists what is in it. ``rack_attributes`` is the table of one rack on its
+own, for its elevation.
 """
 
 from __future__ import annotations
@@ -40,6 +42,8 @@ from typing import TYPE_CHECKING
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM
 from .keys import (
+    device_keys,
+    keepout_key,
     outlet_key,
     pathway_key,
     rack_key,
@@ -55,9 +59,11 @@ if TYPE_CHECKING:
     from ..pathways.components import Component
     from ..pathways.routing import CablePlan, RoutedCable
     from ..problems import Problem
-    from .floor import Layout, Pathway, PlacedRack, Space
+    from .floor import Keepout, Layout, Pathway, PlacedRack, Space
+    from .racks import Device as RackDevice
+    from .racks import Rack
 
-__all__ = ["AttributesError", "attributes", "where"]
+__all__ = ["AttributesError", "attributes", "rack_attributes", "where"]
 
 Row = dict[str, object]
 
@@ -98,12 +104,17 @@ def attributes(layout: Layout, *, cables: CablePlan | None = None,
     table: dict[str, Row] = {}
     for p in layout.racks:
         table[rack_key(layout, p)] = _rack(layout, p)
+    for p, keys in zip(layout.racks, device_keys([p.rack for p in layout.racks]), strict=True):
+        for d, key in zip(p.rack.devices, keys, strict=True):
+            table[key] = _equipment(key, d, rack_name(layout, p))
     for s in layout.spaces:
         table[space_key(s)] = _space(s)
+    for k in layout.floor.keepouts:
+        table[keepout_key(k)] = _keepout(k)
     for o in layout.outlets:
         table[outlet_key(o)] = _outlet(o)
-    for d in layout.devices:
-        table[served_device_key(d)] = _device(d)
+    for served in layout.devices:
+        table[served_device_key(served)] = _device(served)
     named = {m: s for s in layout.systems for m in s.pathways}
     whole: dict[str, Row] = {}
     for w in layout.pathways:
@@ -126,6 +137,36 @@ def attributes(layout: Layout, *, cables: CablePlan | None = None,
             row["stretch"] = re.sub(r":s\d+$", "", key)
     _found(table, problems)
     _own(table, own or {})
+    return table
+
+
+def rack_attributes(rack: Rack) -> dict[str, Row]:
+    """The table of one rack on no layout: its row and one for each of its devices, by the ids
+    ``spaces.racks.elevation`` and ``spaces.rack_views`` give them.
+
+    >>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
+    >>> rack = Rack(rack_type("generic-cabinet-42u-600x1070"), name="A1")
+    >>> rack.devices.append(Device(device_type("switch-48-1u"), 40, name="SW-1"))
+    >>> row = rack_attributes(rack)["device:SW-1"]
+    >>> row["part"], row["rack"], row["role"], row["position_u"], row["units"], row["power_w"]
+    ('equipment', 'A1', 'Network', 40, 1, 150)
+
+    Parameters
+    ----------
+    rack
+        The rack.
+
+    Returns
+    -------
+    dict[str, dict[str, object]]
+        A row for the rack, when it has a name, and for each of its devices, by key.
+    """
+    table: dict[str, Row] = {}
+    if rack.name:
+        key = f"rack:{rack.name}"
+        table[key] = _said({**_is(key, "rack"), "name": rack.name, **_holds(rack)})
+    for d, key in zip(rack.devices, device_keys([rack])[0], strict=True):
+        table[key] = _equipment(key, d, rack.name)
     return table
 
 
@@ -173,22 +214,39 @@ def _said(row: Row) -> Row:
 
 
 def _rack(layout: Layout, p: PlacedRack) -> Row:
-    t = p.rack.rack_type
-    devices = p.rack.devices
     x0, y0, x1, y1 = p.box_mm
     return _said({
         **_is(rack_key(layout, p), "rack"), "name": rack_name(layout, p),
-        "type": t.model, "status": p.status, "tenant": p.tenant,
+        **_holds(p.rack), "status": p.status, "tenant": p.tenant,
         "role": p.role.name if p.role is not None else "",
         "row": p.group.name if p.group is not None else "",
         "space": p.space.name if p.space is not None else "", "facing": p.facing,
-        "units": t.u_height, "devices": len(devices),
         "width_mm": x1 - x0 if p.facing in ("north", "south") else y1 - y0,
         "depth_mm": y1 - y0 if p.facing in ("north", "south") else x1 - x0,
-        "power_w": sum(d.device_type.draw_w for d in devices) or None,
-        "power_budget_w": p.rack.power_budget_w,
         "tags": ", ".join(p.tags),
     })  # fmt: skip
+
+
+def _holds(rack: Rack) -> Row:
+    """What a rack is and what is in it, wherever it stands."""
+    t, devices = rack.rack_type, rack.devices
+    return {"type": t.model, "units": t.u_height, "devices": len(devices),
+            "power_w": sum(d.device_type.draw_w for d in devices) or None,
+            "power_budget_w": rack.power_budget_w}  # fmt: skip
+
+
+def _equipment(key: str, d: RackDevice, rack: str) -> Row:
+    t = d.device_type
+    return _said({**_is(key, "equipment"), "name": d.label, "type": t.model,
+                  "maker": t.manufacturer, "role": t.role.name if t.role is not None else "",
+                  "rack": rack, "position_u": d.position, "face": d.face, "units": t.u_height,
+                  "power_w": t.draw_w or None, "weight_kg": t.weight_kg})  # fmt: skip
+
+
+def _keepout(k: Keepout) -> Row:
+    return _said({**_is(keepout_key(k), "keepout"), "name": k.name, "use": k.kind,
+                  "on_floor": k.on_floor, "elevation_mm": k.z_min_mm,
+                  "top_mm": k.z_max_mm})  # fmt: skip
 
 
 def _space(s: Space) -> Row:
@@ -356,8 +414,9 @@ def _keys(table: Mapping[str, Row], ref: str) -> list[str]:
     if ref in table:
         return [ref]
     return [k for k, row in table.items()
-            if row.get("name") == ref and row["kind"] in ("rack", "space", "pathway", "segment",
-                                                          "cable", "outlet", "device")]  # fmt: skip
+            if row.get("name") == ref and row["kind"] in ("rack", "equipment", "space", "keepout",
+                                                          "pathway", "segment", "cable",
+                                                          "outlet", "device")]  # fmt: skip
 
 
 def _own(table: dict[str, Row], own: Mapping[str, Mapping[str, object]]) -> None:

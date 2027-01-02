@@ -39,6 +39,7 @@ IfcElementAssembly SUPPORTINGASSEMBLY pathway:Runway:1:support:1
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -2084,12 +2085,19 @@ library's own status stays in ``ICT_Rack`` and ``ICT_Cable``."""
 
 
 def element_record(e: Element | ElementType, types: Mapping[str, ElementType] | None = None,
-                   ) -> dict[str, str]:  # fmt: skip
+                   ) -> dict[str, object]:  # fmt: skip
     """An element (or a type) as the fields a style file's expressions read: ``id`` (its key),
     ``kind`` (its style: ``rack``, ``telecom-carrier``...), ``ifc_class``, ``predefined``,
     ``object_type``, ``name``, ``tag`` and, when a ``Pset_*Common`` gives its ``Status``,
     ``phase`` (``new``, ``existing``, ``demolish``), which the built-in phase style reads. Conduit
     has the figures of the section between pull points it is in too (``pathways.pull_status``).
+
+    The values of its property sets, and of its type's, follow under their own names in lower
+    case, with the unit at the end: ``SupportSpan`` is ``support_span_mm``, ``MaxWeight`` is
+    ``max_weight_kg``. Where a name is one of the fields above, or a field of
+    ``spaces.attributes`` that means something else, or another set of the element has it with
+    another value, the set's name comes first: ``"ICT_Part.Part"``, in double quotes in an
+    expression.
 
     Parameters
     ----------
@@ -2100,20 +2108,23 @@ def element_record(e: Element | ElementType, types: Mapping[str, ElementType] | 
 
     Returns
     -------
-    dict[str, str]
+    dict[str, object]
         The fields.
 
     Examples
     --------
     >>> t = ElementType("t", "IfcFurniture", "", "", "Rack", style="rack",
-    ...                 psets=(_phase("Pset_FurnitureTypeCommon", "active"),))
+    ...                 psets=(_phase("Pset_FurnitureTypeCommon", "active"),
+    ...                        ("ICT_RackType", (("MaxWeight", ("IfcMassMeasure", 1000.0)),))))
     >>> element_record(Element("r1", "IfcFurniture", "", "", "R1", (0, 0, 0), type_key="t"),
     ...                {"t": t})  # doctest: +NORMALIZE_WHITESPACE
     {'id': 'r1', 'kind': 'rack', 'state': '', 'ifc_class': 'IfcFurniture', 'predefined': '',
-     'object_type': '', 'name': 'R1', 'tag': '', 'phase': 'existing'}
+     'object_type': '', 'name': 'R1', 'tag': '', 'phase': 'existing',
+     'Pset_FurnitureTypeCommon.Status': 'EXISTING', 'max_weight_kg': 1000.0}
     """
     t = (types or {}).get(getattr(e, "type_key", ""))
-    out = {"id": e.key, "kind": e.style or (t.style if t is not None else ""), "state": "",
+    out: dict[str, object] = {
+           "id": e.key, "kind": e.style or (t.style if t is not None else ""), "state": "",
            "ifc_class": e.ifc_class, "predefined": e.predefined, "object_type": e.object_type,
            "name": e.name, "tag": getattr(e, "tag", "")}  # fmt: skip
     for psets in (t.psets if t is not None else (), e.psets):
@@ -2126,10 +2137,54 @@ def element_record(e: Element | ElementType, types: Mapping[str, ElementType] | 
         if said:
             out |= {"pull_status": str(said["Status"]), "pull_bends_deg": f"{said['Bends']:g}",
                     "pull_length_m": f"{said['Length'] / 1000:g}"}  # fmt: skip
+    return {**out, **_said_by_psets(e, t, {*out, "part"})}
+
+
+# What a property's measure adds to its name, as the library names a quantity.
+_UNITS = {
+    "IfcLengthMeasure": "_mm", "IfcPositiveLengthMeasure": "_mm",
+    "IfcNonNegativeLengthMeasure": "_mm", "IfcMassMeasure": "_kg", "IfcPowerMeasure": "_w",
+    "IfcPlaneAngleMeasure": "_deg", "IfcPositivePlaneAngleMeasure": "_deg",
+    "IfcAreaMeasure": "_m2", "IfcVolumeMeasure": "_m3", "IfcMassPerLengthMeasure": "_kg_per_m",
+}  # fmt: skip
+
+
+def _said_by_psets(e: Element | ElementType, t: ElementType | None, taken: set[str],
+                   ) -> dict[str, object]:  # fmt: skip
+    """The values of an element's property sets, which win over its type's, by field."""
+    said = {(pset, name): value for psets in (t.psets if t is not None else (), e.psets)
+            for pset, props in psets for name, value in props}  # fmt: skip
+    out: dict[str, object] = {}
+    for (pset, name), (measure, v) in said.items():
+        words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|[^A-Za-z0-9]+", "_", name)
+        field = words.strip("_").lower() + _UNITS.get(measure, "")
+        phase = pset.startswith("Pset_") and name == "Status"  # the field ``phase`` says it
+        if phase or field in taken or out.get(field, v) != v:
+            field = f"{pset}.{name}"
+        out[field] = v
     return out
 
 
-def surface(record: Mapping[str, str], sheet: StyleSheet | None = None,
+def kind_of(e: Element | ElementType, types: Mapping[str, ElementType]) -> str:
+    """What an element shows, its own style or its type's: the ``kind`` of ``element_record``.
+
+    Parameters
+    ----------
+    e
+        The element or type.
+    types
+        The model's types by key.
+
+    Returns
+    -------
+    str
+        The style's name; empty for none.
+    """
+    t = types.get(getattr(e, "type_key", ""))
+    return e.style or (t.style if t is not None else "")
+
+
+def surface(record: Mapping[str, object], sheet: StyleSheet | None = None,
             ) -> tuple[float, float, float, float]:  # fmt: skip
     """The surface color (red, green, blue, transparency) of a part with fields ``record``
     (``element_record``): the ``material`` that ``sheet`` gives it (``draw.styles.material_of``)
@@ -2166,7 +2221,7 @@ def surface(record: Mapping[str, str], sheet: StyleSheet | None = None,
             return (*m.rgb(), m.transparency)
     from ..draw import Material
 
-    kind = record.get("kind", "")
+    kind = str(record.get("kind", ""))
     return (*Material(kind).rgb(), 0.0) if kind.startswith("#") else STYLES.get(kind, _GRAY)
 
 

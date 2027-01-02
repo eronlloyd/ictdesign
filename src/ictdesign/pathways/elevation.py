@@ -220,6 +220,7 @@ def route_elevation(layout: Layout, plan: CablePlan, cable: str, *, title: str |
     from ..draw import Circle, Dim, Drawing, Line, Meta, Polygon, Polyline, Rect, Text
     from ..draw.drawing import standard_layers
     from ..draw.text import text_width
+    from ..spaces.keys import rack_key
 
     parts = components(layout)
     rc = plan.cable(cable)
@@ -246,7 +247,7 @@ def route_elevation(layout: Layout, plan: CablePlan, cable: str, *, title: str |
         h = _height(p)
         lo, hi = min(lo, x0), max(hi, x1)
         d.add(Rect(x0, -h, x1 - x0, h, style="rack", title=f"{p.rack.name}, {h:g} mm high",
-                   meta=Meta(kind="rack")))  # fmt: skip
+                   meta=Meta(id=rack_key(layout, p), kind="rack")))  # fmt: skip
         if paths and (inner := paths.end(cable, "a" if side < 0 else "b")):
             d.add(*_managers(p, inner, paths, s, at, u, h))
         levels.setdefault(round(h), f"Rack top +{h:g}")
@@ -343,7 +344,7 @@ def route_elevation(layout: Layout, plan: CablePlan, cable: str, *, title: str |
             d.add(Text(s - side * size * 0.6, -(z + foot) / 2, fmt(drop / 1000, "m"), size * 0.9,
                        anchor="start" if side < 0 else "end", style="label"))  # fmt: skip
     d.add(Polyline(tuple((x, -z) for x, z in _along(cable_pts)), style="cable", title=cable,
-                   meta=Meta(id=cable, kind="cable")))  # fmt: skip
+                   meta=Meta(id=f"cable:{cable}", kind="cable")))  # fmt: skip
 
     d.add(*_coiled(run, coils, total, size))
     for z, at_level in heights.items():
@@ -487,26 +488,26 @@ def _support(x: float, c: Component, size: float) -> list:
     slugs = {s.slug: s.mount for s in supports()}
     if slugs.get(c.mount) in ("rod", "c", "runway"):  # a raceway's bracket, thin under it
         plate = [Rect(x - _BRACKET_MM / 2, -bottom, _BRACKET_MM, _PLATE_MM, style="support",
-                      title=c.key, meta=Meta(kind="support"))]  # fmt: skip
+                      title=c.key, meta=Meta(id=c.key, kind="support"))]  # fmt: skip
         found = rod_at(c)
         if found is None:
             return plate
         if (low := found[1]) > bottom:  # the strap of a C-bracket, up to its rod
             plate.append(Rect(x - _BRACKET_MM / 2, -low, _BRACKET_MM, low - bottom, style="support",
-                              title=c.key, meta=Meta(kind="support")))  # fmt: skip
+                              title=c.key, meta=Meta(id=c.key, kind="support")))  # fmt: skip
         return [Line(x, -top, x, -low, style="rod"), *plate]
     if slugs.get(c.mount) in ("cabinet", "roof"):  # what the tray lies on, under it
         return [Rect(x - _BASE_MM / 2, -top, _BASE_MM, max(top - bottom, _PLATE_MM),
                      style="support", title=c.key, meta=Meta(kind="support"))]  # fmt: skip
     if top == bottom and not c.mount.startswith("racking:"):  # a wall arm, seen from its end
         return [Rect(x - STRUT_MM / 2, -bottom, STRUT_MM, STRUT_MM, style="support", title=c.key,
-                     meta=Meta(kind="support"))]  # fmt: skip
+                     meta=Meta(id=c.key, kind="support"))]  # fmt: skip
     if c.mount == "stand":
         return [Rect(x - STRUT_MM / 2, -top, STRUT_MM, top - bottom, style="support",
-                     title=c.key, meta=Meta(kind="support"))]  # fmt: skip
+                     title=c.key, meta=Meta(id=c.key, kind="support"))]  # fmt: skip
     return [Line(x, -top, x, -bottom, style="rod"),
             Rect(x - STRUT_MM / 2, -bottom, STRUT_MM, STRUT_MM, style="support", title=c.key,
-                 meta=Meta(kind="support"))]  # fmt: skip
+                 meta=Meta(id=c.key, kind="support"))]  # fmt: skip
 
 
 def _along(points: list[tuple[float, float]]) -> list[tuple[float, float]]:

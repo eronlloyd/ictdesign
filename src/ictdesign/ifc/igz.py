@@ -52,7 +52,7 @@ from .model import (
     IfcModel,
     Point3,
     at_elevation,
-    element_record,
+    kind_of,
     surface,
 )
 from .view import _normal, _world
@@ -174,7 +174,7 @@ def igz_document(model: IfcModel) -> dict[str, Any]:
     corners: list = []
 
     def paint(e: Element, t: ElementType | None) -> dict[str, Any]:
-        red, green, blue, clear = surface(element_record(e, types))
+        red, green, blue, clear = surface({"kind": kind_of(e, types)})
         base = e.style or (t.style if t else "") or "plain"
         entry: dict[str, Any] = {"color": [red, green, blue]}
         if clear:

@@ -656,7 +656,7 @@ def evaluate(text: str, record: Mapping[str, object] | Meta | None = None,
 UNDERLAY = "underlay"  # a part's ``drawn``, where a drawing shows its pieces over it
 
 
-def joined(part: Meta | Mapping[str, str], data: Mapping[str, Mapping[str, object]] | None = None
+def joined(part: Meta | Mapping[str, object], data: Mapping[str, Mapping[str, object]] | None = None
            ) -> dict[str, object]:  # fmt: skip
     """A part's fields with those a table has for its id. The table's win, but for what the drawing
     says the part is: its ``id``, ``kind`` and ``state``. A shape that a drawing shows the part's

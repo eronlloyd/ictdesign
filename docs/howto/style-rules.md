@@ -68,7 +68,7 @@ cables, and the trays also know what is in them:
 >>> table = attributes(room, cables=cables)
 >>> # One cabinet
 >>> table["rack:A1"]
-{'id': 'rack:A1', 'kind': 'rack', 'part': 'rack', 'name': 'A1', 'type': 'Cabinet, 42U, 600 × 1070 mm', 'status': 'planned', 'facing': 'south', 'units': 42, 'devices': 0, 'width_mm': 600.0, 'depth_mm': 1070.0}
+{'id': 'rack:A1', 'kind': 'rack', 'part': 'rack', 'name': 'A1', 'type': 'Cabinet, 42U, 600 × 1070 mm', 'units': 42, 'devices': 0, 'status': 'planned', 'facing': 'south', 'width_mm': 600.0, 'depth_mm': 1070.0}
 >>> # One cable
 >>> table["cable:Backbone"]
 {'id': 'cable:Backbone', 'kind': 'cable', 'part': 'cable', 'name': 'Backbone', 'type': 'Custom 14 mm OD', 'count': 1, 'od_mm': 14.0, 'a': 'A2', 'b': 'B2', 'length_m': 10.17, 'bends': 6, 'total_bend_deg': 540, 'tightest_mm': 101, 'least_mm': 140, 'bend_risk': 'tight'}
@@ -238,6 +238,75 @@ follow the parts into the view:
 <!-- output: view as style-rules-3d.svg -->
 ![The room in 3D with the same colors and labels as the plan](images/style-rules-3d.svg)
 
+An element of a model also says what its property sets say, in the library's way: `SupportSpan` of a tray is
+`support_span_mm`, and `MaxWeight` of a cabinet is `max_weight_kg`. So a rule can test a model that came from
+someone else's IFC file, where there is no layout to make a table from:
+
+```pycon
+>>> from ictdesign.ifc.model import element_record
+>>> # What the model itself says about one cabinet
+>>> kinds = {t.key: t for t in model.types}
+>>> said = element_record(next(e for e in model.elements if e.name == "A1"), kinds)
+>>> said["phase"], said["facing"], said["max_weight_kg"]
+('new', 'south', 1000.0)
+```
+
+[`to_ifc`](../reference/ifc/write.md) takes the same `style` and `data`, so the colors are in the IFC file too.
+
+## The same rules on an elevation
+
+The cabinets, the devices in them, the trays and the supports on an elevation have the ids they have on the plan, so
+the same table serves. A device in a rack is `equipment`:
+
+```pycon
+>>> from ictdesign.spaces.floor import RackGroup
+>>> from ictdesign.spaces.hall import row_elevation
+>>> from ictdesign.spaces.racks import Device, device_type
+>>> # Put a switch and a server in the first row
+>>> row_a = RackGroup("row-a", "Row A")
+>>> for placed in room.racks[:2]:
+...     placed.group = row_a
+>>> room.racks[0].rack.devices.append(Device(device_type("switch-48-1u"), 40, name="SW-1"))
+>>> room.racks[1].rack.devices.append(Device(device_type("server-2u"), 20, name="SRV-1"))
+>>> # The table, with the devices
+>>> table = attributes(room, cables=cables)
+>>> where(table, "part = 'equipment' and power_w > 200")
+['device:SRV-1']
+>>> # Color and label the same parts
+>>> heavy = StyleSheet(
+...     "Power",
+...     renderers=(
+...         RuleBased(
+...             "power",
+...             (
+...                 Rule(
+...                     "over 200 W",
+...                     Style(fill="#ffa8a8", stroke="#c92a2a"),
+...                     "part = 'equipment' and power_w > 200",
+...                 ),
+...             ),
+...         ),
+...     ),
+...     labels=(
+...         LabelRule(
+...             "power",
+...             "rack || ' · ' || name || ' · ' || power_w || ' W'",
+...             when="part = 'equipment'",
+...             place="around",
+...         ),
+...     ),
+...     clear_labels=("equipment/labels",),
+...     renderers_merge="over",
+... )
+>>> front = apply_style(row_elevation(room, "row-a"), heavy, table)
+```
+
+<!-- output: front as style-rules-elevation.svg -->
+![The front of row A, with the server that draws more than 200 W in red and a label with the cabinet, name and power of each device](images/style-rules-elevation.svg)
+
+A rack that stands on no layout has a table of its own: [`rack_attributes`](../reference/spaces/attributes.md) goes with
+its [elevation](../reference/spaces/racks.md).
+
 ## Attributes of your own
 
 A rule can test anything you know about a part. Give `own` a row by the part's key or by its name. A name passes
@@ -262,9 +331,11 @@ nothing about a part isn't in its row, and an expression reads it as `null`, so 
 
 | Part | Some of its fields |
 | --- | --- |
-| `rack` | `name`, `units`, `width_mm`, `depth_mm`, `height_mm` |
+| `rack` | `name`, `type`, `role`, `status`, `units`, `width_mm`, `depth_mm`, `power_w` |
+| `equipment` (in a rack) | `name`, `type`, `role`, `rack`, `position_u`, `units`, `power_w`, `weight_kg` |
+| `keepout` | `name`, `use`, `elevation_mm`, `top_mm` |
 | `space` | `name`, `area_m2` |
-| `pathway` | `name`, `system`, `service`, `carrier`, `product`, `width_mm`, `elevation_mm`, `length_m`, `total_bend_deg` |
+| `pathway` | `name`, `system`, `service`, `carrier`, `product`, `width_mm`, `elevation_mm`, `length_m` |
 | `segment` | the pathway's own, and `stretch` (one name for the pieces between two branches), `length_m`, `fill_pct`, `cables`, `pull_bends_deg`, `pull_length_m`, `pull_status` |
 | `bend` and other fittings | `pathway`, `angle_deg`, `radius_mm`, `joins` |
 | `support` | `pathway`, `mount` |
