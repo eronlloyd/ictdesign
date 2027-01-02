@@ -39,7 +39,7 @@ __all__ = [
     "MAX_SECONDS", "MAX_TEXT_CHARS", "RENDERS", "TABLES",
     "ApiError",
     "assembly", "channel", "cross_connect", "design_check", "design_edit", "design_from_drawing",
-    "design_from_text", "hall_example", "hall_plan",
+    "design_from_layout", "design_from_text", "design_into_layout", "hall_example", "hall_plan",
     "ip_check", "ip_plan", "layout_check", "layout_edit", "lookup", "power_budget",
     "rack", "render", "rules", "RULES",
 ]  # fmt: skip
@@ -593,6 +593,82 @@ def layout_edit(layout: dict | None, edits: list[dict]) -> dict:
         p = DesignProblem("edit", str(e), (path,) if path else (), path=path, hint=tip)
         return _result([p], layout=layout, checked=[], not_checked=[], applied=0)
     return _layout_result(done, applied=len(edits))
+
+
+def design_from_layout(layout: dict) -> dict:
+    """The racks of a floor layout as a design document (``design.from_layout``): short enough to
+    read and edit with ``design_edit``, and put back with ``design_into_layout``.
+
+    Parameters
+    ----------
+    layout
+        The layout's record.
+
+    Returns
+    -------
+    dict
+        The ``design``, its ``text`` and the problems of its cables, read onto the layout's own
+        devices with the modules in them, which a design doesn't show.
+    """
+    from dataclasses import replace
+
+    from .design import check_patching, from_layout
+
+    try:
+        made = _layout(layout)
+        d = from_layout(made)
+    except ApiError:
+        raise
+    except ValueError as e:
+        return _failed(e)
+    found = [replace(p, path=(at := p.path.removeprefix("patch_")), refs=(at,) if at else ())
+             for p in check_patching(made)]  # fmt: skip
+    return _design_result(d, found)
+
+
+def design_into_layout(design: dict, layout: dict) -> dict:
+    """A design's racks, devices, cables and basis put back into the floor layout it was written
+    from (``design.into_layout``). Everything else in the layout stays as it is.
+
+    Parameters
+    ----------
+    design
+        The design document, as ``design_from_layout`` or ``design_edit`` returns it.
+    layout
+        The layout's record.
+
+    Returns
+    -------
+    dict
+        The layout and its problems, as ``layout_check`` gives them. A design that needs a place on
+        the floor, such as for a new rack, returns the layout unchanged with a problem of kind
+        ``edit``.
+
+    Examples
+    --------
+    >>> room = layout_edit(None, [
+    ...     {"op": "start", "name": "TR", "width_mm": 3600, "depth_mm": 3000},
+    ...     {"op": "add", "part": "rack", "name": "A", "rack_type": "generic-4-post-42u",
+    ...      "x_mm": 1200, "y_mm": 900}])["layout"]
+    >>> d = design_from_layout(room)["design"]
+    >>> d = design_edit(d, [{"op": "place", "rack": "A", "device_type": "switch-48-1u",
+    ...                      "position": 40, "name": "SW-1"}])["design"]
+    >>> design_into_layout(d, room)["layout"]["racks"][0]["rack"]["devices"]
+    [{'device_type': 'switch-48-1u', 'position': 40, 'name': 'SW-1'}]
+    """
+    from .design import into_layout
+
+    try:
+        start, d = _layout(layout), _design(design)
+    except ApiError:
+        raise
+    except ValueError as e:
+        return _failed(e)
+    try:
+        done = into_layout(d, start)
+    except ValueError as e:
+        return _result([Problem("edit", str(e))], layout=layout, checked=[], not_checked=[])
+    return _layout_result(done)
 
 
 def design_from_text(text: str, name: str = "") -> dict:

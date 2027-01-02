@@ -86,6 +86,10 @@ device (in a rack), keepout, pathway, pathway-system, outlet, served-device, acc
 barrier, busbar and bond; a wrong part or field is refused with the ones there are, and
 ictdesign://schemas/layout has every field. Problems on the floor carry the keys they concern.
 
+To change only what is in a layout's racks, or its patch cables, use the short form:
+design_from_layout(layout), design_edit on the design it returns, then design_into_layout(design,
+layout). A new rack or room needs a place on the floor: add it with layout_edit first.
+
 Hall plan (hall_example, hall_plan): two TOML texts, the hall (room, columns, doors, pods,
 cables, trays) and its rules (settings, limits, goals). Start from hall_example(), change the
 numbers and call hall_plan(hall, rules). Every value in the example is made up: say so, and ask
@@ -142,6 +146,10 @@ TOOLS: dict[str, tuple[Any, str]] = {
     "layout_check": (api.layout_check, 'Check a floor layout, given as {"layout": the record}, '
                      "with every check that applies to what is on it: each problem, with the keys "
                      "of the parts it concerns."),
+    "design_from_layout": (api.design_from_layout, "The racks, devices and patch cables of a floor "
+                           "layout as a short design document, to edit with design_edit."),
+    "design_into_layout": (api.design_into_layout, "Put an edited design's racks, devices and "
+                           "patch cables back into the floor layout it came from, and check it."),
     "design_from_text": (api.design_from_text, "Start a design document from a "
                          "cross-connect's text."),
     "design_from_drawing": (api.design_from_drawing, "Get back the design document a PDF, "
@@ -230,6 +238,11 @@ ARGS: dict[str, dict[str, str]] = {
                  "that op's keys.",
     },
     "layout_check": {"layout": _LAYOUT},
+    "design_from_layout": {"layout": _LAYOUT},
+    "design_into_layout": {
+        "design": f"The design made from that layout, edited. {_DESIGN}",
+        "layout": f"The layout it came from. {_LAYOUT}",
+    },
     "design_from_text": {
         "text": _XC,
         "name": "The design's name. Empty for the one in the text.",

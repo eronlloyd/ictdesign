@@ -106,7 +106,8 @@ PARTS = tuple(_PARTS)
 # The fields of a rack's entry that are the rack's own; the rest say where and how it stands.
 _RACK = ("name", "rack_type", "devices", "power_budget_w")
 # What of the layout itself can be changed, under the key ``layout``.
-_LAYOUT = ("name", "profile", "power_separation_mm", "heights", "perforated")
+_LAYOUT = ("name", "profile", "power_separation_mm", "heights", "perforated",
+           "patch_cables", "basis")  # fmt: skip
 
 # Where each kind of part is named by others: the list, then the field in its entries.
 _RUNS = (("connections", "run"), ("tap_boxes", "run"), ("service_fittings", "run"))
@@ -492,7 +493,8 @@ def change(layout: Layout, key: str, **fields: Any) -> Layout:
         The layout.
     key
         The part's key; ``floor`` for the floor, or ``layout`` for the layout's own ``name``,
-        ``profile``, ``power_separation_mm``, ``heights`` and ``perforated``.
+        ``profile``, ``power_separation_mm``, ``heights``, ``perforated``, ``patch_cables`` and
+        ``basis``.
     **fields
         The fields to set, as ``add`` takes them; None puts one back to its default. A device's
         ``rack`` moves it to another rack. A new name is written in everything that names the part.
@@ -555,7 +557,18 @@ def _set(entry: dict[str, Any], fields: dict[str, Any]) -> None:
             entry[name] = value
 
 
+def _patches(name: str) -> re.Pattern[str]:
+    """What finds a device by its name at either end of a patch cable's line."""
+    word = f'"{re.escape(name)}"' + ("" if re.search(r'[\s,|"#]', name) else f"|{re.escape(name)}")
+    return re.compile(rf"(^\s*|\s+to\s+)(?:{word})(?=\s)", re.IGNORECASE)
+
+
 def _rename(data: dict[str, Any], place: _Place, name: str) -> None:
+    if place.part == "device" and data.get("patch_cables"):
+        ends = _patches(place.name)
+        called = f'"{name}"' if re.search(r'[\s,|"#]', name) else name
+        data["patch_cables"] = [ends.sub(lambda m: m[1] + called, line)
+                                for line in data["patch_cables"]]  # fmt: skip
     for holder, field in _named(data, place):
         held = holder[field]
         holder[field] = [name if v == place.name else v for v in held] if (
@@ -660,6 +673,12 @@ def remove(layout: Layout, key: str) -> Layout:
     inside = {id(j): keys[id(o)] for o in data.get("outlets", ()) for j in o.get("jacks", ())}
     holders = [h for h, _ in _named(data, place) if h is not place.entry] if place.name else []
     users = dict.fromkeys(keys.get(id(h)) or inside.get(id(h)) or "a connection" for h in holders)
+    gone = [place.name] if place.part == "device" else []
+    if place.part == "rack":
+        gone = [d.get("name", "") for d in place.entry["rack"].get("devices", ())]
+    for line in data.get("patch_cables", ()):
+        if any(n and _patches(n).search(line) for n in gone):
+            users[f"the patch cable {line}"] = None
     if users:
         some = ", ".join(list(users)[:5]) + (
             f" and {len(users) - 5} more" if len(users) > 5 else ""

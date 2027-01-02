@@ -59,6 +59,7 @@ rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
 | `design_edit`, `design_check`, `design_from_text` | a whole design as one document |
 | `design_from_drawing` | the design a [smart drawing](smart-drawings.md) carries, from an SVG's text or a PDF, DXF or PNG as base64 |
 | `layout_edit`, `layout_check` | a floor with its rooms, racks, trays and outlets as one record |
+| `design_from_layout`, `design_into_layout` | a layout's racks as a short design, and the edited design put back |
 | `hall_example`, `hall_plan` | the best layouts of a data hall under a rule file, and a floor plan of the best |
 | `tray_study_example`, `tray_branches` | how full each tray is as cables branch out from racks or a point, and a drawing of it |
 
@@ -294,6 +295,45 @@ Any field a layout's record holds can be set with `change`, and a new name is wr
 part is named. A part that others name can't be removed until they are changed. `checked` in the
 result lists the checks that ran, and `not_checked` those that need more than the layout, such as the
 weight of the cables on a tray.
+
+### Edit what is in its racks
+
+A layout's record is long. To change only the devices in the racks and the cables between them,
+`design_from_layout` writes those as a design, which `design_edit` changes, and `design_into_layout`
+puts the changes back:
+
+```pycon
+>>> # The racks of the room as a short design
+>>> layout = r["layout"]
+>>> design = api.design_from_layout(layout)["design"]
+>>> # Put a panel and a switch in the first cabinet, and patch them
+>>> panel = {"device_type": "patch-panel-24-1u", "position": 40, "name": "PP-1"}
+>>> switch = {"device_type": "switch-48-1u", "position": 38, "name": "SW-1"}
+>>> made = api.design_edit(
+...     design,
+...     [
+...         {"op": "place", "rack": "A01", **panel},
+...         {"op": "place", "rack": "A01", **switch},
+...         {"op": "connect", "line": "PP-1 1 to SW-1 1, cat6a, 1 m"},
+...     ],
+... )
+>>> print(made["text"])
+cross-connect Level 2
+rack A01, generic-cabinet-42u-600x1070
+U40 PP-1, patch-panel-24-1u
+U38 SW-1, switch-48-1u
+rack A02, generic-cabinet-42u-600x1070
+rack A03, generic-cabinet-42u-600x1070
+PP-1 1 to SW-1 1, cat6a, 1 m
+>>> # Back into the room: the cabinets and the ladder stay where they were
+>>> back = api.design_into_layout(made["design"], layout)["layout"]
+>>> back["patch_cables"], back["pathways"] == layout["pathways"]
+(['PP-1 1 to SW-1 1, cat6a, 1 m'], True)
+```
+
+A design has no places on a floor, so a new rack or room is refused until `layout_edit` has put it in
+the layout. In Python, [`design.from_layout`](../reference/design.md) and `design.into_layout` do the
+same.
 
 ## Plan a data hall
 
