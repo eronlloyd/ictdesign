@@ -37,6 +37,7 @@ from itertools import pairwise
 from typing import Any
 
 from .. import serialize
+from ..precision import at_least, round_down, round_up
 from ._callouts import SIDES, bounds, is_page, line_points
 from .animate import Timeline
 from .drawing import Drawing
@@ -561,7 +562,7 @@ def _in_turn(line: list[_Bar], began: float) -> tuple[tuple[Action, ...], float]
     last = free = began
     out = []
     for b in line:
-        after = b.action.start == "after" and b.start_s >= free - 1e-6
+        after = b.action.start == "after" and at_least(b.start_s, free)
         delay = _tidy(max(b.start_s - (free if after else last), 0.0))
         out.append(replace(b.action, start="after" if after else "with", delay_s=delay))
         last, free = b.start_s, max(free, b.free_s)
@@ -598,7 +599,7 @@ def _stretched(a: Action, m: Moment, index: int, start: float, end: float) -> Ac
     if a.do == "pulse":
         times = a.times or signature(Timeline.pulse).parameters["times"].default
         # With less room for them, there are fewer pulses, not faster ones.
-        most = max(min(times, int(wanted / _FLASH_S + 1e-6)), 1)
+        most = max(min(times, round_down(wanted / _FLASH_S)), 1)
         return replace(a, times=most, for_s=_up(max(wanted / most, _FLASH_S)))
     return replace(a, for_s=_tidy(max(_for_s(a) + wanted - was, _LEAST_S)))
 
@@ -627,7 +628,7 @@ def _tidy(seconds: float) -> float:
 
 
 def _up(seconds: float) -> float:
-    return math.ceil(seconds * 1000 - 1e-6) / 1000
+    return round_up(seconds * 1000) / 1000
 
 
 # --- where the parts are --------------------------------------------------------------------------
