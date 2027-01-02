@@ -1,5 +1,8 @@
+from dataclasses import replace
+
 import pytest
 
+from ictdesign import api
 from ictdesign.optical import budget
 from ictdesign.optical.budget import (
     LossInput,
@@ -33,7 +36,8 @@ class TestLossBudget:
 
     def test_budget_check(self):
         ok = calculate_loss(LossInput(1550, length_km=10, connector_count=2, budget_db=20))
-        assert ok.passes and ok.remaining_db == pytest.approx(20 - ok.total_db)
+        assert ok.passes and ok.keeps_margin
+        assert ok.remaining_db == pytest.approx(20 - ok.nominal_db)
         bad = calculate_loss(LossInput(1550, length_km=50, budget_db=10))
         assert not bad.passes and bad.used_pct > 100
         assert calculate_loss(LossInput(1550, length_km=10)).passes
@@ -53,6 +57,39 @@ class TestLossBudget:
     def test_needs_something_to_add_up(self):
         with pytest.raises(OpticalError, match="at least one"):
             calculate_loss(LossInput(1550, length_km=0, margin_db=3))
+
+
+class TestOneVerdict:
+    """A transceiver's budget is compared with the link's own loss; the margin is reported apart."""
+
+    LINK = LossInput(1310, length_km=6, connector_count=4, splice_count=2)  # loses 4.6 dB
+
+    def test_a_link_within_the_optics_works_and_says_it_is_short_of_the_margin(self):
+        power = calculate_power(PowerInput.from_loss("10gbase-lr", calculate_loss(self.LINK)))
+        assert power.passes and not power.keeps_margin
+        assert power.sensitivity_margin_db == pytest.approx(1.6)
+
+    def test_the_loss_budget_gives_the_same_answer(self):
+        loss = calculate_loss(replace(self.LINK, budget_db=6.2))
+        assert loss.passes and not loss.keeps_margin
+        assert loss.remaining_db == pytest.approx(1.6)
+
+    @pytest.mark.parametrize("length_km", [5, 15, 25])
+    def test_every_way_to_check_a_link_agrees(self, length_km):
+        link = LossInput(1310, length_km=length_km, budget_db=6.2)
+        loss = calculate_loss(link)
+        power = calculate_power(PowerInput.from_loss("10gbase-lr", loss))
+        said = api.power_budget("10gbase-lr", loss.nominal_db)
+        assert loss.passes == power.passes == said["ok"]
+
+    def test_the_margin_to_keep_can_be_given(self):
+        loss = calculate_loss(self.LINK)
+        power = calculate_power(PowerInput.from_loss("10gbase-lr", loss, design_margin_db=1))
+        assert power.passes and power.keeps_margin
+
+    def test_a_failing_link_keeps_no_margin(self):
+        loss = calculate_loss(replace(self.LINK, length_km=20, margin_db=0))
+        assert not calculate_power(PowerInput.from_loss("10gbase-lr", loss)).keeps_margin
 
 
 class TestPowerBudget:

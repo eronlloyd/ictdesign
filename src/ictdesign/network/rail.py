@@ -31,6 +31,7 @@ the UFM, which takes one node's place):
 (32, 16, 1020, 1024)
 """
 
+import warnings
 from dataclasses import dataclass
 from math import ceil
 from typing import Any, NamedTuple
@@ -319,6 +320,10 @@ def superpod(slug: str, sus: int = 1, *, nodes: int | None = None, extend: bool 
     >>> fabric_counts(superpod("dgx-gb200", 2)).cores
     18
     """
+    if slug == "dgx-b300-ndr":  # NVIDIA's fabric for it is Ethernet, not InfiniBand NDR
+        warnings.warn("'dgx-b300-ndr' is now 'dgx-b300-ethernet'; the old name goes in the next "
+                      "minor version.", DeprecationWarning, stacklevel=2)  # fmt: skip
+        slug = "dgx-b300-ethernet"
     row = pick(superpods(), slug, "SuperPOD")
     keys = ("nodes_per_su", "nodes_per_rack", "rails", "leaves_per_rail", "planes", "gbps",
             "tiers", "optic")  # fmt: skip

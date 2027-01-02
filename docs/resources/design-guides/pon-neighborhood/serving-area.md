@@ -65,19 +65,19 @@ choices for 125 homes, the farthest 1.9 km away:
 ...         f"1:{o.split:<2}  {o.splitters:2} splitters, "
 ...         f"margin {o.margin_db:4.1f} dB, at least {10_000 / o.split:5.0f} Mb/s each"
 ...     )
-1:8   18 splitters, margin 12.1 dB, at least  1250 Mb/s each
-1:16   9 splitters, margin  8.6 dB, at least   625 Mb/s each
-1:32   5 splitters, margin  5.2 dB, at least   312 Mb/s each
-1:64   3 splitters, margin  1.8 dB, at least   156 Mb/s each
+1:8   18 splitters, margin 15.1 dB, at least  1250 Mb/s each
+1:16   9 splitters, margin 11.6 dB, at least   625 Mb/s each
+1:32   5 splitters, margin  8.2 dB, at least   312 Mb/s each
+1:64   3 splitters, margin  4.8 dB, at least   156 Mb/s each
 ```
 
 The margin is the light left over at the farthest home. It is a first estimate, and [the loss
 budget](loss-budget.md) counts every splice and connector. All four work here, and 1:64 would halve the
 number of OLT ports. This guide chooses **1:32**, for three reasons:
 
-1. **It leaves room for repairs.** Every cut cable adds splices. A margin of 5 dB survives years of
-   them, and one of 1.8 dB doesn't.
-2. **It leaves room for distance.** At 1:64, a home 10 km away is out of reach.
+1. **It leaves room for repairs.** Every cut cable adds splices. A margin of 8 dB survives years of
+   them. One of 4.8 dB has little left once 3 dB is kept for repairs and aging.
+2. **It leaves room for distance.** At 1:64, a home 10 km away is left with 1 dB.
    [Scaling](scaling.md) works that out.
 3. **It gives each home twice the share** when everyone is busy.
 

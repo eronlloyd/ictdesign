@@ -456,7 +456,9 @@ def own_kg_per_m(c: Component) -> float:
         return c.product.kg_per_m
     if c.product.conduit:
         return empty_kg_per_m(c.product)
-    return rule("tray-weight-kg-m2") * c.width_mm / 1000
+    # a diagonal strut under a tee is longer than its tray is wide
+    wide_mm = min(c.width_mm, c.product.width_mm) if c.kind == "support" else c.width_mm
+    return rule("tray-weight-kg-m2") * wide_mm / 1000
 
 
 def tributaries_mm(parts: Sequence[Component]) -> dict[str, float]:
@@ -464,8 +466,9 @@ def tributaries_mm(parts: Sequence[Component]) -> dict[str, float]:
     before it to halfway to the next. The first and last carry to the run's end and on to the
     center of a fitting there. A riser's supports share its length evenly with the two that
     hold the bends at its ends. They add up to the whole pathway, for what hangs from a building
-    in all; ``carried_mm`` is what to check each support for."""
-    return _lengths(parts, _halves)
+    in all, so a support under a wide fitting has none of it here; ``carried_mm`` is what to check
+    each support for."""
+    return dict.fromkeys(_under_fittings(parts), 0.0) | _lengths(parts, _halves)
 
 
 def carried_mm(parts: Sequence[Component]) -> dict[str, float]:
@@ -473,7 +476,21 @@ def carried_mm(parts: Sequence[Component]) -> dict[str, float]:
     where a tray that runs on over its supports leans on the ones in the middle
     (``supports.checks.most_mm``). The middle one of three takes up to 1.25 times the halfway
     share."""
-    return _lengths(parts, most_mm)
+    return _lengths(parts, most_mm) | _under_fittings(parts)
+
+
+def _under_fittings(parts: Sequence[Component]) -> dict[str, float]:
+    """What the supports under a wide fitting take of it, out to each of its mouths."""
+    under: dict[str, list[Component]] = {}
+    for c in parts:
+        if c.kind == "support" and c.key.startswith("fitting:"):
+            under.setdefault(c.key.rsplit(":support:", 1)[0], []).append(c)
+    out: dict[str, float] = {}
+    for f in parts:
+        if held := under.get(f.key):
+            share = sum(map(f.reach_along, f.arms)) / len(held)
+            out |= {c.key: round(share, 1) for c in held}
+    return out
 
 
 def _halves(at_mm: Sequence[float], start_mm: float, end_mm: float) -> list[float]:

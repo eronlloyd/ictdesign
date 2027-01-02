@@ -21,6 +21,15 @@ The other six tubes of the trunk are its growth:
 >>> len(spares(net))
 6
 
+``hardware`` counts what the boxes, the panels and the ends take besides the couplers: here TR-1 is
+a distribution box, and both tube cables go into it through a connector.
+
+>>> for n, _, _, name, _ in hardware(net, boxes=["TR-1"]):
+...     print(f"{n:g} x {name}")
+1 x Enclosure connector, 7-way, 8.5/6 mm
+1 x Enclosure connector, single, 8.5/6 mm
+2 x Divisible duct seal, 8.5/6 mm, cable 3.9 mm
+
 ``Tube.along`` measures a tube cable along a route the routing engine found for it, and
 ``Product.line`` counts it against a tray, a conduit or a raceway. The checks are the size of each
 cable in its tube, the distance blown, tubes that don't meet, the bend of each tube cable, its
@@ -31,6 +40,7 @@ turns are counted and not judged.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from functools import cache
@@ -55,8 +65,9 @@ if TYPE_CHECKING:
     from ..routing.search import Route
 
 __all__ = ["BlownFiberError", "Stop", "Tube", "Join", "Blown", "Network", "Path", "path", "paths",
-           "spares", "check", "schedule", "SCHEDULE_HEADER", "bom"]  # fmt: skip
+           "spares", "check", "schedule", "SCHEDULE_HEADER", "bom", "hardware"]  # fmt: skip
 
+LISTED = "8.5-6"  # the only microduct whose hardware the library has figures for
 _JACKET_WORDS = {"hdpe": "HDPE", "lszh": "low-smoke"}  # the others go by their slug
 
 Way = tuple[str, int]  # a tube cable's name and one of its microducts, 1 for the first
@@ -74,6 +85,11 @@ def _spaces() -> dict[str, dict[str, Any]]:
 @cache
 def _parts() -> dict[str, dict[str, Any]]:
     return {r["slug"]: r for r in data.rows("microducts", "part")}
+
+
+@cache
+def _hardware() -> dict[str, dict[str, Any]]:
+    return data.by_slug("microducts", "hardware")
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,7 +178,8 @@ class Tube:
 @dataclass(frozen=True, slots=True)
 class Join:
     """Two microducts joined at a place, each by its tube cable's name and its number. ``part`` is
-    a slug of ``data/microducts.toml``: a ``coupler``, or a ``gas-block``."""
+    a slug of ``data/microducts.toml``: a ``coupler``, a ``gas-block``, or a ``transition-coupler``
+    between two sizes."""
 
     place: str
     a: Way
@@ -346,8 +363,8 @@ def check(network: Network) -> list[Problem]:
     -------
     list[Problem]
         Of these kinds: ``tube-size``, ``tube-joined-twice``, ``tube-cut``, ``tube-jacket``,
-        ``tube-bend``, ``gas-block``, ``tube-occupied``, ``path-broken``, ``jetting-fill`` and
-        ``blown-length``.
+        ``tube-bend``, ``gas-block``, ``seal-size``, ``tube-occupied``, ``path-broken``,
+        ``jetting-fill`` and ``blown-length``.
     """
     out: list[Problem] = []
     tubes = {t.name: t for t in network.tubes}
@@ -401,8 +418,19 @@ def _tube(t: Tube) -> list[Problem]:
 def _join(j: Join, tubes: dict[str, Tube]) -> list[Problem]:
     out = []
     a, b = tubes[j.a[0]], tubes[j.b[0]]
-    if a.product.microduct != b.product.microduct:
-        one, two = (MICRODUCTS[t.product.microduct].label for t in (a, b))
+    sizes = [t.product.microduct for t in (a, b)]
+    part = _parts()[j.part]
+    one, two = (MICRODUCTS[s].label for s in sizes)
+    if sizes[0] == sizes[1] and "sizes" in part:
+        out.append(Problem("tube-size", f"{_w(j.a)} and {_w(j.b)} are both {one}: join them with a "
+                           "straight coupler.", (a.name, b.name),
+                           source=part["source"]))  # fmt: skip
+    elif sizes[0] != sizes[1] and sorted(sizes) in [sorted(p) for p in part.get("sizes", ())]:
+        out.append(Problem("tube-size", f"{_w(j.a)} is {one} and {_w(j.b)} is {two}: the cable's "
+                           "tip can catch where the size changes, so ask the coupler's maker which "
+                           "way to blow.", (a.name, b.name), "warning",
+                           part["source"]))  # fmt: skip
+    elif sizes[0] != sizes[1]:
         out.append(Problem("tube-size", f"{_w(j.a)} is {one} and {_w(j.b)} is {two}: join tubes of "
                            "one size, so nothing catches the cable's tip.",
                            (a.name, b.name)))  # fmt: skip
@@ -431,6 +459,15 @@ def _cable(c: Blown, p: Path, tubes: dict[str, Tube]) -> list[Problem]:
                                f"{fmt(found.ratio * 100, 'fill_pct')} of the diameter of its "
                                f"{MICRODUCTS[size].label} microduct, {why}.",
                                (c.name,), source=JETTING_SOURCE))  # fmt: skip
+    for j in p.joins if not out else ():  # a cable the tube can't take needs another first
+        part = _parts()[j.part]
+        size = tubes[j.a[0]].product.microduct
+        low, high = part.get("cable_od_mm", (0.0, c.od_mm))
+        if size == LISTED and not low - EPS <= c.od_mm <= high + EPS:
+            out.append(Problem("seal-size", f"{c.name} is {fmt(c.od_mm, 'od_mm')} across, and the "
+                               f"{part['name'].lower()} at {j.place} closes round {low:g} to "
+                               f"{high:g} mm: ask the maker for one that seals it.",
+                               (c.name, j.place), "warning", part["source"]))  # fmt: skip
     if p.length_m > MAX_BLOWN_M + EPS:
         out.append(Problem("blown-length", f"{c.name} is {fmt(p.length_m, 'm')} long, over the "
                            f"{fmt(MAX_BLOWN_M, 'm')} typically blown in one go: ask the maker, or "
@@ -493,10 +530,9 @@ def bom(network: Network) -> list[tuple[float, str, str, str, str]]:
         add(path(network, c.way).length_m, "m", f"blown-{c.fibers or 'x'}f-{c.od_mm:g}",
             f"Micro cable, {f'{c.fibers} fibers, ' if c.fibers else ''}{c.od_mm:g} mm",
             "element")  # fmt: skip
-    for what, count in _fittings(network):
-        part = _parts()[what[0]]
-        add(count, "each", f"{what[0]}-{what[1]}",
-            f"{part['name']}, {MICRODUCTS[what[1]].label}", "accessory")  # fmt: skip
+    for (slug, size), count in _fittings(network):
+        label = " to ".join(MICRODUCTS[s].label for s in size.split("+"))
+        add(count, "each", f"{slug}-{size}", f"{_parts()[slug]['name']}, {label}", "accessory")
     return [(round(n, 1), *key) for key, n in rows.items()]
 
 
@@ -504,7 +540,98 @@ def _fittings(network: Network) -> Sequence[tuple[tuple[str, str], int]]:
     """Each join's part and the caps on empty paths, by the size of microduct."""
     tubes = {t.name: t for t in network.tubes}
     out: list[tuple[tuple[str, str], int]] = []
-    out += [((j.part, tubes[j.a[0]].product.microduct), 1) for j in network.joins]
+    for j in network.joins:
+        both = dict.fromkeys(sorted((tubes[w[0]].product.microduct for w in (j.a, j.b)),
+                                    key=lambda s: MICRODUCTS[s].od_mm))  # fmt: skip
+        out.append(((j.part, "+".join(both)), 1))
     for p in spares(network):
         out += [(("end-cap", tubes[w[0]].product.microduct), 1) for w in (p.ways[0], p.ways[-1])]
+    return out
+
+
+def hardware(network: Network, *, boxes: Sequence[str] = (), panels: Sequence[str] = (),
+             brackets: Sequence[str] = (), seals: bool = True
+             ) -> list[tuple[float, str, str, str, str]]:  # fmt: skip
+    """What holds and seals the tubes of a network besides its couplers and caps, in the shape
+    ``bom`` gives its lines.
+
+    Parameters
+    ----------
+    network
+        The network.
+    boxes
+        The places that are distribution boxes. Each tube cable takes an enclosure connector where
+        it goes into one, and a second where it goes on through.
+    panels
+        The places where the microducts end in a panel or the side of a cabinet, one bulkhead
+        connector for each.
+    brackets
+        The places where the microducts end on a wall, in rows of 8: a wall plate with the first
+        row, and a top bracket for each one after it.
+    seals
+        Whether each cable takes a duct seal at both ends, which close its microducts to dust and
+        water.
+
+    Returns
+    -------
+    list[tuple]
+        The lines. A maker lists this hardware for 8.5/6 mm microducts only, and the name of a line
+        for which none is listed says so.
+
+    Raises
+    ------
+    BlownFiberError
+        No tube cable reaches one of the places.
+    """
+    reached = {p for t in network.tubes for p in t.places}
+    if missing := [p for p in (*boxes, *panels, *brackets) if p not in reached]:
+        raise BlownFiberError(f"No tube cable reaches {', '.join(missing)}.")
+    rows: dict[tuple[str, str], int] = {}
+
+    def add(n: int, slug: str, size: str, detail: str = "", listed: bool = True) -> None:
+        kind, _, cable = detail.partition("|")
+        words = (_hardware()[slug]["name"], kind, MICRODUCTS[size].label, cable)
+        what = ", ".join(x for x in words if x)
+        if size != LISTED or not listed:
+            what += " (none listed: ask the maker)"
+        tail = detail.replace("|", "").replace(" ", "-")
+        key = f"{slug}-{tail}-{size}" if tail else f"{slug}-{size}", what
+        rows[key] = rows.get(key, 0) + n
+
+    for place in boxes:
+        for t in network.tubes:
+            n = t.places.count(place) * (1 if place in (t.a, t.b) else 2)
+            if n:
+                ways = t.product.microducts
+                add(n, "enclosure-connector", t.product.microduct,
+                    "single" if ways == 1 else f"{ways}-way",
+                    ways in _hardware()["enclosure-connector"]["ways"])  # fmt: skip
+    for place in panels:
+        for size, n in _ending(network, place).items():
+            add(n, "bulkhead-connector", size)
+    for place in brackets:
+        for size, n in _ending(network, place).items():
+            add(1, "wall-plate", size)
+            a_row = _hardware()["top-bracket"]["a_row"]
+            if more := math.ceil(n / a_row) - 1:
+                add(more, "top-bracket", size)
+    tubes = {t.name: t for t in network.tubes}
+    low, high = _hardware()["duct-seal"]["cable_od_mm"]
+    for c in network.cables if seals else ():
+        route = path(network, c.way).ways
+        for w in (route[0], route[-1]):
+            add(1, "duct-seal", tubes[w[0]].product.microduct, f"|cable {c.od_mm:g} mm",
+                low - EPS <= c.od_mm <= high + EPS)  # fmt: skip
+    return [(float(n), "each", slug, name, "accessory") for (slug, name), n in rows.items()]
+
+
+def _ending(network: Network, place: str) -> dict[str, int]:
+    """How many microducts end at a place, joined to nothing there, by size."""
+    tubes = {t.name: t for t in network.tubes}
+    joined = {w for j in network.joins if j.place == place for w in (j.a, j.b)}
+    out: dict[str, int] = {}
+    for way, stop in _cuts(network).items():
+        t = tubes[way[0]]
+        if place in (t.a, stop.place) and way not in joined:
+            out[t.product.microduct] = out.get(t.product.microduct, 0) + 1
     return out

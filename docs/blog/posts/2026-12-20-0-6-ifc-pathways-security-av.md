@@ -382,7 +382,7 @@ the splitters alone lose less than the class allows, so the path needs an attenu
 >>> b = ont_budgets(tree, pon_class="xgs-pon-n1")["ont-1"]
 >>> # Decibels to spare, down and up
 >>> round(b.downstream.sensitivity_margin_db, 2), round(b.upstream.sensitivity_margin_db, 2)
-(3.66, 3.24)
+(6.66, 6.24)
 >>> # It fails: there is too much light
 >>> b.passes, b.problems[0]
 (False, 'The path can lose as little as 13.6 dB, under the class minimum of 14 dB: add an attenuator.')
@@ -390,10 +390,10 @@ the splitters alone lose less than the class allows, so the path needs an attenu
 >>> from ictdesign.network.pon.classes import path_class
 >>> # The limits of this class
 >>> n1 = path_class("xgs-pon-n1")
->>> least, most = b.downstream.min_loss_db, b.downstream.max_loss.total_db
+>>> least, most = b.downstream.min_loss_db, b.downstream.max_loss_db
 >>> # Chart the loss against them
 >>> chart = BarChart(
-...     ["Least loss", "Class minimum", "Most loss, with margin", "Class maximum"],
+...     ["Least loss", "Class minimum", "Most loss", "Class maximum"],
 ...     [
 ...         Series(
 ...             "Loss",
@@ -412,7 +412,7 @@ the splitters alone lose less than the class allows, so the path needs an attenu
 ```
 
 <!-- output: d as 0-6-pon-budget.svg -->
-![A bar chart of ont-1's downstream loss at 1577 nm: the least loss of 13.6 dB in red, just short of the class minimum of 14 dB, and the most loss with margin, 25.3 dB, in blue under the class maximum of 29 dB](../images/0-6-pon-budget.svg)
+![A bar chart of ont-1's downstream loss at 1577 nm: the least loss of 13.6 dB in red, just short of the class minimum of 14 dB, and the most loss, 22.3 dB, in blue under the class maximum of 29 dB](../images/0-6-pon-budget.svg)
 
 A PON doesn't have to be one splitter deep. Four taps along one fiber, each feeding a 1:4
 terminal, with a fifth terminal at the end: every ONT is checked against XGS-PON N1 and drawn

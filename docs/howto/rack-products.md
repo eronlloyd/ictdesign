@@ -75,6 +75,36 @@ in or place on a floor:
 (45, 2134.0, 453.0)
 ```
 
+### Stand a maker's cable managers beside it
+
+The accessory above is a cable manager of no particular make.
+[`spaces.cable_managers`](../reference/spaces/cable_managers.md) has makers' products, with the
+sizes from their data sheets
+([`vertical_managers.toml`](../reference/data/vertical_managers.md)). `fit_managers` stands one on
+each side of a rack, and every view then shows it at its size:
+
+```pycon
+>>> from ictdesign.spaces.cable_managers import fit_managers, manager_products
+>>> from ictdesign.spaces.rack_views import rack_views
+>>> from ictdesign.spaces.racks import Device, Rack, device_type
+>>> # Which ones are at least 250 mm wide?
+>>> [slug for slug, m in manager_products().items() if m.width_mm >= 250]
+['panduit-pr2vd10', 'panduit-pr2vd12', 'panduit-pr2vfd10']
+>>> # A double-sided one on each side, a channel at the front and one at the rear
+>>> managed = fit_managers(rack, "panduit-pr2vd10")
+>>> [m.name for m in managed.managers]
+['front left manager', 'rear left manager', 'front right manager', 'rear right manager']
+>>> # Mount a panel and draw the rack from every side
+>>> d = rack_views(Rack(managed, [Device(device_type("patch-panel-24-1u"), 40)], name="R1"))
+```
+
+<!-- output: d as rack-product-managers.svg -->
+![Plan, sides, front and rear of a 45U two-post rack with a 254 mm wide cable manager standing on each side of it, a finger at every rack unit and a door on both faces](images/rack-product-managers.svg)
+
+Place racks of this type on a floor and
+[the managers fill up](tray-routing.md#on-into-the-cabinets) with the cables you route to them.
+Where a maker publishes the usable area of a channel, the fill is of that.
+
 ## A cabinet and what is in it
 
 A cabinet is a frame on casters and leveling feet. Its doors, side panels, base and ladder rack

@@ -74,7 +74,7 @@ def test_ont_losses_take_the_class_wavelength():
     down = pon.ont_losses(plan, pon_class="xgs-pon-n1", write=False)["ont-1"]
     up = pon.ont_losses(plan, pon_class="xgs-pon-n1-up", write=False)["ont-1"]
     # 2.46 km of fiber: 0.30 dB/km at 1577 nm, 0.47 dB/km at 1270 nm (G.652.D extended).
-    assert up.loss.total_db - down.loss.total_db == pytest.approx(2.46 * (0.47 - 0.30))
+    assert up.loss.nominal_db - down.loss.nominal_db == pytest.approx(2.46 * (0.47 - 0.30))
     assert down.range_db == (14, 29)
 
 
@@ -82,15 +82,15 @@ def test_splitter_loss_follows_g671_by_wavelength_and_reach():
     plan = pon.gpon([32], feeder_m=0, drop_m=0)
     kw = {"end_connectors": 0, "connectors_per_splitter": 0, "splices_per_run": 0,
           "margin_db": 0, "write": False}  # fmt: skip
-    assert pon.ont_losses(plan, **kw)["ont-1"].loss.total_db == pytest.approx(17.5)
+    assert pon.ont_losses(plan, **kw)["ont-1"].loss.nominal_db == pytest.approx(17.5)
     # 1625 nm is still WR1 (WR2's wider limits start above it, for a maintenance wavelength).
-    at_1625 = pon.ont_losses(plan, wavelength_nm=1625, **kw)["ont-1"].loss.total_db
+    at_1625 = pon.ont_losses(plan, wavelength_nm=1625, **kw)["ont-1"].loss.nominal_db
     assert at_1625 == pytest.approx(17.5)
     plan.nodes["s1-1"]["reach"] = "extended"
-    assert pon.ont_losses(plan, **kw)["ont-1"].loss.total_db == pytest.approx(17.1)
+    assert pon.ont_losses(plan, **kw)["ont-1"].loss.nominal_db == pytest.approx(17.1)
     plan.nodes["s1-1"]["split"] = "2:32"
     plan.nodes["s1-1"].pop("reach")
-    assert pon.ont_losses(plan, **kw)["ont-1"].loss.total_db == pytest.approx(18.2)
+    assert pon.ont_losses(plan, **kw)["ont-1"].loss.nominal_db == pytest.approx(18.2)
 
 
 def test_a_tap_needs_its_data_sheet_loss():
@@ -110,17 +110,21 @@ def _plan():
 
 def test_budget_by_hand_both_directions():
     # GPON B+, 1:32 in two stages, 2.46 km. Downstream at 1490 nm: 2.46 km x 0.30 + 6 connectors
-    # + 6 splices + 1:8 (10.6) + 1:4 (7.4) + 3 dB margin; the ONU sees launch 1.5 dBm less that.
+    # + 6 splices + 1:8 (10.6) + 1:4 (7.4); the ONU sees launch 1.5 dBm less that.
     g = _plan()
     b = pon.ont_budgets(g)["ont-1"]
-    down = pon.ont_losses(_plan(), write=False)["ont-1"].loss.total_db
+    down = pon.ont_losses(_plan(), write=False)["ont-1"].loss.nominal_db
     assert b.downstream.max_loss_db == pytest.approx(down)
     assert b.downstream.rx_min_dbm == pytest.approx(1.5 - down)
     assert b.downstream.sensitivity_margin_db == pytest.approx(1.5 - down + 27 - 0.5)
     assert b.upstream.wavelength_nm == 1310
-    up = pon.ont_losses(_plan(), pon_class="gpon-b-plus-up", write=False)["ont-1"].loss.total_db
+    up = pon.ont_losses(_plan(), pon_class="gpon-b-plus-up", write=False)["ont-1"].loss.nominal_db
     assert b.upstream.max_loss_db == pytest.approx(up)
     assert b.upstream.rx_min_dbm == pytest.approx(0.5 - up)
+    # The 3 dB margin is kept, not lost, so it changes no loss and no verdict.
+    wide = pon.ont_budgets(_plan(), margin_db=10, write=False)["ont-1"]
+    assert wide.max_loss_db == b.max_loss_db and wide.passes == b.passes
+    assert b.keeps_margin and not wide.keeps_margin
     # Least loss: G.671 minimum of each splitter, no fiber, connectors, splices or margin.
     from ictdesign.optical.components import pon_splitter
 

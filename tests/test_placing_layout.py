@@ -10,12 +10,18 @@ from ictdesign.spaces.placing import (
     check,
     drawing,
     from_text,
+    guide,
+    keep,
+    lock,
     place,
     positions,
+    remove,
+    rename,
     to_text,
+    unlock,
 )
-from ictdesign.spaces.placing_layout import from_layout
-from ictdesign.spaces.racks import Rack, rack_type
+from ictdesign.spaces.placing_layout import from_layout, next_issue, to_layout
+from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 
 from .ifc_room import needs_ifc
 
@@ -236,3 +242,216 @@ def test_a_room_from_an_ifc_file(tmp_path):
     ]
     assert positions(start.plan) == {"C2": pytest.approx((2800, 1800, 3200, 2200))}
     assert start.source_id == f"ifc:{room.GlobalId}"
+    plan = add(start.plan, f"rack R1, {POST}, facing south",
+               ["left 200 mm from C2 right", "front aligned with C2 front"])  # fmt: skip
+    done = to_layout(plan, start, site_from_ifc(path)).layout
+    assert where(done)["R1"][0] - done.spaces[0].outline[0][0] == pytest.approx(3400)
+    # The next issue: the column moves 500 mm east.
+    m = np.identity(4)
+    m[:3, 3] = (3.3, 1.8, 0)
+    api.run("geometry.edit_object_placement", f, product=fixed[0], matrix=m)
+    f.write(str(path))
+    issue = next_issue(plan, start, site_from_ifc(path))
+    assert positions(issue.plan)["R1"][0] == pytest.approx(3900)
+
+
+# --- back to the layout, and on to its next issue (#1023) ---------------------------------------
+
+POST = "generic-2-post-45u"
+C2 = Keepout("C2", rect(6000, 2000, 400, 400), "column", source_id="ifc:c2")
+D1 = Keepout("D1", rect(8900, 5000, 900, 150), "door", source_id="ifc:d1")
+
+
+def planned(*keepouts, clearance=""):
+    """A room with a column and a door, and racks R1 (beside the column) and R2 (beside R1)."""
+    lay = site(*(keepouts or (C2, D1)))
+    start = from_layout(lay, "TR 1.01")
+    asks = f", clearance {clearance}" if clearance else ""
+    plan = add(start.plan, f"rack R1, {POST}, facing south{asks}",
+               ["left 100 mm from C2 right", "rear 600 mm from north wall"])  # fmt: skip
+    plan = add(plan, f"rack R2, {POST}, facing south",
+               ["left 150 mm from R1 right", "front aligned with R1 front"])  # fmt: skip
+    return lay, start, plan
+
+
+def where(layout):
+    return {p.rack.name: (p.x_mm, p.y_mm) for p in layout.racks}
+
+
+def test_racks_stand_in_the_building_where_the_plan_has_them():
+    lay, start, plan = planned(clearance="front 36 in, rear 24 in")
+    before = repr(lay)
+    done = to_layout(plan, start, lay)
+    assert where(done.layout) == {"R1": (6500, 2600), "R2": (7170, 2600)}  # R1 is 520 mm wide
+    r1 = done.layout.racks[0]
+    assert r1.space is done.layout.spaces[0] and r1.clearance.front_mm == pytest.approx(914.4)
+    assert (done.new, done.kept, done.taken_out, done.left_out) == (("R1", "R2"), (), (), ())
+    assert repr(lay) == before
+    # The column and the door are the building's: there is still one of each.
+    assert done.layout.floor.keepouts == lay.floor.keepouts
+
+
+def test_handing_over_again_moves_what_is_there_and_keeps_its_devices():
+    lay, start, plan = planned()
+    first = to_layout(plan, start, lay).layout
+    first.racks[0].rack.devices.append(Device(device_type("patch-panel-24-1u"), 42, name="PP-A"))
+    first.racks[0].status = "active"
+    plan = remove(place(plan, "R1", ["left 300 mm from C2 right"]), "R2")
+    plan = add(plan, f"rack R3, {POST}, facing north", ["right 1 m from east wall",
+                                                       "rear 1 m from south wall"])  # fmt: skip
+    again = to_layout(plan, start, first)
+    assert (again.new, again.kept, again.taken_out) == (("R3",), ("R1",), ("R2",))
+    r1, r3 = again.layout.racks
+    assert (r1.x_mm, r1.status, r1.rack.devices[0].name) == (6700, "active", "PP-A")
+    assert r3.facing == "north"
+    assert to_layout(plan, start, again.layout).layout == again.layout
+
+
+def test_racks_given_are_the_ones_placed():
+    lay, start, plan = planned()
+    full = Rack(rack_type(POST), [Device(device_type("patch-panel-24-1u"), 42, name="PP-A")], "R1")
+    extra = Rack(rack_type(POST), name="R9")
+    done = to_layout(plan, start, lay, racks=[full, extra])
+    assert done.layout.racks[0].rack is full and done.layout.racks[1].rack.devices == []
+    assert done.left_out == ("R9 is not a rack in the plan.",)
+    other = Rack(rack_type("generic-cabinet-42u-600x1070"), name="R1")
+    with pytest.raises(PlanError, match="R1 is a generic-2-post-45u in the plan"):
+        to_layout(plan, start, lay, racks=[other])
+
+
+def test_a_panel_brings_its_working_space_and_a_box_its_height():
+    lay, start, plan = planned()
+    plan = add(plan, "panel LP-1, 500 mm x 150 mm, facing west",
+               ["rear 0 in from east wall", "center 1500 mm from north wall"])  # fmt: skip
+    plan = add(plan, "box UPS, 600 mm x 800 mm, facing south, clearance front 900 mm",
+               ["left 0 in from west wall", "front 0 in from south wall"])  # fmt: skip
+    done = to_layout(plan, start, lay, heights_mm={"UPS": 1200})
+    found = {k.name: k for k in done.layout.floor.keepouts if k not in lay.floor.keepouts}
+    assert {n: k.kind for n, k in found.items()} == {
+        "LP-1": "electrical",
+        "LP-1 working space": "working-space",
+        "UPS": "equipment",
+    }
+    assert bounding_box(found["LP-1"].outline) == (9850, 3250, 10000, 3750)
+    x0, _, x1, _ = bounding_box(found["LP-1 working space"].outline)
+    assert x1 == 9850 and x1 - x0 == pytest.approx(900, abs=20)  # 110.26(A)(1): 3 ft
+    assert found["UPS"].z_max_mm == 1200
+    assert done.to_verify == (
+        "LP-1 has no height in the plan and is taken to reach the ceiling.",)  # fmt: skip
+    assert done.left_out == ("UPS's clearance, front 900 mm, is checked in the plan only.",)
+    # Once more: the same things, not twice.
+    assert to_layout(plan, start, done.layout, heights_mm={"UPS": 1200}).layout == done.layout
+
+
+def test_the_buildings_own_things_stay_whatever_the_plan_says():
+    lay, start, plan = planned()
+    plan = place(unlock(plan, "C2"), "C2", ["left 1 m from west wall"])
+    done = to_layout(plan, start, lay)
+    assert done.left_out == (
+        "C2 is elsewhere in the plan. It is the building's, so it stays where it was.",
+    )
+    assert done.layout.floor.keepouts == lay.floor.keepouts
+
+
+def test_a_room_that_is_elsewhere_now_is_refused():
+    _, start, plan = planned()
+    with pytest.raises(PlanError, match="next_issue first"):
+        to_layout(plan, start, site(C2, D1, outline=rect(6000, 2000, 4500, 3000)))
+
+
+def test_what_a_plan_placed_is_not_taken_for_the_buildings():
+    lay, start, plan = planned()
+    plan = add(plan, "panel LP-1, 500 mm x 150 mm, facing west",
+               ["rear 0 in from east wall", "center 1500 mm from north wall"])  # fmt: skip
+    again = from_layout(to_layout(plan, start, lay).layout, "TR 1.01")
+    assert again.plan == start.plan
+    assert again.left_out == (
+        "Placed from a room plan already: R1, R2, LP-1. Go on with that plan to change them.",
+    )
+
+
+def test_the_next_issue_takes_along_what_was_placed_from_a_column():
+    _, start, plan = planned()
+    moved = Keepout("C2", rect(6300, 2000, 400, 400), "column", source_id="ifc:c2")
+    issue = next_issue(plan, start, site(moved, D1))
+    assert [c.message for c in issue.comparison.changes if c.kind == "moved"] == [
+        "C2 moves 11 13/16 in east.",
+        "R1 moves 11 13/16 in east, following C2.",
+        "R2 moves 11 13/16 in east, following R1.",
+    ]
+    assert issue.fits and issue.plan.revision == plan.revision + 1
+    assert where(to_layout(issue.plan, issue.start, site(moved, D1)).layout)["R1"] == (6800, 2600)
+    with pytest.raises(PlanError, match="C2 is locked"):
+        place(issue.plan, "C2", ["left 0 in from west wall"])
+
+
+def test_a_new_column_under_a_rack_no_longer_fits():
+    _, start, plan = planned()
+    new = Keepout("C3", rect(7300, 2700, 400, 400), "column", source_id="ifc:c3")
+    issue = next_issue(plan, start, site(C2, new, D1))
+    assert not issue.fits
+    assert [p.message for p in issue.comparison.new] == ["C3 overlaps R2."]
+
+
+def test_a_column_taken_out_leaves_what_stood_by_it_where_it_was():
+    _, start, plan = planned()
+    plan = keep(plan, "R1 left 50 mm from C2 right")
+    issue = next_issue(plan, start, site(D1))
+    was, now = positions(plan), positions(issue.plan)
+    assert now == {n: pytest.approx(b) for n, b in was.items() if n != "C2"}
+    assert issue.plan.rules == () and "C2" not in to_text(issue.plan)
+
+
+def test_a_column_renamed_or_exported_with_another_id_is_the_same_column():
+    _, start, plan = planned()
+    named = Keepout("K-7", C2.outline, "column", source_id="ifc:c2")
+    issue = next_issue(plan, start, site(named, D1))
+    assert str(issue.plan.item("R1").at[0]) == "left 100 mm from K-7 right"
+    fresh = Keepout("C2", C2.outline, "column", source_id="ifc:new")
+    assert next_issue(plan, start, site(fresh, D1)).comparison.changes == ()
+
+
+def test_a_new_thing_with_a_name_the_plan_uses_gets_another():
+    _, start, plan = planned()
+    plan = rename(plan, "R2", "C5")
+    new = Keepout("C5", rect(9000, 4000, 300, 300), "column", source_id="ifc:c5")
+    issue = next_issue(plan, start, site(C2, new, D1))
+    assert issue.plan.item("C5").kind == "rack" and issue.plan.item("C5-2").kind == "box"
+    assert issue.notes == ("C5-2 is C5 in the building's model. The plan has a C5 of its own.",)
+    # And the issue after that one still knows it by its id.
+    assert next_issue(issue.plan, issue.start, site(C2, new, D1)).comparison.changes == ()
+
+
+def test_walls_that_moved_take_the_plan_along_and_a_doors_swing_stays_corrected():
+    _, start, plan = planned()
+    corrected = from_text(to_text(plan).replace("swings in, hinge east", "swings out, hinge west"))
+    bigger = rect(5700, 2000, 4300, 3000)
+    issue = next_issue(corrected, start, site(D1, outline=bigger))
+    (d,) = issue.plan.doors
+    assert (d.swing, d.hinge, d.offset_mm) == ("out", "west", 200)
+    assert issue.notes == ("The room's northwest corner is 11 13/16 in west of where it was in the "
+                           "building, and the plan goes with it.",)  # fmt: skip
+    assert issue.comparison.changes[0].message == "The room becomes 14 ft 1 5/16 in by 118 1/8 in."
+
+
+def test_your_own_guides_locks_and_ratings_come_along():
+    _, start, plan = planned()
+    plan = lock(guide(plan, "G1, 1 m from C2 right"), "R1", "it is bolted down")
+    wider = Keepout("C2", rect(6000, 2000, 500, 400), "column", source_id="ifc:c2")
+    after = next_issue(plan, start, site(wider, D1)).plan
+    assert [k.name for k in after.locks] == ["C2", "R1"]
+    assert str(after.guides[0]) == "1000 mm from C2 right"
+
+
+def test_the_plan_says_which_door_changed():
+    _, start, plan = planned()
+    other = Keepout("D2", rect(6300, 1850, 900, 150), "door", source_id="ifc:d2")
+    narrower = Keepout("D1", rect(8900, 5000, 800, 150), "door", source_id="ifc:d1")
+    changes = next_issue(plan, start, site(C2, narrower, other)).comparison.changes
+    assert [c.message for c in changes] == [
+        "Door D1 is now south wall, 800 mm, 300 mm from east wall, swings in, hinge east. It was "
+        "south wall, 900 mm, 200 mm from east wall, swings in, hinge east.",
+        "Door D2 is added: north wall, 900 mm, 300 mm from west wall, swings in, hinge west.",
+    ]  # fmt: skip
+    gone = next_issue(plan, start, site(C2)).comparison.changes
+    assert [c.message for c in gone] == ["Door D1 is removed."]

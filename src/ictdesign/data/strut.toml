@@ -10,6 +10,8 @@
 # load at a safety factor of 5.
 # [[nut]]: a channel nut's pull-out and slip by rod size and channel gauge, the lower of two makers
 # where both were read, else the one its source names.
+# [[column]]: the load a channel carries standing up as a post, hung on its open face, by the height
+# it is not held sideways over.
 # [[anchor]]: what holds a hanger rod to the structure, by rod size.
 # [[deflection]]: how far a member may sag, as a share of its span.
 #
@@ -465,6 +467,12 @@ structure = "steel"
 rods = ["1/2"]
 loads_lb = [1000]
 source = "Atkore Unistrut, beam clamp catalog, p. 100: clamps P1386 and P1379S, used in pairs only, 500 lb each on 14 gauge channel P1100 and 600 lb each on 12 gauge P1000; the 1/2 in size is the set screw (needs validation, pending)"
+
+[[column]]
+slug = "41x41-12ga"
+heights_in = [24, 36, 48, 60, 72, 84, 96, 108, 120, 144]
+loads_lb = [3550, 3190, 2770, 2380, 2080, 1860, 1670, 1510, 1380, 1150]
+source = "Atkore Unistrut, product page of channel P1000HS, column loading, allowable load at the slot face, by AISI 2007 at a safety factor of 1.80; the page doesn't say how the ends are held for it (needs validation, pending)"
 
 [[deflection]]
 slug = "span-over"

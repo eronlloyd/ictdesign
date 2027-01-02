@@ -671,7 +671,7 @@ def check(layout: Layout, plan: CablePlan | None = None, *, maker: str = "") -> 
     if plan is None:
         return out
     through: dict[str, list[CableLine]] = {}
-    for rc in plan.cables:
+    for rc in plan.laid or plan.cables:
         for key in rc.waterfalls:
             through.setdefault(key, []).append(rc.cable.line)
     for c in parts:
