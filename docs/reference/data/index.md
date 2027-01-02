@@ -12,6 +12,8 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ampacity.toml`](ampacity.md) | ampacity, adjustment, small_conductor, rule | 79 | provisional |
 | [`antennas.toml`](antennas.md) | antenna | 6 | provisional |
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
+| [`assemblies_bonding.toml`](assemblies_bonding.md) | part, bar, line | 22 |  |
+| [`assemblies_mounts.toml`](assemblies_mounts.md) | part, mount, line, interface | 84 |  |
 | [`assemblies_racks.toml`](assemblies_racks.md) | frame, pitch, part, line | 60 |  |
 | [`av_acoustics.toml`](av_acoustics.md) | material, person, target, sti_band | 23 | provisional |
 | [`av_amplifiers.toml`](av_amplifiers.md) | line, rule | 5 | provisional |
@@ -169,8 +171,8 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`towns.toml`](towns.md) | lot, right_of_way, pattern | 16 |  |
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
-| [`tray_accessories.toml`](tray_accessories.md) | accessory | 20 |  |
-| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 48 |  |
+| [`tray_accessories.toml`](tray_accessories.md) | accessory | 21 |  |
+| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 49 |  |
 | [`tray_bridges.toml`](tray_bridges.md) | series, kit | 16 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
 | [`tray_joints.toml`](tray_joints.md) | growth, joint | 9 |  |
@@ -182,4 +184,5 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
 | [`utility_colors.toml`](utility_colors.md) | color | 8 |  |
 | [`vault_hardware.toml`](vault_hardware.md) | rack, arm, part, rule, seal | 19 |  |
+| [`vertical_managers.toml`](vertical_managers.md) | manager | 7 |  |
 | [`way_in.toml`](way_in.md) | assumed | 9 |  |

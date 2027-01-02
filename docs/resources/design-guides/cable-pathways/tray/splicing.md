@@ -37,6 +37,7 @@ black-steel: 100 m moves 16 mm; an expansion splice every 155 m
 That is for a change of 14 °C (25 °F), as indoors. Outdoors the change can be several times that, and the distance
 shrinks to match. An **expansion splice** takes about 1 in (25 mm). Fix the tray down at the support nearest the
 middle between two of them, and let it slide in guides at the rest. Put a support close to each side of the splice.
+[Below](#bonding-joint-by-joint), the library works out which support is which.
 
 ## Bonding, joint by joint
 
@@ -88,6 +89,17 @@ Long runs straight for 99 m and moves 32 mm over 14 °C: put in 1 expansion spli
 Room and Hallway stop short of each other: bond across the gap with a jumper.
 ```
 
+The long ladder has an expansion splice in the middle, so each half is clamped down at one support and slides in guides
+at the others:
+
+```pycon
+>>> from collections import Counter
+>>> from ictdesign.pathways.joints import held
+>>> # How each support of the long run holds it
+>>> Counter(held(hall).values())
+Counter({'guide': 26, 'fixed': 2})
+```
+
 Close up, the ends of the two baskets and the turn made on site:
 
 ```pycon
@@ -107,11 +119,12 @@ Ask for the bonding, and the jumpers join the model and the bill of materials. J
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.pathways.assemblies import bom
->>> # Order the expansion splices and jumpers with the tray
+>>> # Order the expansion splices, guides and jumpers with the tray
 >>> for quantity, unit, part, name, level in bom(hall, bonding=True):
 ...     if "xpansion" in name or "jumper" in name:
 ...         print(f"{quantity:g} {name}")
 1 Expansion splice kit (two slotted plates)
+52 Expansion guide (tray slides along its support)
 4 Bonding jumper, 16 in
 >>> model = ifc_model(near, detail="fine", bonding=True)
 >>> model.spaces = []
