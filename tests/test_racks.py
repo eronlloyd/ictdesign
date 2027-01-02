@@ -11,6 +11,7 @@ from ictdesign.spaces.racks import (
     device_type,
     device_types,
     elevation,
+    nearest_free,
     rack_report,
     rack_type,
     rack_types,
@@ -199,3 +200,19 @@ def test_elevation_layers():
     assert [n.name for n in tree] == ["equipment", "notes"]  # notes: the face titles
     assert [s.name for s in tree[0].sublayers] == ["equipment/ports", "equipment/labels"]
     assert all(isinstance(it, Use) for it in tree[0].sublayers[0].items)
+
+
+def test_the_nearest_free_position_keeps_off_what_is_there():
+    switch, panel = (
+        Device(device_type("switch-48-1u"), 40),
+        Device(device_type("cable-manager-1u"), 41),
+    )
+    rack = Rack(rack_type("generic-4-post-42u"), [switch, panel])
+    new = device_type("patch-panel-24-1u")
+    assert nearest_free(rack, new, switch) == 42
+    assert nearest_free(rack, device_type("ups-2u"), switch) is None  # only U42 is left above
+    assert nearest_free(rack, new, switch, "below") == 39
+    full = Rack(rack.rack_type, [Device(new, u) for u in range(1, 43)])
+    assert nearest_free(full, new, full.devices[20]) is None
+    with pytest.raises(RackError):
+        nearest_free(rack, new, switch, "beside")
