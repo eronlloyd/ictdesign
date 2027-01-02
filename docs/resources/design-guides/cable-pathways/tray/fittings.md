@@ -16,6 +16,7 @@ library but not to this gallery fails its tests.
 | --- | --- | --- |
 | Bend, 30° to 90° | Change direction on one level | The radius, and the angles that are made |
 | Tee | Send a branch off to one side | Small cables sagging across its rungs |
+| Wye | Send a branch off at 45° | Its length, and its hand: cables turn easily one way only |
 | Cross | Let two routes meet | Cables of both piling up in the middle |
 | Splice | Join two lengths | Where in the span it falls, and its bond |
 | Reducer | Narrow after a branch | Which side stays straight |

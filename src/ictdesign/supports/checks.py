@@ -23,8 +23,9 @@ error (anchor-load): rod-2: the beam clamp holds 161.7 kg, over its 149.7 kg rat
 
 Checked: each member's bending (with its holes and its length between supports, unless it is
 ``braced``), sag, and the welds of a double channel; channel nuts in pull-out; rods and anchors
-in tension. Not checked: sideways and seismic loads, twisting, slip along the channel, the
-channel crushing at a rod's washer, prying in the anchor, and the building's own structure.
+in tension; posts in compression, and the slip of a member's nuts down them. Not checked:
+sideways and seismic loads, twisting, other slip along the channel, the channel crushing at a rod's
+washer, prying in the anchor, and the building's own structure.
 """
 
 from __future__ import annotations
@@ -35,14 +36,15 @@ from functools import lru_cache
 from itertools import pairwise
 
 from ..parts.assembly import Placement
-from ..precision import at_least, within
+from ..precision import at_least, fmt, within
 from ..problems import Problem
-from .frames import Frame, Joint, Member
+from .frames import Frame, Joint, Member, Post
 from .strut import (
     G_N_PER_KG,
     SupportError,
     anchor,
     anchor_for,
+    column_load_kg,
     hole_factor,
     lateral_factor,
     nut,
@@ -50,7 +52,7 @@ from .strut import (
     sag_ratio_default,
 )
 
-__all__ = ["NOT_CHECKED", "Load", "Check", "AnchorLoad", "Rating", "FrameResult",
+__all__ = ["NOT_CHECKED", "Load", "Check", "AnchorLoad", "FootLoad", "Rating", "FrameResult",
            "SCHEDULE_HEADER", "analyze", "check_anchors", "anchor_schedule", "continuous_mm",
            "most_mm"]  # fmt: skip
 
@@ -64,6 +66,7 @@ NOT_CHECKED = (
     "the building the anchors hold to",
 )
 """What no check of a frame covers, for the structural engineer."""
+_FEET = "the floor or cabinet under the posts, and what fixes their bases to it"
 _PIECES = 8  # beam elements between one support or load and the next
 
 
@@ -87,8 +90,8 @@ class Load:
 
 @dataclass(frozen=True, slots=True)
 class Check:
-    """One thing checked on a part: ``kind`` (``bending``, ``sag``, ``weld``, ``nut-pull-out``
-    or ``rod-load``), its ``value`` and ``limit`` in ``unit``."""
+    """One thing checked on a part: ``kind`` (``bending``, ``sag``, ``weld``, ``nut-pull-out``,
+    ``nut-slip``, ``rod-load`` or ``post``), its ``value`` and ``limit`` in ``unit``."""
 
     part: str
     kind: str
@@ -117,10 +120,23 @@ class AnchorLoad:
 
 
 @dataclass(frozen=True, slots=True)
+class FootLoad:
+    """What one post puts on what it stands on, straight down, its own weight included."""
+
+    name: str
+    stands_on: str
+    x_mm: float
+    y_mm: float
+    z_mm: float
+    load_kg: float
+
+
+@dataclass(frozen=True, slots=True)
 class FrameResult:
-    """A frame's loads worked out: every ``Check``, every ``AnchorLoad``, the problems, and what was
-    left ``unchecked``. No problems doesn't mean that it is safe to build. ``ratings`` has the load
-    that each pathway of a layout counted at (``pathways.trapezes``)."""
+    """A frame's loads worked out: every ``Check``, every ``AnchorLoad``, the problems, the
+    ``FootLoad`` of each post, and what was left ``unchecked``. No problems doesn't mean that it is
+    safe to build. ``ratings`` has the load that each pathway of a layout counted at
+    (``pathways.trapezes``)."""
 
     frame: str
     checks: tuple[Check, ...]
@@ -128,6 +144,7 @@ class FrameResult:
     problems: tuple[Problem, ...]
     unchecked: tuple[str, ...] = NOT_CHECKED
     ratings: tuple[Rating, ...] = ()
+    feet: tuple[FootLoad, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -379,6 +396,7 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
     # A rod's load is known once every member it holds is solved; then it goes to its holder.
     tension = {h.name: rod(h.size).weight_kg_per_m * h.length_mm / 1000 * G_N_PER_KG
                for h in frame.hangers}  # fmt: skip
+    posts = {p.name: 0.0 for p in frame.posts}
     seats: dict[str, float] = {}
     pulls: list[tuple[str, str, int, str, float]] = []
     for m in frame.order():
@@ -393,6 +411,7 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
                 here, there = frame.crossing(j)
                 holds.append(_Hold(here, j.on, j, there))
         holds += [_Hold(st.at_mm, st.name) for st in frame.seats if st.member == m.name]
+        holds += [_Hold(t, p.name) for t, p in frame.posted_on(m.name)]
         at = [min(max(float(h.at_mm), 0.0), m.length_mm) for h in holds]
         if len(at) < 2 or max(at) - min(at) < 1:
             raise SupportError(f"{frame.name}: {m.name} is held at {len(at)} point"
@@ -410,7 +429,7 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
                 break
             # What hangs a member can't push it down: it goes slack, and the others do without it.
             slack = min(up)[1]
-            if holds[slack].joint is None and holds[slack].to not in tension:
+            if holds[slack].joint is None and holds[slack].to not in {**tension, **posts}:
                 seats[holds[slack].to] = 0.0
             del holds[slack], at[slack]
         for hold, n in zip(holds, beam.reactions_n, strict=True):
@@ -424,6 +443,9 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
                 pulls.append((m.name, name, hold.joint.nuts, hold.joint.size, n))
             elif name in tension:
                 tension[name] += n
+            elif name in posts:
+                posts[name] += n
+                _check_slip(next(p for p in frame.posts if p.name == name), m, n, checks, problems)
             else:
                 seats[name] = n
         _check_member(m, beam, sorted(at), [own, *spreads[m.name]], points[m.name], ratio,
@@ -444,6 +466,7 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
         m = frame.member(seat.member)
         kg = round(seats[seat.name] / G_N_PER_KG, 1)
         held.append((seat.name, seat.anchor, seat.size, m.point(seat.at_mm), m.z_mm, kg))
+    feet = tuple(_check_post(p, posts[p.name], checks, problems) for p in frame.posts)
     out = []
     for name, slug, size, (x, y), z, kg in held:
         kind = anchor(slug)
@@ -457,8 +480,41 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
              if anchor(k).safety_factor is None]  # fmt: skip
     left = tuple(f"what the {k}'s rating holds in reserve: its source gives no safety factor"
                  for k in loose)  # fmt: skip
+    if feet:
+        left += (_FEET,)
     return FrameResult(frame.name, tuple(checks), tuple(out), tuple(problems),
-                       (*NOT_CHECKED, *left))  # fmt: skip
+                       (*NOT_CHECKED, *left), feet=feet)  # fmt: skip
+
+
+def _check_slip(p: Post, m: Member, n: float, checks: list[Check],
+                problems: list[Problem]) -> None:  # fmt: skip
+    """The channel nuts that hold a member to a post's side, which its load slides down the post.
+    A member on the post's top needs none."""
+    if p.top_mm <= m.underside_mm + 1:
+        return
+    rated = nut(p.size, p.section.gauge)
+    _over(checks, problems, Check(f"{m.name} on {p.name}", "nut-slip", round(n / G_N_PER_KG, 1),
+                                  round(rated.slip_kg * p.nuts, 1), "kg"),
+          f"{m.name}: its channel nuts in {p.name} hold", rated.source)  # fmt: skip
+
+
+def _check_post(p: Post, n: float, checks: list[Check], problems: list[Problem]) -> FootLoad:
+    """A post under what it holds, by its channel's rating for its height, or twice its height if
+    its top can sway."""
+    kg = round(n / G_N_PER_KG + p.section.weight_kg_per_m * p.length_mm / 1000, 1)
+    try:
+        most = column_load_kg(p.section, p.length_mm * (1 if p.braced else 2))
+        most = round(most * hole_factor(p.hole), 1)  # no maker's page read gives one for posts
+    except SupportError as e:
+        sway = "" if p.braced else (f" Its top can sway, so its "
+                                    f"{fmt(p.length_mm, 'height_mm', places=0)} count twice: "
+                                    "hold the top sideways.")  # fmt: skip
+        problems.append(Problem("post-height", f"{p.name}: {e}{sway}", (p.name,), "error",
+                                p.section.source))  # fmt: skip
+    else:
+        _over(checks, problems, Check(p.name, "post", kg, most, "kg"), f"{p.name}: the post holds",
+              p.section.source)  # fmt: skip
+    return FootLoad(p.name, p.stands_on, p.x_mm, p.y_mm, p.bottom_mm, kg)
 
 
 def _over(checks: list[Check], problems: list[Problem], c: Check, what: str, source: str) -> None:

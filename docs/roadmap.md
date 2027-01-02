@@ -110,6 +110,8 @@ released yet:
 - **Outside plant** (#670): poles, strand, duct systems, hand holes and their cables on one
   site model, with fiber to the home designed along a neighborhood's streets (#758, #768).
 - **Modules** (#548): rows, pods and prefab blocks defined once and stamped many times.
+- **Assemblies** (#519): trays, conduit, racks, bonding and device mounts as types made of parts,
+  placed in a design and counted in one bill of materials ([how-to](howto/assemblies.md)).
 - **Codes and standards as checks** (#639): requirements and recommendations a design is
   assessed against, one point at a time.
 - **AI halls:** cable tray capacity per MW and tray density branch by branch (#705, #969), hall

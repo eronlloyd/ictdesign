@@ -42,6 +42,7 @@ import math
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from fractions import Fraction
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
@@ -66,7 +67,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.routes import Drop
 
 __all__ = ["LeftOutWarning", "left_out",
-           "Geometry", "Port", "Element", "ElementType", "System", "Group", "IfcModel",
+           "Geometry", "Port", "Element", "ElementType", "Level", "System", "Group",
+           "IfcModel",
            "IfcModelError",
            "ifc_model", "added_parts", "at_elevation", "route_text", "STYLES", "PHASES",
            "element_record", "surface"]  # fmt: skip
@@ -175,6 +177,7 @@ class ElementType:
     geometry: tuple[Geometry, ...] = ()
     style: str = ""
     details: tuple[Detail, ...] = ()
+    attributes: tuple[tuple[str, Any], ...] = field(default=(), kw_only=True)  # the class's own
 
     @property
     def global_id(self) -> str:
@@ -210,6 +213,30 @@ class Element:
     assigned_to: tuple[str, ...] = ()  # carrier segments a cable runs in (ICT_Cable.Carriers)
     supports: tuple[str, ...] = ()  # segments a support holds (ICT_Support.Holds)
     attributes: tuple[tuple[str, Any], ...] = ()  # the class's own (IfcDoor.OverallWidth)
+    voids: str = field(default="", kw_only=True)  # the element this opening is cut through
+    fills: str = field(default="", kw_only=True)  # the opening this door or window stands in
+    level: str = field(default="", kw_only=True)  # the ``Level`` it is on; "" for the story
+
+    @property
+    def global_id(self) -> str:
+        return global_id(self.key)
+
+
+@dataclass(frozen=True, slots=True)
+class Level:
+    """A site, building, story or other spatial part of a model that was read whole
+    (``ifc.read.from_ifc(whole=True)``): its class, name, place in the story's frame, and the one it
+    is part of."""
+
+    key: str
+    ifc_class: str
+    name: str
+    parent: str = ""  # "" for a part of the project itself
+    origin: Point3 = (0.0, 0.0, 0.0)
+    x_axis: tuple[float, float] = (1.0, 0.0)
+    description: str = ""
+    psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
+    attributes: tuple[tuple[str, Any], ...] = ()
 
     @property
     def global_id(self) -> str:
@@ -267,6 +294,14 @@ class IfcModel:
     connections: list[tuple[str, str]] = field(default_factory=list)  # port keys
     zones: list[Element] = field(default_factory=list)  # IfcSpatialZone, coordination zones
     groups: list[Group] = field(default_factory=list, kw_only=True)  # IfcGroup, logical collections
+    # As read from a file (ifc.read): the keys its site and building have there, where the story is
+    # in plan, and, for a model read whole, the project's key and every site, building and story.
+    site_key: str = field(default="", kw_only=True)
+    building_key: str = field(default="", kw_only=True)
+    story_at_mm: tuple[float, float] = field(default=(0.0, 0.0), kw_only=True)
+    story_x_axis: tuple[float, float] = field(default=(1.0, 0.0), kw_only=True)
+    project_key: str = field(default="", kw_only=True)
+    levels: list[Level] = field(default_factory=list, kw_only=True)
     story_psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
 
     def element(self, key: str) -> Element:
@@ -317,6 +352,7 @@ _FITTING = {"bend": ("BEND", ""), "tee": ("TEE", ""), "cross": ("CROSS", ""),
             "connector": ("CONNECTOR", ""), "reducer": ("REDUCER", ""),
             "waterfall": ("TRANSITION", "WATERFALL"),
             "blind-end": ("USERDEFINED", "BLINDEND"),
+            "box-connector": ("CONNECTOR", "BOXCONNECTOR"),
             "trumpet-flare": ("USERDEFINED", "TRUMPETFLARE"),
             "end-elbow": ("BEND", "VERTICALOUTSIDE"),
             "vertical-outside-bend": ("BEND", "VERTICALOUTSIDE"),
@@ -512,6 +548,13 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
         return (_waterfall_shape(c),)
     if c.kind == "blind-end":
         return (Geometry("box", (0.0, _r(-h), 0.0, _SHEET_MM * 2, _r(2 * h), _r(d))),)
+    if c.kind == "box-connector":  # a frame against the box, its opening as large as the tray
+        from ..pathways.components import BOX_RIM_MM
+
+        t, rim = _SHEET_MM * 2, BOX_RIM_MM
+        return (*(Geometry("box", (-t, _r(y), _r(-rim), t, rim, _r(d + rim)))
+                  for y in (-h - rim, h)),
+                Geometry("box", (-t, _r(-h), _r(-rim), t, _r(2 * h), rim)))  # fmt: skip
     if "hinged-splice" in c.fitted:
         return _hinge_shape(c, d)
     if c.carrier == "conduit":
@@ -660,6 +703,8 @@ def _turn_rungs(c: Component) -> tuple[Geometry, ...]:
             x = lo + (hi - lo) * (i + 0.5) / n + _OFF_MM
             rungs += [(_turned((x, y0), u), _turned((x, y1), u))
                       for y0, y1 in _across_ring(ring, x)]  # fmt: skip
+        if c.branch_hand:  # a wye's last rungs would end in the open mouth of its branch
+            rungs = [r for r in rungs if all(_on_a_side(q, edges) for q in r)]
     out = []
     for (x0, y0), (x1, y1) in rungs:
         long = math.dist((x0, y0), (x1, y1)) or 1.0
@@ -668,6 +713,12 @@ def _turn_rungs(c: Component) -> tuple[Geometry, ...]:
         out.append(Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in quad),
                             z0=0.0, dz=25.0))  # fmt: skip
     return tuple(out)
+
+
+def _on_a_side(q: tuple[float, float], edges: Sequence[Sequence[tuple[float, float]]]) -> bool:
+    """Whether a point is on one of a fitting's side edges."""
+    return any(math.dist(a, q) + math.dist(q, b) - math.dist(a, b) <= COINCIDENT_MM
+               for e in edges for a, b in pairwise(e))  # fmt: skip
 
 
 def _mesh_junction(c: Component) -> tuple[Geometry, ...]:
@@ -1745,7 +1796,8 @@ def _bracket(c: Component, y0: float, y1: float, high: float) -> list[tuple[str,
     what is between the two."""
     wide, t = _BRACKET_MM
     kind = tray_supports.support(c.mount).mount
-    if kind == "runway":
+    if kind in ("runway", "cabinet", "roof"):
+        wide = 152.0 if kind == "roof" else wide  # a base is 6 in wide
         return [("bracket", "Bracket", Geometry("box", (
             _r(-wide / 2), _r(y0), 0.0, wide, _r(y1 - y0),
             _r(max(t, c.points[0][2] - c.points[1][2])))))]  # fmt: skip
@@ -1816,7 +1868,8 @@ def _support(c: Component, schema: str) -> list[Element]:
         y0, y1 = sorted(_local(ax, (q[0] - x, y - q[1]))[1] for q in (a, b))
         parts = [("strut", "Strut channel", Geometry("box", (
             _r(-half), _r(y0), _r(-STRUT_MM), STRUT_MM, _r(y1 - y0), STRUT_MM)))]  # fmt: skip
-        if c.carrier == "raceway":
+        on = tray_supports.support(c.mount).mount
+        if c.carrier == "raceway" or on in ("c", "cabinet", "roof"):
             parts = _bracket(c, y0, y1, size.high_mm)
             if (found := tray_supports.rod_at(c)) is not None:
                 (rx, ry), low = found
@@ -1825,6 +1878,13 @@ def _support(c: Component, schema: str) -> list[Element]:
                 parts.append(("rod:1", "Threaded rod", Geometry("box", (
                     _r(lx - d / 2), _r(ly - d / 2), _r(low - bottom - _BRACKET_MM[1] * 2), _r(d),
                     _r(d), _r(top - low + _BRACKET_MM[1] * 2)))))  # fmt: skip
+        elif on == "rope":
+            d = in_to_mm(float(Fraction(size.rod)))
+            for i, ((rx, ry), _) in enumerate(tray_supports.rods_at(c), 1):
+                lx, ly = _local(ax, (rx - x, y - ry))
+                parts.append((f"rope:{i}", "Wire rope", Geometry("box", (
+                    _r(lx - d / 2), _r(ly - d / 2), _r(-STRUT_MM), _r(d), _r(d),
+                    _r(top - bottom + STRUT_MM)))))  # fmt: skip
         elif top - bottom > 1:
             d = rod("1/2").diameter_mm
             parts.append(("rod:1", "Threaded rod", Geometry("box", (
@@ -3097,7 +3157,8 @@ def added_parts(model: IfcModel) -> IfcModel:
             break
         groups = left
     return replace(
-        model, spaces=spaces, elements=elements, zones=zones, groups=groups,
+        model, spaces=spaces, elements=elements, zones=zones, groups=groups, project_key="",
+        levels=[],
         types=[t for t in model.types if t.key in used],
         systems=[s for s in model.systems if s.key in systems],
         connections=[c for c in model.connections if ports.issuperset(c)],

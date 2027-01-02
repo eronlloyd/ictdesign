@@ -83,9 +83,9 @@ package covers.
   cords over cabinets: the size for a count of cords, adapters between sizes, flares and cut-in
   tees, an exit over each rack and what it takes, brackets, slack sections and tubes down to the
   racks, the parts list, an order by a maker's part numbers and the 3D model.
-- [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from the wall it runs
-  along, or by one rod through its middle: which arm holds it, how far apart, what the load puts on
-  each, the parts list, the 3D model and the hall planner.
+- [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from a wall, one rod,
+  wire ropes, the cabinets under it, a raised floor's pedestals or a roof: which arm holds it, how
+  far apart, what the load puts on each, the parts list, the 3D model and the hall planner.
 - [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for fill, the
   smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes.
 - [Check J-hooks for count and load](check-j-hooks.md): how many cables a J-hook holds and what it
@@ -121,6 +121,9 @@ package covers.
 - [Bring power, coolant and data to every cabinet](services-over-a-row.md): power, DC busbars,
   coolant pipes and telecom tray placed over a row wherever the design wants them, each joined to an
   opening in every cabinet's roof, and the racking checked under all of it.
+- [Build brackets, stands and frames of strut](strut-frames.md): a strut arm on a wall with what its
+  bolts hold, a brace for a heavier one, stands on the floor and on top of cabinets, a hung display,
+  and each of them in plan, from the side, in 3D and in IFC.
 
 ## :ict-osp: Outside plant
 
@@ -315,6 +318,9 @@ package covers.
 - [Feed a hall at medium voltage](feed-a-hall-at-medium-voltage.md): feed a planned hall's cabinets
   800 V DC from solid state transformers outside it: the settings in the hall's file, the cabinet
   positions you gain without power racks, where the sources stand, and the single line.
+- [Make assemblies and count them in one bill](assemblies.md): make a type of your own from parts,
+  place it, and put it in one bill of materials with the trays, racks, bonding, panels and cameras
+  of a room.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

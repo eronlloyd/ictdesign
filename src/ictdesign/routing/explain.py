@@ -18,7 +18,7 @@ The same request always gives the same narrative, word for word.
 >>> n.alternatives[0].lost_on
 'pruned'
 >>> print(n.text().splitlines()[0])
-Route from rack:A01 to rack:A02: 10.90 m, 10 hops, 0 violations.
+Route from rack:A01 to rack:A02: 10.9 m, 10 hops, 0 violations.
 """
 
 import dataclasses

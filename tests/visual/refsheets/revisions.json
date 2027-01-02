@@ -180,8 +180,8 @@
     "digest": "3590409faab66ba4b3444ae0eb5c05226686c5335f9d528d920fe8dfc7a165cb"
   },
   "optical-loss-budget": {
-    "revision": 3,
-    "digest": "57b7179b0a4a3a3d3959169a4d4c9a13a2b0bd18261a7622be58b3ff5788a614"
+    "revision": 4,
+    "digest": "cd703da7194c3469b2a717ef04614da30145c17c3c36cc208b9bc8a5e4637b01"
   },
   "osp-cables": {
     "revision": 3,
@@ -212,8 +212,8 @@
     "digest": "53cc8976ffb017a9338b5394fce7777a175d48de5daf98b02de288413a851852"
   },
   "pon-at-a-glance": {
-    "revision": 4,
-    "digest": "0e52f3ac97d89287684d3b7f3bdda854ed312f0a82dc6737ae956fb7532b8253"
+    "revision": 5,
+    "digest": "3eeee387cd265c368e5dcb8410b84753cb78321b276053773eaf1d27da3a4b76"
   },
   "power-side-by-side": {
     "revision": 3,
@@ -268,8 +268,8 @@
     "digest": "4b993d685c99e9672220fe9a8a68e873a8dfd34b004bd510088439f62e7d9112"
   },
   "split-plans": {
-    "revision": 3,
-    "digest": "3daeb57170522d622b59f603253f801c1e29a6b0859ab42a8cc4f3240c48900d"
+    "revision": 4,
+    "digest": "93c6e5926809f0518e9f8eea3725a97933637c8c0f8b7804228ef0fbfd47ea11"
   },
   "telco-console": {
     "revision": 3,

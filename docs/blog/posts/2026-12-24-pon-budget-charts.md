@@ -103,7 +103,7 @@ its own loss, with the worst ONT in red:
 >>> d = split_plan(odn, pon_class="xgs-pon-n1")
 >>> # The title names the home with the most loss
 >>> d.title
-'Split plan, XGS-PON class N1: worst ONT ont-1, 26.4 dB'
+'Split plan, XGS-PON class N1: worst ONT ont-1, 23.4 dB'
 
 ```
 
@@ -128,7 +128,7 @@ counted, every line sits inside its window:
 ```
 
 <!-- output: chart as pon-post-budget-charts.svg -->
-![Three charts over 32 ONTs: the most loss near 27 dB and the least near 15 dB, between the class minimum of 14 dB and maximum of 29 dB; downstream receive power between the ONU's sensitivity and overload; upstream receive power between the OLT's sensitivity and overload](../images/pon-post-budget-charts.svg)
+![Three charts over 32 ONTs: the most loss near 24 dB and the least near 15 dB, between the class minimum of 14 dB and maximum of 29 dB; downstream receive power between the ONU's sensitivity and overload; upstream receive power between the OLT's sensitivity and overload](../images/pon-post-budget-charts.svg)
 
 ## Learn more
 

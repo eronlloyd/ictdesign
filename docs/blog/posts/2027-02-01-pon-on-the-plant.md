@@ -110,7 +110,7 @@ class with the connectors and splices the plant really has:
 ```pycon
 >>> # Length and loss to each end point
 >>> {n: (b.length_m, round(b.max_loss_db, 2)) for n, b in budgets(site, pon).items()}
-{'ONT-1': (275.0, 17.13), 'ONT-2': (195.0, 17.09), 'ONT-3': (195.0, 17.09)}
+{'ONT-1': (275.0, 14.13), 'ONT-2': (195.0, 14.09), 'ONT-3': (195.0, 14.09)}
 ```
 
 ## The tree and the ladder
@@ -126,7 +126,7 @@ labeled with its cables, length and splices and each ONT colored by its margin:
 ```
 
 <!-- output: d as pon-plant-tree.svg -->
-![The PON tree: OLT-1 port 1 at HQ feeds SP-1 1:8 in the closure at HH-2 over 145 m of F-1, whose outputs 1 to 3 feed ONT-1 at the Shop over 130 m of F-1 and ONT-2 and ONT-3 at the Lab over 50 m of F-2, all green at 17.1 dB with 11.9 dB of margin and 5 outputs spare; port 2 feeds SP-2 1:32 in the cabinet FDH-1 over 110 m of F-3, all 32 outputs spare](../images/pon-plant-tree.svg)
+![The PON tree: OLT-1 port 1 at HQ feeds SP-1 1:8 in the closure at HH-2 over 145 m of F-1, whose outputs 1 to 3 feed ONT-1 at the Shop over 130 m of F-1 and ONT-2 and ONT-3 at the Lab over 50 m of F-2, all green at 14.1 dB with 14.9 dB of margin and 5 outputs spare; port 2 feeds SP-2 1:32 in the cabinet FDH-1 over 110 m of F-3, all 32 outputs spare](../images/pon-plant-tree.svg)
 
 `loss_ladder` follows one ONT's light step by step, from the OLT's connectors through each
 splice, span and splitter to the ONT, with the running loss against the class's window. Its
@@ -139,7 +139,7 @@ directions:
 ```
 
 <!-- output: d as pon-plant-ladder.svg -->
-![The loss ladder of ONT-2, downstream at 1577 nm: two connectors and a splice at HQ, 145 m of fiber, the splice, connector and 10.6 dB splitter at HH-2, 40 m of F-2, the terminal port, a 10 m drop, the ONT's connector and the 3 dB cable margin; the running loss steps down to 17.06 dB, inside the XGS-PON N1 window of 14 to 29 dB](../images/pon-plant-ladder.svg)
+![The loss ladder of ONT-2, downstream at 1577 nm: two connectors and a splice at HQ, 145 m of fiber, the splice, connector and 10.6 dB splitter at HH-2, 40 m of F-2, the terminal port, a 10 m drop and the ONT's connector; the running loss steps down to 14.06 dB, inside the XGS-PON N1 window of 14 to 29 dB](../images/pon-plant-ladder.svg)
 
 ## Fibers and splices
 

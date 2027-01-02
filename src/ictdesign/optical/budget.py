@@ -9,10 +9,21 @@ Terms follow ITU-T G.957 / G.959.1 / G.984.2 and the system-design guidance in G
 * **Attenuation** of the optical path, in dB. The *attenuation range* a system supports is
   ``A_min = P_max - P_ovl`` to ``A_max = P_min - S_rx - P_pen - M``, with ``P_pen`` the maximum
   optical path penalty and ``M`` a margin.
-* **Link (path) attenuation**, the worst-case sum for a planned link (G.Sup39):
-  ``A = alpha * L + n_s * a_s + n_c * a_c + A_other + M_c`` with ``alpha`` the fiber
-  attenuation coefficient (dB/km), ``L`` the length, ``a_s`` / ``a_c`` the mean splice and
-  connector attenuations, and ``M_c`` the cable margin.
+* **Link loss**, the worst-case sum for a planned link (the link attenuation of G.Sup39, less its
+  margin): ``A = alpha * L + n_s * a_s + n_c * a_c + A_other`` with ``alpha`` the fiber
+  attenuation coefficient (dB/km), ``L`` the length, and ``a_s`` / ``a_c`` the mean splice and
+  connector attenuations.
+* **Cable margin** ``M_c``: what the design keeps for repairs and aging. A link works when its
+  loss is within ``A_max``. Whether it also keeps the margin is a separate answer.
+
+``PowerInput.from_loss`` checks a link's loss against a pair of transceivers:
+
+>>> loss = calculate_loss(LossInput(1310, length_km=6, connector_count=4, splice_count=2))
+>>> power = calculate_power(PowerInput.from_loss("10gbase-lr", loss))
+>>> round(loss.nominal_db, 2), round(power.max_attenuation_db, 2), power.passes
+(4.6, 6.2, True)
+>>> round(power.sensitivity_margin_db, 2), power.design_margin_db, power.keeps_margin
+(1.6, 3.0, False)
 
 The defaults below are planning values, not figures from a Recommendation: take the numbers
 that apply to your fiber, components and equipment from their datasheets. The equipment-class
@@ -187,7 +198,8 @@ class LossResult:
 
     @property
     def nominal_db(self) -> float:
-        """Attenuation of the optical path before margin."""
+        """The link's own loss, without the margin: what a transceiver's budget is compared
+        with."""
         return sum(item.loss_db for item in self.items)
 
     @property
@@ -196,7 +208,8 @@ class LossResult:
 
     @property
     def total_db(self) -> float:
-        """Link attenuation, including the cable margin."""
+        """The link's loss and the cable margin together. To find whether a link works, compare
+        ``nominal_db`` instead: the margin is kept, not lost."""
         return self.nominal_db + self.margin_db
 
     @property
@@ -205,15 +218,23 @@ class LossResult:
 
     @property
     def passes(self) -> bool:
+        """Whether the link's own loss is within the budget."""
+        return self.budget_db is None or within(self.nominal_db, self.budget_db)
+
+    @property
+    def keeps_margin(self) -> bool:
+        """Whether the budget also covers the cable margin on top of the link's loss."""
         return self.budget_db is None or within(self.total_db, self.budget_db)
 
     @property
     def remaining_db(self) -> float | None:
-        return None if self.budget_db is None else self.budget_db - self.total_db
+        """What the link's own loss leaves of the budget."""
+        return None if self.budget_db is None else self.budget_db - self.nominal_db
 
     @property
     def used_pct(self) -> float | None:
-        return None if self.budget_db is None else self.total_db / self.budget_db * 100
+        """The share of the budget that the link's own loss takes."""
+        return None if self.budget_db is None else self.nominal_db / self.budget_db * 100
 
     @property
     def formula(self) -> str:
@@ -234,7 +255,8 @@ class LossResult:
         return (
             "Terms follow ITU-T G.957/G.959.1 and G.Sup39: the optical path runs from reference "
             "point S to R, and its attenuation is the fiber attenuation (coefficient × length) "
-            "plus splice, connector and other component attenuation, plus a cable margin. "
+            "plus splice, connector and other component attenuation. A cable margin is kept on "
+            "top of that loss, and isn't part of it. "
             "Attenuation coefficient, connector, splice and splitter figures are planning "
             "values; replace them with the figures from your fiber, component and equipment "
             "datasheets and the standard you are designing to."
@@ -404,7 +426,9 @@ POWER_PRESETS = {**_pon_presets(), **POWER_PRESETS}
 
 @dataclass(frozen=True, slots=True)
 class PowerInput:
-    """Equipment figures at reference points S and R, and the planned path attenuation."""
+    """Equipment figures at reference points S and R, and the planned path attenuation: the
+    link's own loss, without a cable margin. ``design_margin_db`` is the margin the design wants
+    to keep; it never makes a link fail (``PowerResult.keeps_margin``)."""
 
     preset: str
     launch_power_min_dbm: float
@@ -415,6 +439,7 @@ class PowerInput:
     margin_db: float = 0.0
     attenuation_max_db: float | None = None  # worst-case (largest) path attenuation
     attenuation_min_db: float | None = None  # best-case (smallest); defaults to the maximum
+    design_margin_db: float = 0.0  # the cable margin to keep, reported apart from the verdict
 
     def __post_init__(self):
         if self.preset not in POWER_PRESETS:
@@ -428,6 +453,7 @@ class PowerInput:
         require_range(self.rx_overload_dbm, "receiver overload (dBm)", -70, 30)
         require_range(self.path_penalty_db, "maximum optical path penalty (dB)", 0, 20)
         require_range(self.margin_db, "margin (dB)", 0, 30)
+        require_range(self.design_margin_db, "design margin (dB)", 0, 30)
         if self.attenuation_max_db is not None:
             require_range(self.attenuation_max_db, "path attenuation (dB)", 0, 100)
         if self.attenuation_min_db is not None:
@@ -461,6 +487,18 @@ class PowerInput:
         }
         values.update({key: value for key, value in overrides.items() if value is not None})
         return cls(preset=preset, **values)
+
+    @classmethod
+    def from_loss(cls, preset: str, loss: LossResult, **overrides: float | None) -> PowerInput:
+        """The preset's figures against a loss budget: the link's own loss (``nominal_db``) as
+        the path attenuation, and its margin as the design margin to keep. Any given (not
+        ``None``) values go in place of these."""
+        link: dict[str, float | None] = {
+            "attenuation_max_db": loss.nominal_db,
+            "design_margin_db": loss.margin_db,
+        }
+        link.update({key: value for key, value in overrides.items() if value is not None})
+        return cls.from_preset(preset, **link)
 
 
 @dataclass(frozen=True, slots=True)
@@ -551,6 +589,17 @@ class PowerResult:
         return not (self.too_lossy or self.overloaded)
 
     @property
+    def design_margin_db(self) -> float:
+        return self.inp.design_margin_db
+
+    @property
+    def keeps_margin(self) -> bool:
+        """Whether the link works and still has the design margin left at the receiver."""
+        left = self.sensitivity_margin_db
+        want = self.inp.margin_db + self.inp.design_margin_db
+        return self.passes and (left is None or at_least(left, want))
+
+    @property
     def used_pct(self) -> float | None:
         if self.inp.attenuation_max_db is None or self.max_attenuation_db <= 0:
             return None
@@ -585,7 +634,7 @@ class PowerResult:
             "from its datasheet or the Recommendation. The PON presets are the values tabulated "
             "in G.984.2 (GPON) and G.9807.1 (XGS-PON), path penalty included. The Ethernet "
             "presets are typical module datasheet figures. "
-            "Put any cable margin on the loss budget, not here, so it is not counted twice."
+            "The path attenuation is the link's own loss, without the cable margin."
         )
 
 

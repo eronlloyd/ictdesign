@@ -317,5 +317,7 @@ have the fewest devices for the new layout, run `ictutils hall-plan` again. `aft
 `replace(best, layout=after.layout, lights=after.lights, cameras=after.cameras, wireless=after.wireless)`
 gives the drawings and the parts list above for the changed hall.
 
+A display hangs the same way: see [hang a display](strut-frames.md#hang-a-display).
+
 [Check your layouts when the building changes](building-changes.md) does the same for the cabinets and trays
 when a newer building model arrives.

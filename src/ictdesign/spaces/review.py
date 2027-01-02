@@ -142,6 +142,8 @@ _TELECOM = ("telecommunications-room", "equipment-room", "entrance-room",
 _CHECKS = (
     _Check("floor", "spaces.floor_checks.check_layout", lambda layout: True, ""),
     _Check("bonding", "spaces.bonding.plan_check", lambda x: x.bonding, _no("busbars or bonds")),
+    _Check("bonding-parts", "spaces.bonding_parts.check", lambda x: x.bonding,
+           _no("busbars or bonds")),
     _Check("backboards", "spaces.backboards.check", lambda x: x.backboards, _no("backboards")),
     _Check("patching", "design.check_patching", lambda x: x.patch_cables or x.basis,
            _no("patch cables or editions it is held to")),

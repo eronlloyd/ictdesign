@@ -75,7 +75,7 @@ OLT port and splitter output, so lighting a spare output never moves one
 ('2001:db8:6401:1::8d', '10.64.1.141', '2001:db8:6400:8b00::/56')
 >>> b = d.budgets()[o.name]
 >>> round(b.downstream.max_loss_db, 2), round(b.downstream.sensitivity_margin_db, 2)
-(25.17, 3.83)
+(22.17, 6.83)
 
 The least a path can lose counts the 1:32 splitter's G.671 minimum and no fiber, splice or
 connector: 13.3 dB, under the XGS-PON N1 floor of 14 dB. So each OLT port gets the smallest

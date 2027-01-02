@@ -21,8 +21,8 @@ design says how high that number may be. For the farthest home:
 {1270: 22.96, 1310: 22.84, 1490: 22.65, 1550: 22.61, 1577: 22.65}
 ```
 
-The limits are 3 dB lower than [the budget](loss-budget.md), because the budget's margin is for the
-years to come. A new path that already uses it has a fault. Test at 1310 and 1550 nm, which most
+The limits are the losses of [the budget](loss-budget.md), without the margin, which is for the
+years to come. A new path that already uses the margin has a fault. Test at 1310 and 1550 nm, which most
 instruments have, and at 1270 and 1577 nm if yours can.
 
 `acceptance` compares the readings with their limits. Here are four homes, one with a dirty

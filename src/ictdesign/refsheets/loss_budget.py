@@ -40,7 +40,7 @@ COLORS = {"fiber": "#e6b800", "connectors": "#1f5fa8", "splices": "#6cbf3c",
 def results() -> tuple[LossResult, PowerResult]:
     """The worked link's loss and the transceivers' power budget against it."""
     loss = calculate_loss(LINK)
-    power = calculate_power(PowerInput.from_preset(PRESET, attenuation_max_db=loss.total_db))
+    power = calculate_power(PowerInput.from_loss(PRESET, loss))
     return loss, power
 
 
@@ -76,7 +76,7 @@ def equations() -> list[tuple[str, Aligned]]:
     >>> [title for title, _ in equations()][1:]
     ['2. Attenuation the transceivers allow', '3. Power at the receiver', '4. What is left']
     >>> equations()[0][1].alt.split("; ")[-1]
-    'equals 5.4 dB'
+    'equals 2.4 dB'
     """
     loss, power = results()
     i, p = LINK, power.inp
@@ -87,13 +87,12 @@ def equations() -> list[tuple[str, Aligned]]:
     link = worked(
         Sym("A"),
         _sum(Row(Sym("α"), mul, Sym("L")), Row(Sub("n", "c"), mul, Sub("a", "c")),
-             Row(Sub("n", "s"), mul, Sub("a", "s")), Sub("M", "c")),
+             Row(Sub("n", "s"), mul, Sub("a", "s"))),
         _sum(Row(Unit(_n(loss.attenuation_db_per_km), "dB/km"), Op("×"),
                  Unit(_n(i.length_km), "km")),
              Row(Sym(str(i.connector_count)), Op("×"), Unit(_n(a_c), "dB")),
-             Row(Sym(str(i.splice_count)), Op("×"), Unit(_n(a_s), "dB")),
-             Unit(_n(loss.margin_db), "dB")),
-        Unit(_n(loss.total_db), "dB"),
+             Row(Sym(str(i.splice_count)), Op("×"), Unit(_n(a_s), "dB"))),
+        Unit(_n(loss.nominal_db), "dB"),
         size=EQ_MM,
     )  # fmt: skip
     allow = worked(
@@ -105,12 +104,12 @@ def equations() -> list[tuple[str, Aligned]]:
         size=EQ_MM,
     )  # fmt: skip
     rx = power.rx_power_min_dbm or 0.0
-    spare = power.max_attenuation_db - loss.total_db
+    spare = power.max_attenuation_db - loss.nominal_db
     eq = Op("=")
     received = Aligned(
         ((Sub("P", "R"), eq, _diff(Sub("P", "min"), Sym("A"))),
          (Sym(""), eq, _diff(Unit(_n(p.launch_power_min_dbm), "dBm"),
-                             Unit(_n(loss.total_db), "dB"))),
+                             Unit(_n(loss.nominal_db), "dB"))),
          (Sym(""), eq, Row(Unit(_n(rx), "dBm"), Op("≥"),
                            Row(Sub("S", "rx"), Op("+"), Sub("P", "pen")), eq,
                            Unit(_n(p.rx_sensitivity_dbm + p.path_penalty_db), "dBm")))),
@@ -118,7 +117,7 @@ def equations() -> list[tuple[str, Aligned]]:
     )  # fmt: skip
     left = Aligned(((Sym("spare"), eq, Row(_diff(Sub("A", "max"), Sym("A")), eq,
                                            Unit(_n(spare), "dB"))),), size=EQ_MM)  # fmt: skip
-    return [("1. Link attenuation", link), ("2. Attenuation the transceivers allow", allow),
+    return [("1. Link loss", link), ("2. Attenuation the transceivers allow", allow),
             ("3. Power at the receiver", received), ("4. What is left", left)]  # fmt: skip
 
 
@@ -131,7 +130,7 @@ def _bar_drawing() -> Drawing:
     k = _BAR_W_MM / span
     sz = FONT_MM
     parts = [(item.key, item.label.split(" (")[0], item.loss_db) for item in loss.items
-             if item.loss_db] + [("margin", "Cable margin", loss.margin_db)]  # fmt: skip
+             if item.loss_db] + [("margin", "Margin to keep", loss.margin_db)]  # fmt: skip
     title = "WHERE THE BUDGET GOES"
     out: list = [Text(0, sz, title, sz * 1.25, color=INK, anchor="start", valign="baseline")]
     top = sz * 3.4 + sz * 1.6  # room for the budget's label above the bar
@@ -153,7 +152,7 @@ def _bar_drawing() -> Drawing:
         out.append(Rect(x, top, bx - x, _BAR_H_MM, fill="#ffffff", stroke=MUTED, width=0.2,
                         dash=True))  # fmt: skip
         out.append(Text((x + bx) / 2, top + _BAR_H_MM / 2 + sz * 0.35,
-                        f"spare {_n((bx - x) / k)} dB", sz * 0.8, color=MUTED,
+                        f"{_n((bx - x) / k)} dB more", sz * 0.8, color=MUTED,
                         valign="baseline"))  # fmt: skip
     out.append(Line(bx, top - sz * 1.2, bx, top + _BAR_H_MM + sz * 0.4, stroke=INK, width=0.4))
     label = f"Allowed: {_n(budget)} dB"
@@ -173,14 +172,13 @@ def item_rows() -> list[tuple[str, ...]]:
     >>> item_rows()[0]
     ('Fiber', '2.5 km', '0.4 dB/km', '1 dB')
     >>> item_rows()[-1]
-    ('Link attenuation A', '', '', '5.4 dB')
+    ('Link loss A', '', '', '2.4 dB')
     """
     loss, _ = results()
     rows: list[tuple[str, ...]] = [
         (i.label, i.quantity, i.unit, f"{_n(i.loss_db)} dB") for i in loss.items
     ]
-    rows.append(("Cable margin", "", "", f"{_n(loss.margin_db)} dB"))
-    rows.append(("Link attenuation A", "", "", f"{_n(loss.total_db)} dB"))
+    rows.append(("Link loss A", "", "", f"{_n(loss.nominal_db)} dB"))
     return rows
 
 
@@ -224,13 +222,13 @@ def link_table() -> DataTable:
         for i in loss.items
     ]  # fmt: skip
     rows += [
-        {"id": "margin", "item": "Cable margin", "quantity": "", "each": "",
-         "loss_db": loss.margin_db, "source": "optical.budget planning values"},
-        {"id": "total", "item": "Link attenuation", "quantity": "", "each": "",
-         "loss_db": round(loss.total_db, 2), "source": "ITU-T G.Sup39"},
+        {"id": "total", "item": "Link loss", "quantity": "", "each": "",
+         "loss_db": round(loss.nominal_db, 2), "source": "ITU-T G.Sup39, without its margin"},
         {"id": "allowed", "item": f"Allowed by {POWER_PRESETS[PRESET].label}", "quantity": "",
          "each": "", "loss_db": round(power.max_attenuation_db, 2),
          "source": "typical module datasheet values (optical.budget)"},
+        {"id": "margin", "item": "Margin to keep", "quantity": "", "each": "",
+         "loss_db": loss.margin_db, "source": "optical.budget planning values"},
     ]  # fmt: skip
     return DataTable("link", "Worked link", "item",
                      (Field("item", "Item"), Field("quantity", "Quantity"),
@@ -245,19 +243,20 @@ def optical_loss_budget() -> ReferenceSheet:
     >>> s.title
     'Optical loss budget, worked: will the link close?'
     >>> s.item("total")[1]["loss_db"], s.item("allowed")[1]["loss_db"]
-    (5.4, 6.2)
+    (2.4, 6.2)
     """
     loss, power = results()
     preset = POWER_PRESETS[PRESET]
     rx = power.rx_power_min_dbm or 0.0
-    spare = power.max_attenuation_db - loss.total_db
+    spare = power.max_attenuation_db - loss.nominal_db
     steps = equations()
     alt = (
         "Four worked steps. "
         + " ".join(f"{t}: {eq.alt}." for t, eq in steps)
-        + " A stacked bar shows the link attenuation by component, "
+        + " A stacked bar shows the link loss by component, "
         + ", ".join(r[0].lower() + " " + r[3] for r in item_rows()[:-1])
-        + f", against {_n(power.max_attenuation_db)} dB allowed, leaving {_n(spare)} dB spare."
+        + f", against {_n(power.max_attenuation_db)} dB allowed, leaving {_n(spare)} dB spare, "
+        f"of which {_n(loss.margin_db)} dB is the margin to keep."
     )
     return ReferenceSheet(
         slug="optical-loss-budget",
@@ -265,9 +264,10 @@ def optical_loss_budget() -> ReferenceSheet:
         lede=(
             f"Add up what the link loses, subtract it from what the transceivers allow, and "
             f"check the power left at the receiver. This {_n(LINK.length_km)} km "
-            f"{preset.label.split(',')[0]} link loses {_n(loss.total_db)} dB of the "
+            f"{preset.label.split(',')[0]} link loses {_n(loss.nominal_db)} dB of the "
             f"{_n(power.max_attenuation_db)} dB its optics allow, so {_n(rx)} dBm reaches "
-            f"the receiver with {_n(spare)} dB to spare."
+            f"the receiver with {_n(spare)} dB to spare. That covers the "
+            f"{_n(loss.margin_db)} dB margin kept for repairs and aging."
         ),
         body=budget_drawing(),
         alt=alt,
@@ -285,5 +285,5 @@ def optical_loss_budget() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(link_table(),),
         category="Fiber and optical",
-        revision=3,  # r3: IBM Plex and the new logo
+        revision=4,  # r4: the optics are compared with the link's own loss
     )
