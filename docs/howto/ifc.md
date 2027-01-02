@@ -282,6 +282,39 @@ columns of architects' models, the trays and ducts of MEP ones) as meshes whose 
 the profile. `read_ifc(path, kernel=True)` reads every other shape too, through IfcOpenShell's
 geometry kernel.
 
+With `whole=True` it reads every site, building and story, and what stands on each. Use it for a
+building that is yours to change, such as a hut you drew yourself. Add your parts to the model and
+write it again. Here a second story has a mast on it, and a cabinet is added to the first:
+
+```pycon
+>>> import ifcopenshell.api as api
+>>> from ictdesign.ifc.model import Element, Geometry
+>>> from ictdesign.ifc.write import model_to_ifc
+>>> # A roof story with a mast, as another tool would add them
+>>> roof = api.run("root.create_entity", f, ifc_class="IfcBuildingStorey", name="Roof")
+>>> house = f.by_type("IfcBuilding")
+>>> _ = api.run("aggregate.assign_object", f, products=[roof], relating_object=house[0])
+>>> mast = api.run("root.create_entity", f, ifc_class="IfcMember", name="Mast")
+>>> _ = api.run("spatial.assign_container", f, products=[mast], relating_structure=roof)
+>>> # Read all of it, add a cabinet to the first story, and write it
+>>> everything = from_ifc(f, whole=True)
+>>> box = Geometry("box", box=(0, 0, 0, 600, 300, 900))
+>>> cabinet = Element(
+...     "cabinet:1", "IfcFurniture", "NOTDEFINED", "", "Tool cabinet", (100, -2900, 0), geometry=(box,)
+... )
+>>> everything.elements.append(cabinet)
+>>> both = model_to_ifc(everything, issued="2027-01-01")
+>>> [story.Name for story in both.by_type("IfcBuildingStorey")]
+['TR 1.01', 'Roof']
+>>> both.by_guid(mast.GlobalId).Name
+'Mast'
+```
+
+The building's own objects keep their class, GlobalId, place, properties, and the openings cut
+through them with the doors in those. Materials, layers, colors, grids, annotations and terrain are
+not read, so they are not written either. For an architect's model, write
+[your parts to a file of their own](hall-ifc.md) instead: theirs stays as it is.
+
 ## Plan on an architect's model
 
 An architect's model has the rooms and the columns, and an MEP model the ducts and the trays
@@ -424,8 +457,36 @@ property takes it as its name. Here a row of two cabinets stands under two stack
 
 Cables leave an upper tray over its edge, past the tray below, when it is as wide as that one or
 wider. `find_rack` gives an imported cabinet's key, its GlobalId, from its name.
-[`routing.tray_study`](tray-branches.md) and `branch_plan` take the name itself. Fittings that change level are not read,
-so trays joined by a riser in the model come in apart.
+[`routing.tray_study`](tray-branches.md) and `branch_plan` take the name itself.
+
+Trays at two levels join as well. A riser between them, or a sloping section, is no pathway of its
+own: [`ifc.tray_joins`](../reference/ifc/tray_joins.md) takes the trays at its two ends on to where
+it stands, and a tray that climbs at an angle keeps it as its `climb_deg`. Here a feed near the
+ceiling comes down to the tray over the row:
+
+```pycon
+>>> # A feed 3.3 m up that ends over the row's tray, 2.5 m up
+>>> feed = Pathway("Feed", ((5000, 4500), (5000, 1865)), 450, 3300, carrier="ladder")
+>>> low = Pathway("Row A", ((800, 1865), (8000, 1865)), 610, 2500, carrier="ladder")
+>>> row.pathways = [feed, low]
+>>> _ = row.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="B1"), 4700, 3300)
+>>> model = from_ifc(to_ifc(row))
+>>> [e.name for e in model.elements if e.name.startswith(("Riser", "Vertical"))]
+['Riser, Feed and Row A', 'Vertical outside bend, Feed and Row A', 'Vertical tee, Feed and Row A']
+>>> # The two trays meet in plan, where the riser was
+>>> hall = site_layout(model, racks=True)
+>>> [(w.points, w.elevation_mm) for w in hall.pathways]
+[(((5000.0, 4500.0), (5000.0, 1865.0)), 3300.0), (((800.0, 1865.0), (8000.0, 1865.0)), 2500.0)]
+>>> graph = build(hall)
+>>> route = shortest(graph, find_rack(hall, "B1"), find_rack(hall, "A6"))
+>>> d = iso(graph, [route], title="Hall 1: B1 to A6, down the riser")
+```
+
+<!-- output: d as ifc-tray-levels.svg -->
+![A route from cabinet B1 up to the feed tray, along it, down the riser to the tray over row A and into cabinet A6](images/ifc-tray-levels.svg)
+
+A riser that goes up to another story is left out, and one that comes up from the floor to the end
+of a tray is where that tray starts (`foot_mm`).
 
 ## Re-issue after a change
 

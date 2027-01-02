@@ -135,4 +135,7 @@ def test_an_opening_is_not_written_as_a_thing():
     assert any(e.ifc_class == "IfcOpeningElement" for e in model.elements)
     text = json.dumps(igz_document(model)) + to_obj(model)[0]
     assert "Wall W1" in text and "Door opening" not in text
-    assert not model_to_ifc(model).by_type("IfcOpeningElement")
+    # in IFC it is written only as what it cuts out of its wall
+    out = model_to_ifc(model)  # kept in a name: its entities don't outlive the file
+    (hole,) = out.by_type("IfcOpeningElement")
+    assert hole.VoidsElements[0].RelatingBuildingElement.Name == "Wall W1"

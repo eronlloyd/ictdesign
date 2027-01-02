@@ -57,6 +57,7 @@ BEYOND_MM = 600.0  # how much of a tray is drawn past the point where the cable 
 _DROP_RADIUS_MM = 100.0  # the curve a cable is drawn with as it leaves a tray
 STRUT_MM = 42.0  # a trapeze's strut, in side view
 _BRACKET_MM, _PLATE_MM = 51.0, 10.0  # a raceway's bracket, in side view
+_BASE_MM = 152.0  # a rooftop base, 6 in wide
 
 
 @dataclass(frozen=True, slots=True)
@@ -495,6 +496,9 @@ def _support(x: float, c: Component, size: float) -> list:
             plate.append(Rect(x - _BRACKET_MM / 2, -low, _BRACKET_MM, low - bottom, style="support",
                               title=c.key, meta=Meta(id=c.key, kind="support")))  # fmt: skip
         return [Line(x, -top, x, -low, style="rod"), *plate]
+    if slugs.get(c.mount) in ("cabinet", "roof"):  # what the tray lies on, under it
+        return [Rect(x - _BASE_MM / 2, -top, _BASE_MM, max(top - bottom, _PLATE_MM),
+                     style="support", title=c.key, meta=Meta(kind="support"))]  # fmt: skip
     if top == bottom and not c.mount.startswith("racking:"):  # a wall arm, seen from its end
         return [Rect(x - STRUT_MM / 2, -bottom, STRUT_MM, STRUT_MM, style="support", title=c.key,
                      meta=Meta(id=c.key, kind="support"))]  # fmt: skip

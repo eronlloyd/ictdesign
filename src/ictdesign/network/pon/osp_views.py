@@ -5,8 +5,8 @@ OLT port, the loss ladder of an ONT's path and the fiber each run takes in each 
   the ONTs, left to right. Each part's box names its place; each leg is labeled with the
   cables it rides, its fiber length and its splices; each ONT is colored by its downstream
   margin and shows its worst loss and margin; a splitter's unused outputs are counted.
-* ``loss_ladder`` lays one ONT's path out straight: every connector, splice, fiber span,
-  splitter and the cable margin in order, under it the running loss stepping down to the
+* ``loss_ladder`` lays one ONT's path out straight: every connector, splice, fiber span
+  and splitter in order, under it the running loss stepping down to the
   total, against the PON class's attenuation window.
 * ``assignment_diagram`` lists, cable by cable, the fibers the PON takes, with their buffer
   tube and fiber in TIA-598 colors and the run each one carries; ``assignment_table`` gives the
@@ -31,7 +31,7 @@ Every diagram is drawn in mm on paper, not to scale, and carries the notice
 >>> sorted({s.layer for s in d.items} - {""})
 ['labels', 'legend', 'pon']
 >>> [r[:3] for r in assignment_table(site, pon).rows]
-[('F-1', '1', 'Blue')]
+[('F-1', '1', 'Blue'), ('F-1', '2', 'Blue')]
 """
 
 from __future__ import annotations
@@ -413,7 +413,6 @@ _SYMBOL_W = {
     "splice": 8.0,
     "splitter": 12.0,
     "fiber": 16.0,
-    "margin": 12.0,
 }
 _LADDER_COLORS = {
     "attenuator": "#8a5a00",
@@ -421,7 +420,6 @@ _LADDER_COLORS = {
     "splice": "#6b3f8f",
     "splitter": "#6250d6",
     "fiber": "#5f5e58",
-    "margin": "#a8551a",
 }
 
 
@@ -436,9 +434,9 @@ def loss_ladder(
     **options: Any,
 ) -> Drawing:
     """One ONT's path from the OLT laid out straight: every connector, splice, fiber span and
-    splitter on it, then the cable margin, each with its loss; the places it passes under
-    them; and the running loss stepping down from 0 dB to the total, against the class's
-    attenuation window (its least and most loss), at the direction's wavelength.
+    splitter on it, each with its loss; the places it passes under them; and the running loss
+    stepping down from 0 dB to the total, against the class's attenuation window (its least and
+    most loss), at the direction's wavelength.
 
     Parameters
     ----------
@@ -497,7 +495,8 @@ def loss_ladder(
         xs.append(xs[-1] + _SYMBOL_W[e.kind])
     left = 12.0  # room for the dB axis
     xs = [x + left for x in xs]
-    d.add(Line(xs[0], line_y, xs[-2], line_y, stroke=INK, width=0.4, layer="pon"))
+    end = (xs[-2] + xs[-1]) / 2  # the middle of the last part, the ONT's connector
+    d.add(Line(xs[0], line_y, end, line_y, stroke=INK, width=0.4, layer="pon"))
     for e, x0, x1 in zip(events, xs, xs[1:], strict=False):
         cx = (x0 + x1) / 2
         _symbol(d, e, x0, x1, cx, line_y)
@@ -572,6 +571,13 @@ def loss_ladder(
             ),
             _text(x_end + 1.5, ydb(edge_db), f"{what} {edge_db:g} dB", SMALL_MM, color="#127a55"),
         )
+    keep_db = high - link.design_margin_db
+    if link.design_margin_db:
+        what = f"less the {link.design_margin_db:g} dB margin to keep"
+        d.add(Line(xs[0], ydb(keep_db), x_end, ydb(keep_db), stroke="#eda100", width=0.3,
+                   dash=True, layer="pon", title=f"class maximum {what}"))  # fmt: skip
+        if abs(keep_db - total) * scale > FONT_MM * 1.5:  # clear of the total's own label
+            d.add(_text(x_end + 1.5, ydb(keep_db), what, SMALL_MM, color="#8a5d00"))
     pts = [(xs[0], ydb(0.0))]
     for e, x0, x1 in zip(events, xs, xs[1:], strict=False):
         before = e.total_db - e.loss_db
@@ -596,8 +602,12 @@ def loss_ladder(
     )
     verdict = f"{high - total:.1f} dB under the class maximum" if ok else "outside the class window"
     rx = link.sensitivity_margin_db
+    kept = ""
+    if ok and link.design_margin_db:
+        does = "keeps" if link.keeps_margin else "doesn't keep"
+        kept = f"; it {does} the {link.design_margin_db:g} dB margin for repairs and aging"
     notes = [
-        f"Most loss {total:.2f} dB, {verdict}.",
+        f"Most loss {total:.2f} dB, {verdict}{kept}.",
         f"The ONT's receiver has {rx:.1f} dB above its sensitivity after the path penalty.",
         f"Least loss (G.671 minimum splitters, no fiber loss) {link.min_loss_db:.2f} dB "
         f"against the class minimum of {low:g} dB.",
@@ -711,7 +721,6 @@ def _ladder_key(d: Drawing, x: float, y: float, attenuator: bool = False) -> Non
         ("splice", "fusion splice"),
         ("fiber", "fiber span"),
         ("splitter", "splitter"),
-        ("margin", "cable margin"),
     ]
     if attenuator:
         rows.insert(0, ("attenuator", "fixed attenuator"))
