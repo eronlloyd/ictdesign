@@ -480,6 +480,7 @@ nav = [
       { "spaces.lightlevel" = "reference/spaces/lightlevel.md" },
       { "spaces.module_bays" = "reference/spaces/module_bays.md" },
       { "spaces.netbox" = "reference/spaces/netbox.md" },
+      { "spaces.part_checks" = "reference/spaces/part_checks.md" },
       { "spaces.placing" = "reference/spaces/placing.md" },
       { "spaces.placing_layout" = "reference/spaces/placing_layout.md" },
       { "spaces.rack_cabling" = "reference/spaces/rack_cabling.md" },
