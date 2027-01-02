@@ -33,6 +33,9 @@ an end on the sheet, following the rack sheet's rules:
 Give it ``routes`` (``pathways.trace_routes``) and every badge, flag and schedule row of a cable
 that leaves its rack says which pathways it takes and how long that is.
 
+Give it ``managers`` (``pathways.trace_managers``) and each rack's vertical cable managers stand
+in its gutters at their real width, with how full they are.
+
 Identifiers come from the record (``Trace.identifier`` and ``Trace.label``, rule ID-1), so a
 flag, a badge and a schedule row name a port the same way. ``RackSheet.problems`` reports what
 the drawing breaks: a line over equipment (C-1), a route over its turn budget (G-1), and a
@@ -90,6 +93,7 @@ from ..draw.sheets import scale as standard_scale
 from ..draw.text import text_width
 from ..draw.transform import Transform
 from ..errors import ICTDesignError, UnknownNameError
+from ..precision import fmt
 from ..spaces.racks import DeviceType, PortTemplate, rack_types
 from . import details
 from .splices import jacket
@@ -112,6 +116,31 @@ EQUIPMENT = {"fill": "#e6e6e3", "stroke": "#7a7a75"}  # E-1: neutral gray
 _TURN_BUDGET = {"rack": 2, "row": 4}  # G-1
 _INF = math.inf
 _EPS = 1e-6
+_STAND = {"fill": "#dfe8df", "stroke": "#4d6b4d"}  # a cable manager, as on the route elevation
+_OVER = {"fill": "#f6d5d2", "stroke": "#b3261e"}  # one over its limit
+
+
+@dataclass(frozen=True, slots=True)
+class SheetManager:
+    """A cable manager to show on a rack sheet: its ``name``, the ``face`` of the rack it is at,
+    the ``side`` a vertical one stands on as that face is seen (empty for a horizontal one, which
+    is the device of that name), a vertical one's ``width_mm``, its fill and the limit it is held
+    to, in percent (None where they aren't known), and the cable ``ends`` that come down a vertical
+    one, each a connection's identifier and ``a`` or ``b``, which are drawn in its gutter."""
+
+    name: str
+    face: str
+    side: str = ""
+    width_mm: float | None = None
+    fill_pct: float | None = None
+    limit_pct: float | None = None
+    ends: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def over(self) -> bool:
+        """Whether it is fuller than its limit."""
+        return (self.fill_pct is not None and self.limit_pct is not None
+                and self.fill_pct > self.limit_pct + _EPS)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,6 +280,9 @@ class _Col:
     rack_type_slug: str
     devices: dict[str, _Dev] = field(default_factory=dict)
     x: float = 0.0  # the frame's left edge, set once the gutters are packed
+    stand: dict[str, list[SheetManager]] = field(
+        default_factory=lambda: {"left": [], "right": []}
+    )  # its vertical managers, by side
     gutters: dict[str, float] = field(default_factory=lambda: {"left": 0.0, "right": 0.0})
     zones: dict[str, float] = field(default_factory=lambda: {"left": 0.0, "right": 0.0})
 
@@ -335,7 +367,9 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
                faces: tuple[str, ...] = ("front", "rear"), scale: str | Scale = "1:10",
                pitch_mm: float = _PITCH_MM, text_mm: float = TEXT_MM, bus: str = "top",
                crossings: str = "case", title: str = "",
-               routes: Mapping[str, object] | None = None) -> RackSheet:  # fmt: skip
+               routes: Mapping[str, object] | None = None,
+               managers: Mapping[str, Sequence[SheetManager]] | None = None,
+               ) -> RackSheet:  # fmt: skip
     """The rack sheet of ``racks`` (identifiers, as the record writes them or without their
     space: ``"AD02"`` for ``1DC.AD02``, when no other rack has that name; all the record's
     racks when None), showing ``faces``, to print at ``scale`` with tracks ``pitch_mm`` apart
@@ -367,6 +401,10 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     routes
         The way each connection takes outside its rack, by its identifier, as its badge is to
         say it: a ``pathways.trace_routes.TraceRoute``, or text.
+    managers
+        Each rack's cable managers by its identifier (``pathways.trace_managers.sheet_managers``).
+        A gutter is at least as wide as the vertical managers on its side, and a cable that comes
+        down one of them is drawn in that gutter.
 
     Returns
     -------
@@ -406,6 +444,8 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     where = {p.name: (r, p) for r in doc.racks for p in r.devices}
     rack_order = {r.id: n for n, r in enumerate(doc.racks)}
     roles = _panel_roles(doc)
+    shown = {(rack, m.face, m.name): f" · {_full(m)}" for rack, ms in (managers or {}).items()
+             for m in ms if not m.side and m.fill_pct is not None}  # fmt: skip
     num_w = text_width("00", text) + text * 0.4
     frame_w = 2 * num_w + RACK_WIDTH_MM
     for n, col in enumerate(cols):
@@ -425,8 +465,12 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
             made = _Dev(p.name, n, y, dt.u_height * rt.unit_mm, side,
                         dt.front_ports if side == "front" else dt.rear_ports)  # fmt: skip
             made.label = p.name + (f" · {roles[p.name]}" if p.name in roles else "")
+            made.label += shown.get((col.rack, col.face, p.name), "")
             _lay_out(made, num_w, text, pitch)
             col.devices[p.name] = made
+        for m in (managers or {}).get(col.rack, ()):
+            if m.side and m.face == col.face:
+                col.stand[m.side].append(m)
     details = sorted({d.name for c in cols for d in c.devices.values() if d.dense})
 
     # Each connection's ends on the sheet.
@@ -484,6 +528,14 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
                 e.side = ("right" if there > mine else "left") if there != mine else (
                     "right" if cols[e.col].face == "front" else "left")  # fmt: skip
         ends[i] = here
+
+    # A cable that comes down a known manager takes its gutter.
+    down = {(col.rack, col.face, name, end): side for col in cols for side in ("left", "right")
+            for m in col.stand[side] for name, end in m.ends}  # fmt: skip
+    for i, es in ends.items():
+        for e in es:
+            col = cols[e.col]
+            e.side = down.get((col.rack, col.face, rows[i]["id"], "a" if e.is_a else "b"), e.side)
 
     # Stub lanes within each device; a connection with no free lane at an end isn't drawn.
     problems: list[Problem] = []
@@ -580,7 +632,9 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
                 else:
                     ends[conn][which].track = t
             used = (max(tracks.values()) + 1) if tracks else 0
-            cols[n].gutters[side] = (used + 1) * pitch
+            cols[n].gutters[side] = max((used + 1) * pitch, sum(
+                max(m.width_mm or 0.0, text_width(_full(m), text) + text * 0.4)
+                for m in cols[n].stand[side]))  # fmt: skip
             zone_items = [w for e, _, _, w in flag_items if e.col == n and e.side == side]
             zone_items += [w for e, _, _, w, _ in badge_items if e.col == n and e.side == side]
             cols[n].zones[side] = (max(zone_items) + 2 * pitch) if zone_items else pitch
@@ -695,6 +749,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     styles, style_of = _styles(doc, rows, plant, colors, k)
     items: list = []
     for col in cols:
+        items += _stand_items(col, types[col.rack_type_slug], frame_w, text, k, bus)
         items += _rack_items(col, types[col.rack_type_slug], num_w, text, k)
     for blk, face in enumerate(faces):
         xs = [c.x for c in cols if c.block == blk]
@@ -714,13 +769,14 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
         items.append(Circle(gx, attach, _DOT_MM * k / 2, fill=MUTED, stroke=None,
                             layer="cabling/labels"))  # fmt: skip
         items += _badge(bx, slot, w, item_h, lines, text, e.conn)
-    for i, cx, r, lines, w in placed_bus:
+    for i, cx, r, *_ in placed_bus:
         by, yb = bus_y(bus_track[i]), band_y(r)
         edge = yb + item_h / 2 if bus == "top" else yb - item_h / 2
         items.append(Line(cx, by, cx, edge, MUTED, 0.13 * k, dash=True, layer="cabling/labels"))
         items.append(Circle(cx, by, _DOT_MM * k / 2, fill=MUTED, stroke=None,
                             layer="cabling/labels"))  # fmt: skip
-        items += _badge(cx - w / 2, yb, w, item_h, lines, text, i)
+    for i, cx, r, lines, w in placed_bus:  # over the leaders of those further out
+        items += _badge(cx - w / 2, band_y(r), w, item_h, lines, text, i)
     paths = list(drawn.items())
     paths += [(i, pts) for i, pts, *_ in flag_routes]
     items += _lines(paths, rows, styles, style_of, k, crossings)
@@ -746,6 +802,12 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
         items.append(Text(col.x + frame_w / 2, bottom + text * 1.4, col.rack, text * 1.2, INK,
                           layer="notes"))  # fmt: skip
     notes = _notes(doc, s, pitch_mm, bus, details, entries, types, roles)
+    if down:
+        notes.append("A cable that comes down a vertical cable manager is in that manager's "
+                     "gutter, whichever side its far end is on.")  # fmt: skip
+    if any(m for c in cols for ms in c.stand.values() for m in ms):
+        notes.append("Green bands: vertical cable managers at their real width, with their fill "
+                     "where they are fullest (red: over its limit).")  # fmt: skip
     y = bottom + text * 3.6
     items.append(Group(tuple(scale_bar(s, 0, 0, size=text_mm)),
                        Transform(k, 0, 0, k, 0, y)))  # fmt: skip
@@ -928,6 +990,35 @@ def _spec(doc: Trace, i: int, row: dict) -> str:
     if color:
         bits.append(f"{color[0].lower()} jacket")
     return " · ".join(bits)
+
+
+def _full(m: SheetManager) -> str:
+    """How full a manager is, in words."""
+    if m.fill_pct is None:
+        return ""
+    return f"{fmt(m.fill_pct, 'pct', places=0)} full" + (", over" if m.over else "")
+
+
+def _stand_items(col: _Col, rt, frame_w: float, text: float, k: float, bus: str) -> list:
+    """A rack's vertical managers in its gutters at their real width, each with its fill at the
+    end away from the bus; the one over its limit in red."""
+    out: list = []
+    h = rt.u_height * rt.unit_mm
+    for side, sign in (("left", -1), ("right", 1)):
+        edge = col.x if side == "left" else col.x + frame_w
+        for m in col.stand[side]:
+            wide = m.width_mm or 0.0
+            room = max(wide, text_width(_full(m), text) + text * 0.4)
+            x = edge if sign > 0 else edge - wide
+            style = _OVER if m.over else _STAND
+            out.append(Rect(x, 0, wide, h, fill=style["fill"], stroke=style["stroke"],
+                            width=0.25 * k, layer="equipment", title=f"{col.rack}: {m.name}",
+                            meta=Meta.of(id=f"{col.face}-{col.rack}-{m.name}", kind="manager",
+                                         name=m.name)))  # fmt: skip
+            out.append(Text(x + wide / 2, h + text * 1.4 if bus == "top" else -text * 0.8,
+                            _full(m), text, style["stroke"], layer="equipment/labels"))  # fmt: skip
+            edge += sign * room
+    return out
 
 
 def _rack_items(col: _Col, rt, num_w: float, text: float, k: float) -> list:
@@ -1229,6 +1320,7 @@ __all__ = [
     "RackSheetError",
     "Flag",
     "RackSheet",
+    "SheetManager",
     "over_equipment",
     "rack_set",
     "rack_sheet",
