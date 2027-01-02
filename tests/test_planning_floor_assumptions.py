@@ -124,7 +124,10 @@ def test_the_loads_of_a_file_with_no_structure_are_listed_too(plan):
 CHOICES = {
     "room.ifc", "room.space", "room.story", "room.saved", "room.length_mm", "room.width_mm",
     "room.column[].height_mm", "room.door[].height_mm", "room.outline",
-    "room.column_grid.move", "pods.network", "pods.su", "pods.sus",
+    "room.column_grid.move", "room.column_grid.framing", "room.column_grid.floors_above",
+    "room.column_grid.floor_live_kn_m2", "room.column_grid.snow_kn_m2",
+    "room.column_grid.height_mm", "room.column_grid.min_column_mm",
+    "pods.network", "pods.su", "pods.sus",
     "block_rule[].rows", "block[].su_gpus", "block[].su_kw",
     "block[].at_least", "block[].cabinet", "block[].count", "block[].network", "block[].aisle_mm",
     "buildout.phase[].blocks", "assembly[].od_mm", "assembly[].grip_od_mm",

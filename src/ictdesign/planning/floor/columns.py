@@ -3,7 +3,8 @@
 A ``HallColumnGrid`` gives the longest span the structure may have. ``column_grid`` makes the grid
 of equal spans with the fewest lines that keep to it (``spaces.structural``). ``settle`` moves those
 lines, within the longest span, to where more pods fit. The columns are assumed either way, for the
-structural engineer to confirm.
+structural engineer to confirm. Name the ``framing`` that carries the building and ``column_sizes``
+also works out first sizes for the grid, with ``spaces.structural``'s load and depth checks.
 
 >>> from ictdesign.planning.floor.columns import HallColumnGrid, column_grid
 >>> grid = column_grid(HallColumnGrid(12_000), [(0, 0), (50_000, 0), (50_000, 26_000), (0, 26_000)])
@@ -17,35 +18,84 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
-from itertools import pairwise
 
 from ...geometry.plan import Box, Point, bounding_box, boxes_overlap
 from ...precision import fmt
 from ...spaces.floor import Keepout, Layout
-from ...spaces.structural import ColumnGrid, StructuralError, fit_columns
+from ...spaces.structural import (
+    ColumnGrid,
+    Estimate,
+    Framing,
+    StructuralError,
+    fit_columns,
+    framing,
+)
 from .outline import outside
 from .pod_fit import fit_pods
 from .pods import PodPlan, PodRacks, PodTrays
 from .rows import Room, Spacing
 from .rules import RuleError
 
-__all__ = ["HallColumnGrid", "assumed_note", "column_grid", "columns_in", "settle"]
+__all__ = ["HallColumnGrid", "assumed_note", "column_grid", "column_sizes", "columns_in",
+           "grid_of", "settle", "sizes_note"]  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
 class HallColumnGrid:
     """The columns to assume where none are known: square, ``size_mm`` a side with their finishes,
     and no more than ``longest_span_mm`` apart or from a wall. ``move`` lets the planner shift the
-    lines within that span to fit more pods; they stand evenly otherwise."""
+    lines within that span to fit more pods; they stand evenly otherwise.
+
+    ``framing`` names the system that carries the building (``spaces.structural.framings``), such as
+    ``joist-roof``, and has first sizes worked out for the columns and the members over them. The
+    rest is for those sizes alone: ``floors_above`` the hall and the live load on each,
+    ``floor_live_kn_m2``, both the system's own when left out; ``snow_kn_m2`` on the roof, none when
+    left out; ``height_mm``, the height of a column between floors, the room's ceiling when left
+    out; and ``min_column_mm``, the smallest column to take before its finishes."""
 
     longest_span_mm: float
     size_mm: float = 600
     move: bool = False
+    framing: str = ""
+    floors_above: int | None = None
+    floor_live_kn_m2: float | None = None
+    snow_kn_m2: float | None = None
+    height_mm: float | None = None
+    min_column_mm: float | None = None
 
     def __post_init__(self) -> None:
         if not self.longest_span_mm > self.size_mm > 0:
             raise RuleError("longest_span_mm: give a span longer than a column is wide, and a "
                             "column a size over 0.")  # fmt: skip
+        loads = {"floors_above": self.floors_above, "floor_live_kn_m2": self.floor_live_kn_m2,
+                 "snow_kn_m2": self.snow_kn_m2, "height_mm": self.height_mm,
+                 "min_column_mm": self.min_column_mm}  # fmt: skip
+        given = [k for k, v in loads.items() if v is not None]
+        if given and not self.framing:
+            raise RuleError(f"{given[0]}: only the sizes of a framing use it: name one in framing.")
+        if any(v is not None and v < 0 for v in loads.values()) or self.height_mm == 0:
+            raise RuleError("column_grid: loads, floors and sizes are not negative, and a height "
+                            "is above 0.")  # fmt: skip
+        if self.framing:
+            self.system()
+
+    def system(self) -> Framing:
+        """The framing system it names.
+
+        Returns
+        -------
+        Framing
+            The system, from ``data/structural.toml``.
+
+        Raises
+        ------
+        RuleError
+            There is none of that name.
+        """
+        try:
+            return framing(self.framing)
+        except StructuralError as e:
+            raise RuleError(f"framing: {e}") from None
 
 
 def column_grid(want: HallColumnGrid, outline: Sequence[Point]) -> ColumnGrid:
@@ -182,6 +232,27 @@ def _moved(plan: PodPlan, room: Layout, want: HallColumnGrid) -> Iterator[Column
             continue
 
 
+def grid_of(layout: Layout) -> ColumnGrid:
+    """The grid a room's assumed columns stand on, measured from the corner of the room's bounds.
+
+    Parameters
+    ----------
+    layout
+        The room, empty or laid out.
+
+    Returns
+    -------
+    ColumnGrid
+        The grid. A line whose every column is in a wall is left out.
+    """
+    x0, y0, x1, y1 = layout.floor.bounds
+    boxes = [bounding_box(k.outline) for k in layout.floor.keepouts if k.kind == "column"]
+    xs = sorted({round((b[0] + b[2]) / 2 - x0, 3) for b in boxes})
+    ys = sorted({round((b[1] + b[3]) / 2 - y0, 3) for b in boxes})
+    size = {"column_mm": boxes[0][2] - boxes[0][0]} if boxes else {}
+    return ColumnGrid(x1 - x0, y1 - y0, tuple(xs), tuple(ys), **size)
+
+
 def assumed_note(layout: Layout) -> str:
     """What to say of a room whose columns are assumed: how many there are, how far apart, and who
     confirms them.
@@ -196,17 +267,72 @@ def assumed_note(layout: Layout) -> str:
     str
         The words.
     """
-    boxes = [bounding_box(k.outline) for k in layout.floor.keepouts if k.kind == "column"]
-    if not boxes:
+    grid = grid_of(layout)
+    many = sum(k.kind == "column" for k in layout.floor.keepouts)
+    if not many:
         return ("the room is taken to need no columns, since no span is over the longest: the "
                 "structural engineer has to confirm it.")  # fmt: skip
-    bounds = layout.floor.bounds
-    longest = []
-    for k in (0, 1):
-        at = sorted({round((b[k] + b[k + 2]) / 2, 3) for b in boxes})
-        stops = [bounds[k], *at, bounds[k + 2]]
-        longest.append(max(b - a for a, b in pairwise(stops)))
-    x, y = (fmt(v / 1000, "span_m", places=2) for v in longest)
-    many = f"{len(boxes)} column{'s are' if len(boxes) > 1 else ' is'}"
-    return (f"{many} assumed, with spans of up to {x} by {y}: the structural engineer has to "
+    x, y = (fmt(max(v) / 1000, "span_m", places=2) for v in (grid.spans_x_mm, grid.spans_y_mm))
+    said = f"{many} column{'s are' if many > 1 else ' is'}"
+    return (f"{said} assumed, with spans of up to {x} by {y}: the structural engineer has to "
             "confirm where they stand and their size.")  # fmt: skip
+
+
+def column_sizes(layout: Layout, want: HallColumnGrid, *, ceiling_mm: float,
+                 hung_kn_m2: float) -> Estimate | None:  # fmt: skip
+    """First sizes for a room's assumed columns and the members over them.
+
+    Parameters
+    ----------
+    layout
+        The room, empty or laid out.
+    want
+        What its file says of the columns.
+    ceiling_mm
+        The room's ceiling, the columns' height when ``want`` gives none.
+    hung_kn_m2
+        What may hang from the structure above, counted under every level.
+
+    Returns
+    -------
+    Estimate | None
+        The sizes, or None when no framing is named. The girders run along the shorter spans.
+
+    Raises
+    ------
+    StructuralError
+        No column in the tables carries the load.
+    """
+    if not want.framing:
+        return None
+    grid = grid_of(layout)
+    return want.system().estimate(
+        grid, height_mm=want.height_mm or ceiling_mm, floors_above=want.floors_above,
+        hung_kn_m2=hung_kn_m2, snow_kn_m2=want.snow_kn_m2 or 0.0,
+        live_kn_m2=want.floor_live_kn_m2, min_column_mm=want.min_column_mm or 0.0,
+        girders_along="x" if max(grid.spans_x_mm) <= max(grid.spans_y_mm) else "y",
+    )  # fmt: skip
+
+
+def sizes_note(found: Estimate, want: HallColumnGrid) -> str:
+    """What to say of those sizes.
+
+    Parameters
+    ----------
+    found
+        The sizes.
+    want
+        What the hall's file says of the columns.
+
+    Returns
+    -------
+    str
+        The words.
+    """
+    deep = (f"the girders are about {found.girder_depth_mm:g} mm deep and the members between "
+            f"them {found.beam_depth_mm:g} mm")  # fmt: skip
+    column = (f"the busiest column carries {found.load_kn:,.0f} kN, which takes a "
+              f"{found.column.label}, {found.finished_mm:g} mm with its finishes; "
+              if found.columns else "")  # fmt: skip
+    return (f"with {want.system().label} assumed, {column}{deep}. These are first sizes, from the "
+            "loads straight down alone: the structural engineer has to design them.")  # fmt: skip

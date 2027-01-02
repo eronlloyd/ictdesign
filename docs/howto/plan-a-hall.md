@@ -207,7 +207,7 @@ Without such an editor, the command says where a mistake is:
 ...     load("hall-2/typo.toml")
 ... except RuleError as e:
 ...     print(e)
-hall-2/typo.toml, line 36: pods: unknown field(s) suz for a HallPods.
+hall-2/typo.toml, line 38: pods: unknown field(s) suz for a HallPods.
 ```
 
 ## Keep a variation in a file of its own

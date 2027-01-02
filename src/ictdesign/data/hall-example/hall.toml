@@ -16,6 +16,8 @@ cabinet = "generic-cabinet-42u-600x1070"
 # the two sizes, and columns nobody knows yet are estimated from the longest span, in place of the list:
 #   outline = [[0, 0], [50000, 0], [50000, 26000], [30000, 26000], [30000, 42000], [0, 42000]]
 #   column_grid = {longest_span_mm = 12000, move = true}    # move the lines if more pods fit
+# Add what carries the building for first sizes of the columns: joist-roof, multistory-steel or precast.
+#   column_grid = {longest_span_mm = 12000, framing = "joist-roof", snow_kn_m2 = 1.0}
 [room]
 length_mm = 50000                           # west to east
 width_mm = 26000                            # north to south

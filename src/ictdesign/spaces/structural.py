@@ -39,6 +39,12 @@ members over it:
 ('1.2D + 1.6Lr + 1.0L', 480.4)
 >>> e.column.label, e.finished_mm, e.girder_depth_mm
 ('HSS 152 x 152 x 6.4 mm', 252.4, 1000.0)
+
+A ``Framing`` of ``data/structural.toml`` brings its own members and loads to start from:
+
+>>> e = framing("precast").estimate(fit.grid, height_mm=6000, hung_kn_m2=1.2)
+>>> e.load_kn, e.column.label, e.girder_depth_mm, e.beam_depth_mm
+(1050.6, '300 mm square concrete', 750.0, 450.0)
 """
 
 from __future__ import annotations
@@ -63,8 +69,8 @@ if TYPE_CHECKING:
 
 __all__ = ["StructuralError", "ColumnGrid", "ColumnFit", "fit_columns", "hits", "Level",
            "Member", "members", "member_depth_mm", "factored_kn_m2", "column_load_kn",
-           "ColumnSize", "steel_column", "concrete_column", "Estimate", "estimate",
-           "column_plan"]  # fmt: skip
+           "ColumnSize", "steel_column", "concrete_column", "Estimate", "estimate", "Framing",
+           "framings", "framing", "column_plan"]  # fmt: skip
 
 TOUCH_MM = 0.5  # two boxes that overlap by no more than this only touch
 _BLOCKED = 1000  # a column on floor kept clear counts as this many cabinets hit
@@ -495,16 +501,23 @@ def fit_columns(width_mm: float, depth_mm: float, *, cabinets: Sequence[Box] = (
 @dataclass(frozen=True, slots=True)
 class Level:
     """What one level puts on the columns under it, in kN/m² of floor: its ``dead`` load
-    (structure, roofing or slab, and all that hangs from it), its ``live`` load (a floor's
-    equipment and people) and its ``roof_live`` load (a roof's)."""
+    (structure, roofing or slab), its ``live`` load (a floor's equipment and people), its
+    ``roof_live`` load (a roof's), what is ``hung`` from it (trays, piping, busways), and the
+    ``snow`` on it.
+
+    What is hung stays there, so it is factored as dead load is. Snow is the roof's own snow load
+    at the strength level ASCE 7-22 gives it; one worked out with an older edition is lower."""
 
     name: str
     dead_kn_m2: float
     live_kn_m2: float = 0.0
     roof_live_kn_m2: float = 0.0
+    hung_kn_m2: float = 0.0
+    snow_kn_m2: float = 0.0
 
     def __post_init__(self):
-        if min(self.dead_kn_m2, self.live_kn_m2, self.roof_live_kn_m2) < 0:
+        if min(self.dead_kn_m2, self.live_kn_m2, self.roof_live_kn_m2, self.hung_kn_m2,
+               self.snow_kn_m2) < 0:  # fmt: skip
             raise StructuralError(f"{self.name}: a load is not negative.")
 
 
@@ -525,10 +538,11 @@ def factored_kn_m2(levels: Iterable[Level]) -> tuple[float, str]:
     levels = list(levels)
     if not levels:
         raise StructuralError("A column carries at least one level.")
-    d = sum(v.dead_kn_m2 for v in levels)
+    d = sum(v.dead_kn_m2 + v.hung_kn_m2 for v in levels)
     live = sum(v.live_kn_m2 for v in levels)
     lr = sum(v.roof_live_kn_m2 for v in levels)
-    found = [(round(r["d"] * d + r["l"] * live + r["lr"] * lr, 3), r["slug"])
+    snow = sum(v.snow_kn_m2 for v in levels)
+    found = [(round(r["d"] * d + r["l"] * live + r["lr"] * lr + r["s"] * snow, 3), r["slug"])
              for r in rows("structural", "combination")]  # fmt: skip
     return max(found, key=lambda f: f[0])
 
@@ -647,7 +661,7 @@ def _row(table: str, slug: str) -> dict:
 
 
 def steel_column(load_kn: float, height_mm: float, *, k: float = 1.0,
-                 steel: str = "a500-c") -> ColumnSize:  # fmt: skip
+                 steel: str = "a500-c", min_side_mm: float = 0.0) -> ColumnSize:  # fmt: skip
     """The lightest square HSS of ``data/structural.toml`` that carries an axial load, by
     flexural buckling alone: no bending, and its section worked out with square corners.
 
@@ -661,6 +675,8 @@ def steel_column(load_kn: float, height_mm: float, *, k: float = 1.0,
         Its effective length factor: 1 for a column held at both ends and free to turn.
     steel
         The steel's slug in ``data/structural.toml``.
+    min_side_mm
+        The smallest side to take, to leave room for bending and knocks.
 
     Returns
     -------
@@ -672,6 +688,8 @@ def steel_column(load_kn: float, height_mm: float, *, k: float = 1.0,
     grade = _row("steel", steel)
     found = []
     for r in rows("structural", "hss"):
+        if r["side_mm"] < min_side_mm - TOUCH_MM:
+            continue
         for wall in r["walls_mm"]:
             cap = _hss_capacity_kn(float(r["side_mm"]), float(wall), height_mm, k, grade)
             if cap is not None and cap >= load_kn:
@@ -679,8 +697,9 @@ def steel_column(load_kn: float, height_mm: float, *, k: float = 1.0,
                 found.append((weight, float(r["side_mm"]), float(wall), cap))
     if not found:
         raise StructuralError(
-            f"No square HSS in the table carries {load_kn:,.0f} kN at "
-            f"{height_mm:,.0f} mm; try a concrete column or shorter spans."
+            f"No square HSS in the table"
+            f"{f' of {min_side_mm:g} mm or more' if min_side_mm else ''} carries "
+            f"{load_kn:,.0f} kN at {height_mm:,.0f} mm; try a concrete column or shorter spans."
         )
     _, side, wall, cap = min(found)
     return ColumnSize(
@@ -689,7 +708,8 @@ def steel_column(load_kn: float, height_mm: float, *, k: float = 1.0,
 
 
 def concrete_column(load_kn: float, *, concrete: str = "tied-35",
-                    round_mm: float = 50.0) -> ColumnSize:  # fmt: skip
+                    round_mm: float = 50.0,
+                    min_side_mm: float = 0.0) -> ColumnSize:  # fmt: skip
     """The smallest tied square concrete column that carries an axial load at its greatest
     axial strength, with the concrete, bars and steel ratio of its row. Slenderness and
     bending are not looked at.
@@ -702,6 +722,9 @@ def concrete_column(load_kn: float, *, concrete: str = "tied-35",
         The column's slug in ``data/structural.toml``.
     round_mm
         The step its side is rounded up to.
+    min_side_mm
+        The smallest side to take, to leave room for bending and knocks. The row's own least side
+        holds as well.
 
     Returns
     -------
@@ -714,8 +737,8 @@ def concrete_column(load_kn: float, *, concrete: str = "tied-35",
     rho = float(c["steel_ratio"])
     stress = (float(c["phi"]) * float(c["max_axial_factor"])
               * (0.85 * float(c["fc_mpa"]) * (1 - rho) + float(c["fy_mpa"]) * rho))  # fmt: skip
-    side = math.ceil(math.sqrt(load_kn * 1000 / stress) / round_mm - EPS) * round_mm
-    side = max(side, float(c["min_side_mm"]))
+    side = max(math.sqrt(load_kn * 1000 / stress), min_side_mm)
+    side = max(math.ceil(side / round_mm - EPS) * round_mm, float(c["min_side_mm"]))
     return ColumnSize(f"{side:.0f} mm square concrete", side, 0.0,
                       round(stress * side**2 / 1000, 1))  # fmt: skip
 
@@ -743,7 +766,8 @@ class Estimate:
 def estimate(grid: ColumnGrid, levels: Iterable[Level], *, height_mm: float,
              column: str = "steel", girder: str = "joist-girder",
              beam: str = "steel-joist-roof", girders_along: str = "x",
-             cover_mm: float = 50.0, k: float = 1.0) -> Estimate:  # fmt: skip
+             cover_mm: float = 50.0, k: float = 1.0,
+             min_column_mm: float = 0.0) -> Estimate:  # fmt: skip
     """First sizes for a grid: the load on its busiest column, a column for it, and the depth
     of the members that span between the lines.
 
@@ -767,6 +791,9 @@ def estimate(grid: ColumnGrid, levels: Iterable[Level], *, height_mm: float,
         What is added to each face of the column: fireproofing, enclosure or guards.
     k
         A steel column's effective length factor.
+    min_column_mm
+        The smallest side of the column itself, before its cover. The load check looks at axial load
+        alone, so give one to leave room for bending and knocks.
 
     Returns
     -------
@@ -775,14 +802,14 @@ def estimate(grid: ColumnGrid, levels: Iterable[Level], *, height_mm: float,
     """
     if column not in ("steel", "concrete") or girders_along not in ("x", "y"):
         raise StructuralError('A column is "steel" or "concrete"; girders run along "x" or "y".')
-    if cover_mm < 0:
-        raise StructuralError("Cover is not negative.")
+    if min(cover_mm, min_column_mm) < 0:
+        raise StructuralError("Cover and a least column size are not negative.")
     levels = list(levels)
     per_m2, combination = factored_kn_m2(levels)
     area = grid.max_tributary_m2
     load = column_load_kn(area, levels)
-    size = (steel_column(load, height_mm, k=k) if column == "steel"
-            else concrete_column(load))  # fmt: skip
+    size = (steel_column(load, height_mm, k=k, min_side_mm=min_column_mm) if column == "steel"
+            else concrete_column(load, min_side_mm=min_column_mm))  # fmt: skip
     finished = round(size.side_mm + 2 * cover_mm, 1)
     along, across = ((grid.spans_x_mm, grid.spans_y_mm) if girders_along == "x"
                      else (grid.spans_y_mm, grid.spans_x_mm))  # fmt: skip
@@ -795,13 +822,124 @@ def estimate(grid: ColumnGrid, levels: Iterable[Level], *, height_mm: float,
                          "rule was given for.")  # fmt: skip
     if finished > grid.column_mm + TOUCH_MM:
         notes.append(f"The column finishes at {finished:g} mm, larger than the "
-                     f"{grid.column_mm:g} mm the grid was fitted with: fit it again.")  # fmt: skip
+                     f"{grid.column_mm:g} mm the grid was fitted with: give it that size and fit "
+                     "it again.")  # fmt: skip
     return Estimate(area, per_m2, combination, load, size, finished,
                     member_depth_mm(max(along), girder), member_depth_mm(max(across), beam),
                     len(grid.centers), tuple(notes))  # fmt: skip
 
 
 # --- the drawing ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Framing:
+    """A framing system of ``data/structural.toml``: the ``girder`` on the column lines and the
+    ``beam`` between them (slugs of ``members``), the kind of ``column``, how many ``floors_above``
+    a hall it usually has, and the loads to start from. The dead loads leave out what hangs."""
+
+    slug: str
+    label: str
+    girder: str
+    beam: str
+    column: str
+    floors_above: int
+    roof_dead_kn_m2: float
+    roof_live_kn_m2: float
+    floor_dead_kn_m2: float
+    floor_live_kn_m2: float
+    source: str
+
+    def levels(self, *, floors_above: int | None = None, hung_kn_m2: float = 0.0,
+               snow_kn_m2: float = 0.0, live_kn_m2: float | None = None
+               ) -> tuple[Level, ...]:  # fmt: skip
+        """The levels over a hall, the roof first, with this system's loads.
+
+        Parameters
+        ----------
+        floors_above
+            The floors between the hall and the roof, or None for the system's usual number.
+        hung_kn_m2
+            What hangs from each level.
+        snow_kn_m2
+            The snow on the roof.
+        live_kn_m2
+            The live load on each floor above, or None for the system's own.
+
+        Returns
+        -------
+        tuple[Level, ...]
+            The levels.
+        """
+        n = self.floors_above if floors_above is None else floors_above
+        if n < 0:
+            raise StructuralError("The number of floors above is not negative.")
+        live = self.floor_live_kn_m2 if live_kn_m2 is None else live_kn_m2
+        roof = Level("Roof", self.roof_dead_kn_m2, roof_live_kn_m2=self.roof_live_kn_m2,
+                     hung_kn_m2=hung_kn_m2, snow_kn_m2=snow_kn_m2)  # fmt: skip
+        return (roof, *(Level(f"Floor {k} above", self.floor_dead_kn_m2, live,
+                              hung_kn_m2=hung_kn_m2) for k in range(n, 0, -1)))  # fmt: skip
+
+    def estimate(self, grid: ColumnGrid, *, height_mm: float, floors_above: int | None = None,
+                 hung_kn_m2: float = 0.0, snow_kn_m2: float = 0.0, live_kn_m2: float | None = None,
+                 girders_along: str = "x", min_column_mm: float = 0.0) -> Estimate:  # fmt: skip
+        """First sizes for a grid framed this way: ``estimate`` with this system's members and
+        ``levels``.
+
+        Parameters
+        ----------
+        grid
+            The column grid.
+        height_mm
+            The columns' unbraced height.
+        floors_above, hung_kn_m2, snow_kn_m2, live_kn_m2
+            As ``levels`` takes them.
+        girders_along, min_column_mm
+            As ``estimate`` takes them.
+
+        Returns
+        -------
+        Estimate
+            The sizes, with notes.
+        """
+        levels = self.levels(floors_above=floors_above, hung_kn_m2=hung_kn_m2,
+                             snow_kn_m2=snow_kn_m2, live_kn_m2=live_kn_m2)  # fmt: skip
+        return estimate(grid, levels, height_mm=height_mm, column=self.column, girder=self.girder,
+                        beam=self.beam, girders_along=girders_along,
+                        min_column_mm=min_column_mm)  # fmt: skip
+
+
+@cache
+@read_only
+def framings() -> dict[str, Framing]:
+    """The framing systems of ``data/structural.toml``, by slug.
+
+    Returns
+    -------
+    dict[str, Framing]
+        The systems.
+    """
+    return {r["slug"]: Framing(**r) for r in rows("structural", "framing")}
+
+
+def framing(slug: str) -> Framing:
+    """One framing system.
+
+    Parameters
+    ----------
+    slug
+        Its slug in ``data/structural.toml``, such as ``"joist-roof"``.
+
+    Returns
+    -------
+    Framing
+        The system.
+    """
+    try:
+        return framings()[slug]
+    except KeyError:
+        known = ", ".join(framings())
+        raise StructuralError(f"Unknown framing {slug!r}; one of {known}.") from None
 
 
 def column_plan(fit: ColumnFit | ColumnGrid, *, cabinets: Sequence[Box] = (),

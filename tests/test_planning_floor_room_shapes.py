@@ -10,8 +10,9 @@ import pytest
 from ictdesign import api
 from ictdesign.draw import Text
 from ictdesign.draw import to_svg as svg
-from ictdesign.planning.floor import columns, outline
+from ictdesign.planning.floor import columns, hall_results, outline
 from ictdesign.planning.floor.areas import FloorGrid, ReservedArea, reserve
+from ictdesign.planning.floor.assumptions import assumptions
 from ictdesign.planning.floor.columns import HallColumnGrid, column_grid, columns_in, settle
 from ictdesign.planning.floor.doors import DoorUse, _lanes, check_doors, with_uses
 from ictdesign.planning.floor.floor_use import floor_use, length_steps
@@ -409,6 +410,72 @@ def test_n4_lines_that_move_never_hold_fewer_pods(size, span, pods):
     for k in (0, 1):
         at = [0, *sorted({(b[k] + b[k + 2]) / 2 for b in boxes}), size[k]]
         assert max(b - a for a, b in itertools.pairwise(at)) <= span + 0.001
+
+
+def framed(more, size="length_mm = 30000\nwidth_mm = 17600"):
+    return file(f"{size}\ncolumn_grid = {{longest_span_mm = 16000, {more}}}")
+
+
+def test_n6_a_named_framing_sizes_the_assumed_columns():
+    """Two spans of 15 m by two of 8.8 m: the one column carries 132 m² of 1.2 x (1.2 + 1.2 hung)
+    + 1.6 x 0.96 = 4.416 kN/m², or 582.9 kN."""
+    hall, rules, found, made = planned(framed('framing = "joist-roof"'))
+    said = results(hall, rules, found, made)
+    sizes = said["column_sizes"]
+    assert (sizes["tributary_m2"], sizes["load_kn"]) == (132.0, 582.9)
+    assert sizes["girder_depth_mm"] == 750  # 8.8 m / 12, the shorter spans
+    assert sizes["beam_depth_mm"] == 650  # 15 m / 24
+    assert sizes["capacity_kn"] >= sizes["load_kn"]
+    note = next(n for n in said["notes"] if "first sizes" in n)
+    assert "583 kN" in note
+    listed = {v.what: v for v in assumptions(hall, made[0], rules).values}
+    assert listed["room.column_grid.roof_dead_kn_m2"].value == 1.2
+    assert listed["room.column_grid.height_mm"].value == hall.room.ceiling_mm
+    assert listed["room.column_grid.snow_kn_m2"].value == 0
+    assert "room.column_grid.floor_live_kn_m2" not in listed
+    # with no framing there is no size, and nothing else about it
+    plain = loads(framed("move = false"))
+    assert "column_sizes" not in results(plain, rules, found, made)
+
+
+def test_n6_what_the_file_gives_is_used():
+    """Snow governs: 1.2 x (1.2 + 0.5) + 3 = 5.04 kN/m². A floor above with 20 kN/m² on it:
+    1.2 x (1.7 + 5.5) + 1.6 x 20 + 0.5 x 0.96 = 41.12."""
+    text = framed('framing = "joist-roof", snow_kn_m2 = 3, min_column_mm = 300, height_mm = 7000')
+    hall = loads(text + "\n[structure]\nhanging_kn_m2 = 0.5\n")
+    sizes, _ = hall_results._framed(hall, hall.layout())
+    assert sizes["column_sizes"]["factored_kn_m2"] == 5.04
+    assert sizes["column_sizes"]["finished_mm"] == 404.8
+    above = 'framing = "multistory-steel", floors_above = 1, floor_live_kn_m2 = 20'
+    hall = loads(framed(above) + "\n[structure]\nhanging_kn_m2 = 0.5\n")
+    sizes, _ = hall_results._framed(hall, hall.layout())
+    assert sizes["column_sizes"]["factored_kn_m2"] == 41.12
+
+
+def test_n6_a_load_no_column_carries_is_said_and_a_room_with_none_has_depths():
+    hall = loads(framed('framing = "joist-roof", floors_above = 9'))
+    sizes, notes = hall_results._framed(hall, hall.layout())
+    assert not sizes
+    assert "no first size: No square HSS" in notes[0]
+    hall = loads(framed('framing = "precast"', "length_mm = 15000\nwidth_mm = 15000"))
+    sizes, notes = hall_results._framed(hall, hall.layout())
+    assert sizes["column_sizes"] == {
+        "framing": "precast", "girder_depth_mm": 950, "beam_depth_mm": 500}  # fmt: skip
+    assert "busiest" not in notes[0]
+
+
+@pytest.mark.parametrize(
+    ("more", "said"),
+    [
+        ("snow_kn_m2 = 1", "only the sizes of a framing use it"),
+        ('framing = "timber"', "Unknown framing"),
+        ('framing = "precast", height_mm = 0', "a height is above 0"),
+        ('framing = "precast", floors_above = -1', "not negative"),
+    ],
+)
+def test_n6_a_wrong_framing_is_named(more, said):
+    with pytest.raises(RuleError, match=said):
+        loads(framed(more))
 
 
 def test_n5_the_notes_and_the_plan_say_the_columns_are_assumed():
