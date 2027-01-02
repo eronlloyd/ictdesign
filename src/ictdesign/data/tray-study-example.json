@@ -128,5 +128,10 @@
   ],
   "coils": [
     {"assembly": "OS2 cord", "route": "MDA to B6", "at_m": 3.2, "quantity": 2, "length_m": 35, "phase": 3}
+  ],
+  "pods": [
+    {"name": "Row A", "racks": ["A*"]},
+    {"name": "Row B", "racks": ["B*"]},
+    {"name": "Row C", "racks": ["C*"]}
   ]
 }

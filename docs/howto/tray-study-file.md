@@ -208,7 +208,7 @@ The next page follows the cables out from each rack in `starts`, one chart to a 
 <!-- output: d as tray-density-profile.svg -->
 ![The report's fourth page: three charts of fill along the way from the MDA to the end of rows A, B and C, all starting with the same overfull tray](images/tray-density-profile.svg)
 
-The last says whose cables fill the two fullest trays. When one is over, it tries changes that could
+The next says whose cables fill the two fullest trays. When one is over, it tries changes that could
 clear it and runs the study again with each:
 
 ```pycon
@@ -217,6 +217,39 @@ clear it and runs the study again with each:
 
 <!-- output: d as tray-density-who.svg -->
 ![The report's fifth page: the two overfull trays divided by the cabinet each cable goes to, and a table of four changes that would clear the first](images/tray-density-who.svg)
+
+Two more pages help a hall that is built and run in parts. Name its pods, or its rows or a tenant's
+cage, in the file with the racks of each, `*` standing for any letters:
+
+```json
+"pods": [
+  {"name": "Row A", "racks": ["A*"]},
+  {"name": "Row B", "racks": ["B*"]}
+]
+```
+
+Each one's tray is then cut where it is fullest over its own racks, with every cable to scale
+([`routing.density_pods`](../reference/routing/density_pods.md)):
+
+```pycon
+>>> d = pages[5]
+```
+
+<!-- output: d as tray-density-doors.svg -->
+![The report's sixth page: the trays over rows A, B and C cut open with every cable drawn to scale, row A past the line where its limit is](images/tray-density-doors.svg)
+
+With more than one `phase`, the last page shows when the fullest tray runs out, and what there is to
+decide before that phase goes in:
+
+```pycon
+>>> d = pages[6]
+```
+
+<!-- output: d as tray-density-phases.svg -->
+![The report's seventh page: three bars that climb from 60% to 187% of the MDA feed's limit, what to decide before phase 2, and a row of figures for each phase](images/tray-density-phases.svg)
+
+A file that [`study_files`](../reference/planning/floor/study_file.md) writes for a planned hall
+names its pods already.
 
 ### The drawing set
 
