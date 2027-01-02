@@ -199,7 +199,7 @@ def door_model(x_axis, operation, *, on_type=False, schema="IFC4X3_ADD2"):
 
     f = architect(schema)
     new = f.create_entity
-    story = f.by_type("IfcBuildingStorey")[0]
+    story = next(s for s in f.by_type("IfcSpatialStructureElement") if s.Name == "Level 2")
     door = api.run("root.create_entity", f, ifc_class="IfcDoor", name="D1")
     at = new("IfcAxis2Placement3D", new("IfcCartesianPoint", (2.0, 2.0, 0.0)),
              new("IfcDirection", (0.0, 0.0, 1.0)), new("IfcDirection", (*x_axis, 0.0)))  # fmt: skip

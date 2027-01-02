@@ -26,6 +26,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from ..geometry.plan import Point, inside
+from ..precision import EPS
 from ..spaces.keys import item_key, outlet_key, served_device_key, space_key
 from .mapping import resolve
 from .model import Element, Geometry, Port, Value
@@ -101,7 +102,7 @@ def _along(outline: Sequence[Point], x: float, y: float) -> tuple[float, float]:
         t = min(max((x - ax) * ux + (y - ay) * uy, 0.0), long)
         px, py = ax + t * ux, ay + t * uy
         away = math.hypot(x - px, y - py)
-        if found is None or away < found[0] - 1e-6:
+        if found is None or away < found[0] - EPS:
             found = away, ux, uy, ax + ux * long / 2, ay + uy * long / 2
     if found is None:
         return 1.0, 0.0
