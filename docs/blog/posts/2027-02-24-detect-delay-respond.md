@@ -1,5 +1,5 @@
 ---
-date: 2027-01-19T09:00:00
+date: 2027-02-24T00:00:00
 authors:
   - eronlloyd
 categories:
@@ -133,5 +133,5 @@ equipment can't.
   barriers on a site plan
 - [Physical security](../../topics/security.md): what the package covers and how its code
   values are validated
-- [From door to panel](2027-01-18-from-door-to-panel.md): the wiring behind the door contacts
+- [From door to panel](2027-02-23-from-door-to-panel.md): the wiring behind the door contacts
 - [`security.analysis`](../../reference/security/analysis.md): the path model and its inputs

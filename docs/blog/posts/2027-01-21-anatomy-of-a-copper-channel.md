@@ -1,11 +1,10 @@
 ---
-date: 2027-01-26T09:00:00
+date: 2027-01-21T00:00:00
 authors:
   - eronlloyd
 categories:
   - New features
 slug: anatomy-of-a-copper-channel
-draft: true
 description: "What the 100 m of a twisted-pair channel is made of, how it differs from the permanent link you test, and why thin patch cords shorten the horizontal run."
 tags:
   - copper

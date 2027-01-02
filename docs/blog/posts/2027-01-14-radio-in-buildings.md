@@ -1,11 +1,10 @@
 ---
-date: 2026-12-25T09:00:00
+date: 2027-01-14T00:00:00
 authors:
   - eronlloyd
 categories:
   - New features
 slug: radio-in-buildings
-draft: true
 description: "Four reference sheets for in-building radio: the bands a DAS carries on one axis, coax and passive loss, dB rules of thumb, and a public safety link budget worked end to end."
 tags:
   - network

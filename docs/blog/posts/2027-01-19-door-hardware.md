@@ -1,11 +1,10 @@
 ---
-date: 2026-12-24T09:00:00
+date: 2027-01-19T00:00:00
 authors:
   - eronlloyd
 categories:
   - New features
 slug: door-hardware
-draft: true
 description: "Door openings and hardware sets written once, checked against each other, the egress code and the plan, and issued as a door plan, door schedule and hardware sets."
 tags:
   - security
@@ -231,7 +230,7 @@ Group,Qty,Item,Function,Grade,Finish,Product,Note
 ## What's next
 
 Cameras come with doors in 0.6: field of view, DORI distances, coverage on the same plan,
-lighting and recording, in the next post. Release 0.7 brings security into the 2D and 3D
+lighting and recording, in a later post. Release 0.7 brings security into the 2D and 3D
 models: access control with lock power and panel loading, risers and wiring details, door
 swings on the data hall plan, and sliding and double-egress doors.
 
@@ -252,4 +251,4 @@ swings on the data hall plan, and sliding and double-egress doors.
 - [*0.6: IFC, pathways in 3D, security and A/V*](2026-12-20-0-6-ifc-pathways-security-av.md),
   the release post
 
-*Text and drawings © 2026 ictdesign.dev · CC BY 4.0*
+*Text and drawings © 2027 ictdesign.dev · CC BY 4.0*

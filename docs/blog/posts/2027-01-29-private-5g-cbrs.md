@@ -120,7 +120,7 @@ agreement decides the radio.
 
 ## Learn more
 
-- [Radio in buildings](2026-12-25-radio-in-buildings.md): which bands a building carries
+- [Radio in buildings](2027-01-14-radio-in-buildings.md): which bands a building carries
 - [Count, channel and power a floor's Wi-Fi access points](../../howto/wifi-floor.md): the Wi-Fi
   side of the same question
 - [`network.wireless.coverage`](../../reference/network/wireless/coverage.md): the prediction

@@ -1,11 +1,10 @@
 ---
-date: 2026-12-28T09:00:00
+date: 2027-01-13T00:00:00
 authors:
   - eronlloyd
 categories:
   - New features
 slug: how-big-should-the-screen-be
-draft: true
 description: "A reference sheet sizes a display from its farthest viewer by the DISCAS methods, for reading a slide or inspecting every detail, from av.display."
 tags:
   - av

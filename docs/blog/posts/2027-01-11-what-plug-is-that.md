@@ -1,11 +1,10 @@
 ---
-date: 2026-12-24T09:00:00
+date: 2027-01-11T00:00:00
 authors:
   - eronlloyd
 categories:
   - New features
 slug: what-plug-is-that
-draft: true
 description: "Five new reference sheets name the plug in your hand, from N and SMA coax to OSFP, decode a transceiver's name, and show how one parallel port breaks out into several."
 tags:
   - parts

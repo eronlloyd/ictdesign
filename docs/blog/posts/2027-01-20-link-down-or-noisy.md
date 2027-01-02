@@ -1,11 +1,10 @@
 ---
-date: 2027-01-14T09:00:00
+date: 2027-01-20T00:00:00
 authors:
   - eronlloyd
 categories:
   - New features
 slug: link-down-or-noisy
-draft: true
 description: "A one-page guide to a fast link that is down or full of errors: the cheap checks first, what each reading points to, and how long a clean test must run."
 tags:
   - network
