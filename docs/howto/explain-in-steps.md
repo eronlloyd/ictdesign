@@ -143,6 +143,122 @@ for a reader who can't watch the animation:
 A step can also cite what it rests on, as `cites=(Cite("ANSI/TIA-942-C", "6.3"),)` with the document
 and the clause you used, and `script` writes that after the caption.
 
+## Take the numbers from the design
+
+A number typed into a caption is wrong as soon as the design changes. Give the step a
+[`Value`](../reference/draw/sequence.md) in its place: it says which parts to ask and what for, and
+`{name}` in the caption stands for the answer. `of` makes one value of many parts: their `count`,
+`sum`, `min` or `max`.
+
+The plan's trays don't carry their fill as data, so it comes from a table, by the parts' ids.
+[`tray_data`](../reference/planning/floor/cable_story.md) makes that table for a hall's trays:
+
+```pycon
+>>> from ictdesign.draw.sequence import Value
+>>> from ictdesign.planning.floor.cable_story import tray_data
+>>> trays = tray_data(best.cabling)
+>>> trays["pathway:Row 1 tray"]
+{'cables': 1152, 'fill_pct': 8.77, 'limit_pct': 50.0, 'used_pct': 17.5}
+>>> full = Step(
+...     "full",
+...     "The fullest of the {n} trays has {most} % of its area in use, and {limit} % is allowed",
+...     (Action("show", layer="fills"),),
+...     values=(
+...         Value("n", kind="pathway-run", of="count"),
+...         Value("most", "fill_pct", tuple(trays), of="max", digits=0),
+...         Value("limit", "limit_pct", tuple(trays)),  # the same for them all
+...     ),
+... )
+>>> print(script(Sequence(steps=(full,)), drawing, trays))
+1. The fullest of the 28 trays has 22 % of its area in use, and 50 % is allowed
+
+```
+
+Any limit or clause that you put in the table can be said the same way, so a caption can show what a
+check compared with. `timeline`, `stills` and `check` take the table as `data=trays`, and `check` lists
+a value that no longer has an answer.
+
+## Change the look in a step
+
+A step's `look` names a [style file](style-files.md) that the whole drawing takes as the step
+starts, and keeps until another step changes it. The rules stay in the style file, so the sequence
+says only when they apply. Here the trays turn the color of their fill, then go back with
+`look="own"`:
+
+```pycon
+>>> from ictdesign.draw.styles import loads_style
+>>> by_fill = loads_style("""
+... [style]
+... name = "Trays by fill"
+... schema = 1
+... renderers_merge = "over"  # keep what a rule doesn't set, such as the layer
+... [[renderers]]
+... name = "fill"
+... type = "graduated"
+... applies = "kind = 'pathway' and used_pct is not null"
+... value = "used_pct"
+... ranges = [
+...   { lower = 0, upper = 25, style = { fill = "#a5d8ff", stroke = "#1971c2" } },
+...   { lower = 25, upper = 40, style = { fill = "#ffd43b", stroke = "#e67700" } },
+...   { lower = 40, style = { fill = "#ff8787", stroke = "#c92a2a" } },
+... ]
+... """)
+>>> colored = Sequence(
+...     "Which trays are fullest",
+...     (
+...         Step("plan", "The hall as planned", (Action("hide", layer="fills", for_s=0),)),
+...         Step(
+...             "used",
+...             "Blue has used under 25 % of its limit, yellow under 40 %, red more",
+...             look="by-fill",
+...             pause_s=4,
+...         ),
+...         Step("back", "And as planned again", look="own"),
+...     ),
+... )
+>>> steps = stills(colored, drawing, data=trays, looks={"by-fill": by_fill})
+>>> by_step = steps[1][1]  # the second step's drawing; timeline takes the same
+
+```
+
+<!-- output: by_step as explain-hall-looks.svg -->
+![The hall's trays over the racks in three colors: one corridor's backbone tray is red, most row trays yellow, and four row trays and a cross tray blue](images/explain-hall-looks.svg)
+
+`looks` maps the names to the style files. A name that isn't in it is a built-in style, such as
+`monochrome`. A style file's label rules are left out here, because a label would show before its part
+does.
+
+## Show where the cables go
+
+This hall has 56,064 cables, too many to draw one by one.
+[`cable_story`](../reference/planning/floor/cable_story.md) draws one line for each route, which is a
+pair of cabinets and every cable between them, and writes the steps for you: the bundles of each pod,
+how full they make the trays, then one route traced from end to end:
+
+```pycon
+>>> from ictdesign.planning.floor.cable_story import add_routes, distribution
+>>> routed = add_routes(plan(hall, best), best.cabling)
+>>> routed.items.insert(0, Rect(*routed.view, fill="#ffffff"))
+>>> cables = distribution(best.cabling)
+>>> print(script(cables, routed, trays))
+1. The trays are up, with no cables in them yet
+2. Pods 1 and 2: 14,016 cables in 144 bundles, one for each route
+3. Pods 3 and 4: 14,016 cables in 144 bundles, one for each route
+4. Pods 5 and 6: 14,016 cables in 144 bundles, one for each route
+5. Pods 7 and 8: 14,016 cables in 144 bundles, one for each route
+6. All 56,064 cables are in: the fullest tray has used 45 % of its limit
+7. One of them, from P08-SPINE3 to MDA-A-07: 37.39 m, in a bundle of 12
+>>> svg = timeline(cables, routed, data=trays).svg()
+
+```
+
+<!-- output: svg as explain-hall-cables.svg -->
+![Animated: blue lines run along the trays two pods at a time until they cover the hall, the trays are shaded by how full they are, then one orange line goes from spine cabinet P08-SPINE3 to MDA-A-07 with a name at each end](images/explain-hall-cables.svg)
+
+It traces the longest route unless you name another, to both functions: `trace="P01-SU01-GPU1 to
+P01-SU01-NET"`. What you get is an ordinary `Sequence`, so you can change a caption, drop a step or
+add your own.
+
 ## Ask about it
 
 A question can be answered on the drawing itself: a person picks the parts, and

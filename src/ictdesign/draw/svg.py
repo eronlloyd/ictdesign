@@ -21,11 +21,12 @@ from __future__ import annotations
 
 import base64
 import functools
+import hashlib
 import math
 import re
 from dataclasses import dataclass
 from typing import Any
-from xml.sax.saxutils import escape, quoteattr
+from xml.sax.saxutils import escape, quoteattr, unescape
 
 from ..errors import ICTDesignError
 from ..units import MM_PER_IN as _MM_PER_IN
@@ -293,7 +294,8 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
     fault flashing) in a ``<style>`` in the file, from ``draw.states.state_css``, so the file
     moves where it is shown as an image (``<img>``, a docs page). A viewer that prefers
     reduced motion, or one without CSS, shows each part's still look. A page that puts SVG
-    inline under a strict Content-Security-Policy serves ``state_css`` as a file instead.
+    inline under a strict Content-Security-Policy serves ``state_css`` as a file instead, and a
+    site that sends one with the SVG file itself adds the file's ``style_hashes`` to it.
 
     >>> from ictdesign.draw import Circle, Drawing, Meta, Style
     >>> d = Drawing(styles={"led": Style(fill="#7a7872"),
@@ -469,6 +471,43 @@ def _with_style(svg: str, css: str) -> str:
     return svg[:at] + "<style>" + escape(css) + "</style>" + svg[at:]
 
 
+def style_hashes(svg: bytes | str) -> tuple[str, ...]:
+    """What a Content-Security-Policy's ``style-src`` needs to let an SVG file use the
+    stylesheets in it: the hash of each, as the policy writes it, in quotes.
+
+    A policy such as ``style-src 'self'`` that a site sends with its SVG files stops the
+    ``<style>`` in them, so an animated one (``svg_file(animate=True)``, ``Timeline.svg``,
+    ``svg_frames``) stays still. Each file has its own hashes, and they change when the file is
+    made again. The characters of the fonts in a file also need ``font-src data:``; without it
+    the file uses the viewer's own fonts.
+
+    Parameters
+    ----------
+    svg
+        A file that this library wrote.
+
+    Returns
+    -------
+    tuple[str, ...]
+        The hashes, empty for a file with no stylesheet.
+
+    Examples
+    --------
+    >>> from ictdesign.draw import Circle, Drawing
+    >>> frames = [Drawing(view=(0, 0, 10, 10)).add(Circle(5, 5, r)) for r in (1, 2)]
+    >>> policy = "default-src 'none'; style-src " + " ".join(style_hashes(svg_frames(frames)))
+    >>> policy[:38], policy.endswith("='")
+    ("default-src 'none'; style-src 'sha256-", True)
+    """
+    text = svg.decode("utf-8") if isinstance(svg, bytes) else svg
+    found = []
+    for css in _STYLE_TAG.findall(text):
+        digest = hashlib.sha256(unescape(css).encode("utf-8")).digest()
+        found.append(f"'sha256-{base64.b64encode(digest).decode('ascii')}'")
+    return tuple(dict.fromkeys(found))
+
+
+_STYLE_TAG = re.compile(r"<style\b[^>]*>(.*?)</style>", re.DOTALL)
 _KEY = re.compile(r"[^a-z0-9-]+")
 # The names the embedded fonts have in an SVG. They are not the fonts' own, which their license
 # reserves for the fonts as published, and so never pick up another version that is installed.
