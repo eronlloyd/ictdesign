@@ -49,6 +49,7 @@ left as it was:
 >>> from ictdesign.draw.sequence import moments
 >>> made = package.load("link-racks-animated.ict")
 >>> racks, story = cross_connect(made.only("design")).drawing(), made.only("sequence")
+>>> # How long each step lasts, beside what its caption needs
 >>> def reading(story):
 ...     for step, m in zip(story.steps, moments(story, racks)):
 ...         needs = 1 + len(step.caption.split()) / 3
@@ -67,6 +68,7 @@ and give Ends and Switch a pause of 2.2 s, and Whole one of 2.5 s. The same chan
 
 ```pycon
 >>> from ictdesign.draw.directing import edit
+>>> # Longer pauses, in seconds, for the three that are short
 >>> pauses = {"Ends": 2.2, "Switch": 2.2, "Whole": 2.5}
 >>> better = edit(story, [{"op": "change-step", "name": n, "pause_s": s} for n, s in pauses.items()])
 >>> reading(better)

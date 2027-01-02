@@ -89,6 +89,7 @@ The changes are those of [`draw.directing`](../../../reference/draw/directing.md
 >>> caption = "The cable goes in, and light runs along it."
 >>> before = Sequence("New link", (Step("Cable", caption),))
 >>> cable = ["cable:FP-A2:front:11>FP-B2:front:11"]
+>>> # Run the cable first, then the light
 >>> draw = {"do": "draw_in", "parts": cable, "for_s": 2.5}
 >>> light = {"do": "flow", "parts": cable, "for_s": 3}
 >>> after = edit(before, [{"op": "add-action", "step": "Cable", "action": a} for a in (draw, light)])
