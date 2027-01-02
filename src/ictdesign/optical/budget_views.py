@@ -189,11 +189,13 @@ def power_levels(result: PowerResult) -> Drawing:
         if b - a > 20:
             d.add(Text(b - 2, zone + tall - 2.5, label, 2.75, anchor="end", layer="labels",
                        style="axis-title"))  # fmt: skip
+    # Each is named on its own side of the receiver's range, or over it near the drawing's edge.
+    before = "end" if sensitivity > 28 else "start"
+    after = "start" if overload < _WIDTH - 22 else "end"
     marks = [
-        (sensitivity, f"Sensitivity {_dbm(i.rx_sensitivity_dbm, False)}", "end",
-         "limit", 3.0),
-        (overload, f"Overload {_dbm(i.rx_overload_dbm, False)}", "start", "limit", 3.0),
-    ]  # fmt: skip
+        (sensitivity, f"Sensitivity {_dbm(i.rx_sensitivity_dbm, False)}", before, "limit", 3.0),
+        (overload, f"Overload {_dbm(i.rx_overload_dbm, False)}", after, "limit", 3.0),
+    ]
     floor = i.rx_sensitivity_dbm + i.path_penalty_db + i.margin_db
     if floor > i.rx_sensitivity_dbm:
         marks.append((at(floor), f"+ penalty & margin {_dbm(floor, False)}", "start",

@@ -314,3 +314,13 @@ def test_power_levels_without_a_path_and_too_weak():
 def test_a_page_can_restyle_them():
     svg = to_svg(conduit_section(_conduit()).drawing, classes=True)
     assert all(f'd-{name}"' in svg or f"d-{name} " in svg for name in ("bore", "wall", "c0", "c1"))
+
+
+def test_marks_near_the_edges_are_named_inside_the_drawing():
+    wide = {"launch_power_min_dbm": 1.5, "launch_power_max_dbm": 5}
+    left = budget_views.power_levels(_power(**wide, rx_sensitivity_dbm=-27))
+    right = budget_views.power_levels(_power(rx_overload_dbm=7))
+    names = {t.text: t for d in (left, right) for t in flat(d) if isinstance(t, Text)}
+    assert names["Sensitivity -27"].x < 28 and names["Sensitivity -27"].anchor == "start"
+    assert names["Overload 7"].x > 133 and names["Overload 7"].anchor == "end"
+    assert names["Overload -8"].anchor == "start"
