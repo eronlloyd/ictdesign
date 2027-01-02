@@ -73,7 +73,7 @@ whole, rather than lay over it:
 >>> from ictdesign.draw.styles import builtin_style, builtin_styles
 >>> # The styles that come with the library
 >>> builtin_styles()
-('colorblind', 'ifc', 'monochrome', 'phases', 'revit', 'tray-fill')
+('colorblind', 'fill-labels', 'ifc', 'monochrome', 'phases', 'plan-labels', 'revit', 'tray-fill')
 >>> # Open one of them
 >>> sheet = builtin_style("revit")
 >>> sheet.name, sheet.merge
