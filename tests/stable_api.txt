@@ -1035,7 +1035,7 @@ ictdesign.draw.Line(x1, y1, x2, y2, stroke=, width=, dash=, layer=, arrow=, styl
 ictdesign.draw.MUTED
 ictdesign.draw.Material(color=, transparency=, edges=)
 ictdesign.draw.Material.rgb()
-ictdesign.draw.Meta(id=, kind=, data=, state=, state_label=, href=)
+ictdesign.draw.Meta(id=, kind=, data=, state=, state_label=, href=, part_of=, joins=)
 ictdesign.draw.Meta.of(id=, kind=, **data)
 ictdesign.draw.PAPER
 ictdesign.draw.Picture(x, y, w, h, data, layer=, title=, meta=)
@@ -1492,7 +1492,7 @@ ictdesign.draw.shapes.Line(x1, y1, x2, y2, stroke=, width=, dash=, layer=, arrow
 ictdesign.draw.shapes.MARKS
 ictdesign.draw.shapes.Material(color=, transparency=, edges=)
 ictdesign.draw.shapes.Material.rgb()
-ictdesign.draw.shapes.Meta(id=, kind=, data=, state=, state_label=, href=)
+ictdesign.draw.shapes.Meta(id=, kind=, data=, state=, state_label=, href=, part_of=, joins=)
 ictdesign.draw.shapes.Meta.of(id=, kind=, **data)
 ictdesign.draw.shapes.Picture(x, y, w, h, data, layer=, title=, meta=)
 ictdesign.draw.shapes.Picture.media_type
