@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from ..draw import Circle, Dim, Drawing, Line, Polygon, Polyline, Rect, Style, Text
 from ..draw.drawing import text_box
 from ..draw.text import text_width
+from ..geometry.isometric import isometric
 from ..precision import EPS, fmt
 from ..spaces.floor import Layout
 from ..spaces.floor_plan import ROUTE_COLORS, floor_plan
@@ -29,7 +30,6 @@ _RISK_COLORS = {"ok": "#2b8a3e", "near": "#e67700", "tight": "#c92a2a", "square"
 _Point = tuple[float, float]
 
 _GRAPH = "#868e96"
-_ISO = math.cos(math.radians(30)), math.sin(math.radians(30))
 
 
 def _styles(d: Drawing, routes) -> None:
@@ -249,9 +249,8 @@ def plan(
 
 
 def _iso(p) -> tuple[float, float]:
-    """An isometric view from the southeast: x east, y south, z up."""
-    x, y, z = p
-    return (x - y) * _ISO[0], (x + y) * _ISO[1] - z
+    """Where a point of a route is in the isometric view."""
+    return isometric(*p)
 
 
 def _name_runs(d: Drawing, names: Sequence[tuple[str, _Point, _Point]], size: float = 130) -> None:
@@ -310,7 +309,8 @@ def iso(
     marks: bool = True,
     **judge: Any,
 ) -> Drawing:
-    """An isometric view of the routing graph, from the southeast and above: each edge at its
+    """An isometric view of the routing graph (``geometry.isometric``), from the southeast and
+    above: each edge at its
     height, each rack as a post from the floor to its top (or, given the ``layout``, as its
     box, so each drop lands on the cabinet's top at its waterfall), labeled with its key, and
     each route in its own color.

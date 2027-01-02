@@ -51,6 +51,7 @@ from ..draw import (
 )
 from ..draw import Line as Stroke
 from ..draw.parts import Blocks, leaf_shapes, rekeyed
+from ..geometry.isometric import isometric
 from ..parts.assembly import Line, PartType
 from .device_faces import (
     FACE_STYLES,
@@ -597,9 +598,11 @@ def equipment_view(e: Equipment, view: str = "front") -> Drawing:
 
 def isometric_point(x_mm: float, y_mm: float, z_mm: float) -> tuple[float, float]:
     """Where a point is in the isometric views: ``x_mm`` to the right along the front, ``y_mm``
-    back from it and ``z_mm`` up, seen from the front, the right and above."""
-    c, s = math.cos(math.radians(30)), math.sin(math.radians(30))
-    return round((x_mm + y_mm) * c, 3), round(x_mm * s - y_mm * s - z_mm, 3)
+    back from it and ``z_mm`` up, seen from the front, the right and above. It is the projection
+    of ``geometry.isometric`` for a part whose front faces south: a cabinet whose front left
+    corner is at x, y on a plan stands at x, -y here, under its routes in ``routing.views.iso``."""
+    x, y = isometric(x_mm, -y_mm, z_mm)
+    return round(x, 3), round(y, 3)
 
 
 def isometric_box(size_mm: tuple[float, float, float], at: tuple[float, float, float],
