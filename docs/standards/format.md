@@ -197,6 +197,7 @@ Schema of each model.
 | Repeatable infrastructure | [`module`](#54-a-whole-floor-layout) | a row, pod or prefab block, defined once and stamped many times |
 | Fiber splicing | `splice-plan` | cables, splitters and trays at a closure, and which fiber is spliced to which |
 | Outside plant | `osp-records` | closures, their splice plans and the cables between them |
+| A campus | `campus` | the buildings, yards, streets, vaults, duct routes and cables on a site, its zero vaults, and the pairs of cables that form rings |
 | Passive optical network | `odn` | feeder, splitters or taps, drops |
 | Cable trays | `tray-study` | a hall's trays, cables and routes, to work out how full each tray gets |
 | Network | `topology` | switches, links between them, VLANs |
@@ -447,6 +448,7 @@ have, and SHOULD tell the person which step it is.
 | `name` | what it explains | |
 | `steps` | the steps in order, each a **step** | |
 | `hold_s` | how long the finished drawing stays before it starts again | |
+| `views` | places for the camera to go back to, each a **view** | |
 
 A **step**:
 
@@ -492,6 +494,10 @@ another:
 | `dx_mm`, `dy_mm` | how far from its place a part slides in | |
 | `times` | how often a part pulses | |
 | `reverse` | the other way along a line | |
+
+A **view** is an area of the drawing with a `name`, which no other view has, its left top corner at
+`x_mm` and `y_mm`, its `width_mm` and its `height_mm`, all required. A program that shows the camera
+a view writes its two corners in the `path` of a `zoom`, so the animation plays without it.
 
 An action needs `parts`, a `kind`, a `style` or a `layer`. Only a `zoom` can do without: it moves the
 view to its parts or to the area of its `path`, and with neither back to the whole drawing. The view

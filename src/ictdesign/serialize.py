@@ -108,6 +108,7 @@ MODELS: dict[str, tuple[str, int]] = {
     "layout": ("ictdesign.spaces.floor:Layout", 1),
     "module": ("ictdesign.modules.stamps:Module", 1),
     "project-parts": ("ictdesign.spaces.project_parts:ProjectParts", 1),
+    "campus": ("ictdesign.spaces.campus:Campus", 1),
 }
 
 # Migrations of each model's data from one schema to the next, keyed (model, old schema).

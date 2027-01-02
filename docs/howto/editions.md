@@ -183,3 +183,59 @@ error | The rows of inv-100:2024 release 1 have changed since the design was pin
 To move a design to the new rows, take its pin off with `remove_basis` and pin it again, then
 run its checks. `design.check` reports the pins to the library's own documents with the rest
 of a design's problems.
+
+## Step through a new edition
+
+When a new edition comes out, most of its clauses ask what they did before, a few change and many
+get a new number. [`new_edition`](../reference/new_edition.md) starts from the rows you have. Compare each one
+with the new edition, and give it a step: `copy` when it asks the same, `change` when it asks
+something else, `remove` when it is gone:
+
+```pycon
+>>> from ictdesign.new_edition import Step, carry
+>>> # In the next edition the aisle rule moved to 7.1, and its width changed
+>>> steps = [
+...     Step("aisle-width", "copy", changes={"clause": "7.1", "page": "16"}, by="R. Lee"),
+...     Step(
+...         "aisle-width",
+...         "change",
+...         name="width_mm",
+...         changes={"value": 1800, "stated": "1.8 m"},
+...         by="R. Lee",
+...     ),
+... ]
+>>> draft = carry(new, "2029", steps, source="Written for this guide")
+>>> print(draft)
+inv-100:2029: 0 copied, 1 changed, 0 removed, 0 added, 0 left
+>>> # The new rule, and who compared it with the new edition
+>>> rule = draft.document["aisle-width"]
+>>> rule.clause, rule.values[0].value, rule.status, rule.validated_by
+('7.1', 1800, 'validated', 'R. Lee')
+```
+
+`by` is the person who compared the row with the new edition. A step without it, such as one an
+agent drafted, leaves the row `proposed` for a person to check. A row with no step yet is carried
+over too, and marked as not compared, so [`distill.unready`](../reference/distill.md) holds the
+release back until every row has been looked at:
+
+```pycon
+>>> from ictdesign.distill import unready
+>>> # Nothing compared yet
+>>> for p in unready(carry(new, "2029", source="Written for this guide").document):
+...     print(p.message)
+inv-100:2029/aisle-width (width_mm) is not reviewed yet.
+```
+
+On a long standard, work on a sheet. `step_csv` writes a line for each row of the old edition, to
+fill in a spreadsheet, and `read_steps` reads it back. Give it the steps taken so far to go on
+another day:
+
+```pycon
+>>> from ictdesign.new_edition import read_steps, step_csv
+>>> sheet = step_csv(new, steps)
+>>> # A line for the provision and one for its value, under the column names
+>>> len(sheet.splitlines()), read_steps(sheet) == steps
+(3, True)
+```
+
+The old edition's file stays as it is, so designs pinned to it don't change.

@@ -4,6 +4,7 @@
     "assembly-type",
     "cable",
     "cable-product",
+    "campus",
     "design",
     "device-type",
     "graph",
@@ -27,6 +28,18 @@
     "version"
   ],
   "prompts": {
+    "campus_tsheets": [
+      {
+        "name": "brief",
+        "required": false
+      }
+    ],
+    "hall_study": [
+      {
+        "name": "brief",
+        "required": false
+      }
+    ],
     "plan_channel": [
       {
         "name": "a",
@@ -42,6 +55,12 @@
       },
       {
         "name": "preset",
+        "required": false
+      }
+    ],
+    "pon_town": [
+      {
+        "name": "homes",
         "required": false
       }
     ],

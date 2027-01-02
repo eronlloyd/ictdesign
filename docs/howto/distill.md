@@ -285,7 +285,8 @@ list a clause that no row cites, so compare the clause numbers with the document
 Save the reviewed document as a provisions file. A project's own goes beside the design;
 the library's are in `data/provisions/`. Each edition is a document of its own, so the next
 edition never overwrites this one, and `release` numbers each issue of its rows: see
-[Pin a design to an edition of a standard](editions.md). The record also travels as JSON with the ictdesign
+[Pin a design to an edition of a standard](editions.md). When that edition comes out,
+[step through it](editions.md#step-through-a-new-edition) from these rows. The record also travels as JSON with the ictdesign
 format's header:
 
 ```pycon

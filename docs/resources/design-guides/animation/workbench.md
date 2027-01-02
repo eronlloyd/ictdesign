@@ -1,13 +1,8 @@
 # The Animation page
 
-In the design workbench you make an animation by hand: you draw on the design, and what you draw plays. This page opens it, shows
-what is where, and makes a first step. You can skip every block of code in this part. They show what the page made, for people who want
-to take it further.
-
-!!! note "Early access"
-
-    The design workbench is in early access. On the tools site it opens for people who have been given access, after they
-    sign in. Everything it makes is the library's own, so the code on these pages runs without it.
+The [timeline](workbench-timeline.md) is for what parts do and when. The Animation page shows the same animation as a list of steps
+beside the drawing, and it is the place to draw on the design: an arrow, a circle or a path. This page shows what is where, and makes a
+first step. You can skip the code. It shows what the page made, for people who want to take it further.
 
 ## What you start with
 

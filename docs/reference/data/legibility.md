@@ -8,17 +8,58 @@ text's own box or size so they hold on a sheet in mm and on a plan drawn at full
 conventions, not values from a standard: a project may set its own (draw.legibility.check).
 
 [[clearance]] rows: slug, clearance_multiple, source.
+[[color]] rows: slug, min_chroma_ratio (from 0, a gray, to 1: below it a reader takes a color for a
+gray, which needs no legend entry), source.
+[[part_layer]] rows: slug (a part's kind, its Meta.kind), layer (the standard layer it goes on or
+under), source. Structure and the cable in it are on different layers.
 [[picture]] rows: slug, min_ppi (a picture's own pixels to an inch of paper), source.
 ```
 
 ## `[[clearance]]`
 
-2 rows.
+3 rows.
 
 | `slug` | `clearance_multiple` | Source |
 |---|---|---|
 | text-overlap | 0.1 | [1] |
 | legend | 0.5 | [1] |
+| label | 2.5 | [1] |
+
+**Sources**
+
+1. ictdesign design convention
+
+## `[[color]]`
+
+1 row.
+
+| `slug` | `min_chroma_ratio` | Source |
+|---|---|---|
+| meaning | 0.2 | [1] |
+
+**Sources**
+
+1. ictdesign design convention
+
+## `[[part_layer]]`
+
+13 rows.
+
+| `slug` | `layer` | Source |
+|---|---|---|
+| building | spaces | [1] |
+| space | spaces | [1] |
+| rack | equipment | [1] |
+| device | equipment | [1] |
+| pathway | pathways | [1] |
+| tray | pathways | [1] |
+| riser | pathways | [1] |
+| structure | pathways | [1] |
+| pole | pathways | [1] |
+| cable | cabling | [1] |
+| cord | cabling | [1] |
+| trunk | cabling | [1] |
+| closure | cabling | [1] |
 
 **Sources**
 

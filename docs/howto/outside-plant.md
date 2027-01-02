@@ -468,6 +468,57 @@ with the bill of materials. Each sheet has its title block, with the notice
 
 `ss.pdf()` writes the set as one PDF, a page a sheet, with the notice in its metadata too.
 
+## Check a data center campus
+
+A campus whose buildings can't lose their fiber has more rules to keep.
+[`spaces.campus`](../reference/spaces/campus.md) checks the ones in the
+[design conventions](../topics/conventions.md): fiber reaches the campus at three vaults or more
+in the street (the *zero vaults*), each building has two laterals or more, each from its own vault
+to its own entrance and 20 m apart over their whole length, entrances stay off the side with the
+generator yard or the tanks, no duct comes within 1.5 m of a yard, and the two ways round a
+backbone ring share no duct. The limits are rows of
+[`campus.toml`](../reference/data/campus.md), and your own go in as arguments.
+
+A `Campus` holds the buildings, yards, streets, vaults, ducts and cables as plain records.
+`example()` gives a made-up one that keeps every rule:
+
+```pycon
+>>> from ictdesign.spaces import campus
+>>> # Two halls on a ring of 17 vaults, with their yards and tanks
+>>> halls = campus.example().site()
+>>> # Where each of DC-1's laterals comes from
+>>> [(way.route, way.vault) for way in campus.laterals(halls, "DC-1")]
+[(('L-1',), 'MH-17'), (('L-2',), 'MH-16'), (('L-3',), 'MH-13'), (('L-4',), 'MH-12')]
+>>> # Every check of the site, the campus rules among them
+>>> halls.check()
+[]
+>>> campus_plan = site_plan(halls)
+```
+
+<!-- output: campus_plan as osp-campus.svg -->
+![Plan of the example campus: halls DC-1 and DC-2 with a generator yard and a tank farm each, a ring of 17 vaults joined by duct banks, four laterals into each hall, and zero vaults ZV-1, ZV-2 and ZV-3 in North Rd, West Rd and South Rd](images/osp-campus.svg)
+
+Move a duct too close to a yard, or run both halves of the ring through one duct, and the check
+names them:
+
+```pycon
+>>> from dataclasses import replace
+>>> # Bring R-9 up to 1 m from DC-2's generator yard
+>>> spot = next(k for k, w in enumerate(halls.pathways) if w.name == "R-9")
+>>> near = ((650000, 380000), (560000, 332000), (540000, 332000), (470000, 380000))
+>>> halls.pathways[spot] = replace(halls.pathways[spot], points=near)
+>>> # Send the east cable of the ring through R-10 too, where the west one runs
+>>> east = halls.cables[0]
+>>> halls.cables[0] = replace(east, path=(*east.path, "R-10"))
+>>> for p in campus.check(halls):
+...     print(p.kind, p.message)
+yard-clearance R-9 comes within 1 m of DC-2 yard; keep ducts 1.5 m clear of the whole yard.
+ring-shared RING-E and RING-W are the two ways round a ring and both run in R-10: one cut there breaks both.
+```
+
+These are design conventions, so each problem is a warning. An agent gets the same check as the
+`campus_check` tool of the [MCP server](mcp-server.md).
+
 ## Define a PON on the plant
 
 A [`SitePon`](../reference/network/pon/osp.md) puts a passive optical network on the same

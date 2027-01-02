@@ -3190,11 +3190,12 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
                 if len(zone.points) < 3:
                     continue
             out.add(replace(zone, fill=fill, stroke=color, width=6, dash=True,
-                            layer="spaces/clearances", title=what))  # fmt: skip
+                            layer="spaces/clearances", title=what,
+                            meta=_goes_with(it)))  # fmt: skip
             if tight:
                 text = f"{fmt(short[it.name, side][0])} clear,\n{fmt(c.side(side))} needed"
                 out.add(Text(x0 + (x1 - x0) * 0.6, y0 + (y1 - y0) * 0.6, text, 50, color=color,
-                             layer="spaces/clearances/labels"))  # fmt: skip
+                             layer="spaces/clearances/labels", meta=_goes_with(it)))  # fmt: skip
     out.add(*_tile_marks(plan))
     outline = _walls(plan)
     for f in plan.fire_ratings:
@@ -3261,7 +3262,7 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
         dx, dy = COMPASS[it.facing]
         front = {(0, 1): (x0, y1, x1, y1), (0, -1): (x0, y0, x1, y0),
                  (1, 0): (x1, y0, x1, y1), (-1, 0): (x0, y0, x0, y1)}[dx, dy]  # fmt: skip
-        out.add(Line(*front, stroke=line, width=34, layer=layer))
+        out.add(Line(*front, stroke=line, width=34, layer=layer, meta=_goes_with(it)))
         size = min(90.0, max(45.0, min(x1 - x0, y1 - y0) / 3))
         beside = min(x1 - x0, y1 - y0) < 200  # too thin to write in: past its end
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -3276,6 +3277,7 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
                 color=INK,
                 layer=f"{layer}/labels",
                 halo="#ffffff" if beside else None,
+                meta=_goes_with(it),
             )
         )
         wide, deep = it.size_mm
@@ -3286,7 +3288,7 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
         ly = cy + 60 if beside else cy + size * 0.95
         for n, text in enumerate(small):
             out.add(Text(cx, ly + 50 * n, text, 40, color=MUTED, layer=f"{layer}/labels",
-                         halo="#ffffff" if beside else None))  # fmt: skip
+                         halo="#ffffff" if beside else None, meta=_goes_with(it)))  # fmt: skip
     for it in plan.items:
         for s in it.at:
             out.add(*_mark(plan, boxes, it, s))
@@ -3319,12 +3321,12 @@ def _tray_marks(it: Item, box: Box, data: tuple[tuple[str, str], ...], bad: bool
     for n in range(1, rungs):
         at = lo + (hi - lo) * n / rungs
         ends = (at, y0, at, y1) if along == 0 else (x0, at, x1, at)
-        out.append(Line(*ends, stroke=ink, width=4, layer=layer))
+        out.append(Line(*ends, stroke=ink, width=4, layer=layer, meta=_goes_with(it)))
     dx, dy = COMPASS[it.facing]
     tx, ty = (x1 if dx > 0 else x0, (y0 + y1) / 2) if dx else ((x0 + x1) / 2, y1 if dy > 0 else y0)
     head = min(80.0, it.width_mm / 2, (hi - lo) / 2)
     out += [Line(tx, ty, tx - head * (dx - turn * dy), ty - head * (dy + turn * dx), stroke=ink,
-                 width=14, layer=layer) for turn in (0.8, -0.8)]  # fmt: skip
+                 width=14, layer=layer, meta=_goes_with(it)) for turn in (0.8, -0.8)]  # fmt: skip
     wide, up = fmt(it.width_mm), fmt(it.elevation_mm)
     text = f"{it.name}, {it.carrier}\n{wide} wide, {up} up"
     # In the tray near its rear end, clear of its arrow, or beside one too narrow to write in.
@@ -3333,8 +3335,13 @@ def _tray_marks(it: Item, box: Box, data: tuple[tuple[str, str], ...], bad: bool
     beside = 0.0 if it.width_mm >= 150 else it.width_mm / 2 + 90
     x, y = (at, (y0 + y1) / 2 - beside) if along == 0 else ((x0 + x1) / 2 - beside, at)
     out.append(Text(x, y, text, 50, color=ink, rotate=0.0 if along == 0 else 90.0, halo="#ffffff",
-                    layer=f"{layer}/labels"))  # fmt: skip
+                    layer=f"{layer}/labels", meta=_goes_with(it)))  # fmt: skip
     return out
+
+
+def _goes_with(it: Item) -> Meta:
+    """For a shape that is drawn for an item, and moves with it in an animation."""
+    return Meta(part_of=f"item-{it.name}")
 
 
 def _tile_marks(plan: RoomPlan) -> list:
@@ -3479,6 +3486,8 @@ def _mark(plan: RoomPlan, boxes: dict[str, Box], it: Item, s: Statement) -> list
     at, _ = _line(plan, boxes, s, axis)
     b = boxes[it.name]
     title = f"{it.name}: {s}"
+    ends_on = [n for n in (it.name, s.to) if n in boxes]
+    between = Meta(joins=tuple(f"item-{n}" for n in ends_on))  # gone while one of them is away
     if s.distance_mm is None:
         if _is_line(plan, s.to):
             return []  # the guide or the tile is there to see
@@ -3486,7 +3495,7 @@ def _mark(plan: RoomPlan, boxes: dict[str, Box], it: Item, s: Statement) -> list
         lo, hi = min(b[1 - axis], o[1 - axis]) - 60, max(b[3 - axis], o[3 - axis]) + 60
         ends = (at, lo, at, hi) if axis == 0 else (lo, at, hi, at)
         return [Line(*ends, stroke="#862e9c", width=7, dash=True, layer="equipment/statements",
-                     title=title)]  # fmt: skip
+                     title=title, meta=between)]  # fmt: skip
     if s.distance_mm < EPS_MM:
         return []
     side = it.side(s.edge)
@@ -3499,7 +3508,7 @@ def _mark(plan: RoomPlan, boxes: dict[str, Box], it: Item, s: Statement) -> list
         across = b[1 - axis] - 60 if front < 0 else b[3 - axis] + 60
     ends = (lo, across, hi, across) if axis == 0 else (across, lo, across, hi)
     return [Dim(*ends, fmt(s.distance_mm), 0, vertical=axis == 1, layer="equipment/dimensions",
-                title=title)]  # fmt: skip
+                title=title, meta=between)]  # fmt: skip
 
 
 # --- edits as data -------------------------------------------------------------------------

@@ -1,9 +1,12 @@
 import pytest
 
+from ictdesign.data import rows
 from ictdesign.spaces.clearances import (
     Clearance,
+    ClearanceError,
     clearance,
     clearances,
+    provision_clearance,
     working_space,
     zones,
 )
@@ -61,3 +64,32 @@ def test_union_meets_both():
 def test_negative_clearance_is_refused():
     with pytest.raises(ValueError):
         Clearance(-1)
+
+
+def test_the_working_space_rows_hold_no_limits_of_their_own():
+    for r in rows("clearances", "working_space"):
+        assert r["provisions"] and not [k for k in r if k.endswith("_mm")]
+
+
+def test_a_working_space_grows_with_its_equipment():
+    ws = working_space(277, 2, equipment_width_mm=900, equipment_height_mm=2200)
+    assert (ws.front_mm, ws.width_mm, ws.height_mm) == (1000, 900, 2200)
+
+
+def test_a_provision_gives_the_clearance_its_values_ask_for():
+    given = {"voltage_to_ground_v": 277, "condition": "C", "built": "2020-01-01",
+             "rear_access_required": True}  # fmt: skip
+    c = provision_clearance("osha-1910-303:2007/working-space", given)
+    assert (c.front_mm, c.rear_mm) == (1200, 762)
+    assert c.width_mm is None  # it depends on a width that wasn't given
+    assert c.source == "osha-1910-303:2007/working-space/depth, 1910.303(g)(1)(i)(A)"
+    without = provision_clearance("osha-1910-303:2007/working-space",
+                                  {**given, "rear_access_required": False})  # fmt: skip
+    assert without.rear_mm == 0
+
+
+def test_a_provision_that_gives_no_depth_says_what_it_needs():
+    with pytest.raises(ClearanceError, match="It may need built, condition"):
+        provision_clearance("osha-1910-303:2007/working-space", {"voltage_to_ground_v": 277})
+    with pytest.raises(ClearanceError, match="gives no depth for nothing given"):
+        provision_clearance("nfpa-70:2023/communications")

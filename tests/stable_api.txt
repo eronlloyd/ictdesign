@@ -11,6 +11,8 @@ ictdesign.api.RENDERS
 ictdesign.api.RULES
 ictdesign.api.TABLES
 ictdesign.api.assembly(line)
+ictdesign.api.campus_check(campus, svg=)
+ictdesign.api.campus_example()
 ictdesign.api.channel(text, wavelengths_nm=, preset=)
 ictdesign.api.cross_connect(text)
 ictdesign.api.design_check(design)
@@ -26,6 +28,7 @@ ictdesign.api.ip_plan(parent, needs, growth_pct=, gateway=)
 ictdesign.api.layout_check(layout)
 ictdesign.api.layout_edit(layout, edits)
 ictdesign.api.lookup(table, query=, limit=)
+ictdesign.api.pon_town(homes=, seed=, pon_class=, spare_pct=)
 ictdesign.api.power_budget(preset, loss_db, margin_db=, penalty_db=)
 ictdesign.api.rack(text)
 ictdesign.api.render(kind, text, detail=)
@@ -1035,7 +1038,7 @@ ictdesign.draw.Line(x1, y1, x2, y2, stroke=, width=, dash=, layer=, arrow=, styl
 ictdesign.draw.MUTED
 ictdesign.draw.Material(color=, transparency=, edges=)
 ictdesign.draw.Material.rgb()
-ictdesign.draw.Meta(id=, kind=, data=, state=, state_label=, href=)
+ictdesign.draw.Meta(id=, kind=, data=, state=, state_label=, href=, part_of=, joins=)
 ictdesign.draw.Meta.of(id=, kind=, **data)
 ictdesign.draw.PAPER
 ictdesign.draw.Picture(x, y, w, h, data, layer=, title=, meta=)
@@ -1492,7 +1495,7 @@ ictdesign.draw.shapes.Line(x1, y1, x2, y2, stroke=, width=, dash=, layer=, arrow
 ictdesign.draw.shapes.MARKS
 ictdesign.draw.shapes.Material(color=, transparency=, edges=)
 ictdesign.draw.shapes.Material.rgb()
-ictdesign.draw.shapes.Meta(id=, kind=, data=, state=, state_label=, href=)
+ictdesign.draw.shapes.Meta(id=, kind=, data=, state=, state_label=, href=, part_of=, joins=)
 ictdesign.draw.shapes.Meta.of(id=, kind=, **data)
 ictdesign.draw.shapes.Picture(x, y, w, h, data, layer=, title=, meta=)
 ictdesign.draw.shapes.Picture.media_type
@@ -1811,6 +1814,7 @@ ictdesign.geometry.plan.fan_polygon(origin, rays, *, inner_mm=, outer_mm=)
 ictdesign.geometry.plan.fillet(points, radius, *, step_deg=)
 ictdesign.geometry.plan.grow_box(b, d)
 ictdesign.geometry.plan.inside(p, polygon)
+ictdesign.geometry.plan.line_gap(a, b)
 ictdesign.geometry.plan.line_length(points)
 ictdesign.geometry.plan.line_spans(polygon, v, vertical)
 ictdesign.geometry.plan.line_substring(points, start, end)
@@ -5567,7 +5571,8 @@ ictdesign.spaces.clearances.SIDES
 ictdesign.spaces.clearances.Zone(side, x, y, w, h)
 ictdesign.spaces.clearances.clearance(slug)
 ictdesign.spaces.clearances.clearances()
-ictdesign.spaces.clearances.working_space(volts_to_ground, condition=)
+ictdesign.spaces.clearances.provision_clearance(provision_id, given=)
+ictdesign.spaces.clearances.working_space(volts_to_ground, condition=, *, equipment_width_mm=, equipment_height_mm=)
 ictdesign.spaces.clearances.zones(width, depth, c)
 ictdesign.spaces.cooling.BranchLine(slug, name, heat_kw, flow_m_per_s, rise_c, source=)
 ictdesign.spaces.cooling.Cdu(slug, name, width_in, height_in, depth_in, wet_lb, dry_lb, heat_kw, flow_lpm, source=)
