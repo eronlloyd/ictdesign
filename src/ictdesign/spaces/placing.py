@@ -154,7 +154,7 @@ from ..geometry.plan import (
 )
 from ..lines import next_name
 from ..precision import EPS
-from ..problems import Problem
+from ..problems import Problem as BaseProblem
 from .clearances import SIDES, Clearance, clearance, working_space, zones
 from .rack_views import frame
 from .racks import rack_type
@@ -174,6 +174,7 @@ __all__ = [
     "Item",
     "Lock",
     "PlanError",
+    "Problem",
     "Rule",
     "RoomPlan",
     "SetAside",
@@ -2296,6 +2297,20 @@ def _on_floor(plan: RoomPlan, boxes: dict[str, Box]) -> dict[str, Box]:
     return {i.name: boxes[i.name] for i in plan.items if not i.is_tray}
 
 
+@dataclass(frozen=True, slots=True)
+class Problem(BaseProblem):
+    """What is wrong with where something stands: the library's ``ictdesign.problems.Problem``,
+    with what a drawing needs to show it. Where the rule is about a distance, ``value_mm`` is
+    what there is, ``limit_mm`` is what the rule asks for and ``measured_to`` names what the
+    distance is measured to. Where a space has to be clear, ``space_mm`` is that whole space in
+    plan, as ``(x0, y0, x1, y1)``, and can run past a wall."""
+
+    value_mm: float | None = None
+    limit_mm: float | None = None
+    measured_to: str = ""
+    space_mm: Box | None = None
+
+
 def _under(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, ...], Problem]:
     """The trays that are too low for what is under them: a rack's top, or the height that a
     clearance such as NEC working space needs."""
@@ -2309,21 +2324,25 @@ def _under(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, ...], Probl
                     out["overlap", tray.name, it.name] = Problem(
                         "overlap", f"{tray.name} is {fmt(low)} above the floor and runs into "
                         f"{it.name}, which is {fmt(top)} tall.",
-                        (tray.name, it.name))  # fmt: skip
+                        (tray.name, it.name), value_mm=low, limit_mm=top,
+                        measured_to=it.name)  # fmt: skip
             c = _clearance(it)
-            if c.height_mm and low < c.height_mm - EPS_MM and any(
-                    boxes_overlap(b, z) for _, z in _zones(it, boxes[it.name])):  # fmt: skip
+            hit = [z for _, z in _zones(it, boxes[it.name]) if boxes_overlap(b, z)]
+            if c.height_mm and low < c.height_mm - EPS_MM and hit:
                 rule = "NEC working space" if c.slug.startswith(NEC) else c.name
                 out["headroom", tray.name, it.name] = Problem(
                     "clearance", f"{tray.name} is {fmt(low)} above the floor in front of "
                     f"{it.name}: {fmt(c.height_mm - low)} short of the {fmt(c.height_mm)} height "
                     f"of its {rule}.", (tray.name, it.name),
-                    "error" if c.slug.startswith(NEC) else "warning", c.source)  # fmt: skip
+                    "error" if c.slug.startswith(NEC) else "warning", c.source, value_mm=low,
+                    limit_mm=c.height_mm, measured_to="the floor", space_mm=hit[0])  # fmt: skip
     return out
 
 
-def _short(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple[float, str]]:
-    """Each clearance with something in it, by item and side: how much is clear, and up to what.
+def _short(plan: RoomPlan, boxes: dict[str, Box],
+           ) -> dict[tuple[str, str], tuple[float, str, Box]]:  # fmt: skip
+    """Each clearance with something in it, by item and side: how much is clear, up to what, and
+    the whole space that should be.
     Anything overlapping the item itself is left to the overlap check."""
     out = {}
     floor = _on_floor(plan, boxes)
@@ -2337,13 +2356,39 @@ def _short(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple
                       if n != it.name and boxes_overlap(zone, b)]  # fmt: skip
             have, by = min(found)
             if -EPS_MM < have < need - EPS_MM:
-                out[it.name, side] = max(have, 0.0), by
+                out[it.name, side] = max(have, 0.0), by, zone
     return out
 
 
 def check(plan: RoomPlan) -> list[Problem]:
     """What doesn't fit. Overlaps, door swings, walls and NEC working space are errors; other
-    clearances and kept distances are warnings. Each says how much is missing."""
+    clearances and kept distances are warnings. Each says how much is missing.
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+
+    Returns
+    -------
+    list[Problem]
+        The problems, with the distance there is, the limit and the space that has to be clear,
+        where the rule has them.
+
+    Examples
+    --------
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in
+    ...   rear 18 in from north wall
+    ...   left 30 in from west wall
+    ... ''')
+    >>> [p] = check(plan)
+    >>> p.refs, p.measured_to, round(p.value_mm), round(p.limit_mm)
+    (('R1',), 'the north wall', 457, 610)
+    >>> [round(mm) for mm in p.space_mm]  # past the wall, as the rule asks for it
+    [762, -152, 1282, 457]
+    """
     return list(_found(plan).values())
 
 
@@ -2381,7 +2426,7 @@ def _found(plan: RoomPlan) -> dict[tuple[str, ...], Problem]:
                 out["swing", name, door] = Problem(
                     "door", f"{name} is in the swing of {door}.", (name, door))  # fmt: skip
     out |= _under(plan, boxes)
-    for (name, side), (have, by) in _short(plan, boxes).items():
+    for (name, side), (have, by, zone) in _short(plan, boxes).items():
         it = plan.item(name)
         c = _clearance(it)
         need, code = c.side(side), c.slug.startswith(NEC)
@@ -2390,14 +2435,16 @@ def _found(plan: RoomPlan) -> dict[tuple[str, ...], Problem]:
         out["clearance", name, side] = Problem(
             "clearance", f"{name} has {fmt(have)} clear at its {side}, up to {by}: "
             f"{fmt(need - have)} short of the {fmt(need)} {rule}.", (name,),
-            "error" if code else "warning", c.source)  # fmt: skip
+            "error" if code else "warning", c.source, value_mm=have, limit_mm=need,
+            measured_to=by, space_mm=zone)  # fmt: skip
     for r in plan.rules:
         d, need = _measure(plan, boxes, r), r.statement.distance_mm or 0.0
         if d < need - EPS_MM:
             out["keep", *_about(r)] = Problem(
                 "keep", f"{r.item} {r.statement.edge} is {fmt(d)} from {_place(r.statement)}, "
                 f"{fmt(need - d)} short of the {fmt(need)} you asked to keep.",
-                (r.item,), "warning")  # fmt: skip
+                (r.item,), "warning", value_mm=d, limit_mm=need,
+                measured_to=_place(r.statement))  # fmt: skip
     return out
 
 
