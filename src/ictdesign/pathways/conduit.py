@@ -2,7 +2,7 @@
 
 Cables are treated as circles of their outside diameter. Conduit internal areas are the
 published NEC Table 4 values (in²), converted to mm² when this module loads. Sizes are keyed
-by metric designator (see ``sizes``).
+by metric designator, 16 to 155 (``CONDUIT_SIZES``): ``pathways.sizes`` has each one's trade size.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..cabling.cables import CableLine, Compartment, FillError, merge_lines
-from ..precision import at_least, within
+from ..precision import at_least, fmt, within
 from ..units import in2_to_mm2, in_to_mm
 from . import pull as pulling
 from .sizes import TRADE_SIZES
@@ -228,6 +228,12 @@ class ConduitFillResult:
     remaining_area_mm2: float
     min_size: int | None  # smallest size of this conduit type that passes
     pull: pulling.PullSummary | None = None  # pulling tension, when a run was given
+
+    def __str__(self) -> str:
+        said = "within" if self.passes else "over"
+        return (f"{self.conduit_label} {self.size}: {self.total_count} cables, "
+                f"{fmt(self.fill_pct, 'fill_pct')} full, {said} the limits "
+                f"({self.limit_pct:g} % here)")  # fmt: skip
 
     @property
     def trade_size(self) -> str:

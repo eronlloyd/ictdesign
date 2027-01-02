@@ -383,6 +383,16 @@ class CablePlan:
     labels: dict = field(default_factory=dict, compare=False, repr=False)  # rack labels
     laid: tuple[RoutedCable, ...] = field(default=(), compare=False, repr=False)
 
+    def __str__(self) -> str:
+        full = max((s for s in self.segments if s.fill_pct is not None),
+                   key=lambda s: s.fill_pct or 0.0, default=None)  # fmt: skip
+        worst = (
+            f"; the fullest, {full.key}, {fmt(full.fill_pct or 0.0, 'fill_pct')}" if full else ""
+        )
+        found = len(self.problems)
+        return (f"{len(self.cables)} cables routed over {len(self.segments)} segments{worst}; "
+                f"{found} problem{'' if found == 1 else 's'}")  # fmt: skip
+
     def cable(self, name: str) -> RoutedCable:
         """The routed cable of that name."""
         for c in self.cables:

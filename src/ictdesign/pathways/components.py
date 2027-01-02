@@ -162,6 +162,7 @@ class Product:
     radius_mm: float | None = None  # its fittings' inside radius; None for the carrier's usual
     section_m: float | None = None  # the stock length its straight sections come in
     kg_per_m: float | None = None  # all it weighs, where nothing is laid in it: a busway
+    ventilated: bool = False  # a channel whose bottom has openings
 
     @property
     def name(self) -> str:
@@ -293,10 +294,11 @@ def accessories() -> dict[str, dict]:
     made for, each with a ``source``.
 
     >>> sorted(accessories())  # doctest: +NORMALIZE_WHITESPACE
-    ['blind-end', 'bottom-drop-out', 'box-connector', 'cover', 'cover-ventilated',
-     'crossover-bridge', 'cut-in-tee', 'divider', 'downspout', 'end-elbow', 'hinged-splice',
-     'island-tee', 'side-downspout-12', 'side-downspout-24', 'side-exit-12', 'side-exit-2',
-     'side-exit-2-low', 'side-exit-4', 'side-panels', 'solid-bottom', 'trumpet-flare']
+    ['bend-segments', 'blind-end', 'bottom-drop-out', 'box-connector', 'cover', 'cover-flanged',
+     'cover-ventilated', 'crossover-bridge', 'cut-in-tee', 'divider', 'downspout', 'end-elbow',
+     'hinged-splice', 'island-tee', 'side-downspout-12', 'side-downspout-24', 'side-exit-12',
+     'side-exit-2', 'side-exit-2-low', 'side-exit-4', 'side-panels', 'solid-bottom',
+     'trumpet-flare']
     """
     return data.by_slug("tray_accessories", "accessory")
 
@@ -343,6 +345,15 @@ def _with_bridge(c: Component) -> Component:
 
 
 ALONG = ("top", "bottom", "sides", "middle")  # where an accessory runs along the whole tray
+COVER_FLANGED = "cover-flanged"
+BEND_SEGMENTS = "bend-segments"
+
+
+def segment_count(c: Component) -> int:
+    """How many straight segments a vertical bend made of them takes: as few as turn no more than
+    ``segment_deg`` each (``data/tray_accessories.toml``)."""
+    each = accessories()[BEND_SEGMENTS]["segment_deg"]
+    return max(1, math.ceil((90.0 if c.angle_deg is None else c.angle_deg) / each - _EPS / each))
 
 
 def _fitted(w: Pathway, carrier: str) -> tuple[str, ...]:
@@ -416,7 +427,22 @@ def stock_length(carrier: str, prod: Product) -> tuple[float | None, str]:
 @cache
 @read_only
 def products() -> dict[str, Product]:
-    """Every product of every catalog in ``data/pathway_components.toml``, by name."""
+    """Every product of every catalog in ``data/pathway_components.toml``, by name.
+
+    >>> print(" ".join(products()))  # doctest: +NORMALIZE_WHITESPACE
+    generic:ladder-6x4 generic:ladder-12x4 generic:ladder-18x4 generic:ladder-24x4
+    generic:ladder-30x4 generic:ladder-36x6 generic:ventilated-12x4 generic:ventilated-24x4
+    generic:solid-12x4 generic:solid-24x4 generic:channel-4x2
+    generic:channel-4x2-ventilated generic:basket-12x4 generic:basket-18x4
+    generic:basket-24x4 generic:runway-12 generic:runway-18
+    generic:runway-24 generic:wireway-4x4 generic:wireway-6x6 generic:wireway-8x8
+    generic:jhook-3-4 generic:jhook-1 generic:jhook-1-5-16 generic:raceway-2x2
+    generic:raceway-6x2 generic:raceway-4x4 generic:raceway-6x4 generic:raceway-12x4
+    generic:raceway-24x4 generic:jhook-2 generic:jhook-3 generic:jhook-4 generic:u-hook-8
+    generic:u-hook-12 generic:double-jhook-7 generic:sling-6x4 generic:sling-6x4-pedestal
+    generic:loop-2 generic:loop-2-1-2 generic:loop-5 generic:bridle-ring-1-1-4
+    generic:bridle-ring-2
+    """
     out: dict[str, Product] = {}
     for catalog, table in data.load("pathway_components").items():
         for i, r in enumerate(table.get("products", []), 1):
@@ -434,7 +460,8 @@ def products() -> dict[str, Product]:
                         material=r.get("material", ""),
                         radius_mm=data.value(r, "radius", data.LENGTH_MM),
                         section_m=(round(ft_to_m(r["section_ft"]), 4) if r.get("section_ft")
-                                   else None))  # fmt: skip
+                                   else None),
+                        ventilated=r.get("ventilated", False))  # fmt: skip
             out[p.name] = p
     return out
 
@@ -2326,6 +2353,10 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     out = [replace(c, fitted=(*c.fitted, "hinged-splice")) if c.key in hinges else c for c in out]
     cuts_in = {"fitting:" + "+".join(sorted(n.names)) for n in nodes.values() if n.cut_in}
     out = [replace(c, fitted=(*c.fitted, "cut-in-tee")) if c.key in cuts_in else c for c in out]
+    made_of = {name for name, slugs in fitted.items() if BEND_SEGMENTS in slugs}
+    out = [replace(c, fitted=(*c.fitted, BEND_SEGMENTS)) if c.pathway in made_of
+           and c.kind in ("vertical-outside-bend", "vertical-inside-bend") else c
+           for c in out]  # fmt: skip
     bridged = {name for name, slugs in fitted.items() if BRIDGE in slugs}
     out = [_with_bridge(c) if bridged.intersection(c.pathways) else c for c in out]
     met = [(*n.point, n.z) for n in cut_nodes]
@@ -2717,8 +2748,8 @@ def vertical_outline(c: Component, *, step_deg: float = 7.5,
     ``along`` measured out along the arm. The sweep turns
     round ``radius_mm`` on the inside: the tray's bottom for an outside bend (down), its top
     for an inside bend (up), through ``angle_deg``. Arcs are drawn as chords of at
-    most ``step_deg``. ``band`` gives only the part between two heights above the tray's bottom,
-    such as its bottom sheet.
+    most ``step_deg``, or as the straight segments the bend is made of. ``band`` gives only the
+    part between two heights above the tray's bottom, such as its bottom sheet.
 
     >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
     >>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3500))
@@ -2742,6 +2773,8 @@ def vertical_outline(c: Component, *, step_deg: float = 7.5,
         leg = c.reach_mm - rise * math.tan(abs(turn) / 2)
     cx, cz = c.reach_mm - leg, d / 2 + sign * rise
     n = max(1, math.ceil(abs(math.degrees(turn)) / step_deg))
+    if BEND_SEGMENTS in c.fitted:
+        n = segment_count(c)
     angles = [a0 + turn * i / n for i in range(n + 1)]
     b0, b1 = band or (0.0, d)
     lo, hi = radius + b0, radius + b1
