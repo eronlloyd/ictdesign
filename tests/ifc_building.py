@@ -20,6 +20,10 @@ def building(schema: str = "IFC4", spaces: bool = True, *,
 
     f = ifcopenshell.file(schema=schema)
     new = f.create_entity
+    if schema == "IFC2X3":  # every object says who made it
+        who, firm = new("IfcPerson", None, "Architect"), new("IfcOrganization", None, "Architect")
+        new("IfcPersonAndOrganization", who, firm)
+        new("IfcApplication", firm, "1", "Another tool", "Another tool")
     project = api.run("root.create_entity", f, ifc_class="IfcProject", name="Campus A")
     api.run("unit.assign_unit", f, units=[new("IfcSIUnit", None, "LENGTHUNIT", None, "METRE")])
     ctx = api.run("context.add_context", f, context_type="Model")
@@ -86,7 +90,8 @@ def building(schema: str = "IFC4", spaces: bool = True, *,
     one("IfcDoor", "Double door", 40.3, 1.0, 40.6, 2.8, 2.1, mark="2-1")
     one("IfcDoor", "Double door", 20.0, 9.0, 20.3, 10.8, 2.1, mark="1-2")
     one("IfcDoor", "Single door", 20.0, -1.4, 20.3, -0.4, 2.1, mark="S-1")
-    one("IfcDuctSegment", "Main duct", 2.0, 3.0, 38.0, 3.6, 0.5, bottom=3.2)
+    duct = "IfcFlowSegment" if schema == "IFC2X3" else "IfcDuctSegment"
+    one(duct, "Main duct", 2.0, 3.0, 38.0, 3.6, 0.5, bottom=3.2)
     two = level("Level 2", 5.0)
     two("IfcSlab", "Slab 2", -0.3, -0.3, 20.3, 12.3, 0.2, bottom=-0.2)
     if spaces:

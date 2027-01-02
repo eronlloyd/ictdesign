@@ -240,6 +240,7 @@ ALLOWED = [
     ("src/ictdesign/ifc/beside.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("src/ictdesign/ifc/beside.py", '"METRE"', "an IFC schema name"),
     ("tests/test_ifc_beside.py", "IfcBuildingStorey", "an IFC schema name"),
+    ("tests/test_ifc_2x3.py", "IfcBuildingStorey", "an IFC schema name"),
     ("tests/test_ifc_beside.py", 'METRE"', "an IFC schema name"),
     ("docs/howto/hall-ifc.md", "IfcBuildingStorey", "an IFC schema name"),
     ("docs/howto/hall-ifc.md", '"METRE"', "an IFC schema name"),
