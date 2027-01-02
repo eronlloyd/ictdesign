@@ -258,10 +258,10 @@ True
 
 ## Read a file from another tool
 
-`from_ifc` (or `read_ifc` for a path) reads any IFC4 or IFC4X3 file into the same plain
-model. It reads one story, in millimeters whatever units the file uses. It keeps each object's
-GlobalId as its key, so writing the model again keeps those GlobalIds. Here is the read model of
-the file just written, as another tool would see it:
+`from_ifc` (or `read_ifc` for a path) reads any IFC4, IFC4X3 or IFC2X3 file into the same plain
+model. IFC2X3 is what Revit exports unless it is told otherwise. It reads one story, in millimeters
+whatever units the file uses. It keeps each object's GlobalId as its key, so writing the model again
+keeps those GlobalIds. Here is the read model of the file just written, as another tool would see it:
 
 ```pycon
 >>> # Or read any file as plain elements

@@ -53,6 +53,7 @@ from ..spaces.keys import rack_name
 from .graph import RoutingError
 from .tray_coils import CoilPile, CoilSpot, coil_piles
 from .tray_study import Load, TrayAssembly, TrayRoute, TrayStudy, tray_study
+from .tray_widths import check_narrowed
 
 if TYPE_CHECKING:
     from ..spaces.floor import Layout
@@ -680,6 +681,7 @@ def _problems(study: TrayStudy, piles, reaches, known: _Known) -> list[str]:
         out.append(f"{r.cable} ({many}{r.assembly}, {r.length_m:g} m) is too short: {a} to {b} "
                    f"needs {r.needs_m:.2f} m from port to port.")  # fmt: skip
     out += [p for p in study.problems() if "too short for route" not in p]
+    out += [p.message for p in check_narrowed(study)]
     out += [f"Coils in {p.pathway}, tray tier {p.tier}. {x}" for p in piles for x in p.problems]
     return out + known.taken()
 

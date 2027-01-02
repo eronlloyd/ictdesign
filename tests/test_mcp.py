@@ -40,6 +40,46 @@ def test_every_tool_is_listed_read_only_with_its_schema():
     assert edit.input_schema["required"] == ["design", "edits"]
 
 
+def _undescribed(schema, at):
+    """Where a schema has a property with no description, its items and choices included."""
+    out = []
+    for name, p in schema.get("properties", {}).items():
+        if not p.get("description") and name != "op":
+            out.append(f"{at}.{name}")
+        out += _undescribed(p, f"{at}.{name}")
+    for part in [schema.get("items"), *schema.get("anyOf", ())]:
+        if part:
+            out += _undescribed(part, at)
+    return out
+
+
+def test_every_argument_is_described():
+    tools = run(lambda c: c.list_tools()).tools
+    assert [x for t in tools for x in _undescribed(t.input_schema, t.name)] == []
+    # No description is left from an argument that is gone
+    assert {t.name: [*t.input_schema["properties"]] for t in tools} == {
+        t: [*args] for t, args in mcp.ARGS.items()
+    }
+
+
+def test_an_argument_with_a_fixed_list_has_it():
+    tools = {t.name: t.input_schema["properties"] for t in run(lambda c: c.list_tools()).tools}
+    assert tools["lookup"]["table"]["enum"] == list(api.TABLES)
+    assert tools["render"]["kind"]["enum"] == list(api.RENDERS)
+    assert "10gbase-lr" in tools["power_budget"]["preset"]["enum"]
+    ops = {
+        s["properties"]["op"]["enum"][0]: s for s in tools["design_edit"]["edits"]["items"]["anyOf"]
+    }
+    assert set(ops) == set(api.EDITS)
+    assert ops["place"]["required"] == ["op", "rack", "device_type", "position"]
+    assert "mda" in ops["add-space"]["properties"]["kind"]["enum"]
+    ops = {
+        s["properties"]["op"]["enum"][0]: s for s in tools["layout_edit"]["edits"]["items"]["anyOf"]
+    }
+    assert set(ops) == set(api.LAYOUT_EDITS)
+    assert "pathway" in ops["add"]["properties"]["part"]["enum"]
+
+
 def test_tools_return_what_the_api_returns():
     async def calls(c):
         return [

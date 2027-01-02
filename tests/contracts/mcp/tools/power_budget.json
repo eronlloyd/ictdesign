@@ -28,6 +28,28 @@
         "default": null
       },
       "preset": {
+        "enum": [
+          "gpon-b-plus",
+          "gpon-b-plus-up",
+          "gpon-c-plus",
+          "gpon-c-plus-up",
+          "xgs-pon-n1",
+          "xgs-pon-n1-up",
+          "xgs-pon-n2",
+          "xgs-pon-n2-up",
+          "xgs-pon-e1",
+          "xgs-pon-e1-up",
+          "xgs-pon-e2",
+          "xgs-pon-e2-up",
+          "1000base-lx",
+          "1000base-bx10-d",
+          "1000base-bx10-u",
+          "1000base-zx",
+          "10gbase-lr",
+          "10gbase-er",
+          "10gbase-zr",
+          "custom"
+        ],
         "type": "string"
       }
     },

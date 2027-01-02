@@ -1,11 +1,12 @@
 # Changing width, branching and crossing
 
 A tray is widest where all its cables are together. As they leave, it can narrow. Each change of width, each branch
-and each crossing is a fitting to order and a place where cables pile up.
+and each crossing is a fitting to order and a place where cables pile up. So keep one width through a run, and change
+it only at a tee or a cross, which the branch needs anyway.
 
 ## Narrow after the branch
 
-Put the reducer after the cables have left, never before. The tray at each point is sized for what is in it there:
+Narrow where the cables have left, never before. The tray at each point is sized for what is in it there:
 
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
@@ -20,6 +21,9 @@ Before the branch, 400 cables in 24 in: 29 %
 After the branch, 160 cables in 24 in: 12 %
 After the branch, 160 cables in 12 in: 24 %
 ```
+
+`check_narrowed` ([`routing.tray_widths`](../../../../reference/routing/tray_widths.md)) finds the trays of a
+[tray study](../../../../howto/tray-study-file.md) that narrow at a tee or a cross and are then over their limit.
 
 ## Draw it
 
@@ -56,10 +60,12 @@ Trays that meet at one level join by themselves. Two in line of different width 
 
 ## Reducers
 
+By the library's convention, a reducer is only for a design that asks for one.
+
 - **Straight** reducers narrow both sides. **Left** and **right** ones keep one side straight, as seen from the wider
   tray. Prefer to keep straight the side that is against a wall, or that most cables lie along.
 - No one makes a bend that is also a reducer. Bend first at the narrow width, then widen. The library draws it that
-  way, and `check_widths` lists the reducers nobody asked for.
+  way, and `check_widths` lists the reducers nobody asked for, at a bend, a change of level or along a run.
 
 For a left or right one, draw the narrower tray so that one side of both is in line. The library then finds the hand,
 and the length from the makers' usual taper. And a branch at 45 degrees is a **wye**, which turns cables more gently

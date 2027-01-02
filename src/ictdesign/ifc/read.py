@@ -1,18 +1,19 @@
 """IFC files back into the library: any file as an ``IfcModel``, and the library's own files as
 the layout and plant they were made from.
 
-* ``from_ifc(file)`` and ``read_ifc(path)`` read one story of an IFC4 or IFC4X3 file into the
-  same plain ``IfcModel`` that ``ifc.model`` builds: its spaces, element types, elements with
+* ``from_ifc(file)`` and ``read_ifc(path)`` read one story of an IFC4, IFC4X3 or IFC2X3 file into
+  the same plain ``IfcModel`` that ``ifc.model`` builds: its spaces, element types, elements with
   their placement in the story's frame (mm, y north), property sets, quantities, ports, the
   element each is part of, the space it stands in, its systems, and the port-to-port
   connections. Every object's key is ``ifc:`` and its GlobalId, so the model writes back
   (``ifc.write.model_to_ifc``) with the same GlobalIds. Tessellated solids come back as
   ``mesh`` geometry, swept disks (cables) as ``disk`` and extrusions (the spaces, walls and
   columns of architects' models; trays and ducts of MEP ones) as a ``mesh`` whose first face is
-  the profile; boolean cuts keep the solid they cut. ``kernel=True`` reads the rest through
-  IfcOpenShell's geometry kernel: other shapes, such as boundary representations, and walls and
-  slabs with their openings cut out. The openings are elements of the model too, and say what
-  they cut (``Element.voids``); a door or window says which one it stands in (``fills``).
+  the profile; boolean cuts keep the solid they cut. IFC2X3 tells a duct from a tray only by its
+  type, so its elements get the class the later schemas have for them. ``kernel=True`` reads the
+  rest through IfcOpenShell's geometry kernel: other shapes, such as boundary representations, and
+  walls and slabs with their openings cut out. The openings are elements of the model too, and say
+  what they cut (``Element.voids``); a door or window says which one it stands in (``fills``).
   ``whole=True`` reads every site, building and story, and what stands on them. Add your parts to
   such a model and write it back: the building's own objects keep their class, GlobalId, place,
   openings and properties. Lost are materials, layers, colors, classifications, grids, annotations,
@@ -107,6 +108,7 @@ class _Reader:
         self.use_kernel, self._settings = kernel, cast(Any, None)
         self._whole = cast(Any, None)
         self.scales: dict[str, float] = {}
+        self._newer: dict[str, bool] = {}  # whether a class came after IFC2X3
         self.mm = uu.calculate_unit_scale(f) * 1000.0  # mm per file length unit
         stories = sorted(f.by_type("IfcBuildingStorey"), key=lambda s: s.id())
         if story is not None:
@@ -171,6 +173,27 @@ class _Reader:
         """What an opening is cut through, or None."""
         rel = next(iter(getattr(opening, "VoidsElements", ()) or ()), None)
         return rel.RelatingBuildingElement if rel else None
+
+    def ifc_class(self, obj, t) -> str:
+        """An element's class. IFC2X3 has one class, ``IfcFlowSegment``, for every duct, pipe and
+        tray, and its type says which it is: there, the later class that the type names."""
+        own = obj.is_a()
+        if self.f.schema != "IFC2X3":
+            return own
+        if own == "IfcElectricDistributionPoint":  # renamed in IFC4
+            return "IfcElectricDistributionBoard"
+        if t is None or not t.is_a().endswith("Type"):
+            return own
+        said = t.is_a().removesuffix("Type")
+        if said not in self._newer:
+            import ifcopenshell.ifcopenshell_wrapper as wrapper
+
+            try:
+                wrapper.schema_by_name("IFC2X3").declaration_by_name(said)
+                self._newer[said] = False
+            except RuntimeError:
+                self._newer[said] = True
+        return said if self._newer[said] else own
 
     def level(self, obj):
         """The nearest site, building, story or other spatial part that holds an object, or the
@@ -468,8 +491,8 @@ class _Reader:
         for p in found:
             m = inv @ self.matrix(p)
             at = (_r(m[0][3]), _r(m[1][3]), _r(m[2][3]))
-            out.append(Port(_key(p), p.Name or "", p.PredefinedType or "", p.FlowDirection or "",
-                            getattr(p, "SystemType", None) or "", at,
+            out.append(Port(_key(p), p.Name or "", getattr(p, "PredefinedType", None) or "",
+                            p.FlowDirection or "", getattr(p, "SystemType", None) or "", at,
                             p.Description or ""))  # fmt: skip
         return tuple(out)
 
@@ -511,7 +534,7 @@ class _Reader:
         host = self.host(obj) if obj.is_a("IfcFeatureElementSubtraction") else None
         filled = next(iter(getattr(obj, "FillsVoids", ()) or ()), None)
         level = self.level(obj) if self.whole else None
-        return Element(_key(obj), obj.is_a(), predefined,
+        return Element(_key(obj), self.ifc_class(obj, t), predefined,
                        getattr(obj, "ObjectType", None) or "", obj.Name or "", origin, ax,
                        description=description, tag=getattr(obj, "Tag", None) or "",
                        type_key=_key(t) if t is not None else "", geometry=geometry,
@@ -574,7 +597,8 @@ class _Reader:
                     if self.in_story(s)]  # fmt: skip
         elements = [e for e in sorted(f.by_type("IfcElement"), key=by_id) if self.in_story(e)]
         m.elements = [self.element(e) for e in elements]
-        m.zones = [self.element(z) for z in sorted(f.by_type("IfcSpatialZone"), key=by_id)
+        zones = f.by_type("IfcSpatialZone") if f.schema != "IFC2X3" else []
+        m.zones = [self.element(z) for z in sorted(zones, key=by_id)
                    if self.in_story(z)]  # fmt: skip
         used = {e.type_key for e in m.elements}
         m.types = [self.element_type(t) for t in sorted(f.by_type("IfcTypeProduct"), key=by_id)

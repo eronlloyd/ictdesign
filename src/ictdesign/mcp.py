@@ -33,6 +33,8 @@ import json
 from typing import Any
 
 from . import api
+from ._edit_forms import DESIGN, LAYOUT, NUMBER, TEXT, examples
+from ._edit_forms import schema as edit_schema
 
 __all__ = ["GUIDE", "NAME", "TOOLS", "main", "server"]
 
@@ -46,6 +48,7 @@ span of the words it is about and a hint. Fix the text and call again.
 Assembly (check_assembly, render "assembly"): one line, end -> end, cable, length.
     2 x LC/UPC -> 2 x LC/UPC, OS2, 3 m
     or a slug such as lc-lc-duplex-os2-3m, or a part number such as 2LCU-2LCU-OS2-3M-B.
+    Any length can be written as a line; lookup lists only the lengths that have a slug.
 
 Channel (check_channel, render "channel"): one item a line, or items joined by |.
     equipment Switch, 2 x LC/UPC | lc-lc-duplex-os2-3m | equipment AP, 2 x LC/UPC
@@ -63,11 +66,11 @@ Cross-connect (check_cross_connect, render "cross-connect"): racks, then a cable
     FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m
 
 Design (design_edit, design_check): a JSON document of spaces, racks, devices and cables.
-Start with design_edit(design=null, edits=[...]); pass the design it returns to the next
-call. Ops: add-space, add-rack, place, move, connect, disconnect, remove-space,
-remove-rack, remove-device, add-basis, remove-basis. add-basis pins the edition of a code or
-standard the design is held to (reference "nfpa-70", edition "2023", reason). Problems carry
-the path of the field they are about.
+Start with design_edit(design=null, edits=[...]). The result holds the new document under design:
+pass that, and only that, as the design of the next call, to design_check too. An edit for each op:
+{design_edits}
+add-basis pins the edition of a code or standard the design is held to. An edit that doesn't fit
+comes back with a hint: a line that does. Problems carry the path of the field they are about.
 
 Have a drawing instead? design_from_drawing(data) gives the design an SVG (its text) or a PDF,
 DXF or PNG (base64) carries, when it was drawn with its design inside. For a large file, run
@@ -75,14 +78,17 @@ the command `ictutils design FILE -o design.json` where you can, rather than sen
 
 Floor layout (layout_edit, layout_check): a JSON record of a floor with what stands on it, in mm,
 x to the east and y to the south from the north-west corner. Start with layout_edit(layout=null,
-edits=[{"op": "start", "name": "Level 2", "width_mm": 12000, "depth_mm": 9000}, ...]) and pass the
-layout it returns to the next call. Ops: start, add (part, then its fields), add-row (names,
-rack_type, x_mm, y_mm), change (key, then fields; null puts one back to its default), move (key,
-by_mm [east, south] or to_mm), remove (key). A key is the part and its name: rack:A01,
+edits=[...]) and pass what the result holds under layout to the next call. An edit for each op:
+{layout_edits}
+In change, null puts a field back to its default. A key is the part and its name: rack:A01,
 space:TR-2, pathway:Ladder A, outlet:2-101; the floor itself is floor. Parts include space, rack,
 device (in a rack), keepout, pathway, pathway-system, outlet, served-device, access-point, sleeve,
 barrier, busbar and bond; a wrong part or field is refused with the ones there are, and
 ictdesign://schemas/layout has every field. Problems on the floor carry the keys they concern.
+
+To change only what is in a layout's racks, or its patch cables, use the short form:
+design_from_layout(layout), design_edit on the design it returns, then design_into_layout(design,
+layout). A new rack or room needs a place on the floor: add it with layout_edit first.
 
 Hall plan (hall_example, hall_plan): two TOML texts, the hall (room, columns, doors, pods,
 cables, trays) and its rules (settings, limits, goals). Start from hall_example(), change the
@@ -102,7 +108,7 @@ polarity methods.
 
 Find slugs with lookup: rack-types, device-types, assemblies, connectors, joins,
 cable-types, conductor-sizes, conductor-materials, power-presets.
-"""
+""".replace("{design_edits}", examples(DESIGN)).replace("{layout_edits}", examples(LAYOUT))
 
 # Each tool: its name, the api function and what an agent is told it does.
 TOOLS: dict[str, tuple[Any, str]] = {
@@ -132,13 +138,18 @@ TOOLS: dict[str, tuple[Any, str]] = {
     "design_edit": (api.design_edit, "Apply edits to a design document (null to start one) "
                     "and check it: returns the new design, its cross-connect text and its "
                     "problems. Edits apply all or none."),
-    "design_check": (api.design_check, "Check a design document: every problem at its path "
-                     "in the document."),
+    "design_check": (api.design_check, 'Check a design document, given as {"design": the '
+                     "document}: every problem at its path in the document."),
     "layout_edit": (api.layout_edit, "Apply edits to a floor layout (null to begin one) and check "
                     "it: spaces, racks and their devices, pathways, outlets and the rest, each "
                     "named by its key, such as rack:A01. Edits apply all or none."),
-    "layout_check": (api.layout_check, "Check a floor layout with every check that applies to "
-                     "what is on it: each problem, with the keys of the parts it concerns."),
+    "layout_check": (api.layout_check, 'Check a floor layout, given as {"layout": the record}, '
+                     "with every check that applies to what is on it: each problem, with the keys "
+                     "of the parts it concerns."),
+    "design_from_layout": (api.design_from_layout, "The racks, devices and patch cables of a floor "
+                           "layout as a short design document, to edit with design_edit."),
+    "design_into_layout": (api.design_into_layout, "Put an edited design's racks, devices and "
+                           "patch cables back into the floor layout it came from, and check it."),
     "design_from_text": (api.design_from_text, "Start a design document from a "
                          "cross-connect's text."),
     "design_from_drawing": (api.design_from_drawing, "Get back the design document a PDF, "
@@ -159,6 +170,165 @@ TOOLS: dict[str, tuple[Any, str]] = {
                       "over. Draws it as SVG too, over the floor plan or as a Sankey diagram."),
 }  # fmt: skip
 
+_LOSS = "without a design margin: the preset's budget is compared with the link's own loss"
+_XC = ("The racks and their devices, a line each, then a cable a line: 'rack A, "
+       "generic-4-post-42u', 'U40 FP-A1, fiber-enclosure-1u', 'FP-A1 1-2 to FP-A1 3-4, "
+       "lc-lc-duplex-om4-2m'.")  # fmt: skip
+_DESIGN = ("The document itself: what a result of design_edit, design_from_text or "
+           "design_from_drawing holds under design, not the whole result.")  # fmt: skip
+_LAYOUT = ("The record itself: what a result of layout_edit holds under layout, not the whole "
+           "result.")  # fmt: skip
+
+# What each argument of each tool is. A tool's schema has these, and a test fails without one.
+ARGS: dict[str, dict[str, str]] = {
+    "lookup": {
+        "table": "The table to search.",
+        "query": "Words that must all be in a row's slug or name, such as '42u 600x1070'. "
+                 "Empty for every row.",
+        "limit": "The most rows to return. count in the result says how many matched.",
+    },
+    "check_assembly": {
+        "line": "An assembly's line, such as '2 x LC/UPC -> 2 x LC/UPC, OS2, 3 m' (any length), "
+                "its slug or its part number.",
+    },
+    "check_channel": {
+        "text": "What the light passes, in order, an item a line or joined by |: 'equipment "
+                "Switch, 2 x LC/UPC | lc-lc-duplex-os2-3m | equipment AP, 2 x LC/UPC'.",
+        "wavelengths_nm": "The wavelengths to give the loss at, such as [1310, 1550]. Null for "
+                          "the usual ones of the channel's fiber.",
+        "preset": "An optic, to check its power budget over the channel too: a slug from "
+                  "lookup('power-presets'), such as 10gbase-lr. Empty for none.",
+    },
+    "check_rack": {
+        "text": "The rack's line, then a line for each device: 'rack A01, "
+                "generic-cabinet-42u-600x1070, power 5 kW', then 'U40 SW-A01-1, switch-48-1u'. "
+                "U40 is the unit the device's bottom sits in.",
+    },
+    "check_cross_connect": {"text": _XC},
+    "power_budget": {
+        "preset": "The optic, by its slug.",
+        "loss_db": f"The path's loss in dB, {_LOSS}.",
+        "margin_db": "A margin to hold back from the budget, in dB. Null for the preset's own.",
+        "penalty_db": "A path penalty to add, in dB. Null for the preset's own.",
+    },
+    "plan_ip": {
+        "parent": "The block to divide, such as 10.20.0.0/22.",
+        "needs": "The subnets wanted, each an object with a name and its hosts.",
+        "growth_pct": "Room to grow in each subnet, as a percentage of its hosts.",
+        "gateway": "Which usable address of each subnet is its gateway.",
+    },
+    "check_ip": {
+        "subnets": "The subnets to check, each an object with a name and its network.",
+        "parent": "The block they should all fall in, such as 10.20.0.0/22. Empty for none.",
+    },
+    "render": {
+        "kind": "What the text describes.",
+        "text": "The text the check tool for that kind takes.",
+        "detail": "How much of an assembly to draw. The other kinds ignore it.",
+    },
+    "design_edit": {
+        "design": f"The design to edit, or null to start one. {_DESIGN}",
+        "edits": "The edits, applied in order, all or none. Each is an object with an op and "
+                 "that op's keys.",
+    },
+    "design_check": {"design": _DESIGN},
+    "layout_edit": {
+        "layout": f"The layout to edit, or null to begin one with a start edit. {_LAYOUT}",
+        "edits": "The edits, applied in order, all or none. Each is an object with an op and "
+                 "that op's keys.",
+    },
+    "layout_check": {"layout": _LAYOUT},
+    "design_from_layout": {"layout": _LAYOUT},
+    "design_into_layout": {
+        "design": f"The design made from that layout, edited. {_DESIGN}",
+        "layout": f"The layout it came from. {_LAYOUT}",
+    },
+    "design_from_text": {
+        "text": _XC,
+        "name": "The design's name. Empty for the one in the text.",
+    },
+    "design_from_drawing": {
+        "data": "The file's content: an SVG as its text, a PDF, DXF or PNG as base64.",
+    },
+    "hall_example": {},
+    "hall_plan": {
+        "hall": "The hall as TOML: hall in hall_example's result, with your own numbers.",
+        "rules": "What a layout must meet and what makes one better, as TOML: rules in "
+                 "hall_example's result, changed as you need.",
+        "svg": "Whether to draw the best layout too.",
+    },
+    "tray_study_example": {},
+    "tray_branches": {
+        "study": "The tray study: what tray_study_example's result holds under study, with your "
+                 "own racks, trays and cables.",
+        "start": "The racks to follow cables from, by name, such as ['MDA']. Null for the "
+                 "study's own starts. Give start or point, not both.",
+        "point": "A place on a tray to start from instead, such as {'tray': 'Row A', 'x_mm': "
+                 "4000, 'y_mm': 1935}.",
+        "phase": "The trays as they are after this phase of the build. Null for all of them.",
+        "drawing": "plan to draw the flows over the floor plan, diagram to draw them by "
+                   "distance. Empty for none.",
+    },
+}  # fmt: skip
+
+_SUBNET = {
+    "name": {**TEXT, "description": "What it is for, such as Staff Wi-Fi."},
+    "network": {**TEXT, "description": "Its network, such as 10.20.0.0/24."},
+    "hosts": {"type": "integer", "description": "How many addresses its devices need."},
+    "vlan": {"type": "integer", "description": "Its VLAN id."},
+    "site": {**TEXT, "description": "The site it belongs to."},
+    "reserved": {"type": "integer", "description": "Addresses its routers take: 1 for a gateway, "
+                 "3 for a redundant pair, 0 for none."},
+}  # fmt: skip
+_NEED = {
+    **_SUBNET,
+    "network": {**TEXT, "description": "An existing network to keep, in place of a new one."},
+    "growth_pct": {**NUMBER, "description": "Its own room to grow, in place of the plan's."},
+    "prefixlen": {"type": "integer", "description": "Its exact size, such as 24, in place of one "
+                  "worked out from hosts."},
+}  # fmt: skip
+
+
+def _shapes() -> dict[tuple[str, str], dict[str, Any]]:
+    """What an argument takes beyond its type: a fixed list of values, or its items' keys."""
+    from .optical.budget import POWER_PRESETS
+    from .spaces.floor import SPACE_KINDS
+    from .spaces.layout_edits import PARTS
+
+    def rows(fields: dict, *needs: str) -> dict[str, Any]:
+        return {"items": {"type": "object", "properties": fields, "required": [*needs]}}
+
+    spaces, parts = {("add-space", "kind"): SPACE_KINDS}, {("add", "part"): PARTS}
+    return {
+        ("lookup", "table"): {"enum": list(api.TABLES)},
+        ("power_budget", "preset"): {"enum": list(POWER_PRESETS)},
+        ("plan_ip", "gateway"): {"enum": ["first", "last"]},
+        ("plan_ip", "needs"): rows(_NEED, "name"),
+        ("check_ip", "subnets"): rows(
+            {**_SUBNET, "gateway": {**TEXT, "description": "Its gateway's address."}},
+            "name", "network"),
+        ("render", "kind"): {"enum": list(api.RENDERS)},
+        ("render", "detail"): {"enum": ["detailed", "simple"]},
+        ("design_edit", "edits"): {"items": edit_schema(DESIGN, spaces)},
+        ("layout_edit", "edits"): {"items": edit_schema(LAYOUT, parts)},
+    }  # fmt: skip
+
+
+def _described(tool: str, fn: Any, shapes: dict) -> inspect.Signature:
+    """``fn``'s signature with each argument's description and shape, for the tool's schema. They
+    only describe: the function itself refuses a wrong value, with what it takes."""
+    from typing import Annotated
+
+    from pydantic import Field
+
+    sig = inspect.signature(fn)
+    return sig.replace(parameters=[
+        p.replace(annotation=Annotated[Any if p.annotation is p.empty else p.annotation, Field(
+            description=ARGS[tool][name], json_schema_extra=shapes.get((tool, name)))])
+        for name, p in sig.parameters.items()
+    ], return_annotation=dict[str, Any])  # fmt: skip
+
+
 _PLAN_CHANNEL = """\
 Plan a fiber channel from {a} to {b}{reach}{preset}.
 1. Use lookup("assemblies") and lookup("power-presets") to find the cords and the optics.
@@ -177,7 +347,7 @@ Then report units used and free, weight and power against their limits, and call
 render("rack", text) to show the elevation."""
 
 
-def _refusing(fn, error: type[Exception]):
+def _refusing(fn, error: type[Exception], signature: inspect.Signature):
     """``fn`` as an MCP tool: run in a worker thread for at most ``api.MAX_SECONDS``, with an
     ``ApiError`` (an input past a limit, an unknown table) or a call that runs past the limit
     raised as the MCP tool error, so the agent reads its message.
@@ -201,10 +371,9 @@ def _refusing(fn, error: type[Exception]):
                         "send a smaller input.") from None  # fmt: skip
 
     # Plain JSON objects, so the tool returns structured content as well as text.
-    call.__signature__ = inspect.signature(fn).replace(  # type: ignore[attr-defined]
-        return_annotation=dict[str, Any]
-    )
-    call.__annotations__ = {**fn.__annotations__, "return": dict[str, Any]}
+    call.__signature__ = signature  # type: ignore[attr-defined]
+    call.__annotations__ = {n: p.annotation for n, p in signature.parameters.items()}
+    call.__annotations__["return"] = dict[str, Any]
     return call
 
 
@@ -222,11 +391,12 @@ def server() -> Any:
 
     out = MCPServer(NAME, title="ictdesign", version=__version__, instructions=GUIDE,
                     website_url="https://www.ictdesign.dev", log_level="WARNING")  # fmt: skip
+    shapes = _shapes()
     for name, (fn, description) in TOOLS.items():
         hints = ToolAnnotations(title=name.replace("_", " ").capitalize(), read_only_hint=True,
                                 idempotent_hint=True, open_world_hint=False)  # fmt: skip
         out.tool(name, description=description, annotations=hints, structured_output=True)(
-            _refusing(fn, ToolError)
+            _refusing(fn, ToolError, _described(name, fn, shapes))
         )
 
     @out.resource("ictdesign://guide", name="guide", mime_type="text/plain",

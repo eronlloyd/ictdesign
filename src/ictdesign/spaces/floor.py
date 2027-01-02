@@ -58,6 +58,7 @@ if TYPE_CHECKING:  # typed here, imported where used: these modules import this 
     from ..pathways.services import ServiceRun
     from ..pathways.systems import PathwaySystem
     from ..pathways.tap_boxes import TapBox
+    from ..references import Basis
     from ..routing.rules import Plenum
     from ..supports.racking import Racking
     from .backboards import Backboard
@@ -629,7 +630,8 @@ class Layout:
     """A floor with its spaces, placed racks, pathways and perforated tiles, and (from
     ``spaces.hall``) its aisle containment, coordination zones and the heights its checks
     keep. ``building`` says which model and room it was planned in, and ``mirrored_from`` the
-    layout it mirrors. ``check`` finds what does not fit; ``floor_plan`` draws it."""
+    layout it mirrors. ``design.from_layout`` writes its racks, devices and ``patch_cables`` as
+    a short document. ``check`` finds what does not fit; ``floor_plan`` draws it."""
 
     floor: Floor
     spaces: list[Space] = field(default_factory=list)
@@ -667,6 +669,8 @@ class Layout:
     backboards: list[Backboard] = field(default_factory=list)  # plywood on the walls
     building: BuildingRoom | None = None  # None: the room is made up, or drawn here
     mirrored_from: str = ""  # the name of the layout it is the mirror image of
+    patch_cables: list[str] = field(default_factory=list)  # lines of cabling.patching
+    basis: tuple[Basis, ...] = ()  # the editions of codes and standards it is held to
 
     def ceiling(self, space: Space | None = None) -> float:
         """The clear height of ``space`` above the finished floor: its own ``ceiling_mm``, else

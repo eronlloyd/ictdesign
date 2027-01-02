@@ -257,13 +257,13 @@ Where trays meet, draw one fitting (a 4-way cross, a 3-way tee, a bend), each op
 
 ### one-tray-width
 
-A tray keeps one width through its whole run and round its bends; it changes only at a tee or a cross, and never takes a reducer that the design doesn't ask for.
+A tray keeps one width through its whole run and round its bends; it changes only at a tee or a cross, and never takes a reducer that the design doesn't ask for. Past a tee or a cross it still has room for the cables that go on.
 
 - **Basis:** convention, reported as warning by default
 - **Exceptions:** Where a reducer is specified, override the convention with the reason.
-- **Problem kinds:** `tray-reducer`
-- **Enforced by:** `ictdesign.pathways.components.check_widths`, `tests/test_pathways_detail.py::test_a_reducer_no_one_asked_for_is_a_warning`
-- **Source:** ictdesign design convention
+- **Problem kinds:** `tray-reducer`, `tray-narrowed`
+- **Enforced by:** `ictdesign.pathways.components.check_widths`, `ictdesign.routing.tray_widths.check_narrowed`, `tests/test_pathways_detail.py::test_a_reducer_no_one_asked_for_is_a_warning`, `tests/test_routing_tray_widths.py::test_a_change_of_width_at_a_change_of_level_is_a_warning`, `tests/test_routing_tray_widths.py::test_a_tray_too_narrow_past_a_tee_is_a_warning`
+- **Source:** ictdesign design convention, confirmed in design review on 2027-01-02
 
 ### tray-supports
 

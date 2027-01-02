@@ -4,6 +4,10 @@
     "properties": {
       "gateway": {
         "default": "first",
+        "enum": [
+          "first",
+          "last"
+        ],
         "type": "string"
       },
       "growth_pct": {
@@ -12,7 +16,35 @@
       },
       "needs": {
         "items": {
-          "additionalProperties": true,
+          "properties": {
+            "growth_pct": {
+              "type": "number"
+            },
+            "hosts": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "network": {
+              "type": "string"
+            },
+            "prefixlen": {
+              "type": "integer"
+            },
+            "reserved": {
+              "type": "integer"
+            },
+            "site": {
+              "type": "string"
+            },
+            "vlan": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "name"
+          ],
           "type": "object"
         },
         "type": "array"

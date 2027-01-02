@@ -26,6 +26,7 @@ inline as SVG text (``render``).
 
 import json
 import math
+import re
 from dataclasses import fields, is_dataclass
 from typing import Any
 
@@ -38,7 +39,7 @@ __all__ = [
     "MAX_SECONDS", "MAX_TEXT_CHARS", "RENDERS", "TABLES",
     "ApiError",
     "assembly", "channel", "cross_connect", "design_check", "design_edit", "design_from_drawing",
-    "design_from_text", "hall_example", "hall_plan",
+    "design_from_layout", "design_from_text", "design_into_layout", "hall_example", "hall_plan",
     "ip_check", "ip_plan", "layout_check", "layout_edit", "lookup", "power_budget",
     "rack", "render", "rules", "RULES",
 ]  # fmt: skip
@@ -365,6 +366,8 @@ def _design(data: dict | None):
         return Design()
     if not isinstance(data, dict):
         raise ApiError("A design is an object, as design_edit returns it.")
+    if isinstance(data.get("design"), dict):
+        raise ICTDesignError("That is a tool's whole result: pass on what is under its “design”.")
     size = sum(len(r.get("devices", ())) for r in data.get("racks", ()) if isinstance(r, dict))
     size += len(data.get("spaces", ())) + len(data.get("racks", ())) + len(data.get("cables", ()))
     if size > MAX_ITEMS:
@@ -409,6 +412,7 @@ def _edit(d, edit: dict):
     from inspect import signature
 
     from . import design as D
+    from ._edit_forms import DESIGN, wrong_type
 
     if not isinstance(edit, dict) or edit.get("op") not in EDITS:
         raise D.DesignError(f"An edit is an object with an op, one of {', '.join(EDITS)}.")
@@ -421,10 +425,12 @@ def _edit(d, edit: dict):
     if unknown := set(args) - set(params):
         raise D.DesignError(f"{edit['op']} takes {', '.join(params)}, not "
                             f"{', '.join(sorted(unknown))}.")  # fmt: skip
-    try:
-        return fn(d, **args)
-    except TypeError as e:
-        raise D.DesignError(f"{edit['op']}: {e}.") from None
+    # null for a key that can be left out is the same as leaving it out
+    optional = {p.name for p in sig if p.default is not p.empty}
+    args = {k: v for k, v in args.items() if v is not None or k not in optional}
+    if wrong := wrong_type(DESIGN[edit["op"]], args):
+        raise D.DesignError(f"{edit['op']}: {wrong}.")
+    return fn(d, **args)
 
 
 def design_edit(design: dict | None, edits: list[dict]) -> dict:
@@ -433,7 +439,8 @@ def design_edit(design: dict | None, edits: list[dict]) -> dict:
     and the arguments of the ``ictdesign.design`` function of that name, such as ``{"op":
     "place", "rack": "A", "device_type": "switch-48-1u", "position": 40}``. The edits apply
     all or none: one that can't apply returns the design unchanged with a problem of kind
-    ``edit`` at its index (``edits[2]``). Otherwise the changed design comes back, one
+    ``edit`` at its index (``edits[2]``), and a ``hint`` with a line that fits when a key is
+    missing, unknown or holds the wrong kind of value. Otherwise the changed design comes back, one
     ``revision`` on for each edit, with its problems and its cross-connect ``text``.
 
     Parameters
@@ -455,7 +462,12 @@ def design_edit(design: dict | None, edits: list[dict]) -> dict:
     ...     {"op": "place", "rack": "A", "device_type": "switch-48-1u", "position": 40}])
     >>> r["ok"], r["design"]["revision"], r["text"]
     (True, 3, 'rack A, generic-4-post-42u\\nU40 switch-48-1u')
+    >>> p = design_edit(r["design"], [{"op": "move", "device": "SW-1"}])["problems"][0]
+    >>> p["message"], p["hint"]
+    ('move needs position.', 'Such as {"op": "move", "device": "SW-1", "position": 38}')
     """
+    from ._edit_forms import DESIGN, hint
+
     edits = _items(edits, "edits")
     try:
         start = _design(design)
@@ -470,7 +482,8 @@ def design_edit(design: dict | None, edits: list[dict]) -> dict:
         try:
             d = _edit(d, edit)
         except ValueError as e:
-            p = Problem("edit", str(e), (f"edits[{i}]",), path=f"edits[{i}]")
+            p = Problem("edit", str(e), (f"edits[{i}]",), path=f"edits[{i}]",
+                        hint=hint(DESIGN, edit))  # fmt: skip
             return _design_result(start, [p], applied=0)
     return _design_result(d, applied=len(edits))
 
@@ -486,6 +499,8 @@ def _layout(data: Any):
 
     if not isinstance(data, dict):
         raise ApiError("A layout is an object, as layout_edit returns it.")
+    if isinstance(data.get("layout"), dict):
+        raise ICTDesignError("That is a tool's whole result: pass on what is under its “layout”.")
     size = sum(len(v) for v in data.values() if isinstance(v, list))
     size += sum(len(r["rack"].get("devices") or ()) for r in data.get("racks") or ()
                 if isinstance(r, dict) and isinstance(r.get("rack"), dict))  # fmt: skip
@@ -534,7 +549,8 @@ def layout_edit(layout: dict | None, edits: list[dict]) -> dict:
     returns it, or None to begin one; each edit is an object with an ``op`` (one of
     ``LAYOUT_EDITS``) and the arguments of the ``ictdesign.spaces.layout_edits`` function of that
     name. The first edit of a new layout is ``start``. The edits apply all or none: one that can't
-    apply returns the layout unchanged, None if there was none, with a problem of kind ``edit``.
+    apply returns the layout unchanged, None if there was none, with a problem of kind ``edit``
+    at its index, and a ``hint`` as ``design_edit`` gives.
 
     Parameters
     ----------
@@ -558,6 +574,8 @@ def layout_edit(layout: dict | None, edits: list[dict]) -> dict:
     >>> r["applied"], [(p["kind"], p["keys"]) for p in r["problems"] if p["severity"] == "error"]
     (2, [('floor', ['rack:B'])])
     """
+    from ._edit_forms import LAYOUT, hint
+    from .design import Problem as DesignProblem
     from .spaces.layout_edits import edit
 
     edits = _items(edits, "edits")
@@ -570,9 +588,87 @@ def layout_edit(layout: dict | None, edits: list[dict]) -> dict:
     try:
         done = edit(start, edits)
     except ValueError as e:
-        p = Problem("edit", str(e))
+        at = re.match(r"edits\[(\d+)\]", str(e))  # which one: edit() begins its message with it
+        path, tip = (at[0], hint(LAYOUT, edits[int(at[1])])) if at else ("", "")
+        p = DesignProblem("edit", str(e), (path,) if path else (), path=path, hint=tip)
         return _result([p], layout=layout, checked=[], not_checked=[], applied=0)
     return _layout_result(done, applied=len(edits))
+
+
+def design_from_layout(layout: dict) -> dict:
+    """The racks of a floor layout as a design document (``design.from_layout``): short enough to
+    read and edit with ``design_edit``, and put back with ``design_into_layout``.
+
+    Parameters
+    ----------
+    layout
+        The layout's record.
+
+    Returns
+    -------
+    dict
+        The ``design``, its ``text`` and the problems of its cables, read onto the layout's own
+        devices with the modules in them, which a design doesn't show.
+    """
+    from dataclasses import replace
+
+    from .design import check_patching, from_layout
+
+    try:
+        made = _layout(layout)
+        d = from_layout(made)
+    except ApiError:
+        raise
+    except ValueError as e:
+        return _failed(e)
+    found = [replace(p, path=(at := p.path.removeprefix("patch_")), refs=(at,) if at else ())
+             for p in check_patching(made)]  # fmt: skip
+    return _design_result(d, found)
+
+
+def design_into_layout(design: dict, layout: dict) -> dict:
+    """A design's racks, devices, cables and basis put back into the floor layout it was written
+    from (``design.into_layout``). Everything else in the layout stays as it is.
+
+    Parameters
+    ----------
+    design
+        The design document, as ``design_from_layout`` or ``design_edit`` returns it.
+    layout
+        The layout's record.
+
+    Returns
+    -------
+    dict
+        The layout and its problems, as ``layout_check`` gives them. A design that needs a place on
+        the floor, such as for a new rack, returns the layout unchanged with a problem of kind
+        ``edit``.
+
+    Examples
+    --------
+    >>> room = layout_edit(None, [
+    ...     {"op": "start", "name": "TR", "width_mm": 3600, "depth_mm": 3000},
+    ...     {"op": "add", "part": "rack", "name": "A", "rack_type": "generic-4-post-42u",
+    ...      "x_mm": 1200, "y_mm": 900}])["layout"]
+    >>> d = design_from_layout(room)["design"]
+    >>> d = design_edit(d, [{"op": "place", "rack": "A", "device_type": "switch-48-1u",
+    ...                      "position": 40, "name": "SW-1"}])["design"]
+    >>> design_into_layout(d, room)["layout"]["racks"][0]["rack"]["devices"]
+    [{'device_type': 'switch-48-1u', 'position': 40, 'name': 'SW-1'}]
+    """
+    from .design import into_layout
+
+    try:
+        start, d = _layout(layout), _design(design)
+    except ApiError:
+        raise
+    except ValueError as e:
+        return _failed(e)
+    try:
+        done = into_layout(d, start)
+    except ValueError as e:
+        return _result([Problem("edit", str(e))], layout=layout, checked=[], not_checked=[])
+    return _layout_result(done)
 
 
 def design_from_text(text: str, name: str = "") -> dict:
