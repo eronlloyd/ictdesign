@@ -10,6 +10,10 @@ height, length and fullest stretch, and the turn at its end. Legs are measured f
 corner; the route's own length follows each bend's centerline and the sweep of its drops, so it
 differs a little from their sum.
 
+Given the cables' ``pathways.rack_paths``, it goes on into the two racks: down the vertical cable
+manager, through the horizontal one and to the port's rack unit, with each manager's fill. Given
+``coils``, the slack coiled in the trays is drawn where it lies.
+
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.routing import Cable, route_cables
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
@@ -29,19 +33,22 @@ differs a little from their sum.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..precision import EPS, fmt
 from ..spaces.routes import corner_legs, drops
 from .components import SNAP_MM, VERTICAL_KINDS, Component, along, components, vertical_outline
+from .managers import PANEL_WIDTH_MM
 from .tray_supports import rod_at, supports
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw import Drawing
-    from ..spaces.floor import Layout, PlacedRack
+    from ..routing.tray_coils import SlackCoil
+    from ..spaces.floor import Layout, PlacedRack, Point
+    from .rack_paths import RackEnd, RackPaths
     from .routing import CablePlan
 
 __all__ = ["RouteLeg", "route_elevation", "route_legs"]
@@ -161,12 +168,16 @@ def _styles():
         "level-label": Style(color="#444444", layer="dimensions"),
         "note": Style(color=ink, layer="notes"),
         "title": Style(color=ink, layer="notes"),
+        "manager": Style(fill="#dfe8df", stroke="#4d6b4d", width=8.0, layer="equipment"),
+        "over": Style(fill="#f6d5d2", stroke="#b3261e", width=12.0, layer="equipment"),
+        "coil": Style(fill="#cfe0f3", stroke="#0b5cad", width=10.0, layer="cabling"),
         "tag": Style(fill="#ffffff", stroke="#0b5cad", width=10.0, layer="labels"),
     }
 
 
 def route_elevation(layout: Layout, plan: CablePlan, cable: str, *, title: str | None = None,
-                    supports: bool = True) -> Drawing:  # fmt: skip
+                    supports: bool = True, paths: RackPaths | None = None,
+                    coils: Iterable[tuple[float, SlackCoil]] = ()) -> Drawing:  # fmt: skip
     """One cable's route in elevation, its legs laid end to end along one line at true heights.
 
     Each leg shows its tray in side view with its fittings, its supports up to the ceiling and
@@ -188,11 +199,22 @@ def route_elevation(layout: Layout, plan: CablePlan, cable: str, *, title: str |
         The title; the cable and its two ends by default.
     supports
         Whether to draw the hangers and stands.
+    paths
+        The way on into the racks (``pathways.rack_paths.rack_paths``), for the ends it has.
+    coils
+        The slack coiled in the trays: how far along the legs each coil's middle is, in m from the
+        first, and the coil. Those that overlap are piled up. Each is drawn on
+        the tray's floor, though it may lie on other cables.
 
     Returns
     -------
     Drawing
         The elevation, in mm at full size.
+
+    Raises
+    ------
+    RoutingError
+        The plan has no such cable, or a coil is past the end of its trays.
     """
     from ..draw import Circle, Dim, Drawing, Line, Meta, Polygon, Polyline, Rect, Text
     from ..draw.drawing import standard_layers
@@ -224,6 +246,8 @@ def route_elevation(layout: Layout, plan: CablePlan, cable: str, *, title: str |
         lo, hi = min(lo, x0), max(hi, x1)
         d.add(Rect(x0, -h, x1 - x0, h, style="rack", title=f"{p.rack.name}, {h:g} mm high",
                    meta=Meta(kind="rack")))  # fmt: skip
+        if paths and (inner := paths.end(cable, "a" if side < 0 else "b")):
+            d.add(*_managers(p, inner, paths, s, at, u, h))
         levels.setdefault(round(h), f"Rack top +{h:g}")
         tops.append(h)
 
@@ -309,6 +333,9 @@ def route_elevation(layout: Layout, plan: CablePlan, cable: str, *, title: str |
         bend = [(s - side * rad * (1 - math.sin(a)), z - down * rad * (1 - math.cos(a)))
                 for a in (k * math.pi / 16 for k in range(9))]  # fmt: skip
         tail = [*bend, (s, foot)]  # from the tray, round, and down to the rack
+        if paths and (inner := paths.end(cable, "a" if side < 0 else "b")):
+            at = leg.start if side < 0 else leg.end
+            tail += _inside(layout.racks[i], inner, s, at, _unit(leg.start, leg.end), foot)
         cable_pts = [*tail[::-1], *cable_pts] if side < 0 else [*cable_pts, *tail]
         drop = vertical.get((i, leg.pathway))
         if drop is not None:
@@ -317,6 +344,7 @@ def route_elevation(layout: Layout, plan: CablePlan, cable: str, *, title: str |
     d.add(Polyline(tuple((x, -z) for x, z in _along(cable_pts)), style="cable", title=cable,
                    meta=Meta(id=cable, kind="cable")))  # fmt: skip
 
+    d.add(*_coiled(run, coils, total, size))
     for z, at_level in heights.items():
         levels[z] = f"{', '.join(at_level)} {z:+g}"
     ceiling = layout.floor.ceiling_mm
@@ -382,6 +410,8 @@ def route_elevation(layout: Layout, plan: CablePlan, cable: str, *, title: str |
                f"vertical + {fmt(r.slack_m, 'm')} slack = {fmt(r.length_m, 'm')}. "
                "The legs are unrolled at true scale, corner to corner; the route rounds them.",
                size, anchor="start", style="note"),
+          *(Text(lo, top + (len(rows) + k) * size * 1.7 + size * 0.6, text, size, anchor="start",
+                 style="note") for k, text in enumerate(_said(paths, cable, names), 1)),
           Text(lo, head - size * 2.6, d.title, size * 1.6, anchor="start",
                style="title"))  # fmt: skip
     return d.fit(size * 3)
@@ -478,3 +508,119 @@ def _support(x: float, c: Component, size: float) -> list:
 def _along(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
     """The points without repeats."""
     return [points[0], *(q for p, q in pairwise(points) if math.dist(p, q) > EPS)]
+
+
+def _managers(p: PlacedRack, inner: RackEnd, paths: RackPaths, s: float, at: Point, u: Point,
+              height: float) -> list[Any]:  # fmt: skip
+    """The managers of a rack on the cable's face, in side view, and the port's rack unit."""
+    from ..draw import Circle, Meta, Rect
+    from .rack_paths import horizontal_managers, unit_height_mm, vertical_managers
+
+    def span(left: float, back: float, width: float, depth: float) -> tuple[float, float]:
+        ts = [(x - at[0]) * u[0] + (y - at[1]) * u[1] for x, y in (
+            p.local(left + i * width / 2, back + j * depth / 2)
+            for i in (-1, 1) for j in (-1, 1))]  # fmt: skip
+        return s + min(ts), s + max(ts)
+
+    def look(name: str) -> tuple[str, str]:
+        found = paths.manager(inner.rack, name)
+        if found is None:
+            return "manager", f"{name}, empty"
+        return ("over" if found.status == "over" else "manager",
+                f"{name}, {fmt(found.fill_pct, 'pct')} full")  # fmt: skip
+
+    wide, deep = _footprint(p)
+    out: list[Any] = []
+    for m in vertical_managers(p, inner.face):
+        x0, x1 = span(m.left_mm, m.back_mm, m.width_mm, m.depth_mm)
+        style, title = look(m.name)
+        out.append(Rect(x0, -height, x1 - x0, height, style=style, title=title,
+                        meta=Meta(id=f"{inner.rack}:{m.name}", kind="manager")))  # fmt: skip
+    for dev in horizontal_managers(p):
+        if dev.face != inner.face:
+            continue
+        depth = dev.device_type.depth_mm or 0.0
+        x0, x1 = span(wide / 2, depth / 2 if dev.face == "front" else deep - depth / 2,
+                      PANEL_WIDTH_MM, depth)  # fmt: skip
+        tall = dev.device_type.u_height * p.rack.rack_type.unit_mm
+        mid = unit_height_mm(p, (dev.position or 0) + (dev.device_type.u_height - 1) / 2)
+        style, title = look(dev.label)
+        out.append(Rect(x0, -mid - tall / 2, x1 - x0, tall, style=style, title=title,
+                        meta=Meta(id=f"{inner.rack}:{dev.label}", kind="manager")))  # fmt: skip
+    x0, x1 = span(wide / 2, 0.0 if inner.face == "front" else deep, 0.0, 0.0)
+    out.append(Circle(x0, -inner.height_mm, 18.0, style="tag",
+                      title=f"{inner.cable} plugs in at U{inner.u:g}"))  # fmt: skip
+    return out
+
+
+def _footprint(p: PlacedRack) -> tuple[float, float]:
+    from ..spaces.rack_views import frame
+
+    f = frame(p.rack.rack_type)
+    return f.width_mm, f.depth_mm
+
+
+def _inside(p: PlacedRack, inner: RackEnd, s: float, at: Point, u: Point,
+            foot: float) -> list[tuple[float, float]]:  # fmt: skip
+    """A cable's way from where it reaches its rack to its port: across to the vertical manager,
+    along it, through the horizontal one and on to the unit."""
+    from .rack_paths import horizontal_managers, unit_height_mm, vertical_managers
+
+    def along_leg(left: float, back: float) -> float:
+        x, y = p.local(left, back)
+        return s + (x - at[0]) * u[0] + (y - at[1]) * u[1]
+
+    wide, deep = _footprint(p)
+    port = along_leg(wide / 2, 0.0 if inner.face == "front" else deep)
+    down = next((m for m in vertical_managers(p, inner.face) if m.name == inner.vertical), None)
+    x = along_leg(down.left_mm, down.back_mm) if down else port
+    level = next((unit_height_mm(p, (d.position or 0) + (d.device_type.u_height - 1) / 2)
+                  for d in horizontal_managers(p) if d.label == inner.horizontal),
+                 inner.height_mm)  # fmt: skip
+    return [(x, foot), (x, level), (port, level), (port, inner.height_mm)]
+
+
+def _coiled(run: Sequence[RouteLeg], coils: Iterable[tuple[float, SlackCoil]], total: float,
+            size: float) -> list[Any]:  # fmt: skip
+    """The coils in side view on the floor of their trays, those that overlap one on another."""
+    from ..draw import Meta, Rect, Text
+    from .routing import RoutingError
+
+    out: list[Any] = []
+    lying: list[tuple[float, float, float]] = []  # (from, to, top) of each one drawn
+    for at_m, coil in coils:
+        at, half = at_m * 1000, coil.outside_mm / 2
+        if not 0 <= at <= total:
+            raise RoutingError(f"The trays run {fmt(total / 1000, 'm')}, so no coil lies "
+                               f"{at_m:g} m along them.")  # fmt: skip
+        leg = next(x for x in run if at <= x.at_mm + x.length_mm + EPS)
+        under = [t for a, b, t in lying if a < at + half and at - half < b]
+        low = max([leg.elevation_mm, *under])
+        top = low + coil.bundle_mm
+        lying.append((at - half, at + half, top))
+        many = f"{coil.cable.count} × " if coil.cable.count > 1 else ""
+        said = f"{many}{fmt(coil.length_m, 'm')} of slack"
+        out += [Rect(at - half, -top, 2 * half, coil.bundle_mm, style="coil",
+                     title=f"{said}, {coil.turns:.0f} turns {coil.outside_mm:g} mm across",
+                     meta=Meta(kind="coil"))]  # fmt: skip
+        if not under:
+            out.append(Text(at, -leg.elevation_mm + size * 0.9, said, size * 0.9, style="label"))
+    return out
+
+
+def _said(paths: RackPaths | None, cable: str, names: Sequence[str]) -> list[str]:
+    """A line for each end that goes on into its rack: its managers, their fill, its length."""
+    out = []
+    for end, name in zip("ab", names, strict=True):
+        inner = paths.end(cable, end) if paths else None
+        if paths is None or inner is None:
+            continue
+        way = [
+            f"{n} ({fmt(f.fill_pct, 'pct')} full{', OVER its limit' * (f.status == 'over')})"
+            for n in (inner.vertical, inner.horizontal)
+            if (f := paths.manager(inner.rack, n))
+        ]
+        through = f"through {' and '.join(way)} " if way else ""
+        out.append(f"In {name}: {through}to unit {inner.u:g}, {fmt(inner.inside_m, 'm')} taken "
+                   "from the slack.")  # fmt: skip
+    return out
