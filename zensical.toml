@@ -91,6 +91,7 @@ nav = [
         { "Plan cable tray per MW for a GPU cluster" = "howto/tray-capacity.md" },
         { "Follow a fabric's cable weight to the hanger" = "howto/cable-weight.md" },
         { "Bring power, coolant and data to every cabinet" = "howto/services-over-a-row.md" },
+        { "Build brackets, stands and frames of strut" = "howto/strut-frames.md" },
       ] },
       { "Outside plant" = [
         { "Plan a campus's outside plant" = "howto/outside-plant.md" },
@@ -339,6 +340,8 @@ nav = [
     ] },
     { "Supports" = [
       "reference/supports/index.md",
+      { "supports.bars" = "reference/supports/bars.md" },
+      { "supports.brackets" = "reference/supports/brackets.md" },
       { "supports.checks" = "reference/supports/checks.md" },
       { "supports.device_mounts" = "reference/supports/device_mounts.md" },
       { "supports.frame_views" = "reference/supports/frame_views.md" },
@@ -811,6 +814,7 @@ nav = [
       { "ifc.beside" = "reference/ifc/beside.md" },
       { "ifc.building_joints" = "reference/ifc/building_joints.md" },
       { "ifc.fire" = "reference/ifc/fire.md" },
+      { "ifc.frames" = "reference/ifc/frames.md" },
       { "ifc.framing" = "reference/ifc/framing.md" },
       { "ifc.furniture" = "reference/ifc/furniture.md" },
       { "ifc.guid" = "reference/ifc/guid.md" },
