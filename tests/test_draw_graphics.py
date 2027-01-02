@@ -208,7 +208,7 @@ def test_reads_a_path_and_says_what_is_wrong(tmp_path):
     with pytest.raises(GraphicError, match="No such file"):
         read_graphic(tmp_path / "none.png", "a")
     with pytest.raises(GraphicError, match="PNG or JPEG"):
-        read_graphic(b"%PDF-1.7", "a")
+        read_graphic(b"GIF89a", "a")
     with pytest.raises(GraphicError, match="<text>"):
         read_graphic('<svg viewBox="0 0 1 1"><text>Hi</text></svg>', "a")
     with pytest.raises(GraphicError, match="an id"):
@@ -220,6 +220,132 @@ def test_reads_a_path_and_says_what_is_wrong(tmp_path):
 def test_artwork_outside_an_svgs_view_is_cut():
     (g,) = read_graphic('<svg viewBox="5 5 10 10"><circle r="9"/></svg>', "a").items
     assert g.clip == (5, 5, 10, 10)
+
+
+# --- a page of a PDF ---------------------------------------------------------------------------
+
+
+def paper(*marks, turned: int = 0) -> bytes:
+    """A PDF with an empty page, then one 100 × 50 pt: a red box at its bottom left corner, a blue
+    one at its top right, a word, a link and a note of its maker's."""
+    pytest.importorskip("reportlab")
+    pypdf = pytest.importorskip("pypdf")
+    from reportlab.pdfgen.canvas import Canvas
+
+    buffer = io.BytesIO()
+    c = Canvas(buffer, pagesize=(100, 50), invariant=1)
+    c.showPage()
+    c.setFillColorRGB(1, 0, 0)
+    c.rect(0, 0, 30, 20, stroke=0, fill=1)
+    c.setFillColorRGB(0, 0, 1)
+    c.rect(70, 30, 30, 20, stroke=0, fill=1)
+    c.drawString(35, 20, "ANCHOR")
+    c.linkURL("https://example.com/", (0, 0, 9, 9))
+    c.showPage()
+    c.save()
+    writer = pypdf.PdfWriter(clone_from=io.BytesIO(buffer.getvalue()))
+    page = writer.pages[1]
+    page[pypdf.generic.NameObject("/PieceInfo")] = pypdf.generic.DictionaryObject(
+        {pypdf.generic.NameObject("/Maker"): pypdf.generic.TextStringObject("private words")}
+    )
+    if turned:
+        page.rotate(turned)
+    for mark in marks:
+        writer.add_annotation(1, mark)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def look(image, *points) -> list[str]:
+    """The colors at points given as shares of an image's width and height."""
+    found = []
+    for x, y in points:
+        r, g, b = image.convert("RGB").getpixel((int(x * image.width), int(y * image.height)))
+        found.append("white" if min(r, g, b) > 200 else "red" if r > b else "blue")
+    return found
+
+
+CORNERS = ((0.1, 0.1), (0.9, 0.1), (0.9, 0.9), (0.1, 0.9))  # clockwise from the top left
+
+
+@pytest.mark.parametrize("turned", [0, 90, 180, 270])
+def test_a_pdf_page_is_lines_in_pdf_and_a_picture_elsewhere(turned):
+    pdfium = pytest.importorskip("pypdfium2")
+    image = pytest.importorskip("PIL.Image")
+    from ictdesign.draw.pdf import pdf_pages
+    from ictdesign.draw.png import png_file
+
+    d = read_graphic(paper(turned=turned), "a1", page=2)
+    wide, high = (50, 100) if turned % 180 else (100, 50)
+    assert d.view[2:] == pytest.approx((wide * 25.4 / 72, high * 25.4 / 72))
+    corners = ["white", "blue", "white", "red"]
+    n = turned // 90
+    expected = corners[-n:] + corners[:-n] if n else corners
+    out = pdf_pages([d], invariant=True)
+    page = pdfium.PdfDocument(out)[0]
+    assert look(page.render(scale=2).to_pil(), *CORNERS) == expected
+    assert look(image.open(io.BytesIO(png_file(d, width_px=200))), *CORNERS) == expected
+    assert "ANCHOR" in page.get_textpage().get_text_range()
+    assert b"/Subtype /Image" not in out
+    assert out == pdf_pages([read_graphic(paper(turned=turned), "a1", page=2)], invariant=True)
+    assert b"data:image/png" in svg_file(d)
+
+
+def test_a_pdf_page_leaves_links_and_private_notes_behind():
+    pypdf = pytest.importorskip("pypdf")
+    (it,) = read_graphic(paper(), "a1", page=2).items[0].items
+    alone = pypdf.PdfReader(io.BytesIO(it.pdf))
+    assert len(alone.pages) == 1
+    assert not {"/Annots", "/PieceInfo"} & set(alone.pages[0])
+    assert b"private words" not in it.pdf and b"example.com" not in it.pdf
+    (back,) = loads(dumps(Drawing().add(it))).drawing.items
+    assert (back.pdf, back.data) == (it.pdf, it.data)
+
+
+def test_a_pdf_page_used_twice_is_in_the_file_once():
+    from ictdesign.draw.pdf import pdf_pages
+
+    d = read_graphic(paper(), "a1", page=2, license="CC0-1.0")
+    ss = sheets(View(d, (60, 60, 200, 120)), View(d, (300, 60, 200, 120), turn_deg=90))
+    assert ss.check() == []  # and it is as fine as it needs to be
+    assert ss.pdf().count(b"/Subtype /Form") == 1
+    assert len(compare(d, read_graphic(paper(), "a1", page=1)).changes) == 1
+    assert not compare(d, read_graphic(paper(), "a1", page=2)).changes
+    assert pdf_pages(ss.pages())
+
+
+def test_a_pdf_page_that_shows_more_than_its_own_content_is_refused():
+    pypdf = pytest.importorskip("pypdf")
+    from pypdf.annotations import FreeText
+
+    note = FreeText(text="Move this", rect=(10, 10, 60, 30))
+    with pytest.raises(GraphicError, match="FreeText"):
+        read_graphic(paper(note), "a", page=2)
+    with pytest.raises(GraphicError, match="2 pages, not page 3"):
+        read_graphic(paper(), "a", page=3)
+    with pytest.raises(GraphicError, match="only a PDF"):
+        read_graphic(png(), "a", page=2)
+    with pytest.raises(GraphicError, match="can't be read"):
+        read_graphic(b"%PDF-1.7", "a")
+    writer = pypdf.PdfWriter(clone_from=io.BytesIO(paper()))
+    writer.encrypt("secret")
+    out = io.BytesIO()
+    writer.write(out)
+    with pytest.raises(GraphicError, match="protected"):
+        read_graphic(out.getvalue(), "a")
+
+
+def test_a_pdf_page_with_a_layer_that_is_off_is_refused():
+    pytest.importorskip("pypdf")
+    from ictdesign.draw import Layer
+    from ictdesign.draw.pdf import pdf_file
+
+    d = Drawing(layers={"notes": Layer(visible=True)}).add(Rect(1, 1, 5, 5, layer="notes"))
+    assert read_graphic(pdf_file(d), "a").items
+    d.layers["notes"] = Layer(visible=False)
+    with pytest.raises(GraphicError, match="layers that are off"):
+        read_graphic(pdf_file(d), "a")
 
 
 # --- on a sheet --------------------------------------------------------------------------------

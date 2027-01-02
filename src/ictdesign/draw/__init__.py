@@ -54,6 +54,9 @@ and sheet index, and checks for what would print wrong. ``draw.revise`` issues a
 what changed in revision clouds. ``draw.title_block`` lays out a firm's own title block from a file.
 ``draw.split`` splits a plan too large for one sheet over several, with match lines and a key plan.
 
+``draw.layers`` puts drawings and sheet sets on layers of your own, from code or a file: their
+names, what goes on each, their order, and which start hidden.
+
 ``draw.states`` gives parts states (a link light up, a transceiver seated or empty): a look
 for each in every output, ``data-state`` in SVG, and a stylesheet for a page to show another
 state without a redraw.

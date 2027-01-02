@@ -161,6 +161,7 @@ class ImageOp:
     layer: str = "0"
     source: object = None
     hidden: bool = False  # as ``PathOp.hidden``
+    pdf: bytes = field(default=b"", repr=False)  # as ``Picture.pdf``
 
     def corners(self) -> list[tuple[float, float]]:
         """The corners of its rectangle."""
@@ -784,7 +785,7 @@ class _Lowering:
 
     def picture(self, it: Picture, layer: str, out: list) -> None:
         box = (float(it.x), float(it.y), float(it.w), float(it.h))
-        out.append(ImageOp(*box, it.data, layer, source=it))
+        out.append(ImageOp(*box, it.data, layer, source=it, pdf=it.pdf))
 
     def label(self, it: Text, layer: str, out: list) -> None:
         s = self.d.style(it, self.theme, state=self.state)

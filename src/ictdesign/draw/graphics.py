@@ -1,8 +1,9 @@
-"""Static graphics: a photo, a scanned sketch or a maker's detail on a sheet, beside the views of
-the model and never mistaken for one.
+"""Static graphics: a photo, a maker's detail or a page of somebody else's PDF on a sheet, beside
+the views of the model and never mistaken for one.
 
-``read_graphic`` reads a PNG, JPEG or SVG file as a drawing of one part: of kind ``"static"``,
-on the layer ``static``, with its credit. Show it as any other drawing, in a ``View``:
+``read_graphic`` reads a PNG, JPEG, SVG or PDF file as a drawing of one part: of kind ``"static"``,
+on the layer ``static`` or one you name, with its credit. Show it as any other drawing, in a
+``View``:
 
 >>> from ictdesign.draw.graphics import read_graphic
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
@@ -23,10 +24,11 @@ What sets it apart from a view of the model:
 - **Scale.** It is not to scale, unless ``width_mm`` says how wide what it shows is in life.
 - **Checks.** A set's ``check`` asks for a license, and says when a picture is too coarse for the
   size it is printed at.
-- **Links.** An SVG's own links are left behind. ``href`` gives the whole graphic one.
+- **Links.** A file's own links are left behind. ``href`` gives the whole graphic one.
 
 A photo's own notes, such as where it was taken, are not read into the drawing
-(``draw.pictures.cleaned``). To put a graphic inside another drawing, use ``draw.screens.screen``.
+(``draw.pictures.cleaned``). A PDF's page stays lines and letters in PDF output, and is a
+picture in the others. To put a graphic inside another drawing, use ``draw.screens.screen``.
 """
 
 import hashlib
@@ -38,7 +40,8 @@ from typing import Any
 
 from ..errors import ICTDesignError
 from ..units import MM_PER_IN
-from .drawing import Drawing, Layer
+from ._pdf_page import PageError, read_page
+from .drawing import SEP, STANDARD_LAYERS, Drawing, Layer, check_layer_name
 from .logos import LogoError, read_logo
 from .pictures import PictureError, cleaned, size_px
 from .shapes import Group, Meta, Picture, Style, Use
@@ -92,13 +95,15 @@ def read_graphic(
     date: str = "",
     href: str = "",
     width_mm: float | None = None,
+    page: int = 1,
+    layer: str = LAYER,
 ) -> Drawing:
     """A static graphic from a file, as a drawing of one part.
 
     Parameters
     ----------
     file
-        A PNG, JPEG or SVG file: its path, its bytes, or an SVG as text.
+        A PNG, JPEG, SVG or PDF file: its path, its bytes, or an SVG as text.
     id
         Its id, which no other part of the set has.
     title
@@ -116,23 +121,33 @@ def read_graphic(
     width_mm
         How wide what it shows is in life, for a view at a scale. Without it, its view is not to
         scale.
+    page
+        The page of a PDF to show, from 1. Needs ``ictdesign[markups]``, as writing it in a PDF
+        does.
+    layer
+        The layer it is on. A sublayer, such as ``static/photos``, groups it with others and still
+        switches with ``static``; any other layer will do too.
 
     Returns
     -------
     Drawing
-        The graphic, on the layer ``static``. Its units are millimeters.
+        The graphic, on its ``layer``. Its units are millimeters.
 
     Raises
     ------
     GraphicError
         When the file is of another kind, damaged, or an SVG with something a drawing can't show
-        the same, such as text or a gradient: the message names all of it.
+        the same, such as text or a gradient: the message names all of it. So is a PDF page with
+        markups, fields or hidden layers, which are no part of the page itself.
     """
     if not id:
         raise GraphicError("give the graphic an id")
     if width_mm is not None and not width_mm > 0:
         raise GraphicError(f"a graphic's width in life is more than 0, not {width_mm!r} mm")
+    check_layer_name(layer)
     data = _bytes(file)
+    if page != 1 and not data.startswith(b"%PDF"):
+        raise GraphicError("only a PDF has pages to choose from")
     styles: dict[str, Style] = {}
     clip = None
     try:
@@ -144,6 +159,12 @@ def read_graphic(
             box = art.bounds()
             if box and (box[0] < vx or box[1] < vy or box[2] > vx + wide or box[3] > vy + high):
                 clip = art.view
+        elif data.startswith(b"%PDF"):
+            pdf, drawn, size = read_page(data, page)
+            vx, vy, own = 0.0, 0.0, ""
+            wide, high = (pt * MM_PER_IN / 72 for pt in size)  # as large as its paper
+            picture = Picture(0.0, 0.0, wide, high, cleaned(drawn), pdf=pdf)
+            items, digest = (picture,), picture.sha256
         else:
             data = cleaned(data)
             px = size_px(data)
@@ -151,7 +172,7 @@ def read_graphic(
             wide, high = (n * MM_PER_IN / _PX_PER_IN for n in px)
             picture = Picture(0.0, 0.0, wide, high, data)
             items, digest = (picture,), picture.sha256
-    except (LogoError, PictureError, UnicodeDecodeError) as exc:
+    except (LogoError, PageError, PictureError, UnicodeDecodeError) as exc:
         name = file if isinstance(file, Path) else id
         raise GraphicError(f"can't read the graphic {name}: {exc}") from None
     k = width_mm / wide if width_mm else 1.0
@@ -160,12 +181,19 @@ def read_graphic(
             "scale": "" if width_mm else "NTS", "sha256": digest}  # fmt: skip
     meta = Meta(id, KIND, tuple((key, v) for key, v in said.items() if v), href=href)
     place = Transform.scale(k) @ Transform.translate(-vx, -vy)
-    group = Group(items, place, title, LAYER, meta, clip)
+    group = Group(items, place, title, layer, meta, clip)
     credit = Credit(id, title, by, source, license, date)
     about = {"title": title, "creator": by, "date": date, "source": source, "rights": credit.text}
     return Drawing(view=(0.0, 0.0, wide * k, high * k), title=title, stroke=0.25 * k,
-                   layers={LAYER: Layer(8, label="Static graphics")}, styles=styles,
+                   layers=_layers(layer), styles=styles,
                    about={key: v for key, v in about.items() if v}).add(group)  # fmt: skip
+
+
+def _layers(name: str) -> dict[str, Layer]:
+    """The layer a graphic is on, as its drawing declares it."""
+    if name.split(SEP)[0] != LAYER:
+        return {name: STANDARD_LAYERS.get(name, Layer(8))}
+    return {LAYER: Layer(8, label="Static graphics")} | ({} if name == LAYER else {name: Layer(8)})
 
 
 def _bytes(file: str | Path | bytes) -> bytes:
@@ -236,7 +264,8 @@ def with_credits(about: dict[str, str], found: Iterable[Credit]) -> dict[str, st
 
 
 def print_ppi(drawing: Drawing) -> list[tuple[str, float]]:
-    """How fine each picture in a drawing is at the size it is drawn, in pixels per inch.
+    """How fine each picture in a drawing is at the size it is drawn, in pixels per inch. A PDF's
+    page isn't one: it prints as lines.
 
     Parameters
     ----------
@@ -256,7 +285,7 @@ def print_ppi(drawing: Drawing) -> list[tuple[str, float]]:
             if isinstance(it, (Group, Use)):
                 inner = it.items if isinstance(it, Group) else it.component.items
                 visit(inner, t @ it.transform, it.title or name)
-            elif isinstance(it, Picture) and it.w > 0 and it.h > 0:
+            elif isinstance(it, Picture) and not it.pdf and it.w > 0 and it.h > 0:
                 wide, high = it.size_px
                 x, y = t.vector(it.w * k, 0), t.vector(0, it.h * k)
                 long = (x[0] ** 2 + x[1] ** 2) ** 0.5, (y[0] ** 2 + y[1] ** 2) ** 0.5
