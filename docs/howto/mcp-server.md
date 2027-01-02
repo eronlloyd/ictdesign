@@ -356,7 +356,8 @@ what the result must show: a row of racks patched together, a breakout trunk, a 
 fault to find, a link budget and an address plan. `scripts/mcp_eval.py` replays every
 solution through the server and grades it; its `grade` function grades an agent's own calls
 the same way, so a change to the server or to an agent can be measured against the library's
-own checks.
+own checks. To put a whole agent to the test, from the docs or the package as well as through the
+server, see [Test how well an AI agent uses the library](test-an-agent.md).
 
 ## Security
 
