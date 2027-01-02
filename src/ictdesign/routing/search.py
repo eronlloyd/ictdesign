@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any, Protocol
@@ -460,12 +460,40 @@ def _expander(graph: Graph, a: str, b: str, need: float, rules=None, avoid=froze
     return expand
 
 
-def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozenset()):
+# What a route must do on its way: from the step it is at (0 to start with) and the next edge,
+# the step that edge leaves it at, or None where it may not take the edge. It must end at
+# ``DONE``. ``routing.slack`` sends a cable past a slack store before its first riser with one.
+Gate = Callable[[int, Edge], int | None]
+DONE = 2
+
+
+def _gated(expand, gate: Gate):
+    """``expand`` with ``gate``'s step kept as the last part of each state."""
+
+    def gated(state, label):
+        for state2, label2, taken in expand(state[:-1], label):
+            step: int | None = state[-1]
+            for e in taken:
+                step = gate(step, e)
+                if step is None:
+                    break
+            else:
+                yield (*state2, step), label2, taken
+
+    return gated
+
+
+def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozenset(),
+            gate: Gate | None = None):  # fmt: skip
     """Dijkstra on labels from rack ``a`` to rack ``b``, taking only the turns a cable needing
-    ``need`` mm of radius may take (any, when ``need`` is negative)."""
+    ``need`` mm of radius may take (any, when ``need`` is negative), and doing what ``gate``
+    asks on the way."""
     expand = _expander(graph, a, b, need, rules, avoid)
-    first = start(a)
-    found = core.search([(first, (Cost(), (a,)))], expand, goal=lambda s: s[0] == b,
+    first: tuple = start(a)
+    if gate is not None:
+        expand, first = _gated(expand, gate), (*first, 0)
+    found = core.search([(first, (Cost(), (a,)))], expand,
+                        goal=lambda s: s[0] == b and (gate is None or s[-1] == DONE),
                         key=_key, bound=_bound(graph, b))  # fmt: skip
     if found.state is None:
         return None
@@ -473,7 +501,8 @@ def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozens
     return cost, path, tuple(e for _, chain in found.steps() for e in chain)
 
 
-def _limited(graph: Graph, a: str, b: str, need: float, rules, avoid, limit_mm: int):
+def _limited(graph: Graph, a: str, b: str, need: float, rules, avoid, limit_mm: int,
+             gate: Gate | None = None):  # fmt: skip
     """The cheapest route from ``a`` to ``b`` whose length is at most ``limit_mm``, or None
     (#605, R10): a resource-constrained search. Labels carry their length; a state keeps
     every label no other there beats, and since labels leave the heap in the search's order,
@@ -495,7 +524,9 @@ def _limited(graph: Graph, a: str, b: str, need: float, rules, avoid, limit_mm: 
             rest[node] = math.floor(k * math.dist(graph.nodes[node].at, goal))
         return rest[node]
 
-    first = start(a)
+    first: tuple = start(a)
+    if gate is not None:
+        expand, first = _gated(expand, gate), (*first, 0)
     heap = [(_key(first, bound(first, (Cost(), (a,)))), 0, first, Cost(), (a,), ())]
     seq = 0
     shortest_at: dict = {}  # the shortest label settled at each state
@@ -507,7 +538,7 @@ def _limited(graph: Graph, a: str, b: str, need: float, rules, avoid, limit_mm: 
                 continue  # one settled here costs no more and is no longer
             shortest_at[state] = cost.length_mm
             settled += 1
-            if state[0] == b:
+            if state[0] == b and (gate is None or state[-1] == DONE):
                 return cost, path, taken
             for state2, (cost2, path2), more in expand(state, (cost, path)):
                 tried += 1

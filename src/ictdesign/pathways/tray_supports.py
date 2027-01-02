@@ -28,6 +28,14 @@ Fiber raceway has brackets of its own: ``rod-bracket`` on one rod beside it, ``c
 under it, and ``post-bracket`` on a raised floor's pedestals (``pathways.underfloor.on_posts``).
 Their maker publishes no load for them, so ``check`` says what each carries and leaves the rest to
 you.
+
+Trays have more: ``wire-rope``, a strut on two wire ropes; ``basket-c-bracket``, which leaves one
+side of a basket tray open; ``cabinet-top``, clips on the cabinets a basket tray lies on;
+``post-clamp`` on a raised floor's pedestals; and ``roof-base`` and ``roof-base-high``, which stand
+on a roof, the layout's floor:
+
+>>> spacing_m("wire-rope", 300, 75) < spacing_m("roof-base-high", 300, 75)
+True
 """
 
 from __future__ import annotations
@@ -52,8 +60,8 @@ if TYPE_CHECKING:
     from .routing import CablePlan, Problem
 
 __all__ = ["SupportSize", "TraySupport", "supports", "support", "size_for", "choose",
-           "spacing_m", "wall_beside", "runway_under", "reach", "rod_at", "lines",
-           "check"]  # fmt: skip
+           "spacing_m", "wall_beside", "runway_under", "cabinet_under", "reach", "rod_at",
+           "rods_at", "lines", "check"]  # fmt: skip
 
 _WIDTH_SLACK_MM = 10.0  # a tray sold as 300 mm is a 12 in one, 305 mm
 Point = tuple[float, float]
@@ -64,9 +72,9 @@ class SupportSize:
     """One size of a support: the widest tray it takes, its arm's or strut's length, what it holds
     spread over the tray's width (None where no load is published), and how far down the wall its
     brace reaches (0 for none). For a bracket on a rod, ``rod_mm`` is how far the rod is from the
-    middle of the tray, ``rod_end_mm`` from it to the bracket's end, and ``rod`` its size.
-    ``high_mm`` is how far over the tray's bottom a C-bracket's rod ends, or how far a plate on a
-    ladder rack lifts the tray."""
+    middle of the tray, ``rod_end_mm`` from it to the bracket's end, and ``rod`` its size, or the
+    wire rope's. ``high_mm`` is how far over the tray's bottom a C-bracket's rod ends, how far a
+    plate on a ladder rack or a base on a roof lifts the tray, or the most a cabinet's clips may."""
 
     tray_mm: float
     arm_mm: float
@@ -82,7 +90,8 @@ class SupportSize:
 class TraySupport:
     """A support from ``data/tray_supports.toml``: how it is fixed (``mount``: ``wall``,
     ``center``, ``trapeze``, ``rod`` for one rod beside the tray, ``c`` for one over it,
-    ``runway`` for the ladder rack under it, or ``post`` for a raised floor's pedestals),
+    ``runway`` for the ladder rack under it, ``post`` for a raised floor's pedestals, ``rope`` for
+    two wire ropes, ``cabinet`` for the cabinet under it, or ``roof`` for a base on a roof),
     the ``carriers`` it takes, its ``sizes`` from the narrowest, the ``safety_factor`` its loads
     have already, for a center hanger the most of its load on one side (``heavier_side_pct``), the
     furthest two may be apart (``most_span_m``) and the narrowest tray it takes (``least_mm``)."""
@@ -347,6 +356,53 @@ def runway_under(layout: Layout, w: Pathway, at: Point) -> tuple[Pathway, float]
     return min(found, key=lambda got: got[1], default=None)
 
 
+def rods_at(c: Component) -> list[tuple[Point, float]]:
+    """As ``rod_at``, for a support on one rod or on two wire ropes: where each is, and how high
+    its lower end is. Empty for a support that hangs from neither.
+
+    Parameters
+    ----------
+    c
+        A support component.
+    """
+    if c.mount in _rows() and support(c.mount).mount == "rope":
+        from .components import ROD_INSET_MM
+
+        _, (ax, ay), (bx, by) = reach(c)
+        f = ROD_INSET_MM / math.dist((ax, ay), (bx, by))
+        z = c.points[1][2]
+        return [((ax + (bx - ax) * t, ay + (by - ay) * t), z) for t in (f, 1 - f)]
+    found = rod_at(c)
+    return [found] if found else []
+
+
+def cabinet_under(layout: Layout, at: Point, z_mm: float) -> tuple[str, float] | None:
+    """The cabinet under a place on a pathway.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    at
+        A point on the pathway's centerline.
+    z_mm
+        The height of the pathway's bottom.
+
+    Returns
+    -------
+    tuple[str, float] | None
+        The cabinet's name, and how far the pathway's bottom is over its top, in mm.
+    """
+    from ..spaces.rack_views import frame
+
+    for p in layout.racks:
+        x0, y0, x1, y1 = p.box_mm
+        gap = z_mm - frame(p.rack.rack_type).height_mm
+        if x0 - EPS <= at[0] <= x1 + EPS and y0 - EPS <= at[1] <= y1 + EPS and gap >= -EPS:
+            return layout.label(p), max(0.0, gap)
+    return None
+
+
 def lines(c: Component) -> list[Line]:
     """What one of these supports is bought as: the arm and its wall anchors, or the strut, its rod
     and what holds it. The clamps on the tray are counted as at a trapeze."""
@@ -364,7 +420,20 @@ def lines(c: Component) -> list[Line]:
                           source="Two an arm, as our default: the wall and the load decide "
                                  "(needs validation, pending)")  # fmt: skip
         return [Line(arm), Line(anchor, 2)]
-    drop_m = abs(c.points[0][2] - c.points[1][2]) / 1000
+    if kind.mount in ("post", "roof"):  # the U-bolts come with a bracket; a base lies loose
+        return [Line(arm)]
+    if kind.mount == "cabinet":
+        return [Line(arm, 2)]
+    found = rods_at(c)
+    drop_m = (c.points[0][2] - found[0][1]) / 1000 if found else 0.0
+    if kind.mount == "rope":
+        slug = size.rod.replace("/", "-")
+        rope = PartType(f"generic:wire-rope-{slug}", f"Wire rope, {size.rod} in", "rod",
+                        "accessory", "m", source=kind.source)  # fmt: skip
+        clamp = PartType(f"generic:wire-rope-clamp-{slug}",
+                         f"Clamp for {size.rod} in wire rope", "anchor", "hardware",
+                         source=kind.source)  # fmt: skip
+        return [Line(arm), Line(rope, round(2 * drop_m, 4)), Line(clamp, 2)]
     steel = rod("1/2")
     out = [Line(arm)]
     if drop_m > EPS:
@@ -447,7 +516,8 @@ def check(layout: Layout, parts: Sequence[Component] | None = None, *,
             continue
         kind = support(w.held_by)
         held = [c for c in parts if c.kind == "support" and c.pathway == w.name
-                and not c.mount.startswith("racking:")]  # fmt: skip
+                and not c.mount.startswith("racking:")
+                and (c.mount == kind.slug or not c.key.startswith("fitting:"))]  # fmt: skip
         if not held:
             continue
         c = held[0]
@@ -479,6 +549,15 @@ def check(layout: Layout, parts: Sequence[Component] | None = None, *,
             say("support-room", f"{len(bare)} of the {len(held)} supports of {w.name} have no room "
                 f"for a {kind.slug} under the ceiling, so they are trapezes: use a lower one, or "
                 "lower the raceway.", bare[0], "warning")  # fmt: skip
+        elif bare and kind.mount == "cabinet":
+            say("support-cabinet", f"{len(bare)} of the {len(held)} supports of {w.name} have no "
+                "cabinet right under them, so they are trapezes: lay the tray on the cabinets' "
+                f"tops, or at most {fmt(_size_of(kind, c).high_mm, 'mm', places=0)} over them.",
+                bare[0], "warning")  # fmt: skip
+        elif bare and kind.mount == "roof":
+            say("support-roof", f"{w.name} is at {fmt(w.elevation_mm, 'mm', places=0)}, and a "
+                f"{kind.slug} holds it {fmt(_size_of(kind, c).high_mm, 'mm', places=0)} over the "
+                "roof, so it has trapezes: set its elevation to that.", bare[0])  # fmt: skip
         elif bare and kind.mount == "wall":
             say("support-wall", f"{len(bare)} of the {len(held)} supports of {w.name} have no wall "
                 f"in reach of a {kind.name.lower()}, so they are trapezes: move the tray to "
@@ -490,7 +569,9 @@ def check(layout: Layout, parts: Sequence[Component] | None = None, *,
         for s in mine:
             carried_m = length_mm[s.key] / 1000
             all_kg = load_kg_per_m(s, own) * carried_m
-            if plan:  # the cables that are there, in place of the most that may be
+            if plan and not s.key.startswith(
+                "fitting:"
+            ):  # the cables that are there, in place of the most that may be
                 all_kg += (cables.get(s.key, 0.0) - (rated_kg_per_m(s) or 0.0)) * carried_m
             size = size_for(kind, s.width_mm, _gap(s))
             if size is not None and size.load_kg is not None:
@@ -525,6 +606,11 @@ def _lower(layout: Layout, w: Pathway, bare: Sequence[Component]) -> str:
             best = w.elevation_mm - found[1] + size.high_mm
             return f": set its elevation to {fmt(best, 'mm', places=0)}, on {found[0].name}"
     return ": run it along a cable runway, or hold it from rods"
+
+
+def _size_of(kind: TraySupport, c: Component) -> SupportSize:
+    """The size of a support that fits a component, or its largest."""
+    return size_for(kind, c.width_mm) or kind.sizes[-1]
 
 
 def _gap(c: Component) -> float:

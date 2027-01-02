@@ -207,6 +207,11 @@ Report how full cable trays get, from one JSON file of a hall.
 | `--sheets` *SHEETS* | also write the drawing set: plans, coils, cable lengths, tray nodes |
 | `--paper` *PAPER* | the drawing set's sheet size (default `ANSI C`) |
 | `--nodes` *NODES* | only draw the numbered tray nodes routes are written by, SVG or PDF; the cables and routes are not checked |
+| `--standing` | report the trays as they stand: cables still planned are left out, and what could be reclaimed is added |
+| `--changes` *CHANGES* | first apply this log of closed tickets, one change a row, and report the trays as they then stand |
+| `--column` *COLUMN* | a column the log calls something else, such as 'ticket=Change number'; may be given more than once |
+| `--through` *THROUGH* | the last day of the log to apply, as 2027-01-31, for the trays as they stood then |
+| `--save` *SAVE* | write the study file with the log applied |
 | `--example` | print an example file to start from |
 
 ## `ictutils hall plan`

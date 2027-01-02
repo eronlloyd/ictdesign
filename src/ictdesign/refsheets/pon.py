@@ -131,9 +131,9 @@ def _class_drawing(worked: OntLoss | None = None) -> Drawing:
                         color="#ffffff", anchor="start", valign="baseline"))  # fmt: skip
         y += ROW_H_MM
     if worked is not None:
-        x = label_w + (worked.loss.total_db - lo) / (hi - lo) * w
+        x = label_w + (worked.loss.nominal_db - lo) / (hi - lo) * w
         out.append(Line(x, top - sz * 0.2, x, y + 0.5, stroke=INK, width=0.4, dash=True))
-        out.append(Text(x, top - sz * 0.6, f"1:32 example, {_db(worked.loss.total_db)}",
+        out.append(Text(x, top - sz * 0.6, f"1:32 example, {_db(worked.loss.nominal_db)}",
                         sz * 0.8, color=INK, valign="baseline"))  # fmt: skip
     _axis(out, label_w, w, y + 1.0, lo, hi, 5.0, "Attenuation between OLT and ONU (dB)", sz)
     d = Drawing(view=(0, 0, PANEL_W_MM, y + sz * 3.6), units="mm", stroke=0.25, font=sz,
@@ -150,8 +150,8 @@ def worked() -> OntLoss:
     """The first ONT of a 1:8 then 1:4 split (32 ONTs) on GPON class B+.
 
     >>> w = worked()
-    >>> round(w.loss.total_db, 2), w.range_db, w.passes
-    (25.34, (13, 28), True)
+    >>> round(w.loss.nominal_db, 2), w.range_db, w.passes
+    (22.34, (13, 28), True)
     """
     plan = gpon(SPLITS, FEEDER_M, distribution_m=[DISTRIBUTION_M], drop_m=DROP_M)
     return ont_losses(plan, pon_class="gpon-b-plus", write=False)["ont-1"]
@@ -196,9 +196,8 @@ def worked_rows(w: OntLoss) -> list[tuple[str, ...]]:
         )
         quantity = "" if i.key == "other" else f"{i.quantity} × {i.unit}"
         rows.append((label, quantity, _db(i.loss_db)))
-    rows.append(("Cable margin", "", _db(w.loss.margin_db)))
     rows.append((f"Total, against class B+ {w.range_db[0]:g} to {w.range_db[1]:g} dB", "",
-                 _db(w.loss.total_db)))  # fmt: skip
+                 _db(w.loss.nominal_db)))  # fmt: skip
     return rows
 
 
@@ -283,14 +282,15 @@ def pon_at_a_glance() -> ReferenceSheet:
             "GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow "
             f"{_nm(narrow)} band, clear of XGS-PON's {_nm(xgs_up)}. The class sets the loss "
             "the ODN must fall within: a 1:32 split "
-            f"over {g(round(w.loss.inp.length_km, 2))} km loses {_db(w.loss.total_db)}, "
-            f"inside class B+ with {_db(w.margin_db)} to spare."
+            f"over {g(round(w.loss.inp.length_km, 2))} km loses {_db(w.loss.nominal_db)}, "
+            f"inside class B+ with {_db(w.margin_db)} to spare, more than the "
+            f"{_db(w.loss.margin_db)} to keep for repairs and aging."
         ),
         body=_pon_drawing(),
         alt=alt,
         notes=(
             "Splitter losses in the worked split are the most ITU-T G.671 clause 6.6 allows at "
-            "1490 nm; connector, splice and margin values are planning values from "
+            "1490 nm; connector, splice and margin-to-keep values are planning values from "
             "optical.budget. Use the figures of your own components.",
         ),
         sources=(
@@ -301,7 +301,7 @@ def pon_at_a_glance() -> ReferenceSheet:
         ),  # fmt: skip
         verify=("ITU-T G.984.2 and G.9807.1 class tables (#374)",),
         formats=("wide", "letter", "a4"),
-        revision=4,  # r4: IBM Plex and the new logo
+        revision=5,  # r5: the margin to keep is no longer counted as loss
         data=(class_table(),),
         category="PON and FTTx",
     )

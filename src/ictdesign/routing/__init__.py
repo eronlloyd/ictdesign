@@ -8,6 +8,9 @@ Phase 1 is the physical graph and a deterministic route search:
 * ``shortest(graph, a, b)`` finds the cheapest route between two racks (``routing.search``),
   by a total order, so the same layout and request always give the same route and the same
   ``stamp``, and never takes a turn tighter than the cable's bend radius, nor a square one;
+* ``assign(graph, layout, requests)`` routes many cables into the room there is, and names the
+  ``Bottleneck`` runs that can't hold the cables that must pass them (``routing.assign``,
+  ``routing.bottleneck``);
 * ``bends(route)`` lists the bends along a route as vertices (``routing.bends``): where each
   is, its radius, the margin it leaves the cable, its damage risk and, for fiber, the most
   loss it can add;
@@ -29,6 +32,9 @@ Phase 1 is the physical graph and a deterministic route search:
   kind, each cable on the side it leaves by so it drops off without crossing the cables that
   stay, layers with the first to drop on top, and fill by section between drop-offs;
   ``dressing.section_view`` draws the cross-section at a point (``routing.dressing``);
+* ``fitting_fill.fitting_fills(assignment, layout)`` measures the tees, crosses, risers and
+  waterfalls the cables pass, each at its fullest point, and ``fitting_fill.check`` warns of the
+  ones over their limit (``routing.fitting_fill``);
 * ``branches.branches(assignment, layout, start)`` follows the cables of one rack outward: a
   branch for each tray they turn onto, each cable type a flow of its own, with the tray's fill
   in every step (``routing.branches``); ``branch_views`` draws them over the plan, or unrolled
@@ -76,6 +82,7 @@ radius is more than 101 mm finds no route here (``shortest(..., cable=...)``).
 
 from .assign import Assignment, Fill, Placed, Request, assign
 from .bends import BendPoint, bends, loss_db
+from .bottleneck import Bottleneck
 from .diverse import Diverse, Failure, diverse, fail
 from .explain import Alternative, Narrative, explain
 from .graph import ALGORITHM_VERSION, Edge, Graph, Node, RoutingError, build
@@ -96,7 +103,8 @@ from .views import (
 )
 
 __all__ = ["ALGORITHM_VERSION", "Alternative", "Assignment", "Barrier", "BendPoint",
-           "CeilingZone", "Cost", "Diverse", "Edge", "Failure", "Fill", "Finding", "Graph",
+           "Bottleneck", "CeilingZone", "Cost", "Diverse", "Edge", "Failure", "Fill", "Finding",
+           "Graph",
            "HookRun", "Horizontal", "Narrative", "Node", "Placed", "Plenum", "Request", "Route",
            "Rules", "RoutingError", "assign", "bends", "build", "congestion", "congestion_map",
            "diverse", "explain", "fail",

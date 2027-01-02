@@ -12,6 +12,8 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ampacity.toml`](ampacity.md) | ampacity, adjustment, small_conductor, rule | 79 | provisional |
 | [`antennas.toml`](antennas.md) | antenna | 6 | provisional |
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
+| [`assemblies_bonding.toml`](assemblies_bonding.md) | part, bar, line | 22 |  |
+| [`assemblies_mounts.toml`](assemblies_mounts.md) | part, mount, line, interface | 84 |  |
 | [`assemblies_racks.toml`](assemblies_racks.md) | frame, pitch, part, line, mounting | 93 |  |
 | [`av_acoustics.toml`](av_acoustics.md) | material, person, target, sti_band | 23 | provisional |
 | [`av_amplifiers.toml`](av_amplifiers.md) | line, rule | 5 | provisional |
@@ -70,7 +72,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`entrance.toml`](entrance.md) | rule, media | 5 |  |
 | [`erces.toml`](erces.md) | profile | 2 | provisional |
 | [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd, code | 31 |  |
-| [`fabric_cords.toml`](fabric_cords.md) | cord | 5 |  |
+| [`fabric_cords.toml`](fabric_cords.md) | cord, panel | 8 |  |
 | [`fiber_colors.toml`](fiber_colors.md) | color, stripe, jacket | 24 | provisional |
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |
@@ -99,7 +101,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`locates.toml`](locates.md) | color, separation, locating | 15 | provisional |
 | [`manager_fill.toml`](manager_fill.md) | fill | 7 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
-| [`microducts.toml`](microducts.md) | space, arrangement, look, part, box | 24 |  |
+| [`microducts.toml`](microducts.md) | space, arrangement, look, part, hardware, box | 30 |  |
 | [`microtrench_cover.toml`](microtrench_cover.md) | cover | 2 |  |
 | [`module_bays.toml`](module_bays.md) | module, bay, chassis, chassis_bay | 38 |  |
 | [`modules.toml`](modules.md) | module | 6 | provisional |
@@ -159,27 +161,28 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`strand.toml`](strand.md) | strand | 4 | provisional |
 | [`structural.toml`](structural.md) | member, bay, floor_load, combination, steel, hss, concrete | 29 |  |
 | [`structural_loads.toml`](structural_loads.md) | load, floor_type, rating, rack, rule | 21 | provisional |
-| [`strut.toml`](strut.md) | profile, lateral, material, hole, rod, nut, anchor, deflection | 43 |  |
+| [`strut.toml`](strut.md) | profile, lateral, material, hole, rod, nut, anchor, column, deflection | 44 |  |
 | [`su_cables.toml`](su_cables.md) | architecture, fabric, part, length, count, total, question | 228 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
-| [`support_rules.toml`](support_rules.md) | rule | 8 |  |
+| [`support_rules.toml`](support_rules.md) | rule | 11 |  |
 | [`takeoff.toml`](takeoff.md) | pen | 4 |  |
 | [`telco.toml`](telco.md) | group, rj21, six, console | 7 |  |
 | [`tenant_drops.toml`](tenant_drops.md) | drop | 3 |  |
 | [`towns.toml`](towns.md) | lot, right_of_way, pattern | 16 |  |
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
-| [`tray_accessories.toml`](tray_accessories.md) | accessory | 19 |  |
-| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 48 |  |
+| [`tray_accessories.toml`](tray_accessories.md) | accessory | 21 |  |
+| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 49 |  |
 | [`tray_bridges.toml`](tray_bridges.md) | series, kit | 16 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
 | [`tray_joints.toml`](tray_joints.md) | growth, joint | 9 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 7 |  |
 | [`tray_sizes.toml`](tray_sizes.md) | family | 3 |  |
-| [`tray_supports.toml`](tray_supports.md) | support | 10 |  |
+| [`tray_supports.toml`](tray_supports.md) | support | 16 |  |
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |
 | [`underlay.toml`](underlay.md) | feature, placement | 18 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
 | [`utility_colors.toml`](utility_colors.md) | color | 8 |  |
 | [`vault_hardware.toml`](vault_hardware.md) | rack, arm, part, rule, seal | 19 |  |
+| [`vertical_managers.toml`](vertical_managers.md) | manager | 7 |  |
 | [`way_in.toml`](way_in.md) | assumed | 9 |  |

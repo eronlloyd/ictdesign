@@ -35,7 +35,7 @@ and installation guides and a project should confirm them against the product it
 
 ## `[[part]]`
 
-18 rows.
+19 rows.
 
 | `slug` | `name` | `kind` | `level` | `unit` | `carriers` | Source |
 |---|---|---|---|---|---|---|
@@ -47,16 +47,17 @@ and installation guides and a project should confirm them against the product it
 | basket-field-bend-kit | Wire basket field bend hardware (bolted clamps) | bend-kit | hardware | each | [basket] | [6] |
 | basket-radius-kit | Wire basket radius kit (prefabricated turn) | radius-kit | accessory | each | [basket] | [7] |
 | hold-down-clip | Hold-down clip (tray to support) | hold-down | accessory | each | [ladder, ventilated, solid, basket, channel, wireway] | [8] |
-| floor-stand | Floor stand (pedestal post and base plate) | stand | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [9] |
-| wall-strut | Wall strut for a riser, with its anchors | strut | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway, conduit] | [10] |
-| slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [11] |
-| jhook-fastener | J-hook fastener (beam clamp, screw or anchor) | fastener | hardware | each | [jhook] | [12] |
-| waterfall-bolt | Waterfall mounting bolt, nut and washer | bolt | hardware | each | [ladder, ventilated, solid, basket, channel, runway] | [13] |
-| expansion-splice-kit | Expansion splice kit (two slotted plates) | splice-kit | accessory | each | [ladder, ventilated, solid, channel, basket] | [14] |
-| hinged-splice-kit | Hinged splice kit (two adjustable plates) | splice-kit | accessory | each | [ladder, ventilated, solid] | [15] |
-| bonding-jumper | Bonding jumper, 16 in | jumper | accessory | each | [ladder, ventilated, solid, channel, basket, runway, wireway] | [16] |
-| raceway-junction | Raceway junction kit | splice-kit | accessory | each | [raceway] | [17] |
-| raceway-bracket | Raceway support bracket | hold-down | accessory | each | [raceway] | [18] |
+| expansion-guide | Expansion guide (tray slides along its support) | guide | accessory | each | [ladder, ventilated, solid, basket, channel, runway] | [9] |
+| floor-stand | Floor stand (pedestal post and base plate) | stand | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [10] |
+| wall-strut | Wall strut for a riser, with its anchors | strut | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway, conduit] | [11] |
+| slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [12] |
+| jhook-fastener | J-hook fastener (beam clamp, screw or anchor) | fastener | hardware | each | [jhook] | [13] |
+| waterfall-bolt | Waterfall mounting bolt, nut and washer | bolt | hardware | each | [ladder, ventilated, solid, basket, channel, runway] | [14] |
+| expansion-splice-kit | Expansion splice kit (two slotted plates) | splice-kit | accessory | each | [ladder, ventilated, solid, channel, basket] | [15] |
+| hinged-splice-kit | Hinged splice kit (two adjustable plates) | splice-kit | accessory | each | [ladder, ventilated, solid] | [16] |
+| bonding-jumper | Bonding jumper, 16 in | jumper | accessory | each | [ladder, ventilated, solid, channel, basket, runway, wireway] | [17] |
+| raceway-junction | Raceway junction kit | splice-kit | accessory | each | [raceway] | [18] |
+| raceway-bracket | Raceway support bracket | hold-down | accessory | each | [raceway] | [19] |
 
 **Sources**
 
@@ -68,16 +69,17 @@ and installation guides and a project should confirm them against the product it
 6. Wire mesh (basket) tray turned in the field by cutting wires from a straight section and closing the cut with bolted clamps: typical of makers' installation guides (needs validation, pending)
 7. Wire mesh (basket) tray turns, tees and crosses also sold as prefabricated radius kits: typical of makers' catalogs (needs validation, pending)
 8. NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: tray fastened to each support with a hold-down clamp on each side (needs validation, pending)
-9. Underfloor tray carried on pedestal stands fixed to the slab: typical of makers' catalogs (needs validation, pending)
-10. Ours: a riser fixed to a wall by a strut across its back at each support, cut to suit (needs validation)
-11. A floor stand's base plate anchored to the slab, typically with two anchors (needs validation, pending)
-12. TIA-569-E, Telecommunications Pathways and Spaces: J-hooks fastened to the structure (needs validation, pending)
-13. A waterfall (drop-out) bolted to the tray's side rail or edge wire, typically with two bolts (needs validation, pending)
-14. ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28: a pair of expansion plates, each side with a jumper (needs validation, pending)
-15. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs with hardware (needs validation, pending)
-16. Snake Tray, aluminum cable tray accessories (snaketray.com): 16 in long, from 6 AWG copper up (needs validation, pending)
-17. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 5 to 25: every joint between sections and fittings takes one junction kit (needs validation, pending)
-18. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 28 to 30: a bracket kit holds the raceway on a rod, a strut or a ladder rack (needs validation, pending)
+9. Eaton, B-Line series Cable Tray Systems (CA302006EN), pp. 26 and 193: one each side of the tray at every support but the one it is anchored at, between expansion splices (needs validation, pending)
+10. Underfloor tray carried on pedestal stands fixed to the slab: typical of makers' catalogs (needs validation, pending)
+11. Ours: a riser fixed to a wall by a strut across its back at each support, cut to suit (needs validation)
+12. A floor stand's base plate anchored to the slab, typically with two anchors (needs validation, pending)
+13. TIA-569-E, Telecommunications Pathways and Spaces: J-hooks fastened to the structure (needs validation, pending)
+14. A waterfall (drop-out) bolted to the tray's side rail or edge wire, typically with two bolts (needs validation, pending)
+15. ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28: a pair of expansion plates, each side with a jumper (needs validation, pending)
+16. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs with hardware (needs validation, pending)
+17. Snake Tray, aluminum cable tray accessories (snaketray.com): 16 in long, from 6 AWG copper up (needs validation, pending)
+18. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 5 to 25: every joint between sections and fittings takes one junction kit (needs validation, pending)
+19. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 28 to 30: a bracket kit holds the raceway on a rod, a strut or a ladder rack (needs validation, pending)
 
 ## `[[line]]`
 

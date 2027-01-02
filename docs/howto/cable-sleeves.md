@@ -84,6 +84,52 @@ dashed:
 <!-- output: openings as sleeve-openings.svg -->
 ![The openings in the wall: one plate over three firestop devices side by side, and a row of round holes for the conduit sleeves](images/sleeve-openings.svg)
 
+## Stop a tray at the wall
+
+You don't have to work out the point and the height. `through_sleeves` cuts a tray, or a line of J-hooks, where it meets
+a wall. It sizes a row of sleeves from the cables, stands it in the wall level with the tray, and starts the tray again
+on the far side:
+
+```pycon
+>>> from ictdesign.pathways.transitions import through_sleeves
+>>> from ictdesign.spaces.floor import Keepout, Pathway
+>>> # A tray that crosses a wall between two rooms
+>>> wall = Keepout("Wall", rect(3000, 0, 150, 2000), "wall", 0, 3000)
+>>> rooms = Layout(Floor("Two rooms", rect(0, 0, 6000, 2000), ceiling_mm=3000, keepouts=[wall]))
+>>> tray = Pathway("T-1", ((300, 1000), (5700, 1000)), 304.8, 2500, product="generic:ladder-12x4")
+>>> crossing = through_sleeves(tray, wall.outline, [cat6a], "conduit:emt-103", spare_ways=1, tag="S")
+>>> rooms.pathways += crossing.pathways
+>>> rooms.pathway_items += crossing.sleeves
+>>> for sleeve in crossing.sleeves:
+...     print(sleeve.tag, sum(line.count for line in sleeve.extra), "cables")
+S-1 52 cables
+S-2 52 cables
+S-3 52 cables
+S-4 52 cables
+S-5 52 cables
+```
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.ifc import ifc_model
+>>> from ictdesign.ifc.view import model_view
+>>> # Leave the rooms out, and look along the wall from above
+>>> model = ifc_model(rooms)
+>>> stopped = model_view(replace(model, spaces=[]), azimuth_deg=35, elevation_deg=35, labels=False)
+```
+
+<!-- output: stopped as sleeves-at-wall.svg -->
+![A tray that stops short of a wall, a row of sleeves through the wall, and the tray again on the other side](images/sleeves-at-wall.svg)
+
+The tray is in two pieces now, so it needs a bonding jumper across the gap. `check_joints` finds it:
+
+```pycon
+>>> from ictdesign.pathways.joints import check_joints
+>>> for problem in check_joints(rooms):
+...     print(problem.message)
+T-1 and T-1 after stop short of each other: bond across the gap with a jumper.
+```
+
 ## Order and model them
 
 The sleeves are in the bill of materials. Conduit is counted by its length: the wall and 75 mm out of

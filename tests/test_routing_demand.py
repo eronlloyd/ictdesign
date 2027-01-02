@@ -98,3 +98,31 @@ def test_a_bundle_with_no_room_whole_is_split():
     assert sum(n for _, n, _ in tight.unplaced) == 600 - placed
     assert any("/" in c.name for c in tight.cuts)
     assert plan(g, lay, demand(t), fill_limit_pct=10) == tight  # deterministic
+
+
+def test_flows_told_apart_by_tier_keep_bundles_of_their_own():
+    lay = hall(2, 5)
+    d = demand(_fabric(), racks=RACKS, by="tier")
+    assert {b.flow for b in d.bundles} == {"server to leaf", "leaf to spine"}
+    assert sum(b.count for b in d.bundles) == sum(
+        b.count for b in demand(_fabric(), racks=RACKS).bundles)  # fmt: skip
+    p = plan(build(lay), lay, d)
+    tree = p.branches(lay, "R002")
+    got = {}
+    for b in tree.branches:
+        for x in b.exits:
+            for s in x.shares if x.branch is None else ():
+                got[s.flow] = got.get(s.flow, 0) + s.count
+    assert got == {"server to leaf": 128, "leaf to spine": 128}
+    parts_only = plan(build(lay), lay, demand(_fabric(), racks=RACKS))
+    assert parts_only.flows == {} and len(parts_only.branches(lay, "R002").flows) == 1
+
+
+def test_flows_by_plane_and_optic_and_your_own():
+    t = rail_optimized(4, nodes_per_su=4, rails=2, planes=2, optic="ndr-400g-sr4",
+                       nodes_per_rack=4)  # fmt: skip
+    assert {b.flow for b in demand(t, by="plane").bundles} == {"Plane 1", "Plane 2"}
+    assert {b.flow for b in demand(t, by="optic").bundles} == {"ndr-400g-sr4"}
+    assert {b.flow for b in demand(t, by=lambda k: f"{k.gbps:g}G").bundles} == {"400G"}
+    with pytest.raises(ICTDesignError, match="part, optic, plane, tier"):
+        demand(t, by="color")

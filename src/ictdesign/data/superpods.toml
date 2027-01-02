@@ -96,21 +96,21 @@ switch_type = "nvidia-q3400"
 source = "NVIDIA DGX SuperPOD reference architecture, DGX B300 XDR (RA-11339-001): Table 3.1; Quantum-X800 Q3400-RA; DGX SuperPOD Architecture: four DGX B300 to a rack, about 56 kW; NVIDIA Data Center Best Practices with DGX B300: OSFP transceivers on MPO-12/APC single-mode fiber (DR4, 500 m)"
 
 [[superpod]]
-slug = "dgx-b300-ndr"
-name = "DGX SuperPOD with DGX B300, NDR (provisional)"
+slug = "dgx-b300-ethernet"
+name = "DGX SuperPOD with DGX B300, Spectrum-4 Ethernet"
 nodes_per_su = 64
 nodes_per_rack = 4
 gpus_per_node = 8
 rails = 8
-leaves_per_rail = 2
+leaves_per_rail = 1
 planes = 2
 gbps = 400
-switch_ports = 64
+switch_ports = 128
 tiers = 2
 optic = "ndr-400g-sr4"
 node_type = "nvidia-dgx-b300-ndr"
-switch_type = "nvidia-qm9700"
-source = "Provisional: NVIDIA DGX SuperPOD reference architecture, DGX B300 (NDR) gives 64 nodes per SU and 2x400G per GPU over two planes but no count table; leaves per rail inferred from 64-port switches (needs validation, #190); four to a rack per NVIDIA Data Center Best Practices with DGX B300 (high density: a 64-node SU in 16 racks)"
+switch_type = "nvidia-sn5600"
+source = "NVIDIA DGX SuperPOD reference architecture, DGX B300, Spectrum-4 Ethernet and DC busbar power (RA-11337-001 V01): Table 3.1 (leaves and spines at 1 to 16 SUs of 64 nodes) and Compute Fabric (two planes, 2 x 400GbE for each GPU, one in each plane); SN5600 switches of 64 OSFP ports, each split as two 400GbE. Table 3.1 counts one node cable for each GPU; its Major Components list, and this row, count one for each 400G port (4,096 at 4 SUs). Two tiers hold 16 SUs; the tested system is 4"
 
 [[superpod]]
 slug = "dgx-gb200"

@@ -10,8 +10,9 @@ tray it is made for. Read by ictdesign.pathways.tray_supports.
 one rod through the middle of the tray, `trapeze` for a maker's own trapeze kit, which is here to
 check `supports.checks.analyze` against, `rod` for a flat bracket on one rod beside the tray, `c` for
 one that hangs from a rod over the tray and goes round one side of it, `runway` for a plate that
-holds the tray on the ladder rack (cable runway) under it, and `post` for an arm on a raised floor's
-pedestal, for a pathway under the floor. `carriers` are the kinds of tray it takes.
+holds the tray on the ladder rack (cable runway) under it, `post` for an arm on a raised floor's
+pedestal, for a pathway under the floor, `rope` for a strut on two wire ropes, `cabinet` for clips
+on the top of the cabinet under it, and `roof` for a base that stands on a roof. `carriers` are the kinds of tray it takes.
 `safety_factor` is what the maker already took off. [[support.size]]: the widest tray in inches,
 the arm's or strut's length, and the load in pounds spread over the tray's width. For a center
 hanger, `heavier_side_pct` is the most of the load that may lie on one side of the rod and
@@ -19,8 +20,9 @@ hanger, `heavier_side_pct` is the most of the load that may lie on one side of t
 
 A size with no `load_lb` has no load published: then `most_span_ft` is the span the tray itself is
 rated at. `rod_in` is how far the rod is from the middle of the tray and `rod_end_in` from it to the
-end of the bracket; `rod` is its size where 1/2 in does not fit. `high_in` is how far over the tray's
-bottom a `c` bracket's rod ends, or how far a `runway` plate lifts the tray.
+end of the bracket; `rod` is its size where 1/2 in does not fit, or the wire rope's. `high_in` is how
+far over the tray's bottom a `c` bracket's rod ends, how far a `runway` plate or a `roof` base lifts
+the tray, or the most `cabinet` clips may.
 
 Generic names; the maker whose rating a row records is in its source. Read from the maker's
 catalog through a text extractor (needs validation, pending).
@@ -28,7 +30,7 @@ catalog through a text extractor (needs validation, pending).
 
 ## `[[support]]`
 
-10 rows.
+16 rows.
 
 | `slug` | `name` | `mount` | `carriers` | `safety_factor` | `size` | `heavier_side_pct` | `most_span_ft` | `least_tray_in` | Source |
 |---|---|---|---|---|---|---|---|---|---|
@@ -42,6 +44,12 @@ catalog through a text extractor (needs validation, pending).
 | c-bracket-low | Low C-bracket on one rod over the raceway | c | [raceway] | 1 | [{tray_in = 6, arm_in = 8, high_in = 8}, {tray_in = 12, arm_in = 15, high_in … |  | 5 | 4 | [8] |
 | ladder-rack-bracket | Plate on a ladder rack | runway | [raceway] | 1 | [{tray_in = 6, arm_in = 5, high_in = 0.4}, {tray_in = 12, arm_in = 11.25, hig… |  | 5 | 4 | [9] |
 | post-bracket | Bracket on a raised floor's pedestal | post | [raceway] | 1 | [{tray_in = 2, arm_in = 3}, {tray_in = 6, arm_in = 14.2}] |  | 5 | 2 | [10] |
+| post-clamp | Underfloor bracket clamped to a pedestal | post | [ladder, ventilated, solid, basket, channel] | 2.5 | [{tray_in = 9, arm_in = 12, load_lb = 800}, {tray_in = 18, arm_in = 21, load_… |  |  |  | [11] |
+| basket-c-bracket | C-bracket over a basket tray | c | [basket] | 1 | [{tray_in = 4, arm_in = 7, high_in = 8.6}, {tray_in = 6, arm_in = 8.9, high_i… |  | 8 | 4 | [12] |
+| wire-rope | Strut on two wire ropes | rope | [ladder, ventilated, solid, basket, channel] | 4 | [{tray_in = 6, arm_in = 12, load_lb = 300, rod = 3/32}, {tray_in = 12, arm_in… |  |  |  | [13] |
+| cabinet-top | Clips on a cabinet's top frame | cabinet | [basket] | 1 | [{tray_in = 6, arm_in = 6, high_in = 1.5}, {tray_in = 12, arm_in = 12, high_i… |  | 8 |  | [14] |
+| roof-base | Rooftop base with strut | roof | [ladder, ventilated, solid, basket, channel] | 1 | [{tray_in = 24, arm_in = 28, load_lb = 1600, high_in = 5.6}, {tray_in = 30, a… |  |  |  | [15] |
+| roof-base-high | High rooftop base with strut | roof | [ladder, ventilated, solid, basket, channel] | 1 | [{tray_in = 6, arm_in = 10, load_lb = 400, high_in = 12}, {tray_in = 24, arm_… |  |  |  | [16] |
 
 **Sources**
 
@@ -55,3 +63,9 @@ catalog through a text extractor (needs validation, pending).
 8. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 71 to 74, top support low-profile C-bracket kits: 203 mm high, 203 mm wide, and 381 mm for 12 in raceway; no load is published, and 5 ft is the span the raceway itself is rated at (needs validation, pending)
 9. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 71 to 74, ladder rack center support bracket kits: plates 127 mm and 286 mm long, about 10 mm high; no load is published, and 5 ft is the span the raceway itself is rated at (needs validation, pending)
 10. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 67 to 72, under floor support bracket kits: an arm 360 mm long, and 77 mm for 2 x 2 in raceway, clamped to a post; no load is published, and 5 ft is the span the raceway itself is rated at (needs validation, pending)
+11. Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. H-11, B409UF underfloor supports on two U-bolts (needs validation, pending)
+12. Legrand, Cablofil Cable Management catalog 2025-2026, p. A.32, FAS C brackets; no load is published, and 8 ft is the span up to which the maker's installation instructions, p. 24, say that its trays and supports hold the cables the NEC allows in them (needs validation, pending)
+13. Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. D-22, KwikWire: the most on each of two clamps, 150 lb for BKC100 on 3/32 in rope and 250 lb for BKC200-1 on 1/8 in rope, hanging straight down with the load shared evenly; the strut's length is ours, and the strut holds more than the clamps (trapeze-kit) (needs validation, pending)
+14. Legrand, Cablofil Cable Management catalog 2025-2026, p. A.29, RB112KIT rack brackets, 1.5 in high, for every width of tray; no load is published, and 8 ft is as for basket-c-bracket; what the cabinet's top may carry is its maker's to say (needs validation, pending)
+15. Legrand, Cablofil Cable Management catalog 2025-2026, p. E.21, CabloPort CPSB bridge series; a maximum load with no safety factor stated, and the tray widths are ours; what the roof may carry is for its maker or engineer to say (needs validation, pending)
+16. Legrand, Cablofil Cable Management catalog 2025-2026, p. E.20, CabloPort CPSE extension series; a maximum load with no safety factor stated, and the tray widths are ours; what the roof may carry is for its maker or engineer to say (needs validation, pending)

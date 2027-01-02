@@ -509,7 +509,7 @@ each ONT's power budget against its OLT's class:
 ...     name: (b.length_m, round(b.max_loss_db, 2), round(b.min_loss_db, 2))
 ...     for name, b in budgets(site, pon).items()
 ... }
-{'ONT-1': (380.0, 17.18, 8.2), 'ONT-2': (320.0, 17.15, 8.2)}
+{'ONT-1': (380.0, 14.18, 8.2), 'ONT-2': (320.0, 14.15, 8.2)}
 ```
 
 ## Draw the PON on its own layer
@@ -555,21 +555,21 @@ uses are counted:
 ```
 
 <!-- output: d as osp-pon-tree.svg -->
-![The PON tree: OLT-1 port 1 at HQ feeds SP-1 1:8 at HH-1 over 170 m of F-1, whose outputs 1 and 2 feed ONT-1 at the Shop (210 m) and ONT-2 at P-2 (150 m), both green at 17.2 dB with 11.9 dB of margin, with 6 outputs spare; port 2 feeds SP-2 1:32 in the cabinet FDH-1 over 80 m of F-2, all 32 outputs spare](images/osp-pon-tree.svg)
+![The PON tree: OLT-1 port 1 at HQ feeds SP-1 1:8 at HH-1 over 170 m of F-1, whose outputs 1 and 2 feed ONT-1 at the Shop (210 m) and ONT-2 at P-2 (150 m), both green at 14.2 dB with 14.9 dB of margin, with 6 outputs spare; port 2 feeds SP-2 1:32 in the cabinet FDH-1 over 80 m of F-2, all 32 outputs spare](images/osp-pon-tree.svg)
 
 `ladder` lists every loss on an ONT's path in order: the connectors at the OLT and its ODF, the
-splices and fiber of each run, the splitters, the terminal's port, the drop, the ONT's
-connector and the cable margin. Its last total is the budget's most loss at the direction's
+splices and fiber of each run, the splitters, the terminal's port, the drop and the ONT's
+connector. Its last total is the budget's most loss at the direction's
 wavelength (downstream here; `budgets` above gives the larger of the two directions):
 
 ```pycon
 >>> from ictdesign.network.pon.osp import assignments, ladder
 >>> # Each loss on the way to one home
 >>> steps = ladder(site, pon, "ONT-1")
->>> [(e.kind, e.place, round(e.loss_db, 2)) for e in steps if e.kind in ("splitter", "margin")]
-[('splitter', 'HH-1', 10.6), ('margin', 'Shop', 3.0)]
+>>> [(e.kind, e.place, round(e.loss_db, 2)) for e in steps if e.kind == "splitter"]
+[('splitter', 'HH-1', 10.6)]
 >>> len(steps), round(steps[-1].total_db, 2)
-(15, 17.11)
+(14, 14.11)
 ```
 
 `loss_ladder` draws it: the path laid out straight with each step's loss, the places it
@@ -580,7 +580,7 @@ passes, and the running loss stepping down against the class's window:
 ```
 
 <!-- output: d as osp-pon-ladder.svg -->
-![The loss ladder of ONT-1, downstream at 1577 nm: two connectors at HQ, a splice, 170 m of fiber, the splice, connectors and 10.6 dB splitter at HH-1, 190 m to the Shop, the terminal port, a 20 m drop, the ONT's connector and the 3 dB cable margin; the running loss steps down to 17.11 dB, inside the XGS-PON N1 window of 14 to 29 dB](images/osp-pon-ladder.svg)
+![The loss ladder of ONT-1, downstream at 1577 nm: two connectors at HQ, a splice, 170 m of fiber, the splice, connectors and 10.6 dB splitter at HH-1, 190 m to the Shop, the terminal port, a 20 m drop and the ONT's connector; the running loss steps down to 14.11 dB, inside the XGS-PON N1 window of 14 to 29 dB](images/osp-pon-ladder.svg)
 
 `assignments` gives each run a fiber in every cable it rides, port by port, so a splitter's
 feed and the outputs it serves sit side by side in the same tube. `check` reports a cable that
@@ -742,7 +742,7 @@ Shop. Every run, budget, splice plan and drawing of the PON then follows the mea
 >>> check(site, pon), [(r.name, r.length_m) for r in runs(site, pon)]
 ([], [('SP-1', 173.0), ('SP-2', 80.0), ('ONT-1', 213.0), ('ONT-2', 151.0)])
 >>> {n: (b.length_m, round(b.max_loss_db, 2)) for n, b in budgets(site, pon).items()}
-{'ONT-1': (386.0, 17.18), 'ONT-2': (324.0, 17.15)}
+{'ONT-1': (386.0, 14.18), 'ONT-2': (324.0, 14.15)}
 ```
 
 A measured cable follows no pathway, so the plan and the pathway schematic don't trace it.

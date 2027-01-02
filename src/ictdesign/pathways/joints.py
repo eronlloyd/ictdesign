@@ -47,9 +47,19 @@ from ..problems import Placed, Problem
 from ..spaces.building_joints import sure_joints
 from ..units import ft_to_m
 from .assemblies import FIELD_TURNS
-from .components import END_PIECES, OPEN_TRAYS, Component, components, material_key, runs
+from .components import (
+    END_PIECES,
+    OPEN_TRAYS,
+    Component,
+    along,
+    components,
+    material_key,
+    runs,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from ..spaces.floor import Layout
 
 __all__ = ["BUILDING", "CHANGE_C", "GAP_MM", "Joint", "JointError", "check_joints",
@@ -237,6 +247,58 @@ def joints(layout: Layout, *, change_c: float = CHANGE_C) -> list[Joint]:
                     a.name, b.name)  # fmt: skip
     order = list(takes)
     return sorted(out, key=lambda j: order.index(j.kind))
+
+
+def held(layout: Layout, *, change_c: float = CHANGE_C) -> dict[str, str]:
+    """How the supports of each straight run with expansion splices hold the tray, so that it can
+    move: ``fixed`` at the one nearest the middle between two splices, or between a splice and the
+    run's end, and ``guide`` at the others, where it slides.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    change_c
+        The change of temperature that expansion splices are placed for, in °C.
+
+    Returns
+    -------
+    dict[str, str]
+        ``fixed`` or ``guide`` for each support, by its key. Runs with no expansion splice are left
+        out: a clamp holds them at every support.
+    """
+    return _held(layout, joints(layout, change_c=change_c))
+
+
+def _held(layout: Layout, found: Sequence[Joint]) -> dict[str, str]:
+    splices = [j for j in found if j.kind in ("expansion", BUILDING)]
+    if not splices:
+        return {}
+    parts = components(layout)
+    supports = [c for c in parts if c.kind == "support" and c.carrier in OPEN_TRAYS]
+    out: dict[str, str] = {}
+    for run in runs(parts):
+        if run.kind != "segment" or run.carrier not in OPEN_TRAYS:
+            continue
+        a, b = (p[:2] for p in run.points)
+        level = run.points[0][2]
+        slides = [s for j in splices if run.pathway == _tray_of(j) and abs(j.at[2] - level) <= 1
+                  and (s := along(a, b, j.at[:2])) is not None]  # fmt: skip
+        if not slides:
+            continue
+        here = [(s, c.key) for c in supports if c.pathway == run.pathway
+                and (s := along(a, b, c.points[0][:2])) is not None]  # fmt: skip
+        for low, high in pairwise((0.0, *sorted(slides), math.dist(a, b))):
+            between = [(abs(s - (low + high) / 2), key) for s, key in here if low <= s <= high]
+            if between:
+                out |= dict.fromkeys((key for _, key in between), "guide")
+                out[min(between)[1]] = "fixed"
+    return out
+
+
+def _tray_of(j: Joint) -> str:
+    """The pathway an expansion splice is in: ``Tray`` for the run ``pathway:Tray:1``."""
+    return j.refs[1] if j.kind == BUILDING else j.refs[0].split(":", 1)[1].rpartition(":")[0]
 
 
 def _at_building_joints(layout: Layout) -> list[Joint]:

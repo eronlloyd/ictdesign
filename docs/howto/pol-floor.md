@@ -149,7 +149,7 @@ The OLT port's ODN is an ordinary [`Odn`](../reference/network/pon/odn.md), so
 >>> # Every split and loss, drawn
 >>> d = split_plan(p.odns[0], pon_class="xgs-pon-n1")
 >>> d.title
-'Split plan, XGS-PON class N1: worst ONT ONT-12, 23.9 dB'
+'Split plan, XGS-PON class N1: worst ONT ONT-12, 20.9 dB'
 
 ```
 
@@ -191,7 +191,7 @@ splitter:
 ```
 
 <!-- output: d as pol-loss-ladder.svg -->
-![The loss ladder of ONT-02: the OLT port's connector, the 1 dB attenuator, the splices and connectors at the splitter, the 1:32 split, 30.4 m of fiber to Office 401 and the cable margin, each step with its running total](images/pol-loss-ladder.svg)
+![The loss ladder of ONT-02: the OLT port's connector, the 1 dB attenuator, the splices and connectors at the splitter, the 1:32 split, and 30.4 m of fiber to Office 401, each step with its running total](images/pol-loss-ladder.svg)
 
 ## Too little PoE
 
