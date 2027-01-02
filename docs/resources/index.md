@@ -23,6 +23,8 @@ design, with the reasons for each decision and code that makes every number and 
 - [Designing a PON for a neighborhood](design-guides/pon-neighborhood/index.md): fiber to 500 homes
   over glass that takes no power, from the central office to the front door, with its streets, light,
   poles or ducts, addresses and tests.
+- [Designing an animation](design-guides/animation/index.md): what should move, how fast and where
+  people look, from one finished drawing to an animation that explains it.
 
 ## Reference sheets
 

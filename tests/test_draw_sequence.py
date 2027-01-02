@@ -218,3 +218,12 @@ def test_a_zoom_to_a_missing_part_is_a_problem_and_one_to_the_drawing_is_not():
     assert [p.message for p in check(s, a_link())] == [
         "Step 's', zoom: No part of the drawing has id 'gone'."
     ]
+
+
+def test_a_spotlight_leaves_the_page_white_above_a_caption():
+    d = a_link()
+    d.items.insert(0, Rect(0, 0, 60, 20, fill="#ffffff"))
+    light = Step("a", "Look here", (Action("spotlight", ("a",), stay="step"),))
+    [(_, still)] = stills(Sequence("", (light,)), d)
+    assert still.items[0] == d.items[0]
+    assert any(getattr(i, "opacity", None) for i in still.items)  # the rest is dimmed

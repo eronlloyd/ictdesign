@@ -1351,6 +1351,7 @@ class Timeline:
         """The fewest parts that hold everything but the chosen ones, a page's background and
         the callouts."""
         around = {path[:i] for path in chosen for i in range(1, len(path))}
+        page = replace(self.drawing, view=self._frame)  # without the band for a caption
 
         def visit(items: Iterable[Any], path: Path, t: Transform) -> Iterator[Path]:
             for i, it in enumerate(items):
@@ -1360,7 +1361,7 @@ class Timeline:
                 elif here not in chosen:
                     box = None if isinstance(it, (Group, Use)) else (
                         _callouts.bounds(self.drawing, it, t))  # fmt: skip
-                    if not _callouts.is_page(self.drawing, box):
+                    if not _callouts.is_page(page, box):
                         yield here
 
         return set(visit(self.drawing.items[: self._own], (), IDENTITY))

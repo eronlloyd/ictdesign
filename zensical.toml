@@ -1252,6 +1252,29 @@ nav = [
         ] },
         { "Quick reference" = "resources/design-guides/power-cooling/quick-reference.md" },
       ] },
+      { "Animation" = [
+        "resources/design-guides/animation/index.md",
+        { "Before anything moves" = [
+          { "What motion is for" = "resources/design-guides/animation/fundamentals.md" },
+          { "The story first" = "resources/design-guides/animation/story.md" },
+          { "The drawing it ends on" = "resources/design-guides/animation/drawing.md" },
+        ] },
+        { "Making it move" = [
+          { "Choosing the motion" = "resources/design-guides/animation/motions.md" },
+          { "Setting the pace" = "resources/design-guides/animation/pace.md" },
+          { "Leading the eye" = "resources/design-guides/animation/attention.md" },
+        ] },
+        { "Making it last" = [
+          { "Keeping the steps as data" = "resources/design-guides/animation/steps.md" },
+          { "Motion that everyone can follow" = "resources/design-guides/animation/everyone.md" },
+          { "Where it plays" = "resources/design-guides/animation/outputs.md" },
+        ] },
+        { "The finished animation" = [
+          { "Reviewing it" = "resources/design-guides/animation/review.md" },
+          { "All of it, in one piece" = "resources/design-guides/animation/finished.md" },
+        ] },
+        { "Quick reference" = "resources/design-guides/animation/quick-reference.md" },
+      ] },
     ] },
     { "Reference sheets" = "resources/reference-sheets.md" },
     { "NVIDIA cable sheets" = "resources/nvidia-cable-sheets.md" },

@@ -282,6 +282,8 @@ sheet, in a PDF or in a printed guide:
 
 ## Learn more
 
+- [Designing an animation](../resources/design-guides/animation/index.md): the design guide on what to
+  move, how fast and where people look
 - [Explain a design step by step](explain-in-steps.md): the steps kept as data beside the design
 - [`draw.animate`](../reference/draw/animate.md) and [`draw.movie`](../reference/draw/movie.md), the
   reference pages
