@@ -41,7 +41,7 @@ def test_nothing_changed():
 
 def test_every_list_of_a_layout_is_compared():
     lists = {f.name for f in fields(Layout) if "list" in str(f.type)}
-    assert lists == {*LISTS, "spaces", "perforated"}
+    assert lists == {*LISTS, "spaces", "perforated", "patch_cables"}
 
 
 def test_racks():

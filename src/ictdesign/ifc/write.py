@@ -31,12 +31,13 @@ from ..errors import ICTDesignError
 from ..precision import IFC_CONTEXT_PRECISION
 from . import require_ifcopenshell
 from .guid import global_id
-from .mapping import PROPERTY_ENUMERATIONS
+from .mapping import PROPERTY_ENUMERATIONS, SCHEMAS
 from .model import (
     Element,
     ElementType,
     Geometry,
     IfcModel,
+    IfcModelError,
     element_record,
     ifc_model,
     kind_of,
@@ -351,8 +352,8 @@ class _Writer:
             for p in el.ports:
                 kw = {"GlobalId": p.global_id, "Name": p.name,
                       "ObjectPlacement": self.local(placement, p.at),
-                      "FlowDirection": p.flow, "PredefinedType": p.kind,
-                      "SystemType": p.system}  # fmt: skip
+                      "FlowDirection": p.flow or None, "PredefinedType": p.kind or None,
+                      "SystemType": p.system or None}  # fmt: skip
                 if p.description:
                     kw["Description"] = p.description
                 port = self.e("IfcDistributionPort", **kw)
@@ -696,10 +697,20 @@ def model_to_ifc(
     -------
     object
         The ``ifcopenshell.file``.
+
+    Raises
+    ------
+    IfcModelError
+        The model is in a schema that the library only reads, such as IFC2X3.
     """
     from .. import __version__
 
     ifcopenshell = require_ifcopenshell()
+    if model.schema not in SCHEMAS:
+        raise IfcModelError(
+            f"The library reads {model.schema} but doesn't write it. Give the model "
+            "a schema it writes first: replace(model, schema='IFC4')."
+        )
     # an opening that cuts nothing is not valid IFC, and one that does comes after what it cuts
     written = {e.key for e in model.elements if not _is_hole(e)}
     solid = [e for e in model.elements if not _is_hole(e)]

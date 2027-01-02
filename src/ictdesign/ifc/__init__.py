@@ -12,9 +12,9 @@ thin adapters that hand the result to `IfcOpenShell <https://ifcopenshell.org/>`
   and ports, and cables connected port to port and assigned to the segments they run in;
 * ``ifc.write``: ``to_ifc`` and ``write_ifc``, the model as an IFC file, the same bytes for
   the same layout and ``issued`` time, crediting ictdesign.dev in its header.
-* ``ifc.read``: ``read_ifc`` and ``from_ifc``, any IFC4 or IFC4X3 file back as that plain model,
-  and ``layout_from_ifc`` and ``to_layout``, the layout and plant a file of the library's own
-  came from, which write again to the same bytes.
+* ``ifc.read``: ``read_ifc`` and ``from_ifc``, any IFC4, IFC4X3 or IFC2X3 file back as that
+  plain model, and ``layout_from_ifc`` and ``to_layout``, the layout and plant a file of the
+  library's own came from, which write again to the same bytes.
 * ``ifc.raised``: a raised floor's panels, pedestals and stringers, and its bonding grid, in that
   model and back.
 * ``ifc.site``: ``site_layout`` and ``site_from_ifc``, an architect's or MEP model (rooms,

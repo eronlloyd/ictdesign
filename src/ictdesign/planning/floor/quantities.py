@@ -79,7 +79,8 @@ LEVELS = {"element": TRAYS, "accessory": _FITTED, "hardware": _HARDWARE}
 COLUMNS = ("section", "part", "description", "for", "quantity", "unit")
 _NOT_COUNTED = {"containment": "aisle containment",
                "devices": "cameras, access points and lights", "outlets": "outlets",
-               "perforated": "perforated tiles", "bonding": "bonding"}  # fmt: skip
+               "perforated": "perforated tiles", "bonding": "bonding",
+               "patch_cables": "patch cables"}  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
