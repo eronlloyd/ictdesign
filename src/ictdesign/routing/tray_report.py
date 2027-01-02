@@ -67,6 +67,12 @@ def length_rows(case: TrayCase) -> list[dict]:
             "drops_m": 0.0, "needs_m": 0.0, "length_m": r.length_m, "spare_m": None,
             "result": "Cut to fit"})  # fmt: skip
         now["quantity"] += r.quantity
+        if r.status == "decommissioning":  # nothing left to reach
+            if not now["needs_m"]:
+                now["result"] = "Coming out"
+            continue
+        if now["result"] == "Coming out":
+            now["result"] = "Cut to fit"
         if r.needs_m > now["needs_m"]:
             now.update(drops_m=r.drops_m, needs_m=r.needs_m, spare_m=r.spare_m)
         if r.spare_m is not None:
