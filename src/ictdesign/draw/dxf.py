@@ -44,6 +44,7 @@ from .shapes import (
     Group,
     Line,
     Meta,
+    Picture,
     Polygon,
     Polyline,
     Rect,
@@ -207,6 +208,59 @@ def part_tags(doc: Any) -> list[PartTag]:
     return out
 
 
+def _picture_name(it: Picture) -> str:
+    """The file a DXF names for a picture: the same picture has the same name.
+
+    Parameters
+    ----------
+    it
+        The picture.
+
+    Returns
+    -------
+    str
+        The file's name, such as ``picture-0a1b2c3d4e5f.jpg``.
+    """
+    ending = "png" if it.media_type == "image/png" else "jpg"
+    return f"picture-{it.sha256[:12]}.{ending}"
+
+
+def dxf_pictures(drawing: Drawing) -> dict[str, bytes]:
+    """The pictures a DXF of the drawing names, to write in the same folder. ``Drawing.save``
+    does; do it yourself with the bytes ``to_dxf`` returns.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+
+    Returns
+    -------
+    dict[str, bytes]
+        Each file's name and bytes.
+    """
+    return {_picture_name(it): it.data for it, _, _ in drawing.walk() if isinstance(it, Picture)}
+
+
+def _within(shape: list, window: list) -> list[tuple[float, float]]:
+    """The part of a convex outline inside another convex one (Sutherland-Hodgman)."""
+    turn = sum(a[0] * b[1] - b[0] * a[1] for a, b in
+               zip(window, window[1:] + window[:1], strict=True))  # fmt: skip
+    for a, b in zip(window, window[1:] + window[:1], strict=True):
+        side = [((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) * turn
+                for p in shape]  # fmt: skip
+        cut = []
+        for i, (p, s) in enumerate(zip(shape, side, strict=True)):
+            q, r = shape[i - 1], side[i - 1]
+            if (s >= 0) != (r >= 0):
+                k = r / (r - s)
+                cut.append((q[0] + k * (p[0] - q[0]), q[1] + k * (p[1] - q[1])))
+            if s >= 0:
+                cut.append(p)
+        shape = cut
+    return shape
+
+
 def to_dxf(
     drawing: Drawing,
     theme: dict[str, Style] | None = None,
@@ -288,6 +342,8 @@ def to_dxf(
         layer(name)
 
     patterns: dict[tuple[float, ...], str] = {}
+    images: dict[str, Any] = {}  # the pictures' definitions, by file name
+    windows: list[list[tuple[float, float]]] = []  # the clips of the groups being drawn
 
     def pattern_linetype(pattern: tuple[float, ...]) -> str:
         """A line type for a ``Style.pattern`` or a symbol layer's, in drawing units."""
@@ -452,6 +508,31 @@ def to_dxf(
                 hatch(it, s, lambda e: e.paths.add_polyline_path(
                     [P(x, y) for x, y in points], is_closed=True))  # fmt: skip
 
+        def picture(it: Picture):
+            """A picture as a reference to its file (``dxf_pictures``), cut to the clipped group
+            it is in."""
+            wide, high = it.size_px
+            name = _picture_name(it)
+            if name not in images:
+                images[name] = doc.add_image_def(filename=name, size_in_pixel=(wide, high))
+            foot, right, top = P(it.x, it.y + it.h), P(it.x + it.w, it.y + it.h), P(it.x, it.y)
+            e = space.add_image(images[name], insert=foot, size_in_units=(1, 1),
+                                dxfattribs=attrs(it))  # fmt: skip
+            e.dxf.u_pixel = ((right[0] - foot[0]) / wide, (right[1] - foot[1]) / wide, 0)
+            e.dxf.v_pixel = ((top[0] - foot[0]) / high, (top[1] - foot[1]) / high, 0)
+            if not windows:
+                return
+            pixels = Transform(it.w / wide, 0, 0, it.h / high, it.x, it.y)
+            back = (world @ pixels).inverse()
+            shown = [(0.0, 0.0), (wide, 0.0), (wide, high), (0.0, high)]
+            for window in windows:
+                shown = _within(shown, [back.apply(*p) for p in window])
+            if len(shown) < 3:
+                space.delete_entity(e)
+                return
+            e.set_boundary_path([(px - 0.5, py - 0.5) for px, py in shown])
+            e.dxf.clipping = 1
+
         for it in items:
             if isinstance(it, STYLED):
                 s = drawing.style(it, theme, state=state)
@@ -467,9 +548,17 @@ def to_dxf(
                 if it.clip is not None:  # CAD has no clip to use: cut the geometry
                     from .sheets import clip
 
+                    x, y, w, h = it.clip
+                    at = world @ it.transform
+                    windows.append(
+                        [at.apply(*p) for p in ((x, y), (x + w, y), (x + w, y + h), (x, y + h))]
+                    )
+
                     kids = tuple(c for kid in kids for c in clip(kid, it.clip))
                 emit(space, kids, t @ it.transform, drawing.layer_of(it, inherited), in_block,
                      it.meta.state or state)  # fmt: skip
+                if it.clip is not None:
+                    windows.pop()
             elif isinstance(it, Use) and (it.meta.state or state):
                 emit(space, it.component.items, t @ it.transform, drawing.layer_of(it, inherited),
                      in_block, it.meta.state or state)  # fmt: skip
@@ -565,6 +654,8 @@ def to_dxf(
                         # MTEXT's single spacing is 5/3 of the capitals' height.
                         "line_spacing_factor": it.line_spacing / (CAP_HEIGHT * 5 / 3),
                     })  # fmt: skip
+            elif isinstance(it, Picture):
+                picture(it)
             elif isinstance(it, Dim):
                 if it.vertical:
                     base = (it.x1 + it.offset, (it.y1 + it.y2) / 2)

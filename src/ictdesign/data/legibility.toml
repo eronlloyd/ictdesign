@@ -3,6 +3,7 @@
 # conventions, not values from a standard: a project may set its own (draw.legibility.check).
 #
 # [[clearance]] rows: slug, clearance_multiple, source.
+# [[picture]] rows: slug, min_ppi (a picture's own pixels to an inch of paper), source.
 
 [[clearance]]
 slug = "text-overlap"
@@ -12,4 +13,9 @@ source = "ictdesign design convention"
 [[clearance]]
 slug = "legend"
 clearance_multiple = 0.5
+source = "ictdesign design convention"
+
+[[picture]]
+slug = "print"
+min_ppi = 150
 source = "ictdesign design convention"

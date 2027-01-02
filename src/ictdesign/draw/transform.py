@@ -59,6 +59,18 @@ class Transform:
         """This transform followed by ``other``: ``Transform.rotate(90).then(translate(5))``."""
         return other @ self
 
+    def inverse(self) -> Transform:
+        """The transform that undoes this one. One that flattens everything to a line has none,
+        and raises ``ZeroDivisionError``.
+
+        >>> Transform.translate(5, 2).then(Transform.scale(2)).inverse().apply(10, 4)
+        (0.0, 0.0)
+        """
+        n = self.determinant
+        return Transform(self.d / n, -self.b / n, -self.c / n, self.a / n,
+                         (self.c * self.f - self.d * self.e) / n,
+                         (self.b * self.e - self.a * self.f) / n)  # fmt: skip
+
     def apply(self, x: float, y: float) -> tuple[float, float]:
         return self.a * x + self.c * y + self.e, self.b * x + self.d * y + self.f
 

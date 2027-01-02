@@ -22,6 +22,7 @@ from .shapes import (
     Group,
     Hatch,
     Line,
+    Picture,
     Polygon,
     Polyline,
     Rect,
@@ -721,7 +722,8 @@ class Drawing:
     def save(self, path: str | Path) -> None:
         """Write the drawing to a file. The name's ending says which kind: ``.svg``, ``.pdf``,
         ``.png`` or ``.dxf``, each as ``svg_file``, ``pdf_file``, ``png_file`` or ``to_dxf`` writes
-        it by default; call those for their options. A file already there is replaced.
+        it by default; call those for their options. A file already there is replaced. A DXF's
+        pictures (``draw.Picture``) go beside it, as files it names.
 
         Parameters
         ----------
@@ -738,7 +740,7 @@ class Drawing:
             ...
         ictdesign.draw.drawing.DrawingError: Can't save “room.jpg”: use .svg, .pdf, .png or .dxf.
         """
-        from .dxf import to_dxf
+        from .dxf import dxf_pictures, to_dxf
         from .pdf import pdf_file
         from .png import png_file
         from .svg import svg_file
@@ -750,6 +752,9 @@ class Drawing:
         if write is None:
             raise DrawingError(f"Can't save “{path.name}”: use .svg, .pdf, .png or .dxf.")
         path.write_bytes(write(self))
+        if write is to_dxf:
+            for name, data in dxf_pictures(self).items():
+                (path.parent / name).write_bytes(data)
 
 
 def _boxes(d: Drawing, items, t: Transform):
@@ -1215,7 +1220,7 @@ def outline(it: Any, font: float) -> list[tuple[float, float]]:
     list[tuple[float, float]]
         The points, in the shape's own coordinates.
     """
-    if isinstance(it, (Rect,)):
+    if isinstance(it, (Rect, Picture)):
         return [(it.x, it.y), (it.x + it.w, it.y + it.h), (it.x + it.w, it.y), (it.x, it.y + it.h)]
     if isinstance(it, (Circle, Ring)):
         r = it.r if isinstance(it, Circle) else it.r_outer

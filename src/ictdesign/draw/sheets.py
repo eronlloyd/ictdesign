@@ -84,6 +84,8 @@ from .drawing import (
 from .drawing import (
     PAPER as PAPER_COLOR,
 )
+from .graphics import LAYER as _GRAPHICS
+from .graphics import credits, print_ppi, unscaled, with_credits
 from .keynotes import (
     Keynote,
     KeynoteRef,
@@ -118,6 +120,7 @@ from .shapes import (
     Group,
     Line,
     Meta,
+    Picture,
     Polygon,
     Polyline,
     Rect,
@@ -689,6 +692,11 @@ def _fold_one(
         x, y = t.apply(it.x, it.y)
         return [replace(it, x=x, y=y, size=it.size * k, color=s.color, rotate=it.rotate + turn,
                         halo_width=it.halo_width * k, **common)]  # fmt: skip
+    if isinstance(it, Picture):
+        if t.b or t.c or t.a < 0 or t.d < 0:  # turned or mirrored: in a group that turns it
+            return [Group((replace(it, layer=layer),), t)]
+        return [replace(it, x=t.apply(it.x, it.y)[0], y=t.apply(it.x, it.y)[1], w=it.w * t.a,
+                        h=it.h * t.d, layer=layer)]  # fmt: skip
     if isinstance(it, Earth):
         if not _axis_aligned(t):
             raise SheetError("Soil (Earth) can only be placed without turning it.")
@@ -1170,6 +1178,23 @@ class View:
 
     TITLE_MM = 12.0  # the room the view title takes under the view
 
+    def _credit_lines(self) -> list[str]:
+        """The credits of the static graphics in the view (``draw.graphics``), as lines under it."""
+        words = " ".join(c.text for c in credits(self.drawing) if c.text)
+        return wrap(words, _CREDIT_MM, self.box[2]) if words else []
+
+    def _foot_mm(self) -> float:
+        """The room its title and credits take under the drawing."""
+        return (self.TITLE_MM if self.title else 0.0) + len(self._credit_lines()) * _CREDIT_ROW_MM
+
+    def _credits(self) -> list[Text]:
+        """Its credits, on the sheet."""
+        x, y, _, h = self.box
+        top = y + h - self._foot_mm()
+        return [Text(x, top + (i + 0.5) * _CREDIT_ROW_MM, line, _CREDIT_MM, color=MUTED,
+                     anchor="start", layer="notes")
+                for i, line in enumerate(self._credit_lines())]  # fmt: skip
+
     def content(self) -> Drawing:
         """The drawing as the sheet shows it: without its ``page_parts``, but those ``as_drawn``,
         when the view has a title."""
@@ -1225,12 +1250,18 @@ class View:
 
     def resolved(self, system: str) -> Scale:
         _, _, w, h = self.box
-        room = h - (self.TITLE_MM if self.title else 0)
+        room = h - self._foot_mm()
         fw, fh = self.across()
+        nts = isinstance(self.scale, str) and self.scale.upper() == "NTS"
+        if unscaled(self.drawing) and not nts:
+            if self.scale == "fit":
+                return NTS
+            raise SheetError("a static graphic with no size in life has no scale: give it "
+                             'width_mm, or the view "NTS".')  # fmt: skip
         if self.scale == "fit":
             u = _unit_mm(self.drawing)
             return fit_scale(fw * u, fh * u, w, room, system=system)
-        if isinstance(self.scale, str) and self.scale.upper() == "NTS":
+        if nts:
             return NTS
         return scale(self.scale)
 
@@ -1259,7 +1290,7 @@ class View:
         """How the view's drawing goes onto the sheet: the transform from its units to sheet
         mm, its scale, and the box the drawing takes, centered in the room over the title."""
         x, y, w, h = self.box
-        room = h - (self.TITLE_MM if self.title else 0)
+        room = h - self._foot_mm()
         fx, fy, fw, fh = self.frame()
         s = self.resolved(system)
         wide, high = self.across()
@@ -1290,6 +1321,8 @@ def _upright(it: Any) -> Any:
     return replace(it, x=b[0] + b[2] - it.x, y=b[1] + b[3] - it.y, rotate=(it.rotate + 180) % 360)
 
 
+_CREDIT_MM = 2.0  # the text of a static graphic's credit
+_CREDIT_ROW_MM = 3.2  # and a line of it
 _TURN_DEG = 0.01  # angles this close are the same
 
 
@@ -1798,6 +1831,23 @@ class Problem(BaseProblem):
 
 def _on(number: str, kind: str, message: str) -> Problem:
     return Problem(kind, message, (number,))
+
+
+def _check_graphics(page: Drawing, number: str) -> list[Problem]:
+    """Static graphics that nobody may be allowed to use, and pictures too coarse to print."""
+    from ..data import by_slug
+
+    out = [Problem("credit", f"{c.title or c.id}: say what lets you use it "
+                   "(read_graphic's license), so the sheet can be issued.", (number,),
+                   severity="warning")
+           for c in credits(page) if not c.license]  # fmt: skip
+    rule = by_slug("legibility", "picture")["print"]
+    least = float(rule["min_ppi"])
+    out += [Problem("picture", f"{title} has {ppi:.0f} pixels per inch at its size on the sheet, "
+                    f"under {least:g}: use a larger picture or a smaller view.", (number,),
+                    severity="warning", source=rule["source"])
+            for title, ppi in print_ppi(page) if ppi < least]  # fmt: skip
+    return out
 
 
 def _quoted(texts: list[str]) -> str:
@@ -2354,7 +2404,9 @@ class SheetSet:
     def _page(self, sheet: Sheet, n: int, total: int, abbreviations: dict[str, str] | None = None,
               specs: dict[str, str] | None = None) -> Drawing:  # fmt: skip
         """A sheet as a page, on its own paper."""
-        return self.on(sheet)._drawn(sheet, n, total, abbreviations, specs)
+        d = self.on(sheet)._drawn(sheet, n, total, abbreviations, specs)
+        d.about = with_credits(d.about, credits(d))
+        return d
 
     def _drawn(self, sheet: Sheet, n: int, total: int, abbreviations: dict[str, str] | None,
                specs: dict[str, str] | None) -> Drawing:  # fmt: skip
@@ -2387,6 +2439,7 @@ class SheetSet:
             if self.pens is not None:
                 items = repen(items, d, self.pens)
             d.add(Group(tuple(items), title=v.title, clip=box if v.crop else None))
+            d.add(*v._credits())
             if v.changes:
                 vt, _, _ = v.transform(self.system)
                 words = [b for i, t, _ in Drawing(items=items).walk() if isinstance(i, Text)
@@ -2529,6 +2582,7 @@ class SheetSet:
             items, s, box = v.place(self.system, styles, min_width=self.min_line_mm,
                                     units=self.units)  # fmt: skip
             out.append(Group(tuple(items), title=v.title, clip=box if v.crop else None))
+            out += v._credits()
             if v.title:
                 bx, by, _, bh = v.box
                 out += _view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
@@ -2607,7 +2661,7 @@ class SheetSet:
                     continue
                 fw, fh = (side * _unit_mm(v.drawing) for side in v.across())
                 _, _, w, h = v.box
-                room = h - (View.TITLE_MM if v.title else 0)
+                room = h - v._foot_mm()
                 if sc.paper(fw) > w + 0.5 or sc.paper(fh) > room + 0.5:
                     out.append(_on(s.number, "scale", f"{v.title or 'A view'} at {sc.label} is "
                                        f"{fmt(sc.paper(fw), 'length_mm', unit=False, places=0)} × "
@@ -2627,10 +2681,13 @@ class SheetSet:
                 out.append(_on(number, "stamp", "The design stamp has no room in the title "
                                    "block, so it is left out."))  # fmt: skip
             sheet = next((s for s in self.ordered() if s.number == number), None)
+            out += _check_graphics(page, number)
             out += (self.on(sheet) if sheet else self)._check_page(page, number)
             small, thin, off = 0, 0, 0
             smallest, thinnest = math.inf, math.inf
-            for it, t, _ in page.walk():
+            for it, t, layer in page.walk():
+                if layer.split("/")[0] == _GRAPHICS:  # artwork, drawn as it came
+                    continue
                 k = t.scale_factor
                 if isinstance(it, Text) and it.text.strip():
                     size = it.size * k
@@ -2906,7 +2963,8 @@ class SheetSet:
 
         drawn = pages if pages is not None else self.pages()
         pr = self.project
-        about = pr.about(f"{pr.name} · {pr.division}")
+        about = with_credits(pr.about(f"{pr.name} · {pr.division}"),
+                             dict.fromkeys(c for d in drawn for c in credits(d)))  # fmt: skip
         number = f"Project no. {pr.number}" if pr.number else ""
         subject = " · ".join(t for t in (number, pr.client, pr.address, pr.issue, pr.date) if t)
         return pdf_pages(drawn, title=about["title"], outline=True, invariant=True,
