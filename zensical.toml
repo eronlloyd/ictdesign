@@ -483,6 +483,7 @@ nav = [
       { "spaces.part_checks" = "reference/spaces/part_checks.md" },
       { "spaces.placing" = "reference/spaces/placing.md" },
       { "spaces.placing_layout" = "reference/spaces/placing_layout.md" },
+      { "spaces.project_parts" = "reference/spaces/project_parts.md" },
       { "spaces.rack_cabling" = "reference/spaces/rack_cabling.md" },
       { "spaces.rack_cooling" = "reference/spaces/rack_cooling.md" },
       { "spaces.rack_equipment" = "reference/spaces/rack_equipment.md" },

@@ -1,0 +1,875 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/project-parts-1.schema.json",
+  "title": "ictdesign project-parts, schema 1",
+  "description": "The parts of a project, by slug. Every change gives a new ``ProjectParts``; the catalog itself never changes.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.project-parts",
+        "ictdesigntools.project-parts"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "kept": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/KeptPart"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "schema",
+    "name"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Connection": {
+      "type": "object",
+      "title": "Connection",
+      "description": "What has to be connected to a part: its ``kind`` (``ac-power``, ``hvdc-power``, ``busbar``, ``liquid``, ``interconnect``), how many, and the ``face`` they are on. An ``interconnect`` is a blind-mate connector of the rack's own high-speed copper: ``pairs`` are the differential pairs in each, and ``to`` what it mates with.",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "face": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "pairs": {
+          "type": "integer"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "quantity",
+        "face"
+      ],
+      "additionalProperties": false
+    },
+    "ControlPort": {
+      "type": "object",
+      "title": "ControlPort",
+      "description": "A group of jacks that carry serial or signal wiring and no Ethernet, however much they look like it: a power shelf's RJ45 jacks are RS-485. ``type`` is a NetBox console port type (``rj-45``, ``usb-c``), ``name`` takes ``{n}``, and ``carries`` says what is on the wires.",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "carries": {
+          "type": "string"
+        },
+        "face": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "count",
+        "name",
+        "carries"
+      ],
+      "additionalProperties": false
+    },
+    "DeviceType": {
+      "type": "object",
+      "title": "DeviceType",
+      "description": "A rack-mounted device model with NetBox DCIM field names: height in units, depth, airflow, weight, power draw, role and port templates.",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "u_height": {
+          "type": "number"
+        },
+        "is_full_depth": {
+          "type": "boolean"
+        },
+        "airflow": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "front-to-rear",
+                "rear-to-front",
+                "left-to-right",
+                "right-to-left",
+                "side-to-rear",
+                "rear-to-side",
+                "bottom-to-top",
+                "top-to-bottom",
+                "passive",
+                "mixed"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "depth_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maximum_draw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allocated_draw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exclude_from_utilization": {
+          "type": "boolean"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Role"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "manufacturer": {
+          "type": "string"
+        },
+        "part_number": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "front_ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PortTemplate"
+          }
+        },
+        "rear_ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PortTemplate"
+          }
+        },
+        "interfaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InterfaceTemplate"
+          }
+        },
+        "power_ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PowerPortTemplate"
+          }
+        },
+        "power_outlets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PowerOutletTemplate"
+          }
+        },
+        "module_bays": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModuleBayTemplate"
+          }
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "additionalProperties": false
+    },
+    "Equipment": {
+      "type": "object",
+      "title": "Equipment",
+      "description": "A part that goes in, on or beside a rack.",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "width_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "height_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "depth_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shipping_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "max_weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "supply_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "input_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "backup_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "load_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cooling_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flow_lpm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "floor_standing": {
+          "type": "boolean"
+        },
+        "holds": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/Equipment"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Connection"
+          }
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InterfaceTemplate"
+          }
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Slot"
+          }
+        },
+        "power": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PowerSpec"
+          }
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ControlPort"
+          }
+        },
+        "airflow": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "label",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "InterfaceTemplate": {
+      "type": "object",
+      "title": "InterfaceTemplate",
+      "description": "A NetBox interface template: ``count`` network interfaces of a NetBox interface ``type`` (such as ``400gbase-x-osfp``, ``800gbase-x-osfp`` or ``1000base-t``), named by ``name`` with ``{n}`` for the number. ``cage`` gathers them into transceiver cages, ``per_cage`` to each (two for a twin-port OSFP), each a NetBox module bay named by ``cage`` with ``{n}``; none for a fixed port such as RJ45. ``mgmt_only`` marks a management port, a BMC's or a switch's own.",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "cage": {
+          "type": "string"
+        },
+        "per_cage": {
+          "type": "integer"
+        },
+        "mgmt_only": {
+          "type": "boolean"
+        },
+        "connector": {
+          "type": "string"
+        },
+        "positions": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "KeptPart": {
+      "type": "object",
+      "title": "KeptPart",
+      "description": "One part of a project: the copy it is designed with (``part``), and the catalog's row as it was when it was taken (``row``), None for a part that is the project's own.",
+      "properties": {
+        "part": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Equipment"
+            },
+            {
+              "$ref": "#/$defs/DeviceType"
+            }
+          ]
+        },
+        "row": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Equipment"
+            },
+            {
+              "$ref": "#/$defs/DeviceType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "part"
+      ],
+      "additionalProperties": false
+    },
+    "ModuleBayTemplate": {
+      "type": "object",
+      "title": "ModuleBayTemplate",
+      "description": "A NetBox module bay template: ``count`` bays a module (a cassette, a line card, a power supply) is installed in, named by ``name`` with ``{n}`` for the number, each with its ``position``, the text a module's port names take for ``{module}`` (NetBox's own rule).",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "position": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "PortTemplate": {
+      "type": "object",
+      "title": "PortTemplate",
+      "description": "A NetBox front or rear port template: ``count`` ports of a NetBox port ``type`` (such as ``8p8c``, ``lc``, ``sn``, ``mpo`` or ``f``), named by ``name`` with ``{n}`` for the number, each with ``positions`` fibers or circuits behind it (12 for an MPO-12 rear port). A port is one connector, as in NetBox: a duplex LC pair is two ports. ``connector`` names the footprint in ``data/connectors.toml`` for a type NetBox has no slug for, such as MMC (``type=\"other\", connector=\"mmc\"``).",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "positions": {
+          "type": "integer"
+        },
+        "connector": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PowerOutletTemplate": {
+      "type": "object",
+      "title": "PowerOutletTemplate",
+      "description": "A NetBox power outlet template: ``count`` outlets of a NetBox power outlet ``type`` (such as ``iec-60320-c13`` or ``iec-60320-c19``), named by ``name`` with ``{n}``, fed from the device's power port ``power_port`` and, on a three-phase PDU, its ``feed_leg`` (A, B or C).",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "power_port": {
+          "type": "string"
+        },
+        "feed_leg": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PowerPortTemplate": {
+      "type": "object",
+      "title": "PowerPortTemplate",
+      "description": "A NetBox power port template: ``count`` power inlets of a NetBox power port ``type`` (such as ``iec-60320-c14``, ``iec-60320-c20`` or ``nema-l6-30p``), named by ``name`` with ``{n}`` for the number, each with its ``maximum_draw`` and ``allocated_draw`` in watts.",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "maximum_draw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allocated_draw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PowerSpec": {
+      "type": "object",
+      "title": "PowerSpec",
+      "description": "The power that goes ``in`` or ``out`` of a part, in the terms of a NetBox power feed: ``supply`` (``ac`` or ``dc``), ``phase`` (``single-phase`` or ``three-phase``, AC only), voltage and current.",
+      "properties": {
+        "direction": {
+          "type": "string",
+          "enum": [
+            "in",
+            "out"
+          ]
+        },
+        "supply": {
+          "type": "string",
+          "enum": [
+            "ac",
+            "dc"
+          ]
+        },
+        "nominal_min_v": {
+          "type": "number"
+        },
+        "nominal_max_v": {
+          "type": "number"
+        },
+        "phase": {
+          "type": "string",
+          "enum": [
+            "",
+            "single-phase",
+            "three-phase"
+          ]
+        },
+        "min_v": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "max_v": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "split": {
+          "type": "boolean"
+        },
+        "frequency_min_hz": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "frequency_max_hz": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current_a": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "protection_a": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "power_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "via": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "direction",
+        "supply",
+        "nominal_min_v",
+        "nominal_max_v"
+      ],
+      "additionalProperties": false
+    },
+    "Role": {
+      "type": "object",
+      "title": "Role",
+      "description": "A device role, as NetBox names one: its slug, name and color.",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Slot": {
+      "type": "object",
+      "title": "Slot",
+      "description": "``count`` things of one ``kind`` and size on a face, in ``rows`` rows. ``x_mm`` and ``z_mm`` are the middle of the first, at the top left. Give a ``shape`` (``slot_size``) or a ``width_mm`` and ``height_mm``. ``order`` is ``down`` for numbers that go down each column and then across, as switches number their ports, or ``across`` for along each row. After each ``group`` columns there is ``group_gap_mm`` more. ``name`` takes ``{n}``, counted from ``first``. ``assumed`` marks a place no document gives. ``contacts`` draws a connector's contacts from left to right: ``H`` a high-power blade, ``L`` a low-power one, ``S`` a block of signal pins. ``color`` is a light's, ``blue`` or ``amber``. A vent with ``honeycomb`` is drawn as six-sided holes, not slots. ``fold_mm`` is how far a folding handle's grip lies to the right of the two mounts it turns on. A bay's ``depth_mm`` is how far it goes in, ``takes`` the kinds of module it is for, and ``module`` the standard module in it (``module_bays``).",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "port",
+            "bay",
+            "inlet",
+            "vent",
+            "label",
+            "connector",
+            "handle",
+            "latch",
+            "light",
+            "button"
+          ]
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "z_mm": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "shape": {
+          "type": "string"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        },
+        "rows": {
+          "type": "integer"
+        },
+        "pitch_x_mm": {
+          "type": "number"
+        },
+        "pitch_y_mm": {
+          "type": "number"
+        },
+        "order": {
+          "type": "string",
+          "enum": [
+            "down",
+            "across"
+          ]
+        },
+        "group": {
+          "type": "integer"
+        },
+        "group_gap_mm": {
+          "type": "number"
+        },
+        "first": {
+          "type": "integer"
+        },
+        "assumed": {
+          "type": "boolean"
+        },
+        "contacts": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string",
+          "enum": [
+            "",
+            "blue",
+            "amber"
+          ]
+        },
+        "honeycomb": {
+          "type": "boolean"
+        },
+        "fold_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "module": {
+          "type": "string"
+        },
+        "takes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "x_mm",
+        "z_mm"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

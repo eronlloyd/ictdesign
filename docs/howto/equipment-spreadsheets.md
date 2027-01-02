@@ -155,5 +155,48 @@ and power checks use the values that were agreed:
 89.8
 ```
 
+## Keep the parts with the project
+
+The catalog grows and its values get better, but a design should not change by itself. `ProjectParts`
+in [`spaces.project_parts`](../reference/spaces/project_parts.md) keeps the project's own copy of each
+part, beside the catalog's row as it was that day:
+
+```pycon
+>>> from ictdesign.spaces.project_parts import ProjectParts
+>>> # Keep the parts that were agreed
+>>> ours = ProjectParts("Main Street").take(*parts.values())
+>>> # Change a value in the project's copy, and say where it comes from
+>>> ours = ours.override("server-2u", "maker's data sheet, rev. B", maximum_draw=1100)
+>>> for change in ours.own_changes():
+...     print(change)
+Server, 2U: weight_kg is 29.937, where the catalog gave 27
+Server, 2U: maximum_draw is 1100, where the catalog gave 1400
+```
+
+Save them with the project. Years later, with a newer release, `check` says what the catalog has
+changed since. This example makes up a newer catalog:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.serialize import dumps, loads
+>>> from ictdesign.spaces.project_parts import catalog_parts
+>>> # Save and load
+>>> text = dumps(ours)
+>>> loads(text) == ours
+True
+>>> # A catalog with another depth for the server
+>>> rows = catalog_parts()
+>>> newer = {**rows, "server-2u": replace(rows["server-2u"], depth_mm=810)}
+>>> for p in ours.check(newer):
+...     print(p)
+warning (catalog): Server, 2U: the catalog now gives depth_mm as 810, and gave 750. The project keeps its copy.
+>>> # Take the new row, and keep the project's own values
+>>> new = ours.update("server-2u", newer)["server-2u"]
+>>> new.depth_mm, new.weight_kg, new.maximum_draw
+(810, 29.937, 1100)
+```
+
+`check(used=...)` also compares the devices in your racks with the project's parts.
+
 See also [Build a rack from its parts](fitted-racks.md) and
 [Count a hall of fitted racks](hall-of-fitted-racks.md).

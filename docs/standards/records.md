@@ -88,6 +88,7 @@ True
 | Tray study | `ictdesign.tray-study` | [`routing.tray_records.TrayRecords`](../reference/routing/tray_records.md) |
 | Layout of a whole floor | `ictdesign.layout` | [`spaces.floor.Layout`](../reference/spaces/floor.md) |
 | Module of repeatable infrastructure | `ictdesign.module` | [`modules.stamps.Module`](../reference/modules/stamps.md) |
+| Parts of a project | `ictdesign.project-parts` | [`spaces.project_parts.ProjectParts`](../reference/spaces/project_parts.md) |
 
 ## Saving and loading
 
@@ -238,6 +239,7 @@ schema until its `format` and `schema` are added.
 [version](../schemas/version-1.schema.json) ·
 [layout](../schemas/layout-1.schema.json) ·
 [module](../schemas/module-1.schema.json) ·
+[project parts](../schemas/project-parts-1.schema.json) ·
 [sequence](../schemas/sequence-1.schema.json)
 
 ```pycon
