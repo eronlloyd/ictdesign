@@ -20,6 +20,7 @@ middle row is for the spine switches. Here it takes eight scalable units (SUs) o
 
 ```pycon
 >>> from ictdesign.planning.floor import HallTemplate, deal
+>>> # Eight GB300 scalable units in one template.
 >>> hall = deal(HallTemplate(name="Hall C"), "dgx-gb300", 8)
 >>> len(hall.layout.racks), hall.spine_racks, len(hall.empty_positions)
 (76, 4, 88)
@@ -34,6 +35,7 @@ the fullest rack of that role need:
 
 ```pycon
 >>> from ictdesign.planning.floor.rack_managers import manager_fills, rack_role
+>>> # One of the fullest managers of each role.
 >>> fullest = {}
 >>> for f in manager_fills(hall):
 ...     fullest[rack_role(f.rack)] = f
@@ -53,6 +55,7 @@ over the equipment between them:
 
 ```pycon
 >>> from ictdesign.pathways.components import components
+>>> # The waterfalls of the first rack.
 >>> [c.key for c in components(hall.layout) if c.kind == "waterfall"][:2]
 ['waterfall:SU1-NET:Row 2W/front left manager', 'waterfall:SU1-NET:Row 2W/front right manager']
 ```
@@ -61,6 +64,7 @@ If your cabinets come with shallower managers, say so, and check what it does:
 
 ```pycon
 >>> from ictdesign.planning.floor.rack_managers import RackManagers, check_managers
+>>> # Network managers 150 mm deep, the others sized by their cords.
 >>> yours = (RackManagers("compute"), RackManagers("network", depth_mm=150), RackManagers("spine"))
 >>> shallow = deal(HallTemplate(name="Hall C", managers=yours), "dgx-gb300", 8)
 >>> for problem in check_managers(shallow):
@@ -91,6 +95,7 @@ fullest, half as full, and down to their last cords.
 
 ```pycon
 >>> from ictdesign.planning.floor.tray_cuts import draw_cuts, route, tray_cuts
+>>> # Lay the cords in the trays, then pick where to cut.
 >>> cuts = tray_cuts(hall, route(hall))
 >>> for c in cuts:
 ...     print(f"{c.letter}: {c.pathway}, {c.why}: {c.cluster:,} cords, {c.fill_pct:.0f} % full")
@@ -106,6 +111,7 @@ from the system's cables per megawatt: front-end cords, and in the compute rows 
 and power are left out. Draw two of the cuts:
 
 ```pycon
+>>> # The fullest cut of the backbone and of a compute row.
 >>> d = draw_cuts([cuts[0], cuts[-3]], title="Hall C, tray sections")
 ```
 
