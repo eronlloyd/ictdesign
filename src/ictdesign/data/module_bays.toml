@@ -3,7 +3,8 @@
 # [[module]]: a module by its standard, in the size its standard gives: width_mm by height_mm is
 # its cross section lying flat (height_mm is the thickness), and depth_mm is how far it goes in.
 # A size the document gives in a drawing only is left out and never guessed. inlet_v is the AC
-# voltage of a module that has its own power inlet.
+# voltage of a module that has its own power inlet. pitch_mm is the least from the center of one
+# module to the next across their width, where the standard gives it.
 #
 # [[bay]]: a type of bay in a chassis: its width, how many of the chassis's four locations it
 # takes, how deep a short and a long one may be, and takes, the kinds of module it was sized for.
@@ -193,8 +194,41 @@ name = "OCP NIC 3.0, small form factor"
 label = "NIC"
 kind = "card"
 width_mm = 76
+height_mm = 15.1
 depth_mm = 115
-source = "OCP NIC 3.0 Design Specification, Rev 1.00 (December 2019), section 1.6.1, table 3, which gives the board; the opening and the height are in drawings only and are left out"
+pitch_mm = 89
+source = "OCP NIC 3.0 Design Specification, Version 1.6.0 (31 March 2025), table 5, and figure 63 for the height: 13.10 mm above the underside of the board and 2.00 mm below it; https://www.opencompute.org/documents/ocp-nic-3-0-r1v60-20250410a-tn-no-cb-pdf/"
+
+[[module]]
+slug = "ocp-nic-tsff"
+name = "OCP NIC 3.0, tall small form factor"
+label = "NIC"
+kind = "card"
+width_mm = 76
+height_mm = 17.8
+depth_mm = 115
+pitch_mm = 89
+source = "OCP NIC 3.0 Design Specification, Version 1.6.0 (31 March 2025), table 5, and figure 63 for the height: as the small form factor, with the 2.70 mm more above the board that table 5 gives; https://www.opencompute.org/documents/ocp-nic-3-0-r1v60-20250410a-tn-no-cb-pdf/"
+
+[[module]]
+slug = "ocp-nic-dsff"
+name = "OCP NIC 3.0, dual small form factor"
+label = "NIC"
+kind = "card"
+width_mm = 157.55
+height_mm = 15.1
+depth_mm = 115
+source = "OCP NIC 3.0 Design Specification, Version 1.6.0 (31 March 2025), table 5, and figure 63 for the height, which is the same envelope as the small form factor; https://www.opencompute.org/documents/ocp-nic-3-0-r1v60-20250410a-tn-no-cb-pdf/"
+
+[[module]]
+slug = "ocp-nic-tdsff"
+name = "OCP NIC 3.0, tall dual small form factor"
+label = "NIC"
+kind = "card"
+width_mm = 157.55
+height_mm = 17.8
+depth_mm = 115
+source = "OCP NIC 3.0 Design Specification, Version 1.6.0 (31 March 2025), table 5, and figure 63 for the height: as the dual small form factor, with the 2.70 mm more above the board that table 5 gives; https://www.opencompute.org/documents/ocp-nic-3-0-r1v60-20250410a-tn-no-cb-pdf/"
 
 [[bay]]
 slug = "mgx-a"

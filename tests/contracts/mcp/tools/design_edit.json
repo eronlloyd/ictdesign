@@ -15,8 +15,336 @@
       },
       "edits": {
         "items": {
-          "additionalProperties": true,
-          "type": "object"
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "entrance-room",
+                    "meet-me-room",
+                    "mda",
+                    "ida",
+                    "hda",
+                    "zda",
+                    "eda",
+                    "equipment-room",
+                    "telecommunications-room",
+                    "telecommunications-enclosure",
+                    "work-area",
+                    "computer-room",
+                    "electrical-room",
+                    "mechanical-room",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "add-space"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "name"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "add-rack"
+                  ],
+                  "type": "string"
+                },
+                "power_budget_w": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "rack_type": {
+                  "type": "string"
+                },
+                "space": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "name",
+                "rack_type"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "device_type": {
+                  "type": "string"
+                },
+                "face": {
+                  "enum": [
+                    "front",
+                    "rear"
+                  ],
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "place"
+                  ],
+                  "type": "string"
+                },
+                "position": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "rack": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "rack",
+                "device_type",
+                "position"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "device": {
+                  "type": "string"
+                },
+                "face": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "front",
+                        "rear"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "op": {
+                  "enum": [
+                    "move"
+                  ],
+                  "type": "string"
+                },
+                "position": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "rack": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "device",
+                "position"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "line": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "connect"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "line"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "cable": {
+                  "type": "integer"
+                },
+                "op": {
+                  "enum": [
+                    "disconnect"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "cable"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "device": {
+                  "type": "string"
+                },
+                "device_type": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "swap-device"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "device",
+                "device_type"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "remove-device"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "name"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "remove-rack"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "name"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "remove-space"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "name"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "edition": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "add-basis"
+                  ],
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "reference": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "reference"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "op": {
+                  "enum": [
+                    "remove-basis"
+                  ],
+                  "type": "string"
+                },
+                "reference": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "reference"
+              ],
+              "type": "object"
+            }
+          ]
         },
         "type": "array"
       }

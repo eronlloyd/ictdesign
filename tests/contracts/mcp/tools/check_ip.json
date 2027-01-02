@@ -8,7 +8,33 @@
       },
       "subnets": {
         "items": {
-          "additionalProperties": true,
+          "properties": {
+            "gateway": {
+              "type": "string"
+            },
+            "hosts": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "network": {
+              "type": "string"
+            },
+            "reserved": {
+              "type": "integer"
+            },
+            "site": {
+              "type": "string"
+            },
+            "vlan": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "name",
+            "network"
+          ],
           "type": "object"
         },
         "type": "array"

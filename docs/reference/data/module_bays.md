@@ -8,7 +8,8 @@ Module standards and the bays that take them (#1041). Read by ictdesign.spaces.m
 [[module]]: a module by its standard, in the size its standard gives: width_mm by height_mm is
 its cross section lying flat (height_mm is the thickness), and depth_mm is how far it goes in.
 A size the document gives in a drawing only is left out and never guessed. inlet_v is the AC
-voltage of a module that has its own power inlet.
+voltage of a module that has its own power inlet. pitch_mm is the least from the center of one
+module to the next across their width, where the standard gives it.
 
 [[bay]]: a type of bay in a chassis: its width, how many of the chassis's four locations it
 takes, how deep a short and a long one may be, and takes, the kinds of module it was sized for.
@@ -22,28 +23,31 @@ Standards and generic names only, no makers' part numbers.
 
 ## `[[module]]`
 
-18 rows.
+21 rows.
 
-| `slug` | `name` | `label` | `kind` | `width_mm` | `height_mm` | `depth_mm` | `inlet_v` | Source |
-|---|---|---|---|---|---|---|---|---|
-| e1s-9-5mm | E1.S drive, 9.5 mm | E1.S | drive | 33.75 | 9.5 | 118.75 |  | [1] |
-| e1s-15mm | E1.S drive, 15 mm | E1.S | drive | 33.75 | 15 | 118.75 |  | [1] |
-| e1s-25mm | E1.S drive, 25 mm | E1.S | drive | 33.75 | 25 | 118.75 |  | [1] |
-| e1l-9-5mm | E1.L drive, 9.5 mm | E1.L | drive | 38.4 | 9.5 | 318.75 |  | [2] |
-| e1l-18mm | E1.L drive, 18 mm | E1.L | drive | 38.4 | 18 | 318.75 |  | [2] |
-| e3s | E3.S drive | E3.S | drive | 76 | 7.5 | 112.75 |  | [3] |
-| e3s-2t | E3.S 2T drive | E3.S 2T | drive | 76 | 16.8 | 112.75 |  | [3] |
-| e3l | E3.L drive | E3.L | drive | 76 | 7.5 | 142.2 |  | [3] |
-| e3l-2t | E3.L 2T drive | E3.L 2T | drive | 76 | 16.8 | 142.2 |  | [3] |
-| drive-2-5in-7mm | 2.5 in drive, 7 mm | 2.5 in | drive | 69.85 | 7 | 100.45 |  | [4] |
-| drive-2-5in-15mm | 2.5 in drive, 15 mm | 2.5 in | drive | 69.85 | 15 | 100.45 |  | [4] |
-| crps-185-73 | Redundant power supply, 73.5 x 40 x 185 mm | CRPS | psu | 73.5 | 40 | 185 | 240 | [5] |
-| crps-185-60 | Redundant power supply, 60 x 40 x 185 mm | CRPS | psu | 60 | 40 | 185 | 240 | [5] |
-| crps-265-73 | Redundant power supply, 73.5 x 40 x 265 mm | CRPS | psu | 73.5 | 40 | 265 | 240 | [5] |
-| pcie-full-height-half-length | PCIe card, full height, half length | PCIe | card | 120 | 20.32 | 167 |  | [6] |
-| pcie-full-height-full-length | PCIe card, full height, full length | PCIe | card | 120 | 20.32 | 311 |  | [6] |
-| pcie-low-profile | PCIe card, low profile, half length | PCIe | card | 79.2 | 20.32 | 167 |  | [6] |
-| ocp-nic-sff | OCP NIC 3.0, small form factor | NIC | card | 76 |  | 115 |  | [7] |
+| `slug` | `name` | `label` | `kind` | `width_mm` | `height_mm` | `depth_mm` | `inlet_v` | `pitch_mm` | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| e1s-9-5mm | E1.S drive, 9.5 mm | E1.S | drive | 33.75 | 9.5 | 118.75 |  |  | [1] |
+| e1s-15mm | E1.S drive, 15 mm | E1.S | drive | 33.75 | 15 | 118.75 |  |  | [1] |
+| e1s-25mm | E1.S drive, 25 mm | E1.S | drive | 33.75 | 25 | 118.75 |  |  | [1] |
+| e1l-9-5mm | E1.L drive, 9.5 mm | E1.L | drive | 38.4 | 9.5 | 318.75 |  |  | [2] |
+| e1l-18mm | E1.L drive, 18 mm | E1.L | drive | 38.4 | 18 | 318.75 |  |  | [2] |
+| e3s | E3.S drive | E3.S | drive | 76 | 7.5 | 112.75 |  |  | [3] |
+| e3s-2t | E3.S 2T drive | E3.S 2T | drive | 76 | 16.8 | 112.75 |  |  | [3] |
+| e3l | E3.L drive | E3.L | drive | 76 | 7.5 | 142.2 |  |  | [3] |
+| e3l-2t | E3.L 2T drive | E3.L 2T | drive | 76 | 16.8 | 142.2 |  |  | [3] |
+| drive-2-5in-7mm | 2.5 in drive, 7 mm | 2.5 in | drive | 69.85 | 7 | 100.45 |  |  | [4] |
+| drive-2-5in-15mm | 2.5 in drive, 15 mm | 2.5 in | drive | 69.85 | 15 | 100.45 |  |  | [4] |
+| crps-185-73 | Redundant power supply, 73.5 x 40 x 185 mm | CRPS | psu | 73.5 | 40 | 185 | 240 |  | [5] |
+| crps-185-60 | Redundant power supply, 60 x 40 x 185 mm | CRPS | psu | 60 | 40 | 185 | 240 |  | [5] |
+| crps-265-73 | Redundant power supply, 73.5 x 40 x 265 mm | CRPS | psu | 73.5 | 40 | 265 | 240 |  | [5] |
+| pcie-full-height-half-length | PCIe card, full height, half length | PCIe | card | 120 | 20.32 | 167 |  |  | [6] |
+| pcie-full-height-full-length | PCIe card, full height, full length | PCIe | card | 120 | 20.32 | 311 |  |  | [6] |
+| pcie-low-profile | PCIe card, low profile, half length | PCIe | card | 79.2 | 20.32 | 167 |  |  | [6] |
+| ocp-nic-sff | OCP NIC 3.0, small form factor | NIC | card | 76 | 15.1 | 115 |  | 89 | [7] |
+| ocp-nic-tsff | OCP NIC 3.0, tall small form factor | NIC | card | 76 | 17.8 | 115 |  | 89 | [8] |
+| ocp-nic-dsff | OCP NIC 3.0, dual small form factor | NIC | card | 157.55 | 15.1 | 115 |  |  | [9] |
+| ocp-nic-tdsff | OCP NIC 3.0, tall dual small form factor | NIC | card | 157.55 | 17.8 | 115 |  |  | [10] |
 
 **Sources**
 
@@ -53,7 +57,10 @@ Standards and generic names only, no makers' part numbers.
 4. SNIA SFF-8201, Rev 3.4, table 3-1
 5. OCP M-CRPS Base Specification, Version 1.00 RC4 (1 November 2022), section 2.1; https://opencompute.org/documents/m-crps-r1-v1p0-rc4-pdf
 6. Card length and bracket height as commonly published for PCI Express cards, one slot (0.8 in) thick (needs validation, pending); https://www.thomas-krenn.com/en/wiki/Size_specification_/_form_factor_of_additional_cards
-7. OCP NIC 3.0 Design Specification, Rev 1.00 (December 2019), section 1.6.1, table 3, which gives the board; the opening and the height are in drawings only and are left out
+7. OCP NIC 3.0 Design Specification, Version 1.6.0 (31 March 2025), table 5, and figure 63 for the height: 13.10 mm above the underside of the board and 2.00 mm below it; https://www.opencompute.org/documents/ocp-nic-3-0-r1v60-20250410a-tn-no-cb-pdf/
+8. OCP NIC 3.0 Design Specification, Version 1.6.0 (31 March 2025), table 5, and figure 63 for the height: as the small form factor, with the 2.70 mm more above the board that table 5 gives; https://www.opencompute.org/documents/ocp-nic-3-0-r1v60-20250410a-tn-no-cb-pdf/
+9. OCP NIC 3.0 Design Specification, Version 1.6.0 (31 March 2025), table 5, and figure 63 for the height, which is the same envelope as the small form factor; https://www.opencompute.org/documents/ocp-nic-3-0-r1v60-20250410a-tn-no-cb-pdf/
+10. OCP NIC 3.0 Design Specification, Version 1.6.0 (31 March 2025), table 5, and figure 63 for the height: as the dual small form factor, with the 2.70 mm more above the board that table 5 gives; https://www.opencompute.org/documents/ocp-nic-3-0-r1v60-20250410a-tn-no-cb-pdf/
 
 ## `[[bay]]`
 

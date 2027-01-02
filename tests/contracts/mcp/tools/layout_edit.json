@@ -4,8 +4,243 @@
     "properties": {
       "edits": {
         "items": {
-          "additionalProperties": true,
-          "type": "object"
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "ceiling_mm": {
+                  "type": "number"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "depth_mm": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "start"
+                  ],
+                  "type": "string"
+                },
+                "tile_mm": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "width_mm": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "op",
+                "name",
+                "width_mm",
+                "depth_mm"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": true,
+              "properties": {
+                "op": {
+                  "enum": [
+                    "add"
+                  ],
+                  "type": "string"
+                },
+                "part": {
+                  "enum": [
+                    "space",
+                    "rack",
+                    "device",
+                    "keepout",
+                    "pathway",
+                    "pathway-system",
+                    "zone",
+                    "containment",
+                    "outlet",
+                    "consolidation-point",
+                    "served-device",
+                    "access-point",
+                    "access-switch",
+                    "drop",
+                    "sleeve",
+                    "raceway",
+                    "pull-box",
+                    "barrier",
+                    "busbar",
+                    "bond",
+                    "entrance-conduit",
+                    "entrance-cable",
+                    "protector",
+                    "demarc",
+                    "enclosure",
+                    "riser",
+                    "plenum",
+                    "guide-line",
+                    "racking",
+                    "service",
+                    "backboard"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "part"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": true,
+              "properties": {
+                "facing": {
+                  "enum": [
+                    "north",
+                    "south",
+                    "east",
+                    "west"
+                  ],
+                  "type": "string"
+                },
+                "gap_mm": {
+                  "type": "number"
+                },
+                "names": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "op": {
+                  "enum": [
+                    "add-row"
+                  ],
+                  "type": "string"
+                },
+                "rack_type": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object"
+                    }
+                  ]
+                },
+                "x_mm": {
+                  "type": "number"
+                },
+                "y_mm": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "op",
+                "names",
+                "rack_type",
+                "x_mm",
+                "y_mm"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": true,
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "change"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "key"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "by_mm": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "key": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "move"
+                  ],
+                  "type": "string"
+                },
+                "to_mm": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "op",
+                "key"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "remove"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "key"
+              ],
+              "type": "object"
+            }
+          ]
         },
         "type": "array"
       },
