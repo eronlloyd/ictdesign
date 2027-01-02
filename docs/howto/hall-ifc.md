@@ -302,7 +302,7 @@ A column or a door that moved doesn't stop it, so
 
 ## What it doesn't do
 
-- It adds nothing to the architect's own file. That is a separate piece of work
-  ([#945](https://github.com/eronlloyd/ictdesign/issues/945)).
+- It adds nothing to the architect's own file, by choice: each party issues a file of their own, and the
+  architect's doors, walls and rooms stay theirs to change.
 - It has been tested on made-up buildings only, against IfcOpenShell's validator. Open the pair in the
   building team's own software before you rely on it.

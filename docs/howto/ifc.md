@@ -282,6 +282,39 @@ columns of architects' models, the trays and ducts of MEP ones) as meshes whose 
 the profile. `read_ifc(path, kernel=True)` reads every other shape too, through IfcOpenShell's
 geometry kernel.
 
+With `whole=True` it reads every site, building and story, and what stands on each. Use it for a
+building that is yours to change, such as a hut you drew yourself. Add your parts to the model and
+write it again. Here a second story has a mast on it, and a cabinet is added to the first:
+
+```pycon
+>>> import ifcopenshell.api as api
+>>> from ictdesign.ifc.model import Element, Geometry
+>>> from ictdesign.ifc.write import model_to_ifc
+>>> # A roof story with a mast, as another tool would add them
+>>> roof = api.run("root.create_entity", f, ifc_class="IfcBuildingStorey", name="Roof")
+>>> house = f.by_type("IfcBuilding")
+>>> _ = api.run("aggregate.assign_object", f, products=[roof], relating_object=house[0])
+>>> mast = api.run("root.create_entity", f, ifc_class="IfcMember", name="Mast")
+>>> _ = api.run("spatial.assign_container", f, products=[mast], relating_structure=roof)
+>>> # Read all of it, add a cabinet to the first story, and write it
+>>> everything = from_ifc(f, whole=True)
+>>> box = Geometry("box", box=(0, 0, 0, 600, 300, 900))
+>>> cabinet = Element(
+...     "cabinet:1", "IfcFurniture", "NOTDEFINED", "", "Tool cabinet", (100, -2900, 0), geometry=(box,)
+... )
+>>> everything.elements.append(cabinet)
+>>> both = model_to_ifc(everything, issued="2027-01-01")
+>>> [story.Name for story in both.by_type("IfcBuildingStorey")]
+['TR 1.01', 'Roof']
+>>> both.by_guid(mast.GlobalId).Name
+'Mast'
+```
+
+The building's own objects keep their class, GlobalId, place, properties, and the openings cut
+through them with the doors in those. Materials, layers, colors, grids, annotations and terrain are
+not read, so they are not written either. For an architect's model, write
+[your parts to a file of their own](hall-ifc.md) instead: theirs stays as it is.
+
 ## Plan on an architect's model
 
 An architect's model has the rooms and the columns, and an MEP model the ducts and the trays
