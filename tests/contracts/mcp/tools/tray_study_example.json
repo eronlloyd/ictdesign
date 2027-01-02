@@ -1,0 +1,12 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {},
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}

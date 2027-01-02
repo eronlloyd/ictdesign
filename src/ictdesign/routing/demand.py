@@ -14,6 +14,11 @@ cables no longer than the reach of its optic or the longest stock length, whiche
 (``Request.max_length_mm``). Each routed length is rounded up to the part's shortest stock
 length that holds it (``Cut``), and ``Plan.bill`` counts the parts by length.
 
+``Plan.branches(layout, start)`` follows the cables of a rack out through the trays
+(``routing.branches``), each part a flow. ``demand(topology, by=...)`` splits the flows, and the
+bundles with them, another way (``FLOWS``): by optic, by the plane of a fabric, or by the tiers a
+link joins.
+
 >>> from ictdesign.network.topology import Device, NetLink, Topology
 >>> from ictdesign.routing import build
 >>> from ictdesign.routing.catalog import hall
@@ -27,12 +32,16 @@ length that holds it (``Cut``), and ``Plan.bill`` counts the parts by length.
 >>> p = plan(build(lay), lay, d)
 >>> [(c.count, c.routed_mm, c.stock_m) for c in p.cuts], p.bill
 ([(8, 3192, 5)], (('mpo12-mmf', 5, 8),))
+>>> tree = plan(build(lay), lay, demand(t, by="tier")).branches(lay, "R003")
+>>> [(s.flow, s.count) for s in tree.branches[0].shares]
+[('server to leaf', 8)]
 """
 
 import functools
 import math
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+import re
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from .. import data
@@ -43,7 +52,11 @@ from .assign import Assignment, Request, assign
 from .graph import Graph
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
-    from ..network.topology import Topology
+    from ..network.topology import NetLink, Topology
+    from .branches import Branches, TrayPoint
+
+FLOWS = ("part", "optic", "plane", "tier")
+"""What ``demand`` may tell a fabric's cables apart by, for ``routing.branches``."""
 
 
 @functools.cache
@@ -80,7 +93,8 @@ def part_for(optic: str = "", media: str = "") -> str:
 class Bundle:
     """The cables of one ``part`` between racks ``a`` and ``b`` (keys, ``rack:SU1-R01``):
     ``count`` of them, for the ``links`` named ``<a device>-<b device>``, none longer than
-    ``reach_mm`` (the optic's reach; None when it has none)."""
+    ``reach_mm`` (the optic's reach; None when it has none). ``flow`` is the one of the demand's
+    flows it is in, empty where they are told apart by part."""
 
     a: str
     b: str
@@ -88,11 +102,13 @@ class Bundle:
     count: int
     links: tuple[str, ...]
     reach_mm: int | None
+    flow: str = ""
 
     @property
     def name(self) -> str:
-        """The bundle's name: its racks and part."""
-        return f"{self.a.removeprefix('rack:')}~{self.b.removeprefix('rack:')}~{self.part}"
+        """The bundle's name: its racks, part and flow."""
+        ends = f"{self.a.removeprefix('rack:')}~{self.b.removeprefix('rack:')}"
+        return f"{ends}~{self.part}{f'~{self.flow}' if self.flow else ''}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,8 +120,25 @@ class Demand:
     local: tuple[tuple[str, int], ...]
 
 
+def _flows(topology: "Topology", by: str) -> Callable[["NetLink"], str]:
+    """What flow each link is in, told apart ``by`` one of ``FLOWS``."""
+    devices = {d.name: d for d in topology.devices}
+
+    def plane(k: "NetLink") -> str:
+        found = {m.group(1) for n in (k.a, k.b) for m in (
+            re.search(r"-P(\d+)$", devices[n].location), re.match(r"p(\d+)-", n)) if m}  # fmt: skip
+        return f"Plane {found.pop()}" if len(found) == 1 else "No one plane"
+
+    if by not in FLOWS:
+        raise ICTDesignError(f"Flows are told apart by {', '.join(FLOWS)}, not {by!r}.")
+    return {"part": lambda _: "", "plane": plane,
+            "optic": lambda k: k.optic or k.media or "no optic",
+            "tier": lambda k: f"{devices[k.a].tier} to {devices[k.b].tier}"}[by]  # fmt: skip
+
+
 def demand(topology: "Topology", *, racks: Mapping[str, str] | None = None,
-           part: Callable | None = None) -> Demand:  # fmt: skip
+           part: Callable | None = None,
+           by: str | Callable[["NetLink"], str] = "part") -> Demand:  # fmt: skip
     """The bundles ``topology``'s links need between racks.
 
     Parameters
@@ -118,13 +151,19 @@ def demand(topology: "Topology", *, racks: Mapping[str, str] | None = None,
     part
         The part a link takes (a function of the ``NetLink``, giving a slug of
         ``data/stock_lengths.toml``); ``part_for(link.optic, link.media)`` by default.
+    by
+        What its flows are told apart by, for ``Plan.branches``: one of ``FLOWS``, or a function of
+        the ``NetLink`` that names its flow. A plane is read from the ``-P1`` at the end of a
+        device's location, or the ``p1-`` its name begins with, as ``network.rail`` writes them.
+        Cables of two flows go in bundles of their own.
     """
     from ..network.topology import optic as optic_row
 
     racks = racks or {}
     where = {d.name: d.location for d in topology.devices}
     pick = part or (lambda k: part_for(k.optic, k.media))
-    found: dict[tuple[str, str, str], list] = {}
+    flow = _flows(topology, by) if isinstance(by, str) else by
+    found: dict[tuple[str, str, str, str], list] = {}
     local: dict[str, int] = {}
     for k in topology.links:
         slug = pick(k)
@@ -138,13 +177,13 @@ def demand(topology: "Topology", *, racks: Mapping[str, str] | None = None,
             continue
         a, b = sorted((racks.get(la, f"rack:{la}"), racks.get(lb, f"rack:{lb}")))
         reach = round(optic_row(k.optic)["reach_m"] * 1000) if k.optic else None
-        got = found.setdefault((a, b, slug), [0, [], reach])
+        got = found.setdefault((a, b, slug, flow(k)), [0, [], reach])
         got[0] += k.connectors if k.optic else k.count  # a cable to each connector
         got[1].append(f"{k.a}-{k.b}")
         if reach is not None:
             got[2] = reach if got[2] is None else min(got[2], reach)
-    bundles = [Bundle(a, b, slug, n, tuple(sorted(names)), reach)
-               for (a, b, slug), (n, names, reach) in found.items()]  # fmt: skip
+    bundles = [Bundle(a, b, slug, n, tuple(sorted(names)), reach, way)
+               for (a, b, slug, way), (n, names, reach) in found.items()]  # fmt: skip
     bundles.sort(key=lambda x: x.name)
     return Demand(tuple(bundles), tuple(sorted(local.items())))
 
@@ -168,13 +207,35 @@ class Plan:
     """The ``assignment`` of the bundles, each placed bundle's ``cuts``, the ``bill`` of
     materials (part, stock length in m, quantity; by part, then length), the cables left
     out (``unplaced``: each bundle's name, how many of its cables, the first reason) and the
-    rounds of splitting the plan kept (``split``)."""
+    rounds of splitting the plan kept (``split``). ``flows`` are the flow of each request by
+    name, where the demand has any but its parts."""
 
     assignment: Assignment
     cuts: tuple[Cut, ...]
     bill: tuple[tuple[str, float, int], ...]
     unplaced: tuple[tuple[str, int, str], ...]
     split: int
+    flows: Mapping[str, str] = field(default_factory=dict, compare=False)
+
+    def branches(self, layout: Layout, start: "str | Sequence[str] | TrayPoint",
+                 **kw: Any) -> "Branches":  # fmt: skip
+        """Follow the cables of a rack out through the trays, each part, or each flow the demand
+        was split ``by``, a flow of its own.
+
+        Parameters
+        ----------
+        layout
+            The layout the plan was routed through.
+        start
+            The rack, racks or ``TrayPoint`` to start from, as for ``routing.branches``.
+        **kw
+            Passed on to ``routing.branches`` (``standard``, ``fill_limit_pct``…), as they were to
+            ``plan``.
+        """
+        from .branches import branches, flow_of
+
+        given = {"flow": lambda r: self.flows.get(r.name) or flow_of(r), **kw}
+        return branches(self.assignment, layout, start, **given)
 
     @property
     def stamp(self) -> str:
@@ -274,7 +335,8 @@ def plan(graph: Graph, layout: Layout, need: Demand, *, slack_mm: int = 0, split
         bill[(b.part, m)] = bill.get((b.part, m), 0) + n
     cuts.sort(key=lambda c: c.name)
     return Plan(done, tuple(cuts), tuple((k[0], k[1], v) for k, v in sorted(bill.items())),
-                tuple((k, n, why) for k, (n, why) in sorted(unplaced.items())), split)  # fmt: skip
+                tuple((k, n, why) for k, (n, why) in sorted(unplaced.items())), split,
+                {name: b.flow for b, name, _ in groups if b.flow})  # fmt: skip
 
 
 def _worth_splitting(done: Assignment, crowded: set[str]) -> set[str]:
@@ -293,4 +355,15 @@ def _worth_splitting(done: Assignment, crowded: set[str]) -> set[str]:
     return keep
 
 
-__all__ = ["Bundle", "Cut", "Demand", "Plan", "demand", "part_for", "parts", "plan", "stock"]
+__all__ = [
+    "FLOWS",
+    "Bundle",
+    "Cut",
+    "Demand",
+    "Plan",
+    "demand",
+    "part_for",
+    "parts",
+    "plan",
+    "stock",
+]
