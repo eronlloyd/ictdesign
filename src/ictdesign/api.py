@@ -367,7 +367,7 @@ def _design(data: dict | None):
     if not isinstance(data, dict):
         raise ApiError("A design is an object, as design_edit returns it.")
     if isinstance(data.get("design"), dict):
-        raise ValueError("That is a tool's whole result: pass on what is under its “design”.")
+        raise ICTDesignError("That is a tool's whole result: pass on what is under its “design”.")
     size = sum(len(r.get("devices", ())) for r in data.get("racks", ()) if isinstance(r, dict))
     size += len(data.get("spaces", ())) + len(data.get("racks", ())) + len(data.get("cables", ()))
     if size > MAX_ITEMS:
@@ -500,7 +500,7 @@ def _layout(data: Any):
     if not isinstance(data, dict):
         raise ApiError("A layout is an object, as layout_edit returns it.")
     if isinstance(data.get("layout"), dict):
-        raise ValueError("That is a tool's whole result: pass on what is under its “layout”.")
+        raise ICTDesignError("That is a tool's whole result: pass on what is under its “layout”.")
     size = sum(len(v) for v in data.values() if isinstance(v, list))
     size += sum(len(r["rack"].get("devices") or ()) for r in data.get("racks") or ()
                 if isinstance(r, dict) and isinstance(r.get("rack"), dict))  # fmt: skip

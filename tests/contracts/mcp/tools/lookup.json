@@ -11,6 +11,17 @@
         "type": "string"
       },
       "table": {
+        "enum": [
+          "rack-types",
+          "device-types",
+          "assemblies",
+          "connectors",
+          "joins",
+          "cable-types",
+          "conductor-sizes",
+          "conductor-materials",
+          "power-presets"
+        ],
         "type": "string"
       }
     },
