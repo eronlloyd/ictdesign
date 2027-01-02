@@ -193,6 +193,39 @@ class _Look:
     shapes: tuple[Any, ...]
 
 
+@dataclass
+class _Ties:
+    """What a drawing says belongs together, by each part's place in it."""
+
+    owner: dict[Path, Path] = field(default_factory=dict)  # a port's device
+    owned: dict[Path, list[Path]] = field(default_factory=dict)  # a device's ports and name
+    joins: dict[Path, list[Path]] = field(default_factory=dict)  # a cord's ports
+
+    @classmethod
+    def of(cls, items: Sequence[Any]) -> _Ties:
+        """Those among some items (``Meta.part_of`` and ``Meta.joins``)."""
+        out, lines = cls(), list[tuple[Path, tuple[str, ...]]]()
+        known: dict[str, Path] = {}
+
+        def visit(items: Sequence[Any], path: Path) -> None:
+            beside = {meta.id: (*path, i) for i, it in enumerate(items)
+                      if (meta := getattr(it, "meta", None)) and meta.id}  # fmt: skip
+            known.update({k: v for k, v in beside.items() if k not in known})
+            for i, it in enumerate(items):
+                here, meta = (*path, i), getattr(it, "meta", None)
+                if meta is not None and (by := beside.get(meta.part_of)) and by != here:
+                    out.owner[here] = by
+                    out.owned.setdefault(by, []).append(here)
+                if meta is not None and meta.joins:
+                    lines.append((here, meta.joins))
+                if isinstance(it, Group):
+                    visit(it.items, here)
+
+        visit(items, ())
+        out.joins = {line: [known[e] for e in ends if e in known] for line, ends in lines}
+        return out
+
+
 class Timeline:
     """When each part of a drawing comes in, moves, changes and goes.
 
@@ -208,6 +241,11 @@ class Timeline:
 
     A part that a step brings in (``show``, ``draw_in``, ``slide_in``) is hidden until then.
     Parts no step names are there throughout.
+
+    What is drawn for a part comes, moves and goes with it (``Meta.part_of``): a device's ports
+    and its name. A cord is there while all that it joins (``Meta.joins``) is in its place, and
+    fades while one of them moves. A step that shows, draws in or hides one of these itself
+    decides for it instead.
 
     ``point_at``, ``ring``, ``label`` and ``caption`` add callouts of their own to the drawing,
     on the layer ``"callouts"``. They take ``stay_s``, how long a callout stays once it is
@@ -243,6 +281,7 @@ class Timeline:
         self._camera: _Track | None = None  # (dx, dy, scale), of the drawing in the frame
         self._frame = self.drawing.view  # where the camera shows it
         self._still: set[int] = set()  # the items that the camera doesn't move
+        self._known: _Ties | None = None  # what belongs to what, once it is asked for
         self._sheets = 0  # how many style sheets it has put on, for the names of their styles
 
     @property
@@ -1005,7 +1044,8 @@ class Timeline:
             raise TimelineError("stay_s can't be negative.")
         start, rest = self._start(at_s, for_s), set()
         if ids or kind or style or layer:
-            rest = self._others(set(self._find(ids, kind, style, layer)))
+            found = self._find(ids, kind, style, layer)
+            rest = self._others({*found, *self._along(found)})
         lit = start + for_s
         for path in {*rest, *(p for p, part in self._parts.items() if part.light)}:
             part = self._parts.setdefault(path, _Part())
@@ -1059,7 +1099,10 @@ class Timeline:
             raise TimelineError(f"for_s must be at least a third of a second, not {for_s:g}: "
                                 "faster flashes can harm people.")  # fmt: skip
         total = times * for_s
-        for part, t0, _ in self._steps(ids, kind, style, layer, at_s, total, each_s, "linear"):
+        timed = self._timed(ids, kind, style, layer, at_s, total, each_s, "linear")
+        also = [(self._parts.setdefault(own, _Part()), t0)
+                for path, _, t0, _ in timed for own in self._along([path])]  # fmt: skip
+        for part, t0 in [*((part, t0) for _, part, t0, _ in timed), *also]:
             part.light = part.light or _Track(1.0)
             full = part.light.last
             keys = []
@@ -1443,8 +1486,11 @@ class Timeline:
     def _moves(self, path: Path) -> list[_Track]:
         """The ways a part moves, itself and with the groups it is in, on the drawing."""
         out = []
+        owner = self._ties.owner
         for i in range(1, len(path) + 1):
             part = self._parts.get(path[:i])
+            if not (part and part.offset) and path[:i] in owner:
+                part = self._parts.get(owner[path[:i]])
             if part and part.offset:
                 t, own = self._around(path[:i]), part.offset
                 keys = [(at, t.vector(*v), how) for at, v, how in own.keys]
@@ -1463,6 +1509,52 @@ class Timeline:
         spots = [self._moved(path, t0 + (end - t0) * k / 8) for k in range(9)]
         return {"ride": list(dict.fromkeys((x - x0, y - y0) for x, y in spots)),
                 "mine": path[0] if len(path) == 1 else None}  # fmt: skip
+
+    @property
+    def _ties(self) -> _Ties:
+        """Which parts are drawn for another, and which lines join some."""
+        if self._known is None:
+            self._known = _Ties.of(self.drawing.items[: self._own])
+        return self._known
+
+    def _along(self, found: Iterable[Path]) -> list[Path]:
+        """What is drawn for some parts, without those already among them."""
+        found = dict.fromkeys(found)
+        owned = self._ties.owned
+        return [own for path in found for own in owned.get(path, ()) if own not in found]
+
+    def _played(self) -> dict[Path, _Part]:
+        """What the steps do to each part, and through it to what is drawn for it and to the
+        lines that join it."""
+        out = dict(self._parts)
+        for path, part in self._parts.items():
+            for own in self._ties.owned.get(path, ()):
+                mine = self._parts.get(own, _Part())
+                seen = mine.opacity or mine.drawn
+                out[own] = replace(
+                    mine,
+                    opacity=mine.opacity if seen else part.opacity or part.drawn,
+                    offset=mine.offset or part.offset,
+                )
+        for line, ends in self._ties.joins.items():
+            mine = self._parts.get(line, _Part())
+            if mine.opacity or mine.drawn:
+                continue
+            away = [gap for end in ends for gap in self._away(end)]
+            if track := _there(away):
+                out[line] = replace(mine, opacity=track)
+        return out
+
+    def _away(self, path: Path) -> Iterator[tuple[float, float]]:
+        """When a part is not in its place: hidden, or moved by itself or by what it is in."""
+        owner = self._ties.owner
+        for i in range(1, len(path) + 1):
+            part = self._parts.get(path[:i])
+            over = self._parts.get(owner.get(path[:i], ()))
+            for name, home in (("opacity", 1.0), ("drawn", 1.0), ("offset", (0.0, 0.0))):
+                track = getattr(part, name, None) or getattr(over, name, None)
+                if track:
+                    yield from _not_at(track, home)
 
     def _others(self, chosen: set[Path]) -> set[Path]:
         """The fewest parts that hold everything but the chosen ones, a page's background and
@@ -1550,7 +1642,8 @@ class Timeline:
                  seen: Callable[[list[Any]], list[Any]]) -> Drawing:  # fmt: skip
         """The drawing with ``change`` made to each part that a step names, inside out, and
         ``seen`` to all that the camera moves."""
-        around = {path[:i] for path in self._parts for i in range(1, len(path))}
+        played = self._played()
+        around = {path[:i] for path in played for i in range(1, len(path))}
         d = self.drawing
 
         def visit(items: Iterable[Any], path: Path, inherited: str) -> list[Any]:
@@ -1560,7 +1653,7 @@ class Timeline:
                 here = (*path, i)
                 if here in around:
                     it = replace(it, items=tuple(visit(it.items, here, d.layer_of(it, inherited))))
-                part = self._parts.get(here)
+                part = played.get(here)
                 on = fixed if not path and i in self._still else out
                 on += [it] if part is None else change(here, it, part, inherited)
             return out if path else [*seen(out), *fixed]
@@ -1605,6 +1698,46 @@ class Timeline:
         guide = _plain(it, "#ffffff", width, d.layer_of(it, inherited))
         mask = (x0 - width, y0 - width, x1 - x0 + 2 * width, y1 - y0 + 2 * width)
         return _Motion((guide, it), css=cls, trace=True, mask=mask)
+
+
+# --- what goes with a part -----------------------------------------------------------------------
+
+_LETS_GO_S = 0.2  # how long a cord takes to fade, as an end of it leaves or lands
+
+
+def _not_at(track: _Track, home: Any) -> Iterator[tuple[float, float]]:
+    """The times from when a track leaves a value until it is back at it."""
+    since = None if track.first == home else -math.inf
+    for (t, v, _), after in itertools.zip_longest(track.keys, track.keys[1:]):
+        goes = after is not None and after[1] != home
+        if since is None and (v != home or goes):
+            since = t
+        elif since is not None and v == home and not goes:
+            yield since, t
+            since = None
+    if since is not None:
+        yield since, math.inf
+
+
+def _there(away: list[tuple[float, float]]) -> _Track | None:
+    """How a line shows whose ends are away at these times: it fades as the first one leaves, and
+    is back when the last one lands."""
+    gaps: list[tuple[float, float]] = []
+    for start, end in sorted(away):
+        if gaps and start <= gaps[-1][1]:
+            gaps[-1] = gaps[-1][0], max(gaps[-1][1], end)
+        else:
+            gaps.append((start, end))
+    if not gaps:
+        return None
+    track = _Track(0.0 if gaps[0][0] == -math.inf else 1.0)
+    for start, end in gaps:
+        fade = min(_LETS_GO_S, (end - start) / 2)
+        if start > -math.inf:
+            track.keys += [(start, 1.0, "linear"), (start + fade, 0.0, "linear")]
+        if end < math.inf:
+            track.keys += [(max(end - fade, 0.0), 0.0, "linear"), (end, 1.0, "linear")]
+    return track
 
 
 # --- the parts at a moment ---------------------------------------------------------------------

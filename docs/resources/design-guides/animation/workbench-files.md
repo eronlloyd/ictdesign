@@ -19,7 +19,7 @@ Keep the `.ict`. The SVG can't be turned back into steps, and the `.ict` gives y
 
 ## Play the file in Python
 
-The steps are a [`Sequence`](../../../reference/draw/sequence.md), the same kind that [page 12](steps.md) writes by hand. This is the
+The steps are a [`Sequence`](../../../reference/draw/sequence.md), the same kind that [page 13](steps.md) writes by hand. This is the
 [finished file](../../../blog/files/link-racks-animated.ict) of these pages:
 
 ```pycon

@@ -3,13 +3,15 @@
 import pytest
 
 from ictdesign.draw import Drawing, Group, Line, Meta, Rect, directing
-from ictdesign.draw.directing import edit, mark, meant, place, say
+from ictdesign.draw.directing import edit, insert, mark, meant, place, retime, retime_step, say
 from ictdesign.draw.sequence import (
     Action,
     Cite,
     Sequence,
     SequenceError,
     Step,
+    Value,
+    View,
     Waypoint,
     moments,
     timeline,
@@ -224,3 +226,99 @@ def test_a_path_needs_a_part_and_some_length():
         mark("path", [(50, 5), (50, 20)], a_room())
     with pytest.raises(SequenceError, match="some length"):
         mark("path", [(15, 45), (15, 45)], a_room())
+
+
+LINE = Sequence("Line", (
+    Step("one", "One", (SHOW, Action("ring", ("rack-b",), stay="step"),
+                        Action("show", ("cable",), for_s=1)), pause_s=2),
+    Step("two", "Two", (Action("show", ("rack-b",), for_s=1),), pause_s=1),
+))  # fmt: skip
+
+
+def _when(s):
+    """When each action starts and ends, by its step."""
+    return {m.step: [(round(a, 2), round(b, 2)) for a, b in zip(m.starts_s, m.ends_s, strict=True)]
+            for m in moments(s, a_room())}  # fmt: skip
+
+
+def test_the_moments_say_when_each_action_ends():
+    # By hand: a ring that stays takes 0.6 s to come, and lets the next one start then.
+    assert _when(LINE) == {"one": [(0, 1), (1, 4.6), (1.6, 2.6)], "two": [(4.9, 5.9)]}
+    assert [m.free_s for m in moments(LINE, a_room())] == pytest.approx([2.6, 5.9])
+
+
+def test_a_bar_moves_and_the_others_stay():
+    s, step, index = retime(LINE, a_room(), "one", 0, start_s=3)
+    assert (step, index) == ("one", 2)
+    assert _when(s) == {"one": [(1, 4.6), (1.6, 2.6), (3, 4)], "two": [(4.9, 5.9)]}
+    back, step, index = retime(s, a_room(), step, index, start_s=0)
+    assert (step, index) == ("one", 0) and _when(back) == _when(LINE)
+
+
+def test_a_bar_goes_into_the_step_that_plays_then():
+    s, step, index = retime(LINE, a_room(), "one", 2, start_s=5.5)
+    assert (step, index) == ("two", 1)
+    assert _when(s) == {"one": [(0, 1), (1, 4.6)], "two": [(4.9, 5.9), (5.5, 6.5)]}
+    last, step, _ = retime(LINE, a_room(), "one", 0, start_s=60)
+    assert step == "two" and _when(last)["two"][-1] == (60, 61)
+
+
+def test_a_bar_is_stretched():
+    s, *_ = retime(LINE, a_room(), "one", 0, end_s=1.5)
+    assert _when(s)["one"] == [(0, 1.5), (1, 4.6), (1.6, 2.6)]
+    s, *_ = retime(LINE, a_room(), "one", 2, end_s=9)  # the step has to last longer
+    assert _when(s) == {"one": [(0, 1), (1, 9), (1.6, 9)], "two": [(9.3, 10.3)]}
+    s, *_ = retime(LINE, a_room(), "one", 1, start_s=1, end_s=3)  # a callout that goes earlier
+    assert _when(s)["one"] == [(0, 1), (1, 3), (1.6, 2.6)]
+    s, *_ = retime(s, a_room(), "one", 1, end_s=4.6)
+    assert _when(s) == _when(LINE) and s.step("one").actions[1].stay == "step"
+
+
+def test_a_pulse_stretches_to_whole_pulses_and_never_flashes():
+    s = Sequence(steps=(Step("s", actions=(Action("pulse", ("rack-a",)),)),))  # 3 of 0.7 s
+    longer, *_ = retime(s, a_room(), "s", 0, end_s=3)
+    assert (longer.steps[0].actions[0].times, longer.steps[0].actions[0].for_s) == (3, 1)
+    shorter, *_ = retime(s, a_room(), "s", 0, end_s=0.7)
+    assert (shorter.steps[0].actions[0].times, shorter.steps[0].actions[0].for_s) == (2, 0.35)
+
+
+def test_an_action_is_put_at_a_moment():
+    pulse = Action("pulse", ("rack-a",), times=1, for_s=0.5)
+    s, step, index = insert(LINE, a_room(), pulse, 2)
+    assert (step, index) == ("one", 3)
+    assert _when(s) == {"one": [(0, 1), (1, 4.6), (1.6, 2.6), (2, 2.5)], "two": [(4.9, 5.9)]}
+    late, *_ = insert(LINE, a_room(), pulse, 7)  # the step lasts longer, with time to read it
+    assert _when(late)["two"] == [(4.9, 5.9), (7, 7.5)]
+    assert moments(late, a_room())[-1].end_s == 9
+    with pytest.raises(SequenceError, match="no steps"):
+        insert(Sequence(), a_room(), pulse, 2)
+
+
+def test_a_step_ends_when_it_is_told_to_or_when_its_actions_are_done():
+    assert _when(retime_step(LINE, a_room(), "one", 3.6))["two"] == [(3.9, 4.9)]
+    assert _when(retime_step(LINE, a_room(), "one", 0))["two"] == [(2.9, 3.9)]
+    with pytest.raises(SequenceError, match="no step"):
+        retime_step(LINE, a_room(), "three", 1)
+
+
+def test_views_are_kept_for_the_camera():
+    from ictdesign import serialize
+
+    add = {"op": "add-view", "name": "Left", "x_mm": 0, "y_mm": 0, "width_mm": 50, "height_mm": 30}
+    s = edit(LINE, [add, {**add, "width_mm": 40}])  # the second takes the first one's place
+    assert s.views == (View("Left", 0, 0, 40, 30),)
+    assert serialize.loads(serialize.dumps(s)) == s
+    Action("zoom", path=s.views[0].corners)
+    assert edit(s, [{"op": "remove-view", "name": "Left"}]) == LINE
+    for wrong, why in ((dict(add, width_mm=0), "width"), (dict(add, name=""), "name"),
+                       ({"op": "remove-view", "name": "Top"}, "no view")):  # fmt: skip
+        with pytest.raises(SequenceError, match=why):
+            edit(LINE, [wrong])
+
+
+def test_a_step_with_its_own_look_and_values_is_timed_without_them():
+    named = Value("n", kind="rack", of="count")
+    s = Sequence(steps=(Step("s", "{n} racks", (SHOW,), values=(named,), look="house style"),))
+    later, *_ = retime(s, a_room(), "s", 0, start_s=1)
+    assert later.steps[0].look == "house style" and later.steps[0].values == (named,)
+    assert later.steps[0].actions[0].delay_s == 1

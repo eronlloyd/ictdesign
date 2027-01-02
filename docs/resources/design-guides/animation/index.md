@@ -36,35 +36,37 @@ two ends, something that is installed in an order, and a change that shows it wo
 
 **Part 2. In the workbench, by hand**
 
-- 4 · [The Animation page](workbench.md): open a design, draw on it, and it plays.
-- 5 · [The marks, one by one](workbench-marks.md): arrow, circle, label, path and camera.
-- 6 · [Steps and time](workbench-steps.md): captions, order, seconds and pauses.
-- 7 · [With your agent](workbench-agent.md): say what to change, and choose between options.
-- 8 · [Out of the workbench, and back](workbench-files.md): the files, and finishing in code.
+- 4 · [The timeline](workbench-timeline.md): pick a part, say what it does, or record it.
+- 5 · [The Animation page](workbench.md): draw an arrow or a path on a design, and it plays.
+- 6 · [The marks, one by one](workbench-marks.md): arrow, circle, label, path and camera.
+- 7 · [Steps and time](workbench-steps.md): captions, order, seconds and pauses.
+- 8 · [With your agent](workbench-agent.md): say what to change, and choose between options.
+- 9 · [Out of the workbench, and back](workbench-files.md): the files, and finishing in code.
 
 **Part 3. Making it move**
 
-- 9 · [Choosing the motion](motions.md): what each kind of motion says.
-- 10 · [Setting the pace](pace.md): how long, how far apart, and how long to hold.
-- 11 · [Leading the eye](attention.md): arrows, light and the camera, one at a time.
+- 10 · [Choosing the motion](motions.md): what each kind of motion says.
+- 11 · [Setting the pace](pace.md): how long, how far apart, and how long to hold.
+- 12 · [Leading the eye](attention.md): arrows, light and the camera, one at a time.
 
 **Part 4. Making it last**
 
-- 12 · [Keeping the steps as data](steps.md): captions, checks, and a design that changes.
-- 13 · [Motion that everyone can follow](everyone.md): less motion, no flashes, and words.
-- 14 · [Where it plays](outputs.md): a page, a chat, a talk and paper.
+- 13 · [Keeping the steps as data](steps.md): captions, checks, and a design that changes.
+- 14 · [Motion that everyone can follow](everyone.md): less motion, no flashes, and words.
+- 15 · [Where it plays](outputs.md): a page, a chat, a talk and paper.
 
 **Part 5. The finished animation**
 
-- 15 · [Reviewing it](review.md): a storyboard, and a first draft put right.
-- 16 · [The finished animation](finished.md): all of it, in one piece of code.
+- 16 · [Reviewing it](review.md): a storyboard, and a first draft put right.
+- 17 · [The finished animation](finished.md): all of it, in one piece of code.
 
 The [quick reference](quick-reference.md) has the steps, the timings and a checklist on one page.
 
 ## Two ways through it
 
-**By hand, with no code.** Draw on a design in the workbench and it plays. Read pages 1 and 2, then all of Part 2. Parts 3 and 5 are
-worth reading too: what to move, how fast and how to review it are the same however you make it, and you can skip the code in them.
+**By hand, with no code.** Open a design in the workbench, and make it move on the timeline under it. Read pages 1 and
+2, then all of Part 2. Parts 3 and 5 are worth reading too: what to move, how fast and how to review it are the same however
+you make it, and you can skip the code in them.
 
 **In code.** For an animation that has to come out the same for many designs, or with numbers taken from them. Take the pages in
 order, with Python open beside them:
@@ -72,12 +74,13 @@ order, with Python open beside them:
 1. [Install ictdesign](../../../intro/install.md) with the extra for images: `pip install "ictdesign[png]"`.
 2. Make a folder, and put [`new-link.json`](../../../blog/files/new-link.json) and
    [`link-racks.ict`](../../../blog/files/link-racks.ict) in it. They are the drawing and the design that the pages start from.
-   For page 8, add [`link-racks-animated.ict`](../../../blog/files/link-racks-animated.ict).
+   For page 4, add [`link-racks-timeline.ict`](../../../blog/files/link-racks-timeline.ict), and for page 9
+   [`link-racks-animated.ict`](../../../blog/files/link-racks-animated.ict).
 3. Run each page's code as you read. To see an animation as a file of your own, give its timeline a name and open the file
    in a browser: `story.save("story.svg")`.
 4. Each page ends with something to try. Change one number, save again and look.
 
-Short of time? Read pages 1, 4 and 9, and then the [quick reference](quick-reference.md).
+Short of time? Read pages 1, 4 and 10, and then the [quick reference](quick-reference.md).
 
 ---
 
