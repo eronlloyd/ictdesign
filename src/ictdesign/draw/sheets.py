@@ -80,12 +80,12 @@ from .drawing import (
     rect_points,
     shape_bounds,
     standard_layers,
+    walk,
 )
 from .drawing import (
     PAPER as PAPER_COLOR,
 )
-from .graphics import LAYER as _GRAPHICS
-from .graphics import credits, print_ppi, unscaled, with_credits
+from .graphics import credits, graphics, print_ppi, unscaled, with_credits
 from .keynotes import (
     Keynote,
     KeynoteRef,
@@ -96,6 +96,7 @@ from .keynotes import (
     refs_in,
 )
 from .labels import scale_label
+from .layers import LayerTable, read_layers
 from .lengths import SHEET_UNITS, column_in_feet, dim_text, text_in_units, unitless
 from .logos import ictdesign_logo
 from .marks import (
@@ -1929,6 +1930,7 @@ class SheetSet:
     title_block: TitleBlock | str | Path | None = None
     others: list[OtherSheet] = field(default_factory=list)  # sheets of the project by other firms
     index_issues: bool = False  # a column in the sheet index for each revision
+    layers: LayerTable | str | Path | None = None  # layers of your own, or their file (draw.layers)
     _whole: SheetSet | None = field(default=None, init=False, repr=False, compare=False)
     # the index as laid out, by what is in it: every page and every mark asks for it
     _laid_index: dict[Any, list[list[tuple[Table, float, float]]]] = field(
@@ -1945,6 +1947,8 @@ class SheetSet:
                              f"lengths as drawn, not {self.units!r}.")  # fmt: skip
         if isinstance(self.title_block, str | Path):
             self.title_block = read_title_block(self.title_block)
+        if isinstance(self.layers, str | Path):
+            self.layers = read_layers(self.layers)
         meant = [paper(p).name for p in self._block.papers]
         if meant and self._paper.name not in meant:
             raise SheetError(f"The title block {self._block.name} is for {', '.join(meant)}, not "
@@ -2267,8 +2271,15 @@ class SheetSet:
         return out
 
     def pages(self) -> list[Drawing]:
-        """Every sheet as a page, in set order, numbered n of N. The general sheet is drawn
-        last, so it lists the abbreviations the other pages use."""
+        """Every sheet as a page, in set order, numbered n of N, on the set's ``layers``. The
+        general sheet is drawn last, so it lists the abbreviations the other pages use."""
+        drawn = self._drawn_pages()
+        if not isinstance(self.layers, LayerTable):
+            return drawn
+        return [self.layers.apply(d) for d in drawn]
+
+    def _drawn_pages(self) -> list[Drawing]:
+        """The pages on the library's own layers, which the checks know."""
         sheets = self.ordered()
         out: dict[int, Drawing] = {}
         later = []
@@ -2620,7 +2631,8 @@ class SheetSet:
         Each finished page is read as a reviewer would: content past the drawing space or the
         title block (``off-page``), text that overlaps or is cut off (``draw.legibility``), and
         revision notes cut short. So are its views: two over each other, or with one number;
-        and a sheet issued at a revision the set doesn't have."""
+        and a sheet issued at a revision the set doesn't have. A set with ``layers`` of its own
+        is drawn again for it, on the library's layers, which these checks go by."""
         out: list[Problem] = (self._check_references() + self._check_keynotes()
                               + self._check_specs() + self._check_layout())  # fmt: skip
         for s in self.sheets:
@@ -2668,9 +2680,9 @@ class SheetSet:
                                        f"{fmt(sc.paper(fh), 'length_mm', places=0)}, more "
                                        f"than its {fmt(w, 'length_mm', unit=False, places=0)} × "
                                        f"{fmt(room, 'length_mm', places=0)} box."))  # fmt: skip
-        if pages is None:
+        if pages is None or self.layers is not None:
             try:
-                pages = self.pages()
+                pages = self._drawn_pages()
             except SheetError:  # a view that can't be drawn: reported above
                 pages = []
         for page in pages:
@@ -2685,8 +2697,9 @@ class SheetSet:
             out += (self.on(sheet) if sheet else self)._check_page(page, number)
             small, thin, off = 0, 0, 0
             smallest, thinnest = math.inf, math.inf
-            for it, t, layer in page.walk():
-                if layer.split("/")[0] == _GRAPHICS:  # artwork, drawn as it came
+            art = {id(it) for g in graphics(page.items) for it, _, _ in walk([g])}
+            for it, t, _ in page.walk():
+                if id(it) in art:  # artwork, drawn as it came
                     continue
                 k = t.scale_factor
                 if isinstance(it, Text) and it.text.strip():

@@ -461,6 +461,59 @@ The A/V room plans draw displays and their viewing areas on `av/displays`, contr
 schedulers on `av/control` and backboxes and floor boxes on `av/infrastructure`; camera
 coverage plans draw their fields of view on `security/video`.
 
+## Layers of your own
+
+A firm or a client often has layer names of its own. A
+[`LayerTable`](../reference/draw/layers.md) puts drawings on them without changing how the drawings
+are made. Each row names a layer and can say which layers it `takes`, what it lies `above` or
+`below`, its color, and whether it starts hidden, locked or left out of print. What a row leaves out
+stays as it was. Keep the table in a file, and use it on one drawing or on a whole set:
+
+```python
+from pathlib import Path
+
+from ictdesign.draw import Drawing, Line, Rect, Text
+from ictdesign.draw.layers import layer_names, read_layers
+
+# The firm's layers, in a file
+Path("layers.toml").write_text("""
+[[layer]]
+name = "T-RACK"
+takes = ["equipment"]
+color = 5
+
+[[layer]]
+name = "T-CABL"
+takes = ["cabling", "pathways"]
+below = "T-RACK"
+
+[[layer]]
+name = "notes"
+visible = false
+""")
+
+# A plan on the library's layers: its cable is drawn over the racks
+plan = Drawing(view=(0, 0, 120, 50)).add(
+    Rect(10, 15, 20, 20, fill="#dfe6ee", stroke="#333333", layer="equipment"),
+    Rect(90, 15, 20, 20, fill="#dfe6ee", stroke="#333333", layer="equipment"),
+    Line(20, 25, 100, 25, stroke="#b5460f", width=2, layer="cabling"),
+    Text(60, 43, "Check the route on site", 4, layer="notes"),
+)
+
+# The same plan on the firm's: the cable goes under the racks, and the note starts hidden
+d = read_layers("layers.toml").apply(plan)
+assert layer_names(plan) == ["equipment", "cabling", "notes"]
+assert layer_names(d) == ["T-CABL", "T-RACK", "notes"]
+```
+
+<!-- output: d as sheet-layers.svg -->
+![Two racks with a cable that passes under them, on the layers T-RACK and T-CABL; the note is on a layer that starts hidden](images/sheet-layers.svg)
+
+For a set, give the file to `SheetSet(layers="layers.toml")`. Every sheet, the title block too, is
+then on those layers in PDF, SVG and DXF. The pen table and the set's checks still go by the
+library's names, so neither needs to know yours. To group photos and other people's details, see
+[static graphics](static-graphics.md#group-graphics-on-layers).
+
 ## Schedules as tables
 
 Every schedule on a sheet is a [`draw.sheets.Table`](../reference/draw/sheets.md): an equipment

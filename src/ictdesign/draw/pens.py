@@ -124,7 +124,7 @@ def repen(
     t = IDENTITY if t is None else t
     out: list = []
     for it in items:
-        if drawing.layer_of(it, layer).split("/")[0] == "static":  # artwork: drawn as it came
+        if isinstance(it, Group) and it.meta.kind == "static":  # artwork: drawn as it came
             out.append(it)
             continue
         if isinstance(it, Group):

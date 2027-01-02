@@ -1541,7 +1541,7 @@ ictdesign.draw.sheets.SheetError
 ictdesign.draw.sheets.SheetNumber(text, discipline, modifier, type, sequence)
 ictdesign.draw.sheets.SheetNumber.order
 ictdesign.draw.sheets.SheetNumber.type_name
-ictdesign.draw.sheets.SheetSet(project, sheets, paper=, revisions=, cover=, cover_number=, index_number=, min_text_mm=, min_line_mm=, keyplan=, system=, order=, keynotes=, keynote_shape=, pens=, general_number=, general_notes=, abbreviations=, specs=, units=, stamp=, title_block=, others=, index_issues=)
+ictdesign.draw.sheets.SheetSet(project, sheets, paper=, revisions=, cover=, cover_number=, index_number=, min_text_mm=, min_line_mm=, keyplan=, system=, order=, keynotes=, keynote_shape=, pens=, general_number=, general_notes=, abbreviations=, specs=, units=, stamp=, title_block=, others=, index_issues=, layers=)
 ictdesign.draw.sheets.SheetSet.GENERAL_TITLE
 ictdesign.draw.sheets.SheetSet.abbreviations_table(used, width, size=)
 ictdesign.draw.sheets.SheetSet.abbreviations_used(pages=)

@@ -761,6 +761,7 @@ nav = [
       { "draw.keynotes" = "reference/draw/keynotes.md" },
       { "draw.label_rules" = "reference/draw/label_rules.md" },
       { "draw.labels" = "reference/draw/labels.md" },
+      { "draw.layers" = "reference/draw/layers.md" },
       { "draw.layout" = "reference/draw/layout.md" },
       { "draw.legibility" = "reference/draw/legibility.md" },
       { "draw.lengths" = "reference/draw/lengths.md" },
