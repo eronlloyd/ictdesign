@@ -204,6 +204,34 @@ The numbers in `notes` are places in the path: 0 is its first point and -1 its l
 the cabinet goes by without stopping. For one label on a moving part, use `label`; its `spot` puts
 the dot on a detail, such as a door handle.
 
+## Change the look
+
+`restyle` gives the whole drawing the look of a [style file](style-files.md), and `restyle(None)`
+gives it back its own. The rules decide from each part's data, so here the two devices get different
+colors:
+
+```pycon
+>>> from ictdesign.draw import Meta, Rect, Style
+>>> from ictdesign.draw.styles import RuleBased, Rule, StyleSheet
+>>> shelf = Drawing(view=(0, 0, 60, 16)).add(
+...     Rect(4, 3, 24, 10, fill="#e9ecef", meta=Meta.of("sw-1", "switch", ports_free=2)),
+...     Rect(32, 3, 24, 10, fill="#e9ecef", meta=Meta.of("sw-2", "switch", ports_free=20)),
+... )
+>>> nearly_full = RuleBased(
+...     "free",
+...     rules=(
+...         Rule("few", Style(fill="#ffa8a8"), when="ports_free < 5"),
+...         Rule("enough", Style(fill="#b2f2bb"), otherwise=True),
+...     ),
+... )
+>>> sheet = StyleSheet("Free ports", renderers=(nearly_full,))
+>>> svg = Timeline(shelf).wait(1).restyle(sheet).wait(2).restyle(None).svg()
+
+```
+
+<!-- output: svg as animate-restyle.svg -->
+![Animated: two gray switches side by side; the left one turns red and the right one green, then both turn gray again](images/animate-restyle.svg)
+
 ## Move the camera
 
 `zoom` brings the camera close to a part, and it stays there until the next `zoom`. With no parts it
@@ -276,6 +304,10 @@ sheet, in a PDF or in a printed guide:
 - An SVG animation plays on and on. Where it sits beside text that people read, let it play once:
   `story.svg(loops=1)`.
 - Say in the picture's alt text what happens, for people who can't see it.
+- A site that sends a strict Content-Security-Policy with its SVG files stops the stylesheet inside
+  them, and the animation stays still. Add what
+  [`style_hashes(svg)`](../reference/draw/svg.md) gives to the policy's `style-src`, and `data:` to
+  its `font-src` for the fonts in the file.
 - PDF and DXF files don't move. They take a drawing from `story.at`.
 - To step through whole drawings instead of moving parts, such as the frames of a routing run, give
   [`svg_frames`](../reference/draw/svg.md) or `animated` a list of them.
