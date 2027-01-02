@@ -935,7 +935,8 @@ class RackReport:
     def __str__(self) -> str:
         found = len(self.problems)
         return (f"{self.u_used:g} of {self.u_total} units used, "
-                f"{fmt(self.weight_kg, 'weight_kg')}, {self.allocated_w:g} W; {found} problem{'' if found == 1 else 's'}")  # fmt: skip
+                f"{fmt(self.weight_kg, 'weight_kg')}, {self.allocated_w:g} W; "
+                f"{found} problem{'' if found == 1 else 's'}")  # fmt: skip
 
 
 def _slots(device: Device, start: int) -> range:
