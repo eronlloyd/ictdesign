@@ -1035,7 +1035,7 @@ ictdesign.draw.Line(x1, y1, x2, y2, stroke=, width=, dash=, layer=, arrow=, styl
 ictdesign.draw.MUTED
 ictdesign.draw.Material(color=, transparency=, edges=)
 ictdesign.draw.Material.rgb()
-ictdesign.draw.Meta(id=, kind=, data=, state=, state_label=, href=)
+ictdesign.draw.Meta(id=, kind=, data=, state=, state_label=, href=, part_of=, joins=)
 ictdesign.draw.Meta.of(id=, kind=, **data)
 ictdesign.draw.PAPER
 ictdesign.draw.Picture(x, y, w, h, data, layer=, title=, meta=)
@@ -1492,7 +1492,7 @@ ictdesign.draw.shapes.Line(x1, y1, x2, y2, stroke=, width=, dash=, layer=, arrow
 ictdesign.draw.shapes.MARKS
 ictdesign.draw.shapes.Material(color=, transparency=, edges=)
 ictdesign.draw.shapes.Material.rgb()
-ictdesign.draw.shapes.Meta(id=, kind=, data=, state=, state_label=, href=)
+ictdesign.draw.shapes.Meta(id=, kind=, data=, state=, state_label=, href=, part_of=, joins=)
 ictdesign.draw.shapes.Meta.of(id=, kind=, **data)
 ictdesign.draw.shapes.Picture(x, y, w, h, data, layer=, title=, meta=)
 ictdesign.draw.shapes.Picture.media_type
@@ -5864,6 +5864,7 @@ ictdesign.spaces.racks.device_type(slug)
 ictdesign.spaces.racks.device_types()
 ictdesign.spaces.racks.elevation(rack, faces=, *, report=, ports=, see_through=, ids=, key=)
 ictdesign.spaces.racks.free_positions(rack, device_type, *, face=)
+ictdesign.spaces.racks.highest_free(rack, device_type, face=)
 ictdesign.spaces.racks.module_type(slug)
 ictdesign.spaces.racks.module_types()
 ictdesign.spaces.racks.nearest_free(rack, device_type, device, way=, *, face=)

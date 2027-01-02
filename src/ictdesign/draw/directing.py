@@ -4,7 +4,8 @@ A person who circles a rack or draws an arrow to it says what the animation shou
 ``meant`` gives the parts that such a mark could be about, the likeliest first, and ``mark`` the
 ``draw.sequence.Action`` it stands for. ``place`` says where in the steps it goes when it was
 drawn at a moment of the animation, and ``edit`` changes a sequence, all or nothing, the same way
-for a page, an agent and a script.
+for a page, an agent and a script. On a timeline, ``insert`` puts an action at a moment, and
+``retime`` and ``retime_step`` move and stretch what is there and leave the rest where it is.
 
 >>> from ictdesign.draw import Drawing, Meta, Rect
 >>> d = Drawing(view=(0, 0, 60, 20)).add(Rect(2, 5, 10, 10, meta=Meta("a")),
@@ -30,18 +31,34 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Iterator, Mapping
 from collections.abc import Sequence as Items
-from dataclasses import fields, replace
+from dataclasses import dataclass, fields, replace
+from inspect import signature
 from itertools import pairwise
 from typing import Any
 
 from .. import serialize
+from ..precision import at_least, round_down, round_up
 from ._callouts import SIDES, bounds, is_page, line_points
+from .animate import Timeline
 from .drawing import Drawing
-from .sequence import Action, Sequence, SequenceError, Step, Waypoint, moments
+from .sequence import (
+    _GONE_S,
+    _HELD_S,
+    _TAKES,
+    Action,
+    Moment,
+    Sequence,
+    SequenceError,
+    Step,
+    View,
+    Waypoint,
+    moments,
+)
 from .shapes import Arc, Curve, Group, Line, Polyline
 from .transform import IDENTITY, Transform
 
-__all__ = ["MARKS", "OPS", "edit", "mark", "meant", "place", "say"]
+__all__ = ["MARKS", "OPS", "edit", "insert", "mark", "meant", "place", "retime", "retime_step",
+           "say"]  # fmt: skip
 
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]
@@ -194,7 +211,7 @@ def place(sequence: Sequence, drawing: Drawing, at_s: float) -> tuple[str, int]:
     SequenceError
         The sequence has no steps, or an action can't be done.
     """
-    when = moments(sequence, drawing)
+    when = _when(sequence, drawing)
     if not when:
         raise SequenceError("The sequence has no steps yet.")
     now = next((m for m in when if at_s <= m.end_s), when[-1])
@@ -253,6 +270,8 @@ OPS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "change-action": (("step", "index", "to"), ()),
     "remove-action": (("step", "index"), ()),
     "change": ((), ("name", "hold_s")),
+    "add-view": (("name", "x_mm", "y_mm", "width_mm", "height_mm"), ()),
+    "remove-view": (("name",), ()),
 }
 
 
@@ -277,6 +296,9 @@ def edit(sequence: Sequence, edits: Iterable[Mapping[str, Any]]) -> Sequence:
           fields that change
         - ``remove-action``: the ``step`` and the ``index``
         - ``change``: the ``name`` of the sequence or its ``hold_s``
+        - ``add-view``: a ``name`` for a place of the camera, and its ``x_mm``, ``y_mm``,
+          ``width_mm`` and ``height_mm``; one of that name is replaced
+        - ``remove-view``: its ``name``
 
     Returns
     -------
@@ -307,6 +329,13 @@ def _edited(s: Sequence, e: dict[str, Any]) -> Sequence:
         raise SequenceError(f"{op} takes no {', '.join(extra)}.")
     if op == "change":
         return _read(Sequence, s, e)
+    if op in ("add-view", "remove-view"):
+        kept = [v for v in s.views if v.name != e["name"]]
+        if op == "add-view":
+            kept.append(_read(View, None, e))
+        elif len(kept) == len(s.views):
+            raise SequenceError(f"There is no view {e['name']!r} in this sequence.")
+        return replace(s, views=tuple(kept))
     steps = list(s.steps)
     if op == "add-step":
         before = e.pop("before", "")
@@ -347,7 +376,9 @@ def _put(s: Sequence, steps: list[Step], step: Step, before: str) -> Sequence:
     return replace(s, steps=tuple(steps))
 
 
-def _read[T: (Sequence, Step, Action)](kind: type[T], was: T | None, said: Mapping[str, Any]) -> T:
+def _read[T: (Sequence, Step, Action, View)](
+    kind: type[T], was: T | None, said: Mapping[str, Any]
+) -> T:
     """A piece of a sequence, with the fields ``said``, as plain data or not, put over ``was``."""
     if not isinstance(said, Mapping):
         raise SequenceError(f"Give the fields of the {kind.__name__.lower()} by their names.")
@@ -357,6 +388,254 @@ def _read[T: (Sequence, Step, Action)](kind: type[T], was: T | None, said: Mappi
     data = {**(serialize._encode(was) if was else {}), **serialize._encode(dict(said))}
     out: T = serialize.decode({k: v for k, v in data.items() if v is not None}, kind)
     return out
+
+
+# --- on a timeline --------------------------------------------------------------------------------
+
+_LEAST_S = 0.1  # the shortest that stretching makes an action
+_PAUSE_S = Step("s").pause_s
+_FLASH_S = 1 / 3  # a pulse is no faster, as ``Timeline.pulse`` says
+_CALLS = ("point_at", "ring", "label", "spotlight")  # they come, stay a while and go
+
+
+@dataclass
+class _Bar:
+    """An action on a timeline: where it was in its step, when it starts and when the action after
+    it can start."""
+
+    action: Action
+    start_s: float
+    free_s: float
+
+
+def _when(sequence: Sequence, drawing: Drawing) -> list[Moment]:
+    """When each step plays. Looks and the values in captions take no time, and can need style
+    sheets and data that only the caller has, so they are left out."""
+    plain = (replace(step, look="", values=()) for step in sequence.steps)
+    return moments(replace(sequence, steps=tuple(plain)), drawing)
+
+
+def insert(sequence: Sequence, drawing: Drawing, action: Action, at_s: float
+           ) -> tuple[Sequence, str, int]:  # fmt: skip
+    """A sequence with an action that starts at a moment, in the step that plays then. What is
+    there already stays where it is, unless the step has to last longer.
+
+    Parameters
+    ----------
+    sequence
+        The sequence, with a step or more.
+    drawing
+        The drawing it explains.
+    action
+        The action.
+    at_s
+        When it starts, in seconds from the start of the animation.
+
+    Returns
+    -------
+    tuple[Sequence, str, int]
+        The changed sequence, and the step and the index that the action has in it.
+
+    Raises
+    ------
+    SequenceError
+        The sequence has no steps, or an action can't be done.
+    """
+    was = _when(sequence, drawing)
+    step = _at(was, at_s).step
+    tried = _with_step(sequence, step, actions=(*sequence.step(step).actions, action))
+    now = next(m for m in _when(tried, drawing) if m.step == step)
+    return _timed(sequence, was, _Bar(action, at_s, at_s + _free(action, now, -1)))
+
+
+def retime(sequence: Sequence, drawing: Drawing, step: str, index: int, *,
+           start_s: float | None = None, end_s: float | None = None
+           ) -> tuple[Sequence, str, int]:  # fmt: skip
+    """Move an action on the timeline, or stretch it, and leave the others where they are. Moved
+    past the end of its step, it goes into the step that plays then. A step's pause takes up the
+    difference, so the steps after it stay too, unless the step has to last longer.
+
+    Parameters
+    ----------
+    sequence
+        The sequence.
+    drawing
+        The drawing it explains.
+    step
+        The step the action is in.
+    index
+        Its place among the step's actions.
+    start_s
+        When it starts, in seconds from the start of the animation; by default as now.
+    end_s
+        When it ends. By default it takes as long as it does now. A callout that ends with its
+        step or later stays until the step's end.
+
+    Returns
+    -------
+    tuple[Sequence, str, int]
+        The changed sequence, and the step and the index that the action has in it now.
+
+    Raises
+    ------
+    SequenceError
+        There is no such action, or it can't be done then.
+
+    Examples
+    --------
+    >>> from ictdesign.draw import Drawing, Meta, Rect
+    >>> d = Drawing(view=(0, 0, 60, 20)).add(Rect(2, 5, 10, 10, meta=Meta("a")),
+    ...     Rect(48, 5, 10, 10, meta=Meta("b")))
+    >>> s = Sequence(steps=(Step("ends", actions=(Action("show", ("a",), for_s=1),
+    ...                                           Action("show", ("b",), for_s=1))),))
+    >>> [(m.starts_s, m.ends_s) for m in moments(s, d)]
+    [((0.0, 1.0), (1.0, 2.0))]
+    >>> s, step, index = retime(s, d, "ends", 0, start_s=0.5, end_s=3)
+    >>> [(m.starts_s, m.ends_s) for m in moments(s, d)]
+    [((0.5, 1.0), (3.0, 2.0))]
+    """
+    action = _action(sequence, step, index)
+    was = _when(sequence, drawing)
+    now = next(m for m in was if m.step == step)
+    lasts = _free(action, now, index)
+    start = now.starts_s[index] if start_s is None else max(start_s, 0.0)
+    if end_s is not None:
+        action = _stretched(action, now, index, start, end_s)
+        tried = list(sequence.step(step).actions)
+        tried[index] = action
+        when = _when(_with_step(sequence, step, actions=tuple(tried)), drawing)
+        lasts = _free(action, next(m for m in when if m.step == step), index)
+    return _timed(sequence, was, _Bar(action, start, start + lasts), (step, index))
+
+
+def retime_step(sequence: Sequence, drawing: Drawing, step: str, end_s: float) -> Sequence:
+    """A sequence whose step ends at a moment, or when its last action is done if that is later.
+    The steps after it move along.
+
+    Parameters
+    ----------
+    sequence
+        The sequence.
+    drawing
+        The drawing it explains.
+    step
+        The step.
+    end_s
+        When it ends, in seconds from the start of the animation.
+
+    Returns
+    -------
+    Sequence
+        The changed sequence.
+
+    Raises
+    ------
+    SequenceError
+        There is no such step, or an action can't be done.
+    """
+    sequence.step(step)
+    now = next(m for m in _when(sequence, drawing) if m.step == step)
+    return _with_step(sequence, step, pause_s=_tidy(max(end_s - now.free_s, 0.0)))
+
+
+def _timed(s: Sequence, was: list[Moment], new: _Bar, old: tuple[str, int] | None = None
+           ) -> tuple[Sequence, str, int]:  # fmt: skip
+    """The sequence with an action where its bar is, in place of the ``old`` one, a step and an
+    index, and all others when they play now (``was``)."""
+    to = _at(was, new.start_s)
+    new.free_s += max(to.start_s - new.start_s, 0.0)
+    new.start_s = max(new.start_s, to.start_s)
+    at = 0
+    for m in was:
+        if m is not to and not (old and m.step == old[0]):
+            continue
+        line = [_Bar(a, t, t + _free(a, m, i))
+                for i, (a, t) in enumerate(zip(s.step(m.step).actions, m.starts_s, strict=True))
+                if (m.step, i) != old]  # fmt: skip
+        line.sort(key=lambda b: b.start_s)
+        if m is to:
+            at = sum(b.start_s <= new.start_s for b in line)
+            line.insert(at, new)
+        actions, free = _in_turn(line, m.start_s)
+        # A step that an added action makes longer pauses again, for time to read it.
+        most = _PAUSE_S if old is None and free > m.end_s else 0.0
+        s = _with_step(s, m.step, actions=actions, pause_s=_tidy(max(m.end_s - free, most)))
+    return s, to.step, at
+
+
+def _in_turn(line: list[_Bar], began: float) -> tuple[tuple[Action, ...], float]:
+    """Actions that start when their bars do: after all before them where they did that and still
+    can, else so long after the one before; and when the last one is done."""
+    last = free = began
+    out = []
+    for b in line:
+        after = b.action.start == "after" and at_least(b.start_s, free)
+        delay = _tidy(max(b.start_s - (free if after else last), 0.0))
+        out.append(replace(b.action, start="after" if after else "with", delay_s=delay))
+        last, free = b.start_s, max(free, b.free_s)
+    return tuple(out), free
+
+
+def _free(a: Action, m: Moment, index: int) -> float:
+    """How long after an action starts the next one can: it waits for no callout that stays."""
+    if a.stay:
+        return _for_s(a)
+    return m.ends_s[index] - m.starts_s[index]
+
+
+def _for_s(a: Action) -> float:
+    """How long an action takes, for each part and time, when it doesn't say."""
+    if a.for_s is not None:
+        return a.for_s
+    usual: float = signature(getattr(Timeline, a.do)).parameters["for_s"].default
+    return _HELD_S if a.stay else usual
+
+
+def _stretched(a: Action, m: Moment, index: int, start: float, end: float) -> Action:
+    """An action that takes from a start to an end."""
+    if "for_s" not in _TAKES[a.do]:
+        return a  # a change of state takes no time
+    wanted = max(end - start, _LEAST_S)
+    if a.do in _CALLS:
+        if end >= m.end_s - 0.05:
+            return replace(a, stay="step", stay_s=None)
+        come = min(_for_s(a), wanted / 3)
+        go = come if a.do == "spotlight" else _GONE_S
+        return replace(a, for_s=_tidy(come), stay="", stay_s=_tidy(max(wanted - come - go, 0.0)))
+    was = m.ends_s[index] - m.starts_s[index]
+    if a.do == "pulse":
+        times = a.times or signature(Timeline.pulse).parameters["times"].default
+        # With less room for them, there are fewer pulses, not faster ones.
+        most = max(min(times, round_down(wanted / _FLASH_S)), 1)
+        return replace(a, times=most, for_s=_up(max(wanted / most, _FLASH_S)))
+    return replace(a, for_s=_tidy(max(_for_s(a) + wanted - was, _LEAST_S)))
+
+
+def _at(when: list[Moment], at_s: float) -> Moment:
+    """The step that plays at a moment."""
+    if not when:
+        raise SequenceError("The sequence has no steps yet.")
+    return [m for m in when if m.start_s <= max(at_s, 0.0)][-1]
+
+
+def _action(s: Sequence, step: str, index: int) -> Action:
+    actions = s.step(step).actions
+    if not 0 <= index < len(actions):
+        raise SequenceError(f"Step {step!r} has no action {index}.")
+    return actions[index]
+
+
+def _with_step(s: Sequence, name: str, **changes: Any) -> Sequence:
+    return replace(s, steps=tuple(replace(i, **changes) if i.name == name else i
+                                  for i in s.steps))  # fmt: skip
+
+
+def _tidy(seconds: float) -> float:
+    return round(seconds, 3)
+
+
+def _up(seconds: float) -> float:
+    return round_up(seconds * 1000) / 1000
 
 
 # --- where the parts are --------------------------------------------------------------------------

@@ -484,6 +484,7 @@ nav = [
       { "spaces.placing" = "reference/spaces/placing.md" },
       { "spaces.placing_cables" = "reference/spaces/placing_cables.md" },
       { "spaces.placing_layout" = "reference/spaces/placing_layout.md" },
+      { "spaces.placing_rows" = "reference/spaces/placing_rows.md" },
       { "spaces.rack_cabling" = "reference/spaces/rack_cabling.md" },
       { "spaces.rack_cooling" = "reference/spaces/rack_cooling.md" },
       { "spaces.rack_equipment" = "reference/spaces/rack_equipment.md" },
@@ -1270,6 +1271,7 @@ nav = [
           { "The drawing it ends on" = "resources/design-guides/animation/drawing.md" },
         ] },
         { "In the workbench" = [
+          { "The timeline" = "resources/design-guides/animation/workbench-timeline.md" },
           { "The Animation page" = "resources/design-guides/animation/workbench.md" },
           { "The marks, one by one" = "resources/design-guides/animation/workbench-marks.md" },
           { "Steps and time" = "resources/design-guides/animation/workbench-steps.md" },

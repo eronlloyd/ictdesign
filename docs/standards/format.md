@@ -257,6 +257,7 @@ An **item**:
 | `carrier` | for a tray, what it is, such as `ladder` | |
 | `elevation_mm` | for a tray, the height of its bottom above the floor | |
 | `facing` | the way its front faces, or the way a tray runs: `north`, `south`, `east` or `west` | |
+| `system` | the system it belongs to: `telecom`, `power`, `security` or `av`; left out where that is the usual one for its kind | |
 | `clearance` | the space to keep clear: the slug of a published clearance, or a distance for each side | |
 | `at` | two **statements**, one side to side and one front to back; for a tray three, its two ends and one across it | |
 | `reason` | why it has that clearance | |
@@ -445,6 +446,7 @@ have, and SHOULD tell the person which step it is.
 | `name` | what it explains | |
 | `steps` | the steps in order, each a **step** | |
 | `hold_s` | how long the finished drawing stays before it starts again | |
+| `views` | places for the camera to go back to, each a **view** | |
 
 A **step**:
 
@@ -490,6 +492,10 @@ another:
 | `dx_mm`, `dy_mm` | how far from its place a part slides in | |
 | `times` | how often a part pulses | |
 | `reverse` | the other way along a line | |
+
+A **view** is an area of the drawing with a `name`, which no other view has, its left top corner at
+`x_mm` and `y_mm`, its `width_mm` and its `height_mm`, all required. A program that shows the camera
+a view writes its two corners in the `path` of a `zoom`, so the animation plays without it.
 
 An action needs `parts`, a `kind`, a `style` or a `layer`. Only a `zoom` can do without: it moves the
 view to its parts or to the area of its `path`, and with neither back to the whole drawing. The view

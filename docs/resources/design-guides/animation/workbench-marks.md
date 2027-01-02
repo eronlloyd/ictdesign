@@ -96,10 +96,8 @@ brought in, in a design that has no cables yet:
 <!-- output: path as wb-mark-path.svg -->
 ![Animated: cabinet B2 comes in from the right and stops beside cabinet A2](images/wb-mark-path.svg)
 
-!!! warning "Move whole cabinets, not devices"
-
-    Today a path moves only what is drawn under the part's own name. Move a device and its box goes, while its ports, its name and its
-    cables stay behind. Show a device going in with an arrow and a caption, or ask your agent for `slide_in` on the device and its ports.
+A device moves the same way, and takes its ports and its name along. A cabinet takes its devices too. Their cables wait out of sight and
+come back when the part has arrived.
 
 ## Zoom
 

@@ -128,7 +128,8 @@ green](animation/images/finished.svg)](animation/index.md)
 
 - [What motion is for](animation/fundamentals.md), [the story](animation/story.md) and [the drawing it ends
   on](animation/drawing.md).
-- [The workbench's Animation page](animation/workbench.md), where you draw on a design and it plays: [the
+- [The workbench's timeline](animation/workbench-timeline.md), where a part moves because you drag it, and its
+  [Animation page](animation/workbench.md), where you draw on the design: [the
   marks](animation/workbench-marks.md), [steps and time](animation/workbench-steps.md) and [your
   agent](animation/workbench-agent.md).
 - [Choosing the motion](animation/motions.md), [the pace](animation/pace.md) and [leading the
