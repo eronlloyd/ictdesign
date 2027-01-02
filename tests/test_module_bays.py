@@ -1,6 +1,7 @@
 """Tests for ictdesign.spaces.module_bays, and what is made from a bay's one record."""
 
 from dataclasses import replace
+from itertools import pairwise
 
 import pytest
 
@@ -55,7 +56,27 @@ def test_fit_by_hand():
     assert fit(module_standard("crps-185-73"), 163.5, 40.4, 185).count == 2
     assert "wide" not in fit(module_standard("e3s"), 29.8, 40.4, 318).why
     assert "by 7.5 mm" in fit(module_standard("e3s"), 29.8, 40.4, 318).why
-    assert "No thickness" in fit(module_standard("ocp-nic-sff"), 129.5, 40.4, 318).why
+    drawn_only = replace(module_standard("ocp-nic-sff"), height_mm=None)
+    assert "No thickness" in fit(drawn_only, 129.5, 40.4, 318).why
+
+
+def test_network_cards_keep_their_standard_s_pitch():
+    sff, tsff = module_standard("ocp-nic-sff"), module_standard("ocp-nic-tsff")
+    dsff, tdsff = module_standard("ocp-nic-dsff"), module_standard("ocp-nic-tdsff")
+    # The tall ones have 14.20 mm above the board in place of 11.50 mm (table 5).
+    assert tsff.height_mm - sff.height_mm == pytest.approx(14.2 - 11.5)
+    assert (dsff.height_mm, tdsff.height_mm) == (sff.height_mm, tsff.height_mm)
+    # Two at 89 mm need 89 + 76 = 165 mm: a type C bay is 163.5 mm wide, so it takes one
+    # column, where 2 mm between them would have let in two. A dual card goes in it.
+    assert fit(sff, 163.5, 16.1, 318).across == 1
+    assert fit(sff, 165, 16.1, 318).across == 2
+    assert fit(dsff, 163.5, 16.1, 318).across == 1
+    # A type D bay takes three, which spread evenly would be 84.8 mm apart: they stay at 89 mm.
+    c = Chassis("c", (Bay("mgx-d", 1, module="ocp-nic-sff"),))
+    at = sorted({p.x_mm for p, _ in seated_modules(c.equipment())})
+    assert [round(b - a, 3) for a, b in pairwise(at)] == [89, 89]
+    assert at[1] == pytest.approx(3.55 + 263.2 / 2)
+    assert c.modules() == {"ocp-nic-sff": 6}
 
 
 def test_a_full_row_is_centered_in_the_chassis():

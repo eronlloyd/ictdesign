@@ -306,6 +306,16 @@ by size alone, or why none does:
 'E1.L drive, 18 mm is 318.75 mm deep: the bay is 318 mm'
 ```
 
+An OCP NIC 3.0 network card comes in four sizes. Two of the small ones side by side stand at least
+89 mm from center to center, so a type C bay takes one of them or one dual card in each layer:
+
+```pycon
+>>> # Network cards, in one layer
+>>> c = bay_type("mgx-c")
+>>> [fit(module_standard(n), c.width_mm, 20, c.long_mm).count for n in ("ocp-nic-sff", "ocp-nic-dsff")]
+[1, 1]
+```
+
 `Chassis` puts bays side by side. A bay has a type, the first of the four locations it takes, a row,
 a height in units and a depth. `check` finds bays that overlap or stick out, and modules that don't
 fit:

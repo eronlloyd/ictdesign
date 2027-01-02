@@ -9,6 +9,7 @@ from ictdesign.ifc import igz_library as lib
 from ictdesign.ifc.igz import igz_document
 from ictdesign.ifc.racks import equipment_model
 from ictdesign.ifc.view import _normal
+from ictdesign.spaces.module_bays import module_standards
 from ictdesign.spaces.rack_equipment import equipment, equipment_items
 from ictdesign.units import MM_PER_IN
 
@@ -45,7 +46,9 @@ def test_every_sized_part_is_in_the_library(components):
     names = {doc["scene"]["groups"][0]["name"] for _, doc in components}
     sized = {e.name for e in equipment_items().values() if lib._has_size(e)}
     assert sized <= names
-    assert "OCP NIC 3.0, small form factor" not in names  # it has no published size
+    assert "OCP NIC 3.0, small form factor" in names
+    unsized = {m.name for m in module_standards().values() if m.height_mm is None}
+    assert not unsized & names
 
 
 def test_writing_twice_gives_the_same_files(tmp_path):

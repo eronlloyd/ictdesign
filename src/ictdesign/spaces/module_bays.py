@@ -51,7 +51,8 @@ _BETWEEN_MM = 2.0  # room between modules for their guides, assumed
 class ModuleStandard:
     """A module by its standard: ``width_mm`` by ``height_mm`` is its cross section lying flat,
     and ``depth_mm`` how far it goes in. ``height_mm`` is None where the standard gives it in a
-    drawing only. ``inlet_v`` is the AC voltage of one with its own power inlet."""
+    drawing only. ``inlet_v`` is the AC voltage of one with its own power inlet, and ``pitch_mm``
+    the least from the center of one to the next across their width, where a standard gives it."""
 
     slug: str
     name: str
@@ -62,6 +63,7 @@ class ModuleStandard:
     height_mm: float | None = None
     inlet_v: float | None = None
     source: str = ""
+    pitch_mm: float | None = None
 
     def part(self, *, upright: bool = False) -> Equipment:
         """The module as a part, lying flat or standing ``upright``.
@@ -161,8 +163,8 @@ class Fit:
 def fit(module: ModuleStandard, width_mm: float, height_mm: float, depth_mm: float, *,
         between_mm: float = _BETWEEN_MM) -> Fit:  # fmt: skip
     """The most of a module that go in an opening by size alone, flat or upright, whichever
-    takes more. Connectors, a carrier and the air they need are not counted, so a real chassis
-    may take fewer.
+    takes more, and no closer than its standard's ``pitch_mm``. Connectors, a carrier and the
+    air they need are not counted, so a real chassis may take fewer.
 
     Parameters
     ----------
@@ -194,11 +196,12 @@ def fit(module: ModuleStandard, width_mm: float, height_mm: float, depth_mm: flo
     if module.depth_mm > depth_mm + EPS:
         return Fit(why=f"{module.name} is {module.depth_mm:g} mm deep: the bay is {depth_mm:g} mm")
 
-    def most(room: float, size: float) -> int:
-        return max(math.floor((room + between_mm) / (size + between_mm) + EPS), 0)
+    def most(room: float, size: float, pitch: float = 0) -> int:
+        return max(math.floor((room - size) / max(size + between_mm, pitch) + EPS) + 1, 0)
 
-    flat = Fit(most(width_mm, module.width_mm), most(height_mm, module.height_mm))
-    tall = Fit(most(width_mm, module.height_mm), most(height_mm, module.width_mm), True)
+    wide, high, pitch = module.width_mm, module.height_mm, module.pitch_mm or 0
+    flat = Fit(most(width_mm, wide, pitch), most(height_mm, high))
+    tall = Fit(most(width_mm, high), most(height_mm, wide, pitch), True)
     best = tall if tall.count > flat.count else flat
     if not best.count:
         return Fit(why=f"{module.name} is {module.width_mm:g} by {module.height_mm:g} mm: the "
@@ -351,18 +354,20 @@ class Chassis:
             n = min(b.count or how.count, how.count)
             if not n:
                 continue
-            part = module_standard(b.module).part(upright=how.upright)
+            module = module_standard(b.module)
+            part = module.part(upright=how.upright)
             w, h, d = part.size_mm()
             columns = min(math.ceil(n / how.down), how.across)
-            # Spread evenly over the bay's width and height.
-            gap_x = (p.width_mm - columns * w) / (columns + 1)
-            gap_y = (p.height_mm - how.down * h) / (how.down + 1)
-            left, _, _, top = p.box_mm
+            least = module.pitch_mm or 0
+            pitch_x = _spread(p.width_mm, w, columns, 0 if how.upright else least)
+            pitch_y = _spread(p.height_mm, h, how.down, least if how.upright else 0)
+            first_x = p.x_mm - (columns - 1) * pitch_x / 2
+            first_y = p.z_mm + (how.down - 1) * pitch_y / 2
             out.append(Slot(
-                "bay", round(left + gap_x + w / 2, 3), round(top - gap_y - h / 2, 3),
+                "bay", round(first_x, 3), round(first_y, 3),
                 f"{b.name.replace('Row ', 'R').replace(' - Long ', ' ').replace(' - Short ', ' ')}"
-                "-{n}", n, width_mm=w, height_mm=h, rows=how.down, pitch_x_mm=round(w + gap_x, 3),
-                pitch_y_mm=round(h + gap_y, 3), assumed=True, depth_mm=d,
+                "-{n}", n, width_mm=w, height_mm=h, rows=how.down, pitch_x_mm=round(pitch_x, 3),
+                pitch_y_mm=round(pitch_y, 3), assumed=True, depth_mm=d,
                 module=part.slug))  # fmt: skip
         return tuple(out)
 
@@ -425,6 +430,12 @@ def chassis_type(slug: str) -> Chassis:
 
 def _fit(bay: Bay) -> Fit:
     return fit(module_standard(bay.module), bay.kind.width_mm, bay.height_mm, bay.depth_mm)
+
+
+def _spread(room_mm: float, size_mm: float, n: int, least_mm: float) -> float:
+    """From one module's center to the next, ``n`` of them spread evenly over a room, or closer
+    to its middle where that would put them nearer than ``least_mm``."""
+    return max(size_mm + (room_mm - n * size_mm) / (n + 1), least_mm)
 
 
 def seated_modules(e: Equipment) -> list[tuple[FacePlace, Equipment]]:

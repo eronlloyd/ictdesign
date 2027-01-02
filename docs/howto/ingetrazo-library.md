@@ -29,7 +29,7 @@ IngeTrazo isn't needed to write the files. The components with options need vers
 4 ICT components/Rack equipment/Servers and trays
 3 ICT components/Rack equipment/Network
 9 ICT components/Rack equipment/Cooling
-17 ICT components/Modules
+21 ICT components/Modules
 3 ICT components/Chassis
 2 ICT components/Complete racks
 5 ICT components/Dynamic
