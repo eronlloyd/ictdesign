@@ -722,7 +722,9 @@ class Drawing:
     def save(self, path: str | Path) -> None:
         """Write the drawing to a file. The name's ending says which kind: ``.svg``, ``.pdf``,
         ``.png`` or ``.dxf``, each as ``svg_file``, ``pdf_file``, ``png_file`` or ``to_dxf`` writes
-        it by default; call those for their options. A file already there is replaced. A DXF's
+        it by default; call those for their options. A PNG of a drawing at real size, such as a
+        floor plan, is scaled to ``png.LONGEST_PX`` along its longer side instead, since at
+        ``png_file``'s own scale it would be too large. A file already there is replaced. A DXF's
         pictures (``draw.Picture``) go beside it, as files it names.
 
         Parameters
@@ -742,11 +744,11 @@ class Drawing:
         """
         from .dxf import dxf_pictures, to_dxf
         from .pdf import pdf_file
-        from .png import png_file
+        from .png import page_png
         from .svg import svg_file
 
         writers: dict[str, Callable[[Drawing], bytes]]
-        writers = {".svg": svg_file, ".pdf": pdf_file, ".png": png_file, ".dxf": to_dxf}
+        writers = {".svg": svg_file, ".pdf": pdf_file, ".png": page_png, ".dxf": to_dxf}
         path = Path(path)
         write = writers.get(path.suffix.lower())
         if write is None:

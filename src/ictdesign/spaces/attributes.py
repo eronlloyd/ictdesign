@@ -295,7 +295,7 @@ def _outlet(o: Outlet) -> Row:
 def _device(d: Device) -> Row:
     return _said({**_is(served_device_key(d), "device"), "name": d.tag, "tag": d.tag,
                   "use": d.kind, "type": d.device_type.name, "outlet": d.outlet,
-                  "space": d.space, "switch": d.switch})  # fmt: skip
+                  "space": d.space, "switch": d.switch, "network": d.network})  # fmt: skip
 
 
 def _pathway(w: Pathway) -> Row:

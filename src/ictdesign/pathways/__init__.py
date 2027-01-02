@@ -1,7 +1,9 @@
-"""Pathways: conduit and subduct fill (``conduit``), cable tray fill (``tray``), trade sizes
+"""Pathways: conduit and subduct fill (``conduit``), cable tray fill (``tray``), both drawn cut
+across with their cables (``fill_views``), trade sizes
 (``sizes``), cable pulling tensions (``pull``), duct banks (``ductbank``), drawn in section
 (``ductbank_views``), the APWA colors buried utilities are marked in (``marking``), microtrenches
-(``microtrench``), microducts and the fiber blown through them (``microducts``, ``blown_fiber``,
+(``microtrench``, drawn by ``microtrench_views``), microducts and the
+fiber blown through them (``microducts``, ``blown_fiber``,
 ``blown_fiber_views``), the installed pieces of a layout's pathways and J-hooks (``components``),
 how many cables a J-hook holds and the load on it, its fastener or its tree (``jhooks``), what
 holds a conduit up and how far it moves (``conduit_supports``), arrays of conduits that turn

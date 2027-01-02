@@ -384,6 +384,9 @@
               "type": "null"
             }
           ]
+        },
+        "network": {
+          "type": "string"
         }
       },
       "required": [
@@ -461,7 +464,7 @@
     "AccessSwitch": {
       "type": "object",
       "title": "AccessSwitch",
-      "description": "A PoE access switch in the floor's rack named ``rack`` (its name or grid location), with ``ports`` access ports, a PoE ``budget_w``, its ``pse`` type and its own draw without PoE (``base_w``).",
+      "description": "A PoE access switch in the floor's rack named ``rack`` (its name or grid location), with ``ports`` access ports, a PoE ``budget_w``, its ``pse`` type and its own draw without PoE (``base_w``). ``network`` names the network its ports are on, and ``port_networks`` the ports on another, by number.",
       "properties": {
         "tag": {
           "type": "string"
@@ -487,6 +490,15 @@
         },
         "base_w": {
           "type": "number"
+        },
+        "network": {
+          "type": "string"
+        },
+        "port_networks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -3874,7 +3886,7 @@
     "devices.Device": {
       "type": "object",
       "title": "Device",
-      "description": "A device at (``x_mm``, ``y_mm``) on the plan, ``height_mm`` above the finished floor (None: on a desk or the floor, or at the ceiling for a ceiling device), of ``type`` (a slug or a ``DeviceType`` of the user's own), plugged into ``jacks`` (counted from 1) of the outlet tagged ``outlet``. ``switch`` and ``switch_port`` patch it to a switch port; left empty, ``services`` picks the next free port of a switch in the rack its cable reaches. ``draw_w`` is what this one draws, where it is known (None: its type's).",
+      "description": "A device at (``x_mm``, ``y_mm``) on the plan, ``height_mm`` above the finished floor (None: on a desk or the floor, or at the ceiling for a ceiling device), of ``type`` (a slug or a ``DeviceType`` of the user's own), plugged into ``jacks`` (counted from 1) of the outlet tagged ``outlet``. ``switch`` and ``switch_port`` patch it to a switch port; left empty, ``services`` picks the next free port of a switch in the rack its cable reaches. ``draw_w`` is what this one draws, where it is known (None: its type's). ``network`` names the network it belongs to, such as ``\"Public PCs\"``: the one its own port is on, for an access point that carries others over the air.",
       "properties": {
         "is": {
           "const": "device"
@@ -3945,6 +3957,9 @@
               "type": "null"
             }
           ]
+        },
+        "network": {
+          "type": "string"
         }
       },
       "required": [

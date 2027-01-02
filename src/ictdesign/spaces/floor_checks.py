@@ -1,16 +1,27 @@
 """Checks of a floor layout: racks on the floor and clear of keepouts, each other and their
 clearances, on the tile grid, in line with their row, inside their space, within the floor's
-load rating, under a pathway; spaces, perforated tiles, power separation and row ends.
+load rating, under a pathway; spaces on the floor and clear of each other,
+perforated tiles, power separation and row ends.
 
 ``Layout.check`` runs them; the names are re-exported from ``spaces.floor``.
 """
 
 from dataclasses import replace
 
-from ..geometry.plan import Box, bounding_box, box_inside, boxes_overlap, grow_box, polygons_overlap
+from ..geometry.plan import (
+    Box,
+    bounding_box,
+    box_inside,
+    boxes_overlap,
+    grow_box,
+    polygon_within,
+    polygons_overlap,
+)
 from ..precision import within
 from .floor import SERVED_BY, SPACE_KINDS, G, Layout, Pathway, PlacedRack, Problem, Structure
 from .keys import duplicates, keepout_key, pathway_key, rack_key, space_key
+
+OFF_FLOOR_MM = 100.0  # a room may reach this far past the floor's edge: into a wall, no more
 
 
 def over_ratings(structure: Structure, *, spread_kn_m2: float = 0.0, foot_kn: float = 0.0,
@@ -192,6 +203,10 @@ def _check_more(layout: Layout, names: list[str]) -> list[Problem]:
                                    "are off the tile lines.", (i,)))  # fmt: skip
     # spaces: overlaps, size and the cabling hierarchy
     for n, sa in enumerate(layout.spaces):
+        if not polygon_within(sa.outline, fl.outline, tol=OFF_FLOOR_MM):
+            part = "wholly " if polygons_overlap(sa.outline, fl.outline) else ""
+            out.append(Problem("floor", f"{sa.name} is not {part}on the floor.",
+                               keys=(space_key(sa),)))  # fmt: skip
         for sb in layout.spaces[n + 1 :]:
             if sa.within(sb) or sb.within(sa):
                 continue

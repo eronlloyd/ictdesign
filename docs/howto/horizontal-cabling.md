@@ -241,6 +241,49 @@ its budget. A Type 4 switch with a larger budget clears both:
 
 ```
 
+## Keep networks apart
+
+Cameras, phones and staff computers often belong on networks of their own. Give a device its `network`, and
+a switch the one its ports are on, with `port_networks` for the ports on another. A device then takes a free
+port that suits it, and `check` finds one patched to the wrong network:
+
+```pycon
+>>> # A copy to try it on: staff ports, with the last eight for building systems
+>>> split = lay.copy()
+>>> split.switches[0].network = "Staff"
+>>> split.switches[0].port_networks = {port: "Building" for port in range(41, 49)}
+>>> for device in split.devices:
+...     if device.tag == "RDR-1":
+...         device.network = "Building"
+>>> [(s.device, s.switch_port) for s in services(split) if s.device == "RDR-1"]
+[('RDR-1', 41)]
+>>> # Patch the card reader by hand, to a staff port
+>>> reader = next(d for d in split.devices if d.tag == "RDR-1")
+>>> reader.switch, reader.switch_port = "SW1", 7
+>>> for p in check_devices(split):
+...     print(p)
+error (network): Device RDR-1 is on the network Building, but port 7 of SW1 is on Staff.
+
+```
+
+`check_networks` compares the networks with an address plan from
+[`network.ipam`](../reference/network/ipam.md): each needs a subnet of the same name, with addresses for
+every device on it:
+
+```pycon
+>>> from ictdesign.cabling.devices import check_networks, networks
+>>> from ictdesign.network.ipam import Need, allocate
+>>> # Who is on which network
+>>> networks(split)
+{'Building': ['RDR-1'], 'Staff': ['AP-1', 'PH-1', 'WS-1', 'DSP-1']}
+>>> # An address plan that forgot the building systems
+>>> addresses = allocate("10.2.0.0/24", [Need("Staff", hosts=40, vlan=10)])
+>>> for p in check_networks(split, addresses):
+...     print(p)
+error (network): The address plan has no subnet for the network Building, which RDR-1 is on.
+
+```
+
 ## Draw and schedule them
 
 `floor_plan` draws an access point as a ring marked AP and any other device as a square marked

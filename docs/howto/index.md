@@ -112,6 +112,8 @@ package covers.
   entrance: cables come through sleeves in the floor, up a ladder fixed through a plywood backboard,
   and onto the overhead ladder: the sleeves, the board, the ladder, the checks, the plan, the 3D
   model and the parts.
+- [Draw a pathway in section](draw-a-section.md): a conduit, a cable tray, a microtrench or a duct
+  bank cut across, to scale, with its cables lettered and counted, in millimeters or inches.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.

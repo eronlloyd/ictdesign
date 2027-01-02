@@ -1,7 +1,10 @@
 """Devices at outlets, access points, switches and the PoE budget (#571 step 4)."""
 
+import doctest
+
 import pytest
 
+from ictdesign.cabling import devices
 from ictdesign.cabling.devices import (
     KINDS,
     AccessSwitch,
@@ -9,8 +12,10 @@ from ictdesign.cabling.devices import (
     DeviceError,
     DeviceType,
     check,
+    check_networks,
     device_type,
     device_types,
+    networks,
     poe_budget,
     poe_schedule,
     poe_table,
@@ -187,3 +192,81 @@ def test_floor_plan_draws_devices_and_flags_problems():
     assert ">AP</text>" in svg and ">T</text>" in svg and "AP-1 · Wi-Fi 6E" in svg
     assert 'stroke="#d03b3b"' in svg
     assert "AP-1 · " not in to_svg(floor_plan(lay, devices=False))
+
+
+def test_the_module_examples_run():
+    assert doctest.testmod(devices).failed == 0
+
+
+def _networked(**switch) -> Layout:
+    """Two phones on the two jacks of outlet 2-001, the second on its own network."""
+    lay = _layout()
+    lay.switches[0] = AccessSwitch("SW1", rack="A01", ports=4, budget_w=370, **switch)
+    lay.devices += [
+        Device("PH-1", 1000, 600, type="ip-phone", outlet="2-001", network="Phones"),
+        Device("PC-1", 1500, 600, outlet="2-001", jacks=(2,), network="Public PCs"),
+    ]
+    return lay
+
+
+def test_a_device_takes_a_port_of_its_own_network():
+    lay = _networked(network="Phones", port_networks={3: "Public PCs", 4: "Cameras"})
+    assert [(s.device, s.switch_port) for s in services(lay)] == [("PH-1", 1), ("PC-1", 3)]
+    assert check(lay) == []
+    # ports that say nothing serve any device, and so does a device that says nothing
+    lay.switches[0] = AccessSwitch("SW1", rack="A01", budget_w=370)
+    assert [s.switch_port for s in services(lay)] == [1, 2]
+    lay.switches[0].network = "Phones"
+    lay.devices[1].network = ""
+    assert [s.switch_port for s in services(lay)] == [1, 2]
+    assert check(lay) == []
+
+
+def test_a_device_on_the_wrong_network_or_with_no_port_for_it_is_found():
+    lay = _networked(network="Phones")
+    [p] = check(lay)
+    assert (p.kind, p.refs) == ("switch", ("PC-1",))
+    assert "no switch with a free port for the network Public PCs" in p.message
+    lay.devices[1].switch = "SW1"
+    [p] = check(lay)
+    assert p.message == "Switch SW1 has no free port for the network Public PCs, which PC-1 is on."
+    lay.devices[1].switch_port = 2
+    [p] = check(lay)
+    assert (p.kind, p.refs, p.severity) == ("network", ("SW1", "PC-1"), "error")
+    assert p.message.endswith("network Public PCs, but port 2 of SW1 is on Phones.")
+    with pytest.raises(DeviceError, match="port 5 can't be"):
+        AccessSwitch("SW1", rack="A01", ports=4, port_networks={5: "Phones"})
+
+
+def test_networks_are_checked_against_an_address_plan():
+    from ictdesign.network.ipam import Need, allocate
+
+    lay = _networked(port_networks={4: "Cameras"})
+    lay.devices.append(Device("CAM-1", 4000, 3000, type="camera-fixed"))
+    assert networks(lay) == {"": ["CAM-1"], "Phones": ["PH-1"], "Public PCs": ["PC-1"]}
+    plan = allocate("10.1.0.0/24", [Need("Phones", hosts=8), Need("Staff", hosts=8)])
+    assert [(p.severity, p.refs) for p in check_networks(lay, plan)] == [
+        ("warning", ("CAM-1",)),
+        ("error", ("PC-1",)),
+        ("error", ("SW1",)),
+    ]
+    # a /30 has two addresses, and the router takes one
+    lay.devices[1].network = "Phones"
+    small = allocate("10.1.0.0/24", [Need("Phones", prefixlen=30), Need("Cameras", hosts=4)])
+    found = [p.message for p in check_networks(lay, small) if p.severity == "error"]
+    assert found == [
+        "2 devices are on the network Phones, and its subnet 10.1.0.8/30 has addresses for 1."
+    ]
+
+
+def test_a_network_is_kept_in_the_record_and_on_the_plan():
+    from ictdesign import serialize
+    from ictdesign.spaces.attributes import attributes
+
+    lay = _networked(network="Phones", port_networks={3: "Public PCs"})
+    again = serialize.loads(serialize.dumps(lay))
+    assert again.switches[0].port_networks == {3: "Public PCs"}
+    assert [d.network for d in again.devices] == ["Phones", "Public PCs"]
+    assert {r["network"] for r in attributes(lay).values() if "network" in r} == {
+        "Phones", "Public PCs"}  # fmt: skip
+    assert "Public PCs" in to_svg(floor_plan(lay))

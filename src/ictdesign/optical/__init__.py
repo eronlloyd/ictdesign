@@ -21,7 +21,8 @@
 * ``filters``: WDM filters (mux/demux, OADM, WSS): cascaded loss and passband narrowing,
   crosstalk, and the G.671 limits for WWDM couplers
 * ``osnr``: OSNR along a chain of amplified spans, checked against an interface
-* ``budget``: optical loss and power budgets (ITU-T G.957, G.959.1, G.984.2, G.Sup39)
+* ``budget``: optical loss and power budgets (ITU-T G.957, G.959.1, G.984.2, G.Sup39), drawn by
+  ``budget_views``
 
 Every quantity carries its unit in its name: ``_nm``, ``_km``, ``_db``, ``_dbm``, ``_db_per_km``.
 """
