@@ -169,6 +169,7 @@ def test_docs_images_are_up_to_date():
         "guides/gb300_cluster.py",
         "guides/telecom_room.py",
         "guides/pon_neighborhood.py",
+        "guides/animation.py",
         "capacity/plan.py",
         "floor/sample_floors.py",
         "charts/charts.py",

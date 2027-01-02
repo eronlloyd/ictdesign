@@ -202,6 +202,8 @@ Step 'mda', show: No part of the drawing has id 'space:MDA*'.
 
 ## Learn more
 
+- [Designing an animation](../resources/design-guides/animation/index.md): the design guide on writing the
+  story, the pace and the review of a first draft
 - [`draw.sequence`](../reference/draw/sequence.md), the reference page, lists every field
 - [Animate a drawing](animate.md) shows each action, written straight on a timeline
 - [Plan a data hall](plan-a-hall.md) explains the hall's file and how its layout is chosen

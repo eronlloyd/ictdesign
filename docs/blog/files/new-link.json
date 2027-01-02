@@ -1,0 +1,1672 @@
+{
+ "drawing": {
+  "desc": "Floor plan of Equipment room: 6 racks.",
+  "font": 180,
+  "items": [
+   {
+    "fill": "#ffffff",
+    "h": 6660,
+    "type": "Rect",
+    "w": 10200,
+    "x": -300,
+    "y": -300
+   },
+   {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      9600,
+      0
+     ],
+     [
+      9600,
+      6000
+     ],
+     [
+      0,
+      6000
+     ]
+    ],
+    "style": "floor",
+    "type": "Polygon"
+   },
+   {
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0RX1vDGrzRBBMNiqdrLZHV"
+      ]
+     ],
+     "id": "keepout:Door",
+     "kind": "keepout",
+     "type": "Meta"
+    },
+    "points": [
+     [
+      600,
+      5900
+     ],
+     [
+      600,
+      6060
+     ],
+     [
+      1500,
+      6060
+     ],
+     [
+      1500,
+      5900
+     ]
+    ],
+    "style": "keepout-door",
+    "title": "Door",
+    "type": "Polygon"
+   },
+   {
+    "style": "door-jamb",
+    "type": "Line",
+    "x1": 600,
+    "x2": 600,
+    "y1": 5900,
+    "y2": 6060
+   },
+   {
+    "style": "door-jamb",
+    "type": "Line",
+    "x1": 1500,
+    "x2": 1500,
+    "y1": 5900,
+    "y2": 6060
+   },
+   {
+    "style": "door-swing-leaf",
+    "type": "Line",
+    "x1": 600,
+    "x2": 600,
+    "y1": 5900,
+    "y2": 5000
+   },
+   {
+    "cx": 600,
+    "cy": 5900,
+    "end": 90,
+    "r": 900,
+    "start": 0,
+    "style": "door-swing",
+    "type": "Arc"
+   },
+   {
+    "points": [
+     [
+      1050,
+      4580
+     ],
+     [
+      850,
+      4880
+     ],
+     [
+      1250,
+      4880
+     ]
+    ],
+    "style": "door-mark",
+    "type": "Polygon"
+   },
+   {
+    "h": 320,
+    "rx": 80,
+    "style": "door-tag",
+    "type": "Rect",
+    "w": 591.6,
+    "x": 754.2,
+    "y": 4180
+   },
+   {
+    "size": 200,
+    "style": "door-label",
+    "text": "Door",
+    "type": "Text",
+    "x": 1050,
+    "y": 4340
+   },
+   {
+    "items": [
+     {
+      "h": 1070,
+      "style": "rack",
+      "type": "Rect",
+      "w": 600,
+      "x": 1200,
+      "y": 1200
+     },
+     {
+      "style": "rack-front",
+      "type": "Line",
+      "x1": 1200,
+      "x2": 1800,
+      "y1": 2270,
+      "y2": 2270
+     }
+    ],
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1DwH4Tai9LxgNZ6JqjDMXc"
+      ]
+     ],
+     "id": "rack:A1",
+     "kind": "rack",
+     "type": "Meta"
+    },
+    "title": "Cabinet, 42U, 600 × 1070 mm · Cabinet, 42U, 600 × 1070 mm · planned",
+    "type": "Group"
+   },
+   {
+    "items": [
+     {
+      "h": 1070,
+      "style": "rack",
+      "type": "Rect",
+      "w": 600,
+      "x": 1800,
+      "y": 1200
+     },
+     {
+      "style": "rack-front",
+      "type": "Line",
+      "x1": 1800,
+      "x2": 2400,
+      "y1": 2270,
+      "y2": 2270
+     }
+    ],
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0GrPFZjsjIVBriWTmuEvpG"
+      ]
+     ],
+     "id": "rack:A2",
+     "kind": "rack",
+     "type": "Meta"
+    },
+    "title": "Cabinet, 42U, 600 × 1070 mm · Cabinet, 42U, 600 × 1070 mm · planned",
+    "type": "Group"
+   },
+   {
+    "items": [
+     {
+      "h": 1070,
+      "style": "rack",
+      "type": "Rect",
+      "w": 600,
+      "x": 2400,
+      "y": 1200
+     },
+     {
+      "style": "rack-front",
+      "type": "Line",
+      "x1": 2400,
+      "x2": 3000,
+      "y1": 2270,
+      "y2": 2270
+     }
+    ],
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2OL0W4yjDJtPOLfUk_GTuT"
+      ]
+     ],
+     "id": "rack:A3",
+     "kind": "rack",
+     "type": "Meta"
+    },
+    "title": "Cabinet, 42U, 600 × 1070 mm · Cabinet, 42U, 600 × 1070 mm · planned",
+    "type": "Group"
+   },
+   {
+    "items": [
+     {
+      "h": 1070,
+      "style": "rack",
+      "type": "Rect",
+      "w": 600,
+      "x": 6600,
+      "y": 3600
+     },
+     {
+      "style": "rack-front",
+      "type": "Line",
+      "x1": 6600,
+      "x2": 7200,
+      "y1": 4670,
+      "y2": 4670
+     }
+    ],
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2x6NpauqrH5x9BunMBNevY"
+      ]
+     ],
+     "id": "rack:B1",
+     "kind": "rack",
+     "type": "Meta"
+    },
+    "title": "Cabinet, 42U, 600 × 1070 mm · Cabinet, 42U, 600 × 1070 mm · planned",
+    "type": "Group"
+   },
+   {
+    "items": [
+     {
+      "h": 1070,
+      "style": "rack",
+      "type": "Rect",
+      "w": 600,
+      "x": 7200,
+      "y": 3600
+     },
+     {
+      "style": "rack-front",
+      "type": "Line",
+      "x1": 7200,
+      "x2": 7800,
+      "y1": 4670,
+      "y2": 4670
+     }
+    ],
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1$KX2wrMTTF8Kf_mPqScsH"
+      ]
+     ],
+     "id": "rack:B2",
+     "kind": "rack",
+     "type": "Meta"
+    },
+    "title": "Cabinet, 42U, 600 × 1070 mm · Cabinet, 42U, 600 × 1070 mm · planned",
+    "type": "Group"
+   },
+   {
+    "items": [
+     {
+      "h": 1070,
+      "style": "rack",
+      "type": "Rect",
+      "w": 600,
+      "x": 7800,
+      "y": 3600
+     },
+     {
+      "style": "rack-front",
+      "type": "Line",
+      "x1": 7800,
+      "x2": 8400,
+      "y1": 4670,
+      "y2": 4670
+     }
+    ],
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0GRPI1fafH1fwONs8gZkok"
+      ]
+     ],
+     "id": "rack:B3",
+     "kind": "rack",
+     "type": "Meta"
+    },
+    "title": "Cabinet, 42U, 600 × 1070 mm · Cabinet, 42U, 600 × 1070 mm · planned",
+    "type": "Group"
+   },
+   {
+    "items": [
+     {
+      "h": 300,
+      "meta": {
+       "data": [
+        [
+         "ifc_guid",
+         "0qv0kygITTqvI9XuJIIqc8 24uZEBGSXR1Qmb_D3Cv9Kv"
+        ]
+       ],
+       "id": "pathway:Tray:1",
+       "kind": "pathway",
+       "type": "Meta"
+      },
+      "style": "overhead",
+      "title": "Tray",
+      "type": "Rect",
+      "w": 6695.2,
+      "x": 600,
+      "y": 1330
+     },
+     {
+      "h": 3465.2,
+      "meta": {
+       "data": [
+        [
+         "ifc_guid",
+         "2pIztwSSLPp8urnEixxymm"
+        ]
+       ],
+       "id": "pathway:Tray:2",
+       "kind": "pathway",
+       "type": "Meta"
+      },
+      "style": "overhead",
+      "title": "Tray",
+      "type": "Rect",
+      "w": 300,
+      "x": 7600,
+      "y": 1934.8
+     },
+     {
+      "points": [
+       [
+        7600,
+        1934.8
+       ],
+       [
+        7600,
+        1934.8
+       ],
+       [
+        7597.778,
+        1898.06
+       ],
+       [
+        7591.143,
+        1861.857
+       ],
+       [
+        7580.193,
+        1826.716
+       ],
+       [
+        7565.087,
+        1793.152
+       ],
+       [
+        7546.045,
+        1761.654
+       ],
+       [
+        7523.346,
+        1732.68
+       ],
+       [
+        7497.32,
+        1706.654
+       ],
+       [
+        7468.346,
+        1683.955
+       ],
+       [
+        7436.848,
+        1664.913
+       ],
+       [
+        7403.284,
+        1649.807
+       ],
+       [
+        7368.143,
+        1638.857
+       ],
+       [
+        7331.94,
+        1632.222
+       ],
+       [
+        7295.2,
+        1630
+       ],
+       [
+        7295.2,
+        1630
+       ],
+       [
+        7295.2,
+        1330
+       ],
+       [
+        7374.142,
+        1335.174
+       ],
+       [
+        7451.734,
+        1350.608
+       ],
+       [
+        7526.647,
+        1376.038
+       ],
+       [
+        7597.6,
+        1411.028
+       ],
+       [
+        7663.379,
+        1454.98
+       ],
+       [
+        7722.858,
+        1507.142
+       ],
+       [
+        7775.02,
+        1566.621
+       ],
+       [
+        7818.972,
+        1632.4
+       ],
+       [
+        7853.962,
+        1703.353
+       ],
+       [
+        7879.392,
+        1778.266
+       ],
+       [
+        7894.826,
+        1855.858
+       ],
+       [
+        7900,
+        1934.8
+       ]
+      ],
+      "style": "overhead",
+      "title": "Tray: fitting:Tray:v1",
+      "type": "Polygon"
+     },
+     {
+      "layer": "pathways/labels",
+      "stroke": "#c27c00",
+      "type": "Line",
+      "width": 6,
+      "x1": 7750,
+      "x2": 7524,
+      "y1": 4611.24,
+      "y2": 4746.48
+     },
+     {
+      "h": 220,
+      "rx": 40,
+      "style": "pathway-tag",
+      "type": "Rect",
+      "w": 1577.52,
+      "x": 5946.48,
+      "y": 4746.48
+     },
+     {
+      "anchor": "start",
+      "size": 120,
+      "style": "pathway-label",
+      "text": "Tray · 300 wide · 2700 AFF",
+      "type": "Text",
+      "x": 6001.48,
+      "y": 4856.48
+     }
+    ],
+    "meta": {
+     "id": "pathway:Tray",
+     "kind": "pathway-run",
+     "type": "Meta"
+    },
+    "title": "Tray",
+    "type": "Group"
+   },
+   {
+    "meta": {
+     "id": "cable",
+     "kind": "cable",
+     "type": "Meta"
+    },
+    "points": [
+     [
+      2100,
+      1735
+     ],
+     [
+      2100,
+      1732
+     ],
+     [
+      2100,
+      1728
+     ],
+     [
+      2100,
+      1718
+     ],
+     [
+      2100,
+      1702
+     ],
+     [
+      2100,
+      1681
+     ],
+     [
+      2100,
+      1656
+     ],
+     [
+      2100,
+      1630
+     ],
+     [
+      2105,
+      1591
+     ],
+     [
+      2120,
+      1555
+     ],
+     [
+      2144,
+      1524
+     ],
+     [
+      2175,
+      1500
+     ],
+     [
+      2211,
+      1485
+     ],
+     [
+      2250,
+      1480
+     ],
+     [
+      2550,
+      1480
+     ],
+     [
+      2700,
+      1480
+     ],
+     [
+      2850,
+      1480
+     ],
+     [
+      4258,
+      1480
+     ],
+     [
+      7295,
+      1480
+     ],
+     [
+      7402,
+      1487
+     ],
+     [
+      7494,
+      1508
+     ],
+     [
+      7572,
+      1544
+     ],
+     [
+      7636,
+      1594
+     ],
+     [
+      7686,
+      1658
+     ],
+     [
+      7722,
+      1736
+     ],
+     [
+      7743,
+      1828
+     ],
+     [
+      7750,
+      1935
+     ],
+     [
+      7750,
+      3985
+     ],
+     [
+      7745,
+      4024
+     ],
+     [
+      7730,
+      4060
+     ],
+     [
+      7706,
+      4091
+     ],
+     [
+      7675,
+      4115
+     ],
+     [
+      7639,
+      4130
+     ],
+     [
+      7600,
+      4135
+     ],
+     [
+      7574,
+      4135
+     ],
+     [
+      7549,
+      4135
+     ],
+     [
+      7528,
+      4135
+     ],
+     [
+      7512,
+      4135
+     ],
+     [
+      7502,
+      4135
+     ],
+     [
+      7498,
+      4135
+     ],
+     [
+      7500,
+      4135
+     ]
+    ],
+    "style": "route-0",
+    "title": "Cabinet, 42U, 600 × 1070 mm to Cabinet, 42U, 600 × 1070 mm: 9.798 m",
+    "type": "Polyline"
+   },
+   {
+    "h": 220,
+    "rx": 40,
+    "style": "route-0-tag",
+    "type": "Rect",
+    "w": 415.53,
+    "x": 1892.235,
+    "y": 920
+   },
+   {
+    "size": 130,
+    "style": "route-label",
+    "text": "9.8 m",
+    "type": "Text",
+    "x": 2100,
+    "y": 1030
+   },
+   {
+    "color": "#ffffff",
+    "layer": "notes",
+    "meta": {
+     "id": "name:A1",
+     "type": "Meta"
+    },
+    "size": 230,
+    "text": "A1",
+    "type": "Text",
+    "x": 1500,
+    "y": 1925
+   },
+   {
+    "color": "#ffffff",
+    "layer": "notes",
+    "meta": {
+     "id": "name:A2",
+     "type": "Meta"
+    },
+    "size": 230,
+    "text": "A2",
+    "type": "Text",
+    "x": 2100,
+    "y": 1925
+   },
+   {
+    "color": "#ffffff",
+    "layer": "notes",
+    "meta": {
+     "id": "name:A3",
+     "type": "Meta"
+    },
+    "size": 230,
+    "text": "A3",
+    "type": "Text",
+    "x": 2700,
+    "y": 1925
+   },
+   {
+    "color": "#ffffff",
+    "layer": "notes",
+    "meta": {
+     "id": "name:B1",
+     "type": "Meta"
+    },
+    "size": 230,
+    "text": "B1",
+    "type": "Text",
+    "x": 6900,
+    "y": 4325
+   },
+   {
+    "color": "#ffffff",
+    "layer": "notes",
+    "meta": {
+     "id": "name:B2",
+     "type": "Meta"
+    },
+    "size": 230,
+    "text": "B2",
+    "type": "Text",
+    "x": 7500,
+    "y": 4325
+   },
+   {
+    "color": "#ffffff",
+    "layer": "notes",
+    "meta": {
+     "id": "name:B3",
+     "type": "Meta"
+    },
+    "size": 230,
+    "text": "B3",
+    "type": "Text",
+    "x": 8100,
+    "y": 4325
+   },
+   {
+    "cx": 2100,
+    "cy": 2150,
+    "layer": "notes",
+    "meta": {
+     "id": "light:A2",
+     "type": "Meta"
+    },
+    "r": 75,
+    "style": "led",
+    "type": "Circle"
+   },
+   {
+    "cx": 7500,
+    "cy": 4550,
+    "layer": "notes",
+    "meta": {
+     "id": "light:B2",
+     "type": "Meta"
+    },
+    "r": 75,
+    "style": "led",
+    "type": "Circle"
+   },
+   {
+    "anchor": "end",
+    "color": "#52514e",
+    "layer": "notes",
+    "size": 150,
+    "text": "© 2027 ictdesign.dev · CC BY 4.0",
+    "type": "Text",
+    "x": 9600,
+    "y": 6270
+   }
+  ],
+  "layers": [
+   {
+    "label": "Frame and title block",
+    "name": "frame",
+    "type": "Layer"
+   },
+   {
+    "color": 8,
+    "label": "Spaces",
+    "name": "spaces",
+    "type": "Layer"
+   },
+   {
+    "color": 8,
+    "label": "Grid",
+    "name": "grid",
+    "type": "Layer"
+   },
+   {
+    "color": 6,
+    "label": "Underfloor pathways",
+    "name": "underfloor",
+    "type": "Layer"
+   },
+   {
+    "color": 5,
+    "label": "Equipment",
+    "name": "equipment",
+    "type": "Layer"
+   },
+   {
+    "color": 6,
+    "label": "Pathways",
+    "name": "pathways",
+    "type": "Layer"
+   },
+   {
+    "color": 1,
+    "label": "Power",
+    "name": "power",
+    "type": "Layer"
+   },
+   {
+    "color": 3,
+    "label": "Cabling",
+    "name": "cabling",
+    "type": "Layer"
+   },
+   {
+    "label": "Labels",
+    "name": "labels",
+    "type": "Layer"
+   },
+   {
+    "color": 2,
+    "label": "Dimensions",
+    "name": "dimensions",
+    "type": "Layer"
+   },
+   {
+    "color": 1,
+    "label": "Checks",
+    "name": "checks",
+    "type": "Layer"
+   },
+   {
+    "label": "Notes",
+    "name": "notes",
+    "type": "Layer"
+   }
+  ],
+  "page_parts": {
+   "legend": [
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "overhead",
+     "type": "Rect",
+     "w": 440,
+     "x": 10980,
+     "y": 1400
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Overhead pathway",
+     "type": "Text",
+     "x": 11580,
+     "y": 1530
+    },
+    {
+     "h": 260,
+     "layer": "notes",
+     "style": "door-mark",
+     "type": "Rect",
+     "w": 440,
+     "x": 10980,
+     "y": 1820
+    },
+    {
+     "anchor": "start",
+     "size": 150,
+     "style": "note",
+     "text": "Doorway",
+     "type": "Text",
+     "x": 11580,
+     "y": 1950
+    }
+   ],
+   "north-arrow": [
+    {
+     "points": [
+      [
+       11200,
+       -150
+      ],
+      [
+       11420,
+       550
+      ],
+      [
+       11200,
+       420
+      ],
+      [
+       10980,
+       550
+      ]
+     ],
+     "style": "north",
+     "type": "Polygon"
+    },
+    {
+     "size": 260,
+     "style": "title",
+     "text": "N",
+     "type": "Text",
+     "x": 11200,
+     "y": 800
+    }
+   ],
+   "scale-bar": [
+    {
+     "h": 120,
+     "style": "scale-dark",
+     "type": "Rect",
+     "w": 1000,
+     "x": 0,
+     "y": 7700
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "0",
+     "type": "Text",
+     "x": 0,
+     "y": 8000
+    },
+    {
+     "h": 120,
+     "style": "scale-light",
+     "type": "Rect",
+     "w": 1000,
+     "x": 1000,
+     "y": 7700
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "1",
+     "type": "Text",
+     "x": 1000,
+     "y": 8000
+    },
+    {
+     "h": 120,
+     "style": "scale-dark",
+     "type": "Rect",
+     "w": 1000,
+     "x": 2000,
+     "y": 7700
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "2",
+     "type": "Text",
+     "x": 2000,
+     "y": 8000
+    },
+    {
+     "h": 120,
+     "style": "scale-light",
+     "type": "Rect",
+     "w": 1000,
+     "x": 3000,
+     "y": 7700
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "3",
+     "type": "Text",
+     "x": 3000,
+     "y": 8000
+    },
+    {
+     "h": 120,
+     "style": "scale-dark",
+     "type": "Rect",
+     "w": 1000,
+     "x": 4000,
+     "y": 7700
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "4",
+     "type": "Text",
+     "x": 4000,
+     "y": 8000
+    },
+    {
+     "size": 140,
+     "style": "note",
+     "text": "5 m",
+     "type": "Text",
+     "x": 5000,
+     "y": 8000
+    }
+   ],
+   "title": [
+    {
+     "anchor": "start",
+     "size": 320,
+     "style": "title",
+     "text": "Equipment room",
+     "type": "Text",
+     "x": 0,
+     "y": -700
+    }
+   ]
+  },
+  "stroke": 6,
+  "styles": {
+   "barrier": {
+    "dash": true,
+    "layer": "spaces/fire-rated",
+    "opacity": 0.75,
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 70
+   },
+   "barrier-floor": {
+    "dash": true,
+    "layer": "spaces/fire-rated",
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 30
+   },
+   "barrier-label": {
+    "color": "#b42318",
+    "layer": "spaces/fire-rated/labels",
+    "type": "Style"
+   },
+   "bond": {
+    "dash": true,
+    "layer": "power/bonding",
+    "stroke": "#2f9e44",
+    "type": "Style",
+    "width": 22
+   },
+   "bond-label": {
+    "color": "#1b6e2e",
+    "layer": "power/bonding/labels",
+    "type": "Style"
+   },
+   "busbar": {
+    "fill": "#2f9e44",
+    "layer": "power/bonding",
+    "stroke": "#1b6e2e",
+    "type": "Style",
+    "width": 10
+   },
+   "candidate": {
+    "dash": true,
+    "fill": "#eef7ee",
+    "layer": "spaces/candidates",
+    "stroke": "#1baf7a",
+    "type": "Style",
+    "width": 8
+   },
+   "candidate-front": {
+    "layer": "spaces/candidates",
+    "stroke": "#127a55",
+    "type": "Style",
+    "width": 30
+   },
+   "candidate-label": {
+    "color": "#127a55",
+    "layer": "spaces/candidates/labels",
+    "type": "Style"
+   },
+   "clearance": {
+    "dash": true,
+    "fill": "#e34948",
+    "layer": "spaces/clearances",
+    "opacity": 0.12,
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 6
+   },
+   "cold-aisle-label": {
+    "color": "#1c5aa3",
+    "layer": "spaces/labels",
+    "type": "Style"
+   },
+   "column-bubble": {
+    "fill": "#ffffff",
+    "layer": "grid",
+    "stroke": "#52514e",
+    "type": "Style",
+    "width": 6
+   },
+   "column-grid": {
+    "dash": true,
+    "layer": "grid",
+    "stroke": "#9b9a93",
+    "type": "Style",
+    "width": 6
+   },
+   "containment": {
+    "fill": "#2a78d6",
+    "layer": "equipment/containment",
+    "opacity": 0.06,
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 24
+   },
+   "containment-blank": {
+    "layer": "equipment/containment",
+    "stroke": "#7a4a00",
+    "type": "Style",
+    "width": 60
+   },
+   "containment-door": {
+    "fill": "#ffffff",
+    "layer": "equipment/containment",
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 12
+   },
+   "containment-hot": {
+    "fill": "#e34948",
+    "layer": "equipment/containment",
+    "opacity": 0.06,
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 24
+   },
+   "containment-leaf": {
+    "layer": "equipment/containment",
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 40
+   },
+   "containment-swing": {
+    "layer": "equipment/containment",
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 8
+   },
+   "device": {
+    "fill": "#ffffff",
+    "layer": "cabling/devices",
+    "stroke": "#5b3c88",
+    "type": "Style",
+    "width": 14
+   },
+   "device-ap": {
+    "fill": "#efe7fa",
+    "layer": "cabling/devices",
+    "stroke": "#5b3c88",
+    "type": "Style",
+    "width": 18
+   },
+   "device-label": {
+    "color": "#5b3c88",
+    "layer": "cabling/devices/labels",
+    "type": "Style"
+   },
+   "device-tether": {
+    "dash": true,
+    "layer": "cabling/devices",
+    "stroke": "#5b3c88",
+    "type": "Style",
+    "width": 10
+   },
+   "door-jamb": {
+    "layer": "spaces/keepouts",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 40
+   },
+   "door-label": {
+    "color": "#1c5aa3",
+    "layer": "spaces/keepouts/labels",
+    "type": "Style"
+   },
+   "door-line": {
+    "dash": true,
+    "layer": "spaces/keepouts",
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 20
+   },
+   "door-mark": {
+    "fill": "#1c5aa3",
+    "layer": "spaces/keepouts",
+    "type": "Style"
+   },
+   "door-swing": {
+    "layer": "spaces/doors",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 12
+   },
+   "door-swing-leaf": {
+    "layer": "spaces/doors",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 45
+   },
+   "door-tag": {
+    "fill": "#ffffff",
+    "layer": "spaces/keepouts",
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 10
+   },
+   "drop": {
+    "fill": "#ffffff",
+    "layer": "pathways",
+    "stroke": "#c27c00",
+    "type": "Style",
+    "width": 12
+   },
+   "enclosure": {
+    "fill": "#e6f4f1",
+    "layer": "cabling/enclosures",
+    "stroke": "#0b7a6b",
+    "type": "Style",
+    "width": 16
+   },
+   "enclosure-label": {
+    "color": "#0b7a6b",
+    "layer": "cabling/enclosures/labels",
+    "type": "Style"
+   },
+   "entrance": {
+    "layer": "pathways/entrance",
+    "opacity": 0.8,
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 60
+   },
+   "entrance-item": {
+    "fill": "#ffffff",
+    "layer": "pathways/entrance",
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 16
+   },
+   "entrance-label": {
+    "color": "#1c5aa3",
+    "layer": "pathways/entrance/labels",
+    "type": "Style"
+   },
+   "entrance-spare": {
+    "dash": true,
+    "layer": "pathways/entrance",
+    "opacity": 0.5,
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 60
+   },
+   "firestop": {
+    "fill": "#fde3df",
+    "layer": "pathways/firestop",
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 14
+   },
+   "floor": {
+    "fill": "#ffffff",
+    "layer": "spaces",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 60
+   },
+   "hierarchy": {
+    "layer": "cabling/hierarchy",
+    "stroke": "#3d3c39",
+    "type": "Style",
+    "width": 30
+   },
+   "hierarchy-label": {
+    "color": "#3d3c39",
+    "layer": "cabling/hierarchy/labels",
+    "type": "Style"
+   },
+   "hot-aisle-label": {
+    "color": "#b42318",
+    "layer": "spaces/labels",
+    "type": "Style"
+   },
+   "keepout": {
+    "fill": "#c3c2b7",
+    "layer": "spaces/keepouts",
+    "stroke": "#52514e",
+    "type": "Style",
+    "width": 8
+   },
+   "keepout-door": {
+    "fill": "#ffffff",
+    "layer": "spaces/keepouts",
+    "type": "Style"
+   },
+   "keepout-equipment": {
+    "fill": "#d6e4ea",
+    "layer": "spaces/keepouts",
+    "stroke": "#52514e",
+    "type": "Style",
+    "width": 8
+   },
+   "keepout-label": {
+    "color": "#52514e",
+    "layer": "spaces/keepouts/labels",
+    "type": "Style"
+   },
+   "keepout-overhead": {
+    "dash": true,
+    "fill": "#868e96",
+    "layer": "spaces/keepouts",
+    "opacity": 0.12,
+    "stroke": "#495057",
+    "type": "Style",
+    "width": 8
+   },
+   "keepout-working-space": {
+    "dash": true,
+    "fill": "#f08c00",
+    "layer": "spaces/keepouts",
+    "opacity": 0.18,
+    "stroke": "#d9480f",
+    "type": "Style",
+    "width": 10
+   },
+   "led": {
+    "fill": "#c9c7bf",
+    "stroke": "#ffffff",
+    "type": "Style",
+    "width": 24
+   },
+   "led:up": {
+    "fill": "#35c759",
+    "type": "Style"
+   },
+   "link": {
+    "layer": "cabling/links",
+    "opacity": 0.7,
+    "stroke": "#2a78d6",
+    "type": "Style",
+    "width": 18
+   },
+   "north": {
+    "fill": "#0b0b0b",
+    "layer": "notes",
+    "type": "Style"
+   },
+   "note": {
+    "color": "#52514e",
+    "layer": "notes",
+    "type": "Style"
+   },
+   "outlet": {
+    "fill": "#ffffff",
+    "layer": "cabling/outlets",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 14
+   },
+   "outlet-box": {
+    "layer": "cabling/outlets",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 10
+   },
+   "outlet-label": {
+    "color": "#0b0b0b",
+    "layer": "cabling/outlets/labels",
+    "type": "Style"
+   },
+   "outlet-problem": {
+    "layer": "cabling/outlets",
+    "stroke": "#d03b3b",
+    "type": "Style",
+    "width": 24
+   },
+   "overhead": {
+    "dash": true,
+    "layer": "pathways",
+    "stroke": "#c27c00",
+    "type": "Style",
+    "width": 14
+   },
+   "pathway-item": {
+    "fill": "#ffffff",
+    "layer": "pathways/horizontal",
+    "stroke": "#c27c00",
+    "type": "Style",
+    "width": 14
+   },
+   "pathway-item-dot": {
+    "fill": "#c27c00",
+    "layer": "pathways/horizontal",
+    "type": "Style"
+   },
+   "pathway-item-label": {
+    "color": "#8a5800",
+    "layer": "pathways/horizontal/labels",
+    "type": "Style"
+   },
+   "pathway-label": {
+    "color": "#7a4e00",
+    "layer": "pathways/labels",
+    "type": "Style"
+   },
+   "pathway-tag": {
+    "fill": "#fffaf0",
+    "layer": "pathways/labels",
+    "stroke": "#c27c00",
+    "type": "Style",
+    "width": 6
+   },
+   "perforated": {
+    "fill": "#d4e8fb",
+    "layer": "grid/perforated",
+    "stroke": "#2a78d6",
+    "type": "Style",
+    "width": 6
+   },
+   "perforation": {
+    "fill": "#2a78d6",
+    "layer": "grid/perforated",
+    "type": "Style"
+   },
+   "power": {
+    "dash": true,
+    "fill": "#e34948",
+    "layer": "power",
+    "opacity": 0.1,
+    "stroke": "#a61e4d",
+    "type": "Style",
+    "width": 14
+   },
+   "problem": {
+    "layer": "checks",
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 40
+   },
+   "raceway": {
+    "layer": "pathways/horizontal",
+    "opacity": 0.6,
+    "stroke": "#c27c00",
+    "type": "Style",
+    "width": 60
+   },
+   "rack": {
+    "fill": "#898781",
+    "layer": "equipment",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 10
+   },
+   "rack-front": {
+    "layer": "equipment",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 30
+   },
+   "rack-label": {
+    "color": "#ffffff",
+    "layer": "equipment/labels",
+    "type": "Style"
+   },
+   "riser": {
+    "fill": "#fff4e0",
+    "layer": "pathways/risers",
+    "stroke": "#8a5800",
+    "type": "Style",
+    "width": 20
+   },
+   "riser-label": {
+    "color": "#8a5800",
+    "layer": "pathways/risers/labels",
+    "type": "Style"
+   },
+   "route-0": {
+    "layer": "cabling",
+    "stroke": "#d6338a",
+    "type": "Style",
+    "width": 45
+   },
+   "route-0-tag": {
+    "fill": "#ffffff",
+    "layer": "cabling/labels",
+    "stroke": "#d6338a",
+    "type": "Style",
+    "width": 14
+   },
+   "route-label": {
+    "color": "#0b0b0b",
+    "layer": "cabling/labels",
+    "type": "Style"
+   },
+   "row-label": {
+    "color": "#0b0b0b",
+    "layer": "equipment/labels",
+    "type": "Style"
+   },
+   "scale-dark": {
+    "fill": "#0b0b0b",
+    "layer": "notes",
+    "type": "Style"
+   },
+   "scale-light": {
+    "fill": "#ffffff",
+    "layer": "notes",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 6
+   },
+   "section-arrow": {
+    "fill": "#0b0b0b",
+    "layer": "notes",
+    "type": "Style"
+   },
+   "section-bubble": {
+    "fill": "#ffffff",
+    "layer": "notes",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 14
+   },
+   "section-line": {
+    "dash": true,
+    "layer": "notes",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 24
+   },
+   "sizing-label": {
+    "color": "#d03b3b",
+    "layer": "checks/labels",
+    "type": "Style"
+   },
+   "sizing-problem": {
+    "dash": true,
+    "layer": "checks",
+    "stroke": "#d03b3b",
+    "type": "Style",
+    "width": 50
+   },
+   "space-label": {
+    "color": "#3d3c39",
+    "layer": "spaces/labels",
+    "type": "Style"
+   },
+   "tile": {
+    "layer": "grid",
+    "stroke": "#e3e3df",
+    "type": "Style",
+    "width": 4
+   },
+   "tile-label": {
+    "color": "#52514e",
+    "layer": "grid/labels",
+    "type": "Style"
+   },
+   "title": {
+    "color": "#0b0b0b",
+    "layer": "notes",
+    "type": "Style"
+   },
+   "underfloor": {
+    "dash": true,
+    "fill": "#f1ecfb",
+    "layer": "underfloor",
+    "stroke": "#6250d6",
+    "type": "Style",
+    "width": 10
+   },
+   "zone-label": {
+    "color": "#3d3c39",
+    "layer": "spaces/zones/labels",
+    "type": "Style"
+   }
+  },
+  "title": "A new link, from A2 to B2",
+  "view": [
+   -300,
+   -300,
+   10200,
+   6660
+  ]
+ },
+ "format": "ictdesign.drawing",
+ "hash": "sha256:b70a6e9c29d6acf9a1ba15ab10a2c31c068efcb31fdaa5b1fc047b256de147a7",
+ "library": "0.6.1",
+ "revision": {
+  "issued": "2027-01-02",
+  "name": "A",
+  "note": "A new link, from A2 to B2"
+ },
+ "schema": 2
+}
