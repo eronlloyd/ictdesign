@@ -11,7 +11,9 @@ ictdesign.spaces.rack_products.
 may carry, accessories included), and where they are published the clear opening between its
 uprights and the load above which it needs a cross brace, with the positions the brace may
 take. base_angle_mm is a two-post rack's base angle: the leg that stands against the channel,
-the leg flat on the floor, and its thickness.
+the leg flat on the floor, and its thickness. rack_type is the same rack in racks.toml, and
+rails how equipment is fastened: tapped (screws), square-hole (a cage nut behind each screw) or
+bracket (a chassis sits on a pair of brackets).
 
 [[pitch]]: the units a frame numbers its positions in: unit (RU of 44.45 mm, EIA/ECA-310, or
 the 48 mm OU of Open Rack), how many fit, and above_base_mm, the bottom of unit 1 over the
@@ -25,52 +27,63 @@ and takes_units the units it uses up.
 [[line]]: quantity of a part that every rack on a frame comes with. A part with no line is an
 option.
 
+[[mounting]]: what fastens one device to the rails: fasteners for every step_units it is high or
+part of them, and for a full-depth device the kit it slides on instead.
+
 Generic names only, no makers' part numbers. The OCP documents are listed in
 ocp_documents.toml.
 ```
 
 ## `[[frame]]`
 
-4 rows.
+6 rows.
 
-| `slug` | `name` | `form_factor` | `outer_width_mm` | `outer_height_mm` | `outer_depth_mm` | `base_angle_mm` | `load_kg` | `opening_width_mm` | `brace_over_kg` | `brace_first_unit` | `brace_last_unit` | `brace_unit` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| two-post-45u | Two-post telecom rack, 45U, 3 in channel | 2-post-frame | 516 | 2134 | 381 | [88.9, 152.4, 9.525] | 453 |  |  |  |  |  | [1] |
-| orv3 | Open Rack V3 frame, 44 OU | 4-post-frame | 600 | 2286 | 1068 |  | 1400 | 543.4 | 800 | 18 | 27 | 23 | [2] |
-| mgx | MGX rack, 48 RU, extended to 1200 mm | 4-post-frame | 600 | 2286 | 1200 |  | 1814 | 450 |  |  |  |  | [3] |
-| orw | Open Rack Wide frame, 44 OU | 4-post-frame | 1200 | 2390 | 1219 |  | 4700 | 1094.4 |  |  |  |  | [4] |
+| `slug` | `name` | `form_factor` | `outer_width_mm` | `outer_height_mm` | `outer_depth_mm` | `base_angle_mm` | `load_kg` | `rails` | `rack_type` | `opening_width_mm` | `brace_over_kg` | `brace_first_unit` | `brace_last_unit` | `brace_unit` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| two-post-45u | Two-post telecom rack, 45U, 3 in channel | 2-post-frame | 516 | 2134 | 381 | [88.9, 152.4, 9.525] | 453 | tapped |  |  |  |  |  |  | [1] |
+| cabinet-42u | Equipment cabinet, 42U, 600 × 1070 mm | 4-post-cabinet | 600 | 2000 | 1070 |  | 1000 | square-hole | generic-cabinet-42u-600x1070 |  |  |  |  |  | [2] |
+| cabinet-45u | Equipment cabinet, 45U, 800 × 1200 mm | 4-post-cabinet | 800 | 2130 | 1200 |  | 1300 | square-hole | generic-cabinet-45u-800x1200 |  |  |  |  |  | [3] |
+| orv3 | Open Rack V3 frame, 44 OU | 4-post-frame | 600 | 2286 | 1068 |  | 1400 | bracket | ocp-orv3-44ou | 543.4 | 800 | 18 | 27 | 23 | [4] |
+| mgx | MGX rack, 48 RU, extended to 1200 mm | 4-post-frame | 600 | 2286 | 1200 |  | 1814 | bracket |  | 450 |  |  |  |  | [5] |
+| orw | Open Rack Wide frame, 44 OU | 4-post-frame | 1200 | 2390 | 1219 |  | 4700 | bracket |  | 1094.4 |  |  |  |  | [6] |
 
 **Sources**
 
 1. Typical of makers' data sheets for an 84 in (2134 mm) aluminum two-post rack, 20.3 in wide on a 15 in base, 1,000 lb (453 kg) static, checked 2026-12-25; base angles of 3-1/2 x 6 x 3/8 in, one each side of the channel, from a maker's parts page, checked 2026-12-26: two 6 in legs and the 3 in channel make the 15 in (needs validation, pending)
-2. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 6.1 and 6.2; opening between the inner vertical members from OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), figure 6.1.1
-3. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), sections 5.2 (4,000 lb of IT payload, 1,814 kg) and 5.2.2 (1200 mm deep with its rear extender); it is built on the Open Rack V3 frame, whose 600 x 2286 mm is assumed, as is the 450 mm clear opening of a 19 in rack (needs validation, pending)
-4. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, sections 4.2 (nominal size) and 4.3 (4,700 kg, with two cross braces, accessories included); opening from the OCP Open Rack Wide (ORW) Base Specification, version 1.0.1, frame drawing, section Z-Z: 547.22 mm from an inner vertical to the middle of the rack
+2. The size and load of generic-cabinet-42u-600x1070 in racks.toml: a common server cabinet (needs validation, pending)
+3. The size and load of generic-cabinet-45u-800x1200 in racks.toml: a common network cabinet (needs validation, pending)
+4. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 6.1 and 6.2; opening between the inner vertical members from OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), figure 6.1.1
+5. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), sections 5.2 (4,000 lb of IT payload, 1,814 kg) and 5.2.2 (1200 mm deep with its rear extender); it is built on the Open Rack V3 frame, whose 600 x 2286 mm is assumed, as is the 450 mm clear opening of a 19 in rack (needs validation, pending)
+6. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, sections 4.2 (nominal size) and 4.3 (4,700 kg, with two cross braces, accessories included); opening from the OCP Open Rack Wide (ORW) Base Specification, version 1.0.1, frame drawing, section Z-Z: 547.22 mm from an inner vertical to the middle of the rack
 
 ## `[[pitch]]`
 
-6 rows.
+8 rows.
 
 | `slug` | `frame` | `unit` | `unit_mm` | `count` | `above_base_mm` | Source |
 |---|---|---|---|---|---|---|
 | two-post-45u-ru | two-post-45u | RU | 44.45 | 45 |  | [1] |
-| orv3-ou | orv3 | OU | 48 | 44 | 3.79 | [2] |
-| orv3-ru | orv3 | RU | 44.45 | 47 | 3.79 | [3] |
-| mgx-ru | mgx | RU | 44.45 | 48 |  | [4] |
-| orw-ou | orw | OU | 48 | 44 |  | [5] |
-| orw-ru | orw | RU | 44.45 | 47 |  | [5] |
+| cabinet-42u-ru | cabinet-42u | RU | 44.45 | 42 |  | [2] |
+| cabinet-45u-ru | cabinet-45u | RU | 44.45 | 45 |  | [3] |
+| orv3-ou | orv3 | OU | 48 | 44 | 3.79 | [4] |
+| orv3-ru | orv3 | RU | 44.45 | 47 | 3.79 | [5] |
+| mgx-ru | mgx | RU | 44.45 | 48 |  | [6] |
+| orw-ou | orw | OU | 48 | 44 |  | [7] |
+| orw-ru | orw | RU | 44.45 | 47 |  | [7] |
 
 **Sources**
 
 1. EIA/ECA-310 rack unit; 45 units is typical of makers' 84 in two-post racks (needs validation, pending)
-2. OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.1.2 and figure 6.1.2.1: 48 mm OpenU, whose second boundary is 99.79 mm over the base plate, so unit 1 starts 99.79 - 2 x 48 = 3.79 mm over it; 44 OU from OCP Meta Open Rack Frame V3 Specification, Revision 1.3, section 6.3
-3. OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.1.3: 44.45 mm units, whose second boundary is 92.69 mm over the base plate, so unit 1 starts 92.69 - 2 x 44.45 = 3.79 mm over it; 47 RU from OCP Meta Open Rack Frame V3 Specification, Revision 1.3, section 6.3
-4. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 6.3: 48 RU of positions on the busbar; 1RU pitch, section 5.2.1
-5. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4.4
+2. EIA/ECA-310 rack unit of 1.75 in; 42U as in racks.toml
+3. EIA/ECA-310 rack unit of 1.75 in; 45U as in racks.toml
+4. OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.1.2 and figure 6.1.2.1: 48 mm OpenU, whose second boundary is 99.79 mm over the base plate, so unit 1 starts 99.79 - 2 x 48 = 3.79 mm over it; 44 OU from OCP Meta Open Rack Frame V3 Specification, Revision 1.3, section 6.3
+5. OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.1.3: 44.45 mm units, whose second boundary is 92.69 mm over the base plate, so unit 1 starts 92.69 - 2 x 44.45 = 3.79 mm over it; 47 RU from OCP Meta Open Rack Frame V3 Specification, Revision 1.3, section 6.3
+6. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 6.3: 48 RU of positions on the busbar; 1RU pitch, section 5.2.1
+7. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4.4
 
 ## `[[part]]`
 
-38 rows.
+58 rows.
 
 | `slug` | `name` | `kind` | `level` | `unit` | `frames` | `takes_units` | `load_kg` | `max_weight_kg` | `weight_kg` | `rating_a` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -85,33 +98,53 @@ ocp_documents.toml.
 | rack-busbar | Rack grounding busbar | busbar | accessory | each | [two-post-45u] |  |  |  |  |  | [9] |
 | rack-bonding-jumper | Rack bonding jumper kit, two-hole lug | bonding-jumper | accessory | each | [two-post-45u] |  |  |  |  |  | [10] |
 | rack-floor-anchor-kit | Floor anchor kit, four anchors | anchor-kit | accessory | each | [two-post-45u] |  |  |  |  |  | [11] |
-| orv3-frame | Open Rack V3 frame, welded or assembled | frame | element | each | [orv3] |  |  |  |  |  | [12] |
-| orv3-caster | Caster | caster | accessory | each | [orv3] |  |  |  |  |  | [13] |
-| orv3-leveler | Leveling foot | leveler | accessory | each | [orv3] |  |  |  |  |  | [14] |
-| orv3-ground-screw | Green grounding screw, 8 mm hex head | ground-screw | hardware | each | [orv3] |  |  |  |  |  | [15] |
-| orv3-side-panel | Side panel, air containment | side-panel | accessory | each | [orv3] |  |  |  |  |  | [16] |
-| orv3-cable-tray | Front cable management tray kit, 3090 mm² a side | cable-tray | accessory | each | [orv3] |  |  |  |  |  | [17] |
-| orv3-busbar | 48 V busbar assembly | busbar | accessory | each | [orv3] |  |  |  |  |  | [18] |
-| orv3-filler-1ou | Air filler blank, 1 OU | filler | accessory | each | [orv3] | 1 |  |  |  |  | [19] |
-| orv3-containment-extension | Containment extension to 2413 mm | containment-extension | accessory | each | [orv3] |  |  |  |  |  | [20] |
-| orv3-it-bracket | IT support bracket, pair | it-bracket | accessory | each | [orv3] |  | 80 |  |  |  | [21] |
-| orv3-power-shelf-bracket | Power shelf support bracket, pair | power-shelf-bracket | accessory | each | [orv3] |  |  |  |  |  | [22] |
-| orv3-cross-brace | Cross brace kit, 1 OU | cross-brace | accessory | each | [orv3] | 1 |  |  |  |  | [23] |
-| orv3-front-door | Front door | front-door | accessory | each | [orv3] |  |  |  |  |  | [24] |
-| orv3-rear-door | Rear door, split, or rear door heat exchanger | rear-door | accessory | each | [orv3] |  |  | 150 |  |  | [25] |
-| orv3-stabilizer | Stabilizer | stabilizer | accessory | each | [orv3] |  |  |  |  |  | [26] |
-| orv3-cable-clip | Front cable clip, plastic | cable-clip | hardware | each | [orv3] |  |  |  |  |  | [27] |
-| orv3-busbar-cover | Busbar access cover | busbar-cover | accessory | each | [orv3] |  |  |  |  |  | [28] |
-| orv3-liquid-kit | Blind mate liquid cooling kit | liquid-kit | accessory | each | [orv3] |  |  |  |  |  | [29] |
-| mgx-frame | MGX rack frame, on the Open Rack V3 frame | frame | element | each | [mgx] |  |  |  |  |  | [30] |
-| mgx-rear-extender | Rear rack extender, to 1200 mm | rear-extender | accessory | each | [mgx] |  |  |  |  |  | [31] |
-| mgx-busbar-5000a | Busbar, 48 V DC, 5000 A, liquid cooled | busbar | accessory | each | [mgx] |  |  |  | 31 | 5000 | [32] |
-| mgx-manifold | Rack manifold, blind mate | manifold | accessory | each | [mgx] |  |  |  |  |  | [33] |
-| mgx-cartridge | Interconnect cartridge, 27 RU | cartridge | accessory | each | [mgx] |  |  |  |  |  | [34] |
-| orw-frame | Open Rack Wide frame | frame | element | each | [orw] |  |  |  |  |  | [35] |
-| orw-busbar | Busbar, Open Rack Wide | busbar | accessory | each | [orw] |  |  |  |  |  | [36] |
-| orw-it-bracket | IT support shelf (rail), pair | it-bracket | accessory | each | [orw] |  | 125 |  |  |  | [37] |
-| orw-cross-brace | Cross brace, Open Rack Wide | cross-brace | accessory | each | [orw] |  |  |  |  |  | [38] |
+| cabinet-frame | Cabinet frame, roof and two pairs of square-hole rails | frame | element | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [12] |
+| cabinet-leveler | Leveling foot | leveler | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [13] |
+| cabinet-caster | Caster | caster | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [14] |
+| cabinet-front-door | Front door, perforated, with its bonding strap | front-door | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [15] |
+| cabinet-rear-door | Rear door, perforated and split, with its bonding straps | rear-door | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [16] |
+| cabinet-side-panel | Side panel, with its bonding strap | side-panel | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [17] |
+| cabinet-baying-kit | Baying kit, joins two cabinets side by side | baying-kit | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [18] |
+| cabinet-ladder-kit | Ladder rack support kit, on the cabinet's roof | runway-kit | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [19] |
+| cabinet-stabilizer | Stabilizer plate, bolted to the floor or pulled out in front | stabilizer | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [20] |
+| cabinet-anchor-kit | Floor anchor kit, four anchors | anchor-kit | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [21] |
+| cabinet-seismic-base | Seismic base, anchored to the slab | seismic-base | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [22] |
+| cabinet-ground-bar | Rack grounding busbar, vertical | ground-bar | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [9] |
+| cabinet-bonding-jumper | Rack bonding jumper kit, two-hole lug | bonding-jumper | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [10] |
+| cabinet-vertical-manager | Vertical cable manager, beside the front rails | vertical-manager | accessory | each | [cabinet-45u] |  |  |  |  |  | [23] |
+| cabinet-horizontal-manager-1u | Horizontal cable manager, 1U | horizontal-manager | accessory | each | [cabinet-42u, cabinet-45u] | 1 |  |  |  |  | [7] |
+| cabinet-filler-1u | Blanking panel, 1U, snap-in | filler | accessory | each | [cabinet-42u, cabinet-45u] | 1 |  |  |  |  | [24] |
+| cabinet-rail-kit | Equipment rail kit, pair, with its screws | rail-kit | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [25] |
+| cabinet-pdu-bracket | Vertical PDU mounting brackets, pair | pdu-bracket | accessory | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [26] |
+| cabinet-cage-nut | Cage nut, M6 | cage-nut | hardware | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [27] |
+| cabinet-screw-m6 | Equipment mounting screw, M6, with washer | screw | hardware | each | [cabinet-42u, cabinet-45u] |  |  |  |  |  | [28] |
+| orv3-frame | Open Rack V3 frame, welded or assembled | frame | element | each | [orv3] |  |  |  |  |  | [29] |
+| orv3-caster | Caster | caster | accessory | each | [orv3] |  |  |  |  |  | [30] |
+| orv3-leveler | Leveling foot | leveler | accessory | each | [orv3] |  |  |  |  |  | [31] |
+| orv3-ground-screw | Green grounding screw, 8 mm hex head | ground-screw | hardware | each | [orv3] |  |  |  |  |  | [32] |
+| orv3-side-panel | Side panel, air containment | side-panel | accessory | each | [orv3] |  |  |  |  |  | [33] |
+| orv3-cable-tray | Front cable management tray kit, 3090 mm² a side | cable-tray | accessory | each | [orv3] |  |  |  |  |  | [34] |
+| orv3-busbar | 48 V busbar assembly | busbar | accessory | each | [orv3] |  |  |  |  |  | [35] |
+| orv3-filler-1ou | Air filler blank, 1 OU | filler | accessory | each | [orv3] | 1 |  |  |  |  | [36] |
+| orv3-containment-extension | Containment extension to 2413 mm | containment-extension | accessory | each | [orv3] |  |  |  |  |  | [37] |
+| orv3-it-bracket | IT support bracket, pair | it-bracket | accessory | each | [orv3] |  | 80 |  |  |  | [38] |
+| orv3-power-shelf-bracket | Power shelf support bracket, pair | power-shelf-bracket | accessory | each | [orv3] |  |  |  |  |  | [39] |
+| orv3-cross-brace | Cross brace kit, 1 OU | cross-brace | accessory | each | [orv3] | 1 |  |  |  |  | [40] |
+| orv3-front-door | Front door | front-door | accessory | each | [orv3] |  |  |  |  |  | [41] |
+| orv3-rear-door | Rear door, split, or rear door heat exchanger | rear-door | accessory | each | [orv3] |  |  | 150 |  |  | [42] |
+| orv3-stabilizer | Stabilizer | stabilizer | accessory | each | [orv3] |  |  |  |  |  | [43] |
+| orv3-cable-clip | Front cable clip, plastic | cable-clip | hardware | each | [orv3] |  |  |  |  |  | [44] |
+| orv3-busbar-cover | Busbar access cover | busbar-cover | accessory | each | [orv3] |  |  |  |  |  | [45] |
+| orv3-liquid-kit | Blind mate liquid cooling kit | liquid-kit | accessory | each | [orv3] |  |  |  |  |  | [46] |
+| mgx-frame | MGX rack frame, on the Open Rack V3 frame | frame | element | each | [mgx] |  |  |  |  |  | [47] |
+| mgx-rear-extender | Rear rack extender, to 1200 mm | rear-extender | accessory | each | [mgx] |  |  |  |  |  | [48] |
+| mgx-busbar-5000a | Busbar, 48 V DC, 5000 A, liquid cooled | busbar | accessory | each | [mgx] |  |  |  | 31 | 5000 | [49] |
+| mgx-manifold | Rack manifold, blind mate | manifold | accessory | each | [mgx] |  |  |  |  |  | [50] |
+| mgx-cartridge | Interconnect cartridge, 27 RU | cartridge | accessory | each | [mgx] |  |  |  |  |  | [51] |
+| orw-frame | Open Rack Wide frame | frame | element | each | [orw] |  |  |  |  |  | [52] |
+| orw-busbar | Busbar, Open Rack Wide | busbar | accessory | each | [orw] |  |  |  |  |  | [53] |
+| orw-it-bracket | IT support shelf (rail), pair | it-bracket | accessory | each | [orw] |  | 125 |  |  |  | [54] |
+| orw-cross-brace | Cross brace, Open Rack Wide | cross-brace | accessory | each | [orw] |  |  |  |  |  | [55] |
 
 **Sources**
 
@@ -126,37 +159,54 @@ ocp_documents.toml.
 9. ANSI/TIA-607 rack bonding: equipment bonds to a rack bonding conductor or a rack busbar (needs validation, pending)
 10. ANSI/TIA-607 rack bonding: each rack bonds to the room's bonding system on its own, never through the next rack (needs validation, pending)
 11. A two-post rack is anchored to the floor through its base angles, commonly at four points; the anchor is chosen for the floor (needs validation, pending)
-12. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 6
-13. OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.6: four swivel casters, inside the rack's envelope; spare from the Meta specification, section 12.1
-14. OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.7; four on the Meta frame, OCP Open Rack V3 Blind Mate Manifold Specification, Revision 1.0 (5 April 2024), section 7.4
-15. OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 9: M5 grounding screws come with the rack; two for a two-hole lug is assumed (needs validation, pending)
-16. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.3
-17. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.4
-18. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.5
-19. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.6: blanks of several sizes close every unused position
-20. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.7
-21. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.8: 80 kg a set
-22. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.9
-23. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 6.2 and 12.10
-24. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.11
-25. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.11: the rear door and its spacer weigh 150 kg at most
-26. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.12: left and right are the same part
-27. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.13
-28. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.14
-29. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 12.15 and 14
-30. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2
-31. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.2
-32. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), sections 6, 6.1 (5000 A at 40 °C) and 6.3 (31 kg typical)
-33. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.3
-34. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 8.2
-35. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4
-36. OCP Open Rack Wide (ORW) Base Specification, version 1.0.1, frame drawings
-37. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4.5.14: 125 kg a set
-38. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, sections 4.3 and 4.5.15: the load rating is tested with two
+12. A welded or bolted frame with its roof and front and rear mounting rails: typical of makers' catalogs (needs validation, pending)
+13. Four leveling feet a cabinet, which carry it once it stands: typical of makers' catalogs (needs validation, pending)
+14. Four casters to roll a cabinet into place, often fitted at the factory: typical of makers' catalogs (needs validation, pending)
+15. One perforated door, bonded to the frame across its hinges: typical of makers' catalogs (needs validation, pending)
+16. Two perforated leaves, which need less room behind the cabinet than one door: typical of makers' catalogs (needs validation, pending)
+17. One panel a side, left off between cabinets of a row that are bayed together: typical of makers' catalogs (needs validation, pending)
+18. Brackets and bolts that join a cabinet to the next in its row: typical of makers' catalogs (needs validation, pending)
+19. Posts or brackets on the roof that carry a ladder rack or tray: typical of makers' catalogs (needs validation, pending)
+20. Keeps a cabinet from tipping when equipment slides out of it: typical of makers' catalogs (needs validation, pending)
+21. Brackets and four anchors, chosen for the floor: typical of makers' catalogs (needs validation, pending)
+22. A base frame that ties the cabinet to the slab. Whether one is needed, and its anchors, are for the structural engineer: typical of makers' catalogs (needs validation, pending)
+23. Finger managers fill the room beside the rails of an 800 mm cabinet; a 600 mm one has none to spare: typical of makers' catalogs (needs validation, pending)
+24. Closes an open unit so that hot air can't come back to the front; a snap-in panel needs no screws: typical of makers' catalogs (needs validation, pending)
+25. A full-depth device slides on a pair of rails that reach from the front to the rear posts, sold with their own screws: typical of makers' catalogs (needs validation, pending)
+26. Two brackets or buttons hold a vertical power strip behind the rear rails: typical of makers' catalogs (needs validation, pending)
+27. One cage nut in a square hole behind each screw: typical of makers' catalogs (needs validation, pending)
+28. Screws for the cage nuts of square-hole rails: typical of makers' catalogs (needs validation, pending)
+29. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 6
+30. OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.6: four swivel casters, inside the rack's envelope; spare from the Meta specification, section 12.1
+31. OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.7; four on the Meta frame, OCP Open Rack V3 Blind Mate Manifold Specification, Revision 1.0 (5 April 2024), section 7.4
+32. OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 9: M5 grounding screws come with the rack; two for a two-hole lug is assumed (needs validation, pending)
+33. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.3
+34. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.4
+35. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.5
+36. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.6: blanks of several sizes close every unused position
+37. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.7
+38. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.8: 80 kg a set
+39. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.9
+40. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 6.2 and 12.10
+41. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.11
+42. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.11: the rear door and its spacer weigh 150 kg at most
+43. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.12: left and right are the same part
+44. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.13
+45. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.14
+46. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 12.15 and 14
+47. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2
+48. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.2
+49. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), sections 6, 6.1 (5000 A at 40 °C) and 6.3 (31 kg typical)
+50. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.3
+51. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 8.2
+52. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4
+53. OCP Open Rack Wide (ORW) Base Specification, version 1.0.1, frame drawings
+54. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4.5.14: 125 kg a set
+55. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, sections 4.3 and 4.5.15: the load rating is tested with two
 
 ## `[[line]]`
 
-12 rows.
+18 rows.
 
 | `slug` | `frame` | `part` | `quantity` | Source |
 |---|---|---|---|---|
@@ -165,17 +215,42 @@ ocp_documents.toml.
 | two-post-45u-rack-base-angle | two-post-45u | rack-base-angle | 2 | [1] |
 | two-post-45u-rack-assembly-bolt | two-post-45u | rack-assembly-bolt | 12 | [1] |
 | two-post-45u-rack-screw-12-24 | two-post-45u | rack-screw-12-24 | 24 | [1] |
+| cabinet-42u-frame | cabinet-42u | cabinet-frame | 1 | [2] |
+| cabinet-42u-leveler | cabinet-42u | cabinet-leveler | 4 | [3] |
+| cabinet-42u-caster | cabinet-42u | cabinet-caster | 4 | [4] |
+| cabinet-45u-frame | cabinet-45u | cabinet-frame | 1 | [2] |
+| cabinet-45u-leveler | cabinet-45u | cabinet-leveler | 4 | [3] |
+| cabinet-45u-caster | cabinet-45u | cabinet-caster | 4 | [4] |
 | orv3-orv3-frame | orv3 | orv3-frame | 1 | [1] |
 | orv3-orv3-caster | orv3 | orv3-caster | 4 | [1] |
 | orv3-orv3-leveler | orv3 | orv3-leveler | 4 | [1] |
 | orv3-orv3-ground-screw | orv3 | orv3-ground-screw | 2 | [1] |
-| mgx-frame | mgx | mgx-frame | 1 | [2] |
-| mgx-rear-extender | mgx | mgx-rear-extender | 1 | [3] |
-| orw-frame | orw | orw-frame | 1 | [4] |
+| mgx-frame | mgx | mgx-frame | 1 | [5] |
+| mgx-rear-extender | mgx | mgx-rear-extender | 1 | [6] |
+| orw-frame | orw | orw-frame | 1 | [7] |
 
 **Sources**
 
 1. The part's own source, above
-2. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2
-3. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.2: an option, taken here for the 1200 mm depth
-4. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4
+2. One frame a cabinet
+3. Four leveling feet a cabinet: typical of makers' catalogs (needs validation, pending)
+4. Four casters a cabinet: typical of makers' catalogs (needs validation, pending)
+5. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2
+6. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.2: an option, taken here for the 1200 mm depth
+7. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4
+
+## `[[mounting]]`
+
+3 rows.
+
+| `slug` | `rails` | `step_units` | `fasteners` | `parts` | `full_depth` | `zero_u` | Source |
+|---|---|---|---|---|---|---|---|
+| tapped | tapped | 2 | 4 | [screw] |  |  | [1] |
+| square-hole | square-hole | 2 | 4 | [cage-nut, screw] | rail-kit | pdu-bracket | [2] |
+| bracket | bracket |  |  | [] | it-bracket |  | [3] |
+
+**Sources**
+
+1. Two screws a side for a panel of one or two units, and two a side more for every two units above: common practice (needs validation, pending)
+2. As for tapped rails, with a cage nut behind each screw. A full-depth device slides on a rail kit, which brings its own screws, and a vertical power strip hangs on two brackets: common practice (needs validation, pending)
+3. A chassis sits on a pair of IT support brackets in an Open Rack: OCP Meta Open Rack Frame V3 Specification, Revision 1.3, section 12

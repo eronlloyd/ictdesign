@@ -1,10 +1,11 @@
 """Racks as products: a frame, the parts it comes with and the accessories added to it, so a
 rack can be specified, checked, counted and drawn before any equipment goes in (#519, phase 5).
 
-``data/assemblies_racks.toml`` has the classic two-post telecom rack (``two-post-45u``) and three
-frames of the Open Compute Project: Open Rack V3 (``orv3``), the MGX rack built on it (``mgx``)
-and Open Rack Wide (``orw``). ``rack_product``
-picks a frame and its options, by the kind of part:
+``data/assemblies_racks.toml`` has the classic two-post telecom rack (``two-post-45u``), two
+equipment cabinets with their doors, panels and bases (``cabinet-42u``, 600 mm wide, and
+``cabinet-45u``, 800 mm) and three frames of the Open Compute Project: Open Rack V3 (``orv3``),
+the MGX rack built on it (``mgx``) and Open Rack Wide (``orw``). ``rack_product`` picks a frame
+and its options, by the kind of part:
 
 >>> two = rack_product("two-post-45u", {"vertical-manager": 2, "runway-kit": 1,
 ...                                     "bonding-jumper": 1, "anchor-kit": 1})
@@ -41,7 +42,8 @@ heavy Open Rack needs, and the units left for equipment:
 error (brace): Open Rack V3 frame, 44 OU carries 1020 kg: over 800 kg it needs a cross brace, at \
 OU 18 to 27.
 
-``product_elevation`` draws the front of the rack with its units, ``product_side`` its right side
+``spaces.rack_mounting`` counts what fastens the devices of a rack to it. ``product_elevation``
+draws the front of the rack with its units, ``product_side`` its right side
 and ``product_views`` both.
 """
 
@@ -52,12 +54,12 @@ from math import ceil
 
 from .._frozen import read_only
 from ..data import rows
-from ..draw import INK, MUTED, RACK_UNIT_MM, Dim, Drawing, Rect, Style, Text, standard_layers
+from ..draw import INK, MUTED, Dim, Drawing, Rect, Style, Text, standard_layers
 from ..draw import Line as Stroke
 from ..parts.assembly import AssemblyType, Level, Line, Occurrence, PartType
 from ..parts.assembly import bom as _bom
 from ..problems import Problem
-from .racks import FormFactor, RackError, RackType
+from .racks import FormFactor, RackError, RackType, RailWidthIn, rack_types
 
 __all__ = ["Pitch", "RackFrame", "RackPart", "RackProduct", "rack_frames", "rack_frame",
            "rack_parts", "rack_product", "check", "product_elevation", "product_side",
@@ -98,7 +100,9 @@ class RackFrame:
     ``pitches`` it can be numbered in, the first being its own, and the ``lines`` it comes
     with. ``brace_over_kg`` is the load above which it needs a cross brace, which may stand at
     ``brace_units`` (first, last and the usual one). ``base_angle_mm`` is a two-post rack's base
-    angle: its upright leg, the leg flat on the floor, and its thickness."""
+    angle: its upright leg, the leg flat on the floor, and its thickness. ``rails`` is how
+    equipment is fastened: ``tapped``, ``square-hole`` or ``bracket``; ``catalog_type`` is the
+    slug of the same rack in ``spaces.racks``, where it has one."""
 
     slug: str
     name: str
@@ -114,6 +118,8 @@ class RackFrame:
     brace_units: tuple[int, int, int] | None = None
     source: str = ""
     base_angle_mm: tuple[float, float, float] | None = None
+    rails: str = "square-hole"
+    catalog_type: str = ""
 
     @property
     def first_unit_mm(self) -> float:
@@ -220,22 +226,37 @@ class RackProduct:
         """The bill of materials of ``racks`` of them, as ``parts.assembly.bom`` gives it."""
         return _bom([Occurrence("rack", self.assembly_type(), quantity=racks)])
 
-    def rack_type(self) -> RackType:
+    def rack_type(self, unit: str = "") -> RackType:
         """The rack as ``spaces.racks`` knows it, to mount devices in, place on a floor or send
-        to NetBox. Only for a frame numbered in 44.45 mm units: ``spaces.racks`` has no 48 mm
-        units yet (#935).
+        to NetBox: the same rack of ``data/racks.toml`` where there is one, else its own.
 
+        Parameters
+        ----------
+        unit
+            The units to count in, ``RU`` or ``OU``; the frame's own when left out.
+
+        Returns
+        -------
+        RackType
+            The rack type.
+
+        Examples
+        --------
         >>> rack_product("two-post-45u").rack_type().outer_height_mm
         2134.0
+        >>> rack_product("orv3").rack_type().unit_mm
+        48
         """
-        p = self.frame.pitch()
-        if p.unit_mm != RACK_UNIT_MM:
-            raise RackError(f"{self.frame.name} counts in units of {p.unit_mm:g} mm, and "
-                            f"spaces.racks only in {RACK_UNIT_MM} mm (#935).")  # fmt: skip
-        f = self.frame
-        return RackType(self.name, p.count, f.form_factor, outer_width_mm=f.outer_width_mm,
+        f, p = self.frame, self.frame.pitch(unit)
+        if p == f.pitch() and f.catalog_type:
+            return rack_types()[f.catalog_type]
+        slug = f.slug if p == f.pitch() else f"{f.slug}-{p.unit.lower()}"
+        opening = f.opening_width_mm or _EIA_OPENING_MM
+        wide: RailWidthIn = 19 if opening <= _EIA_OPENING_MM else 21 if opening < 600 else 23
+        return RackType(self.name, p.count, f.form_factor, wide, outer_width_mm=f.outer_width_mm,
                         outer_height_mm=f.outer_height_mm, outer_depth_mm=f.outer_depth_mm,
-                        max_weight_kg=f.load_kg, slug=f.slug, source=f.source)  # fmt: skip
+                        max_weight_kg=f.load_kg, slug=slug, source=f.source,
+                        unit_mm=p.unit_mm)  # fmt: skip
 
 
 @cache
@@ -268,7 +289,7 @@ def rack_frames() -> dict[str, RackFrame]:
     """The frames in ``data/assemblies_racks.toml``, by slug.
 
     >>> list(rack_frames())
-    ['two-post-45u', 'orv3', 'mgx', 'orw']
+    ['two-post-45u', 'cabinet-42u', 'cabinet-45u', 'orv3', 'mgx', 'orw']
     """
     out = {}
     for r in rows("assemblies_racks", "frame"):
@@ -294,7 +315,7 @@ def rack_frames() -> dict[str, RackFrame]:
             slug, r["name"], r["form_factor"], float(r["outer_width_mm"]),
             float(r["outer_height_mm"]), float(r["outer_depth_mm"]), float(r["load_kg"]),
             pitches, lines, r.get("opening_width_mm"), r.get("brace_over_kg"), brace, r["source"],
-            angle,
+            angle, r["rails"], r.get("rack_type", ""),
         )  # fmt: skip
     return out
 
@@ -466,7 +487,12 @@ def product_elevation(product: RackProduct, *, unit: str = "", brace_unit: int |
     left, right = 0.0, w
     for i in range(min(product.options.get("vertical-manager", 0), 2)):
         x = w if i else -_MANAGER_MM
-        items.append(Rect(x, 0, _MANAGER_MM, h, style="accessory", title="vertical manager"))
+        if f.form_factor == "4-post-cabinet":  # inside, beside the rails
+            x = w - (side + _MANAGER_MM) / 2 if i else (side - _MANAGER_MM) / 2
+            items.append(Rect(x, top_h, _MANAGER_MM, bottom - top_h, style="accessory",
+                              title="vertical manager"))  # fmt: skip
+        else:
+            items.append(Rect(x, 0, _MANAGER_MM, h, style="accessory", title="vertical manager"))
         items.append(Text(x + _MANAGER_MM / 2, h / 2, "VERTICAL MANAGER", 28, style="label",
                           rotate=90))  # fmt: skip
         left, right = min(left, x), max(right, x + _MANAGER_MM)
@@ -539,8 +565,8 @@ def product_side(product: RackProduct) -> Drawing:
     """The right side of the rack at full size in mm, its front on the left: its uprights, base
     and top, its busbar, and its outer depth. A two-post rack's channel stands between its two
     base angles, whose long legs lie flat on the floor; how deep a four-post rack's uprights
-    are, and where the busbar stands in the depth, are schematic. Side panels and cable managers
-    are left off.
+    are, and where the busbar stands in the depth, are schematic. Doors, side panels and
+    cable managers are left off.
 
     Parameters
     ----------

@@ -24,7 +24,7 @@ IngeTrazo isn't needed to write the files. The components with options need vers
 >>> files = write_igz_library("ICT components")
 >>> for folder, n in Counter(str(f.parent.as_posix()) for f in files).items():
 ...     print(n, folder)
-4 ICT components/Rack frames
+6 ICT components/Rack frames
 13 ICT components/Rack equipment/Power
 4 ICT components/Rack equipment/Servers and trays
 3 ICT components/Rack equipment/Network

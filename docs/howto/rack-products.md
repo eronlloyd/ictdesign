@@ -1,7 +1,7 @@
 ---
 index: 114
 group: "Spaces and data halls"
-summary: "a two-post telecom rack and an Open Rack V3 as products: the frame, its accessories, one bill of materials, and checks of load, cross brace and units."
+summary: "a two-post telecom rack, a server cabinet and an Open Rack V3 as products: the frame, its accessories, what fastens the equipment, one bill of materials, and checks of load, cross brace and units."
 ---
 
 # Specify a rack as a product
@@ -9,11 +9,11 @@ summary: "a two-post telecom rack and an Open Rack V3 as products: the frame, it
 A rack is a product before it holds any equipment: a frame, the parts it comes with, and the
 accessories chosen for the room. [`spaces.rack_products`](../reference/spaces/rack_products.md)
 defines that product once, so it can be counted, checked and drawn. This guide specifies the
-classic two-post telecom rack, then an [Open Rack V3](https://www.opencompute.org/documents/open-rack-base-specification-version-3-rev1-1-030524-pdf/)
+classic two-post telecom rack and a server cabinet with its equipment, then an [Open Rack V3](https://www.opencompute.org/documents/open-rack-base-specification-version-3-rev1-1-030524-pdf/)
 (ORv3) frame from the Open Compute Project (OCP) on the same model.
 
-It is the first step of phase 5 of the
-[assembly framework plan](https://github.com/eronlloyd/ictdesign/issues/519). The sizes, parts
+This is phase 5 of the [assembly framework plan](https://github.com/eronlloyd/ictdesign/issues/519).
+The sizes, parts
 and counts are rows in [`assemblies_racks.toml`](../reference/data/assemblies_racks.md), each
 with its source.
 
@@ -105,6 +105,99 @@ Place racks of this type on a floor and
 [the managers fill up](tray-routing.md#on-into-the-cabinets) with the cables you route to them.
 Where a maker publishes the usable area of a channel, the fill is of that.
 
+## A cabinet and what is in it
+
+A cabinet is a frame on casters and leveling feet. Its doors, side panels, base and ladder rack
+supports are options, because a cabinet in the middle of a row needs no side panels and one on a
+slab may need a seismic base:
+
+```pycon
+>>> # A cabinet at the end of a row
+>>> cabinet = rack_product(
+...     "cabinet-45u",
+...     {
+...         "front-door": 1,
+...         "rear-door": 1,
+...         "side-panel": 1,
+...         "baying-kit": 1,
+...         "vertical-manager": 2,
+...         "runway-kit": 1,
+...         "bonding-jumper": 1,
+...     },
+... )
+>>> d = product_views(cabinet)
+```
+
+<!-- output: d as rack-product-cabinet.svg -->
+![Front of a 45U cabinet, 800 mm wide, with a vertical cable manager on each side of its rails, and its right side, 1200 mm deep](images/rack-product-cabinet.svg)
+
+The views leave the doors and side panels off, to show what is behind them.
+
+Fill it, and [`spaces.rack_mounting`](../reference/spaces/rack_mounting.md) counts what fastens
+each device: a cage nut and a screw at each corner of a panel, a rail kit under a full-depth
+server, and brackets for a vertical power strip, a device type with no height:
+
+```pycon
+>>> from ictdesign.spaces.rack_mounting import rack_mounting
+>>> from ictdesign.spaces.racks import Device, DeviceType, Rack, device_type
+>>> # Put a few devices in the cabinet
+>>> strip = DeviceType("Vertical PDU", u_height=0)
+>>> rack = Rack(
+...     cabinet.rack_type(),
+...     [
+...         Device(device_type("patch-panel-48-2u"), 44, name="PP-1"),
+...         Device(device_type("switch-48-1u"), 43, name="SW-1"),
+...         Device(device_type("server-2u"), 10, name="SRV-1"),
+...         Device(strip, None, name="PDU-A"),
+...     ],
+...     name="A01",
+... )
+>>> # What fastens each one
+>>> for device, lines in rack_mounting(rack).items():
+...     print(device, ", ".join(f"{line.quantity} {line.part.kind}" for line in lines))
+PP-1 4 cage-nut, 4 screw
+SW-1 4 cage-nut, 4 screw
+SRV-1 1 rail-kit
+PDU-A 1 pdu-bracket
+```
+
+`filled_rack` puts the product, the devices and their hardware in one assembly, so a single bill
+of materials covers the cabinet:
+
+```pycon
+>>> from ictdesign.parts.assembly import Occurrence, bom
+>>> from ictdesign.spaces.rack_mounting import filled_rack
+>>> # Everything to order for this cabinet
+>>> filled = filled_rack(rack, cabinet)
+>>> for quantity, unit, slug, name, level in bom([Occurrence("rack:A01", filled)]):
+...     print(f"{quantity:>2} {name}")
+ 1 Cabinet frame, roof and two pairs of square-hole rails
+ 1 Patch panel, 48-port copper, 2U
+ 1 Switch, 48-port, 1U
+ 1 Server, 2U
+ 1 Vertical PDU
+ 4 Leveling foot
+ 4 Caster
+ 1 Front door, perforated, with its bonding strap
+ 1 Rear door, perforated and split, with its bonding straps
+ 1 Side panel, with its bonding strap
+ 1 Baying kit, joins two cabinets side by side
+ 2 Vertical cable manager, beside the front rails
+ 1 Ladder rack support kit, on the cabinet's roof
+ 1 Rack bonding jumper kit, two-hole lug
+ 1 Equipment rail kit, pair, with its screws
+ 1 Vertical PDU mounting brackets, pair
+ 8 Cage nut, M6
+ 8 Equipment mounting screw, M6, with washer
+```
+
+The hardware rules are common practice and need checking against the equipment's own instructions.
+
+For [NetBox](https://netboxlabs.com/docs/netbox/), `mounting_to_netbox(rack, cabinet)` lists each
+rail kit and bracket as an inventory item of its device. NetBox has no parts list for a rack
+itself, so the doors and panels go in the rack's comments. Releases from 4.3 deprecate inventory
+items in favor of modules, so check that yours still has them.
+
 ## Open Rack V3
 
 An Open Rack frame has two sets of holes: one for the 48 mm OpenU (OU), and one for the 44.45 mm
@@ -184,14 +277,11 @@ the maker. A lighter door and a cross brace, which takes one OU, clear both erro
 <!-- output: d as rack-product-orv3.svg -->
 ![Front of an Open Rack V3 frame with 44 OU, its busbar at the center and a cross brace at OU 23, and its right side, 1068 mm deep](images/rack-product-orv3.svg)
 
-## What comes next
+## See also
 
-- [`spaces.racks`](../reference/spaces/racks.md) still counts every rack in 44.45 mm units, so
-  `rack_type()` refuses the ORv3 frame until
-  [48 mm units](https://github.com/eronlloyd/ictdesign/issues/935) are in.
 - [Build a rack from its parts](fitted-racks.md) puts equipment in the frame.
 - The OCP documents the library works from are listed in
   [`ocp_documents.toml`](../reference/data/ocp_documents.md).
 
-See also [Count what a room's trays are made of](pathway-assemblies.md), which uses the same
-assembly model, and [`power.ocp`](../reference/power/ocp.md) for the ORv3 busbar and power shelf.
+[Count what a room's trays are made of](pathway-assemblies.md), uses the same
+assembly model, and [`power.ocp`](../reference/power/ocp.md) has the ORv3 busbar and power shelf.
