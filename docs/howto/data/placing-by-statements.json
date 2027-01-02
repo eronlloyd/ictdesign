@@ -1,0 +1,210 @@
+{
+  "sheet": "placing-by-statements",
+  "title": "Placing racks by statements",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.1",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.1",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ictdesign.spaces.placing"
+  ],
+  "verify": [],
+  "tables": [
+    {
+      "name": "lines",
+      "title": "Lines of a room plan",
+      "fields": [
+        {
+          "name": "id",
+          "label": "ID",
+          "unit": ""
+        },
+        {
+          "name": "write",
+          "label": "Write",
+          "unit": ""
+        },
+        {
+          "name": "means",
+          "label": "What it is",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "room",
+          "path": "placing-by-statements/room",
+          "write": "room TR-1, 12 ft x 10 ft",
+          "means": "East to west, then north to south",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "outline",
+          "path": "placing-by-statements/outline",
+          "write": "outline 0 in x 0 in, 12 ft x 0 in, ...",
+          "means": "Corners of any other outline",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "door",
+          "path": "placing-by-statements/door",
+          "write": "door D1, south wall, 36 in, 12 in from east wall",
+          "means": "Then: swings in, hinge east",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "tiles",
+          "path": "placing-by-statements/tiles",
+          "write": "tiles 24 in x 24 in, AC05 at 6 in from west wall, ...",
+          "means": "A tile's northwest corner",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "guide",
+          "path": "placing-by-statements/guide",
+          "write": "guide G1, 48 in from north wall",
+          "means": "A line to place things from",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "rack",
+          "path": "placing-by-statements/rack",
+          "write": "rack R1, generic-2-post-45u, facing south",
+          "means": "Then: clearance front 36 in",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "panel",
+          "path": "placing-by-statements/panel",
+          "write": "panel LP-1, 20 in x 6 in, facing west",
+          "means": "Has NEC working space in front",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "box",
+          "path": "placing-by-statements/box",
+          "write": "box UPS-1, 24 in x 30 in, facing south",
+          "means": "Anything else on the floor",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "tray",
+          "path": "placing-by-statements/tray",
+          "write": "tray T1, ladder, 12 in wide, 90 in above floor, facing east",
+          "means": "Faces along its run",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "keep",
+          "path": "placing-by-statements/keep",
+          "write": "keep R1 front 48 in from south wall",
+          "means": "A least distance, checked",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "lock",
+          "path": "placing-by-statements/lock",
+          "write": "lock R1",
+          "means": "No edit moves it",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "fire-rated",
+          "path": "placing-by-statements/fire-rated",
+          "write": "fire-rated north wall, 1 h",
+          "means": "Shown on the plan",
+          "source": "ictdesign.spaces.placing"
+        }
+      ]
+    },
+    {
+      "name": "statements",
+      "title": "Statements that place something",
+      "fields": [
+        {
+          "name": "id",
+          "label": "ID",
+          "unit": ""
+        },
+        {
+          "name": "write",
+          "label": "Write",
+          "unit": ""
+        },
+        {
+          "name": "means",
+          "label": "What it is",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "gap",
+          "path": "placing-by-statements/gap",
+          "write": "left 6 in from R1 right",
+          "means": "A gap to another item",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "in-line",
+          "path": "placing-by-statements/in-line",
+          "write": "front aligned with R1 front",
+          "means": "In line with another item",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "from-wall",
+          "path": "placing-by-statements/from-wall",
+          "write": "rear 24 in from north wall",
+          "means": "A distance from a wall",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "numbered-wall",
+          "path": "placing-by-statements/numbered-wall",
+          "write": "front 36 in from wall 3",
+          "means": "A wall of a room with an outline",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "room-center",
+          "path": "placing-by-statements/room-center",
+          "write": "center aligned with room center",
+          "means": "In the middle of the room",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "on-guide",
+          "path": "placing-by-statements/on-guide",
+          "write": "front aligned with G1",
+          "means": "On a guide",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "tile-column",
+          "path": "placing-by-statements/tile-column",
+          "write": "left aligned with tile AC west",
+          "means": "On a side of a column of tiles",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "tile-row",
+          "path": "placing-by-statements/tile-row",
+          "write": "front 2 in from tile 05 north",
+          "means": "Off a row of tiles",
+          "source": "ictdesign.spaces.placing"
+        },
+        {
+          "id": "reason",
+          "path": "placing-by-statements/reason",
+          "write": "left 6 in from R1 right, because they share a manager",
+          "means": "Why, kept with the plan",
+          "source": "ictdesign.spaces.placing"
+        }
+      ]
+    }
+  ]
+}

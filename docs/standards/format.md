@@ -227,7 +227,7 @@ those. So the record says why a thing is where it is, and moving R1 moves what s
 | `outline` | its corners in order, each east and south of that rectangle's northwest corner, in millimeters, for a room that isn't a rectangle | |
 | `tiles` | its floor **tiles** | |
 | `doors` | the doors, each a **door** | |
-| `items` | what stands on the floor, each an **item** | |
+| `items` | what stands on the floor or runs over it, each an **item** | |
 | `rules` | distances to keep, each a **rule** | |
 | `dropped` | rules the designer dropped, kept with the reason; they are not checked | |
 | `guides` | lines to place things from, like chalk lines, each a **guide** | |
@@ -251,12 +251,14 @@ An **item**:
 | Field | Holds | |
 | --- | --- | --- |
 | `name` | its name | required |
-| `kind` | `rack`, `panel` (electrical) or `box` (anything else) | |
+| `kind` | `rack`, `panel` (electrical), `tray` (a straight run overhead) or `box` (anything else) | |
 | `rack_type` | for a rack, the slug of its type, which gives its size | |
-| `width_mm`, `depth_mm` | for a panel or a box, its size across the front and front to back | |
-| `facing` | the way its front faces: `north`, `south`, `east` or `west` | |
+| `width_mm`, `depth_mm` | for a panel or a box, its size across the front and front to back; for a tray, `width_mm` alone | |
+| `carrier` | for a tray, what it is, such as `ladder` | |
+| `elevation_mm` | for a tray, the height of its bottom above the floor | |
+| `facing` | the way its front faces, or the way a tray runs: `north`, `south`, `east` or `west` | |
 | `clearance` | the space to keep clear: the slug of a published clearance, or a distance for each side | |
-| `at` | two **statements**, one side to side and one front to back | |
+| `at` | two **statements**, one side to side and one front to back; for a tray three, its two ends and one across it | |
 | `reason` | why it has that clearance | |
 
 A **statement**, which says where an edge is:

@@ -178,6 +178,7 @@ nav = [
         { "Check a hall against an OCP platform" = "howto/check-a-hall-against-ocp.md" },
         { "Cool a planned hall with rear doors" = "howto/rear-doors-and-coolant-loops.md" },
         { "Plan a room from the building's model" = "howto/room-from-building.md" },
+        { "Place racks by statements" = "howto/place-racks-by-statements.md" },
         { "Plan a large GB200 hall" = "howto/plan-a-large-hall.md" },
       ] },
       { "Power and bonding" = [

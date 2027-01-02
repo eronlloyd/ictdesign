@@ -168,3 +168,4 @@ A room that stands at an angle in the building is refused with the reason. Plan 
 [layout](../reference/spaces/floor.md) instead. A room that isn't a rectangle keeps its shape, and its walls are
 numbered for the statements to name. Rules, guides, locks and reasons stay with the plan:
 [keep a placement that breaks a rule](rules-set-aside.md) shows how to put them on a sheet.
+[Place racks by statements](place-racks-by-statements.md) has the other statements, floor tiles and trays.

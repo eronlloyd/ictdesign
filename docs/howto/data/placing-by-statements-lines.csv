@@ -1,0 +1,13 @@
+id,id,write,means,source
+room,room,"room TR-1, 12 ft x 10 ft","East to west, then north to south",ictdesign.spaces.placing
+outline,outline,"outline 0 in x 0 in, 12 ft x 0 in, ...",Corners of any other outline,ictdesign.spaces.placing
+door,door,"door D1, south wall, 36 in, 12 in from east wall","Then: swings in, hinge east",ictdesign.spaces.placing
+tiles,tiles,"tiles 24 in x 24 in, AC05 at 6 in from west wall, ...",A tile's northwest corner,ictdesign.spaces.placing
+guide,guide,"guide G1, 48 in from north wall",A line to place things from,ictdesign.spaces.placing
+rack,rack,"rack R1, generic-2-post-45u, facing south",Then: clearance front 36 in,ictdesign.spaces.placing
+panel,panel,"panel LP-1, 20 in x 6 in, facing west",Has NEC working space in front,ictdesign.spaces.placing
+box,box,"box UPS-1, 24 in x 30 in, facing south",Anything else on the floor,ictdesign.spaces.placing
+tray,tray,"tray T1, ladder, 12 in wide, 90 in above floor, facing east",Faces along its run,ictdesign.spaces.placing
+keep,keep,keep R1 front 48 in from south wall,"A least distance, checked",ictdesign.spaces.placing
+lock,lock,lock R1,No edit moves it,ictdesign.spaces.placing
+fire-rated,fire-rated,"fire-rated north wall, 1 h",Shown on the plan,ictdesign.spaces.placing
