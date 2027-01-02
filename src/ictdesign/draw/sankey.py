@@ -238,6 +238,11 @@ class SankeyChart(_Amounts, _Chart):
     (hover text) and a ``Meta`` of kind ``"flow"``. Its amount is written on it where the boxes
     at its ends don't already give it and the band is wide enough.
 
+    Name steps in ``keep`` to have them stand in one column in that order from the top down, as a
+    rack's equipment does; the chart arranges the other steps around them. Set ``balance`` to False
+    where a step passes nothing on, such as equipment whose cables leave it at both sides: its
+    amount is then all that joins it, and what goes in is not compared with what comes out.
+
     >>> c = SankeyChart((Flow("Rack", "Liquid", 417), Flow("Rack", "Air", 74)), unit="kW")
     >>> c.amounts()
     {'Rack': 491, 'Liquid': 417, 'Air': 74}
@@ -248,6 +253,8 @@ class SankeyChart(_Amounts, _Chart):
     unit: str = ""
     stages: tuple[str, ...] = ()
     losses: str = ""
+    keep: tuple[str, ...] = ()
+    balance: bool = True
     format: str = "{:,g}"
     step_mm: float | None = None
     title: str = ""
@@ -258,16 +265,23 @@ class SankeyChart(_Amounts, _Chart):
     font_mm: float = 2.5
 
     def __post_init__(self) -> None:
-        for name in ("flows", "stages", "notes"):
+        for name in ("flows", "stages", "keep", "notes"):
             object.__setattr__(self, name, tuple(getattr(self, name)))
         if not self.flows:
             raise ChartError("A Sankey diagram needs at least one flow.")
+        known = self.amounts()
+        for name in self.keep:
+            if name not in known or self.keep.count(name) > 1:
+                raise ChartError(f"Keep {name!r} in its place once, and only if a flow names it.")
         n = len(self.columns())
         if self.stages and len(self.stages) != n:
             raise ChartError(
                 f"The steps stand in {n} columns; {len(self.stages)} stages are named."
             )
-        object.__setattr__(self, "notes", self.notes + self._imbalances(self.losses))
+        if self.balance:
+            object.__setattr__(self, "notes", self.notes + self._imbalances(self.losses))
+        elif self.losses:
+            raise ChartError("Losses are what a balance leaves: name them only with balance on.")
 
     @property
     def series(self) -> tuple[Series, ...]:
@@ -289,7 +303,8 @@ class SankeyChart(_Amounts, _Chart):
         return tuple(_mix(s.color or _LOSS_COLOR, 0.45) for s in self.series)
 
     def amounts(self) -> dict[str, float]:
-        """Each step's amount: what goes in, or what comes out where that is more.
+        """Each step's amount: what goes in, or what comes out where that is more; both
+        together without a ``balance``.
 
         Returns
         -------
@@ -297,7 +312,8 @@ class SankeyChart(_Amounts, _Chart):
             The amounts, by step.
         """
         into, out = _totals(self.flows)
-        return {n: _tidy(max(into[n], out[n])) for n in into}
+        joined = max if self.balance else (lambda a, b: a + b)
+        return {n: _tidy(joined(into[n], out[n])) for n in into}
 
     def _places(self) -> dict[str, int]:
         """The column of each step."""
@@ -325,7 +341,16 @@ class SankeyChart(_Amounts, _Chart):
             raise ChartError(f"The flows go round in a circle through {round_!r}: a Sankey "
                              "diagram runs one way. Name the return as a step of its "
                              "own.")  # fmt: skip
-        for n in first:
+        if self.keep:
+            one = max(at[n] for n in self.keep)
+            at |= dict.fromkeys(self.keep, one)
+            for _ in at:  # what they feed moves on with them
+                for f in self.flows:
+                    at[f.target] = max(at[f.target], at[f.source] + 1)
+            if any(at[n] != one for n in self.keep):
+                raise ChartError("The steps to keep in order stand in one column, so none of "
+                                 "them may feed another.")  # fmt: skip
+        for n in (n for n in first if n not in self.keep):
             at[n] = min(at[t] for t in after[n]) - 1
         return at
 
@@ -376,6 +401,11 @@ class SankeyChart(_Amounts, _Chart):
                     join(Flow(name, self.losses, v, kind=self.losses), a, end)
         return cols, links
 
+    def _told(self, k: _Link) -> bool:
+        """Whether a box at an end of the flow gives its amount: nothing else joins it there."""
+        both = not self.balance
+        return (len(k.a.out) == 1 and not (both and k.a.into)) or _ends_alone(k, both)
+
     def items(self) -> list:
         """The chart's shapes, its top-left corner at the origin."""
         out: list = []
@@ -397,7 +427,7 @@ class SankeyChart(_Amounts, _Chart):
             x.lines = (*wrap(x.label, f, wide - f * 0.8), self.text(x.amount))
             x.least = f * (1.25 * len(x.lines) + 0.7)
         scale = _fit(cols, bottom - top, f)
-        _order(cols)
+        _order(cols, self.keep)
         _settle(cols, top, bottom, f)
         _attach(cols, scale)
 
@@ -422,7 +452,7 @@ class SankeyChart(_Amounts, _Chart):
                              amount=fl.amount)))  # fmt: skip
         for k in links:
             high = k.at[1] - k.at[0]
-            if k.a.name is None or len(k.a.out) == 1 or _ends_alone(k) or high < f * 0.95:
+            if k.a.name is None or self._told(k) or high < f * 0.95:
                 continue
             start = k.a.column * (wide + gap) + wide + f * 0.5
             kind = k.flow.kind or "Flows"
@@ -445,12 +475,13 @@ class SankeyChart(_Amounts, _Chart):
         return out
 
 
-def _ends_alone(k: _Link) -> bool:
-    """Whether the box at the far end of the flow gives its amount: nothing else goes in."""
+def _ends_alone(k: _Link, both: bool = False) -> bool:
+    """Whether the box at the far end of the flow gives its amount: nothing else goes in, or,
+    with ``both``, nothing else goes in or out."""
     b = k.b
     while b.name is None:
         b = b.out[0].b
-    return len(b.into) == 1
+    return len(b.into) == 1 and not (both and b.out)
 
 
 def _fit(cols: list[list[_Node]], room: float, f: float) -> float:
@@ -486,9 +517,20 @@ def _crossings(cols: list[list[_Node]]) -> float:
     return total
 
 
-def _order(cols: list[list[_Node]]) -> None:
+def _order(cols: list[list[_Node]], kept: tuple[str, ...] = ()) -> None:
     """Order the steps of each column by the middle of what they join, back and forth, and keep
-    the order with the least crossing."""
+    the order with the least crossing. The ``kept`` steps stay in their own order: they take the
+    places that they have in their column between them."""
+    place = {name: i for i, name in enumerate(kept)}
+
+    def put_back(c: list[_Node]) -> None:
+        mine = [i for i, n in enumerate(c) if n.name in place]
+        for i, n in zip(mine, sorted((c[i] for i in mine), key=lambda n: place[n.name or ""]),
+                        strict=True):  # fmt: skip
+            c[i] = n
+
+    for c in cols:
+        put_back(c)
     best, keep = _crossings(cols), [list(c) for c in cols]
     for turn in range(12):
         back = turn % 2
@@ -502,6 +544,7 @@ def _order(cols: list[list[_Node]]) -> None:
                 return sum(r * w for r, w in ends) / whole if ends else rank[id(n)]
 
             c.sort(key=middle)
+            put_back(c)
         now = _crossings(cols)
         if now < best:
             best, keep = now, [list(c) for c in cols]

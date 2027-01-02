@@ -86,6 +86,30 @@ def test_a_step_nothing_feeds_stands_just_before_the_one_it_feeds():
     assert SankeyChart(flows).columns() == (("a",), ("b", "late"), ("c",))
 
 
+def test_steps_kept_in_order_share_a_column_and_the_rest_arrange_round_them():
+    # "B" feeds nothing that "A" does, so alone it would stand in another column.
+    flows = (Flow("In", "A", 5), Flow("A", "Out", 5), Flow("B", "Far", 2), Flow("In", "C", 3))
+    c = SankeyChart(flows, keep=("C", "B", "A"), balance=False)
+    assert c.columns()[1] == ("A", "B", "C")
+    boxes = {i.title.split(":")[0]: i for i in c.items() if isinstance(i, Rect) and i.title}
+    assert boxes["A"].x == boxes["B"].x == boxes["C"].x
+    assert boxes["C"].y < boxes["B"].y < boxes["A"].y
+    with pytest.raises(ChartError, match="once"):
+        SankeyChart(flows, keep=("A", "D"))
+    with pytest.raises(ChartError, match="may feed another"):
+        SankeyChart((Flow("A", "B", 1), Flow("B", "C", 1)), keep=("A", "B"))
+
+
+def test_without_a_balance_a_step_counts_all_that_joins_it():
+    flows = (Flow("Switch", "Trays", 10), Flow("Trays", "Leaf", 40))
+    c = SankeyChart(flows, balance=False, height_mm=60)
+    assert c.amounts() == {"Switch": 10, "Trays": 50, "Leaf": 40}
+    assert c.notes == ()
+    assert "more comes out" in SankeyChart(flows).notes[0]
+    with pytest.raises(ChartError, match="Losses"):
+        SankeyChart(flows, balance=False, losses="Lost")
+
+
 def test_kinds_have_layers_colors_and_a_legend():
     flows = (
         Flow("Rack", "Loop", 417, kind="Liquid"),
