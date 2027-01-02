@@ -31,81 +31,83 @@ and radius_in (the inside radius of its bends and tees; left out, data/bend_radi
 
 ## `[[generic.products]]`
 
-42 rows.
+43 rows.
 
-| `slug` | `carrier` | `width_in` | `depth_in` | `span_ft` | `diameter_in` | `spacing_ft` | Source |
-|---|---|---|---|---|---|---|---|
-| ladder-6x4 | ladder | 6 | 4 | 12 |  |  | [1] |
-| ladder-12x4 | ladder | 12 | 4 | 12 |  |  | [1] |
-| ladder-18x4 | ladder | 18 | 4 | 12 |  |  | [1] |
-| ladder-24x4 | ladder | 24 | 4 | 12 |  |  | [1] |
-| ladder-30x4 | ladder | 30 | 4 | 12 |  |  | [1] |
-| ladder-36x6 | ladder | 36 | 6 | 12 |  |  | [1] |
-| ventilated-12x4 | ventilated | 12 | 4 | 12 |  |  | [1] |
-| ventilated-24x4 | ventilated | 24 | 4 | 12 |  |  | [1] |
-| solid-12x4 | solid | 12 | 4 | 12 |  |  | [1] |
-| solid-24x4 | solid | 24 | 4 | 12 |  |  | [1] |
-| channel-4x2 | channel | 4 | 2 | 8 |  |  | [2] |
-| basket-12x4 | basket | 12 | 4 | 5 |  |  | [3] |
-| basket-18x4 | basket | 18 | 4 | 5 |  |  | [3] |
-| basket-24x4 | basket | 24 | 4 | 5 |  |  | [3] |
-| runway-12 | runway | 12 | 1.5 | 5 |  |  | [4] |
-| runway-18 | runway | 18 | 1.5 | 5 |  |  | [4] |
-| runway-24 | runway | 24 | 1.5 | 5 |  |  | [4] |
-| wireway-4x4 | wireway | 4 | 4 | 5 |  |  | [5] |
-| wireway-6x6 | wireway | 6 | 6 | 5 |  |  | [6] |
-| wireway-8x8 | wireway | 8 | 8 | 5 |  |  | [7] |
-| jhook-3-4 | jhook | 0.75 | 0.75 | 4 | 0.75 | 4 | [8] |
-| jhook-1 | jhook | 1 | 1 | 4 | 1 | 4 | [9] |
-| jhook-1-5-16 | jhook | 1.3125 | 1.3125 | 4 | 1.3125 | 4 | [10] |
-| raceway-2x2 | raceway | 2 | 2 | 3 |  |  | [11] |
-| raceway-6x2 | raceway | 6 | 2 | 5 |  |  | [12] |
-| raceway-4x4 | raceway | 4 | 4 | 5 |  |  | [13] |
-| raceway-6x4 | raceway | 6 | 4 | 5 |  |  | [14] |
-| raceway-12x4 | raceway | 12 | 4 | 5 |  |  | [15] |
-| raceway-24x4 | raceway | 24 | 4 | 5 |  |  | [16] |
-| jhook-2 | jhook | 2 | 2 | 4 | 2 | 4 | [17] |
-| jhook-3 | jhook | 3 | 3 | 4 | 3 | 4 | [18] |
-| jhook-4 | jhook | 4 | 4 | 4 | 4 | 4 | [19] |
-| u-hook-8 | jhook | 8 | 2.6 | 4 |  | 4 | [20] |
-| u-hook-12 | jhook | 12 | 2.7 | 4 |  | 4 | [21] |
-| double-jhook-7 | jhook | 7.25 | 2 | 4 |  | 4 | [22] |
-| sling-6x4 | jhook | 6 | 4 | 4 |  | 4 | [23] |
-| sling-6x4-pedestal | jhook | 6 | 4 | 4 |  | 4 | [24] |
-| loop-2 | jhook | 2 | 2 | 4 |  | 4 | [25] |
-| loop-2-1-2 | jhook | 2.5 | 2.5 | 4 |  | 4 | [26] |
-| loop-5 | jhook | 5 | 5 | 4 |  | 4 | [27] |
-| bridle-ring-1-1-4 | jhook | 1.25 | 1.25 | 4 |  | 4 | [28] |
-| bridle-ring-2 | jhook | 2 | 2 | 4 |  | 4 | [29] |
+| `slug` | `carrier` | `width_in` | `depth_in` | `span_ft` | `ventilated` | `diameter_in` | `spacing_ft` | Source |
+|---|---|---|---|---|---|---|---|---|
+| ladder-6x4 | ladder | 6 | 4 | 12 |  |  |  | [1] |
+| ladder-12x4 | ladder | 12 | 4 | 12 |  |  |  | [1] |
+| ladder-18x4 | ladder | 18 | 4 | 12 |  |  |  | [1] |
+| ladder-24x4 | ladder | 24 | 4 | 12 |  |  |  | [1] |
+| ladder-30x4 | ladder | 30 | 4 | 12 |  |  |  | [1] |
+| ladder-36x6 | ladder | 36 | 6 | 12 |  |  |  | [1] |
+| ventilated-12x4 | ventilated | 12 | 4 | 12 |  |  |  | [1] |
+| ventilated-24x4 | ventilated | 24 | 4 | 12 |  |  |  | [1] |
+| solid-12x4 | solid | 12 | 4 | 12 |  |  |  | [1] |
+| solid-24x4 | solid | 24 | 4 | 12 |  |  |  | [1] |
+| channel-4x2 | channel | 4 | 2 | 8 |  |  |  | [2] |
+| channel-4x2-ventilated | channel | 4 | 2 | 8 | true |  |  | [3] |
+| basket-12x4 | basket | 12 | 4 | 5 |  |  |  | [4] |
+| basket-18x4 | basket | 18 | 4 | 5 |  |  |  | [4] |
+| basket-24x4 | basket | 24 | 4 | 5 |  |  |  | [4] |
+| runway-12 | runway | 12 | 1.5 | 5 |  |  |  | [5] |
+| runway-18 | runway | 18 | 1.5 | 5 |  |  |  | [5] |
+| runway-24 | runway | 24 | 1.5 | 5 |  |  |  | [5] |
+| wireway-4x4 | wireway | 4 | 4 | 5 |  |  |  | [6] |
+| wireway-6x6 | wireway | 6 | 6 | 5 |  |  |  | [7] |
+| wireway-8x8 | wireway | 8 | 8 | 5 |  |  |  | [8] |
+| jhook-3-4 | jhook | 0.75 | 0.75 | 4 |  | 0.75 | 4 | [9] |
+| jhook-1 | jhook | 1 | 1 | 4 |  | 1 | 4 | [10] |
+| jhook-1-5-16 | jhook | 1.3125 | 1.3125 | 4 |  | 1.3125 | 4 | [11] |
+| raceway-2x2 | raceway | 2 | 2 | 3 |  |  |  | [12] |
+| raceway-6x2 | raceway | 6 | 2 | 5 |  |  |  | [13] |
+| raceway-4x4 | raceway | 4 | 4 | 5 |  |  |  | [14] |
+| raceway-6x4 | raceway | 6 | 4 | 5 |  |  |  | [15] |
+| raceway-12x4 | raceway | 12 | 4 | 5 |  |  |  | [16] |
+| raceway-24x4 | raceway | 24 | 4 | 5 |  |  |  | [17] |
+| jhook-2 | jhook | 2 | 2 | 4 |  | 2 | 4 | [18] |
+| jhook-3 | jhook | 3 | 3 | 4 |  | 3 | 4 | [19] |
+| jhook-4 | jhook | 4 | 4 | 4 |  | 4 | 4 | [20] |
+| u-hook-8 | jhook | 8 | 2.6 | 4 |  |  | 4 | [21] |
+| u-hook-12 | jhook | 12 | 2.7 | 4 |  |  | 4 | [22] |
+| double-jhook-7 | jhook | 7.25 | 2 | 4 |  |  | 4 | [23] |
+| sling-6x4 | jhook | 6 | 4 | 4 |  |  | 4 | [24] |
+| sling-6x4-pedestal | jhook | 6 | 4 | 4 |  |  | 4 | [25] |
+| loop-2 | jhook | 2 | 2 | 4 |  |  | 4 | [26] |
+| loop-2-1-2 | jhook | 2.5 | 2.5 | 4 |  |  | 4 | [27] |
+| loop-5 | jhook | 5 | 5 | 4 |  |  | 4 | [28] |
+| bridle-ring-1-1-4 | jhook | 1.25 | 1.25 | 4 |  |  | 4 | [29] |
+| bridle-ring-2 | jhook | 2 | 2 | 4 |  |  | 4 | [30] |
 
 **Sources**
 
 1. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)
 2. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: channel cable tray, 3 to 6 in wide; typical 8 ft span
-3. Typical wire mesh (basket) tray size as makers publish it; 5 ft span as pathways.tray takes for small baskets
-4. Typical telecommunications cable runway (ladder rack): 1.5 in stringers, 12 to 24 in wide, supported about every 5 ft
-5. UL 870 wireway, 4 in square; NEC 376.30(A), supports at intervals of at most 1.5 m (5 ft)
-6. UL 870 wireway, 6 in square; NEC 376.30(A), supports at intervals of at most 1.5 m (5 ft)
-7. UL 870 wireway, 8 in square; NEC 376.30(A), supports at intervals of at most 1.5 m (5 ft)
-8. Typical 3/4 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-9. Typical 1 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-10. Typical 1-5/16 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-11. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 14 to 22: size 2 x 2 in, supported every 2 to 3 ft; Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026) (needs validation, pending)
-12. CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 2 x 6 in (height by width), straight sections span up to 5 ft (needs validation, pending)
-13. CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 4 in (height by width), straight sections span up to 5 ft (needs validation, pending)
-14. CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 6 in (height by width), straight sections span up to 5 ft (needs validation, pending)
-15. CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 12 in (height by width), straight sections span up to 5 ft (needs validation, pending)
-16. CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 24 in (height by width), straight sections span up to 5 ft (needs validation, pending)
-17. Typical 2 in J-hook as makers publish it; spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-18. Typical 3 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-19. Typical 4 in J-hook as makers publish it; spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-20. U-hook, 8 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-21. U-hook, 12 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-22. Double J-hook, 7-1/4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-23. Adjustable cable sling, 6 x 4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-24. Adjustable cable sling on a floor pedestal, 6 x 4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-25. Cable loop, 2 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-26. Cable loop, 2-1/2 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-27. Cable loop, 5 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-28. Bridle ring, 1-1/4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
-29. Bridle ring, 2 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+3. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems, and Eaton, B-Line series Cable Tray Systems (CA302006EN): channel cable tray with a ventilated bottom, 3 to 6 in wide; typical 8 ft span (needs validation, pending)
+4. Typical wire mesh (basket) tray size as makers publish it; 5 ft span as pathways.tray takes for small baskets
+5. Typical telecommunications cable runway (ladder rack): 1.5 in stringers, 12 to 24 in wide, supported about every 5 ft
+6. UL 870 wireway, 4 in square; NEC 376.30(A), supports at intervals of at most 1.5 m (5 ft)
+7. UL 870 wireway, 6 in square; NEC 376.30(A), supports at intervals of at most 1.5 m (5 ft)
+8. UL 870 wireway, 8 in square; NEC 376.30(A), supports at intervals of at most 1.5 m (5 ft)
+9. Typical 3/4 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+10. Typical 1 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+11. Typical 1-5/16 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+12. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 14 to 22: size 2 x 2 in, supported every 2 to 3 ft; Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026) (needs validation, pending)
+13. CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 2 x 6 in (height by width), straight sections span up to 5 ft (needs validation, pending)
+14. CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 4 in (height by width), straight sections span up to 5 ft (needs validation, pending)
+15. CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 6 in (height by width), straight sections span up to 5 ft (needs validation, pending)
+16. CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 12 in (height by width), straight sections span up to 5 ft (needs validation, pending)
+17. CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 24 in (height by width), straight sections span up to 5 ft (needs validation, pending)
+18. Typical 2 in J-hook as makers publish it; spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+19. Typical 3 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+20. Typical 4 in J-hook as makers publish it; spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+21. U-hook, 8 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+22. U-hook, 12 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+23. Double J-hook, 7-1/4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+24. Adjustable cable sling, 6 x 4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+25. Adjustable cable sling on a floor pedestal, 6 x 4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+26. Cable loop, 2 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+27. Cable loop, 2-1/2 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+28. Cable loop, 5 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+29. Bridle ring, 1-1/4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
+30. Bridle ring, 2 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway
