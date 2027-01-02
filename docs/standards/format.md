@@ -257,6 +257,7 @@ An **item**:
 | `carrier` | for a tray, what it is, such as `ladder` | |
 | `elevation_mm` | for a tray, the height of its bottom above the floor | |
 | `facing` | the way its front faces, or the way a tray runs: `north`, `south`, `east` or `west` | |
+| `system` | the system it belongs to: `telecom`, `power`, `security` or `av`; left out where that is the usual one for its kind | |
 | `clearance` | the space to keep clear: the slug of a published clearance, or a distance for each side | |
 | `at` | two **statements**, one side to side and one front to back; for a tray three, its two ends and one across it | |
 | `reason` | why it has that clearance | |
