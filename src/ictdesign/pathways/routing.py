@@ -588,7 +588,10 @@ def route_cables(
             segs.setdefault(c.pathway, []).append(c)
     fits = [c for c in parts if c.kind in ("bend", "tee", "cross", "connector", "reducer",
                                            *VERTICAL_KINDS)]  # fmt: skip
-    falls = {(c.mount, c.pathway): c.key for c in parts if c.kind == "waterfall"}
+    falls: dict[tuple[str, str], list[str]] = {}  # one over each vertical manager
+    for c in parts:
+        if c.kind == "waterfall":
+            falls.setdefault((c.mount, c.pathway), []).append(c.key)
     net = network(layout)
     routed: list[RoutedCable] = []
     laid: list[RoutedCable] = []  # the same, each breakout as its trunk and its legs
@@ -647,18 +650,18 @@ def route_cables(
                      tuple(laid))  # fmt: skip
 
 
-def _falls(falls: Mapping[tuple[str, str], str], layout: Layout, rack: int,
+def _falls(falls: Mapping[tuple[str, str], list[str]], layout: Layout, rack: int,
            pathway: str) -> tuple[str, ...]:  # fmt: skip
-    """The waterfall a cable takes from ``pathway`` to a rack, if there is one."""
+    """The waterfalls a cable takes from ``pathway`` to a rack, if there are any: one over each of
+    the rack's vertical managers, which share its conductors."""
     from ..spaces.keys import rack_key
 
-    key = falls.get((rack_key(layout, layout.racks[rack]), pathway))
-    return () if key is None else (key,)
+    return tuple(falls.get((rack_key(layout, layout.racks[rack]), pathway), ()))
 
 
 def _legs(layout: Layout, cable: Cable, fan: PlacedBreakout, od_mm: float, net: Any,
           segs: dict[str, list[Component]], fits: list[Component],
-          falls: Mapping[tuple[str, str], str],
+          falls: Mapping[tuple[str, str], list[str]],
           ) -> tuple[list[RoutedCable], dict[tuple[str, str], tuple[float, float]]]:  # fmt: skip
     """A breakout's legs as cables of their own from its body on, and where each runs along every
     segment it passes."""

@@ -19,7 +19,8 @@ ROOT = Path(__file__).parents[1]
 HEAD = {"format": "ictdesign.hall-layout", "schema": 1}
 HALL = example_texts()[0]
 SCHEMA = hall_schema()
-OTHER = ("command-line.md", "planning.md")  # their TOML is of a loss budget and a case
+# Their TOML is of a loss budget, a case and a hall template.
+OTHER = ("command-line.md", "planning.md", "study-a-hall-template.md")
 
 
 def in_the_guides():
