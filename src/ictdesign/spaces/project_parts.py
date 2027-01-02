@@ -75,7 +75,7 @@ class KeptPart:
     part: Equipment | DeviceType
     row: Equipment | DeviceType | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not self.part.slug:
             raise RackError(f"{_name(self.part)} has no slug: a project keeps its parts by slug.")
         if self.row is not None and (type(self.row) is not type(self.part)
@@ -91,7 +91,7 @@ class ProjectParts:
     name: str
     kept: tuple[KeptPart, ...] = ()
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         slugs = [k.part.slug for k in self.kept]
         if twice := sorted({s for s in slugs if slugs.count(s) > 1}):
             raise RackError(f"{self.name} keeps {', '.join(twice)} more than once.")
