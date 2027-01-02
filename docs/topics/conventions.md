@@ -122,6 +122,14 @@ On a plan, the arrow at a door that people only leave by points out of the room;
 - **Enforced by:** `ictdesign.spaces.floor.floor_plan`, `tests/test_floor_doors.py::test_an_exits_arrow_points_out`
 - **Source:** ictdesign design convention
 
+### labeled-view-spread-out
+
+In a labeled 3D view, the parts that are named stand apart on the page and no two leaders cross: widen the room or move a part before adding a label to it.
+
+- **Basis:** convention, reported as warning by default
+- **Enforced by:** `tests/test_refsheet_tray_parts.py::test_the_named_spots_stand_apart`, `tests/test_refsheet_tray_parts.py::test_no_two_leaders_cross`
+- **Source:** ictdesign design convention, from a review of a telecom room drawing on 2027-01-01
+
 ## Spaces
 
 ### hall-doors-on-corridors

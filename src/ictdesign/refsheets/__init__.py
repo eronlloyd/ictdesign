@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(80, ['25-pair-color-code', 'a-door-wired', 'aerial-clearances'])
+(81, ['25-pair-color-code', 'a-door-wired', 'aerial-clearances'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -98,6 +98,7 @@ from .strand import messenger_strand
 from .subnetting import ipv4_subnetting
 from .telco import pair_25_color_code, telco_console
 from .transports import av_transports
+from .tray_parts import cable_tray_parts
 from .tray_sizes import cable_tray_sizes
 from .tray_spans import tray_fill_and_spans
 from .units_sheet import units_for_ict
@@ -128,6 +129,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "vehicle-barrier-ratings": vehicle_barrier_ratings,
     "horizontal-cabling": horizontal_cabling,
     "horizontal-pathways": horizontal_pathways,
+    "cable-tray-parts": cable_tray_parts,
     "cable-tray-sizes": cable_tray_sizes,
     "tia-606-identifiers": tia_606_identifiers,
     "rf-basics": rf_basics,
@@ -226,7 +228,8 @@ __all__ = [
     "ipv4_subnetting", "optical_loss_budget", "copper_channel",
     "pon_at_a_glance", "door_hardware_at_a_glance", "a_door_wired", "vehicle_barrier_ratings",
     "dori_at_a_glance",
-    "horizontal_cabling", "horizontal_pathways", "cable_tray_sizes", "tia_606_identifiers",
+    "horizontal_cabling", "horizontal_pathways", "cable_tray_parts", "cable_tray_sizes",
+    "tia_606_identifiers",
     "rf_basics", "wifi_bands_and_walls", "das_passives",
     "erces_at_a_glance", "osp_cables_compared", "messenger_strand",
     "outside_plant_symbols", "aerial_clearances",

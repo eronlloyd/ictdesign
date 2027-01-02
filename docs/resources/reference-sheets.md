@@ -557,6 +557,19 @@ A 19 in rack is measured in rack units of 1.75 in, each with three holes in a pa
 - **Data:** [JSON](../howto/data/rack-anatomy.json) · [EIA/ECA-310 rail dimensions CSV](../howto/data/rack-anatomy-rails.csv)
 - **To be verified:** EIA/ECA-310-E dimensions in data/rack_rails.toml
 
+### The parts of a cable tray system
+
+r1 · 1 page
+
+[![A telecom room with two rows of cabinets, seen from above one corner. Ladder tray climbs the wall and runs over both rows, basket tray runs between them, and a small channel enters the side of a cabinet. Each part is named where it is: Trapeze support, hangs the tray from above; Vertical bend segments, turn the riser onto its level; Ladder tray, carries the backbone cables; Riser, climbs from the floor below; Riser support, holds the riser to the wall; Horizontal bend, 45°, turns in two easy steps; Waterfall, lets cables down into a cabinet; Horizontal tee, sends a branch to the front row; Divider, keeps two systems apart; Reducer, narrows past the last cabinet; Horizontal bend, 90°, sweeps at the cables' radius; Vertical inside bend, 45°, levels out after a step down; Basket tray, carries the lighter cables; Cover, solid, flanged, keeps dirt and drips out; Blind end, closes an open end; Ventilated channel, carries a few cables to one cabinet; Box connector, joins a tray to a cabinet's side.](sheets/cable-tray-parts.png){ loading=lazy }](sheets/cable-tray-parts-letter.pdf)
+
+A backbone climbs the wall, runs over two rows of cabinets and drops into each one. Blue is ladder, orange is basket, purple is channel. Cables leave where it is green.
+
+- **Print:** [PDF, US Letter](sheets/cable-tray-parts-letter.pdf) · [PDF, ISO A4](sheets/cable-tray-parts-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/cable-tray-parts.png) · [SVG](sheets/cable-tray-parts.svg)
+- **Data:** [JSON](../howto/data/cable-tray-parts.json) · [The parts of a cable tray system CSV](../howto/data/cable-tray-parts-parts.csv)
+- **To be verified:** NEMA BI 50015 (formerly VE 1) and makers' catalogs for the names of the parts
+
 ### Working clearances: around racks and in front of electrical equipment
 
 r3 · 1 page

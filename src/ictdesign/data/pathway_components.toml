@@ -10,6 +10,7 @@
 # at), for J-hooks the hook's diameter_in and spacing_ft, and optionally material (a key of
 # pathways.components.MATERIALS; left out, the carrier's usual finish, a design default)
 # and radius_in (the inside radius of its bends and tees; left out, data/bend_radius.toml's).
+# `ventilated` marks a channel with openings in its bottom.
 
 [generic]
 name = "Generic standard sizes"
@@ -101,6 +102,15 @@ width_in = 4
 depth_in = 2
 span_ft = 8
 source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: channel cable tray, 3 to 6 in wide; typical 8 ft span"
+
+[[generic.products]]
+slug = "channel-4x2-ventilated"
+carrier = "channel"
+ventilated = true
+width_in = 4
+depth_in = 2
+span_ft = 8
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems, and Eaton, B-Line series Cable Tray Systems (CA302006EN): channel cable tray with a ventilated bottom, 3 to 6 in wide; typical 8 ft span (needs validation, pending)"
 
 [[generic.products]]
 slug = "basket-12x4"
