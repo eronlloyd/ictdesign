@@ -8,6 +8,9 @@
 #   our own words; check = the library check that tests it; coverage = covered, partial,
 #   not-covered or out-of-scope (a parent's comes from its children). Every row is proposed
 #   until reviewed, and the kinds are our reading, to be confirmed against the code.
+# [[provision.value]]: a number the provision fixes, which spaces.clearances reads. The fields they
+#   read: voltage_to_ground_v (nominal), condition (1, 2 or 3, as clearances.toml says),
+#   equipment_width_mm and equipment_height_mm.
 
 [document]
 slug = "nfpa-70"
@@ -30,7 +33,70 @@ kind = "requirement"
 summary = "Depth by voltage to ground and condition"
 check = "spaces.clearances.working_space"
 coverage = "covered"
-source = "NFPA 70 (NEC) 110.26(A)(1); data/clearances.toml [[working_space]] (needs validation, pending)"
+source = "NFPA 70 (NEC) 110.26(A)(1) (needs validation, pending)"
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 900
+when = "voltage_to_ground_v <= 150 and condition = 1"
+note = "From a published summary of the 2020 edition (data/clearances.toml); check it in this edition."
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 900
+when = "voltage_to_ground_v <= 150 and condition = 2"
+note = "From a published summary of the 2020 edition (data/clearances.toml); check it in this edition."
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 900
+when = "voltage_to_ground_v <= 150 and condition = 3"
+note = "From a published summary of the 2020 edition (data/clearances.toml); check it in this edition."
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 900
+when = "voltage_to_ground_v > 150 and voltage_to_ground_v <= 600 and condition = 1"
+note = "From a published summary of the 2020 edition (data/clearances.toml); check it in this edition."
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 1000
+when = "voltage_to_ground_v > 150 and voltage_to_ground_v <= 600 and condition = 2"
+note = "From a published summary of the 2020 edition (data/clearances.toml); check it in this edition."
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 1200
+when = "voltage_to_ground_v > 150 and voltage_to_ground_v <= 600 and condition = 3"
+note = "From a published summary of the 2020 edition (data/clearances.toml); check it in this edition."
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 900
+when = "voltage_to_ground_v > 600 and voltage_to_ground_v <= 1000 and condition = 1"
+note = "From a published summary of the 2020 edition (data/clearances.toml); check it in this edition."
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 1200
+when = "voltage_to_ground_v > 600 and voltage_to_ground_v <= 1000 and condition = 2"
+note = "From a published summary of the 2020 edition (data/clearances.toml); check it in this edition."
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 1500
+when = "voltage_to_ground_v > 600 and voltage_to_ground_v <= 1000 and condition = 3"
+note = "From a published summary of the 2020 edition (data/clearances.toml); check it in this edition."
 
 [[provision]]
 point = "working-space/width"
@@ -39,7 +105,13 @@ kind = "requirement"
 summary = "Width of the equipment or the minimum, whichever is greater"
 check = "spaces.clearances.working_space"
 coverage = "covered"
-source = "NFPA 70 (NEC) 110.26(A)(2); data/clearances.toml [[working_space]] (needs validation, pending)"
+source = "NFPA 70 (NEC) 110.26(A)(2) (needs validation, pending)"
+
+[[provision.value]]
+name = "width_mm"
+op = ">="
+value = "max(762, equipment_width_mm)"
+note = "From a published summary of the 2020 edition (data/clearances.toml); check it in this edition."
 
 [[provision]]
 point = "working-space/height"
@@ -48,7 +120,13 @@ kind = "requirement"
 summary = "Height of the equipment or the minimum, whichever is greater"
 check = "spaces.clearances.working_space"
 coverage = "covered"
-source = "NFPA 70 (NEC) 110.26(A)(3); data/clearances.toml [[working_space]] (needs validation, pending)"
+source = "NFPA 70 (NEC) 110.26(A)(3) (needs validation, pending)"
+
+[[provision.value]]
+name = "height_mm"
+op = ">="
+value = "max(2000, equipment_height_mm)"
+note = "From a published summary of the 2020 edition (data/clearances.toml); check it in this edition."
 
 [[provision]]
 point = "communications"

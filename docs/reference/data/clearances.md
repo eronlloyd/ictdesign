@@ -11,13 +11,13 @@ service and airflow: front, rear, left and right (mm), measured from the rack's 
 face. A side left out needs no clearance of its own (racks may stand side by side).
 [[working_space]]: NFPA 70 (NEC) 110.26(A) working space in front of electrical equipment
 likely to be examined, adjusted, serviced or maintained while energized (a panelboard, a
-rack-mounted UPS or PDU with exposed live parts). Depth by the nominal voltage to ground
-(up to volts_max) and the condition: 1, exposed live parts on one side and none or
-grounded parts on the other; 2, exposed live parts on one side and grounded parts on the
+rack-mounted UPS or PDU with exposed live parts). A row holds no distance: `provisions` names
+the provisions that do (data/provisions/nfpa-70.toml), so each limit is kept in one place. The
+depth goes by the nominal voltage to ground (up to volts_max) and the condition: 1, exposed
+live parts on one side and none or grounded parts on the other; 2, exposed live parts on one side and grounded parts on the
 other (concrete, brick and tile walls count as grounded); 3, exposed live parts on both
-sides. The width is the equipment's or this, whichever is greater; the height the
-equipment's or this, whichever is greater. Check the edition adopted where you build.
-`provisions` names the provisions each row serves (data/provisions/nfpa-70.toml).
+sides. The width is the equipment's or the least width, whichever is greater, and so is the
+height. Check the edition adopted where you build.
 
 Lengths in mm (or _in, converted when read). These are planning values: the standard and
 the equipment's installation manual govern.
@@ -43,11 +43,11 @@ the equipment's installation manual govern.
 
 3 rows.
 
-| `slug` | `provisions` | `name` | `volts_max` | `condition1_mm` | `condition2_mm` | `condition3_mm` | `width_mm` | `height_mm` | Source |
-|---|---|---|---|---|---|---|---|---|---|
-| nec-110-26-150v | [nfpa-70:2023/working-space/depth, nfpa-70:2023/working-space/width, nfpa-70:… | NEC 110.26, 0–150 V to ground (208Y/120 V) | 150 | 900 | 900 | 900 | 762 | 2000 | [1] |
-| nec-110-26-600v | [nfpa-70:2023/working-space/depth, nfpa-70:2023/working-space/width, nfpa-70:… | NEC 110.26, 151–600 V to ground (480Y/277 V) | 600 | 900 | 1000 | 1200 | 762 | 2000 | [1] |
-| nec-110-26-1000v | [nfpa-70:2023/working-space/depth, nfpa-70:2023/working-space/width, nfpa-70:… | NEC 110.26, 601–1000 V to ground | 1000 | 900 | 1200 | 1500 | 762 | 2000 | [1] |
+| `slug` | `provisions` | `name` | `volts_max` | Source |
+|---|---|---|---|---|
+| nec-110-26-150v | [nfpa-70:2023/working-space/depth, nfpa-70:2023/working-space/width, nfpa-70:… | NEC 110.26, 0–150 V to ground (208Y/120 V) | 150 | [1] |
+| nec-110-26-600v | [nfpa-70:2023/working-space/depth, nfpa-70:2023/working-space/width, nfpa-70:… | NEC 110.26, 151–600 V to ground (480Y/277 V) | 600 | [1] |
+| nec-110-26-1000v | [nfpa-70:2023/working-space/depth, nfpa-70:2023/working-space/width, nfpa-70:… | NEC 110.26, 601–1000 V to ground | 1000 | [1] |
 
 **Sources**
 

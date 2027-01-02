@@ -871,6 +871,7 @@ nav = [
     { "markups" = "reference/markups.md" },
     { "mcp" = "reference/mcp.md" },
     { "netbox" = "reference/netbox.md" },
+    { "new_edition" = "reference/new_edition.md" },
     { "package" = "reference/package.md" },
     { "precision" = "reference/precision.md" },
     { "preview" = "reference/preview.md" },

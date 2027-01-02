@@ -6,13 +6,13 @@
 #   face. A side left out needs no clearance of its own (racks may stand side by side).
 # [[working_space]]: NFPA 70 (NEC) 110.26(A) working space in front of electrical equipment
 #   likely to be examined, adjusted, serviced or maintained while energized (a panelboard, a
-#   rack-mounted UPS or PDU with exposed live parts). Depth by the nominal voltage to ground
-#   (up to volts_max) and the condition: 1, exposed live parts on one side and none or
-#   grounded parts on the other; 2, exposed live parts on one side and grounded parts on the
+#   rack-mounted UPS or PDU with exposed live parts). A row holds no distance: `provisions` names
+#   the provisions that do (data/provisions/nfpa-70.toml), so each limit is kept in one place. The
+#   depth goes by the nominal voltage to ground (up to volts_max) and the condition: 1, exposed
+#   live parts on one side and none or grounded parts on the other; 2, exposed live parts on one side and grounded parts on the
 #   other (concrete, brick and tile walls count as grounded); 3, exposed live parts on both
-#   sides. The width is the equipment's or this, whichever is greater; the height the
-#   equipment's or this, whichever is greater. Check the edition adopted where you build.
-#   `provisions` names the provisions each row serves (data/provisions/nfpa-70.toml).
+#   sides. The width is the equipment's or the least width, whichever is greater, and so is the
+#   height. Check the edition adopted where you build.
 #
 # Lengths in mm (or _in, converted when read). These are planning values: the standard and
 # the equipment's installation manual govern.
@@ -46,11 +46,6 @@ provisions = ["nfpa-70:2023/working-space/depth", "nfpa-70:2023/working-space/wi
               "nfpa-70:2023/working-space/height"]
 name = "NEC 110.26, 0–150 V to ground (208Y/120 V)"
 volts_max = 150
-condition1_mm = 900
-condition2_mm = 900
-condition3_mm = 900
-width_mm = 762
-height_mm = 2000
 source = "NFPA 70 (NEC) 2020, 110.26(A)(1)-(3), as summarized in IAEI Magazine, July-August 2020, https://iaeimagazine.org/issue/july-august-2020/working-space-requirements-for-electrical-panelboards/"
 
 [[working_space]]
@@ -59,11 +54,6 @@ provisions = ["nfpa-70:2023/working-space/depth", "nfpa-70:2023/working-space/wi
               "nfpa-70:2023/working-space/height"]
 name = "NEC 110.26, 151–600 V to ground (480Y/277 V)"
 volts_max = 600
-condition1_mm = 900
-condition2_mm = 1000
-condition3_mm = 1200
-width_mm = 762
-height_mm = 2000
 source = "NFPA 70 (NEC) 2020, 110.26(A)(1)-(3), as summarized in IAEI Magazine, July-August 2020, https://iaeimagazine.org/issue/july-august-2020/working-space-requirements-for-electrical-panelboards/"
 
 [[working_space]]
@@ -72,11 +62,6 @@ provisions = ["nfpa-70:2023/working-space/depth", "nfpa-70:2023/working-space/wi
               "nfpa-70:2023/working-space/height"]
 name = "NEC 110.26, 601–1000 V to ground"
 volts_max = 1000
-condition1_mm = 900
-condition2_mm = 1200
-condition3_mm = 1500
-width_mm = 762
-height_mm = 2000
 source = "NFPA 70 (NEC) 2020, 110.26(A)(1)-(3), as summarized in IAEI Magazine, July-August 2020, https://iaeimagazine.org/issue/july-august-2020/working-space-requirements-for-electrical-panelboards/"
 
 # [[overhead]]: clear space kept above and around overhead cable pathways, read by
