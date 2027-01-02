@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/tracker-1.schema.json",
+  "title": "ictdesign tracker, schema 1",
+  "description": "The ``items`` of one design, open and settled. ``add``, ``record`` and ``sync`` give a new one; nothing is ever taken out, so a number always means the same item.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.tracker",
+        "ictdesigntools.tracker"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Item"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "schema"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Event": {
+      "type": "object",
+      "title": "Event",
+      "description": "Something that happened to an item: when (``on``, as ISO 8601) and ``by`` whom, with only what changed. ``title``, ``status``, ``owner``, ``due`` and the ``links`` are None when they stay as they were; an empty owner or due date takes it away. ``note`` says why, and ``evidence`` has files that show it.",
+      "properties": {
+        "on": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "open",
+                "waiting",
+                "done",
+                "closed",
+                "declined"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "due": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "links": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Link"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Link"
+          }
+        }
+      },
+      "required": [
+        "on",
+        "by"
+      ],
+      "additionalProperties": false
+    },
+    "Item": {
+      "type": "object",
+      "title": "Item",
+      "description": "One thing to settle, by its ``number`` in the design. Its ``log`` has what happened to it, the oldest first, and everything else about it is worked out from that. ``origin`` is the finding that raised it, when a check did.",
+      "properties": {
+        "number": {
+          "type": "integer"
+        },
+        "log": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Event"
+          }
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "task",
+            "finding",
+            "question",
+            "decision",
+            "punch"
+          ]
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Origin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "number",
+        "log"
+      ],
+      "additionalProperties": false
+    },
+    "Link": {
+      "type": "object",
+      "title": "Link",
+      "description": "What an item is about: its ``kind``, its id there (``to``), and a ``mark`` of what it was when it was linked. An empty mark says that there was no such thing.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "part",
+            "spec",
+            "sheet",
+            "rule",
+            "markup",
+            "file"
+          ]
+        },
+        "to": {
+          "type": "string"
+        },
+        "mark": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "Origin": {
+      "type": "object",
+      "title": "Origin",
+      "description": "The finding that raised an item: the ``rule`` that failed, what it failed ``about``, the ``part`` of the package it was run on and the problem's ``kind``, as in a ``design_validation.Result``.",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "about": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "part": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

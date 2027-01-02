@@ -84,6 +84,7 @@ True
 | Design | `ictdesign.design` | [`design.Design`](../reference/design.md) |
 | Markups on a design | `ictdesign.markups` | [`markups.design.DesignMarkups`](../reference/markups/design.md) |
 | Sequence that explains a drawing | `ictdesign.sequence` | [`draw.sequence.Sequence`](../reference/draw/sequence.md) |
+| Tracked items of a design | `ictdesign.tracker` | [`tracking.Tracker`](../reference/tracking.md) |
 | Version of a design | `ictdesign.version` | [`versions.Version`](../reference/versions.md) |
 | Tray study | `ictdesign.tray-study` | [`routing.tray_records.TrayRecords`](../reference/routing/tray_records.md) |
 | Layout of a whole floor | `ictdesign.layout` | [`spaces.floor.Layout`](../reference/spaces/floor.md) |
@@ -238,7 +239,8 @@ schema until its `format` and `schema` are added.
 [version](../schemas/version-1.schema.json) ·
 [layout](../schemas/layout-1.schema.json) ·
 [module](../schemas/module-1.schema.json) ·
-[sequence](../schemas/sequence-1.schema.json)
+[sequence](../schemas/sequence-1.schema.json) ·
+[tracker](../schemas/tracker-1.schema.json)
 
 ```pycon
 >>> from ictdesign.serialize import json_schema, schema_file

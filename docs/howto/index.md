@@ -554,6 +554,9 @@ package covers.
 - [Validate a whole design with one command](validate-a-design.md): one command that runs every
   check and checklist on a design, adds an owner's own rules, says what it couldn't tell, and stops
   a pipeline on an error.
+- [Track what a design still needs settled](track-items.md): one list of what a design still needs
+  settled, each item linked to a rack, a sheet or a rule: raised by the checks or by you, and
+  reported again when its subject changes.
 - [Design with an agent through MCP](mcp-server.md): the `ictdesign-mcp` server connected to a
   client, a design built and checked step by step, the evaluation set and the security notes.
 - [Test how well an AI agent uses the library](test-an-agent.md): twelve tasks for an AI agent that

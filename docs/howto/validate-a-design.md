@@ -152,3 +152,6 @@ In GitHub Actions, one step checks each design in the repository:
 ```
 
 [Checking designs in a pipeline](command-line.md) has the rest of the commands.
+
+To keep what it found as a list with owners and due dates, and to see what was settled, go on to
+[tracking what a design still needs settled](track-items.md).

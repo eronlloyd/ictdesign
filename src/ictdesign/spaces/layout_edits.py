@@ -55,8 +55,8 @@ if TYPE_CHECKING:
     from ..geometry.plan import Point
     from .floor import Layout
 
-__all__ = ["EDITS", "PARTS", "add", "add_row", "change", "edit", "find", "move", "remove",
-           "start"]  # fmt: skip
+__all__ = ["EDITS", "PARTS", "add", "add_row", "change", "edit", "find", "move", "records",
+           "remove", "start"]  # fmt: skip
 
 
 class _Part(NamedTuple):
@@ -238,6 +238,40 @@ def find(layout: Layout, key: str) -> dict[str, Any]:
         return {k: v for k, v in place.entry.items() if k != TAG}
     entry = place.entry
     return {**entry["rack"], **{k: v for k, v in entry.items() if k != "rack"}}
+
+
+def records(layout: Layout) -> dict[str, dict[str, Any]]:
+    """Every part's record by its key, as ``find`` gives one, but a rack's is without its devices,
+    which have keys of their own.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+
+    Returns
+    -------
+    dict[str, dict[str, Any]]
+        The records, in the layout's order. Two parts with one key (``keys.duplicates``) give only
+        the last.
+
+    Examples
+    --------
+    >>> hall = start(None, "Hall 1", 12000, 9000)
+    >>> hall = add(hall, "pathway", name="Tray 1", points=[[500, 500], [9000, 500]])
+    >>> records(hall)
+    {'pathway:Tray 1': {'name': 'Tray 1', 'points': [[500, 500], [9000, 500]]}}
+    """
+    out = {}
+    for key, place in _places(layout, to_data(layout)):
+        entry = {k: v for k, v in place.entry.items() if k != TAG}
+        if place.part == "rack":
+            own = {k: v for k, v in entry.pop("rack").items() if k != "devices"}
+            entry = {**own, **entry}
+        elif place.rack is not None:  # a device: say which rack it is in
+            entry["rack"] = rack_key(layout, layout.racks[place.rack])
+        out[key] = entry
+    return out
 
 
 # --- reading and writing the record ------------------------------------------------------------
