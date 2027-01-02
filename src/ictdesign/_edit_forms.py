@@ -100,6 +100,15 @@ DESIGN: dict[str, Form] = {
         ("cable",),
         {"cable": 0},
     ),
+    "swap-device": Form(
+        "Give a named device another type, in the same place. Takes out its cables that don't fit.",
+        {
+            "device": _field(TEXT, "The device's name."),
+            "device_type": _field(TEXT, 'A slug from lookup("device-types").'),
+        },
+        ("device", "device_type"),
+        {"device": "FP-A1", "device_type": "patch-panel-24-1u"},
+    ),
     "remove-device": Form(
         "Take out a named device. Its cables stay until they are disconnected.",
         {"name": _field(TEXT, "The device's name.")},

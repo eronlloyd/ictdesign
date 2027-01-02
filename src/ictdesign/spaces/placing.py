@@ -152,6 +152,7 @@ from ..geometry.plan import (
     offset_curve,
     rect,
 )
+from ..lines import next_name
 from ..precision import EPS
 from ..problems import Problem
 from .clearances import SIDES, Clearance, clearance, working_space, zones
@@ -188,10 +189,12 @@ __all__ = [
     "drawing",
     "edit",
     "explain",
+    "extract",
     "fmt",
     "from_text",
     "guide",
     "infer",
+    "insert",
     "keep",
     "lay_tiles",
     "length_mm",
@@ -1815,16 +1818,6 @@ def _from_wall(plan: RoomPlan, axis: int, at: float) -> Statement:
     return Statement("", _wall_name(plan, wall), "", round(off, 6))
 
 
-def _free_name(name: str, taken: Collection[str]) -> str:
-    """The next name like it that isn't in use: ``R3`` after ``R1`` when there is an ``R2``."""
-    m = re.fullmatch(r"(.*?)(\d+)", name)
-    stem, number, wide = (m[1], int(m[2]), len(m[2])) if m else (f"{name}-", 1, 1)
-    number += 1
-    while (new := f"{stem}{number:0{wide}d}") in taken:
-        number += 1
-    return new
-
-
 def copy(plan: RoomPlan, name: str, at: Sequence[str], others: Sequence[str] = (),
          reason: str = "") -> RoomPlan:  # fmt: skip
     """Put a copy of an item where ``at`` says, under the next free name, and copies of the
@@ -1870,7 +1863,7 @@ def copy(plan: RoomPlan, name: str, at: Sequence[str], others: Sequence[str] = (
     held = _several(plan, (name, *others), 1, "copy")
     names: dict[str, str] = {}
     for n in held:
-        names[n] = _free_name(n, {*_names(plan), *names.values()})
+        names[n] = next_name(n, {*_names(plan), *names.values()})
 
     def of(s: Statement) -> Statement:
         return replace(s, to=names.get(s.to, s.to), reason=s.reason.partition(APPROVED)[0])
@@ -1880,6 +1873,161 @@ def copy(plan: RoomPlan, name: str, at: Sequence[str], others: Sequence[str] = (
     with_them = replace(plan, items=(*plan.items, *new))
     copies = list(names.values())
     return place_together(_valid(with_them), copies[0], at, copies[1:], reason)
+
+
+def extract(plan: RoomPlan, names: Sequence[str]) -> RoomPlan:
+    """Some items of a room as a plan of their own, to keep and ``insert`` again: a room just large
+    enough for them. What they say about each other stays, and the rest is said from its walls.
+    Doors, guides, rules and locks are left out.
+
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 30 in from west wall
+    ... rack R2, generic-2-post-45u
+    ...   left 6 in from R1 right
+    ...   front aligned with R1 front
+    ... ''')
+    >>> print(to_text(extract(plan, ["R1", "R2"])))
+    room R1, 1192.4 mm x 380 mm
+    rack R1, generic-2-post-45u, facing south
+      rear 0 in from north wall
+      left 0 in from west wall
+    rack R2, generic-2-post-45u, facing south
+      left 6 in from R1 right
+      front aligned with R1 front
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    names
+        The items, the one to place the rest by first.
+
+    Returns
+    -------
+    RoomPlan
+        The piece.
+
+    Raises
+    ------
+    PlanError
+        One of them doesn't exist, or none is given.
+    """
+    held, every = _several(plan, names, 1, "copy"), positions(plan)
+    boxes = [every[n] for n in held]
+    x, y = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    room = RoomPlan(held[0], max(b[2] for b in boxes) - x, max(b[3] for b in boxes) - y)
+
+    def of(it: Item) -> Item:
+        x0, y0, x1, y1 = every[it.name]
+        box = (x0 - x, y0 - y, x1 - x, y1 - y)
+        return replace(it, at=tuple(
+            replace(s, reason=s.reason.partition(APPROVED)[0]) if s.to in held
+            else _from_walls(room, it, box, s) for s in it.at))  # fmt: skip
+
+    return _valid(replace(room, items=tuple(of(plan.item(n)) for n in held)))
+
+
+def insert(plan: RoomPlan, piece: RoomPlan | str, at: Sequence[str], reason: str = "") -> RoomPlan:
+    """Put the items of a piece that ``extract`` made into a room, the first where ``at`` says and
+    the rest as far from it as they are in the piece. They keep their names, or get the next free
+    ones.
+
+    >>> piece = from_text('''
+    ... room R1, 4 ft x 2 ft
+    ... rack R1, generic-2-post-45u
+    ...   left 0 in from west wall
+    ...   rear 0 in from north wall
+    ... rack R2, generic-2-post-45u
+    ...   left 6 in from R1 right
+    ...   front aligned with R1 front
+    ... ''')
+    >>> plan = insert(from_text("room TR-2, 12 ft x 10 ft"), piece,
+    ...               ["left 30 in from west wall", "rear 24 in from north wall"])
+    >>> [i.name for i in plan.items], str(plan.item("R2").at[0])
+    (['R1', 'R2'], 'left 6 in from R1 right')
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    piece
+        The piece, or its text.
+    at
+        Where its first item goes, as for ``place``.
+    reason
+        Why, for each statement that is new.
+
+    Returns
+    -------
+    RoomPlan
+        The plan with the items last, in the order the piece has them, as one revision.
+
+    Raises
+    ------
+    PlanError
+        The piece holds nothing or doesn't read, a statement doesn't fit, or the room holds no
+        more items.
+    """
+    piece = from_text(piece) if isinstance(piece, str) else piece
+    if not piece.items:
+        raise PlanError("There is nothing in the piece to put in.")
+    names: dict[str, str] = {}
+    for it in piece.items:
+        taken = {*_names(plan), *names.values()}
+        names[it.name] = next_name(it.name, taken) if it.name in taken else it.name
+    new = tuple(replace(it, name=names[it.name],
+                        at=tuple(replace(s, to=names.get(s.to, s.to)) for s in it.at))
+                for it in piece.items)  # fmt: skip
+    first, *rest = names.values()
+    return place_together(_valid(replace(plan, items=(*plan.items, *new))), first, at, rest, reason)
+
+
+def swap(plan: RoomPlan, name: str, what: str) -> RoomPlan:
+    """Another rack type for a rack, or another size for a panel or a box, in the same place: it
+    keeps its name, its statements and its clearance, and so does what is placed from it.
+
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 30 in from west wall
+    ... ''')
+    >>> swap(plan, "R1", "generic-4-post-42u").item("R1").rack_type
+    'generic-4-post-42u'
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    name
+        The item.
+    what
+        The slug of a rack type, or a size such as ``24 in x 30 in``.
+
+    Returns
+    -------
+    RoomPlan
+        The plan with the item changed.
+
+    Raises
+    ------
+    PlanError
+        There is no such item or rack type, the size doesn't read, or the item is a tray.
+    """
+    it = plan.item(name)
+    if it.is_tray:
+        raise PlanError(f"{name} is a tray: remove it and add the other one.")
+    if "," in what:
+        raise PlanError("Give a rack type or a size alone.")
+    new = _item(it.kind, f"{name}, {what}")
+    if new.kind == "rack":
+        _rack_size(new.rack_type)  # refuses one that isn't listed
+    return _next(plan, items=_with(plan, replace(it, rack_type=new.rack_type,
+                                                 width_mm=new.width_mm,
+                                                 depth_mm=new.depth_mm)))  # fmt: skip
 
 
 def repeat(plan: RoomPlan, name: str, count: int, *, gap: str = "0 in", side: str = "right",
@@ -1896,7 +2044,7 @@ def repeat(plan: RoomPlan, name: str, count: int, *, gap: str = "0 in", side: st
     items, last = list(plan.items), name
     other = "left" if side == "right" else "right"
     for _ in range(count):
-        taken.add(new := _free_name(last, taken))
+        taken.add(new := next_name(last, taken))
         at = (Statement(other, last, side, length_mm(gap)), Statement("front", last, "front"))
         items.append(replace(it, name=new, at=at))
         last = new
@@ -3300,6 +3448,8 @@ EDITS: dict[str, Callable[..., RoomPlan]] = {
     "align": align,
     "space-evenly": space_evenly,
     "copy": copy,
+    "insert": insert,
+    "swap": swap,
     "remove": remove,
     "rename": rename,
     "repeat": repeat,
