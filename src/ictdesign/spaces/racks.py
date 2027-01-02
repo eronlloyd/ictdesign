@@ -1397,7 +1397,7 @@ def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: st
     has no footprint are left out; several templates share the row."""
     from ..cabling.connectors import adapters, connector_component, connector_for, panel_layout
 
-    dt = dev.ports_type
+    dt, mine = dev.ports_type, Meta(part_of=key)
     rows_of: list[_PortRow] = []
     taken: set[str] = set()  # a front port and an interface can have one name
 
@@ -1439,7 +1439,8 @@ def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: st
         known = list(_known_places(dev.device_type, side, tuple(names), height_mm, c))
         if known:
             if kind != "interface":
-                out += [replace(u, layer=_PORTS) for u in adapters(known, c.slug, dx=x0, dy=y)]
+                out += [replace(u, layer=_PORTS, meta=mine)
+                        for u in adapters(known, c.slug, dx=x0, dy=y)]  # fmt: skip
             out += _port_uses(key, dev, y, x0, row, known, taken)
             continue
         places = None
@@ -1453,7 +1454,8 @@ def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: st
         if kind == "interface":
             places = _column_major(places)
         else:
-            out += [replace(u, layer=_PORTS) for u in adapters(places, c.slug, dx=x0, dy=y)]
+            out += [replace(u, layer=_PORTS, meta=mine)
+                    for u in adapters(places, c.slug, dx=x0, dy=y)]  # fmt: skip
         out += _port_uses(key, dev, y, x0, row, places, taken)
     return out
 
@@ -1496,9 +1498,9 @@ def _port_uses(key: str, dev: Device, y: float, x0: float, row: _PortRow, places
     # A port's key says the side of the device it is on, as in the IFC model.
     own, on = key.removeprefix("device:"), "rear" if kind == "rear" else "front"
     for place, name in zip(places, row.names, strict=True):
-        meta = Meta.of(id=unique_key(port_key(own, on, name), taken), kind="port",
-                       device=dev.label, port=name, type=t.type, side=kind,
-                       positions=str(t.positions))  # fmt: skip
+        data = (("device", dev.label), ("port", name), ("type", t.type), ("side", kind),
+                ("positions", str(t.positions)))  # fmt: skip
+        meta = Meta(unique_key(port_key(own, on, name), taken), "port", data, part_of=key)
         what = "interface" if kind == "interface" else f"{kind} port"
         out.append(Use(row.component(row.footprint.slug), translate(x0 + place.x, y + place.y),
                        title=f"{dev.label} · {what} {name} · {t.type}",
@@ -1632,12 +1634,13 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
             meta = Meta.of(id=ids[i], kind="device", name=dev.label,
                            position=f"{dev.position:g}", face=dev.face,
                            u_height=f"{dt.u_height:g}")  # fmt: skip
+            mine = Meta(part_of=ids[i])  # what moves with it in an animation
             title = f"{dev.label} · U{dev.position:g} · {dt.u_height:g}U · {dev.face}"
             d.add(Rect(x0 + 0.6, y + 0.4, RACK_WIDTH_MM - 1.2, h - 0.8, rx=1.0, style=style,
                        title=title, meta=meta))  # fmt: skip
             if i in flagged:
                 d.add(Rect(x0 + 0.6, y + 0.4, RACK_WIDTH_MM - 1.2, h - 0.8, rx=1.0,
-                           style="problem"))  # fmt: skip
+                           style="problem", meta=mine))  # fmt: skip
             side = "rear" if seen_from_behind else "front"
             shown = []
             if ports and (not seen_from_behind or dt.is_full_depth or through):
@@ -1650,10 +1653,11 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
             text_style = "behind-label" if seen_from_behind else f"{style}-label"
             if shown:
                 d.add(Text(x0 + RAIL_MM + 2, y + h / 2, label, size, anchor="start",
-                           style=text_style))  # fmt: skip
+                           style=text_style, meta=mine))  # fmt: skip
                 d.add(*shown)
             else:
-                d.add(Text(x0 + RACK_WIDTH_MM / 2, y + h / 2, label, size, style=text_style))
+                d.add(Text(x0 + RACK_WIDTH_MM / 2, y + h / 2, label, size, style=text_style,
+                           meta=mine))  # fmt: skip
     return d
 
 

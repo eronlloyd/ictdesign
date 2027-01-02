@@ -3,6 +3,7 @@ in the SVG file's stylesheet."""
 
 import re
 import xml.dom.minidom
+from pathlib import Path
 
 import pytest
 
@@ -624,3 +625,94 @@ def test_a_camera_move_that_cannot_be_is_refused(said, why):
     t = Timeline(scene()).zoom("a", for_s=1)
     with pytest.raises(TimelineError, match=why):
         t.zoom(*said.pop("ids", ()), **said)
+
+
+def _ends() -> Drawing:
+    """Two devices with a port and a name each, joined by a cord."""
+    d = Drawing(view=(0, 0, 100, 50), styles=dict(STYLES))
+    for x, n in ((0, "a"), (90, "b")):
+        d.add(Rect(x, 10, 10, 10, meta=Meta(n, "device")),
+              Circle(x + 5, 15, 1, meta=Meta(f"port-{n}", "port", part_of=n)),
+              Text(x + 5, 24, n.upper(), 4, meta=Meta(part_of=n)))  # fmt: skip
+    d.add(Line(10, 15, 90, 15, style="cord", meta=Meta("cord", joins=("port-a", "port-b"))))
+    return d
+
+
+def _shown(d: Drawing) -> dict[str, tuple[float, float]]:
+    """Where what is to see is, from its place in the drawing, by its id or its words."""
+    out: dict[str, tuple[float, float]] = {}
+
+    def visit(items, opacity, dx, dy):
+        for it in items:
+            style = getattr(it, "opacity", None)
+            o = opacity * (1.0 if style is None else style)
+            if isinstance(it, Group):
+                t = it.transform or IDENTITY
+                visit(it.items, o, dx + t.e, dy + t.f)
+            elif o > 0.01 and (name := it.meta.id or getattr(it, "text", "")):
+                out[name] = dx, dy
+
+    visit(d.items, 1.0, 0.0, 0.0)
+    return out
+
+
+def test_what_is_drawn_for_a_part_moves_with_it_and_its_cords_wait() -> None:
+    t = Timeline(_ends()).slide_in("a", dy=-10, at_s=1, for_s=2, ease="linear")
+    before, half, after = _shown(t.at(0)), _shown(t.at(2)), _shown(t.at(3))
+    assert "cord" not in before and "cord" not in half and after["cord"] == (0, 0)
+    assert half["a"] == half["port-a"] == half["A"] == pytest.approx((0, -5))
+    assert half["b"] == half["port-b"] == half["B"] == (0, 0)
+    assert set(after) == set(_shown(_ends()))
+
+
+def test_a_part_goes_away_with_what_is_drawn_for_it_and_its_cords() -> None:
+    t = Timeline(_ends()).hide("a", for_s=0.5).show("a", at_s=2, for_s=0.5)
+    assert set(_shown(t.at(1))) == {"b", "port-b", "B"}
+    assert set(_shown(t.at(2.5))) == set(_shown(_ends()))
+
+
+def test_a_step_on_a_cord_or_a_port_decides_for_it() -> None:
+    t = Timeline(_ends()).show("cord", at_s=0, for_s=0.5).hide("a", at_s=1, for_s=0.5)
+    assert "cord" in _shown(t.at(2)) and "port-a" not in _shown(t.at(2))
+    t = Timeline(_ends()).hide("a", at_s=0, for_s=0.5).show("port-a", at_s=1, for_s=0.5)
+    assert "port-a" in _shown(t.at(2)) and "a" not in _shown(t.at(2))
+
+
+def test_a_cord_fades_as_an_end_leaves_and_waits_for_the_last_to_land() -> None:
+    t = Timeline(_ends())
+    t.travel("a", along=[(5, 15), (5, 40), (5, 15)], at_s=1, for_s=1)
+    t.travel("b", along=[(95, 15), (95, 40), (95, 15)], at_s=1.5, for_s=1)
+    there = [s / 10 for s in range(31) if "cord" in _shown(t.at(s / 10))]
+    assert [s for s in there if s <= 1] == [s / 10 for s in range(11)]
+    assert not [s for s in there if 1.2 <= s <= 2.3] and 2.5 in there
+
+
+def test_a_spotlight_and_a_pulse_take_what_is_drawn_for_a_part() -> None:
+    lit = Timeline(_ends()).spotlight("a", dim=0.0, for_s=0.5)
+    assert set(_shown(lit.at(0.5))) == {"a", "port-a", "A"}
+    dark = Timeline(_ends()).pulse("a", times=1, low=0.0, for_s=1)
+    assert set(_shown(dark.at(0.5))) == {"b", "port-b", "B", "cord"}
+
+
+def test_the_svg_moves_what_is_drawn_for_a_part_too() -> None:
+    drawn = Timeline(_ends()).slide_in("a", dy=-10, for_s=1).svg().decode()
+    assert drawn.count('class="ictdraw-m0"') == 3  # the device, its port and its name
+    assert drawn.count('class="ictdraw-m1"') == 1  # the cord
+
+
+def test_a_device_in_a_rack_and_an_item_in_a_room_take_theirs_along() -> None:
+    from ictdesign import package
+    from ictdesign.design import cross_connect
+    from ictdesign.spaces import placing
+
+    design = package.load(Path("docs/blog/files/link-racks.ict")).only("design")
+    d = cross_connect(design).drawing()
+    found = {m.part_of for it in d.items for x in (it, *getattr(it, "items", ()))
+             if (m := getattr(x, "meta", None)) is not None}  # fmt: skip
+    assert {"rack:A2", "device:SW-A2", "device:FP-B2"} <= found
+    plan = placing.from_text(
+        "room TR-1, 12 ft x 10 ft\nrack R1, generic-2-post-45u, facing south, clearance front 36 in"
+        "\n  left 30 in from west wall\n  rear 24 in from north wall\n"
+    )
+    room = placing.drawing(plan)
+    assert sum(getattr(it, "meta", Meta()).part_of == "item-R1" for it in room.items) >= 3

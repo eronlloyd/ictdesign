@@ -213,19 +213,48 @@ class Step:
 
 
 @dataclass(frozen=True, slots=True)
+class View:
+    """A place that the camera can go back to, by its ``name``: the left and top of an area of the
+    drawing, and its width and height."""
+
+    name: str
+    x_mm: float
+    y_mm: float
+    width_mm: float
+    height_mm: float
+
+    def __post_init__(self) -> None:
+        if not self.name:
+            raise SequenceError("A view needs a name.")
+        if self.width_mm <= 0 or self.height_mm <= 0:
+            raise SequenceError(f"The view {self.name!r} needs a width and a height.")
+
+    @property
+    def corners(self) -> tuple[Waypoint, Waypoint]:
+        """Its left top and right bottom, as the ``path`` of a ``zoom``."""
+        return (Waypoint(self.x_mm, self.y_mm),
+                Waypoint(self.x_mm + self.width_mm, self.y_mm + self.height_mm))  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
 class Sequence:
     """An explanation of a drawing, by its ``name``: its ``steps`` in order, and ``hold_s``, how
-    long the finished drawing stays before it starts again."""
+    long the finished drawing stays before it starts again. ``views`` are places kept for the
+    camera; they show nothing until an action goes there."""
 
     name: str = ""
     steps: tuple[Step, ...] = ()
     hold_s: float = 2.0
+    views: tuple[View, ...] = ()
 
     def __post_init__(self) -> None:
         names = [s.name for s in self.steps]
         twice = sorted({n for n in names if names.count(n) > 1})
         if twice:
             raise SequenceError(f"Two steps are named {', '.join(twice)}.")
+        kept = [v.name for v in self.views]
+        if twice := sorted({n for n in kept if kept.count(n) > 1}):
+            raise SequenceError(f"Two views are named {', '.join(twice)}.")
         if self.hold_s < 0:
             raise SequenceError(f"hold_s can't be negative, not {self.hold_s:g}.")
 
@@ -255,13 +284,17 @@ class Sequence:
 
 @dataclass(frozen=True, slots=True)
 class Moment:
-    """When a ``step`` plays: from ``start_s`` to ``end_s``, and when each of its actions starts,
-    ``starts_s``, all in seconds from the start of the animation."""
+    """When a ``step`` plays: from ``start_s`` to ``end_s``, and when each of its actions starts
+    and ends, ``starts_s`` and ``ends_s``, all in seconds from the start of the animation. What
+    stays until the step's end ends there. ``free_s`` is when the last action is done, and the
+    step's pause starts."""
 
     step: str
     start_s: float
     end_s: float
     starts_s: tuple[float, ...] = ()
+    ends_s: tuple[float, ...] = ()
+    free_s: float = 0.0
 
 
 def timeline(sequence: Sequence, drawing: Drawing, *, captions: bool = True) -> Timeline:
@@ -423,7 +456,7 @@ def _played(sequence: Sequence, drawing: Drawing, captions: bool) -> tuple[Timel
     now = 0.0
     for step, words in zip(sequence.steps, lines, strict=True):
         began = last = now
-        starts = []
+        starts, ends = [], list[float | None]()
         held: list[tuple[Action, float]] = []  # until the step's end, which isn't known yet
         for a in step.actions:
             start = (last if a.start == "with" else now) + a.delay_s
@@ -432,8 +465,10 @@ def _played(sequence: Sequence, drawing: Drawing, captions: bool) -> tuple[Timel
             if a.stay:
                 held.append((a, start))
                 now = max(now, start + (_HELD_S if a.for_s is None else a.for_s))
+                ends.append(None)
             else:
-                now = max(now, _do(t, step, a, start))
+                ends.append(_do(t, step, a, start))
+                now = max(now, ends[-1] or 0.0)
         end = now + step.pause_s
         for a, start in held:
             _do(t, step, a, start, end)
@@ -442,7 +477,8 @@ def _played(sequence: Sequence, drawing: Drawing, captions: bool) -> tuple[Timel
             at = (x + w / 2, y + h + (len(words) - 1) * LINE_SPACING * em + 1.2 * em)
             t.caption("\n".join(words), at=at, size=em, at_s=began, for_s=fade,
                       stay_s=end - began - fade)  # fmt: skip
-        moments.append(Moment(step.name, began, end, tuple(starts)))
+        moments.append(Moment(step.name, began, end, tuple(starts),
+                              tuple(end if e is None else e for e in ends), now))  # fmt: skip
         now = end + (_GONE_S if held or words else 0.0)
     t._until(max(now, t.end_s))
     return t, moments
