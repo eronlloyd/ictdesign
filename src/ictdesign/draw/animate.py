@@ -37,6 +37,7 @@ from __future__ import annotations
 import bisect
 import itertools
 import math
+import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
@@ -1236,7 +1237,7 @@ class Timeline:
 
     def svg(self, theme: dict[str, Style] | None = None, *, loops: int | None = None,
             still_s: float | None = None, metadata: str | dict[str, str] = "",
-            fonts: bool = True) -> bytes:  # fmt: skip
+            fonts: bool = True, full_size: bool = True) -> bytes:  # fmt: skip
         """A standalone SVG file that plays the timeline, with CSS and no script, wherever an
         image is shown. A viewer that prefers reduced motion, or has no CSS, shows it still.
 
@@ -1252,6 +1253,9 @@ class Timeline:
             The file's metadata, as ``svg_file`` takes it.
         fonts
             Whether to embed the characters it uses.
+        full_size
+            Whether the file has the drawing's size, in millimeters. Without it the drawing fills
+            the window it is opened in, which a hall at full size is far too large for.
 
         Returns
         -------
@@ -1311,7 +1315,10 @@ class Timeline:
         pieces, r = _write(d, "", True, theme, "", True, "d-", False, True)
         words = font_css(r.used) if fonts else ""
         rules = "\n".join(filter(None, [state_css(d, theme), css.text()]))
-        return _file(_with_style("".join(pieces), words + rules), metadata)
+        text = "".join(pieces)
+        if not full_size:
+            text = re.sub(r' width="[\d.]+mm" height="[\d.]+mm"', "", text, count=1)
+        return _file(_with_style(text, words + rules), metadata)
 
     def save(self, path: str, **options: Any) -> None:
         """The animation as a file of the kind its name says: ``.svg`` (``svg``), or ``.gif``,

@@ -121,6 +121,7 @@ __all__ = [
     "loads_of",
     "loads_plan",
     "plan",
+    "problems",
     "results",
 ]
 
@@ -452,6 +453,57 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
             **doors, **columns,
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
+
+
+def problems(hall: HallFile, made: Finished, rules: RuleSet | None = None) -> list[Problem]:
+    """Every problem of the best layout, as the checks found it: those that ``results`` says in its
+    notes, with the parts each one is about (``refs``).
+
+    Parameters
+    ----------
+    hall
+        The hall it was found for.
+    made
+        The best design, as ``finish`` made it.
+    rules
+        The rules it was judged by; the hall's own by default.
+
+    Returns
+    -------
+    list[Problem]
+        The errors first, then what is only worth a look, each once.
+    """
+    rules = rules or hall.ruleset()
+    layout, cabling = made.layout, made.design.cabling
+    built, served = made.buildout, made.served
+    routes = built.routes if built else hall.equipment_routes(layout)
+    floored = _with_floor(hall, made, routes)
+    up, under = floored.raised, floored.under
+    loads = loads_of(hall, made, routes, up)
+    out = [p for x in diverse_paths(cabling) for p in x.problems()]
+    out += hall.check_closed(layout, rules) if hall.containment else []
+    out += made.racking.problems if made.racking else ()
+    out += made.problems
+    out += [*check_raceways(layout), *check_tray_supports(layout), *check_fronts(layout)]
+    out += check_overhead(layout)
+    for r in routes:  # a raised floor is checked panel by panel, not by one rating for all of it
+        out += [p for p in r.problems if not (hall.raised_floor and p.kind == "floor")]
+    if layout.floor.joints:
+        out += check_building_joints(layout, routes, crossed(hall, made, routes))
+    out += made.ways.problems if made.ways else ()
+    out += up.problems if up else ()
+    out += under.problems if under else ()
+    out += [p for p in loads.problems if not p.kind.startswith("raised-floor ")] if loads else []
+    out += served.check(layout, cabling, joins=made.joined) if served else []
+    out += check_blocks(made.design.plan)
+    out += hall.check_doors(layout, rules) if hall.doors else []
+    out += made.secured.problems if made.secured else ()
+    for hangs in (made.cameras, made.wireless, made.lights):
+        out += hangs.problems if hangs else ()
+    out += power_problems(tuple(device_power(made.cameras, made.wireless)))
+    out += built.problems if built else ()
+    once = {p.message: p for p in out}.values()
+    return sorted(once, key=lambda p: not p.is_error)
 
 
 def crossed(hall: HallFile, made: Finished, routes: Sequence[EquipmentRoutes] | None = None
