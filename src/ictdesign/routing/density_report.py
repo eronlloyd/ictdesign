@@ -13,8 +13,10 @@ which trays are close to it or over, where that is on the floor, and what would 
    end of each row, drawn like a road's elevation profile.
 5. **Who fills the fullest trays**: their cables by the cabinet they go to, against the limit, and
    the changes that would clear an overfull one, each run through the study again.
-6. **What hangs at each pod's door**, where the study names its pods, and **phase by phase**, where
-   it has more than one (``routing.density_pods``).
+6. Where the study names its pods: **the hall as a seating chart**, the cables that land in each
+   rack; **what hangs at each pod's door**; **the trays as a subway map**, a stop for each pod; and,
+   where it has more than one phase, **phase by phase** (``routing.density_maps``,
+   ``routing.density_pods``).
 
 Every page measures the same thing: the *share of the limit*, the fill divided by that tray's own
 limit, so 100% is full whether the limit is 50% fill or the 16% that lets a pulling grip pass. The
@@ -1061,6 +1063,7 @@ def density_pages(case: TrayCase) -> list[Drawing]:
         The pages, in order.
     """
     from ..refsheets.layout import notice
+    from .density_maps import backbone_pages, seating_pages
     from .density_pods import door_pages, phase_page
 
     trays = _trays(case.study)
@@ -1068,7 +1071,7 @@ def density_pages(case: TrayCase) -> list[Drawing]:
     pages += [_way_page(case, s) for s in case.starts]
     if trays:
         pages.append(_who_page(case, trays))
-    pages += door_pages(case)
+    pages += [*seating_pages(case), *door_pages(case), *backbone_pages(case)]
     if buildout := phase_page(case):
         pages.append(buildout)
     for i, p in enumerate(pages, 1):
