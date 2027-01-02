@@ -7,7 +7,7 @@ import pytest
 
 from ictdesign.routing import Barrier, RoutingError, build, explain, shortest
 from ictdesign.routing.catalog import fixture
-from ictdesign.routing.rules import rule_rows
+from ictdesign.routing.rules import Rules, _apart, _strips, rule_rows
 
 
 def _ways(r) -> list[str]:
@@ -130,3 +130,50 @@ def test_rules_change_the_stamp():
 def test_every_rule_row_has_a_source_and_a_kind():
     rows = rule_rows()
     assert all(r["source"] and r["kind"] in ("hard", "soft", "check") for r in rows.values())
+
+
+def test_s8_the_length_counts_from_the_point_of_entrance():
+    from dataclasses import replace
+
+    from ictdesign.spaces.entrance import EntranceConduit
+
+    f = fixture("S8")
+    start = _route(f).points()[0]
+    lay = replace(f.layout, entrance=[
+        EntranceConduit("EC-1", ((start[0], start[1] - 5000), (start[0], start[1] - 3000))),
+        EntranceConduit("EC-2", ((start[0], start[1] - 1000), start[:2]), spare=True),
+    ])  # fmt: skip
+    (p,) = _route(replace(f, layout=lay)).findings
+    assert p.rule == "entrance-length"
+    assert "(5 m of it from EC-1's point of entrance to the cabinet)" in p.message
+    plain = _route(f)
+    near = Rules(lay, cable_listing="osp")
+    assert near._from_entrance(plain) == (5000, "EC-1")
+
+
+def test_power_separation_is_measured_between_the_trays_at_an_angle():
+    from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+
+    # square to the walls, what the boxes gave: 600 mm between sides
+    a, b = _strips(((0, 0), (5000, 0)), 150), _strips(((0, 900), (5000, 900)), 150)
+    assert _apart(a[0], b[0]) == pytest.approx(600)
+    # two parallel trays at 45 degrees, 1,000 mm apart between centerlines: 700 mm between sides
+    off = 1000 / 2**0.5
+    a = _strips(((0, 0), (4000, 4000)), 150)
+    b = _strips(((off, -off), (4000 + off, 4000 - off)), 150)
+    assert _apart(a[0], b[0]) == pytest.approx(700)
+    assert _apart(a[0], a[0]) == 0
+
+    def found(least_mm):
+        lay = Layout(Floor("Hall", rect(0, 0, 9000, 9000)))
+        lay.power_separation_mm = least_mm
+        lay.pathways += [
+            Pathway("Data", ((1000, 1000), (5000, 5000)), 300, 2700),
+            Pathway("Power", ((1000 + off, 1000 - off), (5000 + off, 5000 - off)), 300, 2700,
+                    service="power"),
+        ]  # fmt: skip
+        rules = Rules(lay)
+        return [x.rule for e in build(lay).edges for x in rules.judge(e)]
+
+    assert found(600) == []  # their boxes overlap, and the trays are 700 mm apart
+    assert set(found(800)) == {"power-separation"}
