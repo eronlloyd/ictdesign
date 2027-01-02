@@ -1,0 +1,1 @@
+Room plans: floor tiles to line racks up with, as `tiles 24 in x 24 in, AC05 at 6 in from west wall, 8 in from north wall`, `left aligned with tile AC west` and `lay_tiles`. A room started from a building's layout has its tiles, with their names (#967).
