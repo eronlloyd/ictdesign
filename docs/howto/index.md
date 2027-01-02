@@ -318,6 +318,8 @@ package covers.
 - [Feed a hall at medium voltage](feed-a-hall-at-medium-voltage.md): feed a planned hall's cabinets
   800 V DC from solid state transformers outside it: the settings in the hall's file, the cabinet
   positions you gain without power racks, where the sources stand, and the single line.
+- [Count a hall of fitted racks](hall-of-fitted-racks.md): whole racks placed on a floor as one
+  product each, with power, cooling, connections and materials summed for the building's trades.
 - [Make assemblies and count them in one bill](assemblies.md): make a type of your own from parts,
   place it, and put it in one bill of materials with the trays, racks, bonding, panels and cameras
   of a room.
