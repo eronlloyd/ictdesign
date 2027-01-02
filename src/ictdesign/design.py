@@ -965,7 +965,7 @@ def check_patching(layout: "Layout") -> list[Problem]:
     list[Problem]
         The problems, each at its ``path`` in the layout's record (``patch_cables[1]``).
     """
-    from .cabling.patching import _patched
+    from .cabling.patching import diagnose_cables
 
     lines = layout.patch_cables
     bad = [Problem("line", "A cable is one line, with no line breaks, # or | outside quotes.",
@@ -973,7 +973,7 @@ def check_patching(layout: "Layout") -> list[Problem]:
            for k, c in enumerate(lines) if not c.strip() or not _LINE.match(c)]  # fmt: skip
     if not bad:
         paths = [f"patch_cables[{k}]" for k in range(len(lines))]
-        bad = [_from_line(e, paths) for e in _patched([p.rack for p in layout.racks], lines)]
+        bad = [_from_line(e, paths) for e in diagnose_cables([p.rack for p in layout.racks], lines)]
     return bad + _basis(layout.basis)
 
 

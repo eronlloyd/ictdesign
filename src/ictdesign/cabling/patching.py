@@ -548,10 +548,22 @@ def _land(out: _Read, plant: Plant, cables: Sequence[tuple[int, str]]) -> _Read:
     return out
 
 
-def _patched(racks: list[Rack], cables: Sequence[str]) -> list[LineError]:
-    """Every problem with the cables' lines between racks that are there already, with the ports
-    of their installed modules. Each error's ``line`` is its cable's, from 1. A device counts when
-    it has a name of its own."""
+def diagnose_cables(racks: list[Rack], cables: Sequence[str]) -> list[LineError]:
+    """Every problem with some cables' lines between racks that are there already, read onto their
+    devices with the ports of the modules in them. A device counts when it has a name of its own.
+
+    Parameters
+    ----------
+    racks
+        The racks.
+    cables
+        A line for each cable, as a cross-connect's text has them.
+
+    Returns
+    -------
+    list[LineError]
+        Every problem found; ``line`` is its cable's place in the list, from 1.
+    """
     named = [d for r in racks for d in r.devices if d.name]
     times = Counter(d.name for d in named)
     plant = Plant({d.name: d.ports_type for d in named if times[d.name] == 1})

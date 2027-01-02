@@ -565,10 +565,9 @@ def _patches(name: str) -> re.Pattern[str]:
 
 def _rename(data: dict[str, Any], place: _Place, name: str) -> None:
     if place.part == "device" and data.get("patch_cables"):
-        from ..cabling.patching import _quoted
-
         ends = _patches(place.name)
-        data["patch_cables"] = [ends.sub(lambda m: m[1] + _quoted(name), line)
+        called = f'"{name}"' if re.search(r'[\s,|"#]', name) else name
+        data["patch_cables"] = [ends.sub(lambda m: m[1] + called, line)
                                 for line in data["patch_cables"]]  # fmt: skip
     for holder, field in _named(data, place):
         held = holder[field]
