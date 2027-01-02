@@ -173,13 +173,33 @@ basis = "convention"
 severity = "warning"
 kinds = ["waterfall-front"]
 applies_to = ["data-hall"]
-exceptions = "Rows with vertical cable managers land the waterfall over the manager."
+exceptions = "A cabinet with vertical cable managers has a waterfall over each of them instead, however far behind the face they stand."
 enforced_by = [
   "ictdesign.pathways.components.check_waterfalls",
   "tests/test_pathways_detail.py::test_waterfalls_drop_at_the_cabinet_front",
+  "tests/test_waterfalls_over_managers.py::test_a_waterfall_lands_over_each_manager",
 ]
 data = []
 captured = "2026-12-14"
+source = "ictdesign design convention"
+
+[[convention]]
+slug = "hall-rack-managers"
+area = "pathways"
+rule = "The racks of a hall study have vertical cable managers by their role, sized for the cords of the fullest rack, and waterfalls drop cables into the managers, never over the equipment between them."
+basis = "convention"
+severity = "warning"
+kinds = ["manager-fill"]
+applies_to = ["data-hall"]
+exceptions = "A role the hall's template leaves out has none. No standard sets a fill for managers: the limit is a maker's (manager_basis)."
+enforced_by = [
+  "ictdesign.planning.floor.deal",
+  "ictdesign.planning.floor.rack_managers.check_managers",
+  "tests/test_planning_floor_rack_managers.py::test_managers_are_sized_by_the_cords_of_the_fullest_rack",
+  "tests/test_waterfalls_over_managers.py::test_a_waterfall_lands_over_each_manager",
+]
+data = ["manager_fill"]
+captured = "2026-12-25"
 source = "ictdesign design convention"
 
 [[convention]]

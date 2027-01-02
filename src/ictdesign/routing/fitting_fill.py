@@ -11,7 +11,8 @@ once the cables are placed:
   other as full as the two together;
 * a **riser** between two levels is measured as a run;
 * a **waterfall** has no rails to fill, so the cables over it are measured by how deep they pile
-  across its lip, by the same packing and depth as the ``stacking-depth`` rule.
+  across its lip, by the same packing and depth as the ``stacking-depth`` rule. A rack with vertical
+  cable managers has one over each, and its cables are taken to be shared evenly between them.
 
 Nothing here changes a route: ``check`` warns of what is over, for the designer to
 widen the fitting or split the crossing between two tray tiers.
@@ -114,10 +115,14 @@ def fitting_fills(assignment: Assignment, layout: Layout, *, standard: str = "ti
     state = _State(apart, standard, fill_limit_pct, {}, 0)
     ways = {w.name: w for w in apart.pathways}
     parts = {c.key: c for c in components(apart)}
-    falls = {(c.mount, c.pathway): c for c in parts.values() if c.kind == "waterfall"}
-    first: dict[str, Component] = {}  # a rack under a fitting drops over any waterfall it has
-    for (mount, _), c in sorted(falls.items()):
-        first.setdefault(mount, c)
+    falls: dict[tuple[str, str], list[Component]] = {}  # one over each vertical manager
+    for c in parts.values():
+        if c.kind == "waterfall":
+            falls.setdefault((c.mount, c.pathway), []).append(c)
+    shares = {c.key: len(cs) for cs in falls.values() for c in cs}
+    first: dict[str, list[Component]] = {}  # under a fitting, a rack uses any waterfall it has
+    for (mount, _), cs in sorted(falls.items()):
+        first.setdefault(mount, cs)
     ways_in: dict[str, dict[Path, list[CableLine]]] = {}  # by component, then the way through it
     names: dict[str, list[str]] = {}
     for p in assignment.placed:
@@ -128,15 +133,15 @@ def fitting_fills(assignment: Assignment, layout: Layout, *, standard: str = "ti
             if e.kind in ("fitting", "riser"):
                 inside.setdefault(e.key, {})[e.points] = None
             elif e.kind == "drop":
-                fall = falls.get((e.key, e.pathway)) or first.get(e.key)
-                if fall is not None:
+                for fall in falls.get((e.key, e.pathway)) or first.get(e.key, []):
                     inside[fall.key] = {(): None}
         for key, paths in inside.items():
             for path in paths:
                 ways_in.setdefault(key, {}).setdefault(path, []).append(p.request.cable)
             names.setdefault(key, []).append(p.request.name)
     return [f for key in sorted(ways_in) if key in parts
-            and (f := _measured(parts[key], ways_in[key], names[key], state, ways))]  # fmt: skip
+            and (f := _measured(parts[key], ways_in[key], names[key], state, ways,
+                              shares.get(key, 1)))]  # fmt: skip
 
 
 def check(assignment: Assignment, layout: Layout, *, standard: str = "tia",
@@ -184,8 +189,10 @@ _NAMES = {"cross": "4-way cross", "tee": "3-way tee"}
 
 
 def _measured(c: Component, through: Mapping[Path, list[CableLine]], names: list[str],
-              state: _State, ways: Mapping[str, Pathway]) -> FittingFill | None:  # fmt: skip
-    """``c`` with the cables that take each way ``through`` it; None for a conduit's or a
+              state: _State, ways: Mapping[str, Pathway],
+              shared_by: int = 1) -> FittingFill | None:  # fmt: skip
+    """``c`` with the cables that take each way ``through`` it, which it shares evenly with the
+    rack's others when it is a waterfall ``shared_by`` several managers; None for a conduit's or a
     J-hook's."""
     owners = [n for n in (c.pathways or (c.pathway,)) if n in ways]
     if not owners or _carrier(ways[owners[0]]) not in _TRAYS:
@@ -199,6 +206,7 @@ def _measured(c: Component, through: Mapping[Path, list[CableLine]], names: list
             return None
         wide = c.width_mm if falls or not flat else _narrower(c, path)
         part = (w.width_mm if falls else max(c.arm_widths_mm, default=c.width_mm)) / wide
+        part /= shared_by
         half = (wide if flat else c.depth_mm) / 2
         bands.append((_dense(path), half, got[0] * part, (got[2] or 0.0) * part))
     fill = depth = 0.0
