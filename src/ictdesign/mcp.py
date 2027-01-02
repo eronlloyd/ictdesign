@@ -134,13 +134,14 @@ TOOLS: dict[str, tuple[Any, str]] = {
     "design_edit": (api.design_edit, "Apply edits to a design document (null to start one) "
                     "and check it: returns the new design, its cross-connect text and its "
                     "problems. Edits apply all or none."),
-    "design_check": (api.design_check, "Check a design document, given as {\"design\": the "
+    "design_check": (api.design_check, 'Check a design document, given as {"design": the '
                      "document}: every problem at its path in the document."),
     "layout_edit": (api.layout_edit, "Apply edits to a floor layout (null to begin one) and check "
                     "it: spaces, racks and their devices, pathways, outlets and the rest, each "
                     "named by its key, such as rack:A01. Edits apply all or none."),
-    "layout_check": (api.layout_check, "Check a floor layout, given as {\"layout\": the record}, "
-                     "with every check that applies to what is on it: each problem, with the keys of the parts it concerns."),
+    "layout_check": (api.layout_check, 'Check a floor layout, given as {"layout": the record}, '
+                     "with every check that applies to what is on it: each problem, with the keys "
+                     "of the parts it concerns."),
     "design_from_text": (api.design_from_text, "Start a design document from a "
                          "cross-connect's text."),
     "design_from_drawing": (api.design_from_drawing, "Get back the design document a PDF, "
