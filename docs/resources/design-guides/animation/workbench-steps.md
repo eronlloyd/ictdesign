@@ -68,9 +68,7 @@ and give Ends and Switch a pause of 2.2 s, and Whole one of 2.5 s. The same chan
 ```pycon
 >>> from ictdesign.draw.directing import edit
 >>> pauses = {"Ends": 2.2, "Switch": 2.2, "Whole": 2.5}
->>> better = edit(
-...     story, [{"op": "change-step", "name": n, "pause_s": s} for n, s in pauses.items()]
-... )
+>>> better = edit(story, [{"op": "change-step", "name": n, "pause_s": s} for n, s in pauses.items()])
 >>> reading(better)
 Ends: 3.4 s, needs 3.3 s
 Cable: 7.0 s, needs 4.0 s

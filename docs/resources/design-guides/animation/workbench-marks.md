@@ -82,11 +82,13 @@ brought in, in a design that has no cables yet:
 
 ```pycon
 >>> from ictdesign.design import from_text
->>> empty = cross_connect(from_text("""
+>>> empty = cross_connect(
+...     from_text("""
 ... cross-connect Before the cables
 ... rack A2, generic-wall-cabinet-12u
 ... rack B2, generic-wall-cabinet-12u
-... """)).drawing()
+... """)
+... ).drawing()
 >>> # It starts outside the drawing at the right and ends on the cabinet
 >>> path = play(mark("path", [(1750, 300), (1400, 300), (1040, 300)], empty), on=empty)
 ```
