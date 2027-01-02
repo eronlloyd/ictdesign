@@ -37,9 +37,22 @@ west`` in the plan as in the building.
 A wall of the room that is one of the layout's rated ``barriers`` (``ifc.fire`` reads them from
 the model) is flagged with its rating.
 
-A room of any shape comes with its corners and numbered walls, as long as it has a wall that runs
-north to south and one that runs east to west. One that stands at an angle to the layout is refused,
-since there is no wall to measure from.
+A room of any shape comes with its corners and numbered walls, as long as two of its walls are
+square to each other. One that stands at an angle to the building is turned until they run up and
+across the plan, by no more than 45 degrees, so its north wall is the one that faces nearest to
+north. ``turned_deg`` says how far, and ``in_building`` gives a place in the plan as the building
+has it:
+
+>>> wing = Space("telecommunications-room", "TR 2", ((3000, 1000), (6464.102, 3000),
+...                                                   (4964.102, 5598.076), (1500, 3598.076)))
+>>> angled = from_layout(Layout(Floor("Level 1", rect(0, 0, 9000, 7000)), [wing]), "TR 2")
+>>> print(to_text(angled.plan))
+room TR-2, 4000 mm x 3000 mm
+>>> angled.turned_deg, angled.in_building((4000, 0))
+(-30.0, (6464.102, 3000.0))
+
+``to_layout`` gives the building's floor turned as far, for a rack in a layout faces one of four
+ways. ``ifc.beside`` writes it at the angle it has in the building.
 
 ``to_layout`` goes back: the racks, panels and boxes you placed stand in the layout, where sheets,
 IFC and routing find them. The building's own elements are not touched:
@@ -85,7 +98,8 @@ from ..geometry.plan import (
     signed_area,
 )
 from ..lines import next_name
-from .floor import Grid, Keepout, Layout, Pathway, PlacedRack, Space
+from .floor import Grid, Keepout, Layout, LayoutError, Pathway, PlacedRack, Space
+from .floor_turn import SQUARE_MM, square_turn, turned, turned_point
 from .placing import (
     _LEAST_TILE_MM,
     _WALL,
@@ -142,6 +156,7 @@ _WALL_MM = 400.0
 # A door drawn open is as deep as it is wide, and a little more with its frame. One deeper than
 # that for its width is in a wall that meets this one.
 _DEEPEST = 1.5
+_SAME_DEG = 0.01  # a room turned less than this between two issues is where it was
 _SAME_WAY = 0.99  # walls that face the same way, within about 8 degrees
 
 
@@ -151,7 +166,8 @@ class RoomStart:
     (``origin_mm``), the space's id in the model it came from (``source_id``), what of the room
     is ``left_out`` of the plan, and what was assumed and is ``to_verify``. ``space`` is the
     space's name in the layout, and ``source_ids`` the id of each item and door that has one, by its
-    name in the plan."""
+    name in the plan. For a room at an angle to its building, ``turned_deg`` is how far the building
+    is turned to make it square, clockwise, and ``origin_mm`` is the corner once it is."""
 
     plan: RoomPlan
     origin_mm: Point
@@ -160,6 +176,23 @@ class RoomStart:
     to_verify: tuple[str, ...] = ()
     space: str = field(default="", kw_only=True)
     source_ids: tuple[tuple[str, str], ...] = field(default=(), kw_only=True)
+    turned_deg: float = field(default=0.0, kw_only=True)
+
+    def in_building(self, p: Point) -> Point:
+        """Where a place in the plan is in the building, as its model has it.
+
+        Parameters
+        ----------
+        p
+            The place, in mm from the room's northwest corner: right, then down the plan.
+
+        Returns
+        -------
+        Point
+            The place in the building's own coordinates, in mm.
+        """
+        x, y = p[0] + self.origin_mm[0], p[1] + self.origin_mm[1]
+        return turned_point((x, y), -self.turned_deg) if self.turned_deg else (x, y)
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,16 +245,33 @@ def from_layout(layout: Layout, space: str) -> RoomStart:
     Raises
     ------
     PlanError
-        When there is no such space or more than one, or it stands at an angle to the layout.
+        When there is no such space or more than one, or no two of its walls are square to each
+        other.
     """
+    return _start(layout, space, 0.0)
+
+
+def _start(layout: Layout, space: str, near_deg: float) -> RoomStart:
+    """``from_layout``, with the building turned as near as can be to ``near_deg``, for a room
+    whose plan is turned that far already."""
     room = _space(layout, space)
+    by = square_turn(room.outline, near_deg - layout.turned_deg)
+    if by is None:
+        raise PlanError(f"{room.name} has no two walls square to each other, and a room plan "
+                        "measures from such walls. Plan it as a layout instead.")  # fmt: skip
+    racks = [p for p in layout.racks if _in(p.box_mm, room)]
+    crossing = [w for w in layout.pathways if any(_in(b, room) for b in w.boxes())]
+    grid = layout.floor.tiles
+    if by:
+        nth = next(n for n, s in enumerate(layout.spaces) if s is room)
+        layout, _ = turned(_building(layout), by)
+        room = layout.spaces[nth]
+    room = replace(room, outline=_squared(room.outline))
+    slack = SQUARE_MM if layout.turned_deg else EPS_MM
     box = bounding_box(room.outline)
     width, depth = _mm(box[2] - box[0]), _mm(box[3] - box[1])
     corners = () if _is_box(room.outline) else _corners(room.outline, box)
     bare = RoomPlan(_named(room.name, set()), width, depth, outline=corners)
-    if corners and not {0, 1} <= {_square(w) for w in _walls(bare)}:
-        raise PlanError(f"{room.name} stands at an angle to the building, and a room plan needs "
-                        "walls to measure from. Plan it as a layout instead.")  # fmt: skip
     names: set[str] = set()
     doors: list[Door] = []
     items: list[Item] = []
@@ -229,8 +279,7 @@ def from_layout(layout: Layout, space: str) -> RoomStart:
     left_out: list[str] = []
     to_verify: list[str] = []
     ids: list[tuple[str, str]] = []
-    planned = [p.rack.name for p in layout.racks
-               if p.source_id.startswith(_OURS) and _in(p.box_mm, room)]  # fmt: skip
+    planned = [p.rack.name for p in racks if p.source_id.startswith(_OURS)]
     for k in layout.floor.keepouts:
         if k.source_id.startswith(_OURS):
             if k.kind != "working-space" and _in(bounding_box(k.outline), room):
@@ -259,29 +308,32 @@ def from_layout(layout: Layout, space: str) -> RoomStart:
                 else f"{said} is below the floor."
             )
             continue
-        if k.kind == "wall" and not _is_box(k.outline):
+        if k.kind == "wall" and not _is_box(k.outline, slack):
             # The box around an L or a ring of walls would fill the room.
             left_out.append(f"{said} is not one straight wall square to the room.")
             continue
         name = _named(k.name, names)
+        if len(k.outline) == 4 and not _is_box(k.outline, slack):
+            to_verify.append(f"{name} stands at an angle to the room, and is taken as the box "
+                             "around it.")  # fmt: skip
         items.append(_item(name, cut, box, bare))
         ids.append((name, k.source_id))
         why[name] = f"it is a {k.kind} in the building's model"
     if len(items) > MAX_ITEMS:
         raise PlanError(f"{room.name} has {len(items)} things on its floor, and a room plan holds "
                         f"up to {MAX_ITEMS}.")  # fmt: skip
-    crossing = [w for w in layout.pathways if any(_in(b, room) for b in w.boxes())]
     planned += [w.name for w in crossing if w.source_id.startswith(_OURS)]
     if planned:
         left_out.append(f"Placed from a room plan already: {', '.join(planned)}. Go on with that "
                         "plan to change them.")  # fmt: skip
-    others = [p for p in layout.racks if not p.source_id.startswith(_OURS)]
-    if racks := [p.rack.name for p in others if _in(p.box_mm, room)]:
-        left_out.append(f"Racks that stand in the room already: {', '.join(racks)}.")
+    if others := [p.rack.name for p in racks if not p.source_id.startswith(_OURS)]:
+        left_out.append(f"Racks that stand in the room already: {', '.join(others)}.")
     if runs := [w.name for w in crossing if not w.source_id.startswith(_OURS)]:
         left_out.append(f"Pathways that cross the room already: {', '.join(runs)}.")
     tiles, missing = _tiles(layout, box)
     left_out += missing
+    if by and grid is not None:
+        left_out.append(f"{grid.name} stand at an angle to the room.")
     plan = replace(bare, doors=tuple(doors), items=tuple(items), tiles=tiles)
     for name, reason in why.items():
         plan = lock(plan, name, reason)
@@ -290,9 +342,41 @@ def from_layout(layout: Layout, space: str) -> RoomStart:
         if along < whole - _WALL_MM:
             to_verify.append(f"{_cap(_the_wall(wall))} is flagged {hours:g} h, but {name} is only "
                              f"{fmt(along)} of its {fmt(whole)}.")  # fmt: skip
+    if off := layout.turned_deg:
+        plan = _settled(plan)
+        side = "east" if off < 0 else "west"
+        to_verify.insert(0, f"The plan's north is {abs(off):g} degrees {side} of the building's.")
     return RoomStart(replace(plan, revision=1), (box[0], box[1]), room.source_id,
                      tuple(left_out), tuple(to_verify), space=room.name,
-                     source_ids=tuple((n, i) for n, i in ids if i))  # fmt: skip
+                     source_ids=tuple((n, i) for n, i in ids if i),
+                     turned_deg=layout.turned_deg)  # fmt: skip
+
+
+def _settled(plan: RoomPlan) -> RoomPlan:
+    """The plan to 0.1 mm, as a model is read: turning its places leaves 900.04 mm of 900, and a
+    column that stands against a wall a hair off it."""
+
+    def r(v: float) -> float:
+        return round(v, 1)
+
+    def off(v: float) -> float:
+        return r(v) if v > SQUARE_MM else 0.0
+
+    return replace(
+        plan, width_mm=r(plan.width_mm), depth_mm=r(plan.depth_mm),
+        outline=tuple((r(x), r(y)) for x, y in plan.outline),
+        doors=tuple(replace(d, width_mm=r(d.width_mm), offset_mm=off(d.offset_mm))
+                    for d in plan.doors),
+        items=tuple(replace(i, width_mm=r(i.width_mm), depth_mm=r(i.depth_mm),
+                            at=tuple(replace(s, distance_mm=off(s.distance_mm or 0.0))
+                                     for s in i.at))
+                    for i in plan.items))  # fmt: skip
+
+
+def _building(layout: Layout) -> Layout:
+    """Only what a room plan reads of a layout that is at an angle to the room."""
+    return Layout(layout.floor, layout.spaces, barriers=layout.barriers,
+                  turned_deg=layout.turned_deg)  # fmt: skip
 
 
 def _tiles(layout: Layout, box: Box) -> tuple[Tiles | None, list[str]]:
@@ -351,15 +435,22 @@ def to_layout(plan: RoomPlan, start: RoomStart, layout: Layout, *,
         The layout doesn't have the room where the plan has it, or a rack given is of another
         type than the plan's.
     """
+    here = _start(layout, start.source_id or start.space, start.turned_deg)
+    stays: tuple[str, ...] = ()
+    if by := here.turned_deg - layout.turned_deg:
+        try:
+            layout, stays = turned(layout, by)
+        except LayoutError as e:
+            raise PlanError(f"{here.space} stands at an angle to the building. {e}") from None
     out = layout.copy()
     space = _space(out, start.source_id or start.space)
-    here = from_layout(layout, start.source_id or start.space)
     size, was = ((p.width_mm, p.depth_mm) for p in (here.plan, start.plan))
     same = len(here.plan.outline) == len(start.plan.outline) and all(
         abs(a - b) <= 1.0 for p, q in zip(here.plan.outline, start.plan.outline, strict=True)
         for a, b in zip(p, q, strict=True))  # fmt: skip
     same = same and all(abs(a - b) <= 1.0 for a, b in zip(
         (*here.origin_mm, *size), (*start.origin_mm, *was), strict=True))  # fmt: skip
+    same = same and abs(here.turned_deg - start.turned_deg) <= _SAME_DEG
     if not same:
         raise PlanError(f"{space.name} is not where the plan has it, or not the same shape. Take "
                         "the plan to this layout with next_issue first.")  # fmt: skip
@@ -367,7 +458,7 @@ def to_layout(plan: RoomPlan, start: RoomStart, layout: Layout, *,
     given = {(r.rack if isinstance(r, PlacedRack) else r).name: r for r in racks}
     heights = dict(heights_mm or {})
     theirs = {i.name for i in start.plan.items}
-    left_out = _not_ours(plan, start, boxes)
+    left_out = [*stays, *_not_ours(plan, start, boxes)]
     to_verify: list[str] = []
     tag = f"{_OURS}{start.source_id or start.space}/"
     had = {p.source_id: p for p in out.racks if p.source_id.startswith(tag)}
@@ -452,8 +543,8 @@ def next_issue(plan: RoomPlan, start: RoomStart, layout: Layout, *, space: str =
         guide or a tile something is placed from would be outside it.
     """
     known = {s.source_id for s in layout.spaces if s.source_id}
-    new = from_layout(layout, space or (
-        start.source_id if start.source_id in known else start.space))  # fmt: skip
+    same = start.source_id if start.source_id in known else start.space
+    new = _start(layout, space or same, start.turned_deg)
     theirs = {i.name for i in start.plan.items}
     mine = {i.name for i in plan.items if i.name not in theirs} | {g.name for g in plan.guides}
     # Something the architect added may have a name that is taken here.
@@ -503,7 +594,12 @@ def next_issue(plan: RoomPlan, start: RoomStart, layout: Layout, *, space: str =
             and walls_now.get(f.wall, "") not in {"", *rated})),
         revision=plan.revision + 1))  # fmt: skip
     notes = []
-    dx, dy = (b - a for a, b in zip(start.origin_mm, new.origin_mm, strict=True))
+    if abs(turn := start.turned_deg - new.turned_deg) > _SAME_DEG:
+        notes.append(f"The room is turned {abs(turn):.3g} degrees "
+                     f"{'clockwise' if turn > 0 else 'counterclockwise'} in the building, and the "
+                     "plan goes with it.")  # fmt: skip
+    dx, dy = (b - a for a, b in zip(start.in_building((0, 0)), new.in_building((0, 0)),
+                                    strict=True))  # fmt: skip
     if by := _shift(dx if abs(dx) > 1.0 else 0.0, dy if abs(dy) > 1.0 else 0.0):
         notes.append(f"The room's northwest corner is {by} of where it was in the building, "
                      "and the plan goes with it.")  # fmt: skip
@@ -680,7 +776,7 @@ def _ratings(layout: Layout, plan: RoomPlan,
             for wall in _walls(plan):
                 (t0, off0, t1, off1), long = _beside(wall, ends, room)
                 along = min(t1, long) - max(t0, 0.0)
-                if (-EPS_MM <= off0 and off1 <= _WALL_MM and along > min(_WALL_MM, long / 2)
+                if (-SQUARE_MM <= off0 and off1 <= _WALL_MM and along > min(_WALL_MM, long / 2)
                         and off1 - off0 <= 1.0):  # fmt: skip
                     new = (float(b.rating_h), b.name, along, long)
                     name = _called(plan, wall)
@@ -698,11 +794,26 @@ def _mm(v: float) -> float:
     return round(v, 3)
 
 
-def _is_box(outline: tuple[Point, ...]) -> bool:
+def _squared(outline: Sequence[Point]) -> tuple[Point, ...]:
+    """A room's corners with the walls that are square but for a model's rounding made so."""
+
+    def lined_up(values: Iterable[float]) -> dict[float, float]:
+        out: dict[float, float] = {}
+        at = None
+        for v in sorted(set(values)):
+            at = v if at is None or v - at > SQUARE_MM else at
+            out[v] = at
+        return out
+
+    xs, ys = (lined_up(p[axis] for p in outline) for axis in (0, 1))
+    return tuple((xs[x], ys[y]) for x, y in outline)
+
+
+def _is_box(outline: tuple[Point, ...], slack: float = EPS_MM) -> bool:
     x0, y0, x1, y1 = bounding_box(outline)
     whole = (x1 - x0) * (y1 - y0)
-    # As if a sliver of EPS_MM along every side were missing.
-    return whole - abs(polygon_area(outline)) <= EPS_MM * 2 * (x1 - x0 + y1 - y0)
+    # As if a sliver of ``slack`` along every side were missing.
+    return whole - abs(polygon_area(outline)) <= slack * 2 * (x1 - x0 + y1 - y0)
 
 
 def _named(name: str, taken: set[str]) -> str:

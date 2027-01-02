@@ -367,6 +367,7 @@ def _whole(before: Layout, after: Layout, old: dict, new: dict, shift: Point,
         "schema",
         "building",
         "mirrored_from",
+        "turned_deg",
         "patch_cables",
         "basis",
     }  # where it was planned is not a change in it

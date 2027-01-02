@@ -1879,7 +1879,7 @@ ictdesign.ifc.model.ElementType.global_id
 ictdesign.ifc.model.Geometry(kind, box=, outline=, z0=, dz=, dx=, radius=, wall=, path=, points=, faces=)
 ictdesign.ifc.model.Group(key, name, members=, object_type=, description=, psets=, ifc_class=)
 ictdesign.ifc.model.Group.global_id
-ictdesign.ifc.model.IfcModel(schema, project, site, building, story, story_key, elevation_mm, spaces=, types=, elements=, systems=, connections=, zones=, story_psets=, *, groups=, site_key=, building_key=, story_at_mm=, story_x_axis=, project_key=, levels=)
+ictdesign.ifc.model.IfcModel(schema, project, site, building, story, story_key, elevation_mm, spaces=, types=, elements=, systems=, connections=, zones=, story_psets=, *, groups=, site_key=, building_key=, story_at_mm=, story_x_axis=, project_key=, levels=, turned_deg=)
 ictdesign.ifc.model.IfcModel.element(key)
 ictdesign.ifc.model.IfcModel.ports()
 ictdesign.ifc.model.IfcModelError
@@ -5633,7 +5633,7 @@ ictdesign.spaces.floor.Grid.y_label(j)
 ictdesign.spaces.floor.Keepout(name, outline, kind=, z_min_mm=, z_max_mm=, source_id=, openings=, uses=, access=, *, hinge=, opens=)
 ictdesign.spaces.floor.Keepout.leads_out
 ictdesign.spaces.floor.Keepout.on_floor
-ictdesign.spaces.floor.Layout(floor, spaces=, racks=, pathways=, name=, perforated=, power_separation_mm=, containment=, zones=, heights=, outlets=, consolidation_points=, devices=, switches=, pathway_items=, barriers=, systems=, bonding=, entrance=, enclosures=, risers=, profile=, *, plenums=, guide_lines=, racking=, service_runs=, connections=, tap_boxes=, service_fittings=, backboards=, building=, mirrored_from=, patch_cables=, basis=)
+ictdesign.spaces.floor.Layout(floor, spaces=, racks=, pathways=, name=, perforated=, power_separation_mm=, containment=, zones=, heights=, outlets=, consolidation_points=, devices=, switches=, pathway_items=, barriers=, systems=, bonding=, entrance=, enclosures=, risers=, profile=, *, plenums=, guide_lines=, racking=, service_runs=, connections=, tap_boxes=, service_fittings=, backboards=, building=, mirrored_from=, patch_cables=, basis=, turned_deg=)
 ictdesign.spaces.floor.Layout.aisles()
 ictdesign.spaces.floor.Layout.ceiling(space=)
 ictdesign.spaces.floor.Layout.check()

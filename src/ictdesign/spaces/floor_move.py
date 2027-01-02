@@ -46,7 +46,18 @@ def moved(layout: Layout, by: Point) -> Layout:
     -------
     Layout
         The copy. It shares the racks themselves with the first, not where they stand.
+
+    Raises
+    ------
+    LayoutError
+        The layout is turned from how its building stands (``spaces.floor_turn``).
     """
+    if layout.turned_deg:
+        from .floor import LayoutError
+
+        raise LayoutError("This layout is turned to suit a room at an angle, so it can't be moved "
+                          "with its building. Take its room plan to the newer model with "
+                          "spaces.placing_layout.next_issue.")  # fmt: skip
     racks = {id(p.rack): p.rack for p in layout.racks}
     there: Layout = copy.deepcopy(layout, racks)
     there.perforated = _shifted(there.perforated, by)

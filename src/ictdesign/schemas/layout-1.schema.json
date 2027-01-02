@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ictdesign.dev/schemas/layout-1.schema.json",
   "title": "ictdesign layout, schema 1",
-  "description": "A floor with its spaces, placed racks, pathways and perforated tiles, and (from ``spaces.hall``) its aisle containment, coordination zones and the heights its checks keep. ``building`` says which model and room it was planned in, and ``mirrored_from`` the layout it mirrors. ``design.from_layout`` writes its racks, devices and ``patch_cables`` as a short document. ``check`` finds what does not fit; ``floor_plan`` draws it.",
+  "description": "A floor with its spaces, placed racks, pathways and perforated tiles, and (from ``spaces.hall``) its aisle containment, coordination zones and the heights its checks keep. ``building`` says which model and room it was planned in, and ``mirrored_from`` the layout it mirrors; ``turned_deg`` is how far the building is turned in it, clockwise about its origin (``spaces.floor_turn``). ``design.from_layout`` writes its racks, devices and ``patch_cables`` as a short document. ``check`` finds what does not fit; ``floor_plan`` draws it.",
   "type": "object",
   "properties": {
     "format": {
@@ -267,6 +267,9 @@
       "items": {
         "$ref": "#/$defs/Basis"
       }
+    },
+    "turned_deg": {
+      "type": "number"
     },
     "types": {
       "type": "object",

@@ -21,6 +21,7 @@ nest site, building, story and element; a port's placement is relative to its el
 from __future__ import annotations
 
 import datetime as _dt
+import math
 import os
 from dataclasses import replace
 from datetime import date, datetime
@@ -444,6 +445,9 @@ class _Writer:
             building = self.objects.get(m.building_key) or self.objects.get(m.site_key) or story
         else:
             story_pl, story, building = self.one_story(project)
+        if m.turned_deg:  # a layout turned to suit one room goes back to how the building stands
+            turn = math.radians(m.turned_deg)
+            story_pl = self.local(story_pl, x=(math.cos(turn), math.sin(turn)))
         types = {t.key: t for t in m.types}
         for t in m.types:
             self.type_object(t)

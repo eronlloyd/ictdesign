@@ -304,6 +304,8 @@ class IfcModel:
     project_key: str = field(default="", kw_only=True)
     levels: list[Level] = field(default_factory=list, kw_only=True)
     story_psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
+    # how far its parts are turned, clockwise, from the building they are written back into
+    turned_deg: float = field(default=0.0, kw_only=True)
 
     def element(self, key: str) -> Element:
         for e in self.spaces + self.elements:
@@ -3188,7 +3190,8 @@ def ifc_model(
                                 f"layout's structure says {down:g} mm.")  # fmt: skip
         down = raised_floor.height_mm
     m = IfcModel(schema, project or layout.name or fl.name, site or "Site",
-                 building or "Building", fl.name, f"story:{fl.name}", fl.elevation_mm)  # fmt: skip
+                 building or "Building", fl.name, f"story:{fl.name}", fl.elevation_mm,
+                 turned_deg=layout.turned_deg)  # fmt: skip
     m.story_psets = (_pset("ICT_Floor", ("Code", _label(fl.code)),
                            ("Ceiling", ("IfcPositiveLengthMeasure", fl.ceiling_mm)),
                            ("Level", ("IfcInteger", fl.level)
