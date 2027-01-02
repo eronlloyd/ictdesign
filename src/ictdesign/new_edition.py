@@ -248,7 +248,7 @@ def _noted(note: str, s: Step) -> dict[str, Any]:
     return {"note": f"{s.changes.get('note', note)} {s.why}".strip()}
 
 
-def _checked(row, by: str):
+def _checked[Row: (Provision, Value)](row: Row, by: str) -> Row:
     return replace(row, status="validated", validated_by=by)
 
 

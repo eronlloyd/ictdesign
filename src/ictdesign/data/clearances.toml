@@ -8,8 +8,8 @@
 #   likely to be examined, adjusted, serviced or maintained while energized (a panelboard, a
 #   rack-mounted UPS or PDU with exposed live parts). A row holds no distance: `provisions` names
 #   the provisions that do (data/provisions/nfpa-70.toml), so each limit is kept in one place. The
-#   depth goes by the nominal voltage to ground (up to volts_max) and the condition: 1, exposed live parts on one side and none or
-#   grounded parts on the other; 2, exposed live parts on one side and grounded parts on the
+#   depth goes by the nominal voltage to ground (up to volts_max) and the condition: 1, exposed
+#   live parts on one side and none or grounded parts on the other; 2, exposed live parts on one side and grounded parts on the
 #   other (concrete, brick and tile walls count as grounded); 3, exposed live parts on both
 #   sides. The width is the equipment's or the least width, whichever is greater, and so is the
 #   height. Check the edition adopted where you build.
