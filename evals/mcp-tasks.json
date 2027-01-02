@@ -53,6 +53,33 @@
           {"name": "Staff", "hosts": 180, "vlan": 10}, {"name": "Voice", "hosts": 90, "vlan": 20}]}}
       ],
       "expect": {"tool": "plan_ip", "ok": true}
+    },
+    {
+      "id": "hall-study",
+      "prompt": "Lay out the example data hall under its rules, and say how many cabinets the best layout has and what is wrong with it.",
+      "solution": [
+        {"tool": "hall_example", "arguments": {}},
+        {"tool": "hall_plan", "arguments": {"hall": {"$from": "hall_example.hall"}, "rules": {"$from": "hall_example.rules"}}}
+      ],
+      "expect": {"tool": "hall_plan", "ok": true, "no_kinds": ["search"], "has": ["layouts"]}
+    },
+    {
+      "id": "campus-tsheets",
+      "prompt": "Start from the example campus. Fiber now reaches it at ZV-1 alone. Say which design rules that breaks, then bring back the other two zero vaults and show that the campus passes.",
+      "solution": [
+        {"tool": "campus_example", "arguments": {}},
+        {"tool": "campus_check", "arguments": {"campus": {"$from": "campus_example.campus", "$set": {"zero_vaults": ["ZV-1"]}}}},
+        {"tool": "campus_check", "arguments": {"campus": {"$from": "campus_example.campus"}}}
+      ],
+      "expect": {"tool": "campus_check", "ok": true, "kinds": [], "found_first": ["zero-vaults"], "has": ["laterals"]}
+    },
+    {
+      "id": "pon-town",
+      "prompt": "Design fiber to the home for a made-up town of 400 homes, keeping 15 % of every stage spare. Say how many splitters and OLTs it takes.",
+      "solution": [
+        {"tool": "pon_town", "arguments": {"homes": 400, "spare_pct": 15}}
+      ],
+      "expect": {"tool": "pon_town", "ok": true, "kinds": [], "values": {"served": 400}, "has": ["splitters", "olts"]}
     }
   ]
 }

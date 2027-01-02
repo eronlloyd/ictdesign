@@ -61,7 +61,7 @@ Switch: 3.3 s, needs 4.0 s
 Whole: 2.7 s, needs 3.7 s
 ```
 
-<!-- output: none (these are its times; page 8 plays it) -->
+<!-- output: none (these are its times; page 9 plays it) -->
 
 Three of the four are too short. A new step pauses 1.5 s after its last action, which is enough for a few words and no more. Open **Edit the step**
 and give Ends and Switch a pause of 2.2 s, and Whole one of 2.5 s. The same change as data:

@@ -14,12 +14,18 @@ buildings, at finished grade and below it. A ``Site`` holds what is outside:
   entrance conduit (``spaces.entrance``), has a place on the site;
 * its site spaces (``SiteSpace``): outdoor cabinets, huts and controlled environment vaults,
   the spaces outside a building that house equipment;
+* its yards (``SiteYard``): the generator yards and tank farms beside its buildings, which
+  ducts stay out of;
 * its outside plant structures and poles (``pathways.structures``);
 * its outside plant pathways, the duct routes between structures (``pathways.underground``)
   and the spans of strand between poles (``pathways.aerial``), grouped into named systems
   (``pathways.systems``) as a floor's are;
 * its placed outside plant cables and splice closures (``cabling.osp``), and the other
   utilities buried on it (``pathways.locates``), which may run past its boundary.
+
+``zero_vaults`` names the structures where fiber reaches the site from the right of way, and
+``rings`` the pairs of cables that are the two ways round a backbone ring. Where a site has any of
+these, ``check`` also holds it to the rules of ``spaces.campus``.
 
 The site grid can be tied to a projected coordinate system for later GIS work: ``crs`` names
 it (such as ``EPSG:2272``) and ``origin_m`` gives the easting and northing, in m, of the site
@@ -59,7 +65,8 @@ from ..problems import Problem as BaseProblem
 if TYPE_CHECKING:
     from .floor import Layout  # pathways.systems reads a site as a layout: its pathways and systems
 
-__all__ = ["SITE_SPACE_KINDS", "SiteError", "SiteSpace", "SiteBuilding", "Site", "Problem"]
+__all__ = ["SITE_SPACE_KINDS", "SiteError", "SiteSpace", "SiteBuilding", "SiteYard",
+           "YARD_KINDS", "Site", "Problem"]  # fmt: skip
 
 Point = tuple[float, float]
 
@@ -68,6 +75,8 @@ SITE_SPACE_KINDS = {
     "hut": ("HUT", "Equipment hut", "#dbe9f8"),
     "controlled-environment-vault": ("CEV", "Controlled environment vault", "#dcefe9"),
 }  # spaces outside a building that house equipment
+
+YARD_KINDS = {"generator-yard": "Generator yard", "tank-farm": "Tank farm"}
 
 
 class SiteError(ICTDesignError):
@@ -151,13 +160,31 @@ class SiteBuilding:
                 if isinstance(c, EntranceConduit)]  # fmt: skip
 
 
+@dataclass(frozen=True)
+class SiteYard:
+    """Ground beside a building that its plant takes up: ``kind`` one of ``YARD_KINDS``, its
+    ``name``, its ``outline`` on the site grid and the ``building`` it serves. The whole yard is
+    kept clear of ducts, not each pad or tank on its own (``spaces.campus``)."""
+
+    kind: str
+    name: str
+    outline: tuple[Point, ...]
+    building: str = ""
+
+    def __post_init__(self):
+        if self.kind not in YARD_KINDS:
+            raise SiteError(f"Unknown yard kind {self.kind!r}; one of {', '.join(YARD_KINDS)}.")
+        if len(self.outline) < 3:
+            raise SiteError(f"{self.name}: an outline has three points or more.")
+
+
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong with a site: its ``kind`` (``name``, ``boundary``, ``building``, then
     the kinds of ``pathways.structures.check``, ``pathways.underground.check``,
-    ``pathways.aerial.check``, ``pathways.pole_loading.check``, ``cabling.osp.check`` and
-    ``pathways.systems.check``),
-    a ``message`` and the names it concerns."""
+    ``pathways.aerial.check``, ``pathways.pole_loading.check``, ``cabling.osp.check``,
+    ``pathways.systems.check`` and ``spaces.campus.check``), a ``message`` and the names it
+    concerns."""
 
 
 @dataclass
@@ -168,8 +195,9 @@ class Site:
     ``pathways.underground``, spans of ``pathways.aerial``) grouped into named ``systems``
     (``pathways.systems``), the outside plant ``cables`` placed through them and their splice
     ``closures`` (``cabling.osp``), the ``streets`` and ``parcels`` around it
-    (``spaces.streets``), and its tie to a projected coordinate system (``crs`` and
-    ``origin_m``, for later GIS work)."""
+    (``spaces.streets``), its tie to a projected coordinate system (``crs`` and ``origin_m``, for
+    later GIS work), the ``yards`` ducts stay out of, the tags of its ``zero_vaults`` and the
+    ``rings`` of its backbone (the names of the two cables of each)."""
 
     name: str
     boundary: tuple[Point, ...] = ()
@@ -186,6 +214,9 @@ class Site:
     parcels: list = field(default_factory=list)  # spaces.streets.Parcel
     crs: str = ""  # a projected coordinate system, such as EPSG:2272; empty: a local grid
     origin_m: Point = (0.0, 0.0)  # the easting and northing of the site grid's (0, 0)
+    yards: list[SiteYard] = field(default_factory=list)
+    zero_vaults: list[str] = field(default_factory=list)  # tags of structures in the street
+    rings: list[tuple[str, str]] = field(default_factory=list)  # names of cables, in pairs
 
     def to_crs(self, point: Point) -> Point:
         """A site grid point's easting and northing in ``crs``, in m.
@@ -223,7 +254,7 @@ class Site:
 
     def named(self) -> list[tuple[str, str]]:
         """Every named item of the site, as ``(what, name)``: buildings, site spaces,
-        structures, poles, pathways, cables, closures and utilities, in that order.
+        structures, poles, pathways, cables, closures, utilities and yards, in that order.
 
         Returns
         -------
@@ -237,7 +268,8 @@ class Site:
                 + [("pathway", w.name) for w in self.pathways]
                 + [("cable", c.name) for c in self.cables]
                 + [("closure", c.tag) for c in self.closures]
-                + [("utility", u.name) for u in self.utilities])  # fmt: skip
+                + [("utility", u.name) for u in self.utilities]
+                + [("yard", y.name) for y in self.yards])  # fmt: skip
 
     def links(self) -> dict[str, list[str]]:
         """Which of the site's pathways join which: those that end at the same structure (by
@@ -266,7 +298,8 @@ class Site:
     def check(self) -> list[Problem]:
         """What is wrong with the site: two items with one name, an item outside the
         boundary, a structure, pole or site space inside a building's footprint, and what
-        ``pathways.structures.check`` finds.
+        ``pathways.structures.check`` and the other checks of its plant find. A zero vault and
+        the ducts that leave it may lie outside the boundary, in the street.
 
         Returns
         -------
@@ -275,6 +308,7 @@ class Site:
         """
         from ..cabling import osp
         from ..pathways import aerial, locates, pole_loading, structures, systems, underground
+        from . import campus
 
         out: list[Problem] = []
         seen: dict[str, str] = {}
@@ -289,8 +323,12 @@ class Site:
         routes = [(w.name, p) for w in self.pathways for p in w.points]
         if self.boundary:
             corners = [(b.name, p) for b in self.buildings for p in b.footprint]
+            zero = set(self.zero_vaults)
+            street = zero | {w.name for w in self.pathways
+                             if {getattr(w, "a", ""), getattr(w, "b", "")} & zero}  # fmt: skip
             for name in dict.fromkeys(n for n, p in points + corners + routes
-                                      if not _on_or_in(p, self.boundary)):  # fmt: skip
+                                      if n not in street
+                                      and not _on_or_in(p, self.boundary)):  # fmt: skip
                 out.append(Problem("boundary", f"{name} is outside the site boundary.", (name,)))
         for b in self.buildings:
             for name in dict.fromkeys(n for n, p in points if inside(p, b.footprint)):
@@ -300,7 +338,9 @@ class Site:
         out += [Problem(p.kind, p.message, p.refs, p.severity, p.source)
                 for p in (*structures.check(self), *underground.check(self), *aerial.check(self),
                           *pole_loading.check(self), *osp.check(self), *locates.check(self),
-                          *systems.check(cast("Layout", self)))]  # fmt: skip
+                          *systems.check(cast("Layout", self)),
+                          *(campus.check(self) if self.yards or self.zero_vaults or self.rings
+                            else ()))]  # fmt: skip
         return out
 
 

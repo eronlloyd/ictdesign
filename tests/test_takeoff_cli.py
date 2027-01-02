@@ -165,3 +165,15 @@ def test_a_box_drawn_a_little_too_big_gives_the_same_racks(seed):
     assert [d.name for d in loose] == [d.name for d in exact]
     for a, b in zip(loose, exact, strict=True):
         assert a.box_mm == pytest.approx(b.box_mm, abs=0.1)
+
+
+def test_a_provision_gives_the_clearance(pdf):
+    nec = ("--clearance", "nfpa-70:2023/working-space", "--given", "condition=3")
+    code, out, _ = run(pdf, "--rack", BOX, "--json", *nec, "--given", "voltage_to_ground_v=480.0")
+    found = json.loads(out)["clearances"]
+    assert code == 0 and {(c["side"], c["required_mm"]) for c in found} == {("front", 1200.0)}
+    code, _, err = run(pdf, "--rack", BOX, *nec)
+    assert code != 0 and "voltage_to_ground_v" in err
+    for odd in (("--given", "condition=2"), ("--given", "condition")):
+        code, _, err = run(pdf, "--rack", BOX, *odd)
+        assert code != 0 and "--given" in err

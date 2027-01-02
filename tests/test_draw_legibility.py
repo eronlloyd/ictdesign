@@ -1,7 +1,8 @@
 import pytest
 
-from ictdesign.draw import Drawing, Group, Line, Text
-from ictdesign.draw.legibility import check, clearance
+from ictdesign.draw import Component, Drawing, Group, Line, Meta, Rect, Text, Use
+from ictdesign.draw.legibility import check, check_layers, check_marks, clearance
+from ictdesign.draw.transform import Transform
 from ictdesign.refsheets import SHEETS
 
 
@@ -83,3 +84,66 @@ def test_every_reference_sheet_is_legible(slug):
     sheet = SHEETS[slug]()
     for n in range(1, sheet.pages + 1):
         assert check(sheet.page(number=n)) == [], (slug, n)
+
+
+def _at(symbol, x, y, layer=None):
+    return Use(symbol, Transform.translate(x, y), layer=layer)
+
+
+def _marked(*items):
+    d = Drawing(view=(0, 0, 200, 100))
+    d.add(*items)
+    return [(p.refs[0], p.severity) for p in check_marks(d)]
+
+
+def test_a_color_or_symbol_needs_a_legend_entry_or_a_label():
+    red, far = Rect(10, 10, 20, 10, fill="#d9480f"), Text(150, 80, "Somewhere else", 3)
+    assert _marked(red, far) == [("#d9480f", "warning")]
+    assert _marked(red, far, Text(20, 24, "Fire pump", 3)) == []  # a label beside it
+    assert _marked(red, far, Rect(150, 5, 5, 5, fill="#d9480f", layer="legend")) == []
+    sym = Component("camera", (Rect(-2, -2, 4, 4, fill="#ffffff"),), title="Camera")
+    assert _marked(_at(sym, 50, 50), far) == [("symbol camera", "warning")]
+    assert _marked(_at(sym, 50, 50), _at(sym, 150, 5, "legend"), far) == []
+
+
+def test_one_labeled_mark_names_every_mark_like_it():
+    marks = [Rect(10 + 40 * k, 10, 20, 10, fill="#1f6fb2") for k in range(4)]
+    assert _marked(*marks, Text(20, 16, "Rack", 3)) == []
+
+
+def test_a_label_names_a_mark_only_within_reach():
+    d = Drawing(view=(0, 0, 200, 100))
+    d.add(Line(0, 50, 200, 50, stroke="#1f6fb2"), Text(100, 40, "Fiber", 2, valign="baseline"))
+    assert check_marks(d, reach=6) == []
+    assert [p.kind for p in check_marks(d, reach=1)] == ["mark-unnamed"]
+
+
+def test_a_gray_needs_no_legend_entry():
+    assert _marked(Rect(10, 10, 20, 10, fill="#888888", stroke="#000000")) == []
+    assert _marked(Rect(10, 10, 20, 10, fill="#e8edf2")) == []  # a tint, read as gray
+
+
+def test_a_filled_mark_is_known_by_its_fill_and_not_its_outline():
+    a = Rect(10, 10, 20, 10, fill="#d9480f", stroke="#1f6fb2")
+    assert [c for c, _ in _marked(a)] == ["#d9480f"]
+
+
+def test_a_cable_on_the_pathway_layer_is_found():
+    def found(layer, kind, **kw):
+        d = Drawing(view=(0, 0, 100, 40))
+        d.add(Line(0, 10, 90, 10, layer=layer, meta=Meta("X-1", kind)))
+        return [(p.kind, p.refs) for p in check_layers(d, **kw)]
+
+    assert found("pathways", "cable") == [("part-layer", ("X-1",))]
+    assert found("cabling/fiber", "cable") == []
+    assert found("cabling-old", "cable") == [("part-layer", ("X-1",))]  # no sublayer of it
+    assert found("anything", "a kind of its own") == []
+    assert found("plant", "cable", layers={"cable": "plant"}) == []
+
+
+def test_a_group_s_layer_counts_for_the_part_in_it():
+    d = Drawing(view=(0, 0, 100, 40))
+    line = Line(0, 10, 90, 10)
+    d.add(Group((line,), layer="pathways", meta=Meta("F-1", "cable")))
+    d.add(Group((line,), layer="cabling", meta=Meta("F-2", "cable")))
+    assert [p.refs for p in check_layers(d)] == [("F-1",)]

@@ -39,12 +39,11 @@ __all__ = [
     "EDITS", "LAYOUT_EDITS", "MAX_FILE_CHARS", "MAX_HALL_M", "MAX_HALL_RACKS", "MAX_ITEMS",
     "MAX_SECONDS", "MAX_TEXT_CHARS", "RENDERS", "TABLES",
     "ApiError",
-    "assembly", "channel", "conduit", "cross_connect", "design_check", "design_edit",
-    "design_from_drawing",
-    "design_from_layout", "design_from_text", "design_into_layout", "find", "hall_example",
-    "hall_plan",
-    "ip_check", "ip_plan", "layout_check", "layout_edit", "lookup", "poe",
-    "power_budget", "rack", "render", "rules", "RULES", "tray", "ups",
+    "assembly", "campus_check", "campus_example", "channel", "conduit", "cross_connect",
+    "design_check", "design_edit", "design_from_drawing", "design_from_layout",
+    "design_from_text", "design_into_layout", "find", "hall_example", "hall_plan", "ip_check",
+    "ip_plan", "layout_check", "layout_edit", "lookup", "poe", "pon_town", "power_budget",
+    "rack", "render", "RULES", "rules", "tray", "ups",
 ]  # fmt: skip
 
 MAX_TEXT_CHARS = 64_000  # a design's text: a few thousand lines
@@ -1646,6 +1645,132 @@ def tray_branches(study: dict, start: list[str] | None = None, point: dict | Non
             raise ApiError(f"The drawing is {len(said['svg']):,} characters, past "
                            f"{MAX_SVG_CHARS:,}: leave drawing out.")  # fmt: skip
     return _result(list(case.problems), **_clean(said))
+
+
+# --- campuses and towns ------------------------------------------------------------------------
+
+MAX_TOWN_HOMES = 2_000
+
+
+def campus_example() -> dict:
+    """A small made-up campus that keeps every rule, to change and give to ``campus_check``.
+
+    Returns
+    -------
+    dict
+        ``campus``, a campus record (``spaces.campus``).
+
+    Examples
+    --------
+    >>> campus_example()["campus"]["zero_vaults"]
+    ['ZV-1', 'ZV-2', 'ZV-3']
+    """
+    from .spaces.campus import example_text
+
+    return _result([], campus=json.loads(example_text()))
+
+
+def campus_check(campus: dict, svg: bool = False) -> dict:
+    """A campus's outside plant checked: how fiber reaches it, how each building is fed, what its
+    ducts keep clear of, its rings, and the checks of its ducts, vaults and cables
+    (``spaces.campus``). ``campus_example`` gives one to start from.
+
+    Parameters
+    ----------
+    campus
+        The buildings, yards, streets, vaults, ducts and cables: a campus record.
+    svg
+        Whether to draw the plan too.
+
+    Returns
+    -------
+    dict
+        Each building's ``laterals`` (the vault each comes from and the duct routes it takes), and
+        the problems. The rules of ``spaces.campus`` are design conventions, so what breaks one is
+        a warning: ``ok`` says only that there is no error.
+
+    Examples
+    --------
+    >>> c = campus_example()["campus"]
+    >>> r = campus_check(c)
+    >>> r["problems"], r["laterals"]["DC-1"][0]
+    ([], {'vault': 'MH-17', 'route': ['L-1']})
+    >>> [p["kind"] for p in campus_check({**c, "zero_vaults": ["ZV-1"]})["problems"]]
+    ['boundary', 'boundary', 'boundary', 'boundary', 'zero-vaults']
+    """
+    from .draw.svg import to_svg
+    from .spaces.campus import Campus, laterals
+    from .spaces.site_plan import site_plan
+
+    for what in ("buildings", "yards", "streets", "vaults", "ducts", "cables"):
+        if isinstance(rows := campus.get(what), list):
+            _items(rows, what)
+    try:
+        site = Campus.from_dict(campus).site()
+        found = site.check()
+        fed = {b.name: [{"vault": x.vault, "route": list(x.route)}
+                        for x in laterals(site, b.name)] for b in site.buildings}  # fmt: skip
+    except (ICTDesignError, ValueError, TypeError) as e:
+        return _failed(e)
+    said: dict[str, Any] = {"laterals": fed}
+    if svg:
+        said["svg"] = to_svg(site_plan(site), standalone=True)
+        if len(said["svg"]) > MAX_SVG_CHARS:
+            raise ApiError(f"The drawing is {len(said['svg']):,} characters, past "
+                           f"{MAX_SVG_CHARS:,}: leave svg out.")  # fmt: skip
+    return _result(list(found), **_clean(said))
+
+
+def pon_town(homes: int = 500, seed: int = 0, pon_class: str = "xgs-pon-n1",
+             spare_pct: float = 15.0) -> dict:  # fmt: skip
+    """Fiber to every home of a made-up town, routed along its streets: what it takes, and its
+    check (``spaces.towns`` and ``network.pon.ftth``).
+
+    Parameters
+    ----------
+    homes
+        How many lots to serve, from about 250 to ``MAX_TOWN_HOMES``.
+    seed
+        Which town: the same seed gives the same one.
+    pon_class
+        The optical path loss class (``data/pon.toml``).
+    spare_pct
+        The share of every stage kept spare, in percent.
+
+    Returns
+    -------
+    dict
+        How many lots, terminals (FATs), hubs (FDHs), splitters and OLTs there are, the length of
+        each level of cable, the worst loss to a home, and the problems: of the town's street
+        pattern and of the design.
+
+    Examples
+    --------
+    >>> r = pon_town(300, seed=1)
+    >>> r["ok"], r["served"], r["splitters"], r["olts"]
+    (True, 300, 12, 1)
+    """
+    from .network.pon.ftth import design
+    from .spaces.towns import check, town
+
+    if not homes <= MAX_TOWN_HOMES:
+        raise ApiError(f"homes is {homes:,}; the limit is {MAX_TOWN_HOMES:,}.")
+    try:
+        site = town(homes, seed=seed)
+        d = design(site, pon_class=pon_class, spare_pct=spare_pct)
+        found = [*check(site), *d.check()]
+        budgets = d.budgets()
+    except (ICTDesignError, ValueError) as e:
+        return _failed(e)
+    cable_m: dict[str, float] = {}
+    for c in d.cables:
+        cable_m[c.level] = cable_m.get(c.level, 0.0) + c.length_m
+    return _result(found, **_clean({
+        "streets": [s.name for s in site.streets], "served": len(d.onts), "fats": len(d.fats),
+        "fdhs": len(d.fdhs), "splice_cases": len(d.splice_cases), "splitters": len(d.splitters),
+        "olts": d.olts, "cable_m": {k: round(v) for k, v in cable_m.items()},
+        "worst_loss_db": max(b.max_loss_db for b in budgets.values()),
+    }))  # fmt: skip
 
 
 # --- drawings ----------------------------------------------------------------------------------

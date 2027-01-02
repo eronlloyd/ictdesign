@@ -35,7 +35,7 @@ from ..precision import COINCIDENT_MM, EPS
 __all__ = [
     "Box", "Point", "area_and_centroid", "bounding_box", "box_covered", "box_inside",
     "boxes_overlap", "clip_to_box", "PlanError", "fan_polygon", "fillet", "grow_box", "inside",
-    "line_length", "line_spans", "line_substring", "offset_curve", "point_along",
+    "line_gap", "line_length", "line_spans", "line_substring", "offset_curve", "point_along",
     "polygon_area", "polygons_overlap", "ray_length", "rect", "signed_area", "visibility",
 ]  # fmt: skip
 
@@ -715,6 +715,53 @@ def line_length(points: Sequence[Point]) -> float:
     70.0
     """
     return sum(math.dist(a, b) for a, b in itertools.pairwise(points))
+
+
+def line_gap(a: Sequence[Point], b: Sequence[Point]) -> float:
+    """The least distance between two lines, each through its points in order: 0 where they meet
+    or cross. Close an outline by giving its first point again at the end.
+
+    Parameters
+    ----------
+    a
+        One line's points.
+    b
+        The other line's points.
+
+    Returns
+    -------
+    float
+        The distance, in their units.
+
+    Examples
+    --------
+    >>> line_gap([(0, 0), (100, 0)], [(0, 30), (50, 20), (100, 30)])
+    20.0
+    >>> line_gap([(0, 0), (100, 0)], [(50, -10), (50, 10)])
+    0.0
+    """
+    best = inf
+    for p, q in itertools.pairwise(a):
+        for r, s in itertools.pairwise(b):
+            if _segments_cross(p, q, r, s):
+                return 0.0
+            best = min(best, _to_segment(p, r, s), _to_segment(q, r, s),
+                       _to_segment(r, p, q), _to_segment(s, p, q))  # fmt: skip
+    return best
+
+
+def _to_segment(p: Point, a: Point, b: Point) -> float:
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n = dx * dx + dy * dy
+    t = 0.0 if n <= EPS else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / n))
+    return math.dist(p, (a[0] + t * dx, a[1] + t * dy))
+
+
+def _segments_cross(p: Point, q: Point, r: Point, s: Point) -> bool:
+    def side(a: Point, b: Point, c: Point) -> float:
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    return side(p, q, r) * side(p, q, s) < 0 and side(r, s, p) * side(r, s, q) < 0
 
 
 def point_along(points: Sequence[Point], distance: float) -> tuple[Point, float]:

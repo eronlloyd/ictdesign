@@ -301,6 +301,9 @@ sheet, in a PDF or in a printed guide:
 
 ## Good to know
 
+- A device in a drawing that the library made takes its ports and its name along, and its cords are
+  there only while it is in its place. In a drawing of your own, say so: `Meta(part_of="switch")` on
+  what belongs to the part `switch`, and `Meta("cord", joins=("port-1", "port-2"))` on a cord.
 - An SVG animation plays on and on. Where it sits beside text that people read, let it play once:
   `story.svg(loops=1)`.
 - Say in the picture's alt text what happens, for people who can't see it.

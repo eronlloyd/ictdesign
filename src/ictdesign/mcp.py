@@ -18,11 +18,14 @@ longer than ``api.MAX_SECONDS`` comes back as a tool error.
   ``design_edit``, ``design_check``, ``design_from_text`` and
   ``design_from_drawing`` for a whole design (``ictdesign.design``); ``layout_edit`` and
   ``layout_check`` for a floor (``ictdesign.spaces.layout_edits``); and ``hall_example`` and
-  ``hall_plan`` to lay out a data hall (``ictdesign.planning.floor``).
+  ``hall_plan`` to lay out a data hall (``ictdesign.planning.floor``); ``campus_example`` and
+  ``campus_check`` for a campus's outside plant; and ``pon_town`` for fiber to a town's homes.
 - Resources: each data table as JSON (``ictdesign://tables/{table}``), each model's JSON
   Schema (``ictdesign://schemas/{model}``), the identifier and polarity rules
   (``ictdesign://rules/{topic}``) and a guide to the text forms (``ictdesign://guide``).
-- Prompts: ``plan_channel`` and ``review_rack``.
+- Prompts: ``plan_channel``, ``review_rack``, ``hall_study``, ``campus_tsheets`` and ``pon_town``.
+  The last three say which tools to call and in what order, and to read the design conventions
+  first.
 
 ``server()`` builds the server, for a test or an embedding app to connect to in-process.
 """
@@ -109,10 +112,18 @@ tray_branches(study, start=["MDA"]) for how full each tray is as the cables bran
 point={"tray": ..., "x_mm": ..., "y_mm": ...} for what passes one place. The fill limits it uses
 await validation: say so.
 
+Campus (campus_example, campus_check): a JSON record of a campus's buildings, yards, streets,
+vaults, ducts and cables, in mm, x to the east and y to the south. Start from campus_example(),
+put in the person's own, and call campus_check(campus) until problems is empty. What breaks a
+design convention is a warning, so ok can be true with problems left: read them.
+
+Town (pon_town): fiber to every home of a made-up town, routed along its streets.
+
 Not here: copper channel limits, branch circuits, IFC and NetBox files, sheet sets, splice plans,
-PON and wireless. Don't work them out yourself. Where you can run Python, find("words") gives the
-library's own function for them, with its import line, how it is called and its docs page;
-otherwise say that the server can't tell. https://www.ictdesign.dev/llms.txt lists the docs.
+wireless, and a PON of your own. Don't work them out yourself. Where you can run Python,
+find("words") gives the library's own function for them, with its import line, how it is called
+and its docs page; otherwise say that the server can't tell. https://www.ictdesign.dev/llms.txt
+lists the docs.
 
 Name things as the identifier rules say (resource ictdesign://rules/identifiers, the
 TIA-606 forms such as 1DC.AD02-35:01), and see ictdesign://rules/polarity for the TIA-568.3
@@ -192,6 +203,15 @@ TOOLS: dict[str, tuple[Any, str]] = {
                       "through every tray they branch onto: each branch's cables by type, its fill "
                       "step by step against the limit, where cables join and leave, and what is "
                       "over. Draws it as SVG too, over the floor plan or as a Sankey diagram."),
+    "campus_example": (api.campus_example, "A small made-up campus that keeps every rule, as a "
+                       "JSON record to change and give to campus_check."),
+    "campus_check": (api.campus_check, "Check a campus's outside plant: zero vaults in the street, "
+                     "diverse laterals into each building, entrances away from generator yards and "
+                     "tanks, ducts clear of yards, diverse rings, and its ducts, vaults and "
+                     "cables. Draws the plan as SVG when svg is true."),
+    "pon_town": (api.pon_town, "Design fiber to every home of a made-up town along its streets: "
+                 "the terminals, hubs, splitters, OLTs and cable it takes, the worst loss, and "
+                 "its problems."),
 }  # fmt: skip
 
 _LOSS = "without a design margin: the preset's budget is compared with the link's own loss"
@@ -335,6 +355,18 @@ ARGS: dict[str, dict[str, str]] = {
         "drawing": "plan to draw the flows over the floor plan, diagram to draw them by "
                    "distance. Empty for none.",
     },
+    "campus_example": {},
+    "campus_check": {
+        "campus": "The campus record: what campus_example's result holds under campus, with your "
+                  "own buildings, yards, streets, vaults, ducts and cables.",
+        "svg": "Whether to draw the plan too.",
+    },
+    "pon_town": {
+        "homes": "How many lots to serve, from about 250 to 2,000.",
+        "seed": "Which town: the same seed gives the same one.",
+        "pon_class": "The optical path loss class, such as xgs-pon-n1 or gpon-b-plus.",
+        "spare_pct": "The share of every stage kept spare, in percent.",
+    },
 }  # fmt: skip
 
 _SUBNET = {
@@ -451,6 +483,52 @@ Call check_rack with the text. For each problem, give the line, what is wrong an
 Then report units used and free, weight and power against their limits, and call
 render("rack", text) to show the elevation."""
 
+_CONVENTIONS = """\
+1. Read ictdesign://rules/conventions{areas}. Keep to these rules, or say which one you set aside
+   and why."""
+
+_HALL_STUDY = (
+    "Study the layout of a data hall{brief}.\n"
+    + _CONVENTIONS.format(areas=" (the pathways, spaces and drawings areas)")
+    + """
+2. Call hall_example() for a hall file and a rule file. Put in the person's room, columns, doors,
+   pods and cables. Ask for what you don't know, and say which values are still made up.
+3. Call hall_plan(hall, rules). If no layout is found, the notes say which limit stopped it:
+   change one thing at a time and call again.
+4. Read each problem and note on the best layout: tray fill, cable lengths, containment and the
+   ways in for equipment.
+5. Call hall_plan(hall, rules, svg=true) and show the plan, with the pods it holds, the most the
+   room could hold, and what each goal measures."""
+)  # fmt: skip
+
+_CAMPUS_TSHEETS = (
+    "Plan the outside plant of a campus{brief} and draw it.\n"
+    + _CONVENTIONS.format(areas=" (the outside-plant and drawings areas)")
+    + """
+2. Call campus_example() for a record to start from. Put in the person's buildings, yards, streets
+   and boundary. Ask for what you don't know, and say which values are still made up.
+3. Put three zero vaults or more in the streets, a duct bank round the buildings, and two laterals
+   or more into each building. Each lateral has its own vault and its own entrance, on a side with
+   no generator yard or tanks.
+4. Call campus_check(campus) and fix each problem by its message. Warnings count: stop when
+   problems is empty, or say why one stays.
+5. Call campus_check(campus, svg=true) and show the plan, with each building's laterals. For a
+   set of sheets, give the site (ictdesign.spaces.campus.Campus.site) to
+   ictdesign.spaces.site_plan and ictdesign.draw.sheets in Python."""
+)  # fmt: skip
+
+_PON_TOWN = (
+    "Design fiber to the home for a town of {homes} homes.\n"
+    + _CONVENTIONS.format(areas=" (the outside-plant area)")
+    + """
+2. Call pon_town(homes={homes}). The town is made up, from rules for how towns grow: say so. For
+   a real place, its streets and parcels go to ictdesign.network.pon.ftth.design in Python.
+3. If a problem is of kind pattern, try another seed. If one is a budget problem, try a class
+   with more loss, such as xgs-pon-n2.
+4. Report the terminals, hubs, splitters and OLTs, the cable by level, the worst loss to a home
+   and the spare kept."""
+)  # fmt: skip
+
 
 def _refusing(fn, error: type[Exception], signature: inspect.Signature):
     """``fn`` as an MCP tool: run in a worker thread for at most ``api.MAX_SECONDS``, with an
@@ -536,6 +614,21 @@ def server() -> Any:
                 "and power, and its elevation.")  # fmt: skip
     def review_rack(text: str) -> str:
         return _REVIEW_RACK.format(text=text)
+
+    @out.prompt("hall_study", description="Lay out a data hall under the design conventions, "
+                "and show the best plan.")  # fmt: skip
+    def hall_study(brief: str = "") -> str:
+        return _HALL_STUDY.format(brief=f": {brief}" if brief else "")
+
+    @out.prompt("campus_tsheets", description="Plan and check a campus's outside plant under the "
+                "design conventions, and draw it.")  # fmt: skip
+    def campus_tsheets(brief: str = "") -> str:
+        return _CAMPUS_TSHEETS.format(brief=f" ({brief})" if brief else "")
+
+    @out.prompt("pon_town", description="Design fiber to the home for a made-up town, and report "
+                "what it takes.")  # fmt: skip
+    def pon_town(homes: str = "500") -> str:
+        return _PON_TOWN.format(homes=homes)
 
     return out
 

@@ -38,7 +38,7 @@ A view is drawn at a standard scale only: `scale` reads one, and refuses anythin
 >>> scale("1:33")
 Traceback (most recent call last):
 ...
-ictdesign.draw.sheets.SheetError: '1:33' isn't a standard scale; use one of 1:1, 1:2, 1:5, 1:10, 1:20, 1:25, 1:50, 1:75, 1:100, 1:200, 1:250, 1:500, 1:1000, FULL SIZE, 6" = 1'-0", 3" = 1'-0", 1-1/2" = 1'-0", 1" = 1'-0", 3/4" = 1'-0", 1/2" = 1'-0", 3/8" = 1'-0", 1/4" = 1'-0", 3/16" = 1'-0", 1/8" = 1'-0", 3/32" = 1'-0", 1/16" = 1'-0", 1" = 20'-0", 1" = 30'-0", 1" = 40'-0", 1" = 50'-0", 1" = 100'-0" or NTS.
+ictdesign.draw.sheets.SheetError: '1:33' isn't a standard scale; use one of 1:1, 1:2, 1:5, 1:10, 1:20, 1:25, 1:50, 1:75, 1:100, 1:200, 1:250, 1:500, 1:1000, 1:2000, FULL SIZE, 6" = 1'-0", 3" = 1'-0", 1-1/2" = 1'-0", 1" = 1'-0", 3/4" = 1'-0", 1/2" = 1'-0", 3/8" = 1'-0", 1/4" = 1'-0", 3/16" = 1'-0", 1/8" = 1'-0", 3/32" = 1'-0", 1/16" = 1'-0", 1" = 20'-0", 1" = 30'-0", 1" = 40'-0", 1" = 50'-0", 1" = 100'-0", 1" = 200'-0" or NTS.
 ```
 
 Sheets are numbered as the National CAD Standard's Uniform Drawing System numbers them: a
@@ -1259,7 +1259,9 @@ It then reads each finished page as a reviewer would, and reports:
   that the crop hides altogether is no problem;
 - text that doesn't fit the title block, or is cut short in it (`title-block`);
 - two views on top of each other (`view-overlap`), or with one number (`view-number`);
-- a sheet issued at a revision that the set doesn't have (`revision`).
+- a sheet issued at a revision that the set doesn't have (`revision`);
+- a view at a scale of its own, such as `Scale(33, "1:33")`, that no scale rule has
+  (`scale-nonstandard`).
 
 ```pycon
 >>> from ictdesign.draw.sheets import Column, Table
@@ -1275,7 +1277,37 @@ T-601 off-page Content runs 342 mm past the bottom of the drawing space, from â€
 ```
 
 `Table.split` cuts a long table into pieces that fit. Overlapping views, overlapping or cut
-labels and revision notes cut short are warnings (`p.severity`); the rest are errors.
+labels, revision notes cut short and scales of your own are warnings (`p.severity`); the rest are
+errors.
+
+Two more checks in [`draw.legibility`](../reference/draw/legibility.md) read one drawing, once it
+has its legend. `check_marks` finds the colors and symbols that no legend entry or label names, and
+`check_layers` the parts drawn on another kind's layer, such as a cable on the layer of the tray
+that holds it:
+
+```pycon
+>>> from ictdesign.draw import Line, Meta
+>>> from ictdesign.draw.legibility import check_layers, check_marks
+>>> # A tray with its label, and a cable in it on the same layer and with no label
+>>> tray = Drawing(view=(0, 0, 100, 40)).add(
+...     Rect(5, 10, 90, 8, fill="#dbe7f3", layer="pathways", meta=Meta("TR-1", "tray")),
+...     Text(20, 7, "TR-1", 3),
+...     Line(5, 14, 95, 14, stroke="#d9480f", layer="pathways", meta=Meta("F-1", "cable")),
+... )
+>>> for p in check_layers(tray):
+...     print(p.kind, p.message)
+part-layer F-1 is a cable on layer pathways: put it on cabling or a sublayer of it, so it shows and hides with its own kind.
+```
+
+<!-- output: tray as drawing-set-tray.svg -->
+![A tray, TR-1, with an orange cable along it that no label names](images/drawing-set-tray.svg)
+
+```pycon
+>>> # The cable is close enough to take the tray's label: ask for a label right beside each mark
+>>> for p in check_marks(tray, reach=0.5):
+...     print(p.kind, p.message)
+mark-unnamed Nothing says what #d9480f means: it is on 1 mark with no label and no legend entry.
+```
 
 ## The sheet index
 

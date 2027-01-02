@@ -44,7 +44,7 @@ A client configured by a JSON file, such as Claude Desktop, takes the same comma
 The agent then sees the tools below, a guide to the text forms (also sent as the server's
 instructions), each data table and JSON Schema as a resource, the identifier and polarity
 rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
-[`api.rules`](../reference/api.md)), and two prompts.
+[`api.rules`](../reference/api.md)), and five prompts.
 
 | Tool | What it does |
 | --- | --- |
@@ -66,8 +66,20 @@ rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
 | `design_from_layout`, `design_into_layout` | a layout's racks as a short design, and the edited design put back |
 | `hall_example`, `hall_plan` | the best layouts of a data hall under a rule file, and a floor plan of the best |
 | `tray_study_example`, `tray_branches` | how full each tray is as cables branch out from racks or a point, and a drawing of it |
+| `campus_example`, `campus_check` | a campus's outside plant held to the [campus rules](outside-plant.md#check-a-data-center-campus), and its plan |
+| `pon_town` | fiber to every home of a made-up town: the terminals, hubs, splitters, OLTs and cable it takes, and the worst loss |
 
-The prompts are `plan_channel` (plan, check and draw a fiber channel) and `review_rack`.
+The prompts are whole jobs for the agent to do:
+
+- `plan_channel`: plan, check and draw a fiber channel.
+- `review_rack`: check a rack and say what to change.
+- `hall_study`: lay out a data hall, from a short description, and show the best plan.
+- `campus_tsheets`: plan a campus's outside plant, clear every problem, and draw it.
+- `pon_town`: design fiber to the home for a town of a given size.
+
+The last three have the agent read the [design conventions](../topics/conventions.md)
+(`ictdesign://rules/conventions`) first, and end with the library's checks, not with the agent's
+own opinion of its work.
 
 ## What a tool returns
 
@@ -134,8 +146,8 @@ without them those values are null, never a guess.
 
 ## Find what the server doesn't cover
 
-The server has no tool for copper channel limits, branch circuits, splice plans, PON, wireless, sheet
-sets, or IFC and NetBox files. The library does, from Python. An agent that can run Python finds the
+The server has no tool for copper channel limits, branch circuits, splice plans, a PON of your own,
+wireless, sheet sets, or IFC and NetBox files. The library does, from Python. An agent that can run Python finds the
 function with `find`, which gives its import line, how it is called and its page in the docs:
 
 ```pycon
@@ -476,7 +488,9 @@ The evaluation set in
 [`evals/mcp-tasks.json`](https://github.com/eronlloyd/ictdesign/blob/main/evals/mcp-tasks.json)
 holds design tasks with the prompt an agent gets, a known-good solution as tool calls and
 what the result must show: a row of racks patched together, a breakout trunk, a plug count
-fault to find, a link budget and an address plan. `scripts/mcp_eval.py` replays every
+fault to find, a link budget, an address plan, a hall study, a campus with two of its zero vaults
+taken away and a fiber town. The checks grade the last three: a result passes only when no rule or
+design convention is broken. `scripts/mcp_eval.py` replays every
 solution through the server and grades it; its `grade` function grades an agent's own calls
 the same way, so a change to the server or to an agent can be measured against the library's
 own checks. To put a whole agent to the test, from the docs or the package as well as through the

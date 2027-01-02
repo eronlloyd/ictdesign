@@ -241,7 +241,7 @@ class Scale:
 
 NTS = Scale(0.0, "NTS")
 METRIC = tuple(Scale(float(r), f"1:{r}") for r in
-               (1, 2, 5, 10, 20, 25, 50, 75, 100, 200, 250, 500, 1000))  # fmt: skip
+               (1, 2, 5, 10, 20, 25, 50, 75, 100, 200, 250, 500, 1000, 2000))  # fmt: skip
 _FT = "1'-0\""
 IMPERIAL = (
     Scale(1.0, "FULL SIZE"), Scale(2.0, f'6" = {_FT}'), Scale(4.0, f'3" = {_FT}'),
@@ -251,6 +251,7 @@ IMPERIAL = (
     Scale(192.0, f'1/16" = {_FT}'), Scale(240.0, "1\" = 20'-0\""),
     Scale(360.0, "1\" = 30'-0\""), Scale(480.0, "1\" = 40'-0\""),
     Scale(600.0, "1\" = 50'-0\""), Scale(1200.0, "1\" = 100'-0\""),
+    Scale(2400.0, "1\" = 200'-0\""),
 )  # fmt: skip
 _BY_LABEL = {s.label.replace(" ", "").upper(): s for s in (*METRIC, *IMPERIAL, NTS)}
 
@@ -2607,15 +2608,16 @@ class SheetSet:
     # checks
     def check(self, pages: list[Drawing] | None = None) -> list[Problem]:
         """What would be wrong on paper: sheet numbers that aren't UDS numbers, repeated or
-        given out of order; views whose drawing doesn't fit their box at their scale; text
-        smaller than ``min_text_mm`` and lines thinner than ``min_line_mm`` at print size;
-        and reference marks (``View.marks``) whose target view isn't in the set, two views
-        with one ``ref``, or a target with no view number for its bubble to read; and, with a
-        pen table (``pens``), lines that print at a width on no pen; and keynotes whose spec
-        section is no MasterFormat number, and sections cited that the project's ``specs``
-        don't list (``specs_used``); and, with ``units``, dimensions that name no unit and
-        can't be shown in it, and tables that a second unit makes too wide for their place; and
-        a design stamp that had no room in a title block.
+        given out of order; views whose drawing doesn't fit their box at their scale, or whose
+        scale is on no scale rule (``scale-nonstandard``, a warning); text smaller than
+        ``min_text_mm`` and lines thinner than ``min_line_mm`` at print size; and reference marks
+        (``View.marks``) whose target view isn't in the set, two views with one ``ref``, or a
+        target with no view number for its bubble to read; and, with a pen table (``pens``),
+        lines that print at a width on no pen; and keynotes whose spec section is no MasterFormat
+        number, and sections cited that the project's ``specs`` don't list (``specs_used``); and,
+        with ``units``, dimensions that name no unit and can't be shown in it, and tables that a
+        second unit makes too wide for their place; and a design stamp that had no room in a
+        title block.
 
         Each finished page is read as a reviewer would: content past the drawing space or the
         title block (``off-page``), text that overlaps or is cut off (``draw.legibility``), and
@@ -2659,6 +2661,20 @@ class SheetSet:
                     continue
                 if sc.nts:
                     continue
+                if sc.label != NTS.label and all(sc.ratio != x.ratio for x in (*METRIC, *IMPERIAL)):
+                    near = min(
+                        (
+                            x
+                            for x in (METRIC if self.on(s).system == "metric" else IMPERIAL)
+                            if x.ratio >= sc.ratio
+                        ),
+                        key=lambda x: x.ratio,
+                        default=None,
+                    )
+                    use = f" Use {near.label}, the next smaller." if near else ""
+                    out.append(Problem(
+                        "scale-nonstandard", f"{v.title or 'A view'} is at {sc.label}, which no "
+                        f"scale rule has.{use}", (s.number,), "warning"))  # fmt: skip
                 fw, fh = (side * _unit_mm(v.drawing) for side in v.across())
                 _, _, w, h = v.box
                 room = h - v._foot_mm()
