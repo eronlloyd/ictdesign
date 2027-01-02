@@ -392,6 +392,7 @@ def _read[T: (Sequence, Step, Action, View)](
 # --- on a timeline --------------------------------------------------------------------------------
 
 _LEAST_S = 0.1  # the shortest that stretching makes an action
+_PAUSE_S = Step("s").pause_s
 _FLASH_S = 1 / 3  # a pulse is no faster, as ``Timeline.pulse`` says
 _CALLS = ("point_at", "ring", "label", "spotlight")  # they come, stay a while and go
 
@@ -548,7 +549,9 @@ def _timed(s: Sequence, was: list[Moment], new: _Bar, old: tuple[str, int] | Non
             at = sum(b.start_s <= new.start_s for b in line)
             line.insert(at, new)
         actions, free = _in_turn(line, m.start_s)
-        s = _with_step(s, m.step, actions=actions, pause_s=_tidy(max(m.end_s - free, 0.0)))
+        # A step that an added action makes longer pauses again, for time to read it.
+        most = _PAUSE_S if old is None and free > m.end_s else 0.0
+        s = _with_step(s, m.step, actions=actions, pause_s=_tidy(max(m.end_s - free, most)))
     return s, to.step, at
 
 

@@ -286,6 +286,9 @@ def test_an_action_is_put_at_a_moment():
     s, step, index = insert(LINE, a_room(), pulse, 2)
     assert (step, index) == ("one", 3)
     assert _when(s) == {"one": [(0, 1), (1, 4.6), (1.6, 2.6), (2, 2.5)], "two": [(4.9, 5.9)]}
+    late, *_ = insert(LINE, a_room(), pulse, 7)  # the step lasts longer, with time to read it
+    assert _when(late)["two"] == [(4.9, 5.9), (7, 7.5)]
+    assert moments(late, a_room())[-1].end_s == 9
     with pytest.raises(SequenceError, match="no steps"):
         insert(Sequence(), a_room(), pulse, 2)
 
