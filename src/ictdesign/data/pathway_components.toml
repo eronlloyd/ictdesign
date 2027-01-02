@@ -3,7 +3,8 @@
 # for each maker's line) with its products under [[<catalog>.products]]; a product is named
 # "catalog:slug". Sizes are nominal, in inches as they are published; the module converts them.
 # Every row has a source. "Typical" marks a size or span that makers commonly publish and a
-# project should confirm against the product it buys.
+# project should confirm against the product it buys. A pathway's product is one of these, so
+# not every size trays are made in is here: tray_sizes.toml lists those.
 #
 # Fields: carrier (ladder, ventilated, solid, basket, channel, runway, wireway, raceway, jhook),
 # width_in and depth_in (inside), span_ft (the support span the sizes are rated or installed

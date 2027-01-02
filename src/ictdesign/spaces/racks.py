@@ -924,8 +924,18 @@ class RackReport:
         return not any(p.kind != "airflow" for p in self.problems)
 
     @property
+    def u_free(self) -> float:
+        """Units no device counts against: those a blanking panel covers are among them."""
+        return self.u_total - self.u_used
+
+    @property
     def utilization_pct(self) -> float:
         return 100 * self.u_used / self.u_total
+
+    def __str__(self) -> str:
+        found = len(self.problems)
+        return (f"{self.u_used:g} of {self.u_total} units used, {self.weight_kg:.1f} kg, "
+                f"{self.allocated_w:g} W; {found} problem{'' if found == 1 else 's'}")  # fmt: skip
 
 
 def _slots(device: Device, start: int) -> range:
@@ -934,6 +944,44 @@ def _slots(device: Device, start: int) -> range:
         raise RackError(f"{device.label} has no position in the rack.")
     lo = round((device.position - start) * 2)
     return range(lo, lo + round(device.device_type.u_height * 2))
+
+
+def free_positions(rack: Rack, device_type: DeviceType, *, face: Face = "front",
+                   ) -> list[int]:  # fmt: skip
+    """Where a device would fit in a rack as it stands: the units its bottom could sit in, from
+    the lowest up. A full-depth device needs both faces free.
+
+    >>> rack = Rack(rack_type("generic-4-post-42u"), [Device(device_type("server-2u"), 20)])
+    >>> free = free_positions(rack, device_type("server-2u"))
+    >>> max(u for u in free if u < 20)  # the nearest one below U20
+    18
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    device_type
+        The type of the device to place.
+    face
+        The face it is mounted on.
+
+    Returns
+    -------
+    list[int]
+        The positions; none for a device that takes no units.
+    """
+    rt = rack.rack_type
+    if not device_type.u_height:
+        return []
+    taken = {(on, s) for d in rack.devices if d.position is not None and d.device_type.u_height
+             for s in _slots(d, rt.starting_unit) for on in d.faces}  # fmt: skip
+    last = rt.top_unit + 1 - device_type.u_height
+    out = []
+    for u in range(rt.starting_unit, math.floor(last) + 1):
+        new = Device(device_type, u, face)
+        if not any((on, s) in taken for s in _slots(new, rt.starting_unit) for on in new.faces):
+            out.append(u)
+    return out
 
 
 def rack_report(rack: Rack) -> RackReport:
@@ -1618,7 +1666,8 @@ __all__ = ["RackError",
     "RackHeight", "FRAME_ALLOWANCE_MM", "OPEN_U_MM", "UNIT_PITCHES_MM", "rack_height",
     "Opening", "OPENING_FACES", "OPENING_SERVICES", "VerticalManager",
     "roof_openings", "with_managers",
-    "RackType", "Role", "rack_report", "check", "device_type", "device_types", "elevation",
+    "RackType", "Role", "rack_report", "free_positions", "check", "device_type",
+    "device_types", "elevation",
     "module_type", "module_types",
     "port_map", "rack_type", "rack_types", "roles",
 ]  # fmt: skip

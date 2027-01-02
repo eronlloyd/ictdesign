@@ -11,6 +11,10 @@ conversions of the inch sizes (12 in = 304.8 mm); a metric nominal size (300 mm)
 close to but not the same tray. Typical values that a project should confirm against the
 product it buys (needs validation, pending).
 
+This is the list of sizes trays are made in, for sizing one and for the reference sheet. The
+products a floor's Pathway can name, such as generic:ladder-12x4, are fewer and are in
+pathway_components.toml: a 9 in ladder is here and not there.
+
 Fields: slug, label, carriers (pathways carriers the family covers), widths_in and depths_in
 (inside width and loading depth), widths_mm and depths_mm (the metric nominal size of each,
 in the same order), source.

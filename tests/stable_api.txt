@@ -5822,6 +5822,7 @@ ictdesign.spaces.racks.RackHeight(mm, basis, source)
 ictdesign.spaces.racks.RackProblemKind
 ictdesign.spaces.racks.RackReport(u_total, u_used, largest_free, weight_kg, max_weight_kg, allocated_w, maximum_w, power_budget_w, problems)
 ictdesign.spaces.racks.RackReport.passes
+ictdesign.spaces.racks.RackReport.u_free
 ictdesign.spaces.racks.RackReport.utilization_pct
 ictdesign.spaces.racks.RackType(model, u_height, form_factor=, width=, starting_unit=, desc_units=, outer_width_mm=, outer_height_mm=, outer_depth_mm=, mounting_depth_mm=, weight_kg=, max_weight_kg=, slug=, source=, unit_mm=, openings=, managers=)
 ictdesign.spaces.racks.RackType.from_dict(data)
@@ -5837,6 +5838,7 @@ ictdesign.spaces.racks.check(rack)
 ictdesign.spaces.racks.device_type(slug)
 ictdesign.spaces.racks.device_types()
 ictdesign.spaces.racks.elevation(rack, faces=, *, report=, ports=, see_through=, ids=, key=)
+ictdesign.spaces.racks.free_positions(rack, device_type, *, face=)
 ictdesign.spaces.racks.module_type(slug)
 ictdesign.spaces.racks.module_types()
 ictdesign.spaces.racks.port_map(front, rear)
