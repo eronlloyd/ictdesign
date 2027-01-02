@@ -14,6 +14,8 @@
 #   fitting-arm    each arm of a fitting, where it meets a section or another fitting
 #   connector      a splice connector fitting (two runs in line)
 #   field-turn     a turn cut and bent in the field from a straight section (wire basket)
+#   hinged-turn    a turn of two straight lengths joined by adjustable plates
+#   segment-joint  where two segments of a vertical bend meet
 #   prefab-turn    a prefabricated turn (radius kit) for a carrier usually turned in the field
 #   trapeze        a trapeze support, besides its strut, rods and anchors (strut.toml)
 #   riser-support  a riser's fixing to a wall
@@ -174,6 +176,15 @@ level = "accessory"
 unit = "each"
 carriers = ["ladder", "ventilated", "solid"]
 source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs with hardware (needs validation, pending)"
+
+[[part]]
+slug = "vertical-splice-kit"
+name = "Adjustable vertical splice kit (two plates)"
+kind = "splice-kit"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid"]
+source = "Eaton, B-Line series Cable Tray Systems (CA302006EN): vertical adjustable splice plates, sold in pairs with hardware (needs validation, pending)"
 
 [[part]]
 slug = "bonding-jumper"
@@ -394,6 +405,13 @@ on = "hinged-turn"
 part = "hinged-splice-kit"
 quantity = 1
 source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): a pair joins two lengths cut to the angle (needs validation, pending)"
+
+[[line]]
+slug = "segment-joint-vertical-splice-kit"
+on = "segment-joint"
+part = "vertical-splice-kit"
+quantity = 1
+source = "Ours: one pair where two segments of a vertical bend meet; ask the maker (needs validation, pending)"
 
 [[line]]
 slug = "section-joint-raceway-junction"

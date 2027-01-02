@@ -280,6 +280,11 @@ class BudgetResult:
     demand_w: float
     denied: tuple[str, ...]
 
+    def __str__(self) -> str:
+        said = f", {len(self.denied)} denied" if self.denied else ""
+        return (f"{self.switch.name}: {fmt(self.demand_w, 'demand_w')} of PoE for "
+                f"{len(self.ports)} ports, of {self.switch.budget_w:g} W{said}")  # fmt: skip
+
     @property
     def headroom_w(self) -> float:
         return round(self.switch.budget_w - self.demand_w, 2)

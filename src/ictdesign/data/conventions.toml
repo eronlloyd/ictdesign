@@ -969,6 +969,23 @@ data = []
 captured = "2026-12-29"
 source = "ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)"
 
+[[convention]]
+slug = "labeled-view-spread-out"
+area = "drawings"
+rule = "In a labeled 3D view, the parts that are named stand apart on the page and no two leaders cross: widen the room or move a part before adding a label to it."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+exceptions = ""
+enforced_by = [
+  "tests/test_refsheet_tray_parts.py::test_the_named_spots_stand_apart",
+  "tests/test_refsheet_tray_parts.py::test_no_two_leaders_cross",
+]
+data = []
+captured = "2027-01-02"
+source = "ictdesign design convention, from a review of a telecom room drawing on 2027-01-01"
+
 [[profile]]
 slug = "default"
 label = "As each check reports"

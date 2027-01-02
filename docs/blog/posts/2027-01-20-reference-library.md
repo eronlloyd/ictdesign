@@ -38,8 +38,8 @@ The sheets are filed by subject, from fiber and copper to power, wireless and do
 >>> for category, n in Counter(s.category for s in sheets).most_common():
 ...     print(n, category)
 11 Fiber and optical
+11 Pathways and spaces
 10 Connectors and pluggables
-10 Pathways and spaces
 9 Physical security and A/V
 6 Copper
 6 Testing and OTDR

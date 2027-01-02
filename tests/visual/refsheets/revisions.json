@@ -43,6 +43,10 @@
     "revision": 3,
     "digest": "9a9ff2314069da07429ce494a3bfb757bc4fab9dbf091828f20896223a36816b"
   },
+  "cable-tray-parts": {
+    "revision": 1,
+    "digest": "02d71c84ac9025fe6b35f996bc92ffab15bf4b37f4a33d5dc478c373386f75ce"
+  },
   "cable-tray-sizes": {
     "revision": 5,
     "digest": "e84f6f6fc227dbaa5933c7b812ddc8cb030921777e9681ff1ed8b73a21778412"

@@ -55,6 +55,12 @@ d = model_view(model, azimuth_deg=30, elevation_deg=35, labels=False)
 - **Hazardous areas.** Solid tray is not allowed in some of them.
 - **Getting out.** Every drop needs a made hole with an edge guard, or goes over the side.
 
+## Channel, solid or ventilated
+
+A **channel** is a narrow trough of one piece, 3 to 6 in wide, for a few cables to one machine or cabinet. The library
+has it both ways, as `generic:channel-4x2` and `generic:channel-4x2-ventilated`. Both fill and carry the same, by the
+library's rules; the openings drain it and let heat out.
+
 ## Solid tray or conduit?
 
 For a few shielded or protected cables, conduit is often cheaper. Solid tray wins when there are many, or when
