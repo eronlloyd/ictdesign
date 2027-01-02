@@ -3126,6 +3126,8 @@ ictdesign.pathways.assemblies.part_types()
 ictdesign.pathways.components.BEND_MULTIPLIER
 ictdesign.pathways.components.CARRIERS
 ictdesign.pathways.components.Component(key, kind, pathway, carrier, product, points, width_mm, depth_mm, service=, arms=, angle_deg=, mount=, pathways=, radius_mm=, reach_mm=, arm_widths_mm=, vertical=, fitted=, spools=, tubes=, *, arm_depths_mm=, arm_reaches_mm=, arm_offsets_mm=)
+ictdesign.pathways.components.Component.branch_deg
+ictdesign.pathways.components.Component.branch_hand
 ictdesign.pathways.components.Component.length_mm
 ictdesign.pathways.components.Component.mouth
 ictdesign.pathways.components.Component.mouths()

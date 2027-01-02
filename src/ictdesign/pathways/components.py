@@ -292,9 +292,9 @@ def accessories() -> dict[str, dict]:
     made for, each with a ``source``.
 
     >>> sorted(accessories())  # doctest: +NORMALIZE_WHITESPACE
-    ['blind-end', 'bottom-drop-out', 'cover', 'cover-ventilated', 'crossover-bridge',
-     'cut-in-tee', 'divider', 'downspout', 'end-elbow', 'hinged-splice', 'island-tee',
-     'side-downspout-12', 'side-downspout-24', 'side-exit-12', 'side-exit-2',
+    ['blind-end', 'bottom-drop-out', 'box-connector', 'cover', 'cover-ventilated',
+     'crossover-bridge', 'cut-in-tee', 'divider', 'downspout', 'end-elbow', 'hinged-splice',
+     'island-tee', 'side-downspout-12', 'side-downspout-24', 'side-exit-12', 'side-exit-2',
      'side-exit-2-low', 'side-exit-4', 'side-panels', 'solid-bottom', 'trumpet-flare']
     """
     return data.by_slug("tray_accessories", "accessory")
@@ -311,12 +311,15 @@ def _exit(w: Pathway, carrier: str, prod: Product) -> tuple[str, ...]:
                 (usual_exit(prod.width_mm, prod.depth_mm),))  # fmt: skip
 
 
-END_PIECES = ("blind-end", "trumpet-flare", "end-elbow")  # what an end that meets nothing takes
+FLARES = ("trumpet-flare", "end-elbow")  # what cords leave a raceway's end over
+BOX_CONNECTOR = "box-connector"  # what an end against a cabinet takes
+END_PIECES = ("blind-end", *FLARES, BOX_CONNECTOR)
+BOX_RIM_MM = 25.0  # how far a box connector's frame stands out past the tray, for drawing
 
 
 def _end_piece(w: Pathway) -> str:
     """What is fitted to the ends of ``w`` that cords leave over: a flare, or an elbow down."""
-    return next((a for a in w.fitted if a in END_PIECES[1:]), "")
+    return next((a for a in w.fitted if a in FLARES), "")
 
 
 def _exit_width_mm(fitted: tuple[str, ...], usual_mm: float, prod: Product) -> float:
@@ -654,6 +657,33 @@ class Component:
             return 0.0
         (x0, y0, z0), (x1, y1, z1) = self.points[:2]
         return math.hypot(x1 - x0, y1 - y0, z1 - z0)
+
+    @property
+    def branch_deg(self) -> float | None:
+        """The angle a level tee's branch makes with the run that goes straight through it, from the
+        nearer of its two ways: 90, or 45 for a wye. None for any other piece."""
+        found = self._branch()
+        return None if found is None else round(found[0], 3)
+
+    @property
+    def branch_hand(self) -> str:
+        """The side a wye's branch leaves on, ``left`` or ``right``, looking along its run the way
+        the branch goes on; empty for any other piece."""
+        found = self._branch()
+        return "" if found is None or abs(found[0] - 90) < 1 else found[1]
+
+    def _branch(self) -> tuple[float, str] | None:
+        if self.kind != "tee" or len(self.arms) != 3:
+            return None
+        for i, (bx, by) in enumerate(self.arms):
+            (ux, uy), (vx, vy) = (a for j, a in enumerate(self.arms) if j != i)
+            if ux * vx + uy * vy > math.cos(math.radians(179)):
+                continue
+            along = ux * bx + uy * by
+            fx, fy = (ux, uy) if along >= 0 else (vx, vy)
+            side = fx * by - fy * bx  # plan y runs south, so more than 0 is to the right
+            return math.degrees(math.acos(min(1.0, abs(along)))), "right" if side > 0 else "left"
+        return None
 
     def reach_along(self, arm: tuple[float, float]) -> float:
         """How far the fitting reaches along one of its arms: ``reach_mm`` unless that arm has its
@@ -1622,6 +1652,28 @@ def _reach(kind: str, angle: float | None, radius: float, half: float) -> float:
     return half
 
 
+def _skewed_reach(n: _Node, radius: float) -> float:
+    """How far a tee or cross whose arms aren't square reaches: past the sweep in the corner
+    between each two arms beside each other, which starts further out the sharper the corner. 0
+    for a square one."""
+    arms = sorted(_distinct(n.arms), key=lambda u: math.atan2(u[1], u[0]))
+    half = {u: max(w for a, w in zip(n.arms, n.widths, strict=True) if coincident(a, u)) / 2
+            for u in arms}  # fmt: skip
+    far = 0.0
+    for u, v in zip(arms, (*arms[1:], arms[0]), strict=True):
+        gap = (math.atan2(v[1], v[0]) - math.atan2(u[1], u[0])) % (2 * math.pi)
+        if gap > math.pi - _SKEW_RAD or abs(gap - math.pi / 2) < _SKEW_RAD:
+            continue
+        sweep = radius / math.tan(gap / 2)
+        for one, other in ((u, v), (v, u)):
+            corner = (half[other] + half[one] * math.cos(gap)) / math.sin(gap)
+            far = max(far, corner + sweep)
+    return far
+
+
+_SKEW_RAD = math.radians(0.5)  # nearer to square than this is square
+
+
 def _duct_reaches(kind: str, angle: float | None, radius: float,
                   arms: list[tuple[float, float]], made: Junction) -> list[float]:  # fmt: skip
     """How far a raceway fitting reaches along each arm: past its curve by the leg makers' parts
@@ -1803,6 +1855,43 @@ def _offset_adapters(layout: Layout, carriers) -> list[Component]:
     return out
 
 
+_TAPER = math.tan(math.radians(30))  # how long a hand reducer's taper is for each mm it narrows
+_REDUCER_ENDS_MM = 203.2  # its two straight ends, 8 in together
+
+
+def _hand_reducers(layout: Layout, carriers) -> list[Component]:
+    """The reducers between two open trays in line along one side: each where a narrower tray ends
+    against a wider one's end, off its centerline by half of what it narrows. As long as one maker's
+    are: Eaton, B-Line series catalog, p. 249, whose tables follow 8 in and a taper of 30 degrees
+    (needs validation, pending)."""
+    ends = [(w, v, end, _unit(before, end)) for w in layout.pathways
+            if carriers[w.name][0] in OPEN_TRAYS
+            for v, end, before in ((0, w.points[0], w.points[1]),
+                                   (len(w.points) - 1, w.points[-1], w.points[-2]))]  # fmt: skip
+    out = []
+    for w, v, (x, y), (ux, uy) in ends:
+        carrier, big = carriers[w.name]
+        for o, i, (px, py), (vx, vy) in ends:
+            oc, small = carriers[o.name]
+            less = big.width_mm - small.width_mm
+            off = -(px - x) * uy + (py - y) * ux
+            if (o is w or joins(o.service) != joins(w.service) or ux * vx + uy * vy > PARALLEL - 1
+                    or abs(o.elevation_mm - w.elevation_mm) > _EPS or less <= _WIDER_MM
+                    or oc != carrier or abs((px - x) * ux + (py - y) * uy) > _EPS
+                    or abs(abs(off) - less / 2) > _EPS):  # fmt: skip
+                continue
+            off = math.copysign(less / 2, off)
+            out.append(Component(
+                "fitting:" + "+".join(sorted((f"{w.name}:v{v}", f"{o.name}:v{i}"))), "reducer",
+                w.name, carrier, big, (_pt(x, y, w.elevation_mm),), big.outer_mm,
+                max(big.depth_mm, small.depth_mm), w.service, ((ux, uy), (-ux + 0.0, -uy + 0.0)),
+                pathways=tuple(sorted((w.name, o.name))),
+                reach_mm=_r((_REDUCER_ENDS_MM + less * _TAPER) / 2),
+                arm_widths_mm=(_r(small.outer_mm), _r(big.outer_mm)),
+                arm_offsets_mm=(_r(off), 0.0)))  # fmt: skip
+    return out
+
+
 def _riser_size(lk: _Link, carriers) -> Product | None:
     """Where two raceways of different sizes change level end to end, the one whose size the elbows
     and the riser have: the smaller, unless only the larger is made with both elbows. None anywhere
@@ -1882,6 +1971,35 @@ def _open_ends(w: Pathway, carrier: str, prod: Product, taken: Sequence[Point3]
     return out
 
 
+_AGAINST_MM = 50.0  # an end this near a cabinet's side enters it
+
+
+def _box_connectors(layout: Layout, w: Pathway, carrier: str, prod: Product) -> list[Component]:
+    """A box connector on each end of ``w`` that stops against the side of a cabinet, no higher than
+    the cabinet's top."""
+    from ..spaces.keys import rack_key
+    from ..spaces.racks import rack_height
+
+    out = []
+    for which, (x, y), before in (("start", w.points[0], w.points[1]),
+                                  ("end", w.points[-1], w.points[-2])):  # fmt: skip
+        ux, uy = _unit(before, (x, y))
+        on = (x + ux * _AGAINST_MM, y + uy * _AGAINST_MM)  # past the side it stops against
+        for p in layout.racks:
+            x0, y0, x1, y1 = p.box_mm
+            near = x0 < on[0] < x1 and y0 < on[1] < y1
+            deep = x0 + _EPS < x - ux * _AGAINST_MM < x1 - _EPS and (
+                y0 + _EPS < y - uy * _AGAINST_MM < y1 - _EPS)  # fmt: skip
+            top = w.elevation_mm + prod.depth_mm
+            if near and not deep and top <= rack_height(p.rack.rack_type).mm:
+                out.append(Component(f"{BOX_CONNECTOR}:{w.name}:{which}", BOX_CONNECTOR, w.name,
+                                     carrier, prod, (_pt(x, y, w.elevation_mm),), prod.outer_mm,
+                                     prod.depth_mm, w.service, arms=((ux, uy),),
+                                     mount=rack_key(layout, p)))  # fmt: skip
+                break
+    return out
+
+
 def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float, float]]]:
     """The components, and every straight run too short for the fittings at its ends: its
     key, pathway, length and the length its fittings take, in mm."""
@@ -1915,7 +2033,10 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                 beyond[id(n)] = [(u, _chain_mm(chain) + own - max(reaches)) for u, chain, own
                                  in zip(duct[0], duct[1].chains, reaches, strict=True)]  # fmt: skip
             continue
-        fit[id(n)] = (radius, _reach(kind, angle, radius, half))
+        reach = _reach(kind, angle, radius, half)
+        if kind in ("tee", "cross"):
+            reach = max(reach, _skewed_reach(n, radius))
+        fit[id(n)] = (radius, reach)
 
     def cut(n: _Node | None, w: Pathway, u: tuple[float, float]) -> float:
         """How far node ``n``'s fittings take from pathway ``w``'s run that leaves it along
@@ -1955,8 +2076,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             vn = _Node(w.points[0], w.elevation_mm, w.service)
             fit[id(vn)] = (radius, radius + carriers[w.name][1].depth_mm / 2)
             cut_nodes.append(vn)
-    offsets = _offset_adapters(layout, carriers)
-    for c in offsets:  # an adapter between raceways off each other's centerline cuts both back
+    offsets = _offset_adapters(layout, carriers) + _hand_reducers(layout, carriers)
+    for c in offsets:  # one between runs off each other's centerline cuts both back
         for spot in {c.points[0][:2], *_ends_at(c)}:
             vn = _Node(spot, c.points[0][2], joins(c.service))
             fit[id(vn)] = (0.0, c.reach_mm)
@@ -2187,7 +2308,13 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     met = [(*n.point, n.z) for n in cut_nodes]
     met += [c.points[0] for c in out if c.kind == "waterfall"]
     for w in layout.pathways:
-        if any(a in END_PIECES for a in fitted[w.name]):
+        boxed = (_box_connectors(layout, w, *carriers[w.name])
+                 if BOX_CONNECTOR in fitted[w.name] else [])  # fmt: skip
+        into = {(c.pathway, c.mount) for c in boxed}  # its cables go straight in, over no lip
+        out = [c for c in out if c.kind != "waterfall" or (c.pathway, c.mount) not in into]
+        out += boxed
+        met += [c.points[0] for c in boxed]
+        if any(a in END_PIECES and a != BOX_CONNECTOR for a in fitted[w.name]):
             start = [(*w.points[0], w.elevation_mm)] if w.name in foot_radius else []
             out += _open_ends(w, *carriers[w.name], [*met, *start])
     return _one_hook_each(layout, _clear_hangers(out, layout.pathways, layout.pathways)), short

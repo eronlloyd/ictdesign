@@ -102,6 +102,15 @@ carriers = ["ladder", "ventilated", "solid", "basket", "channel", "wireway"]
 source = "NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: tray fastened to each support with a hold-down clamp on each side (needs validation, pending)"
 
 [[part]]
+slug = "expansion-guide"
+name = "Expansion guide (tray slides along its support)"
+kind = "guide"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway"]
+source = "Eaton, B-Line series Cable Tray Systems (CA302006EN), pp. 26 and 193: one each side of the tray at every support but the one it is anchored at, between expansion splices (needs validation, pending)"
+
+[[part]]
 slug = "floor-stand"
 name = "Floor stand (pedestal post and base plate)"
 kind = "stand"

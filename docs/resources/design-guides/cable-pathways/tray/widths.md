@@ -56,10 +56,40 @@ Trays that meet at one level join by themselves. Two in line of different width 
 
 ## Reducers
 
-- **Straight** reducers narrow both sides. **Left** and **right** ones keep one side straight. Prefer to keep
-  straight the side that is against a wall, or that most cables lie along.
+- **Straight** reducers narrow both sides. **Left** and **right** ones keep one side straight, as seen from the wider
+  tray. Prefer to keep straight the side that is against a wall, or that most cables lie along.
 - No one makes a bend that is also a reducer. Bend first at the narrow width, then widen. The library draws it that
   way, and `check_widths` lists the reducers nobody asked for.
+
+For a left or right one, draw the narrower tray so that one side of both is in line. The library then finds the hand,
+and the length from the makers' usual taper. And a branch at 45 degrees is a **wye**, which turns cables more gently
+than a tee, as long as they all leave the same way:
+
+```pycon
+>>> from ictdesign.pathways.assemblies import bom
+>>> # The narrower tray's center is off by half of what it narrows, so one side stays in line
+>>> beside = Layout(Floor("Room", rect(0, 0, 10000, 5000), ceiling_mm=3500))
+>>> off = (wide - narrow) / 2
+>>> beside.pathways += [
+...     Pathway("Main", ((300, 1500), (6500, 1500)), wide, product="generic:ladder-24x4"),
+...     Pathway("On", ((6500, 1500 - off), (9700, 1500 - off)), narrow, product="generic:ladder-12x4"),
+...     Pathway("Branch", ((2500, 1500), (5500, 4500)), narrow, product="generic:ladder-12x4"),
+... ]
+>>> # What to order
+>>> for quantity, unit, part, name, level in bom(beside, levels=("element",)):
+...     if "Straight" not in name:
+...         print(quantity, name)
+1 Horizontal wye 45°, right hand, 610 x 610 x 305 mm, generic:ladder-24x4
+1 Left-hand reducer, 610 x 305 mm, generic:ladder-24x4
+>>> view = look(beside, 20, 50)
+```
+
+<!-- output: view as wye-and-reducer.svg -->
+![A wide ladder with a narrower branch that leaves at 45 degrees, then a reducer whose far side stays straight](images/wye-and-reducer.svg)
+
+A wye is long. Its sharp inside corner sweeps round the same radius as a tee's, so it takes more than twice the length
+of run. A cross of two widths, or a tee with a narrower branch, is a **reducing** one, and the bill of materials gives
+every width to order it by.
 
 ## Crossing at two levels
 
@@ -93,7 +123,8 @@ Where both must stay at one level and the crossing is busy, a [cable bridge](wat
 
 ---
 
-Sources: [`data/tray_fittings.toml`](../../../../reference/data/tray_fittings.md);
+Sources: Eaton, *B-Line series Cable Tray Systems* (CA302006EN), pp. 249, 250 and 253, for reducers, reducing tees and
+wyes; [`data/tray_fittings.toml`](../../../../reference/data/tray_fittings.md);
 [`pathways.components`](../../../../reference/pathways/components.md).
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
