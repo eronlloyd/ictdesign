@@ -546,6 +546,7 @@ nav = [
       { "planning.floor.building_ways" = "reference/planning/floor/building_ways.md" },
       { "planning.floor.cable_bom" = "reference/planning/floor/cable_bom.md" },
       { "planning.floor.cable_products" = "reference/planning/floor/cable_products.md" },
+      { "planning.floor.cable_story" = "reference/planning/floor/cable_story.md" },
       { "planning.floor.cameras" = "reference/planning/floor/cameras.md" },
       { "planning.floor.check_in" = "reference/planning/floor/check_in.md" },
       { "planning.floor.circulation" = "reference/planning/floor/circulation.md" },
@@ -818,6 +819,7 @@ nav = [
     ] },
     { "Geometry" = [
       "reference/geometry/index.md",
+      { "geometry.isometric" = "reference/geometry/isometric.md" },
       { "geometry.packing" = "reference/geometry/packing.md" },
       { "geometry.plan" = "reference/geometry/plan.md" },
       { "geometry.visible" = "reference/geometry/visible.md" },

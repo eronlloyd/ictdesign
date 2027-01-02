@@ -1689,6 +1689,7 @@ ictdesign.draw.svg.SYMBOL_FILE
 ictdesign.draw.svg.class_name(style, prefix=)
 ictdesign.draw.svg.font_css(used)
 ictdesign.draw.svg.mark(it)
+ictdesign.draw.svg.style_hashes(svg)
 ictdesign.draw.svg.svg_file(drawing, theme=, *, animate=, metadata=, fonts=, design=, packed=)
 ictdesign.draw.svg.svg_frames(frames, *, frame_s=, theme=, still=, title=)
 ictdesign.draw.svg.svg_text(x, y, text, size, color, anchor, rotate, *, attrs=, valign=, line_spacing=)
