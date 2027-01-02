@@ -72,7 +72,7 @@ from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 from ..units import in_to_mm
 
-ALGORITHM_VERSION = 13  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 14  # bumped whenever the same layout would give a different graph or route
 
 _HOOK_SWEEP_MM = 304.8  # the bend of a bundle between the hooks at a corner: a design default
 
@@ -720,22 +720,32 @@ def _drops(
 ) -> None:
     """Add each rack's node and its drop edges from the pathways over (or under) it, each over
     its waterfall where it has one, one for each way a cable can come along the pathway."""
-    falls = {(c.mount, c.pathway): c for c in parts if c.kind == "waterfall"}
+    falls: dict[tuple[str, str], list[Component]] = {}  # one over each vertical manager
+    for c in parts:
+        if c.kind == "waterfall":
+            falls.setdefault((c.mount, c.pathway), []).append(c)
     boxed = {(c.mount, c.pathway) for c in parts if c.kind == "box-connector"}
     fitted = frozenset(n for e in b.edges.values() if e.kind == "fitting" for n in (e.a, e.b))
     fall_radius = fitting_radius("waterfall")[0] or 0.0
     found = sorted(((rack_key(layout, layout.racks[d.rack]), d) for d in drops(layout)),
                    key=lambda kd: (kd[0], kd[1].pathway))  # fmt: skip
-    for key, d in found:
+    one: list[Component | None] = [None]
+    for key, d, fall in [(k, at, c) for k, at in found
+                         for c in falls.get((k, layout.pathways[at.index].name), one)]:  # fmt: skip
         w = layout.pathways[d.index]
         if members is not None and w.name not in members:
             continue
         p = layout.racks[d.rack]
         x0, y0, x1, y1 = p.box_mm
         top = frame(p.rack.rack_type).height_mm
-        fall = falls.get((key, w.name))
+        way, box = w.name, p.box_mm
+        if fall is not None and (of := fall.key.removeprefix(
+                f"waterfall:{key.removeprefix('rack:')}:{w.name}")):  # fmt: skip
+            way += of  # the manager it is over, which may stand outside the rack
+            ex, ey = fall.points[0][:2]
+            box = min(x0, ex), min(y0, ey), max(x1, ex), max(y1, ey)
         point = d.point if fall is None else _across_from(fall, w, d.point)
-        here = _run_node(b, w.name, point, f"{key}@{w.name}")
+        here = _run_node(b, w.name, point, f"{key}@{way}")
         heres = [here] if here is not None else _nearest_each_way(b, w, point)
         if not heres:
             continue
@@ -743,7 +753,7 @@ def _drops(
         if rack not in b.nodes:  # (a tray resting on a cabinet is level with its top)
             b.nodes[rack] = Node(rack, "rack", _i(((x0 + x1) / 2, (y0 + y1) / 2, top)))
         if fall is None and here is None:  # under a fitting: over the rack's waterfall there
-            fall = next((c for (m, _), c in sorted(falls.items()) if m == key), None)
+            fall = next((c[0] for (m, _), c in sorted(falls.items()) if m == key), None)
         if (
             key,
             w.name,
@@ -760,8 +770,8 @@ def _drops(
             for heading, run in _headings(b, here, w.name, fitted):
                 _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
                           w.kind == "overhead", fall,
-                          _radius(fall, fall_radius), p.box_mm,
-                          hooks=carrier_of(w)[0] == "jhook")  # fmt: skip
+                          _radius(fall, fall_radius), box,
+                          hooks=carrier_of(w)[0] == "jhook", way=way)  # fmt: skip
 
 
 _INSIDE_MM = 50.0  # how far past a box connector a cable is counted as in the rack
@@ -886,7 +896,7 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
               fall: Component | None, radius: float,
               box: tuple[float, float, float, float] = (-math.inf, -math.inf, math.inf,
                                                         math.inf),
-              hooks: bool = False) -> None:  # fmt: skip
+              hooks: bool = False, way: str = "") -> None:  # fmt: skip
     """The way a cable coming along the pathway (``heading``) leaves it at node ``here`` for
     ``rack``: it sweeps off the run as it goes, never round a square corner.
 
@@ -899,7 +909,7 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
     (``hooks``) it sweeps down in free air (radius None), and from under a raised floor up, drawn
     round the room between the pathway and the floor."""
     hx, hy = heading
-    name = f"{key}@{pathway}/{_bearing(heading)}"
+    name = f"{key}@{way or pathway}/{_bearing(heading)}"
     x, y, z = b.nodes[here].at
     if not overhead or hooks:  # up from under the floor, or down from a hook, in free air
         r = min(_HOOK_SWEEP_MM if overhead else max(-z, 0.0), vertical, run)

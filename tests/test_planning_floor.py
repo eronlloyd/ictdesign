@@ -23,9 +23,13 @@ def gb300():
 
 def test_a_template_round_trips_through_toml(tmp_path):
     t = HallTemplate(name="Hall B", rows=7, network_row=3, corridor_mm=2400, row_tray_in=(30, 6))
+    record = t.to_record()
+    tables = [f"[[managers]]\nrole = \"{m['role']}\"\nsides = {m['sides']}"
+              for m in record.pop("managers")]  # fmt: skip
     lines = []
-    for k, v in t.to_record().items():
+    for k, v in record.items():
         lines.append(f"{k} = {v!r}".replace("'", '"').replace("(", "[").replace(")", "]"))
+    lines += tables
     p = tmp_path / "hall.toml"
     p.write_text("\n".join(lines) + "\n")
     assert HallTemplate.from_toml(p) == t
