@@ -4,9 +4,19 @@
     "properties": {
       "detail": {
         "default": "detailed",
+        "enum": [
+          "detailed",
+          "simple"
+        ],
         "type": "string"
       },
       "kind": {
+        "enum": [
+          "assembly",
+          "channel",
+          "rack",
+          "cross-connect"
+        ],
         "type": "string"
       },
       "text": {
