@@ -301,7 +301,7 @@ VALIDATION = {
     "rf_passives": (373,), "av_displays": (411,), "av_devices": (411,), "av_speakers": (411,),
     "av_acoustics": (411,), "av_amplifiers": (411,), "av_microphones": (411,),
     "av_cameras": (411,), "av_equipment": (411,), "av_scheduling": (411,), "av_verify": (411,),
-    "av_transport": (411,), "raised_floors": (1140,), "structural_loads": (980,),
+    "av_transport": (411,), "campus": (763,), "raised_floors": (1140,), "structural_loads": (980,),
     "antennas": (373,), "rf_materials": (373,), "rf_propagation": (373,),
     "erces": (373,), "transport": (548,), "modules": (548,),
     "osp_structures": (670,), "underground": (670,), "strand": (670,),
@@ -338,6 +338,11 @@ def _intro(path: Path) -> str:
             break
         lines.append(line[1:].strip())
     return "\n".join(lines).strip()
+
+
+def _is_table(v) -> bool:
+    """Whether a value is an array of tables with a source each, which gets a table of its own."""
+    return isinstance(v, list) and bool(v) and all(isinstance(r, dict) for r in v)
 
 
 def _table(name: str, rows: list[dict]) -> list[str]:
@@ -378,12 +383,15 @@ def data_page(path: Path) -> str:
     if intro:
         out += ["```text", intro, "```", ""]
     for key, v in data.items():
-        if isinstance(v, list) and v and all(isinstance(r, dict) for r in v):
+        if _is_table(v):
             out += _table(key, v)
         elif isinstance(v, dict):
             out += [f"## `[{key}]`", "", "| Key | Value |", "|---|---|"]
-            out += [f"| `{k}` | {_cell(x)} |" for k, x in v.items()]
+            tables = {k: x for k, x in v.items() if _is_table(x)}
+            out += [f"| `{k}` | {_cell(x)} |" for k, x in v.items() if k not in tables]
             out.append("")
+            for k, x in tables.items():
+                out += _table(f"{key}.{k}", x)
         else:
             out += [f"`{key}` = {_cell(v)}", ""]
     return "\n".join(out).rstrip() + "\n"

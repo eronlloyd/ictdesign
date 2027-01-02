@@ -29,7 +29,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field, replace
 
-from .. import __release_date__, __version__
+from .. import __version__
 from ..draw import (
     INK,
     MUTED,
@@ -45,19 +45,47 @@ from ..draw import (
     translate,
     wrap,
 )
+from ..draw._credit import (
+    CREDIT,
+    LICENSE,
+    LICENSE_URL,
+    YEAR,
+    credited,
+    notice,
+)
 from ..draw.drawing import ANNOTATIONS, STANDARD_LAYERS, Layer
-from ..draw.parts import leaf_shapes
 from ..draw.sheets import fold
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from .data import DataSheetError, DataTable, Row
 
-CREDIT = "ictdesign.dev"  # how the library is credited wherever a sheet goes
+__all__ = [
+    "ACCENT",
+    "ANNOTATIONS",
+    "CREDIT",
+    "CREDIT_URL",
+    "FORMATS",
+    "Format",
+    "INK",
+    "LICENSE",
+    "LICENSE_URL",
+    "MUTED",
+    "PAPER",
+    "Problem",
+    "ReferenceSheet",
+    "ReferenceSheetError",
+    "STANDARD_LAYERS",
+    "WARN",
+    "YEAR",
+    "credit",
+    "credited",
+    "format_of",
+    "notice",
+    "place_logo",
+]
+
 CREDIT_URL = "https://www.ictdesign.dev/"  # where the footer's credit links to
 _LOGO_UNITS = 34.0  # the footer logo's width in layout units: 27 mm on a letter page
-LICENSE = "CC BY 4.0"  # generated sheet content; the code is Apache-2.0 (LICENSE-sheets.md)
-LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
-YEAR = __release_date__[:4]  # the release's year, so a sheet doesn't change with the clock
 ACCENT = "#257de0"  # the first hue of draw.chart.PALETTE
 WARN = "#a8551a"
 
@@ -81,64 +109,6 @@ def credit(version: str = __version__) -> str:
     'Drawn with ictdesign.dev 1.0'
     """
     return f"Drawn with {CREDIT} {version}"
-
-
-def notice(year: str = YEAR, holder: str = CREDIT, *, license: str = LICENSE) -> str:
-    """The copyright and license notice a sheet carries by default.
-
-    Parameters
-    ----------
-    year
-        The year.
-    holder
-        The copyright holder.
-    license
-        The license.
-
-    Returns
-    -------
-    str
-        The notice.
-
-    Examples
-    --------
-    >>> notice("2026")
-    '© 2026 ictdesign.dev · CC BY 4.0'
-    """
-    return f"© {year} {holder} · {license}"
-
-
-def credited(drawing: Drawing) -> Drawing:
-    """A drawing with the library's notice under it and in its metadata, for a file of its own.
-
-    Parameters
-    ----------
-    drawing
-        The drawing, which stays as it is. One that shows the notice already gets no second one.
-
-    Returns
-    -------
-    Drawing
-        A copy, a little taller, that says who made it and its license.
-
-    Examples
-    --------
-    >>> d = credited(Drawing(title="Hall 1").add(Rect(0, 0, 100, 50)).fit())
-    >>> d.items[-1].text == d.about["rights"] == notice()
-    True
-    """
-    said = notice()
-    about = {"creator": CREDIT, "publisher": CREDIT, "rights": said, "license": LICENSE_URL}
-    if drawing.title:
-        about["title"] = drawing.title
-    d = replace(drawing, items=list(drawing.items), about=about | drawing.about)
-    if any(isinstance(s, Text) and said in s.text for s, _ in leaf_shapes(d.items)):
-        return d
-    x, y, wide, tall = d.view
-    size = max(wide, tall) / 200
-    d.add(Text(x + size, y + tall + size, said, size, color=MUTED, anchor="start", layer="notes"))
-    d.view = (x, y, wide, tall + 2 * size)
-    return d
 
 
 def place_logo(d: Drawing, x: float, middle: float, width: float, styles: dict[str, Style], *,

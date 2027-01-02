@@ -12,6 +12,7 @@ from ictdesign.draw.sheets import (
     Column,
     Legend,
     Project,
+    Scale,
     Sheet,
     SheetError,
     SheetSet,
@@ -236,6 +237,20 @@ def test_check_finds_what_would_be_wrong_on_paper():
     assert ("T-103", "scale") in {(p.refs[0], p.kind) for p in odd.check()}
     ok = _set()
     assert not [p for p in ok.check() if p.kind in ("numbering", "scale")]
+
+
+@pytest.mark.parametrize(("ratio", "label", "found"), [
+    (33, "1:33", True), (2000, "1:2000", False), (2400, "1\" = 200'-0\"", False),
+    (0, "NTS", False),
+])  # fmt: skip
+def test_check_finds_a_scale_no_rule_has(ratio, label, found):
+    ss = _set()
+    ss.sheets.append(Sheet("T-103", "Odd", [View(_plan(), (40, 40, 700, 500),
+                                                 Scale(float(ratio), label))]))  # fmt: skip
+    odd = [p for p in ss.check() if p.kind == "scale-nonstandard"]
+    assert bool(odd) is found
+    if found:
+        assert odd[0].severity == "warning" and 'Use 1/4" = 1\'-0", the next' in odd[0].message
 
 
 def _found(ss: SheetSet, number: str = "T-102") -> dict[str, str]:

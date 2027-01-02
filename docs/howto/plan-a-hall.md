@@ -104,6 +104,8 @@ processors and finds the same layouts. The folder then holds:
   person](hand-a-hall-plan-over.md) who has to agree to the plan, and every value it assumes;
 - `layout-1-sheets.pdf`, with `--sheets`: all of it as [one numbered drawing
   set](hand-a-hall-plan-over.md#issue-the-hall-as-a-drawing-set), with a title block on every sheet;
+- `layout-1-explained.svg`, with `--explain`: [an animation](explain-in-steps.md#let-the-planner-explain-its-result)
+  of the result, what limits it, its rules and its problems, to open in a browser;
 - `searched`: what was tried, so that the same question is answered at once the next time.
 
 [Compare two hall layouts](compare-hall-layouts.md) scores any of them: its GPUs and megawatts, its

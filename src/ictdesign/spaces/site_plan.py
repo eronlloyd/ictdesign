@@ -2,9 +2,9 @@
 plant and the straight-line diagram of one placed cable.
 
 ``site_plan`` draws a ``spaces.site.Site`` in plan, at full size on the site grid (mm, x east,
-y south): the boundary, the buildings and site spaces, the structures at their size and the
-poles, the duct routes as wide as their formation and labeled with their ducts, the spans of
-strand dashed, the splice closures and the other buried utilities in their locate colors
+y south): the boundary, the buildings, their yards and the site spaces, the structures at their
+size and the poles, the duct routes as wide as their formation and labeled with their ducts, the
+spans of strand dashed, the splice closures and the other buried utilities in their locate colors
 (``pathways.locates``). ``strand_map`` draws the aerial plant alone, the way a pole line is
 mapped: poles with their height and class, spans with their length, strand and tension section,
 and each guy drawn out along its bearing to its anchor. ``straight_line`` straightens one placed
@@ -62,6 +62,7 @@ import math
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from .. import data
 from ..draw import (
     INK,
     MUTED,
@@ -82,6 +83,7 @@ from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box
 from ..precision import EPS
 from .keys import item_key, pathway_key, space_key
+from .site import YARD_KINDS
 
 if TYPE_CHECKING:
     from ..cabling.osp import Placement
@@ -99,6 +101,8 @@ SITE_STYLES = {
     "boundary": Style(layer="spaces", stroke=INK, width=1.0, dash=True, fill="none"),
     "building": Style(layer="spaces", fill="#ecebe6", stroke=INK, width=1.0),
     "site-space": Style(layer="spaces", fill="#e6e1f6", stroke="#52514e", width=1.0),
+    "street": Style(layer="spaces/streets", stroke="#e4e2dc", fill="none"),
+    "yard": Style(layer="spaces/yards", fill="#f3f2ee", stroke="#52514e", width=1.0, dash=True),
     "space-label": Style(layer="spaces/labels", color="#3d3c39"),
     "duct-route": Style(layer="pathways/underground", stroke=COMMUNICATION, width=1.0),
     "span": Style(layer="pathways/aerial", stroke=INK, width=1.0, dash=True),
@@ -145,6 +149,9 @@ def _extent(site: Site) -> tuple[float, float, float, float]:
     pts: list[Point] = list(site.boundary)
     pts += [p for b in site.buildings for p in b.footprint]
     pts += [p for s in site.spaces for p in s.outline]
+    pts += [p for y in site.yards for p in y.outline]
+    if site.zero_vaults:
+        pts += [p for s in site.streets for p in s.points]
     pts += [s.point for s in site.structures] + [p.point for p in site.poles]
     pts += [p for w in site.pathways for p in w.points]
     return bounding_box(pts or [(0.0, 0.0)])
@@ -222,6 +229,16 @@ def _label_past_start(d: Drawing, points, text: str, font: float, style: str) ->
                style=style))  # fmt: skip
 
 
+def _streets(d: Drawing, site: Site, font: float) -> None:
+    """The streets' rights of way, where a campus's zero vaults stand, each with its name."""
+    half = {r["slug"]: float(r["half_m"]) * 1000 for r in data.rows("towns", "right_of_way")}
+    for s in site.streets:
+        d.add(Polyline(tuple(s.points), style="street", width=2 * half[s.kind],
+                       title=f"Right of way of {s.name}"))  # fmt: skip
+        at, deg = _part_way(s.points, 0.25)
+        d.add(Text(*at, s.name, font, rotate=deg, style="space-label"))
+
+
 def site_plan(site: Site, *, utilities: bool = True, closures: bool = True, labels: bool = True,
               title: str | None = None) -> Drawing:  # fmt: skip
     """The site's outside plant plan, at full size on the site grid.
@@ -251,6 +268,8 @@ def site_plan(site: Site, *, utilities: bool = True, closures: bool = True, labe
     d, font = _drawing(site, title or f"{site.name}: outside plant plan",
                        f"Outside plant plan of {site.name}: {len(site.structures)} structures, "
                        f"{len(site.poles)} poles, {len(site.pathways)} pathways.", ext)  # fmt: skip
+    if site.zero_vaults:
+        _streets(d, site, font)
     if site.boundary:
         d.add(Polygon(tuple(site.boundary), style="boundary", title="Site boundary"))
     for b in site.buildings:
@@ -277,6 +296,14 @@ def site_plan(site: Site, *, utilities: bool = True, closures: bool = True, labe
         bx = bounding_box(s.outline)
         d.add(Text((bx[0] + bx[2]) / 2, bx[1] - font, f"{s.abbreviation} {s.name}", font,
                    style="space-label"))  # fmt: skip
+    for y in site.yards:
+        d.add(Polygon(tuple(y.outline), style="yard", title=f"{YARD_KINDS[y.kind]} {y.name}",
+                      meta=Meta(f"yard:{y.name}", "space")))  # fmt: skip
+        bx = bounding_box(y.outline)
+        across, down = bx[2] - bx[0], bx[3] - bx[1]
+        size = min(font, max(across, down) / (0.62 * max(len(y.name), 1)), min(across, down) * 0.7)
+        d.add(Text((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2, y.name, size,
+                   rotate=90 if down > across else 0, style="space-label"))  # fmt: skip
     if utilities:
         for u in site.utilities:
             c = u.color

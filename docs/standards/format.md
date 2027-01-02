@@ -197,6 +197,7 @@ Schema of each model.
 | Repeatable infrastructure | [`module`](#54-a-whole-floor-layout) | a row, pod or prefab block, defined once and stamped many times |
 | Fiber splicing | `splice-plan` | cables, splitters and trays at a closure, and which fiber is spliced to which |
 | Outside plant | `osp-records` | closures, their splice plans and the cables between them |
+| A campus | `campus` | the buildings, yards, streets, vaults, duct routes and cables on a site, its zero vaults, and the pairs of cables that form rings |
 | Passive optical network | `odn` | feeder, splitters or taps, drops |
 | Cable trays | `tray-study` | a hall's trays, cables and routes, to work out how full each tray gets |
 | Network | `topology` | switches, links between them, VLANs |
@@ -257,6 +258,7 @@ An **item**:
 | `carrier` | for a tray, what it is, such as `ladder` | |
 | `elevation_mm` | for a tray, the height of its bottom above the floor | |
 | `facing` | the way its front faces, or the way a tray runs: `north`, `south`, `east` or `west` | |
+| `system` | the system it belongs to: `telecom`, `power`, `security` or `av`; left out where that is the usual one for its kind | |
 | `clearance` | the space to keep clear: the slug of a published clearance, or a distance for each side | |
 | `at` | two **statements**, one side to side and one front to back; for a tray three, its two ends and one across it | |
 | `reason` | why it has that clearance | |
@@ -445,6 +447,7 @@ have, and SHOULD tell the person which step it is.
 | `name` | what it explains | |
 | `steps` | the steps in order, each a **step** | |
 | `hold_s` | how long the finished drawing stays before it starts again | |
+| `views` | places for the camera to go back to, each a **view** | |
 
 A **step**:
 
@@ -455,6 +458,19 @@ A **step**:
 | `actions` | what the parts do, each an **action** | |
 | `cites` | what the step rests on, each with the document's `reference` and the `clause` | |
 | `pause_s` | the time to read after its last action | |
+| `values` | what the step's words take from the drawing's parts, each a **value** | |
+| `look` | the name of the style sheet that the drawing takes from this step on; `own` for the drawing's own look | |
+
+A **value**. `{name}` in the step's `caption`, or in the `text` of its actions, stands for it. A
+program that can't work it out SHOULD tell the person which step it is:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `name` | its name, a word of letters, digits and `_` | required |
+| `parts`, `kind`, `style`, `layer` | the parts it asks, as for an action | at least one |
+| `text` | an expression over the data of each part, as in a [style file](../howto/style-files.md) | required, but for a `count` |
+| `of` | `one`, what every part has; the `sum`, `min` or `max`; or the `count` of the parts | |
+| `digits` | how many digits a number has after its point | |
 
 An **action**. Each kind takes only some of these fields, and a reader MUST refuse one that has
 another:
@@ -477,6 +493,10 @@ another:
 | `dx_mm`, `dy_mm` | how far from its place a part slides in | |
 | `times` | how often a part pulses | |
 | `reverse` | the other way along a line | |
+
+A **view** is an area of the drawing with a `name`, which no other view has, its left top corner at
+`x_mm` and `y_mm`, its `width_mm` and its `height_mm`, all required. A program that shows the camera
+a view writes its two corners in the `path` of a `zoom`, so the animation plays without it.
 
 An action needs `parts`, a `kind`, a `style` or a `layer`. Only a `zoom` can do without: it moves the
 view to its parts or to the area of its `path`, and with neither back to the whole drawing. The view

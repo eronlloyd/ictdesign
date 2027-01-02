@@ -2,8 +2,9 @@
 (#1041).
 
 ``rack_cabling.cabling_elevation`` draws every cable along its path, which shows the lanes on
-the uprights and hides the counts. ``cable_flows`` draws the counts: the rack in the middle, what
-stays inside it at the left and what leaves it at the right.
+the uprights and hides the counts. ``cable_flows`` draws the counts, as a
+``draw.sankey.SankeyChart``: the rack in the middle, from top to bottom, what stays inside it at
+the left and what leaves it at the right.
 
 >>> from ictdesign.spaces.fitted_racks import fitted_rack
 >>> cabled = fitted_rack("mgx-1.2-cabled")
@@ -17,13 +18,13 @@ stays inside it at the left and what leaves it at the right.
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
-from itertools import groupby
+from dataclasses import dataclass, replace
+from itertools import cycle
 from typing import TYPE_CHECKING
 
-from ..draw import INK, MUTED, Drawing, Line, Polygon, Rect, Style, Text, standard_layers
-from ..draw.sankey import flow_band
-from ..draw.text import wrap
+from ..draw import MUTED, Drawing, Text, standard_layers
+from ..draw.sankey import Flow as Band
+from ..draw.sankey import SankeyChart
 from .rack_cabling import Link, uplinks
 from .racks import RackError
 
@@ -32,12 +33,11 @@ if TYPE_CHECKING:
 
 __all__ = ["Block", "Flow", "cable_flows", "rack_blocks", "rack_flows"]
 
-_LOOKS = {"singlemode": ("#f3d567", "#a88700"), "multimode": ("#93d3d3", "#12807f"),
-          "copper": ("#a4bdec", "#2a62c9")}  # fmt: skip
-_LEFT, _BAR, _RACK, _WIDE = 262.0, 14.0, 430.0, 250.0  # the columns, in drawing mm
-_REACH = 154.0  # between a column of ends and the rack
-_UNIT, _LEAST = 15.0, 50.0  # a unit's height, and a block's least: two lines of text
-_PER_CABLE = 3.0  # a cable's width in a band, at most
+# Up to three kinds of cable of one look, in shades of its color.
+_COLORS = {"singlemode": ("#a88700", "#d9a400", "#6b5600"),
+           "multimode": ("#12807f", "#3fb5ae", "#0a4f4e"),
+           "copper": ("#2a62c9", "#7aa2ea", "#173a7a")}  # fmt: skip
+_WIDE_MM, _FONT_MM = 250.0, 4.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,9 +131,10 @@ def rack_flows(rack: FittedRack) -> tuple[Flow, ...]:
 
 def cable_flows(rack: FittedRack) -> Drawing:
     """The rack's cables as bands, each as wide as its count: what stays in the rack goes to the
-    left, by the piece it ends in, and what leaves goes to the right, by the place. The rack
-    itself is a column of blocks from top to bottom, not to scale, and a bar along it stands for
-    the interconnect cartridges, which join its trays with no cable.
+    left, to the piece it ends in, and what leaves goes to the right, to the place outside. The
+    equipment stands in the middle in the order it has in the rack, and each kind of cable has
+    its own color. Notes name the equipment with no cables, and the interconnect cartridges,
+    which join trays without any.
 
     Parameters
     ----------
@@ -145,123 +146,45 @@ def cable_flows(rack: FittedRack) -> Drawing:
     Drawing
         The drawing.
     """
-    from .rack_equipment import EQUIPMENT_STYLES
-
     blocks, flows = rack_blocks(rack), rack_flows(rack)
-    d = Drawing(units="mm", title=f"{rack.name}, cable flows", font=16.0, stroke=0.8,
-                desc=f"{len(rack.links)} cables of {rack.name} as bands as wide as their count.",
-                layers=standard_layers(), styles=dict(EQUIPMENT_STYLES))  # fmt: skip
-    d.styles |= {f"flow-{k}": Style(layer="equipment", fill=fill, stroke=line, width=0.8)
-                 for k, (fill, line) in _LOOKS.items()}  # fmt: skip
-    d.styles |= {"flow-name": Style(layer="equipment/labels", color=INK),
-                 "flow-note": Style(layer="notes", color=MUTED),
-                 "flow-end": Style(layer="equipment", fill="#52514e"),
-                 "flow-edge": Style(layer="notes", stroke=MUTED, width=1.2, dash=True)}  # fmt: skip
-
-    # The rack: blocks as tall as their units, with a gap where units are free.
-    tops: list[float] = []
-    y, above = 0.0, None
-    for b in blocks:
-        if above is not None:
-            y += 16.0 if above.low - b.high > 1 else 3.0
-        tops.append(y)
-        y += max(b.count * _UNIT, _LEAST)
-        above = b
-    bottom = y
-    tall = [max(b.count * _UNIT, _LEAST) for b in blocks]
-
-    # One width for every cable, so that the fullest block still holds its bands.
-    side = Counter((f.block, f.leaves) for f in flows for _ in range(f.count))
-    each = min([_PER_CABLE, *(tall[i] * 0.86 / n for (i, _), n in side.items())])
-
-    x0, x1 = _RACK, _RACK + _WIDE
-    joined = [i for i, b in enumerate(blocks) if b.kind in ("compute", "switch")
-              and any(c.kind == "interconnect" for p in rack.placed if p.item.name == b.name
-                      for c in p.item.connections)]  # fmt: skip
-    inner = rack.interconnect() if joined else {}
-    wide = _WIDE - (34 if inner else 0)
-    for b, top, high in zip(blocks, tops, tall, strict=True):
-        style = f"{'power' if b.kind.startswith(('power', 'battery')) else b.kind}-front"
-        d.add(Rect(x0, top, _WIDE, high, style=style if style in d.styles else "compute-front",
-                   title=b.name))  # fmt: skip
-        words = wrap(f"{b.count} × {b.name}" if b.count > 1 else b.name, 13, wide - 14)[:2]
-        d.add(Text(x0 + wide / 2, top + high / 2 - 8, "\n".join(words), 13, style="flow-name"),
-              Text(x0 + wide / 2, top + high / 2 + 8 + 8 * (len(words) - 1), b.units, 11,
-                   style="flow-note"))  # fmt: skip
-    if inner:
-        top, low = tops[joined[0]], tops[joined[-1]] + tall[joined[-1]]
-        d.add(Rect(x1 - 30, top, 22, low - top, rx=4, style="switch-side",
-                   title="interconnect cartridges"),
-              Text(x1 - 19, (top + low) / 2, f"{inner['cartridges']} interconnect cartridges, "
-                   f"{inner['connectors']} connectors, no cables", 12, color="#ffffff",
-                   rotate=90, layer="equipment/labels"))  # fmt: skip
-
-    for leaves in (False, True):
-        mine = [f for f in flows if f.leaves is leaves]
-        if not mine:
-            continue
-        near = x1 if leaves else x0
-        far = near + _REACH if leaves else near - _REACH
-        ends: dict[str, list[Flow]] = {}
-        for f in mine:
-            ends.setdefault(f.to, []).append(f)
-        middle = {i: tops[i] + tall[i] / 2 for i in range(len(blocks))}
-        order = sorted(ends, key=lambda t: sum(f.count * middle[f.block] for f in ends[t])
-                       / sum(f.count for f in ends[t]))  # fmt: skip
-        rooms = [max(sum(f.count for f in ends[t]) * each, 74.0) for t in order]
-        at = max((bottom - sum(rooms) - 26 * (len(rooms) - 1)) / 2, 0.0)
-        place: dict[int, float] = {}  # where the next band of each block starts
-        for i in {f.block for f in mine}:
-            place[i] = middle[i] - side[i, leaves] * each / 2
-        starts: dict[int, tuple[float, float]] = {}
-        for _, group in groupby(sorted(mine, key=lambda f: (f.block, order.index(f.to))),
-                                key=lambda f: f.block):  # fmt: skip
-            for f in group:
-                starts[id(f)] = (place[f.block], place[f.block] + f.count * each)
-                place[f.block] = starts[id(f)][1]
-        for to, room in zip(order, rooms, strict=True):
-            total = sum(f.count for f in ends[to])
-            y = at + (room - total * each) / 2
-            d.add(Rect(min(far, far + (_BAR if leaves else -_BAR)), y, _BAR, total * each,
-                       style="flow-end", title=to.replace("\n", ", ")))  # fmt: skip
-            for f in ends[to]:
-                out, end = starts[id(f)], (y, y + f.count * each)
-                title = f"{f.count} × {f.kind}: {f.source} to {to}".replace("\n", ", ")
-                d.add(Polygon(flow_band(near, out, far, end), style=f"flow-{f.look}", title=title))
-                size = min(15.0, max(f.count * each * 0.8, 11.0))
-                x = near + (_REACH * 0.13 if leaves else -_REACH * 0.13)
-                over = f.count * each < 12
-                d.add(Text(x, out[0] - 8 if over else sum(out) / 2, f"{f.count}", size,
-                           style="flow-name"))  # fmt: skip
-                y = end[1]
-            _name_end(d, to, ends[to], far, at + room / 2, leaves)
-            at += room + 26
-    if any(f.leaves for f in flows):
-        d.add(Line(x1 + _REACH * 0.5, -34, x1 + _REACH * 0.5, bottom + 14, style="flow-edge"),
-              Text(x1 + _REACH * 0.5 + 8, -26, "Leaves the rack", 13, anchor="start",
-                   style="flow-note"))  # fmt: skip
-    if not all(f.leaves for f in flows):
-        d.add(Text(x0 - 8, -26, "Stays in the rack", 13, anchor="end", style="flow-note"))
-    d.add(Text(x0 + _WIDE / 2, -26, "The rack, top to bottom", 13, style="flow-note"),
-          Text(x0 + _WIDE / 2, bottom + 34, f"{rack.name}: {len(rack.links)} cables", 18),
-          Text(x0 + _WIDE / 2, bottom + 58, "A band is as wide as its number of cables. "
-               "Heights in the rack are not to scale.", 12, style="flow-note"))  # fmt: skip
-    return d.fit(12)
-
-
-def _name_end(d: Drawing, to: str, flows: list[Flow], x: float, y: float, leaves: bool) -> None:
-    """What an end is, how many cables it takes, and of which kinds."""
-    x += (_BAR + 10) * (1 if leaves else -1)
-    anchor = "start" if leaves else "end"
-    kinds: Counter[str] = Counter()
+    title = f"{rack.name}: {len(rack.links)} cables"
+    notes = _notes(rack, blocks, {f.block for f in flows})
+    names = [f"{f'{b.count} × ' if b.count > 1 else ''}{b.name}, {b.units}" for b in blocks]
+    desc = f"{len(rack.links)} cables of {rack.name} as bands as wide as their count."
+    if not flows:
+        d = Drawing(units="mm", title=f"{rack.name}, cable flows", desc=desc,
+                    layers=standard_layers())  # fmt: skip
+        d.add(*(Text(0, i * 1.5 * _FONT_MM, line, _FONT_MM, anchor="start", layer="notes",
+                     color=MUTED) for i, line in enumerate((title, *notes))))  # fmt: skip
+        return d.fit(3)
+    shades = {look: cycle(colors) for look, colors in _COLORS.items()}
+    kinds = {f.kind: f.look for f in flows}
+    colors = {kind: next(shades[look]) for kind, look in kinds.items()}
+    bands = []
     for f in flows:
-        kinds[f.kind] += f.count
-    lines = [
-        w for part in (to[:1].upper() + to[1:]).split("\n") for w in wrap(part, 14, _LEFT - 30)
-    ]
-    lines += [f"{n} × {kind}" for kind, n in kinds.items()]
-    named = len(lines) - len(kinds)
-    y -= (len(lines) - 1) * 9
-    for i, line in enumerate(lines):
-        d.add(Text(x, y + i * 18, line, 14 if i < named else 12, anchor=anchor,
-                   style="flow-name" if i < named else "flow-note"))  # fmt: skip
+        end, block = f.to[:1].upper() + f.to[1:].replace("\n", ", "), names[f.block]
+        if not f.leaves and end[1:2].islower():  # a word, not a name in capitals
+            end = end[:1].lower() + end[1:]
+        a, b = (block, end) if f.leaves else (f"Ports of {end}", block)
+        bands.append(Band(a, b, f.count, kind=f.kind, color=colors[f.kind]))
+    used = [names[i] for i in sorted({f.block for f in flows})]
+    sides = {f.leaves for f in flows}
+    stages = (*(("Stays in the rack",) if False in sides else ()), "The rack, top to bottom",
+              *(("Leaves the rack",) if True in sides else ()))  # fmt: skip
+    chart = SankeyChart(
+        tuple(bands), unit="cables", title=title, notes=notes, keep=tuple(used), balance=False,
+        stages=stages, legend=True, step_mm=_WIDE_MM * 0.22, width_mm=_WIDE_MM,
+        height_mm=_FONT_MM * (16 + 6.5 * len(used) + 1.6 * len(notes)),
+        font_mm=_FONT_MM)  # fmt: skip
+    return replace(chart.drawing(), title=f"{rack.name}, cable flows", desc=desc)
+
+
+def _notes(rack: FittedRack, blocks: tuple[Block, ...], cabled: set[int]) -> tuple[str, ...]:
+    """What the bands leave out: equipment with no cables, and the cartridges that need none."""
+    out = []
+    if bare := [b for i, b in enumerate(blocks) if i not in cabled]:
+        out.append("No cables start at " + ", ".join(f"{b.name} ({b.units})" for b in bare) + ".")
+    if inner := rack.interconnect():
+        out.append(f"{inner['cartridges']} interconnect cartridges join trays at "
+                   f"{inner['connectors']} connectors, with no cables.")  # fmt: skip
+    return tuple(out)

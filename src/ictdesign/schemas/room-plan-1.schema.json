@@ -199,7 +199,7 @@
     "Item": {
       "type": "object",
       "title": "Item",
-      "description": "Something standing on the floor: a ``rack`` of a ``rack_type``, an electrical ``panel`` or any other ``box``, the last two with their own width and depth. ``clearance`` is a slug of ``clearances.toml`` or sides, such as ``front 36 in, rear 24 in``, and ``reason`` says why it is that.",
+      "description": "Something standing on the floor: a ``rack`` of a ``rack_type``, an electrical ``panel`` or any other ``box``, the last two with their own width and depth. ``clearance`` is a slug of ``clearances.toml`` or sides, such as ``front 36 in, rear 24 in``, and ``reason`` says why it is that. ``system`` is the one of ``SYSTEMS`` it belongs to, such as ``security``, and is empty where that is the usual one for its kind (``belongs_to`` gives either).",
       "properties": {
         "name": {
           "type": "string"
@@ -248,6 +248,9 @@
         },
         "elevation_mm": {
           "type": "number"
+        },
+        "system": {
+          "type": "string"
         }
       },
       "required": [

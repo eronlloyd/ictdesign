@@ -5,12 +5,13 @@
     uv run python scripts/check_docs_weight.py  # then this check, and a summary
 
 Agents fetch a page and often keep only its first part, so a page whose menus come to more than
-its content can reach them as menus alone. This checks that no page is over ``MAX_PAGE_KB``,
-that no page has over ``MAX_MENU_KB`` of HTML before its content, that ``robots.txt`` and
-``llms.txt`` are there, and that every page outside the blog has a Markdown copy which
-``llms.txt`` lists with a description (``scripts/docs_descriptions.py`` writes them, so run that
-first). The Docs workflow runs it after the strict build. When a limit is reached,
-split the page or shorten the menu rather than raise it."""
+its content can reach them as menus alone. This checks that no page is over ``MAX_PAGE_KB``, that
+no page has over ``MAX_MENU_KB`` of HTML before its content, that ``robots.txt`` and ``llms.txt``
+are there, and that every page outside the blog has a Markdown copy which ``llms.txt``, or an
+area's index that it links to, lists with a description. The front page of the list is held to
+``MAX_LLMS_KB`` and an area's index to ``MAX_INDEX_KB`` (``scripts/docs_descriptions.py`` writes
+them, so run that first). The Docs workflow runs it after the strict build. When a limit is
+reached, split the page or shorten the menu rather than raise it."""
 
 import argparse
 import re
@@ -21,6 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MAX_PAGE_KB = 450
 MAX_MENU_KB = 120
+MAX_LLMS_KB = 30  # an agent's tools cut a longer file short
+MAX_INDEX_KB = 40
 SITE_URL = "https://www.ictdesign.dev/"
 SKIPPED = {"blog", "preview"}  # the blog has its own index; the preview is not for agents
 
@@ -51,13 +54,25 @@ def problems(site: Path) -> list[str]:
             found.append(f"{page} has {menu_kb:.0f} KB before its content, over {MAX_MENU_KB}")
     llms = site / "llms.txt"
     text = llms.read_text(encoding="utf-8") if llms.is_file() else ""
+    if (kb := len(text.encode()) / 1000) > MAX_LLMS_KB:
+        found.append(f"llms.txt is {kb:.0f} KB, over {MAX_LLMS_KB}")
+    for path in sorted(set(re.findall(re.escape(SITE_URL) + r"([^>)\s]+/llms\.txt)", text))):
+        if (site / path).is_file():
+            index = (site / path).read_text(encoding="utf-8")
+            if (kb := len(index.encode()) / 1000) > MAX_INDEX_KB:
+                found.append(f"{path} is {kb:.0f} KB, over {MAX_INDEX_KB}")
+            text += "\n" + index
+        else:
+            found.append(f"llms.txt lists {path}, which isn't there")
     listed = set(re.findall(re.escape(SITE_URL) + r"([^>)\s]*index\.md)", text))
     found += [
         f"llms.txt lists {p}, which isn't there" for p in sorted(listed) if not (site / p).is_file()
     ]
     found += [
         f"llms.txt has no description of {p}"
-        for p in re.findall(re.escape(SITE_URL) + r"([^>)\s]*index\.md)>?\)$", text, re.M)
+        for p in re.findall(
+            re.escape(SITE_URL) + r"([^>)\s]*index\.md)>?\)(?: \(\w+\))?$", text, re.M
+        )
     ]
     if text:
         wanted = {

@@ -3,19 +3,22 @@
 import pytest
 
 from ictdesign import package, serialize
-from ictdesign.draw import Drawing, Line, Meta, Rect
+from ictdesign.draw import Drawing, Line, Meta, Rect, Style
 from ictdesign.draw.sequence import (
     Action,
     Cite,
     Sequence,
     SequenceError,
     Step,
+    Value,
     Waypoint,
     check,
+    moments,
     script,
     stills,
     timeline,
 )
+from ictdesign.draw.styles import StyleSheet
 from ictdesign.draw.svg import to_svg
 from ictdesign.markups.design import DesignMarkups
 
@@ -227,3 +230,96 @@ def test_a_spotlight_leaves_the_page_white_above_a_caption():
     [(_, still)] = stills(Sequence("", (light,)), d)
     assert still.items[0] == d.items[0]
     assert any(getattr(i, "opacity", None) for i in still.items)  # the rest is dimmed
+
+
+# --- values and looks -----------------------------------------------------------------------------
+
+
+def trays():
+    return Drawing(view=(0, 0, 60, 30), styles={"tray": Style(fill="#cccccc")}).add(
+        Rect(2, 2, 50, 4, style="tray", meta=Meta.of("T-1", "tray", fill_pct=31.4)),
+        Rect(2, 8, 50, 4, style="tray", meta=Meta.of("T-2", "tray", fill_pct=18)),
+        Rect(2, 9, 50, 1, style="tray", meta=Meta.of("T-2", "tray", fill_pct=18)),  # its lid
+    )
+
+
+def says(caption, *values, data=None, drawing=None):
+    s = Sequence(steps=(Step("s", caption, values=values),))
+    assert serialize.loads(serialize.dumps(s)) == s
+    return script(s, drawing or trays(), data)[3:]
+
+
+def test_a_caption_takes_its_numbers_from_the_parts():
+    of = {"kind": "tray"}
+    assert says("{n} trays", Value("n", of="count", **of)) == "2 trays"  # the lid is no tray
+    assert says("{x} %", Value("x", "fill_pct", of="max", **of)) == "31.4 %"
+    assert says("{x} %", Value("x", "fill_pct", of="max", digits=0, **of)) == "31 %"
+    assert says("{x}", Value("x", "fill_pct", of="sum", **of)) == "49.4"
+    assert says("{x}", Value("x", "fill_pct * 1000", of="min", **of)) == "18,000"
+    assert says("{x}", Value("x", "id || '!'", ("T-1",))) == "T-1!"
+
+
+def test_a_value_can_say_a_checks_limit_and_clause_from_a_table():
+    table = {t: {"limit_pct": 40, "clause": "6.3"} for t in ("T-1", "T-2")}
+    got = says("{limit} % allowed by {clause}", Value("limit", "limit_pct", kind="tray"),
+               Value("clause", "clause", kind="tray"), data=table)  # fmt: skip
+    assert got == "40 % allowed by 6.3"
+
+
+def test_values_are_in_the_callouts_too_and_other_braces_stay():
+    step = Step("s", "Not {this}", (Action("label", ("T-1",), text="{x} %", stay="step"),),
+                values=(Value("x", "fill_pct", ("T-1",)),))  # fmt: skip
+    drawn = words(stills(Sequence(steps=(step,)), trays())[0][1])
+    assert "31.4 %" in drawn and "Not {this}" in drawn
+
+
+def test_a_value_without_an_answer_is_a_problem():
+    def wrong(*args, **kw):
+        s = Sequence(steps=(Step("s", "{x}", values=(Value("x", *args, **kw),)),))
+        [found] = check(s, trays())
+        with pytest.raises(SequenceError, match="Step 's'"):
+            timeline(s, trays())
+        assert found.kind == "sequence-value"
+        return found.message
+
+    assert "no limit_pct" in wrong("limit_pct", kind="tray")
+    assert "differ" in wrong("fill_pct", kind="tray")
+    assert "takes numbers" in wrong("id", kind="tray", of="sum")
+    assert "No part" in wrong("id", ("gone",))
+
+
+def test_a_value_that_cant_be_is_refused():
+    for bad in ({"name": "a b", "text": "id"}, {"text": ""}, {"text": "id", "of": "count"},
+                {"text": "id ("}, {"text": "id", "digits": -1}, {"text": "id", "kind": ""},
+                {"text": "id", "of": "mean"}):  # fmt: skip
+        with pytest.raises(SequenceError):
+            Value(**{"name": "x", "kind": "tray", **bad})
+    v = Value("x", "id", ("T-1",))
+    with pytest.raises(SequenceError, match="nowhere"):
+        Step("s", "No value", values=(v,))
+    with pytest.raises(SequenceError, match="two values"):
+        Step("s", "{x}", values=(v, v))
+
+
+def test_a_look_stays_until_a_step_with_another():
+    red = StyleSheet("Red", {"tray": Style(fill="#ff0000")})
+    s = Sequence(steps=(Step("a", "A"), Step("b", "B", look="red"), Step("c", "C"),
+                        Step("d", "D", look="own")))  # fmt: skip
+    assert serialize.loads(serialize.dumps(s)) == s
+    got = [d.style(d.items[0]).fill for _, d in stills(s, trays(), looks={"red": red})]
+    assert got == ["#cccccc", "#ff0000", "#ff0000", "#cccccc"]
+    assert [p.kind for p in check(s, trays())] == ["sequence-look"]
+    with pytest.raises(SequenceError, match="red"):
+        timeline(s, trays())
+    builtin = Sequence(steps=(Step("a", "A", look="monochrome"),))
+    assert check(builtin, trays()) == []
+
+
+def test_steps_play_at_the_same_moments_with_their_captions_elsewhere():
+    """A page that shows the captions itself asks for a drawing without them."""
+    s = Sequence(
+        "Two", (Step("a", "First", (ENDS,)), Step("b", "Then", (ENDS,)), Step("c", "Last"))
+    )
+    with_, without = (timeline(s, a_link(), captions=c) for c in (True, False))
+    assert with_.end_s == without.end_s
+    assert moments(s, a_link())[-1].end_s <= without.end_s

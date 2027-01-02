@@ -1,7 +1,12 @@
 """Grade design tasks done through the MCP server (#58), from ``evals/mcp-tasks.json``.
 
 Each task has a prompt, a known-good solution as tool calls and what the named tool's last
-result must show. This replays every solution through the server, in-process, and grades it;
+result must show. The checks grade: ``kinds`` lists every kind of problem the result may have, so
+an empty list means that no rule or design convention is broken, and ``found_first`` the kinds an
+earlier call must have found. In a solution, ``{"$from": "tool.key"}`` stands for what an earlier
+call returned, with the keys under ``$set`` changed.
+
+This replays every solution through the server, in-process, and grades it;
 ``grade`` grades an agent's own calls the same way, given the results they returned.
 
     uv run python scripts/mcp_eval.py         # replay and grade every solution
@@ -47,7 +52,29 @@ def grade(task: dict, calls: list[tuple[str, dict]]) -> list[str]:
     p = want.get("problem")
     if p and not any(all(q.get(k) == v for k, v in p.items()) for q in r.get("problems", ())):
         out.append(f"no problem {p}")
+    kinds = {q.get("kind") for q in r.get("problems", ())}
+    if "kinds" in want and (extra := kinds - set(want["kinds"])):
+        out.append(f"problems of kind {', '.join(sorted(extra))}")
+    if bad := kinds & set(want.get("no_kinds", ())):
+        out.append(f"problems of kind {', '.join(sorted(bad))}")
+    before = {q.get("kind") for one in results[:-1] for q in one.get("problems", ())}
+    if missed := set(want.get("found_first", ())) - before:
+        out.append(f"never found {', '.join(sorted(missed))}")
+    out += [f"no {key}" for key in want.get("has", ()) if not r.get(key)]
+    out += [f"{key} is {r.get(key)}, not {v}" for key, v in want.get("values", {}).items()
+            if r.get(key) != v]  # fmt: skip
     return out
+
+
+def _filled(value, calls: list[tuple[str, dict]]):
+    """A solution's argument with each ``{"$from": "tool.key"}`` filled in from ``calls``."""
+    if isinstance(value, dict) and "$from" in value:
+        tool, key = value["$from"].split(".")
+        found = [r for t, r in calls if t == tool][-1][key]
+        return {**found, **value["$set"]} if "$set" in value else found
+    if isinstance(value, dict):
+        return {k: _filled(v, calls) for k, v in value.items()}
+    return value
 
 
 async def _replay(task: dict) -> list[tuple[str, dict]]:
@@ -58,7 +85,7 @@ async def _replay(task: dict) -> list[tuple[str, dict]]:
     calls = []
     async with Client(server()) as client:
         for step in task["solution"]:
-            r = await client.call_tool(step["tool"], step["arguments"])
+            r = await client.call_tool(step["tool"], _filled(step["arguments"], calls))
             if r.is_error:
                 raise RuntimeError(f"{task['id']}: {step['tool']} refused: {r.content[0].text}")
             calls.append((step["tool"], r.structured_content))

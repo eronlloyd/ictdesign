@@ -120,6 +120,13 @@ red:
 
 ![A data hall floor plan with spaces, rows, aisles, pathways and clearances](images/data-hall.svg)
 
+`save` writes the plan, in the format its name ends with:
+
+```pycon
+>>> from ictdesign.spaces.floor import floor_plan
+>>> floor_plan(layout).save("plan.svg")  # doctest: +SKIP
+```
+
 `floor_plan(layout, color_by="status")` colors racks by status instead of role, and
 `show=layout.select(group="row-a")` draws only some of them. `labels="identifier"` names each
 rack by its TIA-606 identifier, the floor's `code` and the grid location, such as `1DC.AJ06`.
@@ -161,7 +168,23 @@ that end up elsewhere.
 
 ## Pathways and cable routes
 
-A `Pathway` is `overhead` or `underfloor`, and its `service` is `telecom` or `power`. Set
+A `Pathway` is `overhead` or `underfloor`, and its `service` is `telecom` or `power`. An
+overhead one hangs at 2700 mm unless you give its `elevation_mm`. `check` wants 304.8 mm clear
+above it, so under a floor's default ceiling of 3000 mm a tray has to hang lower:
+
+```pycon
+>>> from ictdesign.spaces.floor import Pathway
+>>> # A tray at the default height, then one where the check says
+>>> small = Layout(Floor("Hall", rect(0, 0, 6000, 6000)))
+>>> small.pathways.append(Pathway("Tray", ((500, 3000), (5500, 3000)), 300))
+>>> [p.message for p in small.check()]
+['Tray leaves 200 mm to the ceiling; keep 304.8 mm above it: lower it to 2595 mm, or raise the ceiling.']
+>>> small.pathways[0] = Pathway("Tray", ((500, 3000), (5500, 3000)), 300, 2595)
+>>> small.check()
+[]
+```
+
+Set
 `layout.power_separation_mm` to the separation your design keeps between them, and `check`
 measures the gap in plan and in height. TIA-569 asks for separation but leaves the distance to
 the design and the electrical code, so the library has no default.

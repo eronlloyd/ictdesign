@@ -924,8 +924,19 @@ class RackReport:
         return not any(p.kind != "airflow" for p in self.problems)
 
     @property
+    def u_free(self) -> float:
+        """Units no device counts against: those a blanking panel covers are among them."""
+        return self.u_total - self.u_used
+
+    @property
     def utilization_pct(self) -> float:
         return 100 * self.u_used / self.u_total
+
+    def __str__(self) -> str:
+        found = len(self.problems)
+        return (f"{self.u_used:g} of {self.u_total} units used, "
+                f"{fmt(self.weight_kg, 'weight_kg')}, {self.allocated_w:g} W; "
+                f"{found} problem{'' if found == 1 else 's'}")  # fmt: skip
 
 
 def _slots(device: Device, start: int) -> range:
@@ -934,6 +945,79 @@ def _slots(device: Device, start: int) -> range:
         raise RackError(f"{device.label} has no position in the rack.")
     lo = round((device.position - start) * 2)
     return range(lo, lo + round(device.device_type.u_height * 2))
+
+
+def _taken(rack: Rack) -> set[tuple[str, int]]:
+    """Each face and slot of the rack that a device is in."""
+    start = rack.rack_type.starting_unit
+    return {(face, s) for d in rack.devices if d.position is not None
+            for face in d.faces for s in _slots(d, start)}  # fmt: skip
+
+
+def _is_free(rack: Rack, new: Device, taken: set[tuple[str, int]]) -> bool:
+    """Whether every face and slot the device would be in is free."""
+    slots = _slots(new, rack.rack_type.starting_unit)
+    return not any((face, s) in taken for face in new.faces for s in slots)
+
+
+def free_positions(rack: Rack, device_type: DeviceType, *, face: Face = "front",
+                   ) -> list[int]:  # fmt: skip
+    """Where a device would fit in a rack as it stands: the units its bottom could sit in, from
+    the lowest up. A full-depth device needs both faces free. ``nearest_free`` gives the one
+    nearest to a device.
+
+    >>> rack = Rack(rack_type("generic-4-post-42u"), [Device(device_type("server-2u"), 20)])
+    >>> free = free_positions(rack, device_type("server-2u"))
+    >>> max(u for u in free if u < 20)  # the nearest one below U20
+    18
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    device_type
+        The type of the device to place.
+    face
+        The face it is mounted on.
+
+    Returns
+    -------
+    list[int]
+        The positions; none for a device that takes no units.
+    """
+    rt = rack.rack_type
+    if not device_type.u_height:
+        return []
+    taken = _taken(rack)
+    last = rt.top_unit + 1 - device_type.u_height
+    return [u for u in range(rt.starting_unit, math.floor(last) + 1)
+            if _is_free(rack, Device(device_type, u, face), taken)]  # fmt: skip
+
+
+def highest_free(rack: Rack, device_type: DeviceType, face: Face = "front") -> int | None:
+    """The highest position in a rack where a device would fit.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    device_type
+        What is to go in.
+    face
+        The face it goes on.
+
+    Returns
+    -------
+    int | None
+        The position, or None when it fits nowhere.
+
+    Examples
+    --------
+    >>> rack = Rack(rack_type("generic-4-post-42u"), [Device(device_type("switch-48-1u"), 42)])
+    >>> highest_free(rack, device_type("ups-2u"))
+    40
+    """
+    return max(free_positions(rack, device_type, face=face), default=None)
 
 
 def rack_report(rack: Rack) -> RackReport:
@@ -1026,6 +1110,7 @@ def rack_report(rack: Rack) -> RackReport:
 def nearest_free(rack: Rack, device_type: DeviceType, device: Device, way: str = "above", *,
                  face: Face = "front") -> float | None:  # fmt: skip
     """The position nearest to a device, above or below it, where another would fit.
+    ``free_positions`` gives all of them.
 
     Parameters
     ----------
@@ -1060,12 +1145,10 @@ def nearest_free(rack: Rack, device_type: DeviceType, device: Device, way: str =
     if device.position is None:
         raise RackError(f"{device.label} has no position in the rack.")
     rt, up = rack.rack_type, way == "above"
-    taken = {(face_, s) for d in rack.devices if d.position is not None
-             for face_ in d.faces for s in _slots(d, rt.starting_unit)}  # fmt: skip
+    taken = _taken(rack)
     at = device.top if up else device.position - device_type.u_height
     while rt.starting_unit <= at and at + device_type.u_height <= rt.top_unit + 1:
-        new = Device(device_type, at, face)
-        if not any((f, s) in taken for f in new.faces for s in _slots(new, rt.starting_unit)):
+        if _is_free(rack, Device(device_type, at, face), taken):
             return at
         at += 1 if up else -1
     return None
@@ -1397,7 +1480,7 @@ def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: st
     has no footprint are left out; several templates share the row."""
     from ..cabling.connectors import adapters, connector_component, connector_for, panel_layout
 
-    dt = dev.ports_type
+    dt, mine = dev.ports_type, Meta(part_of=key)
     rows_of: list[_PortRow] = []
     taken: set[str] = set()  # a front port and an interface can have one name
 
@@ -1439,7 +1522,8 @@ def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: st
         known = list(_known_places(dev.device_type, side, tuple(names), height_mm, c))
         if known:
             if kind != "interface":
-                out += [replace(u, layer=_PORTS) for u in adapters(known, c.slug, dx=x0, dy=y)]
+                out += [replace(u, layer=_PORTS, meta=mine)
+                        for u in adapters(known, c.slug, dx=x0, dy=y)]  # fmt: skip
             out += _port_uses(key, dev, y, x0, row, known, taken)
             continue
         places = None
@@ -1453,7 +1537,8 @@ def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: st
         if kind == "interface":
             places = _column_major(places)
         else:
-            out += [replace(u, layer=_PORTS) for u in adapters(places, c.slug, dx=x0, dy=y)]
+            out += [replace(u, layer=_PORTS, meta=mine)
+                    for u in adapters(places, c.slug, dx=x0, dy=y)]  # fmt: skip
         out += _port_uses(key, dev, y, x0, row, places, taken)
     return out
 
@@ -1496,9 +1581,9 @@ def _port_uses(key: str, dev: Device, y: float, x0: float, row: _PortRow, places
     # A port's key says the side of the device it is on, as in the IFC model.
     own, on = key.removeprefix("device:"), "rear" if kind == "rear" else "front"
     for place, name in zip(places, row.names, strict=True):
-        meta = Meta.of(id=unique_key(port_key(own, on, name), taken), kind="port",
-                       device=dev.label, port=name, type=t.type, side=kind,
-                       positions=str(t.positions))  # fmt: skip
+        data = (("device", dev.label), ("port", name), ("type", t.type), ("side", kind),
+                ("positions", str(t.positions)))  # fmt: skip
+        meta = Meta(unique_key(port_key(own, on, name), taken), "port", data, part_of=key)
         what = "interface" if kind == "interface" else f"{kind} port"
         out.append(Use(row.component(row.footprint.slug), translate(x0 + place.x, y + place.y),
                        title=f"{dev.label} · {what} {name} · {t.type}",
@@ -1632,12 +1717,13 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
             meta = Meta.of(id=ids[i], kind="device", name=dev.label,
                            position=f"{dev.position:g}", face=dev.face,
                            u_height=f"{dt.u_height:g}")  # fmt: skip
+            mine = Meta(part_of=ids[i])  # what moves with it in an animation
             title = f"{dev.label} · U{dev.position:g} · {dt.u_height:g}U · {dev.face}"
             d.add(Rect(x0 + 0.6, y + 0.4, RACK_WIDTH_MM - 1.2, h - 0.8, rx=1.0, style=style,
                        title=title, meta=meta))  # fmt: skip
             if i in flagged:
                 d.add(Rect(x0 + 0.6, y + 0.4, RACK_WIDTH_MM - 1.2, h - 0.8, rx=1.0,
-                           style="problem"))  # fmt: skip
+                           style="problem", meta=mine))  # fmt: skip
             side = "rear" if seen_from_behind else "front"
             shown = []
             if ports and (not seen_from_behind or dt.is_full_depth or through):
@@ -1650,10 +1736,11 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
             text_style = "behind-label" if seen_from_behind else f"{style}-label"
             if shown:
                 d.add(Text(x0 + RAIL_MM + 2, y + h / 2, label, size, anchor="start",
-                           style=text_style))  # fmt: skip
+                           style=text_style, meta=mine))  # fmt: skip
                 d.add(*shown)
             else:
-                d.add(Text(x0 + RACK_WIDTH_MM / 2, y + h / 2, label, size, style=text_style))
+                d.add(Text(x0 + RACK_WIDTH_MM / 2, y + h / 2, label, size, style=text_style,
+                           meta=mine))  # fmt: skip
     return d
 
 
@@ -1666,7 +1753,8 @@ __all__ = ["RackError",
     "RackHeight", "FRAME_ALLOWANCE_MM", "OPEN_U_MM", "UNIT_PITCHES_MM", "rack_height",
     "Opening", "OPENING_FACES", "OPENING_SERVICES", "VerticalManager",
     "roof_openings", "with_managers",
-    "RackType", "Role", "rack_report", "check", "nearest_free",
+    "RackType", "Role", "rack_report", "check", "free_positions", "highest_free",
+    "nearest_free",
     "device_type", "device_types", "elevation", "module_type", "module_types",
     "port_map", "rack_type", "rack_types", "roles",
 ]  # fmt: skip

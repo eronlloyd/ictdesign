@@ -35,7 +35,12 @@ class Meta:
     ``href`` links the part somewhere: a web page, an email address or another page of the
     document (``"#T-101"``, a page's ``Drawing.anchor``). SVG wraps the part in ``<a>`` and PDF
     puts a link annotation over it; ``draw.links.check_href`` says what is allowed, and a
-    ``LinkError`` is raised here for anything else."""
+    ``LinkError`` is raised here for anything else.
+
+    ``part_of`` is the id of the part that this one is drawn for, in the same group: a device's
+    ports and its name are part of the device. ``joins`` are the ids of the parts that a line runs
+    between, as a cord's ports. An animation that moves a part takes its own along, and shows a
+    cord while all that it joins is in place (``draw.animate``). No output writes them."""
 
     id: str = ""
     kind: str = ""
@@ -43,6 +48,8 @@ class Meta:
     state: str = ""
     state_label: str = ""
     href: str = ""
+    part_of: str = ""
+    joins: tuple[str, ...] = ()
 
     def __post_init__(self):
         if self.href:
@@ -65,7 +72,9 @@ class Meta:
         state = (f", state={self.state!r}" if self.state else "") + (
             f", state_label={self.state_label!r}" if self.state_label else "")  # fmt: skip
         link = f", href={self.href!r}" if self.href else ""
-        return f"Meta(id={self.id!r}, kind={self.kind!r}, data={self.data!r}{state}{link})"
+        ties = (f", part_of={self.part_of!r}" if self.part_of else "") + (
+            f", joins={self.joins!r}" if self.joins else "")  # fmt: skip
+        return f"Meta(id={self.id!r}, kind={self.kind!r}, data={self.data!r}{state}{link}{ties})"
 
 
 @dataclass(frozen=True, slots=True)

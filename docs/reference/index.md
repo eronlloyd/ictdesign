@@ -108,6 +108,46 @@ each time the docs' images are regenerated. Select one to open the area.
 </div>
 </div>
 
+## Which module to use
+
+Checking a design:
+
+- A fiber channel through its panels and cords: [`cabling.chain`](cabling/chain.md) from text,
+  [`cabling.channels`](cabling/channels.md) from objects.
+- The loss and power budget of a link: [`optical.budget`](optical/budget.md). Which transceivers
+  would work on it: [`optical.interfaces`](optical/interfaces.md).
+- A copper channel's limits: [`copper.transmission`](copper/transmission.md). PoE to each device:
+  [`power.poe`](power/poe.md).
+- MPO polarity: [`cabling.polarity`](cabling/polarity.md).
+- Conduit fill: [`pathways.conduit`](pathways/conduit.md). Tray fill, one section:
+  [`pathways.tray`](pathways/tray.md). Cables routed through trays, with lengths and the fill of each
+  stretch: [`pathways.routing`](pathways/routing.md).
+- Circuits, UPS and DC plants: [`power.circuits`](power/circuits.md), [`power.ups`](power/ups.md),
+  [`power.dc`](power/dc.md).
+
+Describing a design:
+
+- Rooms, racks, devices and cables in one document, with no floor positions:
+  [`design`](design.md). The same as plain functions over JSON: [`api`](api.md).
+- What is in a rack, whether it fits, and its elevation: [`spaces.racks`](spaces/racks.md).
+- Racks, rooms and pathways at their places on a floor: [`spaces.floor`](spaces/floor.md).
+- A data hall from a compute requirement: [`planning`](planning/index.md).
+- Cables between ports, from text: [`cabling.patching`](cabling/patching.md). Splices, from text:
+  [`cabling.splicing`](cabling/splicing.md). A cable and its two ends:
+  [`cabling.assemblies`](cabling/assemblies.md).
+- Switches and links: [`network.topology`](network/topology.md). Subnets:
+  [`network.ipam`](network/ipam.md). A PON: [`network.pon`](network/pon.md).
+- Doors: [`security.doors`](security/doors.md). A/V rooms: [`av.rooms`](av/rooms.md).
+
+Getting a design out, or in:
+
+- SVG, PDF, DXF or PNG: every drawing has `save`, and [`draw.drawing`](draw/drawing.md) is the class.
+  A sheet set with title blocks: [`draw.sheets`](draw/sheets.md).
+- IFC: [`ifc`](ifc/index.md). NetBox: [`netbox`](netbox.md). JSON:
+  [`serialize`](serialize.md).
+- Review comments on a PDF: [`markups`](markups.md). A vector PDF back to objects:
+  [`takeoff`](takeoff.md). OTDR traces: [`optical.otdr`](optical/otdr.md).
+
 ## Also in the reference
 
 - [Command line (`ictutils`)](commands.md): every command and its options.
@@ -115,7 +155,8 @@ each time the docs' images are regenerated. Select one to open the area.
   records.
 - Modules at the top of the package: [`api`](api.md), [`cli`](cli.md),
   [`design`](design.md), [`distill`](distill.md), [`errors`](errors.md), [`identifiers`](identifiers.md),
-  [`lines`](lines.md), [`markups`](markups.md), [`mcp`](mcp.md), [`problems`](problems.md),
+  [`lines`](lines.md), [`markups`](markups.md), [`mcp`](mcp.md),
+  [`new_edition`](new_edition.md), [`problems`](problems.md),
   [`provisions`](provisions.md),
   [`references`](references.md), [`refsheets`](refsheets.md), [`serialize`](serialize.md), [`units`](units.md),
   [`validation`](validation.md) and [`versions`](versions.md).

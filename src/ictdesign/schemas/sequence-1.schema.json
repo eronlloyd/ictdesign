@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ictdesign.dev/schemas/sequence-1.schema.json",
   "title": "ictdesign sequence, schema 1",
-  "description": "An explanation of a drawing, by its ``name``: its ``steps`` in order, and ``hold_s``, how long the finished drawing stays before it starts again.",
+  "description": "An explanation of a drawing, by its ``name``: its ``steps`` in order, and ``hold_s``, how long the finished drawing stays before it starts again. ``views`` are places kept for the camera; they show nothing until an action goes there.",
   "type": "object",
   "properties": {
     "format": {
@@ -25,6 +25,12 @@
     },
     "hold_s": {
       "type": "number"
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/View"
+      }
     }
   },
   "required": [
@@ -240,10 +246,101 @@
         },
         "pause_s": {
           "type": "number"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Value"
+          }
+        },
+        "look": {
+          "type": "string"
         }
       },
       "required": [
         "name"
+      ],
+      "additionalProperties": false
+    },
+    "Value": {
+      "type": "object",
+      "title": "Value",
+      "description": "Something a step says that comes from the drawing's parts: ``{name}`` in its caption, or in the text of its actions, stands for it.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind": {
+          "type": "string"
+        },
+        "style": {
+          "type": "string"
+        },
+        "layer": {
+          "type": "string"
+        },
+        "of": {
+          "type": "string",
+          "enum": [
+            "one",
+            "count",
+            "sum",
+            "min",
+            "max"
+          ]
+        },
+        "digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "View": {
+      "type": "object",
+      "title": "View",
+      "description": "A place that the camera can go back to, by its ``name``: the left and top of an area of the drawing, and its width and height.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "x_mm",
+        "y_mm",
+        "width_mm",
+        "height_mm"
       ],
       "additionalProperties": false
     },

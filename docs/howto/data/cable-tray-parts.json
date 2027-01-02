@@ -1,0 +1,178 @@
+{
+  "sheet": "cable-tray-parts",
+  "title": "The parts of a cable tray system",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.1",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.1",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ictdesign data: tray_fittings.toml, tray_accessories.toml, pathway_components.toml and racks.toml"
+  ],
+  "verify": [
+    "NEMA BI 50015 (formerly VE 1) and makers' catalogs for the names of the parts"
+  ],
+  "tables": [
+    {
+      "name": "parts",
+      "title": "The parts of a cable tray system",
+      "fields": [
+        {
+          "name": "part",
+          "label": "Part",
+          "unit": ""
+        },
+        {
+          "name": "use",
+          "label": "What it is there for",
+          "unit": ""
+        },
+        {
+          "name": "kind",
+          "label": "Name in the library",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "support-1",
+          "path": "cable-tray-parts/support-1",
+          "part": "Trapeze support",
+          "use": "hangs the tray from above",
+          "kind": "support",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "bend-segments-2",
+          "path": "cable-tray-parts/bend-segments-2",
+          "part": "Vertical bend segments",
+          "use": "turn the riser onto its level",
+          "kind": "bend-segments",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "ladder-3",
+          "path": "cable-tray-parts/ladder-3",
+          "part": "Ladder tray",
+          "use": "carries the backbone cables",
+          "kind": "ladder",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "riser-4",
+          "path": "cable-tray-parts/riser-4",
+          "part": "Riser",
+          "use": "climbs from the floor below",
+          "kind": "riser",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "riser-support-5",
+          "path": "cable-tray-parts/riser-support-5",
+          "part": "Riser support",
+          "use": "holds the riser to the wall",
+          "kind": "riser-support",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "bend-6",
+          "path": "cable-tray-parts/bend-6",
+          "part": "Horizontal bend, 45°",
+          "use": "turns in two easy steps",
+          "kind": "bend",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "waterfall-7",
+          "path": "cable-tray-parts/waterfall-7",
+          "part": "Waterfall",
+          "use": "lets cables down into a cabinet",
+          "kind": "waterfall",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "tee-8",
+          "path": "cable-tray-parts/tee-8",
+          "part": "Horizontal tee",
+          "use": "sends a branch to the front row",
+          "kind": "tee",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "divider-9",
+          "path": "cable-tray-parts/divider-9",
+          "part": "Divider",
+          "use": "keeps two systems apart",
+          "kind": "divider",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "reducer-10",
+          "path": "cable-tray-parts/reducer-10",
+          "part": "Reducer",
+          "use": "narrows past the last cabinet",
+          "kind": "reducer",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "bend-11",
+          "path": "cable-tray-parts/bend-11",
+          "part": "Horizontal bend, 90°",
+          "use": "sweeps at the cables' radius",
+          "kind": "bend",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "vertical-inside-bend-12",
+          "path": "cable-tray-parts/vertical-inside-bend-12",
+          "part": "Vertical inside bend, 45°",
+          "use": "levels out after a step down",
+          "kind": "vertical-inside-bend",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "basket-13",
+          "path": "cable-tray-parts/basket-13",
+          "part": "Basket tray",
+          "use": "carries the lighter cables",
+          "kind": "basket",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "cover-flanged-14",
+          "path": "cable-tray-parts/cover-flanged-14",
+          "part": "Cover, solid, flanged",
+          "use": "keeps dirt and drips out",
+          "kind": "cover-flanged",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "blind-end-15",
+          "path": "cable-tray-parts/blind-end-15",
+          "part": "Blind end",
+          "use": "closes an open end",
+          "kind": "blind-end",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "channel-16",
+          "path": "cable-tray-parts/channel-16",
+          "part": "Ventilated channel",
+          "use": "carries a few cables to one cabinet",
+          "kind": "channel",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        },
+        {
+          "id": "box-connector-17",
+          "path": "cable-tray-parts/box-connector-17",
+          "part": "Box connector",
+          "use": "joins a tray to a cabinet's side",
+          "kind": "box-connector",
+          "source": "ictdesign data: tray_fittings.toml, tray_accessories.toml and pathway_components.toml"
+        }
+      ]
+    }
+  ]
+}

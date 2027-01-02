@@ -119,6 +119,7 @@ def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
     # The rows, and where each port is.
     items: list = []
     spots: dict[Termination, PortSpot] = {}
+    port_ids: dict[Termination, str] = {}
     taken: set[str] = set()
     for n, (rack, e) in enumerate(zip(racks, elevations, strict=True)):
         dx = GAP_MM + n * pitch
@@ -130,12 +131,13 @@ def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
                            meta=Meta.of(id=unique_key(f"rack:{rack.name or f'#{n + 1}'}", taken),
                                         kind="rack", name=rack.label)))  # fmt: skip
         items.append(Text(dx + RACK_WIDTH_MM / 2, -TITLE_MM + 4, rack.label, 14,
-                          style="rack-name"))  # fmt: skip
+                          style="rack-name", meta=Meta(part_of=items[-1].meta.id)))  # fmt: skip
         for it in e.items:
             if isinstance(it, Use) and it.meta.kind == "port":
                 data = dict(it.meta.data)
                 t = Termination(data["device"], cast(Side, data["side"]), data["port"])
                 spots[t] = PortSpot(it.transform.e + dx, it.transform.f, n)
+                port_ids[t] = it.meta.id
 
     # Racks are obstacles from their name down; the channels and the run over the top are free.
     boxes = [(GAP_MM + n * pitch, -TITLE_MM + 10, RACK_WIDTH_MM, h + TITLE_MM - 10)
@@ -169,8 +171,9 @@ def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
             bits.append(f"{length[0]:g} {length[1]}")
         items.append(Polyline(tuple(points), stroke=_color(plant, i), width=1.2, layer="cabling",
                               title=" · ".join(b for b in bits if b),
-                              meta=Meta.of(id=cable_ids[i], kind="cable", a=str(a), b=str(b),
-                                           status=cable.status)))  # fmt: skip
+                              meta=Meta(cable_ids[i], "cable",
+                                        (("a", str(a)), ("b", str(b)), ("status", cable.status)),
+                                        joins=(port_ids[a], port_ids[b]))))  # fmt: skip
 
     width = GAP_MM + len(racks) * pitch
     high = min([-TITLE_MM, *(y for r in routes for _, y in r)]) - 6

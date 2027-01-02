@@ -1,0 +1,43 @@
+# What a campus's outside plant is checked for: how fiber reaches it, how each building is fed and
+# what its ducts keep clear of. Read by ictdesign.spaces.campus.
+#
+# [[rule]]: slug; value, a count or a distance; unit, "count" or "m"; basis; source.
+#
+# These are design conventions from a review of practice drawings, not values from a standard:
+# basis = "convention". The spacing between a building's laterals was asked for after BICSI 002's
+# spacing of diverse entrances, and no clause has been checked for it yet (needs validation).
+
+[[rule]]
+slug = "zero-vaults"  # where the access providers' fiber reaches the campus
+value = 3
+unit = "count"
+basis = "convention"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[rule]]
+slug = "laterals"  # the fewest ways into a building
+value = 2
+unit = "count"
+basis = "convention"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[rule]]
+slug = "lateral-spacing"  # between two laterals of a building, over their whole length
+value = 20
+unit = "m"
+basis = "convention"
+source = "ictdesign design convention (designer review, 2026-12-18), after ANSI/BICSI 002's spacing of diverse entrances; needs validation"
+
+[[rule]]
+slug = "entrance-sides"  # the most sides of a building its entrances are on
+value = 2
+unit = "count"
+basis = "convention"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[rule]]
+slug = "yard-clearance"  # from a duct to a whole generator yard or tank farm
+value = 1.5
+unit = "m"
+basis = "convention"
+source = "ictdesign design convention (designer review, 2026-12-18)"

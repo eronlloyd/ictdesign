@@ -38,6 +38,9 @@ page](../../../reference/draw/animate.md) has every setting.
 
 | To do | Press |
 | --- | --- |
+| Make a part do something | Pick it on the **Design** page, move the slider, press what it does |
+| Make a part move | **Record**, then drag it |
+| Change the timing | Drag the bar, or one of its ends |
 | Point, circle, name | `A`, `C`, `L`, then draw and **Add** |
 | Move a cabinet, or bring it in | `P`: start on it, or end on it |
 | The camera | `Z`, or zoom in and **Set camera here**. Then **Zoom out** |
@@ -47,7 +50,7 @@ page](../../../reference/draw/animate.md) has every setting.
 | Put a tool down | `Escape` |
 | Keep it | **Download**, the `.ict` file |
 
-[The Animation page](workbench.md) starts from the beginning.
+The first three are on [the timeline](workbench-timeline.md), and the rest on [the Animation page](workbench.md).
 
 ## How long
 

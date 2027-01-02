@@ -231,6 +231,7 @@ Find the best layouts of a data hall, from one TOML file.
 | `--study` *STUDY* | with --out, also write the best layout as the file tray-study reads, with the cables of these cabinets: 'P01-*' for pod 1, '*' for all |
 | `--handoff` | with --out, also write a sheet for each person who has to agree (PDF), and every value the plan assumes, with who confirms it (CSV) |
 | `--sheets` | with --out, also write the best layout as a numbered drawing set (PDF): a cover, an index, plans, sections, schedules and the hand-off sheets |
+| `--explain` | with --out, also write an animation that explains the best layout: what limits it, its rules, its problems and what is still to confirm (SVG) |
 | `--quiet` | don't say how far the search is |
 | `--example` *EXAMPLE* | write an example hall and its rules there, to start from |
 
@@ -492,7 +493,8 @@ Count what a room holds on a bare PDF plan, from one example rack.
 | `--page` *PAGE* | the page, from 1 (default `1`) |
 | `--scale` *SCALE* | the scale when you know it, 48 for 1:48 (default: read from the sheet) |
 | `--tray-above-rack` *TRAY_ABOVE_RACK* | the gap from the tallest rack to the trays over it, which a plan doesn't give (default: 300) (default `300`) |
-| `--clearance` *CLEARANCE* | the clearance to hold the racks against, from data/clearances.toml (default `tia-569-equipment-room`) |
+| `--clearance` *CLEARANCE* | the clearance to hold the racks against: a slug of data/clearances.toml, or a provision's id, such as nfpa-70:2023/working-space (default `tia-569-equipment-room`) |
+| `--given` *GIVEN* | what the provision's limits depend on, such as voltage_to_ground_v=277 or condition=2; repeat it for each (default `[]`) |
 | `--csv` *CSV* | write the quantities as CSV (- to print them instead of the table) |
 | `--markup` *MARKUP* | write the sheet with the takeoff marked up |
 | `--fail-on-clearance` | exit 1 if a rack is short of clearance, or it can't be told |
