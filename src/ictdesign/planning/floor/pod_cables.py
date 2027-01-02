@@ -435,7 +435,7 @@ class PodCabling:
 
     def _kept_to(self, route: PodRoute) -> tuple[str, ...]:
         """The first and the last end of a fitting on each backbone and cross tray of a route."""
-        ways, named = self._two
+        ways, named = self._levels_of[False], self.cabinets  # two backbone trays are overhead
         a, b = (named[e] for e in (route.a, route.b))
         out: list[str] = []
         for tray, start, end in ways.trunk(a, b)[0]:
@@ -447,16 +447,55 @@ class PodCabling:
             out += [n.id for n in (on[0], on[-1])] if on else []
         return tuple(dict.fromkeys(out))
 
+    def points(self, route: PodRoute) -> tuple[Point, ...]:
+        """The way of a route on the floor plan, to draw it: from the middle of its first cabinet to
+        the tray, along the middle of each tray, and to the middle of its last cabinet. The drops
+        and the bends are left out, so it is shorter than the cable.
+
+        Parameters
+        ----------
+        route
+            One of ``routes``.
+
+        Returns
+        -------
+        tuple[tuple[float, float], ...]
+            The corners of the way, in the building's coordinates.
+        """
+        ways, named = self._levels_of[route.under], self.cabinets
+        a, b = named[route.a], named[route.b]
+        (xa, za), (xb, zb) = (((c.box[0] + c.box[2]) / 2, (c.box[1] + c.box[3]) / 2)
+                              for c in (a, b))  # fmt: skip
+        ya, yb = ways.y[a.line], ways.y[b.line]
+        way: list[Point] = [(xa, za), (xa, ya)]
+        if a.line != b.line or a.row // 2 != b.row // 2:
+            for _, p, q in ways.trunk(a, b, route.cross_tray)[0]:
+                way += [p, q]
+        way += [(xb, yb), (xb, zb)]
+        out: list[Point] = []
+        for p in way:
+            x, y = self.plan.rows.room.in_building((*p, *p))[:2]
+            if not out or math.dist(out[-1], (x, y)) > 1:
+                out.append((x, y))
+        return tuple(out)
+
     @cached_property
-    def _two(self) -> tuple[_Ways, dict[str, PodCabinet]]:
-        """The ways through two backbone trays, and each cabinet by its name on the layout."""
-        cabinets = self.plan.cabinets()
+    def cabinets(self) -> dict[str, PodCabinet]:
+        """The plan's cabinets, by the names they have on the layout."""
+        return {self._prefix + c.name: c for c in self.plan.cabinets()}
+
+    @cached_property
+    def _prefix(self) -> str:
+        """What the layout has before the names of the plan's cabinets and trays."""
         end = next(iter(self.routes.values())).a
-        prefix = next(end.removesuffix(c.name) for c in cabinets if end.endswith(c.name))
-        trays = self.plan.trays.overhead
-        assert trays is not None  # two backbone trays are overhead
-        ways = _Ways(self.plan, prefix, 0, self.plan.tray_lines(trays))
-        return ways, {prefix + c.name: c for c in cabinets}
+        return next(end.removesuffix(c.name) for c in self.plan.cabinets() if end.endswith(c.name))
+
+    @cached_property
+    def _levels_of(self) -> dict[bool, _Ways]:
+        """The ways through the trays overhead (False) and under the floor (True)."""
+        plan = self.plan
+        return {isinstance(t, FloorTrays): _Ways(plan, self._prefix, 0, plan.tray_lines(t))
+                for t in plan.trays.systems()}  # fmt: skip
 
     @cached_property
     def boxes(self) -> dict[str, Box]:
@@ -777,15 +816,19 @@ class _Ways:
             return [(self.row[row], x, xs[k])]
         return [(self.row[row], x, xs[1]), (self.row[c.line, c.row - 1], xs[1], xs[0])]
 
-    def trunk(self, a: PodCabinet, b: PodCabinet) -> tuple[list[tuple[str, Point, Point]], str]:
+    def trunk(self, a: PodCabinet, b: PodCabinet, over: str = ""
+              ) -> tuple[list[tuple[str, Point, Point]], str]:  # fmt: skip
         """The backbone and cross trays a cable takes between two lines or main corridors, each from
-        one place to another in the rows' frame, and the cross tray where two would do."""
+        one place to another in the rows' frame, and the cross tray where two would do:
+        ``over`` says which one it is, when that is known already."""
         k, m, n = self.tray(a, b), a.row // 2, b.row // 2
         ya, yb, xm, xn = self.y[a.line], self.y[b.line], self.x[m][k], self.x[n][k]
         if m == n:
             return [(self.backbone[m, k], (xm, ya), (xm, yb))], ""
         tied, letter = "", _letter(a) or _letter(b)
-        if self.two and letter:
+        if over:
+            i = self.over.index(over)
+        elif self.two and letter:
             i = self.own_cross[letter]
         else:
             far = [abs(ya - at) + abs(yb - at) for at in self.cross]

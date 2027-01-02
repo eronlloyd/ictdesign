@@ -456,6 +456,19 @@ A **step**:
 | `actions` | what the parts do, each an **action** | |
 | `cites` | what the step rests on, each with the document's `reference` and the `clause` | |
 | `pause_s` | the time to read after its last action | |
+| `values` | what the step's words take from the drawing's parts, each a **value** | |
+| `look` | the name of the style sheet that the drawing takes from this step on; `own` for the drawing's own look | |
+
+A **value**. `{name}` in the step's `caption`, or in the `text` of its actions, stands for it. A
+program that can't work it out SHOULD tell the person which step it is:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `name` | its name, a word of letters, digits and `_` | required |
+| `parts`, `kind`, `style`, `layer` | the parts it asks, as for an action | at least one |
+| `text` | an expression over the data of each part, as in a [style file](../howto/style-files.md) | required, but for a `count` |
+| `of` | `one`, what every part has; the `sum`, `min` or `max`; or the `count` of the parts | |
+| `digits` | how many digits a number has after its point | |
 
 An **action**. Each kind takes only some of these fields, and a reader MUST refuse one that has
 another:
