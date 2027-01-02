@@ -3353,7 +3353,8 @@ def check_fittings(layout: Layout) -> list:
 
 def check_widths(layout: Layout) -> list:
     """Reducers that no one asked for, as ``ictdesign.problems.Problem`` warnings of kind
-    ``tray-reducer``: a tray that narrows at a bend or along a run, and not at a tee or a cross.
+    ``tray-reducer``: a tray that narrows at a bend, at a change of level or along a run, and not at
+    a tee or a cross.
     Keep one width through the run; where the design does call for a reducer, waive the
     convention with the reason (``conventions.Override("one-tray-width", ...)``).
 
@@ -3396,6 +3397,20 @@ width, or change it at a tee or a cross.
             f"{met[0].name} meets {met[-1].name}, which takes a reducer: keep one width, or change "
             "it at a tee or a cross.",
             (c.key, *(w.name for w in met)), "warning"))  # fmt: skip
+    for key, c in parts.items():  # the two bends where a tray goes up or down to another
+        foot = parts.get(key.removesuffix(":top") + ":bottom") if key.endswith(":top") else None
+        if c.carrier == "raceway" or foot is None or len(set(c.pathways)) != 2:
+            continue
+        if not {c.kind, foot.kind} <= {"vertical-outside-bend", "vertical-inside-bend"}:
+            continue  # one is a tee, which may change the width
+        met = sorted((ways[n] for n in c.pathways), key=lambda w: -w.width_mm)
+        if not close(met[0].width_mm, met[1].width_mm):
+            out.append(Problem(
+                "tray-reducer",
+                f"The tray narrows from {met[0].width_mm:g} to {met[1].width_mm:g} mm where "
+                f"{met[0].name} changes level to {met[1].name}, which takes a reducer: keep one "
+                "width, or change it at a tee or a cross.",
+                (key, *(w.name for w in met)), "warning"))  # fmt: skip
     return out
 
 
