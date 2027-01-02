@@ -248,6 +248,7 @@ nav = [
         { "Check designs in a pipeline with ictutils" = "howto/command-line.md" },
         { "Validate a whole design with one command" = "howto/validate-a-design.md" },
         { "Design with an agent through MCP" = "howto/mcp-server.md" },
+        { "Test how well an AI agent uses the library" = "howto/test-an-agent.md" },
         { "Write cabling and racks as text" = "howto/text.md" },
         { "Check a design against codes and standards" = "howto/provisions.md" },
         { "Distill a standard's section into provisions" = "howto/distill.md" },

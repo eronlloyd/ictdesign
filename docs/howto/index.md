@@ -542,6 +542,8 @@ package covers.
   a pipeline on an error.
 - [Design with an agent through MCP](mcp-server.md): the `ictdesign-mcp` server connected to a
   client, a design built and checked step by step, the evaluation set and the security notes.
+- [Test how well an AI agent uses the library](test-an-agent.md): twelve tasks for an AI agent that
+  has never seen the library, graded against the library's own answers.
 - [Write cabling and racks as text](text.md): assemblies, channels and racks as lines of text that
   read back into models, with errors that say how to fix them.
 - [Check a design against codes and standards](provisions.md): requirements and recommendations as
