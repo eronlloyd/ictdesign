@@ -442,7 +442,13 @@ class _Reader:
             if not isinstance(data, dict):
                 raise SerializationError(path, f"expected an object, got {_kind(data)}.")
             item = args[1] if args else Any
-            return {k: self.value(v, item, f"{path}.{k}") for k, v in data.items()}
+            out_of = {k: self.value(v, item, f"{path}.{k}") for k, v in data.items()}
+            if args and args[0] is int:  # JSON writes every key as text
+                try:
+                    return {int(k): v for k, v in out_of.items()}
+                except ValueError:
+                    raise SerializationError(path, "expected whole numbers as keys.") from None
+            return out_of
         return serialize.decode(data, hint, path)
 
     def object(self, data: Any, cls: type, path: str, skip: tuple[str, ...] = ()) -> Any:

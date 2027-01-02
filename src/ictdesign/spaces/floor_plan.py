@@ -646,7 +646,8 @@ def _devices(d: Drawing, layout: Layout, problems: bool) -> None:
     """Draw ``layout.devices``: an access point as a ring marked AP, any other device as a
     square marked with its kind's letter, each tethered to its outlet when apart from it and
     ringed in red when ``cabling.devices.check`` flags it. The symbol and the tether carry what
-    the device is as ``Meta`` data (``tag``, ``type``, ``outlet``, ``switch``)."""
+    the device is as ``Meta`` data (``tag``, ``type``, ``outlet``, ``switch``,
+    ``network``)."""
     from ..cabling.devices import check
     from .keys import served_device_key
 
@@ -657,7 +658,8 @@ def _devices(d: Drawing, layout: Layout, problems: bool) -> None:
         x, y = dv.x_mm, dv.y_mm
         o = outlets.get(dv.outlet)
         t = dv.device_type
-        about = _said(tag=dv.tag, type=t.name, outlet=dv.outlet, switch=dv.switch)
+        about = _said(tag=dv.tag, type=t.name, outlet=dv.outlet, switch=dv.switch,
+                      network=dv.network)  # fmt: skip
         meta = Meta.of(served_device_key(dv), "device", **about)
         if o is not None and hypot(o.x_mm - x, o.y_mm - y) > w:
             d.add(Line(x, y, o.x_mm, o.y_mm, style="device-tether",
