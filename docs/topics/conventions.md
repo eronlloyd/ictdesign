@@ -180,9 +180,21 @@ A row tray sits over its cabinets with the waterfall on its front (patching) edg
 
 - **Basis:** convention, reported as warning by default
 - **Applies to:** data-hall
-- **Exceptions:** Rows with vertical cable managers land the waterfall over the manager.
+- **Exceptions:** A cabinet with vertical cable managers has a waterfall over each of them instead, however far behind the face they stand.
 - **Problem kinds:** `waterfall-front`
-- **Enforced by:** `ictdesign.pathways.components.check_waterfalls`, `tests/test_pathways_detail.py::test_waterfalls_drop_at_the_cabinet_front`
+- **Enforced by:** `ictdesign.pathways.components.check_waterfalls`, `tests/test_pathways_detail.py::test_waterfalls_drop_at_the_cabinet_front`, `tests/test_waterfalls_over_managers.py::test_a_waterfall_lands_over_each_manager`
+- **Source:** ictdesign design convention
+
+### hall-rack-managers
+
+The racks of a hall study have vertical cable managers by their role, sized for the cords of the fullest rack, and waterfalls drop cables into the managers, never over the equipment between them.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** A role the hall's template leaves out has none. No standard sets a fill for managers: the limit is a maker's (manager_basis).
+- **Problem kinds:** `manager-fill`
+- **Enforced by:** `ictdesign.planning.floor.deal`, `ictdesign.planning.floor.rack_managers.check_managers`, `tests/test_planning_floor_rack_managers.py::test_managers_are_sized_by_the_cords_of_the_fullest_rack`, `tests/test_waterfalls_over_managers.py::test_a_waterfall_lands_over_each_manager`
+- **Data:** `data/manager_fill.toml`
 - **Source:** ictdesign design convention
 
 ### service-openings

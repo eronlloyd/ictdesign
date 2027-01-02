@@ -30,6 +30,9 @@ they share) overall width and depth, the spine zone, the row pitch and the corri
 >>> [p.kind for p in check(HallTemplate(corridor_mm=1200, backbone_tray_tiers=3))]
 ['fitting-clearance', 'corridor', 'tray-tiers']
 
+``planning.floor.rack_managers`` gives each role of rack its vertical cable managers, sized by the
+cords of the fullest one, and ``check_managers`` there warns of those too full.
+
 ``planning.floor.rules`` reads rule files: what a hall layout must meet and what makes one better,
 to judge several designs and rank them (#980). ``planning.floor.rows`` fits lines and rows of
 cabinets around a room's columns, doors and walls, ``planning.floor.mirror`` mirrors them into
@@ -95,8 +98,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..._reading import toml
+from ...pathways.managers import DEFAULT_BASIS, fill_fraction
 from ...problems import Problem
 from ..reference import PlanningError
+from .rack_managers import (
+    ROLES,
+    RackManagers,
+    bare_slug,
+    managers_of,
+    rack_role,
+    with_role_managers,
+)
 
 if TYPE_CHECKING:
     from ...draw import Drawing
@@ -104,8 +116,8 @@ if TYPE_CHECKING:
     from ...spaces.floor import Layout, Pathway
 
 __all__ = ["CORRIDOR_EDGE_MM", "CORRIDOR_MM", "CONVENTION", "FITTING_CLEARANCE_MM", "Block",
-           "DealtHall", "HallError", "HallTemplate", "annotate", "check", "deal", "lane_share",
-           "pod_box"]  # fmt: skip
+           "DealtHall", "HallError", "HallTemplate", "RackManagers", "annotate",
+           "check", "deal", "lane_share", "pod_box"]  # fmt: skip
 
 
 class HallError(PlanningError, ValueError):
@@ -139,7 +151,11 @@ class HallTemplate:
     the cluster (compute fabric) cords and lane 2 every other cable; by default each lane's
     width is its cables' share of the cord area (``lane_share``), so neither fills first.
     ``lane1_fraction`` fixes lane 1's share of the width instead (0.8 for an 80/20 split). Cords
-    leave ``slack_mm`` at each end."""
+    leave ``slack_mm`` at each end.
+
+    Each role of rack has the vertical cable managers that ``managers`` gives it
+    (``planning.floor.rack_managers``): by default one on each side, as wide as the cabinet leaves
+    room for and as deep as the cords need at ``manager_basis``, a fill of ``pathways.managers``."""
 
     name: str = "Study hall A"
     rows: int = 5
@@ -165,6 +181,8 @@ class HallTemplate:
     fill_limit_pct: float = 50.0
     lane1_fraction: float | None = None
     slack_mm: float = 2000.0
+    managers: tuple[RackManagers, ...] = tuple(RackManagers(role) for role in ROLES)
+    manager_basis: str = DEFAULT_BASIS
 
     def __post_init__(self):
         if not 0 <= self.network_row < self.rows:
@@ -173,6 +191,9 @@ class HallTemplate:
             raise HallError("A hall needs at least two rows and one position a side")
         if self.lane1_fraction is not None and not 0 < self.lane1_fraction <= 1:
             raise HallError("lane1_fraction is a share of the tray's width, over 0 and up to 1")
+        if len({m.role for m in self.managers}) < len(self.managers):
+            raise HallError("managers has a role twice: give each one RackManagers")
+        fill_fraction(self.manager_basis)  # a basis there is
 
     @property
     def side_mm(self) -> float:
@@ -246,7 +267,8 @@ class HallTemplate:
 
     @classmethod
     def from_record(cls, data: dict) -> HallTemplate:
-        """A template from its fields as plain data (lists for the tray sizes)."""
+        """A template from its fields as plain data: lists for the tray sizes, and a table for each
+        of the ``managers``."""
         data = dict(data)
         for k in ("row_tray_in", "backbone_tray_in"):
             if k in data:
@@ -254,6 +276,13 @@ class HallTemplate:
         unknown = set(data) - {f.name for f in dataclasses.fields(cls)}
         if unknown:
             raise HallError(f"A hall template has no field {', '.join(sorted(unknown))}")
+        if "managers" in data:
+            try:
+                data["managers"] = tuple(m if isinstance(m, RackManagers) else RackManagers(**m)
+                                         for m in data["managers"])  # fmt: skip
+            except TypeError:
+                raise HallError("managers is a list of tables of role, width_mm, depth_mm and "
+                                "sides") from None  # fmt: skip
         return cls(**data)
 
     @classmethod
@@ -273,7 +302,9 @@ class HallTemplate:
         **more
             What a layout doesn't have, when it wasn't the usual: ``row_tray_tiers``,
             ``backbone_tray_tiers``, ``initial_fill_pct``, ``fill_limit_pct``, ``lane1_fraction``,
-            ``slack_mm``, and ``corridor_bend_radius_mm`` in a hall with one corridor tray.
+            ``slack_mm``, ``manager_basis``, and ``corridor_bend_radius_mm`` in a hall with one
+            corridor tray. Cable managers stay on the sides they are on, and are sized again by the
+            cords unless ``managers`` is given.
 
         Returns
         -------
@@ -324,7 +355,7 @@ class HallTemplate:
             if spines
             else len(rows) // 2,
             "positions": round((across / 2 - half - wall) / wide),
-            "rack": kind.slug,
+            "rack": bare_slug(kind),
             "rack_width_mm": wide,
             "rack_depth_mm": deep,
             "row_pitch_mm": rows[1] - rows[0],
@@ -337,7 +368,9 @@ class HallTemplate:
             "carrier": back.carrier,
             "row_tray_in": _inches(west[0]),
             "backbone_tray_in": _inches(back),
-        }
+            "managers": managers_of({rack_role(p.rack.name): p.rack.rack_type
+                                     for p in layout.racks}),
+        }  # fmt: skip
         if two and back.bend_radius_mm is not None:
             found["corridor_bend_radius_mm"] = back.bend_radius_mm
         made = cls.from_record({k: round(v, 3) if isinstance(v, float) else v
@@ -357,6 +390,7 @@ class HallTemplate:
         out = {k: v for k, v in dataclasses.asdict(self).items() if v is not None}
         for k in ("row_tray_in", "backbone_tray_in"):
             out[k] = list(out[k])
+        out["managers"] = [{k: v for k, v in m.items() if v is not None} for m in out["managers"]]
         return out
 
 
@@ -505,6 +539,9 @@ def deal(template: HallTemplate, ra: str, sus: int) -> DealtHall:
         lay.pathways.append(Pathway("Corridor tie", ((xs[0], tie), (xs[1], tie)), bw,
                                     depth_mm=bd, carrier=t.carrier,
                                     bend_radius_mm=radius))  # fmt: skip
+    kinds = with_role_managers(t, topo, cab)
+    for p in lay.racks:
+        p.rack.rack_type = kinds[rack_role(p.rack.name)]
     empty = [t.position(r, s, i) for r, s in halves for i in range(used[r, s], t.positions)]
     return DealtHall(ra, sus, t, lay, racks, topo, k, blocks, empty)
 
