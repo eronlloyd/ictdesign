@@ -10,7 +10,14 @@ from ictdesign.draw import Circle, Rect, Text
 from ictdesign.draw.legibility import check
 from ictdesign.routing import density_maps as module
 from ictdesign.routing.catalog import hall
-from ictdesign.routing.density_maps import _spread, _steps, backbone_pages, seating_pages
+from ictdesign.routing.density_maps import (
+    _cut,
+    _fits,
+    _spread,
+    _steps,
+    backbone_pages,
+    seating_pages,
+)
 from ictdesign.routing.density_report import density_pages
 from ictdesign.routing.tray_records import (
     StudyAssembly,
@@ -118,6 +125,35 @@ def test_no_two_squares_overlap_and_none_leaves_the_page():
             assert not any(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
                            for b in boxes[i + 1 :])  # fmt: skip
     assert seen == 12 * 30
+
+
+def test_a_page_ends_between_two_pods():
+    """Fourteen places with room for ten: cut after the eighth, where the first pod ends."""
+    assert _cut(range(14), 10, [(0, 7), (8, 13)]) == [(0, 7), (8, 13)]
+    assert _cut(range(14), 10) == [(0, 9), (10, 13)]
+    assert _cut(range(14), 10, [(0, 1), (2, 13)]) == [(0, 9), (10, 13)]  # not a page of two
+
+
+def test_a_long_name_keeps_its_last_parts():
+    assert _fits("R305", 3.4, 9.5) == ("R305", 3.4)
+    assert _fits("P01-R01-C1-GPU4", 3.4, 9.5) == ("GPU4", 3.4)
+    assert _fits("MDA-A-01", 3.4, 9.5) == ("A-01", 3.4)
+    assert _fits("P01-SPINE1", 3.4, 9.8) == ("SPINE1", 2.5)
+    assert _fits("DISTRIBUTION", 3.4, 9.5)[0].startswith("…")
+
+
+def test_parts_of_the_floor_with_no_cable_have_no_page():
+    """Of 30 rows only the first two have cables, so one page is left and it says so."""
+    lay = hall(30, 4)
+    names = [rack_name(lay, p) for p in lay.racks]
+    cable = StudyCable(CORD, StudyEnd(rack=names[0]), StudyEnd(rack=names[5]), quantity=3)
+    made = (StudyAssembly(CORD, "8P8C → 8P8C, Cat6A, 90 m"),)
+    pods = tuple(StudyPod(f"Pod {i}", tuple(names[i * 4 : i * 4 + 4])) for i in range(30))
+    case = run(TrayRecords("Few", made, (cable,), starts=(names[0],), pods=pods), lay)
+    (page,) = seating_pages(case)
+    words = _words(page)
+    left = next(w for w in words if w.endswith("left out."))
+    assert int(left.split()[0]) == 30 * 4 - words.count("none") - 2
 
 
 def test_the_map_has_a_stop_for_each_row_and_the_share_on_the_way():

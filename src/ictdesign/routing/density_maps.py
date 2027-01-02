@@ -112,15 +112,21 @@ def _seats(case: TrayCase) -> list[_Seat]:
     return out
 
 
-def _cut(at: Iterable[float], room: float) -> list[tuple[float, float]]:
+def _cut(at: Iterable[float], room: float,
+         pods: Iterable[tuple[float, float]] = ()) -> list[tuple[float, float]]:  # fmt: skip
     """These places in squares cut into pages with ``room`` squares each: the first and the last
-    place on each."""
+    place on each. A page ends where it parts the fewest ``pods`` (the first and last place of
+    each), if that leaves it at least half full."""
+    places, spans = sorted(set(at)), list(pods)
     out: list[tuple[float, float]] = []
-    for c in sorted(set(at)):
-        if out and c + 1 - out[-1][0] <= room + EPS:
-            out[-1] = (out[-1][0], c)
-        else:
-            out.append((c, c))
+    while places:
+        fit = [c for c in places if c + 1 - places[0] <= room + EPS]
+        last = fit[-1]
+        if len(fit) < len(places):
+            half = [c for c in fit if c + 1 - places[0] >= room / 2] or fit
+            last = min(half, key=lambda c: (sum(lo <= c < hi for lo, hi in spans), -c))
+        out.append((places[0], last))
+        places = [c for c in places if c > last]
     return out
 
 
@@ -157,10 +163,14 @@ def seating_pages(case: TrayCase) -> list[_Page]:
     starts = set(case.starts)
     steps = _steps([s.cables for s in seats if s.name not in starts])
     said = _pod_words(case)
-    parts = [(u, v) for v in _cut((s.v for s in seats), 11.0)
-             for u in _cut((s.u for s in seats), _WIDTH / _SEAT_W[0])]  # fmt: skip
+    pods = [[s for s in seats if s.pod == pod] for pod in {s.pod for s in seats if s.pod}]
+    wide = [(min(s.u for s in row), max(s.u for s in row)) for row in pods]
+    deep = [(min(s.v for s in row), max(s.v for s in row)) for row in pods]
+    parts = [(u, v) for v in _cut((s.v for s in seats), 11.0, deep)
+             for u in _cut((s.u for s in seats), _WIDTH / _SEAT_W[0], wide)]  # fmt: skip
     shown = [[s for s in seats if u[0] <= s.u <= u[1] and v[0] <= s.v <= v[1]] for u, v in parts]
-    shown = [part for part in shown if part]
+    shown = [part for part in shown if any(s.cables or s.name in starts for s in part)]
+    out = len(seats) - sum(map(len, shown))
     pages = []
     for i, part in enumerate(shown):
         says = ("Every rack is one square, set out as on the floor, with the number of cables that "
@@ -169,7 +179,10 @@ def seating_pages(case: TrayCase) -> list[_Page]:
             says += f" Part {i + 1} of {len(shown)}."
         p = _Page("The hall as a seating chart" + (", continued" if i else ""), says,
                   case.records.name)  # fmt: skip
-        _sit(p, part, starts, steps, said)
+        y = _sit(p, part, starts, steps, said)
+        if out:
+            p.text(_MARGIN, y, f"{_many(out, 'rack')} on parts of the floor where no cable lands "
+                   f"{'is' if out == 1 else 'are'} left out.", 2.7, _MUTED)  # fmt: skip
         pages.append(p)
     return pages
 
@@ -201,7 +214,7 @@ def _pod_words(case: TrayCase) -> dict[str, tuple[str, str, str]]:
 
 
 def _sit(p: _Page, seats: list[_Seat], starts: set[str], steps: tuple[int, ...],
-         said: dict[str, tuple[str, str, str]]) -> None:  # fmt: skip
+         said: dict[str, tuple[str, str, str]]) -> float:  # fmt: skip
     u0, v0 = min(s.u for s in seats), min(s.v for s in seats)
     wide, deep = max(s.u for s in seats) - u0 + 1, max(s.v for s in seats) - v0 + 1
     tops: dict[str, float] = {}  # the row each pod's name goes over
@@ -217,9 +230,10 @@ def _sit(p: _Page, seats: list[_Seat], starts: set[str], steps: tuple[int, ...],
         over = sum(v <= s.v for v in named)
         return _MARGIN + (s.u - u0) * w, top + (s.v - v0) * h + _LABEL * over
 
+    short = False
     for s in seats:
         x, y = at(s)
-        _seat(p, s, x + 0.4, y + 0.4, w - 0.8, h - 0.8, s.name in starts, steps)
+        short |= _seat(p, s, x + 0.4, y + 0.4, w - 0.8, h - 0.8, s.name in starts, steps)
     for v in named:
         here = sorted((min(at(s)[0] for s in seats if s.pod == pod and s.v == v), pod)
                       for pod, row in tops.items() if row == v)  # fmt: skip
@@ -227,7 +241,8 @@ def _sit(p: _Page, seats: list[_Seat], starts: set[str], steps: tuple[int, ...],
         for (x, pod), after in itertools.zip_longest(here, here[1:]):
             _pod_line(p, x + 0.4, y, (after[0] if after else _MARGIN + _WIDTH) - x - 2.0, pod,
                       *said[pod])  # fmt: skip
-    _seat_key(p, seats, steps, starts, top + deep * h + _LABEL * len(named) + 5.0)
+    return _seat_key(p, seats, steps, starts, top + deep * h + _LABEL * len(named) + 5.0,
+                     short)  # fmt: skip
 
 
 def _pod_line(p: _Page, x: float, y: float, room: float, pod: str, says: str, fill: str,
@@ -243,7 +258,8 @@ def _pod_line(p: _Page, x: float, y: float, room: float, pod: str, says: str, fi
 
 
 def _seat(p: _Page, s: _Seat, x: float, y: float, w: float, h: float, start: bool,
-          steps: tuple[int, ...]) -> None:  # fmt: skip
+          steps: tuple[int, ...]) -> bool:  # fmt: skip
+    """One rack's square. Returns whether its name was cut short."""
     said = _MUTED
     title = f"{s.name}{f' in {s.pod}' if s.pod else ''}: {_many(s.cables, 'cable')}"
     if start:
@@ -257,22 +273,30 @@ def _seat(p: _Page, s: _Seat, x: float, y: float, w: float, h: float, start: boo
               dash=(1.0, 0.8), title=title)  # fmt: skip
     said = _INK if start else said
     mid, size = x + w / 2, min(max(h / 3.7, 2.5), 3.4)
-    p.text(mid, y + h / 2 - 0.2 * size, _fits(s.name, size, w - 1.0), size, said, "middle")
+    name, small = _fits(s.name, size, w - 1.0)
+    p.text(mid, y + h / 2 - 0.2 * size, name, small, said, "middle")
     p.text(mid, y + h / 2 + 1.08 * size, f"{s.cables:,}" if s.cables else "none", size, said,
            "middle")  # fmt: skip
+    return name != s.name
 
 
-def _fits(name: str, size: float, room: float) -> str:
-    """A rack's name, or its end, which tells it from its neighbors."""
-    if text_width(name, size) <= room:
-        return name
-    while name and text_width("…" + name, size) > room:
-        name = name[1:]
-    return "…" + name
+def _fits(name: str, size: float, room: float) -> tuple[str, float]:
+    """A rack's name and its text size: the whole name, or as many of its last parts as fit, which
+    tell it from its neighbors."""
+    parts = name.split("-")
+    for i in range(len(parts)):
+        for s in (size, 2.5):
+            if text_width(end := "-".join(parts[i:]), s) <= room:
+                return end, s
+    end = parts[-1]
+    while end and text_width("…" + end, 2.5) > room:
+        end = end[1:]
+    return "…" + end, 2.5
 
 
 def _seat_key(p: _Page, seats: list[_Seat], steps: tuple[int, ...], starts: set[str],
-              y: float) -> None:  # fmt: skip
+              y: float, short: bool) -> float:  # fmt: skip
+    """The key, and whether names were cut ``short``. Returns where the next line goes."""
     x = _MARGIN
     says = "Cables that land in a rack:"
     p.text(x, y, says, 2.7, _MUTED)
@@ -290,9 +314,11 @@ def _seat_key(p: _Page, seats: list[_Seat], steps: tuple[int, ...], starts: set[
     if any(s.name in starts for s in seats):
         p.box(x + 0.3, y - 2.3, 3.0, 2.7, "#ffffff", stroke=_START, width=0.7)
         p.text(x + 4.6, y, "where the report follows the cables from", 2.7)
-    p.block(_MARGIN, y + 5.0, "The fill beside a pod’s name is that of the tray over it, where it "
-            "is fullest. A cable between two racks is counted in both.", 2.7, _WIDTH,
-            _MUTED)  # fmt: skip
+    says = ("The fill beside a pod’s name is that of the tray over it, where it is fullest. A "
+            "cable between two racks is counted in both.")  # fmt: skip
+    if short:
+        says += " A long name is cut to its last part."
+    return p.block(_MARGIN, y + 5.0, says, 2.7, _WIDTH, _MUTED)
 
 
 # --- the subway map ------------------------------------------------------------
