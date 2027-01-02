@@ -994,6 +994,32 @@ def free_positions(rack: Rack, device_type: DeviceType, *, face: Face = "front",
             if _is_free(rack, Device(device_type, u, face), taken)]  # fmt: skip
 
 
+def highest_free(rack: Rack, device_type: DeviceType, face: Face = "front") -> int | None:
+    """The highest position in a rack where a device would fit.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    device_type
+        What is to go in.
+    face
+        The face it goes on.
+
+    Returns
+    -------
+    int | None
+        The position, or None when it fits nowhere.
+
+    Examples
+    --------
+    >>> rack = Rack(rack_type("generic-4-post-42u"), [Device(device_type("switch-48-1u"), 42)])
+    >>> highest_free(rack, device_type("ups-2u"))
+    40
+    """
+    return max(free_positions(rack, device_type, face=face), default=None)
+
+
 def rack_report(rack: Rack) -> RackReport:
     """Space, weight, power and airflow of a rack and its devices.
 
@@ -1727,7 +1753,8 @@ __all__ = ["RackError",
     "RackHeight", "FRAME_ALLOWANCE_MM", "OPEN_U_MM", "UNIT_PITCHES_MM", "rack_height",
     "Opening", "OPENING_FACES", "OPENING_SERVICES", "VerticalManager",
     "roof_openings", "with_managers",
-    "RackType", "Role", "rack_report", "check", "free_positions", "nearest_free",
+    "RackType", "Role", "rack_report", "check", "free_positions", "highest_free",
+    "nearest_free",
     "device_type", "device_types", "elevation", "module_type", "module_types",
     "port_map", "rack_type", "rack_types", "roles",
 ]  # fmt: skip
