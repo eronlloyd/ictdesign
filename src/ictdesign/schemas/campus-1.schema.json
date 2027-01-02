@@ -1,0 +1,315 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/campus-1.schema.json",
+  "title": "ictdesign campus, schema 1",
+  "description": "A campus as records: its ``name``, its ``boundary``, and what is on it. ``zero_vaults`` names the vaults where fiber reaches it from the street, and each of ``rings`` the two cables that go the two ways round a ring.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.campus",
+        "ictdesigntools.campus"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "boundary": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "buildings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CampusBuilding"
+      }
+    },
+    "yards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CampusYard"
+      }
+    },
+    "streets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CampusStreet"
+      }
+    },
+    "vaults": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CampusVault"
+      }
+    },
+    "zero_vaults": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ducts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CampusDuct"
+      }
+    },
+    "cables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CampusCable"
+      }
+    },
+    "rings": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    }
+  },
+  "required": [
+    "format",
+    "schema",
+    "name",
+    "boundary",
+    "buildings"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CampusBuilding": {
+      "type": "object",
+      "title": "CampusBuilding",
+      "description": "A building: its ``name`` and ``outline`` on the site grid (mm, x east, y south).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "required": [
+        "name",
+        "outline"
+      ],
+      "additionalProperties": false
+    },
+    "CampusCable": {
+      "type": "object",
+      "title": "CampusCable",
+      "description": "A cable placed on the site: its ``name``, its ``cable`` type (``data/osp_cables.toml``) and the duct routes it goes through in order (``path``).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "cable": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "cable",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "CampusDuct": {
+      "type": "object",
+      "title": "CampusDuct",
+      "description": "A duct route: its ``name``, what it runs between (``a`` and ``b``, each a vault or a building), its ``points`` from ``a`` to ``b`` and its ducts, ``rows`` of them encased in concrete.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "ducts": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "a",
+        "b",
+        "points"
+      ],
+      "additionalProperties": false
+    },
+    "CampusStreet": {
+      "type": "object",
+      "title": "CampusStreet",
+      "description": "A street: its ``name``, its centerline (``points``) and its ``kind``, which sets how wide its right of way is (``data/towns.toml``).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "local",
+            "collector",
+            "arterial"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "points"
+      ],
+      "additionalProperties": false
+    },
+    "CampusVault": {
+      "type": "object",
+      "title": "CampusVault",
+      "description": "A maintenance hole or hand hole: its ``name``, its center, its ``type`` (a structure type's slug, ``data/osp_structures.toml``) and the ``setting`` it sits in.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "type": {
+          "type": "string"
+        },
+        "setting": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "CampusYard": {
+      "type": "object",
+      "title": "CampusYard",
+      "description": "Ground beside a building that ducts stay out of (``spaces.site.SiteYard``).",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "generator-yard",
+            "tank-farm"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "building": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "outline"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

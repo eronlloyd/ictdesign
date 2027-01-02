@@ -197,6 +197,7 @@ Schema of each model.
 | Repeatable infrastructure | [`module`](#54-a-whole-floor-layout) | a row, pod or prefab block, defined once and stamped many times |
 | Fiber splicing | `splice-plan` | cables, splitters and trays at a closure, and which fiber is spliced to which |
 | Outside plant | `osp-records` | closures, their splice plans and the cables between them |
+| A campus | `campus` | the buildings, yards, streets, vaults, duct routes and cables on a site, its zero vaults, and the pairs of cables that form rings |
 | Passive optical network | `odn` | feeder, splitters or taps, drops |
 | Cable trays | `tray-study` | a hall's trays, cables and routes, to work out how full each tray gets |
 | Network | `topology` | switches, links between them, VLANs |

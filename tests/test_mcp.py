@@ -220,10 +220,16 @@ def test_prompts():
         plan = await c.get_prompt("plan_channel", {"a": "Switch", "b": "AP", "reach_m": "80",
                                                    "preset": "10gbase-sr"})  # fmt: skip
         review = await c.get_prompt("review_rack", {"text": "rack generic-4-post-42u"})
-        return names, plan, review
+        flows = [(await c.get_prompt(name, args)).messages[0].content.text for name, args in (
+            ("hall_study", {"brief": "two rows"}), ("campus_tsheets", {}),
+            ("pon_town", {"homes": "300"}))]  # fmt: skip
+        return names, plan, review, flows
 
-    names, plan, review = run(calls)
-    assert names == ["plan_channel", "review_rack"]
+    names, plan, review, flows = run(calls)
+    assert names == ["plan_channel", "review_rack", "hall_study", "campus_tsheets", "pon_town"]
+    assert all("ictdesign://rules/conventions" in text for text in flows)
+    assert "data hall: two rows." in flows[0] and "hall_plan(hall, rules)" in flows[0]
+    assert "campus_check(campus)" in flows[1] and "pon_town(homes=300)" in flows[2]
     text = plan.messages[0].content.text
     assert "Switch to AP about 80 m apart for 10gbase-sr" in text and 'preset="10gbase-sr"' in text
     assert "rack generic-4-post-42u" in review.messages[0].content.text
@@ -269,6 +275,28 @@ def test_the_grader_fails_a_wrong_answer():
     fault = next(t for t in ev.tasks() if t["id"] == "plug-count-fault")
     assert ev.grade(fault, [("check_cross_connect", api.cross_connect(XC))])
     assert ev.grade(fault, []) == ["no call to check_cross_connect"]
+
+
+def test_the_checks_grade_the_campus_task():
+    ev = _eval()
+    task = next(t for t in ev.tasks() if t["id"] == "campus-tsheets")
+    good = api.campus_example()["campus"]
+    bad = api.campus_check({**good, "zero_vaults": ["ZV-1"]})
+    passed = api.campus_check(good)
+    assert ev.grade(task, [("campus_check", bad), ("campus_check", passed)]) == []
+    assert ev.grade(task, [("campus_check", passed)]) == ["never found zero-vaults"]
+    assert "problems of kind boundary, zero-vaults" in ev.grade(task, [("campus_check", bad)])
+
+
+def test_a_campus_and_a_town_through_the_api():
+    campus = api.campus_example()["campus"]
+    assert api.campus_check(campus, svg=True)["svg"].startswith("<svg")
+    broken = {**campus, "ducts": [{"name": "D-1"}]}
+    assert api.campus_check(broken)["problems"][0]["severity"] == "error"
+    small = api.pon_town(50)
+    assert not small["ok"] and "about 250" in small["problems"][0]["message"]
+    with pytest.raises(api.ApiError, match="2,000"):
+        api.pon_town(2_001)
 
 
 def test_the_rules_resources():

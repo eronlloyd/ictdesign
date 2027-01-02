@@ -3,6 +3,10 @@
 # conventions, not values from a standard: a project may set its own (draw.legibility.check).
 #
 # [[clearance]] rows: slug, clearance_multiple, source.
+# [[color]] rows: slug, min_chroma_ratio (from 0, a gray, to 1: below it a reader takes a color for a
+#   gray, which needs no legend entry), source.
+# [[part_layer]] rows: slug (a part's kind, its Meta.kind), layer (the standard layer it goes on or
+#   under), source. Structure and the cable in it are on different layers.
 # [[picture]] rows: slug, min_ppi (a picture's own pixels to an inch of paper), source.
 
 [[clearance]]
@@ -13,6 +17,81 @@ source = "ictdesign design convention"
 [[clearance]]
 slug = "legend"
 clearance_multiple = 0.5
+source = "ictdesign design convention"
+
+[[clearance]]
+slug = "label"  # how far from a mark its label may stand
+clearance_multiple = 2.5
+source = "ictdesign design convention"
+
+[[color]]
+slug = "meaning"
+min_chroma_ratio = 0.2
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "building"
+layer = "spaces"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "space"
+layer = "spaces"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "rack"
+layer = "equipment"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "device"
+layer = "equipment"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "pathway"
+layer = "pathways"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "tray"
+layer = "pathways"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "riser"
+layer = "pathways"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "structure"
+layer = "pathways"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "pole"
+layer = "pathways"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "cable"
+layer = "cabling"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "cord"
+layer = "cabling"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "trunk"
+layer = "cabling"
+source = "ictdesign design convention"
+
+[[part_layer]]
+slug = "closure"
+layer = "cabling"
 source = "ictdesign design convention"
 
 [[picture]]

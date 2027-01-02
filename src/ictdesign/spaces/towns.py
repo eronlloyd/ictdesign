@@ -397,7 +397,7 @@ def town(parcels: int = 1000, *, seed: int = 0, vacant_pct: float = 6.0) -> Site
     ------
     StreetError
         Fewer than one parcel or more than ``MAX_PARCELS``, a vacant share out of 0 to 50 %, or
-        more parcels than the town can hold.
+        fewer parcels than the town's core has (about 250).
     """
     if not 1 <= parcels <= MAX_PARCELS or not 0 <= vacant_pct <= 50:
         raise StreetError(f"Give one parcel or more, at most {MAX_PARCELS}, and a vacant share "
@@ -406,9 +406,8 @@ def town(parcels: int = 1000, *, seed: int = 0, vacant_pct: float = 6.0) -> Site
         got = _build(parcels, seed, vacant_pct, grow)
         if got is not None:
             return got
-    raise StreetError(  # pragma: no cover (MAX_PARCELS is set within what the layout holds)
-        f"A town of {parcels} parcels is more than this layout holds; make fewer."
-    )
+    raise StreetError(f"This layout can't make a town of {parcels} parcels: its core alone "
+                      "has about 250. Ask for more, or try another seed.")  # fmt: skip
 
 
 def _build(parcels: int, seed: int, vacant_pct: float, grow: int) -> Site | None:

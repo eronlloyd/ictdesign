@@ -21,6 +21,7 @@ from ictdesign.network.topology import Device as Switch
 from ictdesign.network.topology import NetLink, Topology, Vlan
 from ictdesign.planning.graphs import Graph
 from ictdesign.serialize import SerializationError, from_dict, json_schema, to_dict
+from ictdesign.spaces import campus
 from ictdesign.spaces.racks import (
     Device,
     DeviceType,
@@ -92,6 +93,7 @@ EXAMPLES = {
     "topology": a_topology,
     "graph": a_graph,
     "odn": lambda: _odn(),
+    "campus": campus.example,
 }
 
 

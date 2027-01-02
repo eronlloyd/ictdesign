@@ -1,0 +1,29 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "homes": {
+        "default": 500,
+        "type": "integer"
+      },
+      "pon_class": {
+        "default": "xgs-pon-n1",
+        "type": "string"
+      },
+      "seed": {
+        "default": 0,
+        "type": "integer"
+      },
+      "spare_pct": {
+        "default": 15.0,
+        "type": "number"
+      }
+    },
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}

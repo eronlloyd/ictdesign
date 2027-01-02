@@ -990,6 +990,145 @@ captured = "2026-12-29"
 source = "ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)"
 
 [[convention]]
+slug = "marks-named"
+area = "drawings"
+rule = "Every color and symbol on a plan or a diagram is named: by a legend entry, or by a label on or beside a mark that has it."
+basis = "convention"
+severity = "warning"
+kinds = ["mark-unnamed"]
+applies_to = []
+exceptions = "A picture of a part, whose colors are the part's own."
+enforced_by = [
+  "ictdesign.draw.legibility.check_marks",
+  "tests/test_draw_legibility.py::test_a_color_or_symbol_needs_a_legend_entry_or_a_label",
+  "tests/test_draw_legibility.py::test_a_gray_needs_no_legend_entry",
+]
+data = ["legibility"]
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[convention]]
+slug = "standard-scales"
+area = "drawings"
+rule = "A view on a sheet is at a scale that a scale rule has; when a drawing doesn't fit, take the next smaller one, never a scale of its own."
+basis = "convention"
+severity = "warning"
+kinds = ["scale-nonstandard"]
+applies_to = []
+exceptions = "A view marked NTS (not to scale)."
+enforced_by = [
+  "ictdesign.draw.sheets.SheetSet",
+  "tests/test_sheets.py::test_check_finds_a_scale_no_rule_has",
+]
+data = []
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[convention]]
+slug = "layers-by-discipline"
+area = "drawings"
+rule = "Structure and the cable in it are on different layers, so a reader can show or hide either: a duct bank, tray or vault on pathways, a cable or closure on cabling."
+basis = "convention"
+severity = "warning"
+kinds = ["part-layer"]
+applies_to = []
+exceptions = "A project may give its own layer for each kind of part."
+enforced_by = [
+  "ictdesign.draw.legibility.check_layers",
+  "tests/test_draw_legibility.py::test_a_cable_on_the_pathway_layer_is_found",
+]
+data = ["legibility"]
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[convention]]
+slug = "zero-vaults"
+area = "outside-plant"
+rule = "Fiber reaches a campus at three zero vaults or more, each in the right of way of a street outside the boundary, where the access providers can reach it."
+basis = "convention"
+severity = "warning"
+kinds = ["zero-vaults", "zero-vault-place"]
+applies_to = ["outside-plant", "campus"]
+exceptions = ""
+enforced_by = [
+  "ictdesign.spaces.campus.check",
+  "tests/test_campus.py::test_a_campus_has_three_zero_vaults",
+  "tests/test_campus.py::test_a_zero_vault_stands_in_a_street",
+]
+data = ["campus"]
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[convention]]
+slug = "diverse-laterals"
+area = "outside-plant"
+rule = "A building has two laterals or more, each from its own vault to its own entrance, and they stay 20 m apart over their whole length."
+basis = "convention"
+severity = "warning"
+kinds = ["lateral-count", "lateral-shared", "lateral-spacing"]
+applies_to = ["outside-plant", "campus"]
+exceptions = ""
+enforced_by = [
+  "ictdesign.spaces.campus.check",
+  "tests/test_campus.py::test_laterals_stay_apart_over_their_whole_length",
+  "tests/test_campus.py::test_two_laterals_from_one_vault_are_one_way_in",
+]
+data = ["campus"]
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18), the distance after ANSI/BICSI 002's spacing of diverse entrances (needs validation, pending)"
+
+[[convention]]
+slug = "entrance-sides"
+area = "outside-plant"
+rule = "A building's entrances are on at most two of its sides, never the side its generator yard or its tanks are on."
+basis = "convention"
+severity = "warning"
+kinds = ["entrance-sides", "entrance-yard"]
+applies_to = ["outside-plant", "campus"]
+exceptions = ""
+enforced_by = [
+  "ictdesign.spaces.campus.check",
+  "tests/test_campus.py::test_entrances_keep_to_two_sides_and_off_the_yards_side",
+]
+data = ["campus"]
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[convention]]
+slug = "yard-keep-out"
+area = "outside-plant"
+rule = "No duct comes within 1.5 m of a generator yard or a tank farm, and the whole yard is kept clear: a lateral never threads between two pads."
+basis = "convention"
+severity = "warning"
+kinds = ["yard-clearance"]
+applies_to = ["outside-plant", "campus"]
+exceptions = ""
+enforced_by = [
+  "ictdesign.spaces.campus.check",
+  "tests/test_campus.py::test_ducts_keep_clear_of_a_whole_yard",
+]
+data = ["campus"]
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[convention]]
+slug = "ring-diversity"
+area = "outside-plant"
+rule = "The two ways round a backbone ring share no duct route, so that one cut never breaks both."
+basis = "convention"
+severity = "warning"
+kinds = ["ring-shared"]
+applies_to = ["outside-plant", "campus"]
+exceptions = ""
+enforced_by = [
+  "ictdesign.spaces.campus.check",
+  "tests/test_campus.py::test_the_two_ways_round_a_ring_share_no_duct",
+]
+data = []
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[convention]]
 slug = "labeled-view-spread-out"
 area = "drawings"
 rule = "In a labeled 3D view, the parts that are named stand apart on the page and no two leaders cross: widen the room or move a part before adding a label to it."

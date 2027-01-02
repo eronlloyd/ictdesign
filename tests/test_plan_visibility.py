@@ -7,6 +7,7 @@ from ictdesign.geometry.plan import (
     area_and_centroid,
     fan_polygon,
     inside,
+    line_gap,
     visibility,
 )
 
@@ -55,3 +56,12 @@ def test_bad_bands_and_fans_are_refused(inner, outer):
         visibility((0, 0), radius_mm=0)
     with pytest.raises(PlanError):
         visibility((0, 0), radius_mm=10, step_deg=0)
+
+
+def test_the_gap_between_two_lines():
+    a = [(0, 0), (100, 0)]
+    assert line_gap(a, [(0, 30), (50, 20), (100, 30)]) == 20  # a corner over a side
+    assert line_gap(a, [(103, 4), (200, 4)]) == 5  # past the end: corner to corner
+    assert line_gap(a, [(50, -10), (50, 10)]) == 0  # they cross
+    assert line_gap(a, [(50, 0), (50, 10)]) == 0  # they touch
+    assert line_gap([(50, 7), (50, 7)], a) == 7  # a point
