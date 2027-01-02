@@ -45,6 +45,27 @@ over the MDA:
 (13, ['Row A', 'Row B', 'Spine'])
 ```
 
+A pathway's `product` is one of [`products()`](../reference/pathways/components.md), named by its
+catalog, carrier and size in inches, and its width is that product's. These are the ladders:
+
+```pycon
+>>> from ictdesign.pathways.components import products
+>>> # The ladder trays a pathway can be
+>>> for name, p in products().items():
+...     if p.carrier == "ladder":
+...         print(name, p.width_mm)
+generic:ladder-6x4 152.4
+generic:ladder-12x4 304.8
+generic:ladder-18x4 457.2
+generic:ladder-24x4 609.6
+generic:ladder-30x4 762.0
+generic:ladder-36x6 914.4
+```
+
+The hall's ceiling is 3600 mm because a pathway hangs at 2700 mm unless you give its
+`elevation_mm`, and the layout's check wants 304.8 mm clear above a tray. Under a floor's default
+ceiling, 3000 mm, lower the trays too.
+
 ## Route the cables
 
 A [`Cable`](../reference/pathways/routing.md) names its two ends (a rack's index, the rack, or
@@ -125,6 +146,12 @@ fullest stretch tagged with its fill in percent:
 
 <!-- output: d as tray-fill-plan.svg -->
 ![The hall with its trays shaded by fill: each row tray turns from green to amber as cabinets join it, the spine amber, each segment tagged with its fullest stretch's fill](images/tray-fill-plan.svg)
+
+`save` writes any drawing, in the format its name ends with:
+
+```pycon
+>>> d.save("fill.svg")  # doctest: +SKIP
+```
 
 ## Fix it
 

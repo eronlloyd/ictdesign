@@ -211,7 +211,7 @@ def place(sequence: Sequence, drawing: Drawing, at_s: float) -> tuple[str, int]:
     SequenceError
         The sequence has no steps, or an action can't be done.
     """
-    when = moments(sequence, drawing)
+    when = _when(sequence, drawing)
     if not when:
         raise SequenceError("The sequence has no steps yet.")
     now = next((m for m in when if at_s <= m.end_s), when[-1])
@@ -408,6 +408,13 @@ class _Bar:
     free_s: float
 
 
+def _when(sequence: Sequence, drawing: Drawing) -> list[Moment]:
+    """When each step plays. Looks and the values in captions take no time, and can need style
+    sheets and data that only the caller has, so they are left out."""
+    plain = (replace(step, look="", values=()) for step in sequence.steps)
+    return moments(replace(sequence, steps=tuple(plain)), drawing)
+
+
 def insert(sequence: Sequence, drawing: Drawing, action: Action, at_s: float
            ) -> tuple[Sequence, str, int]:  # fmt: skip
     """A sequence with an action that starts at a moment, in the step that plays then. What is
@@ -434,10 +441,10 @@ def insert(sequence: Sequence, drawing: Drawing, action: Action, at_s: float
     SequenceError
         The sequence has no steps, or an action can't be done.
     """
-    was = moments(sequence, drawing)
+    was = _when(sequence, drawing)
     step = _at(was, at_s).step
     tried = _with_step(sequence, step, actions=(*sequence.step(step).actions, action))
-    now = next(m for m in moments(tried, drawing) if m.step == step)
+    now = next(m for m in _when(tried, drawing) if m.step == step)
     return _timed(sequence, was, _Bar(action, at_s, at_s + _free(action, now, -1)))
 
 
@@ -488,7 +495,7 @@ def retime(sequence: Sequence, drawing: Drawing, step: str, index: int, *,
     [((0.5, 1.0), (3.0, 2.0))]
     """
     action = _action(sequence, step, index)
-    was = moments(sequence, drawing)
+    was = _when(sequence, drawing)
     now = next(m for m in was if m.step == step)
     lasts = _free(action, now, index)
     start = now.starts_s[index] if start_s is None else max(start_s, 0.0)
@@ -496,7 +503,7 @@ def retime(sequence: Sequence, drawing: Drawing, step: str, index: int, *,
         action = _stretched(action, now, index, start, end_s)
         tried = list(sequence.step(step).actions)
         tried[index] = action
-        when = moments(_with_step(sequence, step, actions=tuple(tried)), drawing)
+        when = _when(_with_step(sequence, step, actions=tuple(tried)), drawing)
         lasts = _free(action, next(m for m in when if m.step == step), index)
     return _timed(sequence, was, _Bar(action, start, start + lasts), (step, index))
 
@@ -527,7 +534,7 @@ def retime_step(sequence: Sequence, drawing: Drawing, step: str, end_s: float) -
         There is no such step, or an action can't be done.
     """
     sequence.step(step)
-    now = next(m for m in moments(sequence, drawing) if m.step == step)
+    now = next(m for m in _when(sequence, drawing) if m.step == step)
     return _with_step(sequence, step, pause_s=_tidy(max(end_s - now.free_s, 0.0)))
 
 

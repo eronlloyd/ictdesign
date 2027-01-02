@@ -411,8 +411,11 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
     for w in over:
         lid = w.elevation_mm + w.depth_mm
         if w.service != "power" and lid + h.above_pathway_mm > fl.ceiling_mm:
+            fits_mm = math.floor(fl.ceiling_mm - h.above_pathway_mm - w.depth_mm)
+            lower = f"lower it to {fits_mm} mm, or " if fits_mm > 0 else ""
             out.append(Problem("height", f"{w.name} leaves {fl.ceiling_mm - lid:g} mm to the "
-                               f"ceiling; keep {h.above_pathway_mm:g} mm above it.",
+                               f"ceiling; keep {h.above_pathway_mm:g} mm above it: {lower}raise "
+                               "the ceiling.",
                                keys=(pathway_key(w),)))  # fmt: skip
         for k in fl.keepouts:
             if k.on_floor or not any(

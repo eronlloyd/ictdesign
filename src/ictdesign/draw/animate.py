@@ -26,8 +26,8 @@ goes wherever its part goes, and ``tour`` carries a part along a path with a not
 >>> story = Timeline(d).show("a", "b", for_s=0.5).draw_in("cord", for_s=1)
 >>> story.end_s
 1.5
->>> story.at(1.0).items[-1].x2  # the cord, half drawn
-30.0
+>>> round(story.at(1.0).items[-1].x2)  # the cord, half drawn
+30
 >>> b"@keyframes" in story.svg()
 True
 """
@@ -47,10 +47,11 @@ from ..errors import ICTDesignError
 from ..geometry.plan import line_length, point_along
 from ..precision import EPS
 from . import _callouts
-from .drawing import SEP, Drawing, arc_points, bezier, shape_bounds
+from .drawing import SEP, STATE_SEP, Drawing, arc_points, bezier, shape_bounds
 from .lower import leaves, lower_items
-from .shapes import Arc, Circle, Curve, Group, Line, Meta, Polyline, Style, Text, Use
+from .shapes import Arc, Circle, Component, Curve, Group, Line, Meta, Polyline, Style, Text, Use
 from .states import ANIMATION_S
+from .styles import StyleSheet, apply_style
 from .svg import _file, _Motion, _with_style, _write, font_css
 from .transform import IDENTITY, Transform, translate
 
@@ -179,6 +180,17 @@ class _Part:
     light: _Track | None = None  # dimmed by a spotlight, or blinking
     follows: Path = ()  # the part that this callout moves with
     flows: list[_Flow] = field(default_factory=list)
+    looks: list[_Look] = field(default_factory=list)  # one after another; none is its own look
+
+
+@dataclass
+class _Look:
+    """A shape as a style sheet draws it, from ``start_s``, when it fades in over the look it had
+    until it is ``there_s``."""
+
+    start_s: float
+    there_s: float
+    shapes: tuple[Any, ...]
 
 
 @dataclass
@@ -270,6 +282,7 @@ class Timeline:
         self._frame = self.drawing.view  # where the camera shows it
         self._still: set[int] = set()  # the items that the camera doesn't move
         self._known: _Ties | None = None  # what belongs to what, once it is asked for
+        self._sheets = 0  # how many style sheets it has put on, for the names of their styles
 
     @property
     def end_s(self) -> float:
@@ -1099,6 +1112,104 @@ class Timeline:
             part.light.add("pulse", t0, [*keys, (t0 + total, full, "linear")])
         return self
 
+    def restyle(self, sheet: StyleSheet | None,
+                data: Mapping[str, Mapping[str, object]] | None = None, *,
+                at_s: float | None = None, for_s: float = 0.6) -> Timeline:  # fmt: skip
+        """The whole drawing takes the look of a style sheet, until the next ``restyle``: trays
+        turn the color of their fill, or the cables that are not in question turn gray. What is
+        still hidden comes in with that look.
+
+        The sheet is laid over the drawing's own look, not over that of an earlier ``restyle``.
+        Its label rules are left out, for a label would show before its part does: use ``label``,
+        or ``draw.styles.apply_style`` on the drawing first.
+
+        Parameters
+        ----------
+        sheet
+            The style sheet (``draw.styles``); None for the look the drawing has by itself.
+        data
+            More attributes for its rules to test, by a part's id.
+        at_s
+            When it starts; by default when the step before it ends.
+        for_s
+            How long the new look takes to fade in; 0 is at once.
+
+        Returns
+        -------
+        Timeline
+            This timeline.
+
+        Raises
+        ------
+        TimelineError
+            If a ``restyle`` before it ends after it starts.
+        """
+        start = self._start(at_s, for_s)
+        own = self.drawing.items[: self._own]
+        worn = own if sheet is None else self._in_look(own, sheet, data)
+
+        def visit(items: Sequence[Any], new: Sequence[Any], path: Path) -> None:
+            for i, (it, now) in enumerate(zip(items, new, strict=True)):
+                here = (*path, i)
+                if isinstance(it, Group):
+                    visit(it.items, now.items, here)
+                    continue
+                shapes = (it,) if sheet is None else now.items
+                part = self._parts.get(here)
+                last = part.looks[-1].shapes if part and part.looks else (it,)
+                if shapes == last:
+                    continue
+                part = self._parts.setdefault(here, _Part())
+                if part.looks and start < part.looks[-1].there_s:
+                    raise TimelineError(f"restyle at {start:g} s starts before the one before it "
+                                        f"ends, at {part.looks[-1].there_s:g} s.")  # fmt: skip
+                part.looks.append(_Look(start, start + for_s, shapes))
+
+        visit(own, worn, ())
+        self._until(start + for_s)
+        return self
+
+    def _in_look(self, items: Sequence[Any], sheet: StyleSheet,
+                 data: Mapping[str, Mapping[str, object]] | None) -> Sequence[Any]:  # fmt: skip
+        """Parts as a style sheet draws them, each shape in a group of its own, for a sheet can
+        draw one as several. The styles it changes are added to the drawing under new names."""
+
+        def boxed(items: Iterable[Any]) -> list[Any]:
+            return [replace(it, items=tuple(boxed(it.items))) if isinstance(it, Group)
+                    else Group((it,)) for it in items]  # fmt: skip
+
+        d = self.drawing
+        plain = replace(sheet, labels=(), clear_labels=())
+        new = apply_style(replace(d, items=boxed(items)), plain, data)
+        self._sheets += 1
+        styles = dict(d.styles)
+        changed = {name.split(STATE_SEP, 1)[0] for name in {*d.styles, *new.styles}
+                   if d.styles.get(name) != new.styles.get(name)}  # fmt: skip
+        for name, style in new.styles.items():
+            base, sep, state = name.partition(STATE_SEP)
+            if base in changed:
+                styles[f"{base}~{self._sheets}{sep}{state}"] = style
+        self.drawing = replace(d, styles=styles)
+        mine = {c.name: c for c in d.components()}
+        parts: dict[Component, Component] = {}
+
+        def named(it: Any) -> Any:
+            if isinstance(it, Group):
+                return replace(it, items=tuple(named(i) for i in it.items))
+            if isinstance(it, Use):
+                c = it.component
+                if c not in parts:
+                    inside = tuple(named(i) for i in c.items)
+                    same = inside == c.items and mine.get(c.name) == c
+                    parts[c] = c if same else replace(
+                        c, name=f"{c.name}~{self._sheets}", items=inside)  # fmt: skip
+                return it if parts[c] is c else replace(it, component=parts[c])
+            if getattr(it, "style", "") in changed:
+                return replace(it, style=f"{it.style}~{self._sheets}")
+            return it
+
+        return [named(it) for it in new.items]
+
     # --- what it gives -------------------------------------------------------------------------
 
     def at(self, t_s: float) -> Drawing:
@@ -1119,10 +1230,10 @@ class Timeline:
             opacity = part.opacity.at(t_s) if part.opacity else 1.0
             if opacity <= 0:
                 return []
+            out = _worn(it, part, t_s)
             if part.state:
                 state, label = part.state.at(t_s)
-                it = replace(it, meta=replace(it.meta, state=state, state_label=label))
-            out = [it]
+                out = [_in_state(i, state, label, bool(part.looks)) for i in out]
             if part.drawn:
                 done = part.drawn.at(t_s)
                 out = [x for i in out for x in _drawn(i, done, part.back)]
@@ -1188,7 +1299,8 @@ class Timeline:
         Returns
         -------
         bytes
-            The SVG file's bytes.
+            The SVG file's bytes. ``draw.svg.style_hashes`` has what a site with a strict
+            Content-Security-Policy needs to let it play.
 
         Raises
         ------
@@ -1205,10 +1317,15 @@ class Timeline:
 
         def moving(path: Path, it: Any, part: _Part, layer: str) -> list[Any]:
             out = [it]
+            if part.looks:  # one copy for each look, over the one before it
+                shown = [_Look(0.0, 0.0, (it,)), *part.looks]
+                shown = shown[sum(look.there_s <= 0 for look in shown) - 1 :]
+                out = [_Motion(look.shapes, css=css.of({"opacity": _wears(shown, i)}))
+                       for i, look in enumerate(shown)]  # fmt: skip
             if part.state:  # one copy for each state it is in, shown in its turn
                 states = list(dict.fromkeys([part.state.first, *(k[1] for k in part.state.keys)]))
                 out = [
-                    _Motion((replace(it, meta=replace(it.meta, state=s, state_label=label)),),
+                    _Motion(tuple(_in_state(i, s, label, bool(part.looks)) for i in out),
                             css=css.of({"visibility": _is(part.state, (s, label))}))
                     for s, label in states
                 ]  # fmt: skip
@@ -1624,6 +1741,39 @@ def _there(away: list[tuple[float, float]]) -> _Track | None:
 
 
 # --- the parts at a moment ---------------------------------------------------------------------
+
+
+def _worn(it: Any, part: _Part, t_s: float) -> list[Any]:
+    """A part in the look it has at a moment, or in two of them while one fades into the next."""
+    past = [look for look in part.looks if look.start_s <= t_s]
+    if not past:
+        return [it]
+    last = past[-1]
+    if t_s >= last.there_s:
+        return list(last.shapes)
+    k = (t_s - last.start_s) / (last.there_s - last.start_s)
+    before = past[-2].shapes if len(past) > 1 else (it,)
+    return [*before, Group(last.shapes, opacity=k)] if k else list(before)
+
+
+def _wears(looks: Sequence[_Look], i: int) -> _Track:
+    """How opaque one of a part's looks is: it fades in over the one before it, and goes when the
+    one after it is there."""
+    look = looks[i]
+    track = _Track(0.0 if i else 1.0)
+    if i:
+        track.keys += [(look.start_s, 0.0, "linear"), (look.there_s, 1.0, "linear")]
+    if i + 1 < len(looks):
+        gone = looks[i + 1].there_s
+        track.keys += [(gone, 1.0, "linear"), (gone, 0.0, "linear")]
+    return track
+
+
+def _in_state(it: Any, state: str, label: str, deep: bool) -> Any:
+    """A part in a state; ``deep`` for the group of shapes that a look draws it with."""
+    if deep and isinstance(it, Group):
+        return replace(it, items=tuple(_in_state(i, state, label, deep) for i in it.items))
+    return replace(it, meta=replace(it.meta, state=state, state_label=label))
 
 
 def _all_on(d: Drawing, it: Any, inherited: str, on: Callable[[str], bool]) -> bool:

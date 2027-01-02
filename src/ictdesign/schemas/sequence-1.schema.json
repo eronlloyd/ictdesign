@@ -246,6 +246,67 @@
         },
         "pause_s": {
           "type": "number"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Value"
+          }
+        },
+        "look": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Value": {
+      "type": "object",
+      "title": "Value",
+      "description": "Something a step says that comes from the drawing's parts: ``{name}`` in its caption, or in the text of its actions, stands for it.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind": {
+          "type": "string"
+        },
+        "style": {
+          "type": "string"
+        },
+        "layer": {
+          "type": "string"
+        },
+        "of": {
+          "type": "string",
+          "enum": [
+            "one",
+            "count",
+            "sum",
+            "min",
+            "max"
+          ]
+        },
+        "digits": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

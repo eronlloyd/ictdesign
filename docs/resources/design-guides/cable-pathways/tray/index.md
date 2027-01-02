@@ -47,6 +47,8 @@ heat out. [Solid and ventilated trough](solid.md) covers both.
 
 **The parts and the details**
 
+The [parts of a cable tray system](../../../reference-sheets.md#the-parts-of-a-cable-tray-system) sheet names them all in one room.
+
 1. [Every fitting](fittings.md), drawn for ladder, basket and solid, and what can be shaped on site.
 2. [Waterfalls and cable bridges](waterfalls.md): getting cables out, and keeping two flows apart.
 3. [Covers, liners, panels and dividers](accessories.md).

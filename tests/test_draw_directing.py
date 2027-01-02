@@ -10,6 +10,7 @@ from ictdesign.draw.sequence import (
     Sequence,
     SequenceError,
     Step,
+    Value,
     View,
     Waypoint,
     moments,
@@ -313,3 +314,11 @@ def test_views_are_kept_for_the_camera():
                        ({"op": "remove-view", "name": "Top"}, "no view")):  # fmt: skip
         with pytest.raises(SequenceError, match=why):
             edit(LINE, [wrong])
+
+
+def test_a_step_with_its_own_look_and_values_is_timed_without_them():
+    named = Value("n", kind="rack", of="count")
+    s = Sequence(steps=(Step("s", "{n} racks", (SHOW,), values=(named,), look="house style"),))
+    later, *_ = retime(s, a_room(), "s", 0, start_s=1)
+    assert later.steps[0].look == "house style" and later.steps[0].values == (named,)
+    assert later.steps[0].actions[0].delay_s == 1
