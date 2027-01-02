@@ -203,6 +203,7 @@ Schema of each model.
 | Network | `topology` | switches, links between them, VLANs |
 | Planning | `graph` | any network of sources, paths and loads, such as power |
 | Types of your own | `rack-type`, `device-type`, `port-template`, `module-type`, `assembly-type`, `cable-product`, `part-product` | a rack, device or cable that the library's catalog doesn't have, or a cable assembly, part or assembly in the lengths or packs it is sold in |
+| The parts it uses | `project-parts` | the project's copy of each catalog part, the catalog's row as it was when it was taken, and the source of each value the project changed |
 | An explanation | [`sequence`](#55-an-explanation-sequence) | the steps that explain a drawing of the design: a caption for each, the clauses behind it, and what the parts do |
 | Things to settle | [`tracker`](#56-things-to-settle-tracker) | one list of failed checks, questions, decisions and punch items: what each is about, who has it, when it is due, and what happened to it |
 | Its history | [`version`](#6-versions) | a name, a date, a purpose, and what every file held then |

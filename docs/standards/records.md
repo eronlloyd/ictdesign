@@ -78,6 +78,7 @@ True
 | Planning graph | `ictdesign.graph` | [`planning.graphs.Graph`](../reference/planning/graphs.md) |
 | PON distribution network | `ictdesign.odn` | [`network.pon.odn.Odn`](../reference/network/pon/odn.md) |
 | Module type | `ictdesign.module-type` | [`spaces.racks.ModuleType`](../reference/spaces/racks.md) |
+| Parts of a project | `ictdesign.project-parts` | [`spaces.project_parts.ProjectParts`](../reference/spaces/project_parts.md) |
 | Assembly type | `ictdesign.assembly-type` | [`parts.assembly.AssemblyType`](../reference/parts/assembly.md) |
 | Outside plant records | `ictdesign.osp-records` | [`cabling.osp_records.OspRecords`](../reference/cabling/osp_records.md) |
 | Room plan | `ictdesign.room-plan` | [`spaces.placing.RoomPlan`](../reference/spaces/placing.md) |
@@ -232,6 +233,7 @@ schema until its `format` and `schema` are added.
 [odn](../schemas/odn-1.schema.json) ·
 [design](../schemas/design-1.schema.json) ·
 [module type](../schemas/module-type-1.schema.json) ·
+[project parts](../schemas/project-parts-1.schema.json) ·
 [osp records](../schemas/osp-records-1.schema.json) ·
 [tray study](../schemas/tray-study-1.schema.json) ·
 [room plan](../schemas/room-plan-1.schema.json) ·
