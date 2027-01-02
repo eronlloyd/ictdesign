@@ -10,8 +10,9 @@ in the page's front matter, or else its first paragraph, which on an API referen
 first line of the module's docstring and on a data file's page the comment that opens the file.
 It writes the description into the page's meta tags and after the page's link in ``llms.txt``. It
 also takes the indents out of the page's menus, so that the content starts sooner for an agent
-that keeps only the first part of a page. The Docs workflow runs it after the strict build, and
-``scripts/check_docs_weight.py`` then fails if a link in ``llms.txt`` has none."""
+that keeps only the first part of a page. Last, it splits ``llms.txt`` into a short front page
+and an index for each area (``scripts/docs_llms.py``). The Docs workflow runs it after the strict
+build, and ``scripts/check_docs_weight.py`` then fails if a link in ``llms.txt`` has none."""
 
 import argparse
 import html
@@ -28,6 +29,7 @@ LINK = re.compile(
     r"^(?P<link>- \[.*\]\(<" + re.escape(SITE_URL) + r"(?P<page>\S*?)index\.md>\))(?::.*)?$", re.M
 )
 META = re.compile(r'(<meta (?:name|property)="(?:og:|twitter:)?description" content=")[^"]*(")')
+LEVEL = re.compile(r"^\*\*(Stable|Provisional)\*\*: its names ", re.M)
 SOURCE_LINK = "[Source code:"  # what scripts/griffe_source.py puts after a module's summary
 
 
@@ -60,6 +62,8 @@ def first_paragraph(markdown: str) -> str:
         block = block.strip()
         if not re.match(r"(?!\d+\. )[A-Za-z0-9`*\[(.]", block) or block.startswith(SOURCE_LINK):
             continue  # a heading, list, table, picture, quotation or HTML
+        if LEVEL.match(block):
+            continue  # how firm a module's names are, which says nothing of what it does
         text = plain(block)
         if len(text.split()) >= 4:
             return text
@@ -133,6 +137,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     done, missing = write(args.site, ROOT / "docs")
     print(f"Described {done} pages")
+    from docs_llms import split  # here, since it takes the descriptions' helpers from this script
+
+    sizes = split(args.site, ROOT / "docs")
+    if sizes:
+        print(f"Split llms.txt: {sizes['llms.txt'] / 1000:.0f} KB, and {len(sizes) - 1} indexes")
     for page in missing:
         print(f"{page}: no paragraph to describe it; give it a `description` in its front matter")
     return 1 if missing else 0

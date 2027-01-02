@@ -139,7 +139,7 @@ from textwrap import wrap
 from typing import TYPE_CHECKING, Literal
 
 from .. import units
-from ..draw import INK, MUTED, Dim, Drawing, Line, Meta, Polygon, Rect, Text
+from ..draw import INK, MUTED, Dim, Drawing, Layer, Line, Meta, Polygon, Rect, Text, standard_layers
 from ..errors import ICTDesignError
 from ..geometry.plan import (
     Box,
@@ -152,6 +152,7 @@ from ..geometry.plan import (
     offset_curve,
     rect,
 )
+from ..lines import next_name
 from ..precision import EPS
 from ..problems import Problem
 from .clearances import SIDES, Clearance, clearance, working_space, zones
@@ -182,16 +183,19 @@ __all__ = [
     "add",
     "align",
     "approve",
+    "assign",
     "check",
     "compare",
     "copy",
     "drawing",
     "edit",
     "explain",
+    "extract",
     "fmt",
     "from_text",
     "guide",
     "infer",
+    "insert",
     "keep",
     "lay_tiles",
     "length_mm",
@@ -209,6 +213,7 @@ __all__ = [
     "snap",
     "space_evenly",
     "statement",
+    "swap",
     "targets",
     "to_text",
     "unkeep",
@@ -221,6 +226,8 @@ RIGHT = {"south": "east", "north": "west", "east": "north", "west": "south"}
 _OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
 EDGES = ("front", "rear", "left", "right", "center", "middle")
 KINDS = ("rack", "panel", "box", "tray")
+SYSTEMS = {"telecom": "Telecom", "power": "Power", "security": "Security", "av": "A/V"}
+_USUAL = {"rack": "telecom", "panel": "power"}  # what an item belongs to unless it says so
 MAX_ITEMS = 200
 _FIRE = "#b42318"  # as on a floor plan
 _MAX_CORNERS = 64
@@ -293,7 +300,8 @@ class Item:
     """Something standing on the floor: a ``rack`` of a ``rack_type``, an electrical ``panel``
     or any other ``box``, the last two with their own width and depth. ``clearance`` is a slug of
     ``clearances.toml`` or sides, such as ``front 36 in, rear 24 in``, and ``reason`` says why it
-    is that.
+    is that. ``system`` is the one of ``SYSTEMS`` it belongs to, such as ``security``, and is empty
+    where that is the usual one for its kind (``belongs_to`` gives either).
 
     A ``tray`` hangs over the floor instead: one straight run of ladder rack, cable tray or another
     ``carrier`` of ``pathways.components.CARRIERS``, ``width_mm`` wide, its underside
@@ -313,6 +321,13 @@ class Item:
     reason: str = ""
     carrier: str = ""
     elevation_mm: float = 0.0
+    system: str = ""
+
+    @property
+    def belongs_to(self) -> str:
+        """The system it is part of: a rack is ``telecom`` and a panel ``power`` unless it says
+        otherwise. Empty for a box that doesn't say, and for a tray, which carries any of them."""
+        return self.system or _USUAL.get(self.kind, "")
 
     @property
     def is_tray(self) -> bool:
@@ -703,6 +718,8 @@ def _item(kind: str, rest: str) -> Item:
                 i += 1
                 sides.append(parts[i])
             it = replace(it, clearance=", ".join(sides))
+        elif p in SYSTEMS:
+            it = replace(it, system="" if p == _USUAL.get(kind) else p)
         else:
             raise PlanError(f"{name}: “{p}” doesn't read.")
         i += 1
@@ -916,7 +933,7 @@ def to_text(plan: RoomPlan) -> str:
     out += [f"tiles {plan.tiles}"] if plan.tiles else []
     out += [f"guide {g.name}, {g}{_because(g.at.reason)}" for g in plan.guides]
     for i in plan.items:
-        what = _what(i, exact=True)
+        what = _what(i, exact=True) + (f", {i.system}" if i.system else "")
         extra = f", clearance {i.clearance}" if i.clearance else ""
         out.append(f"{i.kind} {i.name}, {what}, facing {i.facing}{extra}{_because(i.reason)}")
         out += [f"  {s}{_because(s.reason)}" for s in i.at]
@@ -1672,6 +1689,47 @@ def unlock(plan: RoomPlan, name: str) -> RoomPlan:
     return _next(plan, locks=rest)
 
 
+def assign(plan: RoomPlan, name: str, system: str) -> RoomPlan:
+    """Say which system an item belongs to, which decides the layer it is drawn on.
+
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 30 in from west wall
+    ... ''')
+    >>> assign(plan, "R1", "security").item("R1").belongs_to
+    'security'
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    name
+        The item: a rack, a panel or a box.
+    system
+        One of ``SYSTEMS``: ``telecom``, ``power``, ``security`` or ``av``. Empty for the usual
+        one of its kind.
+
+    Returns
+    -------
+    RoomPlan
+        The plan with the item changed.
+
+    Raises
+    ------
+    PlanError
+        There is no such item or system, or the item is a tray, which carries any of them.
+    """
+    it = plan.item(name)
+    if it.is_tray:
+        raise PlanError(f"{name} is a tray, which can carry the cables of any system.")
+    if system and system not in SYSTEMS:
+        raise PlanError(f"“{system}” is not a system: use {', '.join(SYSTEMS)}.")
+    kept = "" if system == _USUAL.get(it.kind) else system
+    return _next(plan, items=_with(plan, replace(it, system=kept)))
+
+
 def rate(plan: RoomPlan, wall: str, hours: float, reason: str = "") -> RoomPlan:
     """Flag a wall as fire rated for some ``hours``; 0 takes the flag away. ``reason`` is why, or
     where the rating is from."""
@@ -1815,16 +1873,6 @@ def _from_wall(plan: RoomPlan, axis: int, at: float) -> Statement:
     return Statement("", _wall_name(plan, wall), "", round(off, 6))
 
 
-def _free_name(name: str, taken: Collection[str]) -> str:
-    """The next name like it that isn't in use: ``R3`` after ``R1`` when there is an ``R2``."""
-    m = re.fullmatch(r"(.*?)(\d+)", name)
-    stem, number, wide = (m[1], int(m[2]), len(m[2])) if m else (f"{name}-", 1, 1)
-    number += 1
-    while (new := f"{stem}{number:0{wide}d}") in taken:
-        number += 1
-    return new
-
-
 def copy(plan: RoomPlan, name: str, at: Sequence[str], others: Sequence[str] = (),
          reason: str = "") -> RoomPlan:  # fmt: skip
     """Put a copy of an item where ``at`` says, under the next free name, and copies of the
@@ -1870,7 +1918,7 @@ def copy(plan: RoomPlan, name: str, at: Sequence[str], others: Sequence[str] = (
     held = _several(plan, (name, *others), 1, "copy")
     names: dict[str, str] = {}
     for n in held:
-        names[n] = _free_name(n, {*_names(plan), *names.values()})
+        names[n] = next_name(n, {*_names(plan), *names.values()})
 
     def of(s: Statement) -> Statement:
         return replace(s, to=names.get(s.to, s.to), reason=s.reason.partition(APPROVED)[0])
@@ -1880,6 +1928,161 @@ def copy(plan: RoomPlan, name: str, at: Sequence[str], others: Sequence[str] = (
     with_them = replace(plan, items=(*plan.items, *new))
     copies = list(names.values())
     return place_together(_valid(with_them), copies[0], at, copies[1:], reason)
+
+
+def extract(plan: RoomPlan, names: Sequence[str]) -> RoomPlan:
+    """Some items of a room as a plan of their own, to keep and ``insert`` again: a room just large
+    enough for them. What they say about each other stays, and the rest is said from its walls.
+    Doors, guides, rules and locks are left out.
+
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 30 in from west wall
+    ... rack R2, generic-2-post-45u
+    ...   left 6 in from R1 right
+    ...   front aligned with R1 front
+    ... ''')
+    >>> print(to_text(extract(plan, ["R1", "R2"])))
+    room R1, 1192.4 mm x 380 mm
+    rack R1, generic-2-post-45u, facing south
+      rear 0 in from north wall
+      left 0 in from west wall
+    rack R2, generic-2-post-45u, facing south
+      left 6 in from R1 right
+      front aligned with R1 front
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    names
+        The items, the one to place the rest by first.
+
+    Returns
+    -------
+    RoomPlan
+        The piece.
+
+    Raises
+    ------
+    PlanError
+        One of them doesn't exist, or none is given.
+    """
+    held, every = _several(plan, names, 1, "copy"), positions(plan)
+    boxes = [every[n] for n in held]
+    x, y = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    room = RoomPlan(held[0], max(b[2] for b in boxes) - x, max(b[3] for b in boxes) - y)
+
+    def of(it: Item) -> Item:
+        x0, y0, x1, y1 = every[it.name]
+        box = (x0 - x, y0 - y, x1 - x, y1 - y)
+        return replace(it, at=tuple(
+            replace(s, reason=s.reason.partition(APPROVED)[0]) if s.to in held
+            else _from_walls(room, it, box, s) for s in it.at))  # fmt: skip
+
+    return _valid(replace(room, items=tuple(of(plan.item(n)) for n in held)))
+
+
+def insert(plan: RoomPlan, piece: RoomPlan | str, at: Sequence[str], reason: str = "") -> RoomPlan:
+    """Put the items of a piece that ``extract`` made into a room, the first where ``at`` says and
+    the rest as far from it as they are in the piece. They keep their names, or get the next free
+    ones.
+
+    >>> piece = from_text('''
+    ... room R1, 4 ft x 2 ft
+    ... rack R1, generic-2-post-45u
+    ...   left 0 in from west wall
+    ...   rear 0 in from north wall
+    ... rack R2, generic-2-post-45u
+    ...   left 6 in from R1 right
+    ...   front aligned with R1 front
+    ... ''')
+    >>> plan = insert(from_text("room TR-2, 12 ft x 10 ft"), piece,
+    ...               ["left 30 in from west wall", "rear 24 in from north wall"])
+    >>> [i.name for i in plan.items], str(plan.item("R2").at[0])
+    (['R1', 'R2'], 'left 6 in from R1 right')
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    piece
+        The piece, or its text.
+    at
+        Where its first item goes, as for ``place``.
+    reason
+        Why, for each statement that is new.
+
+    Returns
+    -------
+    RoomPlan
+        The plan with the items last, in the order the piece has them, as one revision.
+
+    Raises
+    ------
+    PlanError
+        The piece holds nothing or doesn't read, a statement doesn't fit, or the room holds no
+        more items.
+    """
+    piece = from_text(piece) if isinstance(piece, str) else piece
+    if not piece.items:
+        raise PlanError("There is nothing in the piece to put in.")
+    names: dict[str, str] = {}
+    for it in piece.items:
+        taken = {*_names(plan), *names.values()}
+        names[it.name] = next_name(it.name, taken) if it.name in taken else it.name
+    new = tuple(replace(it, name=names[it.name],
+                        at=tuple(replace(s, to=names.get(s.to, s.to)) for s in it.at))
+                for it in piece.items)  # fmt: skip
+    first, *rest = names.values()
+    return place_together(_valid(replace(plan, items=(*plan.items, *new))), first, at, rest, reason)
+
+
+def swap(plan: RoomPlan, name: str, what: str) -> RoomPlan:
+    """Another rack type for a rack, or another size for a panel or a box, in the same place: it
+    keeps its name, its statements and its clearance, and so does what is placed from it.
+
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u
+    ...   rear 24 in from north wall
+    ...   left 30 in from west wall
+    ... ''')
+    >>> swap(plan, "R1", "generic-4-post-42u").item("R1").rack_type
+    'generic-4-post-42u'
+
+    Parameters
+    ----------
+    plan
+        The room plan.
+    name
+        The item.
+    what
+        The slug of a rack type, or a size such as ``24 in x 30 in``.
+
+    Returns
+    -------
+    RoomPlan
+        The plan with the item changed.
+
+    Raises
+    ------
+    PlanError
+        There is no such item or rack type, the size doesn't read, or the item is a tray.
+    """
+    it = plan.item(name)
+    if it.is_tray:
+        raise PlanError(f"{name} is a tray: remove it and add the other one.")
+    if "," in what:
+        raise PlanError("Give a rack type or a size alone.")
+    new = _item(it.kind, f"{name}, {what}")
+    if new.kind == "rack":
+        _rack_size(new.rack_type)  # refuses one that isn't listed
+    return _next(plan, items=_with(plan, replace(it, rack_type=new.rack_type,
+                                                 width_mm=new.width_mm,
+                                                 depth_mm=new.depth_mm)))  # fmt: skip
 
 
 def repeat(plan: RoomPlan, name: str, count: int, *, gap: str = "0 in", side: str = "right",
@@ -1896,7 +2099,7 @@ def repeat(plan: RoomPlan, name: str, count: int, *, gap: str = "0 in", side: st
     items, last = list(plan.items), name
     other = "left" if side == "right" else "right"
     for _ in range(count):
-        taken.add(new := _free_name(last, taken))
+        taken.add(new := next_name(last, taken))
         at = (Statement(other, last, side, length_mm(gap)), Statement("front", last, "front"))
         items.append(replace(it, name=new, at=at))
         last = new
@@ -2395,10 +2598,10 @@ def set_aside_table(plan: RoomPlan, *, text_mm: float = 2.0,
 @dataclass(frozen=True, slots=True)
 class Change:
     """One difference between two plans, said in ``message``. ``kind`` is ``added``,
-    ``removed``, ``renamed``, ``moved``, ``turned``, ``resized``, ``placed`` (it now depends on
-    something else), ``guide``, ``relaxed`` (a rule or clearance asks for less, or a rule or lock is
-    gone), ``rule`` or ``lock`` (any other change to one), ``tighter`` or ``looser`` (the clear
-    space it has), or ``room``.
+    ``removed``, ``renamed``, ``moved``, ``turned``, ``resized``, ``assigned`` (to another
+    system), ``placed`` (it now depends on something else), ``guide``, ``relaxed`` (a rule or
+    clearance asks for less, or a rule or lock is gone), ``rule`` or ``lock`` (any other change to
+    one), ``tighter`` or ``looser`` (the clear space it has), or ``room``.
     ``before_mm`` and ``after_mm`` are the clear distances of ``tighter`` and ``looser``, and
     ``reason`` is why a rule or clearance changed, when the plan says."""
 
@@ -2469,6 +2672,9 @@ def _item_changes(a: Item, b: Item) -> list[Change]:
     elif a.size_mm != b.size_mm or (a.kind, a.rack_type) != (b.kind, b.rack_type):
         now = b.rack_type or f"a {b.kind} {fmt(b.width_mm)} by {fmt(b.depth_mm)}"
         out.append(Change("resized", n, f"{n} becomes {now}."))
+    if a.belongs_to != b.belongs_to:
+        now = SYSTEMS.get(b.belongs_to, "no one system")
+        out.append(Change("assigned", n, f"{n} belongs to {now} now."))
     if a.facing != b.facing:
         out.append(Change("turned", n, f"{n} turns from facing {a.facing} to {b.facing}."))
     if _clearance(a) != _clearance(b):
@@ -2953,8 +3159,11 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
     under it."""
     boxes = positions(plan)
     w, d = plan.width_mm, plan.depth_mm
+    layers = standard_layers("spaces", "equipment") | {
+        f"equipment/{k}": Layer(5, label=name) for k, name in SYSTEMS.items()
+    }
     out = Drawing(title=plan.name, desc=f"Floor plan of {plan.name}, {fmt(w)} by {fmt(d)}.",
-                  font=70.0, stroke=8.0)  # fmt: skip
+                  font=70.0, stroke=8.0, layers=layers)  # fmt: skip
     t = 100.0  # the walls, drawn outside the room so nothing against one is hidden
     if plan.outline:
         out.add(Polygon(tuple(offset_curve(plan.outline, t, closed=True)), fill="#495057",
@@ -3036,21 +3245,23 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
             ("name", it.name),
             ("facing", it.facing),
             ("item", it.kind),
+            *([("system", it.belongs_to)] if it.belongs_to else []),
         )
         if it.name in held:
             data = (*data, ("locked", "yes"))
         if it.is_tray:
             out.add(*_tray_marks(it, boxes[it.name], data, it.name in bad))
             continue
+        layer = f"equipment/{it.belongs_to}" if it.belongs_to else "equipment"
         fill = {"rack": "#e9ecef", "panel": "#ffe8cc", "box": "#f1f3f5"}[it.kind]
         line = "#c92a2a" if it.name in bad else INK
-        out.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=fill, stroke=line, width=10, layer="equipment",
+        out.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=fill, stroke=line, width=10, layer=layer,
                      title=f"{it.name} · {it.rack_type or it.kind} · facing {it.facing}",
                      meta=Meta(id=f"item-{it.name}", kind="item", data=data)))  # fmt: skip
         dx, dy = COMPASS[it.facing]
         front = {(0, 1): (x0, y1, x1, y1), (0, -1): (x0, y0, x1, y0),
                  (1, 0): (x1, y0, x1, y1), (-1, 0): (x0, y0, x0, y1)}[dx, dy]  # fmt: skip
-        out.add(Line(*front, stroke=line, width=34, layer="equipment"))
+        out.add(Line(*front, stroke=line, width=34, layer=layer))
         size = min(90.0, max(45.0, min(x1 - x0, y1 - y0) / 3))
         beside = min(x1 - x0, y1 - y0) < 200  # too thin to write in: past its end
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -3063,7 +3274,7 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
                 it.name,
                 size,
                 color=INK,
-                layer="equipment/labels",
+                layer=f"{layer}/labels",
                 halo="#ffffff" if beside else None,
             )
         )
@@ -3074,7 +3285,7 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
         ]
         ly = cy + 60 if beside else cy + size * 0.95
         for n, text in enumerate(small):
-            out.add(Text(cx, ly + 50 * n, text, 40, color=MUTED, layer="equipment/labels",
+            out.add(Text(cx, ly + 50 * n, text, 40, color=MUTED, layer=f"{layer}/labels",
                          halo="#ffffff" if beside else None))  # fmt: skip
     for it in plan.items:
         for s in it.at:
@@ -3300,12 +3511,15 @@ EDITS: dict[str, Callable[..., RoomPlan]] = {
     "align": align,
     "space-evenly": space_evenly,
     "copy": copy,
+    "insert": insert,
+    "swap": swap,
     "remove": remove,
     "rename": rename,
     "repeat": repeat,
     "keep": keep,
     "unkeep": unkeep,
     "approve": approve,
+    "assign": assign,
     "guide": guide,
     "lock": lock,
     "unlock": unlock,

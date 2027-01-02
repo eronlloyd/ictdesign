@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-55 rows.
+57 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -44,7 +44,8 @@ design it checks, matched against applies_to.
 | swept-fittings | pathways | Tray bends, tees and crosses sweep at a radius set by the cables they carry, … | convention | warning | [fitting-overlap] | [] | A pathway may set a tighter bend_radius_mm where its cables allow it. | [ictdesign.pathways.components.check_fittings, tests/test_pathways_detail.py:… | [bend_radius, tray_sections, tray_fittings] | 2026-12-14 | [1] |
 | vertical-bends | pathways | A tray that changes level gets vertical bends (and a riser where needed), nev… | convention | warning | [] | [] |  | [tests/test_pathways_detail.py::test_a_change_of_level_gets_vertical_bends_an… | [tray_fittings] | 2026-12-14 | [1] |
 | radius-tags-and-centerlines | pathways | Tray detail drawings show each fitting's radius tag and the centerlines, with… | convention | warning | [] | [] | radii=False or centerlines=False turns them off for a cleaner sheet. | [ictdesign.pathways.detail.add_pathways, tests/test_pathways_detail.py::test_… | [] | 2026-12-14 | [1] |
-| waterfall-front | pathways | A row tray sits over its cabinets with the waterfall on its front (patching) … | convention | warning | [waterfall-front] | [data-hall] | Rows with vertical cable managers land the waterfall over the manager. | [ictdesign.pathways.components.check_waterfalls, tests/test_pathways_detail.p… | [] | 2026-12-14 | [1] |
+| waterfall-front | pathways | A row tray sits over its cabinets with the waterfall on its front (patching) … | convention | warning | [waterfall-front] | [data-hall] | A cabinet with vertical cable managers has a waterfall over each of them inst… | [ictdesign.pathways.components.check_waterfalls, tests/test_pathways_detail.p… | [] | 2026-12-14 | [1] |
+| hall-rack-managers | pathways | The racks of a hall study have vertical cable managers by their role, sized f… | convention | warning | [manager-fill] | [data-hall] | A role the hall's template leaves out has none. No standard sets a fill for m… | [ictdesign.planning.floor.deal, ictdesign.planning.floor.rack_managers.check_… | [manager_fill] | 2026-12-25 | [1] |
 | service-openings | pathways | Every service over a cabinet ends at an opening in its roof that takes it, be… | convention | error | [no-opening, no-connection, connection-moved, opening-shared] | [data-hall] | Where services go over a row is the design's to say (pathways.services). Cabi… | [ictdesign.pathways.connections.check_connections, tests/test_row_services.py… | [racks, row_services] | 2026-12-27 | [2] |
 | telecom-cable-entry | pathways | Telecom goes to a cabinet's vertical cable managers, inside or outside, share… | convention | error | [manager-clash] | [data-hall, telecom-room] | Expect two vertical managers a cabinet. The Open Rack V3 has a cable zone at … | [ictdesign.pathways.connections.check_connections, tests/test_row_services.py… | [racks, row_services] | 2026-12-27 | [3] |
 | pipe-drip-pan | pathways | A coolant pipe that runs over power or telecom has a drip pan. | convention | warning | [pipe-above] | [data-hall] |  | [ictdesign.pathways.services.check_services, tests/test_row_services.py::test… | [] | 2026-12-27 | [4] |
@@ -91,6 +92,7 @@ design it checks, matched against applies_to.
 | anchor-suits-structure | pathways | A hanger rod's anchor suits what is over it: a clamp on the flange of a steel… | convention | error | [anchor-structure] | [] | In a slab that stands already the structural engineer chooses the anchor. | [ictdesign.supports.checks.check_anchors, tests/test_trapezes.py::test_the_an… | [] | 2026-12-29 | [10] |
 | support-load-in-full | pathways | A support is checked for the tray's own weight as well as its full rated load… | convention | error | [] | [] | With a cable plan or a weight for each meter given, the cables count at that. | [ictdesign.supports.checks.most_mm, tests/test_trapezes.py::test_what_an_anch… | [] | 2026-12-29 | [10] |
 | racking-base-plate | pathways | A racking post's base plate fits the gap between cabinets, with room for its … | convention | error | [racking-plate] | [] |  | [ictdesign.pathways.racking.in_the_way, tests/test_racking.py::test_base_plat… | [] | 2026-12-29 | [10] |
+| labeled-view-spread-out | drawings | In a labeled 3D view, the parts that are named stand apart on the page and no… | convention | warning | [] | [] |  | [tests/test_refsheet_tray_parts.py::test_the_named_spots_stand_apart, tests/t… | [] | 2027-01-02 | [11] |
 
 **Sources**
 
@@ -104,6 +106,7 @@ design it checks, matched against applies_to.
 8. Minimum bend radius by cable type as cited in bend_radius.toml (TIA-568.0, TIA-569); square turns are an ictdesign design convention
 9. The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention
 10. ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)
+11. ictdesign design convention, from a review of a telecom room drawing on 2027-01-01
 
 ## `[[profile]]`
 

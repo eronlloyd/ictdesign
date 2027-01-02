@@ -25,6 +25,16 @@ Terms follow ITU-T G.957 / G.959.1 / G.984.2 and the system-design guidance in G
 >>> round(power.sensitivity_margin_db, 2), power.design_margin_db, power.keeps_margin
 (1.6, 3.0, False)
 
+The pairs of transceivers it knows are ``POWER_PRESETS``:
+
+>>> print(", ".join(POWER_PRESETS))  # doctest: +NORMALIZE_WHITESPACE
+gpon-b-plus, gpon-b-plus-up, gpon-c-plus, gpon-c-plus-up, xgs-pon-n1, xgs-pon-n1-up, xgs-pon-n2,
+xgs-pon-n2-up, xgs-pon-e1, xgs-pon-e1-up, xgs-pon-e2, xgs-pon-e2-up, 1000base-lx,
+1000base-bx10-d, 1000base-bx10-u, 1000base-zx, 10gbase-lr, 10gbase-er, 10gbase-zr, custom
+
+They are not the list of ``optical.interfaces``, whose transceivers also carry the dispersion,
+DGD and OSNR they tolerate, for a longer or an amplified link.
+
 The defaults below are planning values, not figures from a Recommendation: take the numbers
 that apply to your fiber, components and equipment from their datasheets. The equipment-class
 presets for PON classes (GPON B+ and C+, ITU-T G.984.2; XGS-PON N1 to E2, ITU-T G.9807.1) are
@@ -191,6 +201,10 @@ class LossResult:
     attenuation_db_per_km: float
 
     tool_name = "Optical loss budget calculator"
+
+    def __str__(self) -> str:
+        return (f"{self.title}: {fmt(self.nominal_db, 'db')} of loss, "
+                f"{g(self.margin_db)} dB of margin to keep")  # fmt: skip
 
     @property
     def title(self) -> str:
@@ -509,6 +523,14 @@ class PowerResult:
     inp: PowerInput
 
     tool_name = "Optical power budget calculator"
+
+    def __str__(self) -> str:
+        allows = f"allows {fmt(self.max_attenuation_db, 'db')}"
+        left = self.sensitivity_margin_db
+        if left is None:  # no link to compare it with, so no verdict
+            return f"{self.title}: {allows}"
+        said = "works" if self.passes else "does not work"
+        return f"{self.title}: {said}, {allows}, {fmt(left, 'db')} left at the receiver"
 
     @property
     def preset(self) -> PowerPreset:

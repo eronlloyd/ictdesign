@@ -98,7 +98,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from collections.abc import Sequence
 
     from ..cabling.cables import CableLine
-    from ..spaces.floor import Layout, Pathway
+    from ..spaces.floor import Layout, Pathway, PlacedRack
+    from ..spaces.racks import VerticalManager
     from .conduit import ConduitFillResult
     from .raceway_parts import Junction, RacewayPart
     from .routing import CablePlan
@@ -161,6 +162,7 @@ class Product:
     radius_mm: float | None = None  # its fittings' inside radius; None for the carrier's usual
     section_m: float | None = None  # the stock length its straight sections come in
     kg_per_m: float | None = None  # all it weighs, where nothing is laid in it: a busway
+    ventilated: bool = False  # a channel whose bottom has openings
 
     @property
     def name(self) -> str:
@@ -292,10 +294,11 @@ def accessories() -> dict[str, dict]:
     made for, each with a ``source``.
 
     >>> sorted(accessories())  # doctest: +NORMALIZE_WHITESPACE
-    ['blind-end', 'bottom-drop-out', 'box-connector', 'cover', 'cover-ventilated',
-     'crossover-bridge', 'cut-in-tee', 'divider', 'downspout', 'end-elbow', 'hinged-splice',
-     'island-tee', 'side-downspout-12', 'side-downspout-24', 'side-exit-12', 'side-exit-2',
-     'side-exit-2-low', 'side-exit-4', 'side-panels', 'solid-bottom', 'trumpet-flare']
+    ['bend-segments', 'blind-end', 'bottom-drop-out', 'box-connector', 'cover', 'cover-flanged',
+     'cover-ventilated', 'crossover-bridge', 'cut-in-tee', 'divider', 'downspout', 'end-elbow',
+     'hinged-splice', 'island-tee', 'side-downspout-12', 'side-downspout-24', 'side-exit-12',
+     'side-exit-2', 'side-exit-2-low', 'side-exit-4', 'side-panels', 'solid-bottom',
+     'trumpet-flare']
     """
     return data.by_slug("tray_accessories", "accessory")
 
@@ -342,6 +345,15 @@ def _with_bridge(c: Component) -> Component:
 
 
 ALONG = ("top", "bottom", "sides", "middle")  # where an accessory runs along the whole tray
+COVER_FLANGED = "cover-flanged"
+BEND_SEGMENTS = "bend-segments"
+
+
+def segment_count(c: Component) -> int:
+    """How many straight segments a vertical bend made of them takes: as few as turn no more than
+    ``segment_deg`` each (``data/tray_accessories.toml``)."""
+    each = accessories()[BEND_SEGMENTS]["segment_deg"]
+    return max(1, math.ceil((90.0 if c.angle_deg is None else c.angle_deg) / each - _EPS / each))
 
 
 def _fitted(w: Pathway, carrier: str) -> tuple[str, ...]:
@@ -415,7 +427,13 @@ def stock_length(carrier: str, prod: Product) -> tuple[float | None, str]:
 @cache
 @read_only
 def products() -> dict[str, Product]:
-    """Every product of every catalog in ``data/pathway_components.toml``, by name."""
+    """Every product of every catalog in ``data/pathway_components.toml``, by name. The data
+    file's page in the reference lists them all with their sizes: ladder, ventilated, solid,
+    channel and basket trays, runways, wireways, raceways, J-hooks and other hangers.
+
+    >>> [name for name, p in products().items() if p.carrier == "solid"]
+    ['generic:solid-12x4', 'generic:solid-24x4']
+    """
     out: dict[str, Product] = {}
     for catalog, table in data.load("pathway_components").items():
         for i, r in enumerate(table.get("products", []), 1):
@@ -433,7 +451,8 @@ def products() -> dict[str, Product]:
                         material=r.get("material", ""),
                         radius_mm=data.value(r, "radius", data.LENGTH_MM),
                         section_m=(round(ft_to_m(r["section_ft"]), 4) if r.get("section_ft")
-                                   else None))  # fmt: skip
+                                   else None),
+                        ventilated=r.get("ventilated", False))  # fmt: skip
             out[p.name] = p
     return out
 
@@ -2290,6 +2309,15 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         leaves = _exit(w, carrier, prod)
         if "bottom-drop-out" in w.fitted or "downspout" in leaves:
             h = 0.0  # in the middle of the tray
+        beside = _over_managers(p, under, leaves_at, (nx, ny), h) if h and not (lower or leaves) \
+            else []  # fmt: skip
+        out += [Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}/{name}", "waterfall",
+                          w.name, carrier, prod,
+                          (_pt(x + nx * h, y + ny * h, w.elevation_mm),), _r(wide), prod.depth_mm,
+                          w.service, arms=((nx + 0.0, ny + 0.0),), mount=rk)
+                for name, (x, y), wide in beside]  # fmt: skip
+        if beside:
+            continue
         out.append(Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}", "waterfall",
                              w.name, carrier, prod,
                              (_pt(leaves_at[0] + nx * h, leaves_at[1] + ny * h,
@@ -2316,6 +2344,10 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     out = [replace(c, fitted=(*c.fitted, "hinged-splice")) if c.key in hinges else c for c in out]
     cuts_in = {"fitting:" + "+".join(sorted(n.names)) for n in nodes.values() if n.cut_in}
     out = [replace(c, fitted=(*c.fitted, "cut-in-tee")) if c.key in cuts_in else c for c in out]
+    made_of = {name for name, slugs in fitted.items() if BEND_SEGMENTS in slugs}
+    out = [replace(c, fitted=(*c.fitted, BEND_SEGMENTS)) if c.pathway in made_of
+           and c.kind in ("vertical-outside-bend", "vertical-inside-bend") else c
+           for c in out]  # fmt: skip
     bridged = {name for name, slugs in fitted.items() if BRIDGE in slugs}
     out = [_with_bridge(c) if bridged.intersection(c.pathways) else c for c in out]
     met = [(*n.point, n.z) for n in cut_nodes]
@@ -2707,8 +2739,8 @@ def vertical_outline(c: Component, *, step_deg: float = 7.5,
     ``along`` measured out along the arm. The sweep turns
     round ``radius_mm`` on the inside: the tray's bottom for an outside bend (down), its top
     for an inside bend (up), through ``angle_deg``. Arcs are drawn as chords of at
-    most ``step_deg``. ``band`` gives only the part between two heights above the tray's bottom,
-    such as its bottom sheet.
+    most ``step_deg``, or as the straight segments the bend is made of. ``band`` gives only the
+    part between two heights above the tray's bottom, such as its bottom sheet.
 
     >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
     >>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3500))
@@ -2732,6 +2764,8 @@ def vertical_outline(c: Component, *, step_deg: float = 7.5,
         leg = c.reach_mm - rise * math.tan(abs(turn) / 2)
     cx, cz = c.reach_mm - leg, d / 2 + sign * rise
     n = max(1, math.ceil(abs(math.degrees(turn)) / step_deg))
+    if BEND_SEGMENTS in c.fitted:
+        n = segment_count(c)
     angles = [a0 + turn * i / n for i in range(n + 1)]
     b0, b1 = band or (0.0, d)
     lo, hi = radius + b0, radius + b1
@@ -3177,6 +3211,43 @@ _FRONT_SOURCE = (
 )
 
 
+def _managers_under(p: PlacedRack, lip: tuple[float, float]) -> list[VerticalManager]:
+    """The telecom managers of a rack that a waterfall's ``lip`` is far enough back to drop cables
+    into, whichever side of the rack they are on."""
+    (ox, oy), (bx, by) = p.local(0.0, 0.0), p.local(0.0, 1.0)
+    back = (lip[0] - ox) * (bx - ox) + (lip[1] - oy) * (by - oy)
+    return [m for m in p.rack.rack_type.managers if "telecom" in m.takes
+            and abs(back - m.back_mm) <= m.depth_mm / 2 + FRONT_TOLERANCE_MM + _EPS]  # fmt: skip
+
+
+def _over_managers(p: PlacedRack, run: tuple[tuple[float, float], tuple[float, float]],
+                   point: tuple[float, float], out: tuple[float, float], half: float,
+                   ) -> list[tuple[str, tuple[float, float], float]]:  # fmt: skip
+    """Where a tray's waterfalls go over a rack with vertical cable managers: one over each, by
+    its name, as the point of the tray's run across from it and the waterfall's width. None when
+    the tray crosses the rack front to back, or its edge isn't over the managers."""
+    from ..spaces.floor import FACINGS
+
+    fx, fy = FACINGS[p.facing]
+    if abs(fx * out[1] - fy * out[0]) > PARALLEL:
+        return []
+    reach = half + WATERFALL_LIP_MM
+    lip = point[0] + out[0] * reach, point[1] + out[1] * reach
+    ux, uy = _unit(*run)
+    wide = math.dist(*p.front_edge)
+    found = []
+    for m in _managers_under(p, lip):
+        across, left = max(m.width_mm, LEAST_WATERFALL_MM), m.left_mm
+        if 0 <= left <= wide:  # inside the rack: a narrow manager's waterfall stays over its rack
+            left = min(max(left, across / 2), wide - across / 2)
+        x, y = p.local(left, m.back_mm)
+        t = (x - point[0]) * ux + (y - point[1]) * uy
+        at = point[0] + ux * t, point[1] + uy * t
+        if along(*run, at) is not None:
+            found.append((m.name, at, across))
+    return found
+
+
 def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -> list:
     """Waterfalls off the cabinet front, as ``ictdesign.problems.Problem`` warnings of kind
     ``waterfall-front``. A row's tray sits over its cabinets so that the curved lip of the
@@ -3186,7 +3257,8 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
     distance to move the tray. A tray that ends at a cabinet front drops its cables off its
     end, the waterfall across it: there the lip should meet the face and the cabinet sit on
     the tray's centerline. A tray that crosses the rack front to back is left alone, and so is a
-    drop-out through the bottom."""
+    drop-out through the bottom. A rack with vertical cable managers takes its cables in them, so
+    there a lip over its managers is in its place, however far behind the face they stand."""
     from ..problems import Problem
     from ..spaces.floor import FACINGS
     from ..spaces.keys import rack_key
@@ -3208,6 +3280,8 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
         lip = c.points[0][0] + nx * WATERFALL_LIP_MM, c.points[0][1] + ny * WATERFALL_LIP_MM
         move = (mx - lip[0]) * fx + (my - lip[1]) * fy  # the lip behind the front: + forward
         name = c.mount.removeprefix("rack:")
+        if _managers_under(p, lip):
+            continue
         if _across_end(ways.get(c.pathway), c):  # across the tray's end, at the cabinet front
             off = (mx - lip[0]) * -fy + (my - lip[1]) * fx  # the cabinet off the centerline
             if abs(move) > FRONT_TOLERANCE_MM + _EPS:

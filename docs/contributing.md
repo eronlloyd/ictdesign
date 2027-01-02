@@ -443,7 +443,10 @@ uv run zensical serve
   list on `docs/howto/index.md` and the same groups in the navigation. CI checks that both are up
   to date.
 - The site is for agents too. The build writes `llms.txt`, which lists the pages, and a Markdown
-  copy of each page outside the blog (`index.md` at the page's address). After a build,
+  copy of each page outside the blog (`index.md` at the page's address). An agent's tools cut a long
+  file short, so the script below leaves a front page under 30 KB and moves the rest to an
+  `llms.txt` in each area's folder. The list of which module to use, on `docs/reference/index.md`,
+  is written by hand and goes on that front page. After a build,
   `uv run python scripts/docs_descriptions.py` takes the indents out of the menus and gives each
   page its description, in `llms.txt` and in the page's meta tags: the `description` or `summary`
   in its front matter, or else its first paragraph, so open a page by saying what it covers. Then

@@ -15,7 +15,8 @@ them.
 """
 
 import difflib
-from collections.abc import Iterable
+import re
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
 from .errors import ICTDesignError
@@ -143,6 +144,32 @@ def unquote(value: str) -> str:
     return value[1:-1] if len(value) >= 2 and value[0] == value[-1] == '"' else value
 
 
+def next_name(name: str, taken: Collection[str]) -> str:
+    """The next name like one that isn't in use: what a copy is called.
+
+    >>> next_name("R1", {"R1", "R2"}), next_name("SW-09", {"SW-09"}), next_name("LP", {"LP"})
+    ('R3', 'SW-10', 'LP-2')
+
+    Parameters
+    ----------
+    name
+        The name to go by.
+    taken
+        The names in use.
+
+    Returns
+    -------
+    str
+        The name, its number one higher or as much as it takes, and as wide.
+    """
+    m = re.fullmatch(r"(.*?)(\d+)", name)
+    stem, number, wide = (m[1], int(m[2]), len(m[2])) if m else (f"{name}-", 1, 1)
+    number += 1
+    while (new := f"{stem}{number:0{wide}d}") in taken:
+        number += 1
+    return new
+
+
 def suggest(word: str, choices: Iterable[str]) -> str:
     """``Did you mean …?`` with the closest of the choices, case ignored, or "" for none.
 
@@ -165,4 +192,4 @@ def suggest(word: str, choices: Iterable[str]) -> str:
     return "Did you mean " + next(c for c in choices if c.upper() == found[0]) + "?"
 
 
-__all__ = ["LineError", "Word", "cut", "fields", "strip", "suggest", "unquote"]
+__all__ = ["LineError", "Word", "cut", "fields", "next_name", "strip", "suggest", "unquote"]
