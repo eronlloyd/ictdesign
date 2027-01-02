@@ -779,6 +779,77 @@ premises fiber type to assume:
 ('pathway:Row A:1', 'pathway:Spine:1')
 ```
 
+## Write the routes back on the rack sheet
+
+[`pathways.trace_routes`](../reference/pathways/trace_routes.md) matches the routed cables to
+the record's connections by their identifiers. Each gets its pathways, its length with slack,
+and what its assembly has to spare. The 15 m trunks are all too short once 3 m of slack is left
+at each end:
+
+```pycon
+>>> from ictdesign.pathways.trace_routes import check_lengths, trace_routes
+>>> # Route the record's cables and match them to its connections
+>>> routes = trace_routes(doc, route_cables(wide, found))
+>>> for name, r in routes.items():
+...     print(name, "|", r, "|", r.spare_m)
+AA01-42:MPO1 / AA13-42:MPO1 | via Row A, Spine · 18 m | -2.99
+AA02-42:MPO1 / AA13-42:MPO2 | via Row A, Spine · 17.4 m | -2.39
+AA03-42:MPO1 / AA13-42:MPO3 | via Row A, Spine · 16.8 m | -1.79
+>>> # The first trunk that is too short for its way
+>>> print(check_lengths(routes)[0].message)
+AA01-42:MPO1 / AA13-42:MPO1 is 2.99 m too short for its way through Row A, Spine, which takes 17.99 m with its slack.
+```
+
+Add a breakout to the record: an MPO-12 trunk from the MDA whose twelve LC legs serve cabinets A6,
+A5 and A4. `breakouts_from_trace` places every breakout that leaves its rack, and its trunk and legs
+become rows of their own in the cable schedule:
+
+```pycon
+>>> from ictdesign.pathways.trace_routes import breakout_schedule, breakouts_from_trace
+>>> # The same record with a breakout
+>>> record = doc.to_dict()
+>>> record["connections"].append(
+...     {
+...         "label": "B1",
+...         "a": ["FE-MDA rear MPO 4"],
+...         "b": [f"FE-{rack} front {n}" for rack in ("A6", "A5", "A4") for n in range(1, 5)],
+...         "assembly": "MPO-12/APC/pinned → 12 × LC/UPC, OS2, 13 m, type A, legs 5 m",
+...     }
+... )
+>>> doc = loads(json.dumps(record))
+>>> # Find where it fans out
+>>> fans = breakouts_from_trace(doc, wide, slack_m=0.5)
+>>> for row in breakout_schedule(wide, fans):
+...     print(*(row[k] for k in ("part", "from", "to", "connectors", "needs_m", "spare_m")), sep=" | ")
+trunk | MDA | fan-out in Row A | 1 | 8.0 | 0.0
+leg 1 | fan-out in Row A | A6 | 4 | 1.492 | 3.508
+leg 2 | fan-out in Row A | A5 | 4 | 2.092 | 2.908
+leg 3 | fan-out in Row A | A4 | 4 | 2.692 | 2.308
+```
+
+`rack_sheet` takes the routes, and writes each one on its cable's badge or flag and in the
+sheet's schedule:
+
+```pycon
+>>> from ictdesign.cabling.racksheet import rack_sheet
+>>> # Route everything in the record, the breakout too
+>>> cord = CableLine.custom(3.0, 1, label="OS2 breakout")
+>>> found = cables_from_trace(doc, wide, lines={"multimode": trunk, "single-mode": cord}, slack_m=3)
+>>> routes = trace_routes(doc, route_cables(wide, found), breakouts=fans)
+>>> # The MDA's rear, with every route
+>>> sheet = rack_sheet(doc, "AA13", faces=("rear",), pitch_mm=1, routes=routes)
+>>> sheet.rows[-1]["route"]
+'via Spine, Row A · 10.7 m · fans out at 8 m'
+>>> d = sheet.drawing
+```
+
+<!-- output: d as tray-trace-routes.svg -->
+![The MDA cabinet's rear elevation with its top enclosure's four cables run out to flags on the left: three trunks to cabinets AA01 to AA03 via Row A and Spine, and breakout B1 via Spine and Row A, which fans out at 8 m](images/tray-trace-routes.svg)
+
+`route_schedule_csv(doc, routes)` gives the whole patching schedule with the routes, for a
+spreadsheet. The tray fill counts a breakout as its trunk, as far as its first leg's rack; it does
+not count its other legs beyond there.
+
 ## Learn more
 
 - [`pathways.routing`](../reference/pathways/routing.md): the reference for this recipe.
@@ -786,6 +857,7 @@ premises fiber type to assume:
   supports and waterfalls a layout's pathways are built from.
 - [`pathways.elevation`](../reference/pathways/elevation.md): one cable's route in elevation.
 - [`pathways.breakouts`](../reference/pathways/breakouts.md): a breakout's fan-out and legs.
+- [`pathways.trace_routes`](../reference/pathways/trace_routes.md): routes back in a TRACE record.
 - [`pathways.tray`](../reference/pathways/tray.md): tray fill and load for one tray.
 - [Cable tray sizes](../resources/reference-sheets.md#cable-tray-sizes-widths-depths-cross-section-and-volume):
   the reference sheet of common tray widths and depths in inches and millimeters, with each
