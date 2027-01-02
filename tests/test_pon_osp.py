@@ -183,7 +183,7 @@ def test_the_ladder_adds_up_to_the_budget(direction):
     kinds = [e.kind for e in steps]
     # 3 splices on the run to Lab (one at the reel break at HH-2) and 2 on the feed
     assert kinds.count("splice") == 5
-    assert kinds.count("splitter") == 1 and kinds[-1] == "margin"
+    assert kinds.count("splitter") == 1 and "margin" not in kinds
     assert kinds.count("connector") == 2 + 1 + 2 + 1  # OLT and ODF, splitter, terminal, ONT
     breaks = [e for e in steps if e.label == "splice at a reel break"]
     assert [(e.place, e.at_m) for e in breaks] == [("HH-2", 133.0 + 130.0)]

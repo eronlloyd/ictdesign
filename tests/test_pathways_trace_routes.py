@@ -181,3 +181,79 @@ def test_a_badge_gives_the_specification_of_a_line():
     line = "MPO-12/PC/unpinned → MPO-12/PC/unpinned, OM4, 15 m, type B"
     svg = to_svg(rack_sheet(record(trunk=line), ["A1", "MDA"], faces=("rear",)).drawing)
     assert "Type-B · 15 m" in svg
+
+
+def filled(legs=("A6", "A5", "A4"), **options):
+    """The hall's plan with its breakout given to ``route_cables``."""
+    lay = hall()
+    doc = record(legs)
+    fans = breakouts_from_trace(doc, lay, slack_m=1.0)
+    cables = cables_from_trace(doc, lay, lines=LINES, slack_m=1.0)
+    return lay, fans, route_cables(lay, cables, breakouts=fans, **options)
+
+
+def on(plan, x_mm):
+    """The breakout's trunk and legs in the row's tray at ``x_mm``."""
+    for s in plan.segments:
+        a, b = sorted((s.component.points[0][0], s.component.points[1][0]))
+        if s.pathway == "Row" and a < x_mm < b:
+            t = abs(x_mm - s.component.points[0][0])
+            for piece in s.stretches:
+                if piece.start_mm < t < piece.end_mm:
+                    return {n for n in piece.cables if n.startswith("B1")}
+    raise AssertionError(x_mm)
+
+
+def test_the_fill_counts_the_trunk_then_each_leg_to_its_rack():
+    lay, fans, plan = filled()
+    body = fans["B1"].body[0]
+    a4, a5, a6 = ((b[0] + b[2]) / 2 for b in (lay.racks[i].box_mm for i in (3, 4, 5)))
+    assert a6 < body < 10500
+    assert on(plan, body + 50) == {"B1"}
+    assert on(plan, body - 50) == {"B1 leg 1", "B1 leg 2", "B1 leg 3"}
+    assert on(plan, (a5 + a6) / 2) == {"B1 leg 2", "B1 leg 3"}
+    assert on(plan, (a4 + a5) / 2) == {"B1 leg 3"}
+    assert on(plan, a4 - 100) == set()
+
+
+def test_a_legs_area_is_its_connectors_at_the_diameter_given():
+    plan = filled(leg_od_mm=3.0)[2]
+    leg = next(c for c in plan.laid if c.cable.name == "B1 leg 3")
+    assert (leg.cable.line.od_mm, leg.cable.line.count) == (3.0, 4)
+    assert [c.cable.name for c in plan.cables] == ["T1", "B1"]
+    thin = filled()[2]
+    assert max(s.fill_pct for s in thin.segments) < max(s.fill_pct for s in plan.segments)
+
+
+def test_the_trunk_drops_out_only_at_its_start_and_a_leg_only_at_its_end():
+    _, _, plan = filled()
+    drops = {c.cable.name: c.drops for c in plan.laid}
+    assert drops["B1"] == ("Spine", "") and drops["B1 leg 2"] == ("", "Row")
+
+
+def test_a_plan_without_breakouts_is_as_before():
+    doc, lay = record(), hall()
+    cables = cables_from_trace(doc, lay, lines=LINES, slack_m=1.0)
+    assert route_cables(lay, cables) == route_cables(lay, cables, breakouts={})
+
+
+def test_support_loads_take_a_plan_with_legs():
+    from ictdesign.pathways.components import support_loads
+
+    lay, _, plan = filled()
+    loads, _ = support_loads(lay, plan)
+    assert loads == [] or loads[0].unweighted
+
+
+def test_breakouts_that_do_not_fit_the_cables_are_refused():
+    lay, fans, _ = filled()
+    cables = cables_from_trace(record(), lay, lines=LINES, slack_m=1.0)
+    with pytest.raises(RoutingError, match="No cable is named 'B9'"):
+        route_cables(lay, cables, breakouts={"B9": fans["B1"]})
+    with pytest.raises(RoutingError, match="but its breakout at"):
+        route_cables(lay, cables, breakouts={"T1": fans["B1"]})
+    with pytest.raises(RoutingError, match="leg_od_mm must be more than 0"):
+        route_cables(lay, cables, breakouts=fans, leg_od_mm=0)
+    clash = [*cables, replace(cables[0], name="B1 leg 2")]
+    with pytest.raises(RoutingError, match="Two cables are named 'B1 leg 2'"):
+        route_cables(lay, clash, breakouts=fans)

@@ -594,6 +594,58 @@ degree bends give no riser: `check_fittings` warns of them. In IFC
 ([`ifc`](ifc.md)) the bends and the riser are cable carrier fittings and a segment,
 joined port to port.
 
+## Leave slack before a riser
+
+Slack left at the top of a riser lets the cable below it be replaced or moved without
+pulling a new one. [`routing.slack`](../reference/routing/slack.md) puts each loop in a
+**store**: a cabinet's spools, or a coil zone on a tray. Here the MDA's cable drops from the
+high Feed tray to the row, and the only coil zone is on the Loop, a longer way at the same
+height:
+
+```pycon
+>>> from ictdesign.routing import Request, build
+>>> from ictdesign.routing.slack import Ask, Store, assign_with_slack
+>>> # Two high trays from the MDA to a lower spine
+>>> slack_hall = Layout(Floor("Slack before a riser", rect(0, 0, 13000, 8500), ceiling_mm=3600))
+>>> cab = rack_type("generic-cabinet-42u-600x1070")
+>>> for i in range(4):
+...     _ = slack_hall.place(Rack(cab, name=f"A{i + 1}"), 1600 + 600 * i, 1000)
+>>> _ = slack_hall.place(Rack(cab, name="MDA"), 11000, 3700, facing="west")
+>>> ladder = "generic:ladder-12x4"
+>>> slack_hall.pathways += [
+...     Pathway("Row A", ((1300, 1818), (4300, 1818)), 304.8, 2400, product=ladder),
+...     Pathway("Spine", ((4300, 1818), (4300, 6900)), 304.8, 2400, product=ladder),
+...     Pathway("Feed", ((11500, 4000), (4300, 4000)), 304.8, 3300, product=ladder),
+...     Pathway("Loop", ((10000, 4000), (10000, 6000), (4300, 6000)), 304.8, 3300, product=ladder),
+... ]
+>>> # Room for one 5 m loop on the longer way
+>>> zone = Store("Loop coil zone", "pathway:Loop", 300, 5000, kind="coil-zone")
+>>> mda = "rack:MDA"
+>>> trunks = [Request(f"T{i}", mda, f"rack:A{i}", CableLine.of("cat6a", 1)) for i in (1, 2)]
+>>> asks = [Ask(t.name, 5000, "before-riser") for t in trunks]
+>>> graph = build(slack_hall)
+>>> routed, slack = assign_with_slack(graph, slack_hall, trunks, [zone], asks)
+>>> # Each cable's trays, and its length in mm with its slack
+>>> for p in routed.placed:
+...     trays = dict.fromkeys(e.pathway for e in p.route.edges if e.kind == "run")
+...     print(p.request.name, *trays, slack.length_mm(p.request.name))
+T1 Feed Loop Spine Row A 22882
+T2 Feed Spine Row A 13674
+>>> # And the one the coil zone had no room for, after T1's loop
+>>> print(slack.problems[0].message)
+T2: no store for 5000 mm of slack before its riser: no store there. No other way with room passes one that can take it.
+>>> # Draw the routes and their slack
+>>> from ictdesign.routing import slack_plan
+>>> d = slack_plan(slack_hall, graph, routed, slack, [zone])
+```
+
+<!-- output: d as tray-slack-before-riser.svg -->
+![Two cables from the MDA in plan: T1 goes round by the Loop, where a ring marks the coil zone holding its 5 m loop, and T2 takes the Feed straight to the spine; a red note says no store can take T2's slack](images/tray-slack-before-riser.svg)
+
+`routing.slack.place` puts loops on the routes as they are and never moves a cable.
+`assign_with_slack` moves one only when its own way has a riser with no store before it, and
+only through trays that still have room, so the other cables stay where they were.
+
 ## One cable's route in elevation
 
 A plan shows where a cable goes, not how it rises and falls.
@@ -667,7 +719,9 @@ C2 front right manager: 24 cables, 7 % full, ok
 Two bundles come in from the left of cabinet C1's horizontal manager, which is more than the 30 %
 it is held to, so it is drawn in red. The limit is a maker's published fill
 ([`pathways.managers`](../reference/pathways/managers.md)), since no standard sets one; pass
-`fill_fraction` for your own. The way inside the cabinets comes out of the slack, so check that
+`fill_fraction` for your own. For a maker's managers in place of these plain ones, see
+[Stand a maker's cable managers beside it](rack-products.md#stand-a-makers-cable-managers-beside-it).
+The way inside the cabinets comes out of the slack, so check that
 it covers both ends.
 
 ## Place a breakout
@@ -905,8 +959,25 @@ These are the fills that the route elevation shows, since both come from the sam
 bundle is drawn in the gutter of the manager it comes down.
 
 `route_schedule_csv(doc, routes)` gives the whole patching schedule with the routes, for a
-spreadsheet. The tray fill counts a breakout as its trunk, as far as its first leg's rack; it does
-not count its other legs beyond there.
+spreadsheet.
+
+Give `route_cables` the breakouts too, so that the tray fill counts the trunk as far as the
+fan-out and each leg from there to its own cabinet. Without them, a breakout counts as one cable to
+its first leg's rack, and the trays beyond miss its other legs. `leg_od_mm` is a leg's diameter:
+
+```pycon
+>>> # The same cables, with the breakout's legs in the fill
+>>> plan = route_cables(wide, found, breakouts=fans, leg_od_mm=2.0)
+>>> # Where the breakout lies in the row's tray, piece by piece from its left end
+>>> for s in plan.segments:
+...     for piece in s.stretches if s.pathway == "Row A" else ():
+...         if b1 := [n for n in piece.cables if n.startswith("B1")]:
+...             print(f"{piece.start_mm / 1000:.2f} to {piece.end_mm / 1000:.2f} m:", ", ".join(b1))
+2.70 to 3.30 m: B1 leg 3
+3.30 to 3.90 m: B1 leg 2, B1 leg 3
+3.90 to 3.96 m: B1 leg 1, B1 leg 2, B1 leg 3
+3.96 to 8.16 m: B1
+```
 
 ## Learn more
 

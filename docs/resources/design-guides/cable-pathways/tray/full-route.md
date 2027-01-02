@@ -125,10 +125,10 @@ Without the slab in the way, the whole of it can be seen:
 10 each Straight section, generic:ladder-24x4
 2 each Straight section, generic:basket-12x4
 6 each Straight section, generic:ladder-12x4
-1 each Reducer, generic:ladder-24x4
+1 each Reducer, 610 x 305 mm, generic:ladder-24x4
 2 each Horizontal bend 90°, generic:ladder-12x4
 4 each Horizontal bend 45°, generic:ladder-24x4
-1 each Horizontal tee, generic:ladder-24x4
+1 each Reducing horizontal tee, 610 x 610 x 305 mm, generic:ladder-24x4
 1 each Vertical outside bend 90°, generic:ladder-12x4
 1 each Vertical inside bend 90°, generic:ladder-12x4
 2 each Vertical outside bend 45°, generic:ladder-24x4

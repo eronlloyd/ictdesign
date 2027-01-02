@@ -1,7 +1,7 @@
 {
   "sheet": "optical-loss-budget",
   "title": "Optical loss budget, worked: will the link close?",
-  "revision": 3,
+  "revision": 4,
   "pages": 1,
   "version": "0.6.1",
   "year": "2026",
@@ -71,22 +71,13 @@
           "source": "optical.budget planning values"
         },
         {
-          "id": "margin",
-          "path": "optical-loss-budget/margin",
-          "item": "Cable margin",
-          "quantity": "",
-          "each": "",
-          "loss_db": 3.0,
-          "source": "optical.budget planning values"
-        },
-        {
           "id": "total",
           "path": "optical-loss-budget/total",
-          "item": "Link attenuation",
+          "item": "Link loss",
           "quantity": "",
           "each": "",
-          "loss_db": 5.4,
-          "source": "ITU-T G.Sup39"
+          "loss_db": 2.4,
+          "source": "ITU-T G.Sup39, without its margin"
         },
         {
           "id": "allowed",
@@ -96,6 +87,15 @@
           "each": "",
           "loss_db": 6.2,
           "source": "typical module datasheet values (optical.budget)"
+        },
+        {
+          "id": "margin",
+          "path": "optical-loss-budget/margin",
+          "item": "Margin to keep",
+          "quantity": "",
+          "each": "",
+          "loss_db": 3.0,
+          "source": "optical.budget planning values"
         }
       ]
     }

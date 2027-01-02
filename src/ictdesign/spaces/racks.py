@@ -132,7 +132,9 @@ class VerticalManager:
     side (``left_mm``, as seen from the front) and from its front (``back_mm``), and its size
     across the rack and from front to rear. One inside the rack is reached through an opening in
     the roof over it, or straight from above in an open frame. One bolted to the outside has its
-    middle past the rack's side, so its ``left_mm`` is below 0 or over the rack's width."""
+    middle past the rack's side, so its ``left_mm`` is below 0 or over the rack's width. One that
+    is a product (``spaces.cable_managers``) has its slug, and the ``usable_mm2`` its maker counts
+    as room for cable."""
 
     name: str
     left_mm: float
@@ -140,13 +142,23 @@ class VerticalManager:
     width_mm: float
     depth_mm: float
     takes: tuple[str, ...] = ("telecom",)
+    product: str = ""
+    usable_mm2: float | None = None
 
     def __post_init__(self):
         if self.width_mm <= 0 or self.depth_mm <= 0:
             raise RackError(f"Vertical manager {self.name}: give it a size.")
+        if self.usable_mm2 is not None and not 0 < self.usable_mm2 <= self.width_mm * self.depth_mm:
+            raise RackError(f"Vertical manager {self.name}: its usable area is above 0 and no more "
+                            "than its width times its depth.")  # fmt: skip
         if not self.takes or set(self.takes) - set(OPENING_SERVICES):
             raise RackError(f"Vertical manager {self.name}: it takes "
                             f"{', '.join(OPENING_SERVICES)}.")  # fmt: skip
+
+    @property
+    def inside_mm2(self) -> float:
+        """The area cable may fill: ``usable_mm2``, or the whole of its width times its depth."""
+        return self.usable_mm2 or self.width_mm * self.depth_mm
 
 
 def with_managers(rack_type: RackType, width_mm: float, depth_mm: float, *,

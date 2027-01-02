@@ -52,3 +52,25 @@ slug = "flexible-end"
 carriers = ["conduit"]
 within_in = 12
 source = "NEC 348.30(A): flexible metal conduit fastened within 300 mm (12 in) of each box, cabinet, conduit body or other termination (needs validation, pending)"
+
+[[rule]]
+slug = "fitting-wide"
+carriers = ["basket"]
+from_width_in = 24
+within_in = 18
+source = "Legrand, Cablofil Wire Mesh Cable Tray Installation Instructions, p. 26: supports within 1 ft 6 in of a cross in 24 in wide tray; for every fitting of a tray that wide is ours (needs validation, pending)"
+
+[[rule]]
+slug = "basket-fitting-center"
+carriers = ["basket"]
+bend_from_width_in = 12
+bend_from_deg = 45
+tee_from_width_in = 18
+tee_from_depth_in = 4
+source = "Legrand, Cablofil Wire Mesh Cable Tray Installation Instructions, pp. 25 and 26: a support in the middle of a bend of 45 degrees or more, and of a wye, in tray 12 in wide or more, and a diagonal one under a tee in tray 18 in wide or more and 4 in deep or more (needs validation, pending)"
+
+[[rule]]
+slug = "fitting-center"
+carriers = ["ladder", "ventilated", "solid"]
+from_radius_in = 24
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. APP-16, NEMA recommended support locations for fittings: one at half the angle of a horizontal elbow, and ones under a tee and a cross at two thirds of the radius from each mouth; one diagonal strut under a tee, and only from a 24 in radius, are ours: check NEMA BI 50016 (needs validation, pending)"

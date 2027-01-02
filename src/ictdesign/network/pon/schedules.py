@@ -18,9 +18,9 @@ Every table is a ``draw.sheets.Table``: draw it on a sheet, or write it with ``c
 >>> print(splitter_table(odn).csv().splitlines()[1])
 s1-1,1:4,cabinet,S1-1,olt,,2000,4,4,0
 >>> print(ont_table(odn, pon_class="gpon-b-plus").csv().splitlines()[1])
-ont-1,premises,,s2-1,1,50,2.85,25.74,-23.95,-25.24,yes
+ont-1,premises,,s2-1,1,50,2.85,22.74,-20.95,-22.24,yes
 >>> print(port_table({"OLT-1/1": odn}, pon_class="gpon-b-plus").csv().splitlines()[1])
-OLT-1/1,5,28,4,ont-1,25.74
+OLT-1/1,5,28,4,ont-1,22.74
 >>> for item in bom({"OLT-1/1": odn}):
 ...     print(*item)
 OLT PON port 1 each
@@ -182,8 +182,8 @@ def ont_table(
             Column("OLT receives", 18, "end", unit="dBm"),
             Column("Passes", 12, "middle")]  # fmt: skip
     return Table(title, cols, rows, text_mm, notes=[
-        f"Against {pon_class}: the most loss with the cable margin, and the lowest mean power "
-        "each receiver sees."])  # fmt: skip
+        f"Against {pon_class}: the most the path loses, without the cable margin, and the "
+        "lowest mean power each receiver sees."])  # fmt: skip
 
 
 def port_table(

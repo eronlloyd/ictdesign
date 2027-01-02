@@ -41,17 +41,21 @@ splices, against what a 10GBASE-LR pair can take:
 >>> link = LossInput(wavelength_nm=1310, length_km=2.5, connector_count=2, splice_count=4)
 >>> # Add up its loss
 >>> loss = calculate_loss(link)
->>> [(item.label, item.loss_db) for item in loss.items], loss.total_db
-([('Fiber', 1.0), ('Connectors (mated pairs)', 1.0), ('Splices', 0.4)], 5.4)
+>>> [(item.label, item.loss_db) for item in loss.items], round(loss.nominal_db, 1)
+([('Fiber', 1.0), ('Connectors (mated pairs)', 1.0), ('Splices', 0.4)], 2.4)
 >>> # Can these optics take it?
->>> power = calculate_power(PowerInput.from_preset("10gbase-lr", attenuation_max_db=loss.total_db))
+>>> power = calculate_power(PowerInput.from_loss("10gbase-lr", loss))
 >>> # The most they can take, and what is left
 >>> round(power.max_attenuation_db, 1), round(power.sensitivity_margin_db, 1)
-(6.2, 0.8)
+(6.2, 3.8)
+>>> # Does it work, and does it keep 3 dB for repairs and aging?
+>>> power.passes, power.keeps_margin
+(True, True)
 ```
 
-The parts add up to 2.4 dB. The total also holds 3 dB back for repairs and aging, the library's
-default, and the optics still have 0.8 dB to spare after that.
+The parts add up to 2.4 dB, and the optics have 3.8 dB to spare. The library also asks whether that
+covers a margin for repairs and aging, 3 dB unless you give another. Here it does. A link that
+can't keep the margin still works, so the two answers stay apart.
 
 The sheet shows each line of that sum and where the budget goes:
 

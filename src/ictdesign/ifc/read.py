@@ -11,8 +11,13 @@ the layout and plant they were made from.
   columns of architects' models; trays and ducts of MEP ones) as a ``mesh`` whose first face is
   the profile; boolean cuts keep the solid they cut. ``kernel=True`` reads the rest through
   IfcOpenShell's geometry kernel: other shapes, such as boundary representations, and walls and
-  slabs with their openings cut out. The openings are elements of the model too, for what they
-  say (a shaft); the writers leave them out.
+  slabs with their openings cut out. The openings are elements of the model too, and say what
+  they cut (``Element.voids``); a door or window says which one it stands in (``fills``).
+  ``whole=True`` reads every site, building and story, and what stands on them. Add your parts to
+  such a model and write it back: the building's own objects keep their class, GlobalId, place,
+  openings and properties. Lost are materials, layers, colors, classifications, grids, annotations,
+  terrain, map coordinates, and what no site, building, story or room holds; a class that needs its
+  material layers (``IfcWallStandardCase``) is written as the plain one.
 * ``to_layout(model)`` rebuilds the ``Layout`` and, when the file has cables, the ``Plant``
   that ``ifc.write`` wrote: the floor, its spaces and keepouts, the pathways (from
   ``ICT_PathwayDesign``), the racks with their devices (catalog types by slug, others from the
@@ -41,13 +46,14 @@ TR 1 ((500.0, 1500.0), (3500.0, 1500.0)) generic:runway-12
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from .. import precision
 from ..errors import ICTDesignError
-from ..precision import EPS
 from . import require_ifcopenshell
-from .model import Element, ElementType, Geometry, Group, IfcModel, Port, System
+from .model import Element, ElementType, Geometry, Group, IfcModel, Level, Port, System
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.connections import Plant
@@ -63,6 +69,9 @@ _SCALED = {
     "IfcPowerMeasure": ("POWERUNIT", 1.0),
     "IfcAreaMeasure": ("AREAUNIT", 1.0), "IfcVolumeMeasure": ("VOLUMEUNIT", 1.0),
 }  # fmt: skip
+# What an element, type or level says in a field of its own, or the writer works out.
+_TOLD = {"GlobalId", "OwnerHistory", "Name", "Description", "ObjectType", "ElementType", "Tag",
+         "PredefinedType", "CompositionType", "ApplicableOccurrence", "Elevation"}  # fmt: skip
 _LENGTHS = {"IfcLengthMeasure", "IfcPositiveLengthMeasure", "IfcNonNegativeLengthMeasure"}
 
 
@@ -86,7 +95,7 @@ class _Reader:
     what holds each object, so that it is looked up once and not for every story."""
 
     def __init__(self, f, story: str | None, kernel: bool = False,
-                 above: dict[int, Any] | None = None):  # fmt: skip
+                 above: dict[int, Any] | None = None, whole: bool = False):  # fmt: skip
         import ifcopenshell.util.element as ue
         import ifcopenshell.util.placement as up
         import ifcopenshell.util.unit as uu
@@ -94,6 +103,7 @@ class _Reader:
 
         self.f, self.ue, self.up, self.np = f, ue, up, np
         self.above = {} if above is None else above
+        self.whole, self._simple = whole, cast("dict[str, list[tuple[str, bool]]]", {})
         self.use_kernel, self._settings = kernel, cast(Any, None)
         self._whole = cast(Any, None)
         self.scales: dict[str, float] = {}
@@ -127,12 +137,17 @@ class _Reader:
     def frame(self, obj) -> tuple[tuple[float, float, float], tuple[float, float]]:
         m = self.inverse @ self.matrix(obj)
         x, y = float(m[0][0]), float(m[1][0])
-        n = (x * x + y * y) ** 0.5 or 1.0
+        n = (x * x + y * y) ** 0.5
+        if n <= precision.EPS:  # its x axis is upright, which ``tilt`` tells
+            x, y, n = 1.0, 0.0, 1.0
         origin = (_r(m[0][3]), _r(m[1][3]), _r(m[2][3]))
         return origin, (round(x / n, 9) + 0.0, round(y / n, 9) + 0.0)
 
     def in_story(self, obj) -> bool:
-        """Whether an element or space is in the story, directly or through what holds it."""
+        """Whether an element or space is in the story, directly or through what holds it; in
+        any part of a model that is read whole."""
+        if self.whole:
+            return self.level(obj) is not None
         seen, story = 0, self.story.id()
         while obj is not None and seen < 64:
             n = obj.id()
@@ -148,7 +163,88 @@ class _Reader:
         nxt = self.ue.get_container(obj) or self.ue.get_aggregate(obj)
         if nxt is None and obj.is_a("IfcSpatialZone"):  # referenced by its story
             nxt = self.referenced.get(obj.id())
+        if nxt is None and obj.is_a("IfcFeatureElementSubtraction"):  # held by what it cuts
+            nxt = self.host(obj)
         return nxt
+
+    def host(self, opening):
+        """What an opening is cut through, or None."""
+        rel = next(iter(getattr(opening, "VoidsElements", ()) or ()), None)
+        return rel.RelatingBuildingElement if rel else None
+
+    def level(self, obj):
+        """The nearest site, building, story or other spatial part that holds an object, or the
+        room an element is contained in; None for one that nothing holds."""
+        room = not obj.is_a("IfcSpace")
+        for _ in range(64):
+            n = obj.id()
+            if n not in self.above:
+                self.above[n] = self._holder(obj)
+            obj = self.above[n]
+            if obj is None or obj.is_a("IfcProject"):
+                return None
+            if obj.is_a("IfcSpatialStructureElement") and (room or not obj.is_a("IfcSpace")):
+                return obj
+        return None
+
+    def attributes(self, obj) -> tuple[tuple[str, Any], ...]:
+        """What the class itself adds: a door's width, a site's latitude."""
+        cls = obj.is_a()
+        if cls not in self._simple:
+            from ifcopenshell import ifcopenshell_wrapper as wrapper
+
+            schema = cast(Any, wrapper.schema_by_name(self.f.schema_identifier))
+            self._simple[cls] = [
+                (a.name(), "LengthMeasure" in str(a.type_of_attribute()))
+                for a in schema.declaration_by_name(cls).as_entity().all_attributes()
+                if a.name() not in _TOLD and not (a.name() == "LongName" and cls == "IfcSpace")
+            ]
+        out = []
+        for name, length in self._simple[cls]:
+            v = getattr(obj, name)
+            if isinstance(v, (str, bool, int, float)) or (
+                    isinstance(v, tuple) and v and all(isinstance(n, int) for n in v)):  # fmt: skip
+                if (name, v) == ("AssemblyPlace", "FACTORY"):
+                    continue  # as the writer has it
+                out.append((name, self.length(v) if length and isinstance(v, float) else v))
+        return tuple(out)
+
+    def levels(self) -> list[Level]:
+        """Every site, building, story and other spatial part but rooms, what holds one first."""
+        found = [s for s in self.f.by_type("IfcSpatialStructureElement")
+                 if not s.is_a("IfcSpace")]  # fmt: skip
+        keys = {s.id() for s in found}
+
+        def parent(s):
+            up = self.ue.get_aggregate(s)
+            return up if up is not None and up.id() in keys else None
+
+        def depth(s) -> int:
+            n = 0
+            while (s := parent(s)) is not None and n < 64:
+                n += 1
+            return n
+
+        out = []
+        for s in sorted(found, key=lambda s: (depth(s), s.id())):
+            up, (origin, ax) = parent(s), self.frame(s)
+            out.append(Level(_key(s), s.is_a(), s.Name or "", _key(up) if up is not None else "",
+                             origin, ax, s.Description or "", self.definitions(s)[0],
+                             self.attributes(s)))  # fmt: skip
+        return out
+
+    def tilt(self, obj):
+        """How an element leans out of plan, as a rotation in its own upright frame; None for one
+        that stands upright."""
+        m = (self.inverse @ self.matrix(obj))[:3, :3]
+        n = math.hypot(m[0][0], m[1][0])
+        x, y = (m[0][0] / n, m[1][0] / n) if n > precision.EPS else (1.0, 0.0)
+        r = self.np.array([[x, y, 0.0], [-y, x, 0.0], [0.0, 0.0, 1.0]]) @ m
+        return (
+            None
+            if self.np.allclose(r, self.np.identity(3), atol=precision.UPRIGHT_TOLERANCE)
+            else r
+        )
 
     # --- values -------------------------------------------------------------------------------
 
@@ -169,7 +265,7 @@ class _Reader:
             named = self.f.by_type("IfcUnitAssignment")
             there = any(getattr(u, "UnitType", "") == unit for a in named for u in a.Units)
             k = uu.calculate_unit_scale(self.f, unit) / size if there else 1.0
-            self.scales[unit] = 1.0 if abs(k - 1.0) < EPS else k
+            self.scales[unit] = 1.0 if abs(k - 1.0) < precision.EPS else k
         return self.scales[unit]
 
     def pset(self, d) -> tuple[str, tuple]:
@@ -383,6 +479,11 @@ class _Reader:
         geometry, style = self.body(obj)
         t = self.ue.get_type(obj)
         parent = self.ue.get_aggregate(obj)
+        if (lean := self.tilt(obj)) is not None:
+            if not geometry and t is not None:  # its type stands upright
+                shared = self.element_type(t)
+                geometry, style = shared.geometry, shared.style
+            geometry = tuple(_leaning(g, lean) for g in geometry)
         part_of = ""
         if parent is not None and (parent.is_a("IfcElement") or (
                 obj.is_a("IfcSpace") and parent.is_a("IfcSpace"))):  # fmt: skip
@@ -407,6 +508,9 @@ class _Reader:
         if not predefined and t is not None:  # a typed occurrence leaves it to its type
             predefined = getattr(t, "PredefinedType", None) or ""
             predefined = "" if predefined == "NOTDEFINED" else predefined
+        host = self.host(obj) if obj.is_a("IfcFeatureElementSubtraction") else None
+        filled = next(iter(getattr(obj, "FillsVoids", ()) or ()), None)
+        level = self.level(obj) if self.whole else None
         return Element(_key(obj), obj.is_a(), predefined,
                        getattr(obj, "ObjectType", None) or "", obj.Name or "", origin, ax,
                        description=description, tag=getattr(obj, "Tag", None) or "",
@@ -415,7 +519,12 @@ class _Reader:
                        ports=self.ports(obj, origin), parent=part_of, space=space,
                        systems=systems,
                        assigned_to=tuple(f"ifc:{g}" for g in str(carriers).split()),
-                       supports=tuple(f"ifc:{g}" for g in str(holds).split()))  # fmt: skip
+                       supports=tuple(f"ifc:{g}" for g in str(holds).split()),
+                       attributes=self.attributes(obj),
+                       voids=_key(host) if host is not None else "",
+                       fills=_key(filled.RelatingOpeningElement) if filled else "",
+                       level=_key(level) if level is not None and level != self.story
+                       else "")  # fmt: skip
 
     def element_type(self, t) -> ElementType:
         psets = tuple(self.pset(d) for d in t.HasPropertySets or () if d.is_a("IfcPropertySet"))
@@ -426,7 +535,7 @@ class _Reader:
             break
         return ElementType(_key(t), t.is_a(), getattr(t, "PredefinedType", None) or "",
                            getattr(t, "ElementType", None) or "", t.Name or "", psets,
-                           geometry, style)  # fmt: skip
+                           geometry, style, attributes=self.attributes(t))  # fmt: skip
 
     def rooms_together(self, spaces: set[str]) -> list[Group]:
         """The zones (``IfcZone``) that hold any of these spaces, such as an apartment's rooms."""
@@ -446,12 +555,20 @@ class _Reader:
         project = f.by_type("IfcProject")[0]
         site = next(iter(f.by_type("IfcSite")), None)
         building = next(iter(f.by_type("IfcBuilding")), None)
-        elevation = self.matrix(self.story)[2][3]
+        at = self.matrix(self.story)
+        n = math.hypot(at[0][0], at[1][0]) or 1.0
         story_psets, _ = self.definitions(self.story)
         m = IfcModel(schema, project.Name or "", site.Name if site else "",
                      building.Name if building and not self.on_site else "",
                      "" if self.on_site else self.story.Name or "", _key(self.story),
-                     _r(float(elevation)), story_psets=story_psets)  # fmt: skip
+                     _r(at[2][3]), story_psets=story_psets,
+                     site_key=_key(site) if site else "",
+                     building_key=_key(building) if building and not self.on_site else "",
+                     story_at_mm=(_r(at[0][3]), _r(at[1][3])),
+                     story_x_axis=(round(float(at[0][0]) / n, 9) + 0.0,
+                                   round(float(at[1][0]) / n, 9) + 0.0),
+                     project_key=_key(project) if self.whole else "",
+                     levels=self.levels() if self.whole else [])  # fmt: skip
         by_id = lambda e: e.id()  # noqa: E731 (a sort key)
         m.spaces = [self.element(s) for s in sorted(f.by_type("IfcSpace"), key=by_id)
                     if self.in_story(s)]  # fmt: skip
@@ -475,7 +592,17 @@ class _Reader:
         return m
 
 
-def from_ifc(file: Any, *, story: str | None = None, kernel: bool = False) -> IfcModel:
+def _leaning(g: Geometry, r) -> Geometry:
+    """A mesh or disk as it stands, in an upright frame."""
+
+    def at(ps):
+        return tuple(tuple(round(float(v), 6) + 0.0 for v in r @ p) for p in ps)
+
+    return replace(g, points=at(g.points), path=at(g.path))
+
+
+def from_ifc(file: Any, *, story: str | None = None, kernel: bool = False,
+             whole: bool = False) -> IfcModel:  # fmt: skip
     """An ``ifcopenshell.file`` as an ``IfcModel``: its first story, or the one named
     ``story``; the site, for a file with no story (an outside plant model, ``ifc.osp``). With
     ``kernel``, a body ``ifc.read`` does not read itself (a boundary representation, a swept
@@ -490,6 +617,10 @@ def from_ifc(file: Any, *, story: str | None = None, kernel: bool = False) -> If
     kernel
         Whether to triangulate other bodies with IfcOpenShell's geometry kernel, and cut the
         openings out of the walls and slabs that have them.
+    whole
+        Whether to read every site, building and story with what is on them, to write the model
+        back with your own parts in it. Places are still from ``story``'s, and a part that you add
+        is on that story.
 
     Returns
     -------
@@ -502,7 +633,7 @@ def from_ifc(file: Any, *, story: str | None = None, kernel: bool = False) -> If
         The file has no such story.
     """
     require_ifcopenshell()
-    return _Reader(file, story, kernel).model()
+    return _Reader(file, story, kernel, whole=whole).model()
 
 
 def _open(path: str | Path):
@@ -516,7 +647,8 @@ def _open(path: str | Path):
     return f
 
 
-def read_ifc(path: str | Path, *, story: str | None = None, kernel: bool = False) -> IfcModel:
+def read_ifc(path: str | Path, *, story: str | None = None, kernel: bool = False,
+             whole: bool = False) -> IfcModel:  # fmt: skip
     """An IFC file on disk as an ``IfcModel`` (``from_ifc``).
 
     Parameters
@@ -528,6 +660,8 @@ def read_ifc(path: str | Path, *, story: str | None = None, kernel: bool = False
     kernel
         Whether to triangulate other bodies with IfcOpenShell's geometry kernel, and cut the
         openings out of the walls and slabs that have them.
+    whole
+        Whether to read every site, building and story (``from_ifc``).
 
     Returns
     -------
@@ -539,7 +673,7 @@ def read_ifc(path: str | Path, *, story: str | None = None, kernel: bool = False
     IfcReadError
         The file cannot be read, or has no such story.
     """
-    return from_ifc(_open(path), story=story, kernel=kernel)
+    return from_ifc(_open(path), story=story, kernel=kernel, whole=whole)
 
 
 # --- the library's own files --------------------------------------------------------------------

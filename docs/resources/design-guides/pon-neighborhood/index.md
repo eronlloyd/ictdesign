@@ -24,7 +24,7 @@ ictdesign](../../../intro/install.md); the pages also read well without it.
 | Splitters | 20 of 1:32, five in each hub | [The serving area](serving-area.md) |
 | Terminals | 108, each for up to six homes | [The network on the streets](network.md) |
 | Cable | 11 km of feeder and distribution, 22 km of drops | [The network on the streets](network.md) |
-| Loss, at worst | 25.7 dB downstream, of 29 dB allowed | [The loss budget](loss-budget.md) |
+| Loss, at worst | 22.7 dB downstream, of 29 dB allowed | [The loss budget](loss-budget.md) |
 | Attenuators | 1 dB on every port | [The loss budget](loss-budget.md) |
 | Poles, if aerial | 289, with 303 spans | [Poles or ducts](outside-plant.md) |
 | Addresses | IPv4 and IPv6 for every host | [Speeds and addresses](addresses.md) |

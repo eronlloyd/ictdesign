@@ -47,6 +47,15 @@ def test_attenuator_and_overload_follow_the_least_fiber_loss():
     assert check(odn, pon_class="xgs-pon-n1", min_fiber_db_per_km=0.25) == []
 
 
+def test_a_path_that_works_without_keeping_the_margin_is_a_warning():
+    odn = pon.cascaded([4, 8], 12000, distribution_m=[800], drop_m=50)
+    found = check(odn, pon_class="gpon-b-plus")
+    assert errors(found) == [] and kinds(found) == ["margin"] and len(found) == 32
+    b = pon.ont_budgets(odn.graph, pon_class="gpon-b-plus", write=False)["ont-1"]
+    assert b.passes and not b.keeps_margin and 0 < b.spare_db < 3
+    assert check(odn, pon_class="gpon-b-plus", margin_db=1) == []
+
+
 def test_orl_from_the_olt_and_the_onus():
     odn = pon.centralized(32, 3000, distribution_m=400, drop_m=50)
     # Grade 4 (flat, 26 dB) connectors bring the return loss under the class floor.

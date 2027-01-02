@@ -36,13 +36,13 @@ def worst(splits: tuple[int, ...], pon_class: str) -> tree.OntLoss:
     1 km between stages, 150 m drops.
 
     >>> round(worst((8, 8), "gpon-b-plus").margin_db, 2)
-    -1.34
+    1.66
     """
     dist = [DISTRIBUTION_M] * (len(splits) - 1)
     feeder = FEEDER_M + (DISTRIBUTION_M if len(splits) == 1 else 0.0)
     plan = tree.gpon(list(splits), feeder_m=feeder, distribution_m=dist, drop_m=DROP_M)
     losses = tree.ont_losses(plan, pon_class=pon_class, write=False)
-    return max(losses.values(), key=lambda o: o.loss.total_db)
+    return max(losses.values(), key=lambda o: o.loss.nominal_db)
 
 
 def plan_rows() -> list[tuple[str, ...]]:
@@ -50,7 +50,7 @@ def plan_rows() -> list[tuple[str, ...]]:
     in each class.
 
     >>> plan_rows()[5][:3]
-    ('1:8 → 1:8', '64', '29.3 dB')
+    ('1:8 → 1:8', '64', '26.3 dB')
     """
     out: list[tuple[str, ...]] = []
     for sp in PLANS:
@@ -58,7 +58,7 @@ def plan_rows() -> list[tuple[str, ...]]:
         for s in sp:
             n *= s
         marg = [worst(sp, c).margin_db for c in CLASSES]
-        out.append((_name(sp), f"{n}", f"{worst(sp, CLASSES[0]).loss.total_db:.1f} dB",
+        out.append((_name(sp), f"{n}", f"{worst(sp, CLASSES[0]).loss.nominal_db:.1f} dB",
                     *(f"{m:+.1f} dB" for m in marg)))  # fmt: skip
     return out
 
@@ -75,7 +75,7 @@ def plan_table() -> DataTable:
         for s in sp:
             n *= s
         rows.append({"id": "x".join(f"{s}" for s in sp), "plan": _name(sp), "onts": n,
-                     "worst_loss_db": round(worst(sp, CLASSES[0]).loss.total_db, 2),
+                     "worst_loss_db": round(worst(sp, CLASSES[0]).loss.nominal_db, 2),
                      **{f"margin_{c.replace('-', '_')}_db": round(worst(sp, c).margin_db, 2)
                         for c in CLASSES},
                      "source": "network.pon.tree with the optical.budget defaults"})  # fmt: skip
@@ -116,8 +116,9 @@ def _plans_drawing() -> "Drawing":
         f"Every plan reaches {FEEDER_M / 1000 + DISTRIBUTION_M / 1000:g} km to its last "
         f"splitter, with {DROP_M:g} m drops. A splitter's loss roughly adds 3 dB for every "
         "doubling, so 1:8 then 1:4 costs about the same as one 1:32; the extra connectors "
-        "and splices of a cascade cost a little more. A negative margin fails the class: "
-        "1:8 then 1:8 needs C+ optics, or a shorter feeder.", plans.width, FONT_MM,
+        "and splices of a cascade cost a little more. A negative margin fails the class. "
+        "Keep about 3 dB for repairs and aging: 1:8 then 1:8 works on B+ but leaves less, so use "
+        "C+ optics or a shorter feeder.", plans.width, FONT_MM,
         heading="How to read it")  # fmt: skip
     return compose([[column([table(plans), how, table(split)], GAP_MM), chart(_margin_chart())]],
                    "PON split plans and loss")  # fmt: skip
@@ -148,13 +149,14 @@ def split_plans() -> ReferenceSheet:
         alt=alt,
         notes=(
             "Losses are network.pon.tree's worst case: the splitters' largest insertion loss, "
-            "fiber at the budget's attenuation, and its default connectors, splices and cable "
-            "margin. GPON downstream; XGS-PON N1 upstream.",
+            "fiber at the budget's attenuation, and its default connectors and "
+            "splices. Plan to keep about 3 dB of the margin for repairs and aging. GPON "
+            "downstream; XGS-PON N1 upstream.",
         ),
         sources=tuple(dict.fromkeys(pon_splitter(n).source for n in _RATIOS)),
         verify=("ITU-T G.984.2, G.9807.1 classes and G.671 splitter limits (#374)",),
         formats=("wide", "letter", "a4"),
         data=(plan_table(),),
         category="PON and FTTx",
-        revision=3,  # r3: IBM Plex and the new logo
+        revision=4,  # r4: the margin to keep is no longer counted as loss
     )

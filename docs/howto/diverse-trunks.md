@@ -254,10 +254,10 @@ asks for separate corridors, this layout doesn't meet it. The limit on `shared_t
 >>> # The price of the second tray
 >>> more = second_tray(best.cabling)
 >>> round(more.tray_m), more.supports, more.corridor_mm, more.was_mm
-(47, 28, 2489, 1830)
+(47, 32, 2489, 1830)
 ```
 
-It adds 47 m of tray on 28 more supports. The main corridors have to be 2,489 mm wide or wider, for both trays
+It adds 47 m of tray on 32 more supports. The main corridors have to be 2,489 mm wide or wider, for both trays
 and their fittings, where the rules allow 1,830 mm. Two 30 in trays need 3,098 mm, and the planner says so when
 the rules don't allow a corridor that wide.
 
