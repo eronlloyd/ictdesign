@@ -375,20 +375,32 @@ _BASKET_WIRE_MM = 5.0  # a wire basket's wire, for drawing
 _VENT_MM = 40.0  # the opening between two strips of a ventilated tray's bottom, for drawing
 
 
+def _ventilated(c: Component) -> bool:
+    """Whether a tray's bottom has openings across it: a ventilated trough or channel."""
+    return c.carrier == "ventilated" or c.product.ventilated
+
+
+def _strips(lo: float, hi: float) -> list[tuple[float, float]]:
+    """Where each strip of a ventilated bottom starts and ends, from ``lo`` to ``hi`` along it."""
+    from ..pathways.detail import RUNG_PITCH_MM
+
+    pitch = RUNG_PITCH_MM["ventilated"]
+    n = max(1, int((hi - lo) // pitch))
+    each = min(pitch, hi - lo)
+    first = lo + (hi - lo - n * each) / 2 + _VENT_MM / 2
+    return [(x := first + i * each, max(x, x + each - _VENT_MM)) for i in range(n)]
+
+
 def _open_shape(c: Component, length: float) -> tuple[Geometry, ...]:
     """A basket's wires, or a ventilated tray's sides and the strips of its bottom."""
-    from ..pathways.detail import MESH_MM, RUNG_PITCH_MM
+    from ..pathways.detail import MESH_MM
 
     w, d, t = c.product.width_mm, c.product.depth_mm, _SHEET_MM
-    if c.carrier == "ventilated":
-        out = [Geometry("box", (0.0, _r(y), 0.0, _r(length), t, _r(d)))
-               for y in (-w / 2 - t, w / 2)]  # fmt: skip
-        pitch = RUNG_PITCH_MM["ventilated"]
-        n = max(1, int(length // pitch))
-        for i in range(n):
-            x = (length - n * pitch) / 2 + i * pitch + _VENT_MM / 2
-            out.append(Geometry("box", (_r(x), _r(-w / 2), 0.0, _r(pitch - _VENT_MM), _r(w), t)))
-        return tuple(out)
+    if _ventilated(c):
+        sides = (Geometry("box", (0.0, _r(y), 0.0, _r(length), t, _r(d)))
+                 for y in (-w / 2 - t, w / 2))  # fmt: skip
+        return (*sides, *(Geometry("box", (_r(x0), _r(-w / 2), 0.0, _r(x1 - x0), _r(w), t))
+                          for x0, x1 in _strips(0.0, length)))  # fmt: skip
     across, along = MESH_MM
     r = _BASKET_WIRE_MM / 2
     low, half = r, w / 2 + r
@@ -412,7 +424,7 @@ def _spread(a: float, b: float, pitch: float) -> list[float]:
 def _carrier_shape(c: Component, length: float, detail: str = "usual") -> tuple[Geometry, ...]:
     """A carrier's cross-section swept along its local x, with a basket's wires and a ventilated
     tray's openings in ``fine`` detail."""
-    if detail == "fine" and c.carrier in ("basket", "ventilated"):
+    if detail == "fine" and (c.carrier == "basket" or _ventilated(c)):
         return _open_shape(c, length)
     w, d = c.product.width_mm, c.product.depth_mm
     if c.carrier == "conduit":
@@ -574,7 +586,7 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
             level = (replace(g, path=tuple((_r(x - c.reach_mm), y, z) for x, y, z in g.path))
                      for g in _open_shape(c, 2 * c.reach_mm))  # fmt: skip
             return (*climb, *other, *level)
-        return _vertical_shape(c)
+        return _vertical_shape(c, detail)
     if c.kind == "connector":
         return _splice_plates(c, d)
     if c.kind == "reducer" and c.arm_depths_mm:
@@ -585,6 +597,8 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
         shape = _swept_shape(c, d)
         if detail == "fine" and c.carrier == "ladder":
             return (*_turn_rungs(c), *shape[1:])  # rungs in place of a floor
+        if detail == "fine" and _ventilated(c):
+            return (*_turn_strips(c), *shape[1:])
         return shape
     return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(_SHEET_MM * 3))),
             Geometry("prism", outline=_frame_outline(h), z0=0.0, dz=_r(d)))  # fmt: skip
@@ -689,9 +703,7 @@ def _turn_rungs(c: Component) -> tuple[Geometry, ...]:
     pitch, half = 228.6, RUNG_MM / 2
     rungs: list[tuple[tuple[float, float], tuple[float, float]]] = []
     if c.kind == "bend" and len(edges) == 2:
-        one, other = edges
-        if math.dist(one[0], other[0]) > math.dist(one[0], other[-1]):
-            other = other[::-1]
+        one, other = _sides(edges)
         longest = max(sum(map(math.dist, e, e[1:])) for e in (one, other))
         n = 2 * max(1, round(longest / pitch))
         a, b = _evenly(one, n), _evenly(other, n)
@@ -706,6 +718,8 @@ def _turn_rungs(c: Component) -> tuple[Geometry, ...]:
                       for y0, y1 in _across_ring(ring, x)]  # fmt: skip
         if c.branch_hand:  # a wye's last rungs would end in the open mouth of its branch
             rungs = [r for r in rungs if all(_on_a_side(q, edges) for q in r)]
+        else:
+            rungs = _tied(c, rungs, edges, u)
     out = []
     for (x0, y0), (x1, y1) in rungs:
         long = math.dist((x0, y0), (x1, y1)) or 1.0
@@ -714,6 +728,66 @@ def _turn_rungs(c: Component) -> tuple[Geometry, ...]:
         out.append(Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in quad),
                             z0=0.0, dz=25.0))  # fmt: skip
     return tuple(out)
+
+
+def _tied(c: Component, rungs, edges, u) -> list:
+    """A tee's or cross's rungs, with one more across each open mouth that some of them end in: it
+    runs from rail to rail, and they end on it instead of in the air."""
+    ax = _dir(*c.arms[0])
+    widths = c.arm_widths_mm or (c.width_mm,) * len(c.arms)
+    out = list(rungs)
+    for (x, y), wide in zip(c.arms, widths, strict=True):
+        vx, vy = _local(ax, (x, -y))
+        if abs(vx * u[0] + vy * u[1]) > 0.5:  # the run's own mouths: its rungs lie along them
+            continue
+        reach = c.reach_along((x, y)) - RUNG_MM / 2  # where the rung across this mouth lies
+        found = False
+        for i, ends in enumerate(out):
+            new = []
+            for q in ends:
+                past = q[0] * vx + q[1] * vy - reach
+                if past > 0 and not _on_a_side(q, edges):
+                    q, found = (q[0] - vx * past, q[1] - vy * past), True
+                new.append(q)
+            out[i] = (new[0], new[1])
+        if found:
+            out.append(((vx * reach - vy * wide / 2, vy * reach + vx * wide / 2),
+                        (vx * reach + vy * wide / 2, vy * reach - vx * wide / 2)))  # fmt: skip
+    return out
+
+
+def _sides(edges) -> tuple[list, list]:
+    """A bend's two sides, both from its first arm to its second."""
+    one, other = edges
+    if math.dist(one[0], other[0]) > math.dist(one[0], other[-1]):
+        other = other[::-1]
+    return one, other
+
+
+def _turn_strips(c: Component) -> tuple[Geometry, ...]:
+    """The strips of a ventilated tray's bottom on a fitting: fanned across a bend, and across the
+    run that goes straight through a tee, cross or reducer."""
+    outline, edges, u = _own_frame(c)
+    rings: list[tuple[tuple[float, float], ...]] = []
+    if c.kind == "bend" and len(edges) == 2:
+        one, other = _sides(edges)
+        long = max(sum(map(math.dist, e, e[1:])) for e in (one, other))
+        n = 2 * len(_strips(0.0, long)) + 1
+        a, b = _evenly(one, n), _evenly(other, n)
+        rings = [(a[i], a[i + 1], b[i + 1], b[i]) for i in range(1, n, 2)]
+    else:
+        ring = [_turned(q, (u[0], -u[1])) for q in outline]
+        for x0, x1 in _strips(min(x for x, _ in ring), max(x for x, _ in ring)):
+            xs = (x0, (x0 + x1) / 2, x1)
+            cuts = [_across_ring(ring, x + _OFF_MM) for x in xs]
+            if len({len(cut) for cut in cuts}) > 1:  # it forks within the strip: square it off
+                cuts = [cuts[1]] * 3
+            for spans in zip(*cuts, strict=True):
+                lower = [(x, y) for x, (y, _) in zip(xs, spans, strict=True)]
+                upper = [(x, y) for x, (_, y) in zip(xs, spans, strict=True)]
+                rings.append(tuple(_turned(q, u) for q in (*lower, *reversed(upper))))
+    return tuple(Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in ring), z0=0.0,
+                          dz=_r(_SHEET_MM * 1.5)) for ring in rings)  # fmt: skip
 
 
 def _on_a_side(q: tuple[float, float], edges: Sequence[Sequence[tuple[float, float]]]) -> bool:
@@ -1013,34 +1087,37 @@ def _jumpers(layout: Layout, schema: str) -> list[Element]:
 def _swept_shape(c: Component, d: float) -> tuple[Geometry, ...]:
     """A bend, tee or cross as drawn in plan (``components.fitting_outline``): its floor, and
     a thin side wall along each edge between the arms' mouths, in the fitting's own frame."""
+    outline, _, _ = _own_frame(c)
+    floor = Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in outline), z0=0.0,
+                     dz=_r(_SHEET_MM * 3))  # fmt: skip
+    return (floor, *_edge_walls(c, 0.0, d))
+
+
+def _edge_walls(c: Component, z0: float, z1: float, *, off: float = 0.0,
+                thick: float = _SHEET_MM * 2) -> tuple[Geometry, ...]:  # fmt: skip
+    """A thin upright along each side edge of a plan fitting, in its own frame, between two
+    heights: inside the edge, or from ``off`` outside it when that is given."""
     from ..geometry.plan import inside
-    from ..pathways.components import fitting_outline
 
-    ax = _dir(*c.arms[0])
-    p = c.points[0][:2]
-
-    def local(q):
-        x, y = _local(ax, (q[0] - p[0], -(q[1] - p[1])))
-        return _r(x), _r(y)
-
-    outline, edges = fitting_outline(c)
-    out = [Geometry("prism", outline=tuple(local(q) for q in outline), z0=0.0,
-                    dz=_r(_SHEET_MM * 3))]  # fmt: skip
-    t = _SHEET_MM * 2
+    outline, edges, _ = _own_frame(c)
+    near, far = (-off, -off - thick) if off else (0.0, thick)
+    out = []
     for edge in edges:
-        inner = []
+        sides: tuple[list, list] = ([], [])
         for i, q in enumerate(edge):
             a, b = edge[max(i - 1, 0)], edge[min(i + 1, len(edge) - 1)]
             dx, dy = b[0] - a[0], b[1] - a[1]
             n = math.hypot(dx, dy) or 1.0
             nx, ny = -dy / n, dx / n
-            if not inside((q[0] + nx * t, q[1] + ny * t), outline):
+            if not inside((q[0] + nx * thick, q[1] + ny * thick), outline):
                 nx, ny = -nx, -ny
-            inner.append((q[0] + nx * t, q[1] + ny * t))
-        ring = [*edge, *reversed(inner)]
+            for side, by in zip(sides, (near, far), strict=True):
+                side.append((q[0] + nx * by, q[1] + ny * by))
+        ring = [*sides[0], *reversed(sides[1])]
         if len(set(ring)) < 3:  # an edge of one point (where two mouths meet) has no wall
             continue
-        out.append(Geometry("prism", outline=tuple(local(q) for q in ring), z0=0.0, dz=_r(d)))
+        out.append(Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in ring), z0=_r(z0),
+                            dz=_r(z1 - z0)))  # fmt: skip
     return tuple(out)
 
 
@@ -1055,41 +1132,80 @@ def _across(ring, y0: float, y1: float) -> Geometry:
                                 for o, hs in faces))  # fmt: skip
 
 
-def _vertical_shape(c: Component) -> tuple[Geometry, ...]:
+def _vertical_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
     """A vertical bend or tee from its side view (``components.vertical_outline``) swept
     across the tray, in its frame (x along its first arm): side walls (rails on ladder and
     runway) and a bottom sheet; a vertical tee also has its level run straight through."""
-    from ..pathways.components import vertical_outline
+    from ..pathways.components import BEND_SEGMENTS, vertical_outline
 
     w, d = c.product.width_mm, c.depth_mm
     t = _SHEET_MM * 2
     ladder = c.carrier in ("ladder", "runway")
     rail = RAIL_MM[0] if c.carrier == "runway" else d
     walls = vertical_outline(c, band=(0.0, min(rail, d)))
-    floor = () if ladder else vertical_outline(c, band=(0.0, _SHEET_MM * 1.5))
+    strips = detail == "fine" and _ventilated(c)
+    sheets = () if ladder else vertical_outline(c, band=(0.0, _SHEET_MM * 1.5))
+    # a ventilated one is every second piece round the sweep, so its first and last are open
+    floor = [_every_other(r) if strips else [list(r)] for r in sheets]
     out: list[Geometry] = []
     for i, wall in enumerate(walls):
         flip = -1.0 if i else 1.0  # a tee's second arm runs the other way along x
         ring = [(flip * x, z) for x, z in wall]
         out += [_across(ring, -w / 2 - t, -w / 2), _across(ring, w / 2, w / 2 + t)]
         if floor:
-            out.append(_across([(flip * x, z) for x, z in floor[i]], -w / 2, w / 2))
+            out += [_across([(flip * x, z) for x, z in piece], -w / 2, w / 2)
+                    for piece in floor[i]]  # fmt: skip
         if ladder:
             out += [_across([(flip * x, z) for x, z in rung], -w / 2, w / 2)
                     for rung in _swept_rungs(c)]  # fmt: skip
+        if BEND_SEGMENTS in c.fitted:
+            for plate in _segment_plates(c):
+                out += [_across(plate, y, y + t) for y in (-w / 2 - 2 * t, w / 2 + t)]
     if c.kind == "vertical-tee":
         r = c.reach_mm
         out += [Geometry("box", (_r(-r), _r(-w / 2 - t), 0.0, _r(2 * r), _r(t), _r(d))),
                 Geometry("box", (_r(-r), _r(w / 2), 0.0, _r(2 * r), _r(t), _r(d)))]  # fmt: skip
         if c.vertical == "up" and not ladder:  # a branch rising off it: the bottom runs on
-            out.append(Geometry("box", (_r(-r), _r(-w / 2), 0.0, _r(2 * r), _r(w),
-                                        _r(_SHEET_MM * 1.5))))  # fmt: skip
+            along = _strips(-r, r) if strips else [(-r, r)]
+            out += [Geometry("box", (_r(x0), _r(-w / 2), 0.0, _r(x1 - x0), _r(w),
+                                     _r(_SHEET_MM * 1.5))) for x0, x1 in along]  # fmt: skip
     return tuple(out)
+
+
+def _every_other(ring: Sequence[tuple[float, float]]) -> list[list[tuple[float, float]]]:
+    """Every second piece along a side-view ring of a swept sheet, its two faces the same number of
+    points: the strips of a ventilated bottom."""
+    half = len(ring) // 2
+    one, other = ring[:half], ring[half:][::-1]
+    n = 2 * len(_strips(0.0, sum(map(math.dist, one, one[1:])))) + 1
+    a, b = _evenly(one, n), _evenly(other, n)
+    return [[a[i], a[i + 1], b[i + 1], b[i]] for i in range(1, n, 2)]
+
+
+def _segment_plates(c: Component) -> list[list[tuple[float, float]]]:
+    """The plates over each joint inside a vertical bend made of segments, in its side view."""
+    from ..pathways.components import SPLICE_MM, vertical_outline
+
+    [ring] = vertical_outline(c, band=(c.depth_mm * 0.15, c.depth_mm * 0.85))
+    half = len(ring) // 2
+    faces = ring[:half], ring[half:][::-1]
+
+    def toward(a, b):
+        f = min(0.45, SPLICE_MM / 2 / (math.dist(a, b) or 1.0))
+        return a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+
+    out = []
+    for i in range(1, half - 1):
+        one, other = ([toward(f[i], f[i - 1]), f[i], toward(f[i], f[i + 1])] for f in faces)
+        out.append([*one, *reversed(other)])
+    return out
 
 
 def _swept_rungs(c: Component) -> list[list[tuple[float, float]]]:
     """A vertical ladder bend's rungs in its side view, each a square on the tray's bottom,
-    spread evenly round the sweep at about the rung pitch."""
+    spread evenly round the sweep at about the rung pitch, or one in the middle of each segment."""
+    from ..pathways.components import BEND_SEGMENTS, segment_count
+
     pitch = 228.6 if c.carrier == "runway" else 304.8
     up = 1.0 if c.vertical == "up" else -1.0
     inside, d = c.radius_mm or 0.0, c.depth_mm
@@ -1097,6 +1213,9 @@ def _swept_rungs(c: Component) -> list[list[tuple[float, float]]]:
     cx, cz = c.reach_mm, d / 2 + up * (inside + d / 2)
     bottom = inside + d if up > 0 else inside  # the bottom sweeps round the outside, or inside
     count = max(1, round(bottom * turn / pitch))
+    if BEND_SEGMENTS in c.fitted:  # a segment is straight, so its middle lies inside the arc
+        count = segment_count(c)
+        bottom *= math.cos(turn / count / 2)
     out = []
     for k in range(count):
         a = (k + 0.5) / count * turn
@@ -1127,7 +1246,7 @@ def _riser_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
 
         return tuple(replace(g, path=tuple(up(q) for q in g.path)) for g in _open_shape(c, length))
     if c.sloped:
-        return _slope_shape(c)
+        return _slope_shape(c, detail)
     out = [Geometry("box", (_r(-d / 2), _r(-w / 2 - t), 0.0, _r(d), _r(t), _r(length))),
            Geometry("box", (_r(-d / 2), _r(w / 2), 0.0, _r(d), _r(t), _r(length)))]  # fmt: skip
     if c.carrier in ("ladder", "runway"):
@@ -1138,24 +1257,29 @@ def _riser_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
             out.append(Geometry("box", (_r(d / 2 - RUNG_MM), _r(-w / 2), _r(max(z, 0.0)),
                                         RUNG_MM, _r(w), RUNG_MM)))  # fmt: skip
     else:
-        out.append(Geometry("box", (_r(d / 2 - _SHEET_MM * 1.5), _r(-w / 2), 0.0,
-                                    _r(_SHEET_MM * 1.5), _r(w), _r(length))))  # fmt: skip
+        strips = detail == "fine" and _ventilated(c)
+        out += [Geometry("box", (_r(d / 2 - _SHEET_MM * 1.5), _r(-w / 2), _r(z0),
+                                 _r(_SHEET_MM * 1.5), _r(w), _r(z1 - z0)))
+                for z0, z1 in (_strips(0.0, length) if strips else [(0.0, length)])]  # fmt: skip
     return tuple(out)
 
 
 _COVER_SLOT_MM = 60.0  # a slot across a ventilated cover, and the metal between two, for drawing
+_FLANGE_MM = 25.0  # how far a flanged cover turns down over the sides, for drawing
 
 
 def _fitted_shape(c: Component) -> tuple[Geometry, ...]:
     """The covers, solid bottom, side panels, divider and bridge on a length, turn or climb."""
     if not c.fitted:
         return ()
-    from ..pathways.components import ALONG, BRIDGE, accessories
+    from ..pathways.components import ALONG, BRIDGE, COVER_FLANGED, accessories
 
     where = [(slug, on) for slug in c.fitted if (on := accessories()[slug]["on"]) in ALONG]
     if BRIDGE in c.fitted:  # its plate sits on top of the sides, where a cover would
         where.append((BRIDGE, "top"))
     w, d, t = c.product.width_mm, c.depth_mm, _SHEET_MM * 1.5
+    off = _SHEET_MM * 2.5  # clear of the outside of the rails, where a cover's flanges hang
+    lips = (-w / 2 - off - t, w / 2 + off)
     lift = _RUNG_LIFT_MM.get(c.carrier, t)  # on top of the rungs or the wires
     heights = {"top": (d, d + t), "bottom": (lift, lift + t), "middle": (lift, d),
                "sides": (lift, d)}  # fmt: skip
@@ -1187,31 +1311,37 @@ def _fitted_shape(c: Component) -> tuple[Geometry, ...]:
                 out += [plate(0, length, y, y + 20.0, z0, z1) for y in (-w / 2, w / 2 - 20.0)]
             else:
                 out.append(plate(0, length, -w / 2, w / 2, z0, z1))
+                if slug == COVER_FLANGED:
+                    out += [plate(0, length, y, y + t, d - _FLANGE_MM, z1) for y in lips]
         return tuple(out)
     if c.vertical:
         from ..pathways.components import vertical_outline
 
-        for _, on in where:
+        for slug, on in where:
             sides = {"sides": ((-w / 2, -w / 2 + t), (w / 2 - t, w / 2)),
                      "middle": ((-t / 2, t / 2),)}.get(on, ((-w / 2, w / 2),))  # fmt: skip
             for i, ring in enumerate(vertical_outline(c, band=heights[on])):
                 flip = -1.0 if i else 1.0
                 out += [_across([(flip * x, z) for x, z in ring], y0, y1) for y0, y1 in sides]
+            if slug == COVER_FLANGED:
+                for i, ring in enumerate(vertical_outline(c, band=(d - _FLANGE_MM, d + t))):
+                    flip = -1.0 if i else 1.0
+                    out += [_across([(flip * x, z) for x, z in ring], y, y + t) for y in lips]
         return tuple(out)
     if c.kind not in ("bend", "tee", "cross") or not c.reach_mm:
         return ()
     outline, edges, _ = _own_frame(c)
-    for _, on in where:
+    for slug, on in where:
         z0, z1 = heights[on]
         if on in ("top", "bottom"):
             out.append(Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in outline),
                                 z0=_r(z0), dz=_r(z1 - z0)))  # fmt: skip
+            if slug == COVER_FLANGED:
+                out += _edge_walls(c, d - _FLANGE_MM, z1, off=off, thick=t)
         elif on == "sides":
             out += _swept_shape(c, d)[1:]
         elif c.kind == "bend" and len(edges) == 2:
-            one, other = edges
-            if math.dist(one[0], other[0]) > math.dist(one[0], other[-1]):
-                other = other[::-1]
+            one, other = _sides(edges)
             n = 12
             mid = [((x0 + x1) / 2, (y0 + y1) / 2) for (x0, y0), (x1, y1)
                    in zip(_evenly(one, n), _evenly(other, n), strict=True)]  # fmt: skip
@@ -1225,7 +1355,7 @@ def _fitted_shape(c: Component) -> tuple[Geometry, ...]:
     return tuple(out)
 
 
-def _slope_shape(c: Component) -> tuple[Geometry, ...]:
+def _slope_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
     """A sloping riser in its frame (x along the upper fitting's arm, which it climbs toward):
     its side walls (rails) and its bottom, or a ladder's rungs, square to the slope."""
     w, d, length = c.product.width_mm, c.depth_mm, c.length_mm
@@ -1247,7 +1377,9 @@ def _slope_shape(c: Component) -> tuple[Geometry, ...]:
             rung = ring(s - RUNG_MM / 2, s + RUNG_MM / 2, -d / 2, -d / 2 + RUNG_MM)
             out.append(_across(rung, -w / 2, w / 2))
     else:
-        out.append(_across(ring(0.0, length, -d / 2, -d / 2 + _SHEET_MM * 1.5), -w / 2, w / 2))
+        strips = detail == "fine" and _ventilated(c)
+        out += [_across(ring(s0, s1, -d / 2, -d / 2 + _SHEET_MM * 1.5), -w / 2, w / 2)
+                for s0, s1 in (_strips(0.0, length) if strips else [(0.0, length)])]  # fmt: skip
     return tuple(out)
 
 

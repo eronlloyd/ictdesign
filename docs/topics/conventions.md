@@ -154,6 +154,14 @@ Structure and the cable in it are on different layers, so a reader can show or h
 - **Data:** `data/legibility.toml`
 - **Source:** ictdesign design convention (designer review, 2026-12-18)
 
+### labeled-view-spread-out
+
+In a labeled 3D view, the parts that are named stand apart on the page and no two leaders cross: widen the room or move a part before adding a label to it.
+
+- **Basis:** convention, reported as warning by default
+- **Enforced by:** `tests/test_refsheet_tray_parts.py::test_the_named_spots_stand_apart`, `tests/test_refsheet_tray_parts.py::test_no_two_leaders_cross`
+- **Source:** ictdesign design convention, from a review of a telecom room drawing on 2027-01-01
+
 ## Spaces
 
 ### hall-doors-on-corridors

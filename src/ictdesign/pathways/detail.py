@@ -125,6 +125,17 @@ def _tubes(c: Component, mat: str) -> list:
     return out
 
 
+def _closed(c: Component) -> bool:
+    """Whether a carrier's bottom is a sheet with no openings in it."""
+    return (c.carrier in ("solid", "channel", "wireway", "raceway")
+            and not c.product.ventilated)  # fmt: skip
+
+
+def _pitch(c: Component) -> float | None:
+    """How far apart a carrier's rungs, or the strips of its ventilated bottom, are drawn."""
+    return RUNG_PITCH_MM.get("ventilated" if c.product.ventilated else c.carrier)
+
+
 def _segment(c: Component, mat: str) -> list:
     from ..draw import Line, Polygon
 
@@ -141,10 +152,10 @@ def _segment(c: Component, mat: str) -> list:
         return out
     if c.carrier == "jhook":
         return out
-    closed = c.carrier in ("solid", "channel", "wireway", "raceway")
+    closed = _closed(c)
     out.append(Polygon(_quad(a, b, n, -h, h), style=f"bottom-{mat}" if closed else "tray-open",
                        title=tip, layer="pathways/carriers"))  # fmt: skip
-    pitch = RUNG_PITCH_MM.get(c.carrier)
+    pitch = _pitch(c)
     if c.carrier == "basket":
         across, along = MESH_MM
         k = 1
@@ -166,8 +177,8 @@ def _segment(c: Component, mat: str) -> list:
             t = start + i * pitch
             p0 = (a[0] + u[0] * (t - RUNG_MM / 2), a[1] + u[1] * (t - RUNG_MM / 2))
             p1 = (a[0] + u[0] * (t + RUNG_MM / 2), a[1] + u[1] * (t + RUNG_MM / 2))
-            shape = (_quad(p0, p1, n, -h + RAIL_MM, h - RAIL_MM) if c.carrier != "ventilated"
-                     else _quad(p0, p1, n, -h / 2, h / 2))  # fmt: skip
+            narrow = c.carrier in ("ventilated", "channel")  # slots, and not rungs
+            shape = _quad(p0, p1, n, *((-h / 2, h / 2) if narrow else (-h + RAIL_MM, h - RAIL_MM)))
             out.append(Polygon(shape, style=f"rung-{mat}", meta=_kind("rung")))
     if c.carrier != "basket":
         for o0, o1 in ((-h, -h + RAIL_MM), (h - RAIL_MM, h)):
@@ -251,14 +262,14 @@ def _fitting(c: Component, mat: str) -> list:
 
     outline = fitting_outline(c)[0]
     edges = fitting_outline(_rail_line(c))[1] if c.carrier != "basket" else fitting_outline(c)[1]
-    closed = c.carrier in ("solid", "channel", "wireway", "raceway")
+    closed = _closed(c)
     out: list = [Polygon(outline, style=f"bottom-{mat}" if closed else "tray-open",
                          title=f"{c.key}: "
                                f"{c.kind}" + (f", {fmt(c.radius_mm, 'radius_mm', places=0)} "
                                               f"inside radius"
                                                        if c.radius_mm else ""),
                          layer="pathways/carriers", meta=_kind(c.kind))]  # fmt: skip
-    pitch = RUNG_PITCH_MM.get(c.carrier)
+    pitch = _pitch(c)
     radius = c.radius_mm or 0.0
     if pitch and c.kind == "bend" and len(c.arms) == 2 and radius > 0 and c.angle_deg:
         h = c.width_mm / 2
@@ -430,8 +441,8 @@ def _vertical_fitting(c: Component, mat: str) -> list:
     if c.sloped:
         turn = c.angle_deg or 0.0
         tip += f", {turn:g} degrees"
-    closed = c.carrier in ("solid", "channel", "wireway", "raceway")
-    pitch = RUNG_PITCH_MM.get(c.carrier)
+    closed = _closed(c)
+    pitch = _pitch(c)
     for i, u in enumerate(c.arms):
         n = (u[1], -u[0])
         a = (p[0] - u[0] * d / 2, p[1] - u[1] * d / 2) if i == 0 else p
@@ -474,14 +485,14 @@ def _slope(c: Component, mat: str, n: tuple[float, float]) -> list:
 
     a, b = c.points[0][:2], c.points[1][:2]
     h = c.width_mm / 2
-    closed = c.carrier in ("solid", "channel", "wireway", "raceway")
+    closed = _closed(c)
     tip = f"{c.key}: riser sloping {c.angle_deg:g} degrees, {fmt(round(c.length_mm), 'length_mm')}"
     if c.carrier == "conduit":
         return [Polygon(_quad(a, b, n, -h, h), style=f"carrier-{mat}", title=tip,
                         layer="pathways/carriers", meta=_kind("riser"))]  # fmt: skip
     out: list = [Polygon(_quad(a, b, n, -h, h), style=f"bottom-{mat}" if closed else "tray-open",
                          title=tip, layer="pathways/carriers", meta=_kind("riser"))]  # fmt: skip
-    pitch = RUNG_PITCH_MM.get(c.carrier)
+    pitch = _pitch(c)
     count = int(c.length_mm // pitch) if pitch else 0
     half = RUNG_MM / 2 / max(math.dist(a, b), RUNG_MM)
     for k in range(count):

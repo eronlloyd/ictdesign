@@ -340,6 +340,11 @@ def _intro(path: Path) -> str:
     return "\n".join(lines).strip()
 
 
+def _is_table(v) -> bool:
+    """Whether a value is an array of tables with a source each, which gets a table of its own."""
+    return isinstance(v, list) and bool(v) and all(isinstance(r, dict) for r in v)
+
+
 def _table(name: str, rows: list[dict]) -> list[str]:
     """One array of tables: its fields as columns, each row's source as a numbered note."""
     keys = list(dict.fromkeys(k for r in rows for k in r if k != "source"))
@@ -378,12 +383,15 @@ def data_page(path: Path) -> str:
     if intro:
         out += ["```text", intro, "```", ""]
     for key, v in data.items():
-        if isinstance(v, list) and v and all(isinstance(r, dict) for r in v):
+        if _is_table(v):
             out += _table(key, v)
         elif isinstance(v, dict):
             out += [f"## `[{key}]`", "", "| Key | Value |", "|---|---|"]
-            out += [f"| `{k}` | {_cell(x)} |" for k, x in v.items()]
+            tables = {k: x for k, x in v.items() if _is_table(x)}
+            out += [f"| `{k}` | {_cell(x)} |" for k, x in v.items() if k not in tables]
             out.append("")
+            for k, x in tables.items():
+                out += _table(f"{key}.{k}", x)
         else:
             out += [f"`{key}` = {_cell(v)}", ""]
     return "\n".join(out).rstrip() + "\n"

@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-63 rows.
+64 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -99,6 +99,7 @@ design it checks, matched against applies_to.
 | entrance-sides | outside-plant | A building's entrances are on at most two of its sides, never the side its ge… | convention | warning | [entrance-sides, entrance-yard] | [outside-plant, campus] |  | [ictdesign.spaces.campus.check, tests/test_campus.py::test_entrances_keep_to_… | [campus] | 2026-12-18 | [11] |
 | yard-keep-out | outside-plant | No duct comes within 1.5 m of a generator yard or a tank farm, and the whole … | convention | warning | [yard-clearance] | [outside-plant, campus] |  | [ictdesign.spaces.campus.check, tests/test_campus.py::test_ducts_keep_clear_o… | [campus] | 2026-12-18 | [11] |
 | ring-diversity | outside-plant | The two ways round a backbone ring share no duct route, so that one cut never… | convention | warning | [ring-shared] | [outside-plant, campus] |  | [ictdesign.spaces.campus.check, tests/test_campus.py::test_the_two_ways_round… | [] | 2026-12-18 | [11] |
+| labeled-view-spread-out | drawings | In a labeled 3D view, the parts that are named stand apart on the page and no… | convention | warning | [] | [] |  | [tests/test_refsheet_tray_parts.py::test_the_named_spots_stand_apart, tests/t… | [] | 2027-01-02 | [13] |
 
 **Sources**
 
@@ -114,6 +115,7 @@ design it checks, matched against applies_to.
 10. ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)
 11. ictdesign design convention (designer review, 2026-12-18)
 12. ictdesign design convention (designer review, 2026-12-18), the distance after ANSI/BICSI 002's spacing of diverse entrances (needs validation, pending)
+13. ictdesign design convention, from a review of a telecom room drawing on 2027-01-01
 
 ## `[[profile]]`
 
