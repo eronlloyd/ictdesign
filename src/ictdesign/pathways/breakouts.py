@@ -69,7 +69,8 @@ BODY_MM = (60.0, 20.0)  # a fan-out body's length and width; design default, nee
 class BreakoutLeg:
     """The leg (or legs) of a breakout to one rack: the rack's index and ``name``, how many
     connectors go there, how long the shortest of them is, how much it ``needs`` from the
-    body to the rack with its slack, and the plan ``points`` it runs through from the body."""
+    body to the rack with its slack, the plan ``points`` it runs through from the body and the
+    ``pathways`` it runs in, in order."""
 
     rack: int
     name: str
@@ -77,6 +78,7 @@ class BreakoutLeg:
     length_m: float
     needs_m: float
     points: tuple[tuple[float, float], ...]
+    pathways: tuple[str, ...] = ()
 
     @property
     def spare_m(self) -> float:
@@ -89,7 +91,8 @@ class PlacedBreakout:
     """A breakout in a layout: its ``assembly``, the rack its trunk starts from (``a``, an
     index), the pathway its ``body`` (a plan point) lies in and how far that is along the
     trunk's way (``trunk_m``, with the slack at the rack), what is left of the trunk
-    (``trunk_spare_m``, to coil), its ``legs`` in the order given and the ``problems``."""
+    (``trunk_spare_m``, to coil), its ``legs`` in the order given, the ``problems`` and the
+    ``trunk_pathways`` the trunk runs in, in order."""
 
     assembly: Assembly
     a: int
@@ -100,6 +103,7 @@ class PlacedBreakout:
     trunk_points: tuple[tuple[float, float], ...]
     legs: tuple[BreakoutLeg, ...]
     problems: tuple[Problem, ...]
+    trunk_pathways: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -283,7 +287,9 @@ def place_breakout(layout: Layout, a: object, ends: Sequence[object], assembly: 
         way, total = ways[b]
         length = fan.leg_length_m + n * each * fan.stagger_m
         needs = round((total - s) / 1000 + slack_m, 3)
-        leg = BreakoutLeg(b, _name(layout, b), each, round(length, 3), needs, _tail(way, s))
+        beyond = dict.fromkeys(r.pathway for r in way if r.at + r.length > s + EPS)
+        leg = BreakoutLeg(b, _name(layout, b), each, round(length, 3), needs, _tail(way, s),
+                          tuple(beyond))  # fmt: skip
         out.append(leg)
     short = [leg for leg in out if leg.spare_m < -EPS]
     if short:
@@ -302,7 +308,9 @@ def place_breakout(layout: Layout, a: object, ends: Sequence[object], assembly: 
             run.point(s)]  # fmt: skip
     return PlacedBreakout(assembly, ia, run.pathway, run.point(s),
                           round(s / 1000 + trunk_slack_m, 3), round((trunk - s) / 1000, 3),
-                          tuple(dict.fromkeys(head)), tuple(out), tuple(problems))  # fmt: skip
+                          tuple(dict.fromkeys(head)), tuple(out), tuple(problems),
+                          tuple(dict.fromkeys(r.pathway for r in first[: first.index(run) + 1]))
+                          )  # fmt: skip
 
 
 def _no_place(assembly: Assembly, trunk: float, shared: float, way: Sequence[_Run],

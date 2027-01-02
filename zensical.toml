@@ -173,6 +173,7 @@ nav = [
         { "Keep a placement that breaks a rule" = "howto/rules-set-aside.md" },
         { "Check a hall against an OCP platform" = "howto/check-a-hall-against-ocp.md" },
         { "Cool a planned hall with rear doors" = "howto/rear-doors-and-coolant-loops.md" },
+        { "Plan a room from the building's model" = "howto/room-from-building.md" },
         { "Plan a large GB200 hall" = "howto/plan-a-large-hall.md" },
       ] },
       { "Power and bonding" = [
@@ -322,6 +323,8 @@ nav = [
       { "pathways.structures" = "reference/pathways/structures.md" },
       { "pathways.systems" = "reference/pathways/systems.md" },
       { "pathways.tap_boxes" = "reference/pathways/tap_boxes.md" },
+      { "pathways.trace_managers" = "reference/pathways/trace_managers.md" },
+      { "pathways.trace_routes" = "reference/pathways/trace_routes.md" },
       { "pathways.transitions" = "reference/pathways/transitions.md" },
       { "pathways.trapezes" = "reference/pathways/trapezes.md" },
       { "pathways.tray" = "reference/pathways/tray.md" },
