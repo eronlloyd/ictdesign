@@ -36,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 SITE = "https://www.ictdesign.dev/"
 HOME = Path.home() / "ictdesign-agent-runs"
 WAYS = {
-    "docs": """- Run Python with `./py FILE.py`. Read the public docs with `./doc PATH`; start at `./doc llms.txt`, which lists every page.
+    "docs": """- Run Python with `./py FILE.py`. Read the public docs with `./doc PATH`; start at `./doc llms.txt`, which lists the pages and the index of each area.
 - You may look inside the installed package from your own scripts (`help()`, `inspect`).""",  # noqa: E501 (a prompt's line)
     "package": """- Run Python with `./py FILE.py`. There are no docs for this task: look inside the installed package from your own scripts (`help()`, `inspect`).""",  # noqa: E501 (a prompt's line)
     "mcp": """- `./mcp guide` prints the instructions of the library's MCP server, `./mcp tools` lists its tools, and `./mcp call TOOL ARGS.json` calls one with the JSON arguments in a file.
@@ -71,7 +71,7 @@ def python(folder: Path) -> Path:
 
 
 def _pages() -> dict[str, str]:
-    """Every page of the docs that llms.txt links to, by path."""
+    """Every page of the docs that llms.txt and the areas' indexes link to, by path."""
 
     def get(path: str) -> tuple[str, str | None]:
         ask = urllib.request.Request(SITE + path, headers={"User-Agent": "agent-eval"})
@@ -86,12 +86,15 @@ def _pages() -> dict[str, str]:
     index = get("llms.txt")[1]
     if index is None:
         sys.exit("The docs site doesn't answer.")
-    paths = sorted(set(re.findall(re.escape(SITE) + r"([^)>\s]+\.md)", index)))
+    link = re.escape(SITE) + r"([^)>\s]+"
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        areas = {p: t for p, t in pool.map(get, set(re.findall(link + r"/llms\.txt)", index))) if t}
+        listed = "\n".join([index, *areas.values()])
+        paths = sorted(set(re.findall(link + r"\.md)", listed)))
         found = {p: t for p, t in pool.map(get, paths) if t is not None}
     if len(found) < len(paths):
         print(f"{len(paths) - len(found)} docs pages didn't download; the agent will miss them.")
-    return {"llms.txt": index, **found}
+    return {"llms.txt": index, **areas, **found}
 
 
 def _install(folder: Path, release: str) -> str:
