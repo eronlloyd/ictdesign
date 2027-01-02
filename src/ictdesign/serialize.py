@@ -104,6 +104,7 @@ MODELS: dict[str, tuple[str, int]] = {
     "room-plan": ("ictdesign.spaces.placing:RoomPlan", 1),
     "markups": ("ictdesign.markups.design:DesignMarkups", 1),
     "sequence": ("ictdesign.draw.sequence:Sequence", 1),
+    "tracker": ("ictdesign.tracking:Tracker", 1),
     "version": ("ictdesign.versions:Version", 1),
     "layout": ("ictdesign.spaces.floor:Layout", 1),
     "module": ("ictdesign.modules.stamps:Module", 1),

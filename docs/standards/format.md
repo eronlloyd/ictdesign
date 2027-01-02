@@ -204,6 +204,7 @@ Schema of each model.
 | Planning | `graph` | any network of sources, paths and loads, such as power |
 | Types of your own | `rack-type`, `device-type`, `port-template`, `module-type`, `assembly-type`, `cable-product`, `part-product` | a rack, device or cable that the library's catalog doesn't have, or a cable assembly, part or assembly in the lengths or packs it is sold in |
 | An explanation | [`sequence`](#55-an-explanation-sequence) | the steps that explain a drawing of the design: a caption for each, the clauses behind it, and what the parts do |
+| Things to settle | [`tracker`](#56-things-to-settle-tracker) | one list of failed checks, questions, decisions and punch items: what each is about, who has it, when it is due, and what happened to it |
 | Its history | [`version`](#6-versions) | a name, a date, a purpose, and what every file held then |
 | One of a thing | `rack`, `cable`, `assembly` | a rack with its types written out, one installed cable, one cable assembly |
 
@@ -502,6 +503,48 @@ An action needs `parts`, a `kind`, a `style` or a `layer`. Only a `zoom` can do 
 view to its parts or to the area of its `path`, and with neither back to the whole drawing. The view
 stays there until the next `zoom`. A callout's `name` is an id that a later
 action can give in `parts`.
+
+### 5.6 Things to settle: `tracker`
+
+One list of what is still to be settled in the design: what the checks found, questions, decisions
+and punch items. An item says what it is about, and is never part of the design: closing one changes
+nothing in any other file.
+
+| Field | Holds | |
+| --- | --- | --- |
+| `items` | the items, each an **item** | |
+
+An **item**:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `number` | its number in the design, from 1, which no other item has | required |
+| `log` | what happened to it, the oldest first, each an **event** | required |
+| `kind` | `task`, `finding` (a check raised it), `question`, `decision` or `punch` | |
+| `origin` | the finding that raised it: the `rule`, what it failed `about`, the `part` of the package it was run on, and the problem's `kind` | |
+
+An **event**, which gives only what changed:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `on` | when, as ISO 8601 | required |
+| `by` | who, in the words they gave | required |
+| `title` | the item in one line | |
+| `status` | `open`; `waiting` for an answer; `done`, as whoever did the work or a check says; `closed`, as a person agrees; or `declined` | |
+| `owner`, `due` | who deals with it, and the day it is due; empty to take it away | |
+| `links` | everything it is about from now on, each a **link** | |
+| `note` | why, or what was done | |
+| `evidence` | files that show it, each a link of the kind `file` | |
+
+A **link** has the `kind` of what it points at (`part`, `spec`, `sheet`, `rule`, `markup` or `file`),
+its id there, `to`, and a `mark`. The mark of a file is the SHA-256 of its bytes. Any other mark is the
+program's own: the same thing unchanged has the same mark, and an empty one says that there was no
+such thing.
+
+**D-3. A history is only added to.** An item's title, status, owner, due date and links are the last
+ones its `log` gives. The first event MUST give a title and a status. A program MUST NOT change or
+take out an event or an item, and MUST NOT use a number again. A program that runs checks MAY mark an
+item `done`, and SHOULD leave closing it to a person.
 
 ## 6. Versions
 

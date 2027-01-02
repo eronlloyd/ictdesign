@@ -73,6 +73,14 @@ def test_something_missing_fails_though_its_check_had_nothing_to_look_at():
     assert validate(floor()).ok
 
 
+def test_a_layouts_own_problem_names_its_parts_by_key():
+    layout = floor()
+    cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"), name="A2")
+    layout.racks.append(PlacedRack(cabinet, x_mm=1300, y_mm=1000))  # 300 mm into A1
+    (overlap,) = [r for r in validate(layout).errors if r.kind == "overlap"]
+    assert overlap.where == ("rack:A1", "rack:A2")
+
+
 def test_every_problem_of_the_review_is_a_result():
     layout = floor()
     layout.racks[0] = replace(layout.racks[0], x_mm=8900)  # off the edge of the floor
