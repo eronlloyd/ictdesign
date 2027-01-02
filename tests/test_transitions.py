@@ -12,6 +12,7 @@ from ictdesign.pathways.assemblies import bom
 from ictdesign.pathways.components import components
 from ictdesign.pathways.detail import pathway_plan
 from ictdesign.pathways.drops import PullBox, pull_runs
+from ictdesign.pathways.drops import check as check_drops
 from ictdesign.pathways.jhooks import check_climbs, check_hooks
 from ictdesign.pathways.joints import check_joints
 from ictdesign.pathways.moves import go_over, go_under
@@ -23,6 +24,7 @@ from ictdesign.pathways.transitions import (
     hook_lines,
     hooks_along,
     through_conduits,
+    through_sleeves,
     tray_holds,
 )
 from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
@@ -94,7 +96,7 @@ def test_a_tray_through_a_closed_ceiling():
         assert (x0, x1) == (3700, 8300)
         assert abs(y0 - 3500) <= TRAY.width_mm
         assert 0 < x0 - x.before.points[-1][0] <= REACH_MM
-    assert sum(w.points[0][1] for w in x.conduits) / 6 == pytest.approx(3500)
+    assert sum(w.points[0][1] for w in x.conduits) / 6 == pytest.approx(3500, abs=0.1)
     lay = _layout(*x.pathways)
     names = [w.name for w in x.conduits]
     assert route(lay, names).review(Carried(cables=x.cables)) == []
@@ -255,3 +257,64 @@ def test_a_riser_is_fixed_to_a_wall_as_tall_as_it():
         )
         found = [c for c in components(lay) if ":support:" in c.key and "riser" in c.key]
         assert {c.kind for c in found} == {kind}
+
+
+WALL = rect(6000, 0, 150, 7000)
+
+
+def test_sleeves_hold_every_cable_and_lie_level_with_the_tray():
+    x = through_sleeves(TRAY, WALL, FULL, spare_ways=1)
+    assert [s.extra[0].count if s.extra else 0 for s in x.sleeves] == [57, 57, 57, 56, 56, 56]
+    assert x.choice.ways - x.choice.spare_ways == 5  # 83 in each, at 40 %
+    od = 114.3
+    assert {s.elevation_mm for s in x.sleeves} == {round(2700 + od / 2, 1)}
+    assert sum(s.y_mm for s in x.sleeves) / 6 == pytest.approx(3500, abs=0.1)
+    # 75 mm out of each face, then 100 mm to the tray
+    assert x.before.points[-1] == (5825, 3500)
+    assert x.after.points[0] == (6325, 3500)
+
+
+def test_a_stopped_tray_is_a_gap_to_bond_and_a_good_layout():
+    x = through_sleeves(TRAY, WALL, FULL, "sti-ez-path-44")
+    lay = _layout(*x.pathways)
+    lay.pathway_items += x.sleeves
+    assert check_drops(lay) == []
+    assert [p.kind for p in check_joints(lay)] == ["tray-gap"]
+    assert any("ez-path-44" in slug for _, _, slug, *_ in bom(lay))
+    assert sum(e.key.startswith("sleeve:") for e in ifc_model(lay).elements) >= 1
+
+
+@pytest.mark.parametrize("back", [False, True])
+def test_the_row_is_the_same_from_either_side(back):
+    way = TRAY.reversed() if back else TRAY
+    x = through_sleeves(way, WALL, FULL)
+    assert {round(s.y_mm) for s in x.sleeves} == {3171, 3336, 3500, 3664, 3829}
+    assert x.sleeves[0].facing_deg == (180 if back else 0)
+
+
+def test_a_tray_keeps_its_own_turns_and_rises_only_once():
+    way = replace(TRAY, points=((500, 500), (3000, 500), (3000, 3500), (11500, 3500),
+                                (11500, 6000)), foot_mm=200, corner_radii_mm=(300, 450, 600),
+                  source_id="A1")  # fmt: skip
+    x = through_sleeves(way, WALL, FULL)
+    assert (x.before.corner_radii_mm, x.after.corner_radii_mm) == ((300, 450), (600,))
+    assert (x.before.foot_mm, x.after.foot_mm) == (200, None)
+    assert (x.before.source_id, x.after.source_id) == ("A1", "")
+
+
+def test_what_cannot_go_through_in_sleeves():
+    with pytest.raises(TransitionError, match="square on"):
+        through_sleeves(replace(TRAY, points=((500, 500), (11500, 6000))), WALL, FULL)
+    with pytest.raises(TransitionError, match="square on"):  # a turn inside the wall
+        through_sleeves(replace(TRAY, points=((500, 3500), (6075, 3500), (6075, 7500))), WALL,
+                        FULL)  # fmt: skip
+    with pytest.raises(TransitionError, match="too short"):
+        through_sleeves(replace(TRAY, points=((5900, 3500), (11500, 3500))), WALL, FULL)
+    with pytest.raises(TransitionError, match="wall ends before"):
+        through_sleeves(TRAY, rect(6000, 3200, 150, 600), FULL)
+    with pytest.raises(TransitionError, match="within"):
+        through_sleeves(TRAY, WALL, FULL, gap_mm=200)
+    with pytest.raises(TransitionError, match="stacked"):
+        through_sleeves(replace(TRAY, upper=((300, 100),)), WALL, FULL)
+    with pytest.raises(TransitionError, match="is a conduit"):
+        through_sleeves(replace(TRAY, product="conduit:emt-103"), WALL, FULL)

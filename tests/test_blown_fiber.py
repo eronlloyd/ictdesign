@@ -17,6 +17,7 @@ from ictdesign.pathways.blown_fiber import (
     Tube,
     bom,
     check,
+    hardware,
     path,
     paths,
     schedule,
@@ -270,3 +271,51 @@ def test_stops_are_in_order_and_each_place_is_passed_once(stops):
 
 def test_the_largest_tube_cable_can_be_laid_in_a_tray():
     assert round(Product.make("fp", 24, microduct="8.5-6", jacket="riser").line().od_mm, 1) == 54.1
+
+
+def _hardware(net=NET, **where):
+    return {slug: n for n, _, slug, _, _ in hardware(net, **where)}
+
+
+def test_a_box_takes_a_connector_for_each_tube_cable_that_goes_in():
+    found = _hardware(boxes=["TR-1"], seals=False)
+    assert found == {"enclosure-connector-7-way-8.5-6": 1, "enclosure-connector-single-8.5-6": 1}
+    # one that goes on through a box takes two there, and one in the box it ends in
+    riser = Network((LONG, *UNITS), (Join("Floor 1", ("R1", 1), ("D1", 1)),))
+    assert _hardware(riser, boxes=["Floor 1", "Floor 3"], seals=False) == {
+        "enclosure-connector-12-way-8.5-6": 3, "enclosure-connector-single-8.5-6": 1}  # fmt: skip
+
+
+def test_microducts_that_end_at_a_place_take_connectors_or_rows_of_eight():
+    # at TR-1, six of the trunk's seven end and one goes on into the drop
+    assert _hardware(panels=["TR-1"], seals=False) == {"bulkhead-connector-8.5-6": 6}
+    for ways, more in ((7, 0), (12, 1), (19, 2), (24, 2)):
+        net = Network((replace(TRUNK, product=tubes(ways)),))
+        found = _hardware(net, brackets=["TR-1"])
+        assert (found["wall-plate-8.5-6"], found.get("top-bracket-8.5-6", 0)) == (1, more)
+    with pytest.raises(BlownFiberError, match="No tube cable reaches TR-9"):
+        hardware(NET, boxes=["TR-9"])
+
+
+def test_hardware_no_maker_lists_says_so():
+    larger = Network((replace(YARD, product=tubes(4, "hdpe", "10-8")),))
+    [(_, _, _, name, _)] = hardware(larger, boxes=["Entrance"])
+    assert name == "Enclosure connector, 4-way, 10/8 mm (none listed: ask the maker)"
+    assert _hardware() == {"duct-seal-cable-3.9-mm-8.5-6": 2}
+
+
+def test_a_transition_coupler_joins_two_sizes_with_a_warning():
+    small = Tube("S", tubes(4, "hdpe", "5-3.5"), "Entrance", "Pole", 30, space="outdoor")
+    join = Join("Entrance", ("OSP", 1), ("S", 1), "transition-coupler")
+    net = Network((YARD, small), (join,))
+    assert [(p.kind, p.severity) for p in check(net)] == [("tube-size", "warning")]
+    assert [n for n, _, slug, _, _ in bom(net) if slug == "transition-coupler-5-3.5+8.5-6"] == [1]
+    plain = replace(net, joins=(replace(join, part="coupler"),))
+    assert [(p.kind, p.severity) for p in check(plain)] == [("tube-size", "error")]
+    [p] = check(replace(net, tubes=(YARD, replace(small, product=YARD.product))))
+    assert "straight coupler" in p.message
+
+
+def test_a_gas_block_closes_round_the_cables_it_is_listed_for():
+    assert kinds(replace(NET, cables=(replace(F1, od_mm=3.2),))) == ["seal-size"]
+    assert kinds(replace(NET, cables=(replace(F1, od_mm=3.3),))) == []

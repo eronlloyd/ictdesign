@@ -1095,12 +1095,14 @@ _COVER_SLOT_MM = 60.0  # a slot across a ventilated cover, and the metal between
 
 
 def _fitted_shape(c: Component) -> tuple[Geometry, ...]:
-    """The covers, solid bottom, side panels and divider fitted to a length, turn or climb."""
+    """The covers, solid bottom, side panels, divider and bridge on a length, turn or climb."""
     if not c.fitted:
         return ()
-    from ..pathways.components import ALONG, accessories
+    from ..pathways.components import ALONG, BRIDGE, accessories
 
     where = [(slug, on) for slug in c.fitted if (on := accessories()[slug]["on"]) in ALONG]
+    if BRIDGE in c.fitted:  # its plate sits on top of the sides, where a cover would
+        where.append((BRIDGE, "top"))
     w, d, t = c.product.width_mm, c.depth_mm, _SHEET_MM * 1.5
     lift = _RUNG_LIFT_MM.get(c.carrier, t)  # on top of the rungs or the wires
     heights = {"top": (d, d + t), "bottom": (lift, lift + t), "middle": (lift, d),
@@ -2803,6 +2805,7 @@ def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Ele
     """Aisle containment (a proxy over the aisle it closes) and coordination zones
     (``IfcSpatialZone`` RESERVATION, USERDEFINED in IFC4), from ``spaces.solids`` and
     ``spaces.hall``."""
+    from ..spaces.keys import containment_key, zone_key
     from ..spaces.solids import solids
 
     out = []
@@ -2811,7 +2814,7 @@ def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Ele
         schema, "IfcBuildingElementProxy", "USERDEFINED", object_type="AISLECONTAINMENT"
     )
     for c in layout.containment:
-        s = by_key.get(f"containment:{c.label}")
+        s = by_key.get(containment_key(c))
         if s is None:
             continue
         out.append(Element(s.key, "IfcBuildingElementProxy", cp, co, c.label, (0.0, 0.0, 0.0),
@@ -2834,7 +2837,7 @@ def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Ele
                  ("Offset", ("IfcLengthMeasure", float(z.offset_mm)) if z.offset_mm else None),
                  ("Bottom", ("IfcLengthMeasure", float(z.z_min_mm))),
                  ("Top", ("IfcLengthMeasure", float(z.z_max_mm)))]  # fmt: skip
-        out.append(Element(f"zone:{z.name}", "IfcSpatialZone", zp, zo,
+        out.append(Element(zone_key(z), "IfcSpatialZone", zp, zo,
                            z.name, (0.0, 0.0, 0.0), description=z.kind,
                            geometry=(Geometry("prism", outline=shape, z0=_r(z.z_min_mm),
                                               dz=_r(z.z_max_mm - z.z_min_mm)),),

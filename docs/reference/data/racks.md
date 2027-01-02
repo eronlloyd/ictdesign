@@ -148,7 +148,7 @@ product you buy.
 | nvidia-dgx-h200 | NVIDIA DGX H200 | 8 |  |  | 130.45 | front-to-rear |  | server |  |  |  | 10200 |  | [{type = 400gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}, per_cage =… |  |  | NVIDIA |  | [12] |
 | nvidia-dgx-b200 | NVIDIA DGX B200 | 10 |  |  | 142 | front-to-rear |  | server |  |  |  | 14300 |  | [{type = 400gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}, per_cage =… |  |  | NVIDIA |  | [13] |
 | nvidia-dgx-b300 | NVIDIA DGX B300 | 10 |  |  |  | front-to-rear |  | server |  |  |  |  |  | [{type = 800gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}}, {type = 4… |  |  | NVIDIA |  | [14] |
-| nvidia-dgx-b300-ndr | NVIDIA DGX B300 (NDR) | 10 |  |  |  | front-to-rear |  | server |  |  |  |  |  | [{type = 400gbase-x-osfp, count = 16, name = ib{n}, cage = osfp{n}, per_cage … |  |  | NVIDIA |  | [15] |
+| nvidia-dgx-b300-ndr | NVIDIA DGX B300 (2 x 400G) | 10 |  |  |  | front-to-rear |  | server |  |  |  |  |  | [{type = 400gbase-x-osfp, count = 16, name = ib{n}, cage = osfp{n}, per_cage … |  |  | NVIDIA |  | [15] |
 | nvidia-gb200-compute-tray | NVIDIA GB200 NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  |  | [{type = 400gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 2… |  |  | NVIDIA |  | [16] |
 | nvidia-gb300-compute-tray | NVIDIA GB300 NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  |  | [{type = 800gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 4… |  |  | NVIDIA |  | [17] |
 | nvidia-nvlink5-switch-tray | NVIDIA NVLink 5 switch tray | 1 |  |  | 17 |  |  | network |  |  |  |  |  | [{type = 1000base-t, name = bmc, mgmt_only = true}, {type = 1000base-t, count… |  |  | NVIDIA |  | [18] |
@@ -179,7 +179,7 @@ product you buy.
 12. NVIDIA DGX H100/H200 user guide: 8U, 10.2 kW; four twin-port OSFP cages for eight ConnectX-7 400G compute ports; two dual-port ConnectX-7 400G for storage and in-band; 1 GbE BMC
 13. NVIDIA DGX B200 user guide: 10U, 14.3 kW; four twin-port OSFP cages for eight ConnectX-7 400G compute ports; two dual-port BlueField-3 400G for storage and in-band; 1 GbE BMC
 14. NVIDIA DGX B300 user guide, introduction: 10U; eight OSFP ports on ConnectX-8 at 800G; two dual-port BlueField-3 at 400G; 1 GbE BMC. Used at XDR, one 800G port per cage
-15. NVIDIA DGX B300 user guide, introduction: 10U; eight OSFP cages, ports P1 and P2 in each, used at NDR as two 400G ports a cage; two dual-port BlueField-3 at 400G; 1 GbE BMC
+15. NVIDIA DGX B300 user guide, introduction: 10U; eight OSFP cages, ports P1 and P2 in each, used as two 400G ports a cage, as the Spectrum-4 Ethernet fabric does; two dual-port BlueField-3 at 400G; 1 GbE BMC
 16. NVIDIA DGX SuperPOD reference architecture, DGX GB200: four ConnectX-7 400G compute ports per tray; 4x200GbE on its BlueField-3 DPUs, two for storage; 1 GbE BMC
 17. NVIDIA DGX SuperPOD reference architecture, DGX GB300: four ConnectX-8 800G compute ports per tray; one BlueField-3 with 2x400G for storage and in-band; 1 GbE BMC
 18. NVIDIA DGX GB Rack Scale Systems User Guide: 1U, nine to a GB200 or GB300 NVL72 rack, one BMC and two management RJ45 ports; the NVLink ports are blind-mate at the rear. Weight: Lenovo NVIDIA GB300 NVL72 Product Guide (LP2357), 17 kg; https://lenovopress.lenovo.com/lp2357-lenovo-nvidia-gb300-nvl72-rack-scale-ai

@@ -68,7 +68,7 @@ from ..spaces.floor import Layout
 from ..spaces.keys import find_rack
 from . import core
 from .assign import Assignment, Placed, Request, _carrier, _fills, _State
-from .branches import Branches, _judge, _key, _rank, branches
+from .branches import Branches, TrayPoint, _judge, _key, _rank, branches
 from .graph import Edge, Graph, Node, RoutingError, build, digest
 from .search import Cost, Route, _bends, _route, edge_cost, moves, start
 from .search import _key as _order
@@ -517,8 +517,10 @@ class TrayStudy:
                         for p, r in zip(placed, ways, strict=True)])  # fmt: skip
         return Assignment(names, placed, tuple(_fills(state, placed)), stamp)
 
-    def branches(self, start: str, *, phase: int | None = None) -> Branches:
-        """The cables of the rack ``start`` followed outward (``routing.branches``), every
+    def branches(self, start: str | Sequence[str] | TrayPoint, *,
+                 phase: int | None = None) -> Branches:  # fmt: skip
+        """The cables of the rack ``start`` (or several racks, or a ``TrayPoint`` on a tray)
+        followed outward (``routing.branches``), every
         assembly a flow and every tray with its tray tiers: as ``phase`` leaves them, or with
         everything in."""
         placed, at = self._placed(phase=phase)

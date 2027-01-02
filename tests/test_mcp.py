@@ -112,6 +112,22 @@ def test_a_design_round_trips_through_the_tools():
     assert drawn.structured_content["svg"].startswith("<svg")
 
 
+def test_a_layout_is_edited_and_checked():
+    edits = [{"op": "start", "name": "TR", "width_mm": 3600, "depth_mm": 3000},
+             {"op": "add", "part": "rack", "name": "A", "rack_type": "generic-4-post-42u",
+              "x_mm": 1200, "y_mm": 600}]  # fmt: skip
+
+    async def calls(c):
+        made = await c.call_tool("layout_edit", {"layout": None, "edits": edits})
+        record = made.structured_content["layout"]
+        return made, await c.call_tool("layout_check", {"layout": record})
+
+    made, checked = run(calls)
+    assert made.structured_content["ok"] and made.structured_content["applied"] == 2
+    assert serialize.from_dict(made.structured_content["layout"]).racks[0].rack.name == "A"
+    assert checked.structured_content["problems"] == made.structured_content["problems"]
+
+
 def test_a_hall_is_planned_and_drawn():
     async def calls(c):
         e = (await c.call_tool("hall_example", {})).structured_content

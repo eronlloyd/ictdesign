@@ -217,6 +217,22 @@ validation (pending). Supports go within 2 ft of each fitting and at most a span
 `add_pathways(d, layout)` adds the same pieces to a drawing of your own, such as the fill plan.
 `components.check_fittings` warns of a straight run too short for the sweeps at its ends.
 
+Two trays join where their centerlines meet. One drawn only to the other's side looks joined on a plan, but it
+gets no tee and no cable can pass. `components.check_ends` finds it and says where to bring it:
+
+```pycon
+>>> from ictdesign.pathways.components import check_ends
+>>> near = Layout(Floor("Near miss", rect(0, 0, 9000, 9000)))
+>>> # Row A starts at the main tray's side, 300 mm from its centerline
+>>> near.pathways += [
+...     Pathway("Main", ((1000, 1000), (1000, 8000)), 600),
+...     Pathway("Row A", ((1300, 4000), (8000, 4000)), 300),
+... ]
+>>> for p in check_ends(near):
+...     print(p.message)
+Row A stops 300 mm short of Main's centerline, so the two trays don't join: bring Row A to (1000, 4000).
+```
+
 `look="revit"` draws the trays as Revit's default cable tray types do in plan at fine detail:
 thin black lines on white, a ladder's rails as double lines with its rungs, a solid bottom's
 sides, a wire basket's mesh. Here Row B is solid bottom tray and the spine wire basket:
@@ -461,7 +477,8 @@ cabinet on the tray's centerline and end the tray one lip short of its face;
 off the centerline.
 
 With vertical cable managers between the cabinets, the waterfalls will land over the managers
-and the cables run across into each cabinet; that comes with the cable managers in elevation.
+and the cables run across into each cabinet.
+[On into the cabinets](#on-into-the-cabinets) follows them down the managers.
 
 ## Change levels
 
@@ -605,6 +622,53 @@ Row B 7800.0 2400 end
 The racks stand where the cable drops to them, the hangers are the ones `components` places,
 and the table gives each leg's size, height, length and fullest stretch. The total is the
 length the cable schedule orders by.
+
+### On into the cabinets
+
+The cable still has to get from the top of the cabinet to its port. Say which rack unit each end
+plugs in at, and [`pathways.rack_paths`](../reference/pathways/rack_paths.md) takes it down a
+vertical cable manager and through the horizontal one beside its port. It shares the cables out
+between the vertical managers, and works out how full each manager gets at its fullest section:
+
+```pycon
+>>> from ictdesign.pathways.rack_paths import Landing, rack_paths
+>>> from ictdesign.routing.tray_coils import SlackCoil
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type, with_managers
+>>> # Cabinets with a 100 x 150 mm manager on each side, and a 1U manager at U39
+>>> cabinet = with_managers(rack_type("generic-cabinet-45u-800x1200"), 100, 150)
+>>> pair = Layout(Floor("Room", rect(0, 0, 9000, 4000), ceiling_mm=3600))
+>>> for name, x in (("C1", 1000), ("C2", 5000)):
+...     manager = Device(device_type("cable-manager-1u"), 39, name="U39 manager")
+...     _ = pair.place(Rack(cabinet, [manager], name=name), x, 1000)
+>>> pair.pathways.append(Pathway("Row C", ((500, 2300), (7000, 2300)), 304.8, 2700))
+>>> # Three bundles of 24, from U40 in one cabinet to U20 in the other
+>>> bundles = [
+...     Cable(f"Bundle {n}", "C1", "C2", CableLine.of("cat6a", 24), slack_m=3) for n in (1, 2, 3)
+... ]
+>>> plan = route_cables(pair, bundles)
+>>> landings = [Landing(c.name, end, u) for c in bundles for end, u in (("a", 40), ("b", 20))]
+>>> inside = rack_paths(pair, plan, landings)
+>>> for m in inside.managers:
+...     print(f"{m.rack} {m.manager}: {m.count} cables, {m.fill_pct:.0f} % full, {m.status}")
+C1 front left manager: 48 cables, 15 % full, ok
+C1 front right manager: 24 cables, 7 % full, ok
+C1 U39 manager: 48 cables, 49 % full, over
+C2 front left manager: 48 cables, 15 % full, ok
+C2 front right manager: 24 cables, 7 % full, ok
+>>> # Draw it, with 40 m left over from each of four fiber cords coiled in the tray, 2 m along
+>>> coil = SlackCoil(CableLine.custom(3.0, 4, label="OS2 cords"), 40, 400)
+>>> d = route_elevation(pair, plan, "Bundle 1", paths=inside, coils=[(2, coil)])
+```
+
+<!-- output: d as tray-route-managers.svg -->
+![A bundle's route from cabinet C1 to C2 in elevation: along the tray past a slack coil, down the left cable manager of each cabinet and across to its port, with C1's horizontal manager in red for being over its fill limit](images/tray-route-managers.svg)
+
+Two bundles come in from the left of cabinet C1's horizontal manager, which is more than the 30 %
+it is held to, so it is drawn in red. The limit is a maker's published fill
+([`pathways.managers`](../reference/pathways/managers.md)), since no standard sets one; pass
+`fill_fraction` for your own. The way inside the cabinets comes out of the slack, so check that
+it covers both ends.
 
 ## Place a breakout
 

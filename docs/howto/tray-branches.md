@@ -338,6 +338,48 @@ the others. `densities=True` adds a band beside each tray with its fill from one
 Row B's tray is 10% full where it leaves the avenue and 44% just past B1: under the 50% limit, but far
 over the 16.1% that lets the trunks' grip through on the way to B6.
 
+## Start from several racks, or from a point on a tray
+
+B1's cords to the rest of the row are gray above: they are in the tray but don't come from the MDA.
+Name both cabinets to follow the cables of both, each in color:
+
+```pycon
+>>> # Start from both cabinets
+>>> both = busy.branches(["MDA", "B1"])
+>>> for b in both.branches:
+...     if b.pathway == "Row B":
+...         print(b.number, b.heading, b.count, b.steps[0].others)
+2 east 480 212
+5 east 254 0
+>>> # Draw them together
+>>> d = branch_plan(lay, both, sections=False, title="Hall 1: from the MDA and B1")
+```
+
+<!-- output: d as tray-branches-two-starts.svg -->
+![The plan with the cables of both cabinets in color: from the MDA along every row, and B1's thick copper beside them along Row B, narrowing at each cabinet](images/tray-branches-two-starts.svg)
+
+Where several of the racks drop onto one tray and their cables run the same way, they make one
+branch, measured from the first rack, and its `joins` say where each of the others comes on.
+
+Or ask who is in a tray at one point. `TrayPoint` follows every cable that passes it, both ways:
+
+```pycon
+>>> from ictdesign.routing.branches import TrayPoint
+>>> # What passes the west avenue between rows A and B?
+>>> passing = study.branches(TrayPoint("West avenue", 3400, 4000))
+>>> for b in passing.branches:
+...     print(b.number, b.pathway, b.heading, b.count, [passing.name(x.to) for x in b.exits])
+1 West avenue south 254 ['MDA feed']
+2 West avenue north 254 ['Row A']
+3 MDA feed west 254 ['MDA']
+4 Row A east 254 ['A1', 'A2', 'A3', 'A4', 'A5', 'A6']
+>>> # Draw it by distance from the point
+>>> d = branch_diagram(passing, sections=False)
+```
+
+<!-- output: d as tray-branches-point.svg -->
+![A Sankey diagram from a point on the west avenue: one way through the feed to the MDA, the other to Row A and a drop at each of its six cabinets](images/tray-branches-point.svg)
+
 ## Build it in phases
 
 Cabinets arrive over months. Give each load the `phase` it goes in with, here two cabinets of

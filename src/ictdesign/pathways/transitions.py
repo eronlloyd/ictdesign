@@ -37,6 +37,13 @@ array of conduits (``pathways.arrays``), then starts the tray again on the other
 (6, 1)
 >>> {name: sum(ln.count for ln in lines) for name, lines in x.cables.items()}  # doctest: +ELLIPSIS
 {'T-1 conduit-A1': 68, 'T-1 conduit-A2': 68, 'T-1 conduit-A3': 68, 'T-1 conduit-B1': 68, ...}
+
+``through_sleeves`` stops it at a wall instead, with a row of sleeves or firestop devices
+(``pathways.sleeves``) for the cables, and starts it again on the far side:
+
+>>> y = through_sleeves(tray, rect(6000, 0, 150, 3000), full, "sti-ez-path-44", spare_ways=1)
+>>> y.before.points[-1], y.after.points[0], [(s.tag, s.ways) for s in y.sleeves]
+((5797.0, 1500.0), (6353.0, 1500.0), [('T-1 sleeve', 5)])
 """
 
 from __future__ import annotations
@@ -46,19 +53,26 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import pairwise
+from typing import TYPE_CHECKING
 
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
 from ..geometry.plan import Point, inside, offset_curve
-from ..precision import EPS, fmt
+from ..precision import EPS, PARALLEL, fmt
 from ..spaces.floor import Pathway
 from .arrays import conduit_array, spacing
 from .components import carrier_of, product
 from .conduit import calculate as fill_conduit
+from .sleeves import Choice, choose, cover_mm, length_mm, place
+
+if TYPE_CHECKING:
+    from .drops import Sleeve
 
 __all__ = [
-    "GAP_MM", "HOOK_GAP_MM", "PAST_MM", "REACH_MM", "Crossing", "TransitionError",
-    "conduits_for", "hook_lines", "hooks_along", "through_conduits", "tray_holds",
+    "GAP_MM", "HOOK_GAP_MM", "PAST_MM", "REACH_MM", "Crossing", "SleeveCrossing",
+    "TransitionError",
+    "conduits_for", "hook_lines", "hooks_along", "through_conduits", "through_sleeves",
+    "tray_holds",
 ]  # fmt: skip
 
 GAP_MM = 100.0  # from the end of a tray to the conduits, a design default
@@ -92,6 +106,23 @@ class Crossing:
     def spare(self) -> list[str]:
         """The conduits with no cables."""
         return [w.name for w in self.conduits if w.name not in self.cables]
+
+
+@dataclass(frozen=True, slots=True)
+class SleeveCrossing:
+    """A tray or hooks stopped at a wall: the run ``before`` it, the ``sleeves`` its cables go
+    through, for ``Layout.pathway_items``, the run ``after`` it, and the ``choice`` they were
+    sized by."""
+
+    before: Pathway
+    sleeves: tuple[Sleeve, ...]
+    after: Pathway
+    choice: Choice
+
+    @property
+    def pathways(self) -> list[Pathway]:
+        """The two runs, in order along the route."""
+        return [self.before, self.after]
 
 
 def tray_holds(tray: Pathway | str, cable: CableLine | str, *, standard: str = "nec") -> int:
@@ -349,13 +380,125 @@ def through_conduits(way: Pathway, closed: Sequence[Point], lines: Sequence[Cabl
     middle = replace(way, name=f"{way.name} conduit", points=_cut(way, s0, s1),
                      width_mm=prod.outer_mm, product=prod.name, carrier="", fitted=(),
                      section_mm=None, bend_radius_mm=None, climb_deg=None, finish="",
-                     source_id="")  # fmt: skip
+                     source_id="", foot_mm=None, corner_radii_mm=(), slack_at=(),
+                     held_by="", upper=())  # fmt: skip
     aside = (columns - 1) * spacing(prod, spacing_mm) / 2
     first = replace(middle, points=tuple(offset_curve(middle.points, aside))) if aside else middle
     pipes = conduit_array(first, columns=columns, rows=rows, spacing_mm=spacing_mm,
                           row_spacing_mm=row_spacing_mm)  # fmt: skip
     # Fill the lowest row first: pipes come row by row.
     held = {w.name: s for w, s in zip(pipes, shares, strict=False)}
-    return Crossing(replace(way, points=_cut(way, 0.0, s0 - gap_mm)), tuple(pipes),
-                    replace(way, name=f"{way.name} after", points=_cut(way, s1 + gap_mm, total)),
-                    held)  # fmt: skip
+    before, after = _ends(way, s0 - gap_mm, s1 + gap_mm)
+    return Crossing(before, tuple(pipes), after, held)
+
+
+def through_sleeves(way: Pathway, wall: Sequence[Point], lines: Sequence[CableLine],
+                    product: str = "conduit:emt-103", *, spare_ways: int = 0,
+                    rated: bool = False, gap_mm: float = GAP_MM,
+                    tag: str = "") -> SleeveCrossing:  # fmt: skip
+    """A tray or a line of J-hooks stopped at a wall, with a row of sleeves or firestop devices for
+    its cables, and started again on the other side.
+
+    As many as the cables need (``sleeves.choose``) stand side by side in the wall, centered on the
+    tray, their bottoms level with its bottom so the cables lie straight through. A tray that
+    stops leaves a gap to bond across, which ``pathways.joints`` finds and counts a jumper for.
+
+    Parameters
+    ----------
+    way
+        The tray, or the hooks. It meets the wall square on.
+    wall
+        The wall's outline in plan, such as a ``Keepout``'s.
+    lines
+        The cables to carry: today's, or the most the tray holds (``tray_holds``).
+    product
+        ``conduit:emt-103``, or the slug of a device of ``data/sleeves.toml``.
+    spare_ways
+        How many more to leave empty at least.
+    rated
+        Whether the wall is fire-rated.
+    gap_mm
+        From the tray's end to the sleeves', at most ``REACH_MM``.
+    tag
+        The row's tag; the pathway's name and ``sleeve`` by default.
+
+    Returns
+    -------
+    SleeveCrossing
+        The two runs, the sleeves with the cables in each, and how they were sized.
+
+    Raises
+    ------
+    TransitionError
+        If the tray doesn't cross the wall, turns in it or meets it at an angle, has no room for
+        the sleeves' ends beside it, or needs a wider row than the wall.
+    """
+    if carrier_of(way)[0] == "conduit":
+        raise TransitionError(f"{way.name} is a conduit: it goes through a wall itself.")
+    if way.upper:
+        raise TransitionError(f"{way.name} is stacked: take each of its tray tiers through by "
+                              "itself (Pathway.tray_tiers).")  # fmt: skip
+    if not 0 <= gap_mm <= REACH_MM:
+        raise TransitionError(f"The sleeves must end within {fmt(REACH_MM, 'mm', places=0)} of "
+                              "the tray, so the cables aren't left hanging.")  # fmt: skip
+    s0, s1 = _crossed(way, wall)
+    through = _cut(way, s0, s1)
+    a, b = through[0], through[-1]
+    thick = math.dist(a, b)
+    ux, uy = (b[0] - a[0]) / thick, (b[1] - a[1]) / thick
+    faces = [(c, d) for c, d in pairwise((*wall, wall[0]))
+             if any(_on_edge(p, c, d) for p in (a, b))]  # fmt: skip
+    if len(through) > 2 or any(
+            abs(ux * (d[0] - c[0]) + uy * (d[1] - c[1])) > PARALLEL * math.dist(c, d)
+            for c, d in faces):  # fmt: skip
+        raise TransitionError(f"{way.name} doesn't meet the wall square on: turn it before the "
+                              "wall, so the sleeves go straight through.")  # fmt: skip
+    lines = [ln for ln in lines if ln.count]
+    choice = choose(product, lines, spare_ways=spare_ways)
+    middle = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    high = max(h for _, h in choice.openings_mm)
+    row = place(choice, tag or f"{way.name} sleeve", middle, lines=lines,
+                facing_deg=round(math.degrees(math.atan2(-uy, ux)) % 360, 3),
+                elevation_mm=round(way.elevation_mm + high / 2, 1), barrier_mm=round(thick, 1),
+                rated=rated)  # fmt: skip
+    # The row's ends against the wall's own, either way from the tray.
+    wide = max(math.dist((s.x_mm, s.y_mm), middle) + cover_mm(s.product, s.ways)[0] / 2
+               for s in row)  # fmt: skip
+    aside = [(x - middle[0]) * -uy + (y - middle[1]) * ux for x, y in wall]
+    if wide > min(max(aside), -min(aside)) + EPS:
+        raise TransitionError(
+            f"The sleeves of {way.name} take {fmt(2 * wide, 'mm', places=0)} of wall, and the "
+            "wall ends before that: move the tray, or use a device that holds more cables."
+        )
+    out = max(0.0, (length_mm(row[0]) - thick) / 2) + gap_mm
+    total = sum(math.dist(p, q) for p, q in pairwise(way.points))
+    if s0 - out <= EPS or s1 + out >= total - EPS:
+        raise TransitionError(f"{way.name} is too short beside the wall: the sleeves and their gap "
+                              f"take {fmt(out, 'mm', places=0)} of it on each side.")  # fmt: skip
+    before, after = _ends(way, s0 - out, s1 + out)
+    return SleeveCrossing(before, tuple(row), after, choice)
+
+
+def _on_edge(p: Point, a: Point, b: Point) -> bool:
+    """Whether a point is on a line from ``a`` to ``b``, to a hundredth of a millimeter."""
+    return math.dist(a, p) + math.dist(p, b) - math.dist(a, b) <= 0.01
+
+
+def _ends(way: Pathway, s0: float, s1: float) -> tuple[Pathway, Pathway]:
+    """A pathway up to ``s0`` along it and from ``s1`` on, each with the turns and the slack that
+    are on it. Only the first rises from the floor or keeps the id of its source."""
+    at, turns = 0.0, []
+    for a, b in pairwise(way.points[:-1]):
+        at += math.dist(a, b)
+        turns.append(at)
+    total = at + math.dist(*way.points[-2:])
+    both = [_cut(way, 0.0, s0), _cut(way, s1, total)]
+    radii = zip(turns, way.corner_radii_mm, strict=False)
+    split: tuple[list[float], list[float]] = ([], [])
+    for s, r in radii:
+        split[s > s0].append(r)
+    slack = [tuple(p for p in way.slack_at if any(_on_edge(p, a, b) for a, b in pairwise(ps)))
+             for ps in both]  # fmt: skip
+    return (replace(way, points=both[0], corner_radii_mm=tuple(split[0]), slack_at=slack[0]),
+            replace(way, name=f"{way.name} after", points=both[1], foot_mm=None, source_id="",
+                    corner_radii_mm=tuple(split[1]), slack_at=slack[1]))  # fmt: skip
