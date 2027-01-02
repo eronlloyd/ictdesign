@@ -41,6 +41,7 @@ from ..draw import (
 )
 from ..draw.text import wrap
 from ..errors import ICTDesignError
+from ..precision import close
 from .clearances import Clearance, zones
 from .racks import Device, Rack, RackType, elevation, rack_height
 
@@ -75,6 +76,9 @@ STYLES = {
         dash=True,
     ),
     "working-space-label": Style(layer="spaces/clearances/labels", color="#a63a0c"),
+    "manager": Style(layer="equipment", fill="#dfe8df", stroke="#4d6b4d", width=1.0),
+    "manager-side": Style(layer="equipment", stroke="#4d6b4d", width=1.5),
+    "manager-finger": Style(layer="equipment", stroke="#4d6b4d", width=1.0),
     "view-title": Style(layer="notes", color=INK),
     "front-marker": Style(layer="equipment/labels", fill=INK),
     "note": Style(layer="notes", color=MUTED),
@@ -223,6 +227,50 @@ def _doors(f: Frame) -> list:
     return out
 
 
+def _managers(rt: RackType, f: Frame, view: str) -> list:
+    """The vertical managers in the ``plan``, or on the ``front`` or ``rear`` face, each with its
+    door (dashed) and a finger on both sides at every rack unit where its product has them."""
+    from .cable_managers import manager_products
+
+    out: list = []
+    top = f.height_mm - f.base_mm - rt.u_height * rt.unit_mm
+    for m in rt.managers:
+        product = manager_products().get(m.product)
+        said = m.name + (f", {product.maker} {product.part}" if product else "")
+        x, wide, deep = m.left_mm - m.width_mm / 2, m.width_mm, m.depth_mm
+        front = m.back_mm <= f.depth_mm / 2
+        if view == "plan":
+            y = f.depth_mm - m.back_mm - deep / 2
+            out.append(Rect(x, y, wide, deep, style="manager", title=said))
+            if product and product.door:
+                at = y + deep if front else y
+                out.append(Line(x, at, x + wide, at, style="rail", title=f"{m.name}'s door"))
+            continue
+        if front != (view == "front"):
+            continue
+        if not front:
+            x = f.width_mm - x - wide
+        out.append(Rect(x, 0, wide, f.height_mm, style="manager", title=said))
+        if product and product.fingers:
+            for n in range(rt.u_height + 1):
+                y = top + n * rt.unit_mm
+                out += [Line(a, y, a + wide / 4, y, style="manager-finger")
+                        for a in (x, x + wide * 3 / 4)]  # fmt: skip
+        if product and product.door:
+            out.append(Rect(x + 8, 8, wide - 16, f.height_mm - 16, style="hidden",
+                            title=f"{m.name}'s door"))  # fmt: skip
+    return out
+
+
+def _overall(rt: RackType, f: Frame) -> list:
+    """The width over the managers that stand outside the rack, as a dimension."""
+    lo = min([0.0, *(m.left_mm - m.width_mm / 2 for m in rt.managers)])
+    hi = max([f.width_mm, *(m.left_mm + m.width_mm / 2 for m in rt.managers)])
+    if close(hi - lo, f.width_mm):
+        return []
+    return [Dim(lo, 0, hi, 0, f"{hi - lo:g}", 180, layer="equipment/dimensions")]
+
+
 def _plan_items(rack: Rack, c: Clearance | None) -> list:
     f = frame(rack.rack_type)
     out = []
@@ -254,7 +302,9 @@ def _plan_items(rack: Rack, c: Clearance | None) -> list:
         a, b = _extent(dev, f)
         out.append(Rect(inner + 20, f.depth_mm - b, RACK_WIDTH_MM - 40, b - a, style="hidden",
                         title=dev.label))  # fmt: skip
+    out += _managers(rack.rack_type, f, "plan") + _overall(rack.rack_type, f)
     # front marker and dimensions
+    past = -min([0.0, *(m.left_mm - m.width_mm / 2 for m in rack.rack_type.managers)])
     out.append(
         Polygon(
             (
@@ -274,7 +324,7 @@ def _plan_items(rack: Rack, c: Clearance | None) -> list:
             0,
             f.depth_mm,
             f"{f.depth_mm:g}",
-            -90 - (c.left_mm if c else 0),
+            -90 - max(c.left_mm if c else 0, past),
             vertical=True,
             layer="equipment/dimensions",
         )
@@ -358,6 +408,10 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
         x0, x1 = sorted((x(a), x(b)))
         out.append(Rect(x0, y + 1, x1 - x0, dt.u_height * rt.unit_mm - 2, style="device-side",
                         title=dev.label))  # fmt: skip
+    for m in rt.managers:  # those on this side, in front of the rack as it is seen
+        if (m.left_mm < f.width_mm / 2) == (side == "left"):
+            x0, x1 = sorted((x(m.back_mm - m.depth_mm / 2), x(m.back_mm + m.depth_mm / 2)))
+            out.append(Rect(x0, 0, x1 - x0, f.height_mm, style="manager-side", title=m.name))
     front_x = x(0)
     out.append(Text(front_x, -60, "FRONT", LABEL * 0.6, style="view-title"))
     out.append(Text(x(f.depth_mm), -60, "REAR", LABEL * 0.6, style="view-title"))
@@ -416,6 +470,7 @@ def _face_items(rack: Rack, face: str, ports: bool = False) -> tuple[list, dict]
     top_of_units = f.height_mm - f.base_mm - rt.u_height * rt.unit_mm
     kept = tuple(it for it in el.items if getattr(it, "style", "") != "face-title")
     out.append(Group(kept, translate((f.width_mm - RACK_WIDTH_MM) / 2, top_of_units)))
+    out += _managers(rt, f, face) + _overall(rt, f)
     out.append(Line(-200, f.height_mm, f.width_mm + 200, f.height_mm, style="hidden"))  # floor
     out.append(Dim(0, 0, f.width_mm, 0, f"{f.width_mm:g}", 90, layer="equipment/dimensions"))
     return out, el.styles

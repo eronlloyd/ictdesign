@@ -177,7 +177,7 @@
     "VerticalManager": {
       "type": "object",
       "title": "VerticalManager",
-      "description": "A vertical cable manager (VCM) as tall as its rack: the middle of it from the rack's left side (``left_mm``, as seen from the front) and from its front (``back_mm``), and its size across the rack and from front to rear. One inside the rack is reached through an opening in the roof over it, or straight from above in an open frame. One bolted to the outside has its middle past the rack's side, so its ``left_mm`` is below 0 or over the rack's width.",
+      "description": "A vertical cable manager (VCM) as tall as its rack: the middle of it from the rack's left side (``left_mm``, as seen from the front) and from its front (``back_mm``), and its size across the rack and from front to rear. One inside the rack is reached through an opening in the roof over it, or straight from above in an open frame. One bolted to the outside has its middle past the rack's side, so its ``left_mm`` is below 0 or over the rack's width. One that is a product (``spaces.cable_managers``) has its slug, and the ``usable_mm2`` its maker counts as room for cable.",
       "properties": {
         "name": {
           "type": "string"
@@ -199,6 +199,19 @@
           "items": {
             "type": "string"
           }
+        },
+        "product": {
+          "type": "string"
+        },
+        "usable_mm2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

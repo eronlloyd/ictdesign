@@ -18,8 +18,9 @@ that come in at its left and its right are judged apart, for they meet only in t
 limit is a maker's published fill (``pathways.managers``), since no standard sets one. A manager
 over it is a ``manager-fill`` warning.
 
-The sizes are the managers' outer ones, with nothing taken off for fingers, spools or a door, so
-give a smaller ``VerticalManager`` where the maker says what is usable.
+The sizes are the managers' outer ones, with nothing taken off for fingers, spools or a door,
+unless a manager has its maker's usable area (``VerticalManager.usable_mm2``), as some of the
+products in ``spaces.cable_managers`` do.
 
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.routing import Cable, route_cables
@@ -242,7 +243,7 @@ def rack_paths(
                                f"{x.face}; it has "
                                f"{', '.join(m.name for m in here) or 'none'}.")  # fmt: skip
         picked = next((m for m in here if m.name == x.manager), None) or min(
-            here, key=lambda m: (load.get((index, m.name), 0.0) / (m.width_mm * m.depth_mm),
+            here, key=lambda m: (load.get((index, m.name), 0.0) / m.inside_mm2,
                                  m.left_mm, m.name), default=None)  # fmt: skip
         if picked:
             k = (index, picked.name)
@@ -265,7 +266,7 @@ def rack_paths(
         name = rack_name(layout, p)
         for m in p.rack.rack_type.managers:
             into = [e for e in mine if e.vertical == m.name]
-            fills += _fullest(name, m.name, "vertical", m.width_mm * m.depth_mm, limit, [
+            fills += _fullest(name, m.name, "vertical", m.inside_mm2, limit, [
                 [e for e in into if (e.height_mm <= z if e.above else e.height_mm >= z)]
                 for z in sorted({e.height_mm for e in into})], lines)  # fmt: skip
         left = {m.name: m.left_mm < frame(p.rack.rack_type).width_mm / 2

@@ -667,7 +667,9 @@ C2 front right manager: 24 cables, 7 % full, ok
 Two bundles come in from the left of cabinet C1's horizontal manager, which is more than the 30 %
 it is held to, so it is drawn in red. The limit is a maker's published fill
 ([`pathways.managers`](../reference/pathways/managers.md)), since no standard sets one; pass
-`fill_fraction` for your own. The way inside the cabinets comes out of the slack, so check that
+`fill_fraction` for your own. For a maker's managers in place of these plain ones, see
+[Stand a maker's cable managers beside it](rack-products.md#stand-a-makers-cable-managers-beside-it).
+The way inside the cabinets comes out of the slack, so check that
 it covers both ends.
 
 ## Place a breakout

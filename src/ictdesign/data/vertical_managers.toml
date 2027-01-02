@@ -1,0 +1,96 @@
+# Vertical cable managers, for ictdesign.spaces.cable_managers. One row per product, with the
+# sizes its maker prints:
+#   width:   across the rack, in the gap between two racks or at the end of a row.
+#   depth:   from front to rear, over both channels of a double-sided one.
+#   height:  the whole manager.
+#   sides:   1 (front channel only) or 2 (a channel at the front and one at the rear).
+#   fingers: whether cable fingers stand at every rack unit.
+#   door:    whether it closes with a hinged door, one to a side.
+#   usable_mm2: what the maker counts as room for cable in one channel. Left out where the maker
+#            gives none: the fill then counts the whole of the channel's width times its depth.
+# Lengths are in mm.
+
+[[manager]]
+slug = "panduit-pr2vd06"
+maker = "Panduit"
+part = "PR2VD06"
+width_mm = 152
+depth_mm = 526
+height_mm = 2130
+sides = 2
+fingers = true
+door = true
+source = "Panduit, PatchRunner 2 Vertical Cable Managers specification sheet (dual sided, 45 RU): 6.0 x 20.7 x 83.9 in; slack spools are accessories; https://assets.testequity.com/te1/Documents/pdf/panduit/Panduit_PR2VD10_PatchRunner-2-Vertical-Cable-Managers_Datasheet_122324.pdf"
+
+[[manager]]
+slug = "panduit-pr2vd08"
+maker = "Panduit"
+part = "PR2VD08"
+width_mm = 203
+depth_mm = 526
+height_mm = 2130
+sides = 2
+fingers = true
+door = true
+source = "Panduit, PatchRunner 2 Vertical Cable Managers specification sheet (dual sided, 45 RU): 8.0 x 20.7 x 83.9 in; slack spools are accessories; https://assets.testequity.com/te1/Documents/pdf/panduit/Panduit_PR2VD10_PatchRunner-2-Vertical-Cable-Managers_Datasheet_122324.pdf"
+
+[[manager]]
+slug = "panduit-pr2vd10"
+maker = "Panduit"
+part = "PR2VD10"
+width_mm = 254
+depth_mm = 526
+height_mm = 2130
+sides = 2
+fingers = true
+door = true
+source = "Panduit, PatchRunner 2 Vertical Cable Managers specification sheet (dual sided, 45 RU): 10.0 x 20.7 x 83.9 in; slack spools are accessories; https://assets.testequity.com/te1/Documents/pdf/panduit/Panduit_PR2VD10_PatchRunner-2-Vertical-Cable-Managers_Datasheet_122324.pdf"
+
+[[manager]]
+slug = "panduit-pr2vd12"
+maker = "Panduit"
+part = "PR2VD12"
+width_mm = 305
+depth_mm = 526
+height_mm = 2130
+sides = 2
+fingers = true
+door = true
+source = "Panduit, PatchRunner 2 Vertical Cable Managers specification sheet (dual sided, 45 RU): 12.0 x 20.7 x 83.9 in; slack spools are accessories; https://assets.testequity.com/te1/Documents/pdf/panduit/Panduit_PR2VD10_PatchRunner-2-Vertical-Cable-Managers_Datasheet_122324.pdf"
+
+[[manager]]
+slug = "panduit-pr2vfd06"
+maker = "Panduit"
+part = "PR2VFD06"
+width_mm = 152
+depth_mm = 305
+height_mm = 2130
+sides = 1
+fingers = true
+door = true
+source = "Panduit, PatchRunner 2 Vertical Cable Managers specification sheet (single sided, 45 RU): 6.0 x 12.0 x 83.9 in; slack spools are accessories; https://assets.testequity.com/te1/Documents/pdf/panduit/Panduit_PR2VD10_PatchRunner-2-Vertical-Cable-Managers_Datasheet_122324.pdf"
+
+[[manager]]
+slug = "panduit-pr2vfd10"
+maker = "Panduit"
+part = "PR2VFD10"
+width_mm = 254
+depth_mm = 305
+height_mm = 2130
+sides = 1
+fingers = true
+door = true
+source = "Panduit, PatchRunner 2 Vertical Cable Managers specification sheet (single sided, 45 RU): 10.0 x 12.0 x 83.9 in; slack spools are accessories; https://assets.testequity.com/te1/Documents/pdf/panduit/Panduit_PR2VD10_PatchRunner-2-Vertical-Cable-Managers_Datasheet_122324.pdf"
+
+[[manager]]
+slug = "leviton-8980l-vfo"
+maker = "Leviton"
+part = "8980L-VFO"
+width_mm = 203
+depth_mm = 203
+height_mm = 2032
+sides = 1
+fingers = false
+door = true
+usable_mm2 = 38710
+source = "Leviton, 8-Inch Versi-Duct Cable Management System product specification (vertical, front only): 8 x 8 in channel, 80 in long, 60 in² usable a side; its fingers are not at every rack unit, so none are drawn; https://leviton.com/content/dam/leviton/network-solutions/product_documents/product_specification/8980L-VFX_89265-xxx_8inchVersiDuct_Cable_Management_Sys.pdf"
