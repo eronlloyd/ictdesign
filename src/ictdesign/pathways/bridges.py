@@ -8,7 +8,7 @@ round routing spools and drop off the plate's curved edges. It is not a raised t
 ``Cross`` is the fitting, ``Flow`` the cables between two of its arms, and ``Bridge`` the plate
 with its ``Spool`` posts. ``Bridge.fills`` measures each side on its own, and ``Bridge.check``
 says what doesn't fit. ``propose`` suggests a bridge where two busy flows cross, and none
-elsewhere.
+elsewhere. ``at_junctions`` asks it at every tee and cross of a layout whose cables are routed.
 
 Cables that go straight on are the only ones that must cross: those that turn can keep to their
 own corner. Two flows that cross on the same side lie one on the other, so their fills add up
@@ -36,17 +36,23 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
 from ..precision import EPS
 from ..problems import Problem, errors
-from .bridge_kits import BridgeKit
+from .bridge_kits import BridgeKit, kits_for
 from .grips import pulled_fill
 from .tray import STANDARDS, calculate
 
-__all__ = ["Bridge", "BridgeError", "Cross", "Flow", "Proposal", "SideFill", "Spool", "propose"]
+if TYPE_CHECKING:
+    from ..spaces.floor import Layout
+    from .components import Component
+    from .routing import CablePlan
+
+__all__ = ["Bridge", "BridgeError", "Cross", "Flow", "JunctionBridge", "Proposal", "SideFill",
+           "Spool", "at_junctions", "propose"]  # fmt: skip
 
 ARMS = {"west": (-1, 0), "east": (1, 0), "north": (0, -1), "south": (0, 1)}  # y runs south
 WAYS = ("west", "east"), ("north", "south")
@@ -647,3 +653,112 @@ def propose(cross: Cross, flows: Iterable[Flow], *, busy_pct: float = BUSY_PCT,
     return Proposal(min((with_over(way) for way in WAYS), key=rank), before,
                     f"Two flows cross in {cross.name} and fill its middle {middle.fill_pct:.1f}%: "
                     f"from {busy_pct:g}% a bridge is worth a look.")  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class JunctionBridge:
+    """A bridge proposed at a tee or cross of a layout: the ``key`` of the fitting, its center
+    ``at_mm`` (x, y and the height of the tray's underside) and the ``proposal``."""
+
+    key: str
+    at_mm: tuple[float, float, float]
+    proposal: Proposal
+
+    @property
+    def kits(self) -> list[BridgeKit]:
+        """The makers' kits for its two trays; empty when none in the data is that size."""
+        cross = self.proposal.bridge.cross
+        return kits_for(cross.row_width_mm, cross.backbone_width_mm)
+
+
+def at_junctions(layout: Layout, plan: CablePlan, *, busy_pct: float = BUSY_PCT,
+                 under_mm: float | None = None, thickness_mm: float = THICKNESS_MM,
+                 over_mm: float | None = None) -> list[JunctionBridge]:  # fmt: skip
+    """The tees and crosses where a bridge is worth a look, from the cables routed through them.
+
+    It changes nothing in the layout. To put a bridge on the junctions of a pathway, name
+    ``crossover-bridge`` in its ``fitted``. Cables never have to cross at a tee, so the bridges
+    proposed are all at crosses.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    plan
+        Its cables, from ``routing.route_cables``.
+    busy_pct, under_mm, thickness_mm, over_mm
+        As for ``propose``.
+
+    Returns
+    -------
+    list[JunctionBridge]
+        The bridges, the fullest crossing first.
+    """
+    from .components import BRIDGE, accessories, components
+
+    made_for = accessories()[BRIDGE]["carriers"]
+    places = {
+        c.key: c
+        for c in components(layout)
+        if c.kind in ("tee", "cross") and not c.vertical and c.carrier in made_for
+    }
+    held: dict[str, dict[tuple[str, str, str], list[CableLine]]] = {}
+    for cable in plan.cables:
+        for e in cable.path.edges if cable.path else ():
+            if (c := places.get(e.key)) is None:
+                continue
+            a, b = (_arm(c, e.points[i]) for i in (0, -1))
+            if a != b:
+                a, b = sorted((a, b), key=list(ARMS).index)
+                name = cable.cable.line.label or cable.name
+                held.setdefault(c.key, {}).setdefault((name, a, b), []).append(cable.cable.line)
+    out = []
+    for key, flows in held.items():
+        c = places[key]
+        got = propose(_junction(c), [f for k, lines in flows.items() for f in _merged(k, lines)],
+                      busy_pct=busy_pct, under_mm=under_mm, thickness_mm=thickness_mm,
+                      over_mm=over_mm, standard=plan.standard)  # fmt: skip
+        if got:
+            out.append(JunctionBridge(key, c.points[0], got))
+    return sorted(out, key=lambda b: -b.proposal.before[-1].fill_pct)
+
+
+def _merged(key: tuple[str, str, str], lines: Sequence[CableLine]) -> Iterable[Flow]:
+    """One flow for each kind of cable that takes the same way."""
+    counts: dict[CableLine, int] = {}
+    for line in lines:
+        one = replace(line, count=1)
+        counts[one] = counts.get(one, 0) + line.count
+    return [Flow(key[0], replace(one, count=n), *key[1:]) for one, n in counts.items()]
+
+
+def _axis(c: Component) -> tuple[float, float]:
+    """The way that counts as east at a junction: the line of its first arm, as near to the
+    plan's east as it or a line square to it runs."""
+    x, y = c.arms[0]
+    if abs(y) > abs(x) + EPS:
+        x, y = -y, x
+    return (x, y) if x >= 0 else (-x, -y)
+
+
+def _arm(c: Component, point: Sequence[float]) -> str:
+    """The arm of a junction a cable passes, from where its path enters or leaves."""
+    ex, ey = _axis(c)
+    dx, dy = point[0] - c.points[0][0], point[1] - c.points[0][1]
+    along, across = dx * ex + dy * ey, dy * ex - dx * ey
+    if abs(along) >= abs(across):
+        return "east" if along >= 0 else "west"
+    return "south" if across >= 0 else "north"
+
+
+def _junction(c: Component) -> Cross:
+    widths: dict[str, float] = {}
+    x, y = c.points[0][:2]
+    for i, (ux, uy) in enumerate(c.arms):
+        arm = _arm(c, (x + ux, y + uy))
+        way = WAYS[0] if arm in WAYS[0] else WAYS[1]
+        wide = c.arm_widths_mm[i] if c.arm_widths_mm else c.width_mm
+        widths[way[0]] = max(wide, widths.get(way[0], 0.0))
+    row, backbone = (widths.get(way[0], c.width_mm) for way in WAYS)
+    name = " at ".join(c.pathways or (c.pathway,))
+    return Cross(name, row, backbone, c.depth_mm, c.radius_mm or 0.0, c.carrier)

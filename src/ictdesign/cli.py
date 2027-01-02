@@ -666,6 +666,10 @@ def _cmd_tray_study(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
         if args.nodes and hall is not None:
             return _node_plan(hall, args, out)
         raise InputError("give the study file, or --example to print one to start from")
+    for option in ("through", "save", "column"):
+        if getattr(args, option) and not args.changes:
+            raise InputError(f"--{option} goes with --changes LOG")
+    stands = args.standing or args.changes
     text = _read(args.case, stdin)
     if text.startswith("ISO-10303-21"):
         raise InputError(f"{args.case} is an IFC model: give it with --ifc, beside a study file "
@@ -674,7 +678,8 @@ def _cmd_tray_study(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
         records = loads(text, TrayRecords)
         if args.nodes:
             return _node_plan(layout_of(records, hall), args, out)
-        case = run(records, hall)
+        changes = _tray_changes(records, hall, args, err, stdin) if stands else None
+        case = run(changes["now"] if changes else records, hall)
     except json.JSONDecodeError as e:
         raise InputError(f"{args.case} is not valid JSON: {e}") from None
     except (SerializationError, RoutingError) as e:
@@ -687,12 +692,15 @@ def _cmd_tray_study(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
     for p in case.problems:
         err.write(f"{p}\n")
     data = case.to_data() | {"files": files}
+    if changes:
+        files += [args.save] if args.save else []
+        data |= changes["data"]
     rows = [(f.pathway, f.tier, f"{f.cables:,}", f"{f.fill_pct:.1f}%",
              "-" if f.limit_pct is None else f"{f.limit_pct:.1f}%", fill_words(f))
             for f in case.study.fills()]  # fmt: skip
     text = _table(rows, ("Tray", "Tray tier", "Cables", "Fill", "Limit", "Verdict"))
     lengths = length_rows(case)
-    short = sum(r.quantity for r in case.reaches if (r.spare_m or 0) < 0)
+    short = sum(r.quantity for r in case.reaches if r.short)
     text += (f"\n\n{_count(sum(x['quantity'] for x in lengths), 'cable')} on "
              f"{_count(len({x['route'] for x in lengths}), 'route')}, {short:,} too short; "
              f"{_count(len(case.problems), 'problem')}")  # fmt: skip
@@ -700,8 +708,53 @@ def _cmd_tray_study(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: T
         text += f"; report written to {args.out}"
     if args.sheets:
         text += f"; drawings written to {args.sheets}"
+    if changes:
+        text += changes["text"]
     _emit(out, data, args.json, "\n".join([text, *(f"Note: {n}" for n in case.notes)]))
-    return FAIL if case.problems else PASS
+    return FAIL if case.problems or (changes and changes["refused"]) else PASS
+
+
+def _tray_changes(records, hall, args: argparse.Namespace, err: TextIO, stdin: TextIO) -> dict:
+    """The study as it stands, after the log of ``--changes``: ``now``, the records to run; the
+    ``data`` and ``text`` to report; and the rows ``refused``."""
+    from .routing.tray_changes import apply, read_changes, reclaimable, standing
+    from .serialize import dumps
+
+    data: dict[str, Any] = {}
+    text = ""
+    refused: tuple[Any, ...] = ()
+    if args.changes:
+        columns = dict(c.partition("=")[::2] for c in args.column or ())
+        log = read_changes(_read(args.changes, stdin), columns)
+        got = apply(records, log, through=args.through or "", hall=hall)
+        records, refused = got.records, got.refused
+        for r in refused:
+            err.write(f"{args.changes}: {r}\n")
+        if args.save:
+            _write(args.save, dumps(records).encode())
+        data["changes"] = {"as_of": records.as_of, "done": len(got.done), "skipped": got.skipped,
+                           "refused": [{"row": r.row, "ticket": r.ticket, "reason": r.reason}
+                                       for r in refused]}  # fmt: skip
+        text = (
+            f"\n{_count(len(got.done), 'change')} applied, {len(refused):,} refused, "
+            f"{got.skipped:,} already in the file; up to date to {records.as_of or 'no day'}"
+        )
+        if args.save:
+            text += f"; saved to {args.save}"
+    now = standing(records, hall)
+    if not now.cables:
+        raise InputError("no cable is in the trays yet, so there is nothing to report")
+    data["reclaimable"] = reclaimable(records, hall=hall)
+    for x in data["reclaimable"]:
+        gains = []
+        if (gain := x["fill_pct"] - x["pulled_pct"]) >= 0.05:
+            gains.append(f"{gain:.1f} from decommissioned cables")
+        if x["coils_pct"] >= 0.05:
+            gains.append(f"{x['coils_pct']:.1f} where its coils lie")
+        if gains:
+            text += (f"\n{x['pathway']}, tray tier {x['tray_tier']}, could give back points of "
+                     f"fill: {', '.join(gains)}")  # fmt: skip
+    return {"now": now, "data": data, "text": text, "refused": refused}
 
 
 def _hall_model_layout(path: str):
@@ -2525,6 +2578,18 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--nodes", metavar="FILE",
                    help="only draw the numbered tray nodes routes are written by, SVG or PDF; "
                    "the cables and routes are not checked")  # fmt: skip
+    p.add_argument("--standing", action="store_true",
+                   help="report the trays as they stand: cables still planned are left out, and "
+                   "what could be reclaimed is added")  # fmt: skip
+    p.add_argument("--changes", metavar="CSV",
+                   help="first apply this log of closed tickets, one change a row, and report the "
+                   "trays as they then stand")  # fmt: skip
+    p.add_argument("--column", action="append", metavar="OURS=THEIRS",
+                   help="a column the log calls something else, such as 'ticket=Change number'; "
+                   "may be given more than once")  # fmt: skip
+    p.add_argument("--through", metavar="DATE", help="the last day of the log to apply, as "
+                   "2027-01-31, for the trays as they stood then")  # fmt: skip
+    p.add_argument("--save", metavar="FILE", help="write the study file with the log applied")
     p.add_argument("--example", action="store_true", help="print an example file to start from")
     p.set_defaults(run=_cmd_tray_study)
 

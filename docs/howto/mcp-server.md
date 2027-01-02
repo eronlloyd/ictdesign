@@ -60,6 +60,7 @@ rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
 | `design_from_drawing` | the design a [smart drawing](smart-drawings.md) carries, from an SVG's text or a PDF, DXF or PNG as base64 |
 | `layout_edit`, `layout_check` | a floor with its rooms, racks, trays and outlets as one record |
 | `hall_example`, `hall_plan` | the best layouts of a data hall under a rule file, and a floor plan of the best |
+| `tray_study_example`, `tray_branches` | how full each tray is as cables branch out from racks or a point, and a drawing of it |
 
 The prompts are `plan_channel` (plan, check and draw a fiber channel) and `review_rack`.
 
@@ -302,6 +303,33 @@ The rules decide which layout is best, so a person can read and change what the 
 Each call searches for 15 seconds at most, says whether it `finished`, and plans a room up to
 `api.MAX_HALL_M` long. It reads no files. For a room from a building model, a larger hall or advice on
 which rule to change, have the agent run the command.
+
+## See which tray fills up first
+
+`tray_branches` follows the cables of one or more racks through every tray they branch onto. It takes
+the JSON document of a [tray study](tray-study-file.md), and `tray_study_example` gives a small one to
+change:
+
+```pycon
+>>> study = api.tray_study_example()["study"]
+>>> # Follow the cables out from the MDA
+>>> r = api.tray_branches(study, start=["MDA"], drawing="diagram")
+>>> # Which trays are over, and at what fill?
+>>> for b in r["branches"]:
+...     if b["status"] == "over":
+...         print(b["tray"], b["cables"], max(s["fill_pct"] for s in b["steps"]))
+MDA feed 764 30.16
+Row A 254 18.12
+>>> # Draw it
+>>> d = r["svg"]
+```
+
+<!-- output: d as mcp-tray-branches.svg -->
+![A Sankey diagram of the example hall: the cables leave the MDA on a short feed that is over its limit, split onto the west avenue and Row B, and drop to the cabinets of three rows](images/mcp-tray-branches.svg)
+
+Give it `point={"tray": "West avenue", "x_mm": 3400, "y_mm": 4000}` in place of `start` to see what
+passes one place. The guide [Follow cables from one rack through every tray
+branch](tray-branches.md) says how the fills are worked out.
 
 ## Test the server and an agent's work
 
