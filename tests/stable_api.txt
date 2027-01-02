@@ -1027,7 +1027,7 @@ ictdesign.draw.Material.rgb()
 ictdesign.draw.Meta(id=, kind=, data=, state=, state_label=, href=)
 ictdesign.draw.Meta.of(id=, kind=, **data)
 ictdesign.draw.PAPER
-ictdesign.draw.Picture(x, y, w, h, data, layer=, title=, meta=)
+ictdesign.draw.Picture(x, y, w, h, data, layer=, title=, meta=, pdf=)
 ictdesign.draw.Picture.media_type
 ictdesign.draw.Picture.sha256
 ictdesign.draw.Picture.size_px
@@ -1483,7 +1483,7 @@ ictdesign.draw.shapes.Material(color=, transparency=, edges=)
 ictdesign.draw.shapes.Material.rgb()
 ictdesign.draw.shapes.Meta(id=, kind=, data=, state=, state_label=, href=)
 ictdesign.draw.shapes.Meta.of(id=, kind=, **data)
-ictdesign.draw.shapes.Picture(x, y, w, h, data, layer=, title=, meta=)
+ictdesign.draw.shapes.Picture(x, y, w, h, data, layer=, title=, meta=, pdf=)
 ictdesign.draw.shapes.Picture.media_type
 ictdesign.draw.shapes.Picture.sha256
 ictdesign.draw.shapes.Picture.size_px

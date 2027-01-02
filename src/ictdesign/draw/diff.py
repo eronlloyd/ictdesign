@@ -635,7 +635,7 @@ def parts(drawing: Drawing) -> Iterator[Part]:
     yield from visit(drawing.items, IDENTITY, "0", ("", "", ()))
 
 
-_SKIP = {"meta", "title", "style", "layer", "data"}  # a picture's ``data`` is its look
+_SKIP = {"meta", "title", "style", "layer", "data", "pdf"}  # a picture's ``data`` is its look
 _XY = {Rect: (("x", "y"),), Circle: (("cx", "cy"),), Ring: (("cx", "cy"),),
        Arc: (("cx", "cy"),), Text: (("x", "y"),), Line: (("x1", "y1"), ("x2", "y2")),
        Dim: (("x1", "y1"), ("x2", "y2")), Earth: (("x", "y"),), Picture: (("x", "y"),)}  # fmt: skip

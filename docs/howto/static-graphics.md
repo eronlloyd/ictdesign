@@ -1,7 +1,7 @@
 ---
 index: 365
 group: "Drawings and sheets"
-summary: "a site photo or a maker's detail as a view beside the model, with its credit, and checked before it is issued."
+summary: "a site photo, a maker's detail or a page of a PDF as a view beside the model, with its credit, and checked before it is issued."
 ---
 
 # Put photos and other people's details on a sheet
@@ -86,6 +86,55 @@ assert not ss.check()
 Each credit is printed under its view. It is also in the metadata of the SVG and the PDF, where the
 sheet's own notice then covers only the rest.
 
+## A page of somebody else's PDF
+
+An electrical one-line or a page of a data sheet often comes as a PDF. `read_graphic` takes one page
+of it, by its number. In your set's PDF it is that page itself, its lines sharp and its words
+searchable. SVG, PNG and DXF show a picture of it. This needs `ictdesign[markups]`:
+
+```python
+from ictdesign.draw import Drawing, Line, Rect, Text
+from ictdesign.draw.graphics import read_graphic
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+# A one-page PDF, standing in for the electrical engineer's
+one_line = Drawing(view=(0, 0, 160, 90), units="mm", stroke=0.5)
+for x, name in ((15, "UTILITY"), (65, "UPS-1"), (115, "PDU-1")):
+    one_line.add(Rect(x, 35, 30, 20, stroke="#333333"), Text(x + 15, 45, name, 4))
+one_line.add(
+    Line(45, 45, 65, 45, stroke="#333333", arrow="end"),
+    Line(95, 45, 115, 45, stroke="#333333", arrow="end"),
+)
+one_line.save("electrical.pdf")
+
+# Its page 1, with its credit, as a view
+power = read_graphic(
+    "electrical.pdf",
+    "e-601",
+    page=1,
+    title="One-line diagram",
+    by="Example Electrical",
+    source="Sheet E-601, revision B",
+    license="Used with permission",
+)
+sheet = Sheet(
+    "T-601",
+    "Power for the racks",
+    [View(power, (30, 25, 280, 200), title="One-line, by others", number="1")],
+)
+project = Project("Example building", firm="Example Design Group")
+ss = SheetSet(project, [sheet], "ANSI B", cover=False, index_number="")
+page = ss.pages()[0]
+assert not ss.check()
+```
+
+<!-- output: page as static-graphics-pdf.svg -->
+![Sheet T-601 with a page of an electrical engineer's PDF as its view: a utility, UPS and PDU joined by arrows, and under it a line that says who drew it, its sheet and its license](images/static-graphics-pdf.svg)
+
+The page's links and private notes are left behind. A page with markups or form fields on it, with a
+layer that is off, or from a protected file raises an error that says what to do, so nothing goes
+missing or shows that shouldn't.
+
 ## At a scale
 
 A static graphic is not to scale, since a file doesn't say how large what it shows is. If you know,
@@ -133,8 +182,7 @@ warning (picture): Sketch has 25 pixels per inch at its size on the sheet, under
 - **SVG**, as shapes that stay sharp: paths, rectangles, circles, lines and polygons, in groups, with
   `<use>`, dashes, see-through fills and a style sheet's plain rules. Turn text into outlines first.
   Anything that can't be drawn the same raises one error that names all of it.
-
-A PDF page isn't read yet.
+- **PDF**, one page at a time.
 
 A DXF can't hold a picture. Saving a drawing as `sheet.dxf` also writes its pictures beside it, and
 the DXF names them, so send the files together.

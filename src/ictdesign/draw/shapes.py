@@ -571,7 +571,10 @@ class Picture:
     from a file and keeps its credit with it.
 
     SVG and PDF carry the file, and PNG draws it. A DXF can't hold a picture, so it names a file
-    beside it (``draw.dxf.dxf_pictures``), which ``Drawing.save`` writes too."""
+    beside it (``draw.dxf.dxf_pictures``), which ``Drawing.save`` writes too.
+
+    ``pdf`` is a PDF of one page that ``data`` is the picture of: PDF output draws that page
+    instead, so its lines stay sharp."""
 
     x: float
     y: float
@@ -581,6 +584,7 @@ class Picture:
     layer: str = "0"
     title: str = ""
     meta: Meta = Meta()
+    pdf: bytes = field(default=b"", repr=False)
 
     def __post_init__(self):
         from .pictures import size_px
@@ -603,8 +607,9 @@ class Picture:
 
     @property
     def sha256(self) -> str:
-        """What tells its file from any other: the SHA-256 of its bytes, in hexadecimal."""
-        return hashlib.sha256(self.data).hexdigest()
+        """What tells its file from any other: the SHA-256 of the bytes of its ``pdf``, or else of
+        its ``data``, in hexadecimal."""
+        return hashlib.sha256(self.pdf or self.data).hexdigest()
 
 
 SHAPES = (Rect, Circle, Ring, Polygon, Polyline, Curve, Arc, Line, Text, Dim, Earth, Picture)

@@ -24,6 +24,7 @@ no links give the same bytes as before.
 from __future__ import annotations
 
 import functools
+import hashlib
 import io
 import math
 import re
@@ -31,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import ICTDesignError
+from ._pdf_page import place_page
 from .drawing import SEP, Drawing, Layer, hex6
 from .links import LinkError, anchor_of
 from .lower import (
@@ -365,6 +367,11 @@ def _picture(op: ImageOp, opacity: float):
             canvas.setFillAlpha(opacity)
             canvas.translate(op.x, op.y + op.h)
             canvas.scale(1, -1)  # the page is y down here
+            if op.pdf:
+                canvas.scale(op.w, op.h)
+                place_page(canvas, op.pdf, f"page-{hashlib.sha256(op.pdf).hexdigest()[:16]}")
+                canvas.restoreState()
+                return
             canvas.drawImage(ImageReader(io.BytesIO(op.data)), 0, 0, op.w, op.h, mask="auto")
             canvas.restoreState()
 

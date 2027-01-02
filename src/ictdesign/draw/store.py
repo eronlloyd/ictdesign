@@ -216,7 +216,12 @@ def to_dict(drawing: Drawing) -> dict:
         out["components"] = [_component(c) for c in components]
     held = [*drawing.items, *(i for c in components for i in c.items),
             *(i for shapes in drawing.page_parts.values() for i in shapes)]  # fmt: skip
-    if pictures := {it.sha256: it.data for it in _pictures(held)}:
+    if pictures := {
+        hashlib.sha256(file).hexdigest(): file
+        for it in _pictures(held)
+        for file in (it.data, it.pdf)
+        if file
+    }:
         out["pictures"] = {k: base64.b64encode(v).decode("ascii") for k, v in pictures.items()}
     return json.loads(_canonical(out))  # sorted keys, as hashed
 
@@ -353,7 +358,7 @@ def _build(data: dict, components: dict[str, Component] | None = None,
             kw[f.name] = components[v]
         elif f.name == "items":
             kw[f.name] = tuple(_build(x, components, pictures) for x in v)
-        elif f.name == "data" and cls is Picture:
+        elif f.name in ("data", "pdf") and cls is Picture:
             if pictures is None or v not in pictures:
                 raise StoreError("A picture's file is not among the drawing's pictures.")
             kw[f.name] = pictures[v]
