@@ -8,6 +8,7 @@ text's own box or size so they hold on a sheet in mm and on a plan drawn at full
 conventions, not values from a standard: a project may set its own (draw.legibility.check).
 
 [[clearance]] rows: slug, clearance_multiple, source.
+[[picture]] rows: slug, min_ppi (a picture's own pixels to an inch of paper), source.
 ```
 
 ## `[[clearance]]`
@@ -18,6 +19,18 @@ conventions, not values from a standard: a project may set its own (draw.legibil
 |---|---|---|
 | text-overlap | 0.1 | [1] |
 | legend | 0.5 | [1] |
+
+**Sources**
+
+1. ictdesign design convention
+
+## `[[picture]]`
+
+1 row.
+
+| `slug` | `min_ppi` | Source |
+|---|---|---|
+| print | 150 | [1] |
 
 **Sources**
 

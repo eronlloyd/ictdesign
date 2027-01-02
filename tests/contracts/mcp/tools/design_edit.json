@@ -223,6 +223,29 @@
             {
               "additionalProperties": false,
               "properties": {
+                "device": {
+                  "type": "string"
+                },
+                "device_type": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "swap-device"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "op",
+                "device",
+                "device_type"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
                 "name": {
                   "type": "string"
                 },

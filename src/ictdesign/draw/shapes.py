@@ -7,8 +7,9 @@ drawing, overridden by any of ``fill``, ``stroke``, ``width`` and ``dash`` set o
 
 from __future__ import annotations
 
+import hashlib
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from ..errors import ICTDesignError
@@ -563,7 +564,50 @@ class Slot:
     title: str = ""
 
 
-SHAPES = (Rect, Circle, Ring, Polygon, Polyline, Curve, Arc, Line, Text, Dim, Earth)
+@dataclass(frozen=True, slots=True)
+class Picture:
+    """A photo or other picture made of pixels, stretched over the rectangle from its top-left
+    corner. ``data`` is a PNG or JPEG file's bytes: ``draw.graphics.read_graphic`` reads one
+    from a file and keeps its credit with it.
+
+    SVG and PDF carry the file, and PNG draws it. A DXF can't hold a picture, so it names a file
+    beside it (``draw.dxf.dxf_pictures``), which ``Drawing.save`` writes too."""
+
+    x: float
+    y: float
+    w: float
+    h: float
+    data: bytes = field(repr=False)
+    layer: str = "0"
+    title: str = ""
+    meta: Meta = Meta()
+
+    def __post_init__(self):
+        from .pictures import size_px
+
+        size_px(self.data)  # refuses what isn't a picture
+
+    @property
+    def size_px(self) -> tuple[int, int]:
+        """Its width and height in pixels."""
+        from .pictures import size_px
+
+        return size_px(self.data)
+
+    @property
+    def media_type(self) -> str:
+        """``image/png`` or ``image/jpeg``."""
+        from .pictures import media_type
+
+        return media_type(self.data)
+
+    @property
+    def sha256(self) -> str:
+        """What tells its file from any other: the SHA-256 of its bytes, in hexadecimal."""
+        return hashlib.sha256(self.data).hexdigest()
+
+
+SHAPES = (Rect, Circle, Ring, Polygon, Polyline, Curve, Arc, Line, Text, Dim, Earth, Picture)
 MARKS = (Anchor, Slot)  # parts of a drawing that are data for a page, drawn by no output
 STYLED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text)
 

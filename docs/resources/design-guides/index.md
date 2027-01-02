@@ -118,6 +118,26 @@ air](power-cooling/images/energy-path.svg)](power-cooling/index.md)
 - [The price of cooling, in pods](power-cooling/price-in-pods.md): eight pods fit, and five or six can be
   cooled.
 
+### [Designing an animation](animation/index.md)
+
+One finished drawing, a new link in an equipment room, made into an animation that explains it: what moves, for how
+long, and where people look.
+
+[![Animated: a cable draws itself through a tray between two cabinets, light runs along it and both link lights turn
+green](animation/images/finished.svg)](animation/index.md)
+
+- [What motion is for](animation/fundamentals.md), [the story](animation/story.md) and [the drawing it ends
+  on](animation/drawing.md).
+- [The workbench's Animation page](animation/workbench.md), where you draw on a design and it plays: [the
+  marks](animation/workbench-marks.md), [steps and time](animation/workbench-steps.md) and [your
+  agent](animation/workbench-agent.md).
+- [Choosing the motion](animation/motions.md), [the pace](animation/pace.md) and [leading the
+  eye](animation/attention.md).
+- [The steps kept as data](animation/steps.md), [motion that everyone can follow](animation/everyone.md) and [where it
+  plays](animation/outputs.md).
+- [A first draft put right](animation/review.md), [the finished animation](animation/finished.md) and a [quick
+  reference](animation/quick-reference.md).
+
 ## Which page do you need?
 
 | You want to | Read |

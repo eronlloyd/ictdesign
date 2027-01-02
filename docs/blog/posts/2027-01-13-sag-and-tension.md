@@ -100,9 +100,8 @@ the 70 m span sags three times what the 40 m one does:
 []
 ```
 
-The licensing check of the [outside plant plan](https://github.com/eronlloyd/ictdesign/issues/670)
-still stands on every NESC row: they restate the code through USDA RUS bulletins and are marked
-to be validated.
+Every NESC row restates the code through USDA RUS bulletins and is marked to be validated, so check
+it against the edition your project names.
 
 ## A sag chart to string by
 

@@ -175,6 +175,9 @@ The logo is drawn as shapes, so it stays sharp in SVG and PDF and is filled in i
 DXF. Export it with its text turned to outlines: `read_logo` raises an error for text, pictures and
 gradients instead of leaving them out. Pass `logo=False` for a title block with no logo.
 
+A photo or a maker's detail goes on a sheet as a view of its own
+([Put photos and other people's details on a sheet](static-graphics.md)).
+
 ## A title block of your own
 
 A firm that issues drawings under its own standard can lay out the whole title block. Describe it in

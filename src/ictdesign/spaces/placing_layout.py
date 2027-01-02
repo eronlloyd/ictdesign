@@ -84,6 +84,7 @@ from ..geometry.plan import (
     rect,
     signed_area,
 )
+from ..lines import next_name
 from .floor import Grid, Keepout, Layout, Pathway, PlacedRack, Space
 from .placing import (
     _LEAST_TILE_MM,
@@ -103,7 +104,6 @@ from .placing import (
     Tiles,
     _cap,
     _clearance,
-    _free_name,
     _from_wall,
     _from_walls,
     _guide_at,
@@ -461,7 +461,7 @@ def next_issue(plan: RoomPlan, start: RoomStart, layout: Layout, *, space: str =
     names = {}
     for n in [i.name for i in new.plan.items] + [d.name for d in new.plan.doors]:
         if n in mine:
-            names[n] = _free_name(f"{n}-1", taken)
+            names[n] = next_name(f"{n}-1", taken)
             taken.add(names[n])
     new = replace(new, plan=_renamed_to(new.plan, names),
                   source_ids=tuple((names.get(n, n), i) for n, i in new.source_ids))  # fmt: skip

@@ -24,6 +24,7 @@ no links give the same bytes as before.
 from __future__ import annotations
 
 import functools
+import io
 import math
 import re
 from pathlib import Path
@@ -35,6 +36,7 @@ from .links import LinkError, anchor_of
 from .lower import (
     ClipOp,
     GroupOp,
+    ImageOp,
     PathOp,
     TextOp,
     arc_curves,
@@ -260,6 +262,8 @@ def to_reportlab(
                 group.add(path(op))
             elif isinstance(op, TextOp):
                 group.add(text(op))
+            elif isinstance(op, ImageOp):
+                group.add(_picture(op, seen[-1]))
             elif isinstance(op, GroupOp):
                 child = RGroup()
                 if not op.transform.is_identity:
@@ -305,7 +309,7 @@ def _extent(op) -> tuple[float, float, float, float] | None:
     elif isinstance(op, PathOp):
         pts = [p for sub, _ in flatten(op.segments) for p in sub]
         pad = op.width / 2 if op.stroke else 0.0
-    elif isinstance(op, TextOp):
+    elif isinstance(op, (TextOp, ImageOp)):
         pts = op.corners()
     if not pts:
         return None
@@ -344,6 +348,27 @@ def _link(op, anchors):
                 canvas.linkURL(href, box, relative=1, thickness=0, **extra)
 
     return Link()
+
+
+def _picture(op: ImageOp, opacity: float):
+    """A picture on a PDF canvas, a JPEG as the file it is; on any other canvas, nothing."""
+    from reportlab.graphics.shapes import DirectDraw
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen.canvas import Canvas
+
+    class Placed(DirectDraw):
+        def drawDirectly(self, renderer):  # noqa: N802 (reportlab's name)
+            canvas = getattr(renderer, "_canvas", None)
+            if not isinstance(canvas, Canvas):
+                return
+            canvas.saveState()
+            canvas.setFillAlpha(opacity)
+            canvas.translate(op.x, op.y + op.h)
+            canvas.scale(1, -1)  # the page is y down here
+            canvas.drawImage(ImageReader(io.BytesIO(op.data)), 0, 0, op.w, op.h, mask="auto")
+            canvas.restoreState()
+
+    return Placed()
 
 
 def _marked(name: str, label: str, settings: Layer, group):

@@ -934,8 +934,8 @@ class RackReport:
 
     def __str__(self) -> str:
         found = len(self.problems)
-        return (f"{self.u_used:g} of {self.u_total} units used, {self.weight_kg:.1f} kg, "
-                f"{self.allocated_w:g} W; {found} problem{'' if found == 1 else 's'}")  # fmt: skip
+        return (f"{self.u_used:g} of {self.u_total} units used, "
+                f"{fmt(self.weight_kg, 'weight_kg')}, {self.allocated_w:g} W; {found} problem{'' if found == 1 else 's'}")  # fmt: skip
 
 
 def _slots(device: Device, start: int) -> range:
@@ -946,10 +946,24 @@ def _slots(device: Device, start: int) -> range:
     return range(lo, lo + round(device.device_type.u_height * 2))
 
 
+def _taken(rack: Rack) -> set[tuple[str, int]]:
+    """Each face and slot of the rack that a device is in."""
+    start = rack.rack_type.starting_unit
+    return {(face, s) for d in rack.devices if d.position is not None
+            for face in d.faces for s in _slots(d, start)}  # fmt: skip
+
+
+def _is_free(rack: Rack, new: Device, taken: set[tuple[str, int]]) -> bool:
+    """Whether every face and slot the device would be in is free."""
+    slots = _slots(new, rack.rack_type.starting_unit)
+    return not any((face, s) in taken for face in new.faces for s in slots)
+
+
 def free_positions(rack: Rack, device_type: DeviceType, *, face: Face = "front",
                    ) -> list[int]:  # fmt: skip
     """Where a device would fit in a rack as it stands: the units its bottom could sit in, from
-    the lowest up. A full-depth device needs both faces free.
+    the lowest up. A full-depth device needs both faces free. ``nearest_free`` gives the one
+    nearest to a device.
 
     >>> rack = Rack(rack_type("generic-4-post-42u"), [Device(device_type("server-2u"), 20)])
     >>> free = free_positions(rack, device_type("server-2u"))
@@ -973,15 +987,10 @@ def free_positions(rack: Rack, device_type: DeviceType, *, face: Face = "front",
     rt = rack.rack_type
     if not device_type.u_height:
         return []
-    taken = {(on, s) for d in rack.devices if d.position is not None and d.device_type.u_height
-             for s in _slots(d, rt.starting_unit) for on in d.faces}  # fmt: skip
+    taken = _taken(rack)
     last = rt.top_unit + 1 - device_type.u_height
-    out = []
-    for u in range(rt.starting_unit, math.floor(last) + 1):
-        new = Device(device_type, u, face)
-        if not any((on, s) in taken for s in _slots(new, rt.starting_unit) for on in new.faces):
-            out.append(u)
-    return out
+    return [u for u in range(rt.starting_unit, math.floor(last) + 1)
+            if _is_free(rack, Device(device_type, u, face), taken)]  # fmt: skip
 
 
 def rack_report(rack: Rack) -> RackReport:
@@ -1069,6 +1078,53 @@ def rack_report(rack: Rack) -> RackReport:
         power_budget_w=rack.power_budget_w,
         problems=tuple(problems),
     )
+
+
+def nearest_free(rack: Rack, device_type: DeviceType, device: Device, way: str = "above", *,
+                 face: Face = "front") -> float | None:  # fmt: skip
+    """The position nearest to a device, above or below it, where another would fit.
+    ``free_positions`` gives all of them.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    device_type
+        What is to go in.
+    device
+        The one to be near, which is on the rails.
+    way
+        ``above`` or ``below``.
+    face
+        The face it goes on.
+
+    Returns
+    -------
+    float | None
+        The position, in whole units from the device, or None when nothing that way is free.
+
+    Examples
+    --------
+    >>> switch = Device(device_type("switch-48-1u"), 40)
+    >>> panel = Device(device_type("patch-panel-24-1u"), 41)
+    >>> rack = Rack(rack_type("generic-4-post-42u"), [switch, panel])
+    >>> nearest_free(rack, device_type("patch-panel-24-1u"), switch)
+    42
+    >>> nearest_free(rack, device_type("ups-2u"), switch, "below")
+    38
+    """
+    if way not in ("above", "below"):
+        raise RackError(f"way is {way!r}; it is above or below.")
+    if device.position is None:
+        raise RackError(f"{device.label} has no position in the rack.")
+    rt, up = rack.rack_type, way == "above"
+    taken = _taken(rack)
+    at = device.top if up else device.position - device_type.u_height
+    while rt.starting_unit <= at and at + device_type.u_height <= rt.top_unit + 1:
+        if _is_free(rack, Device(device_type, at, face), taken):
+            return at
+        at += 1 if up else -1
+    return None
 
 
 check = renamed_function("check", rack_report)  # the old name, until 0.8
@@ -1666,8 +1722,7 @@ __all__ = ["RackError",
     "RackHeight", "FRAME_ALLOWANCE_MM", "OPEN_U_MM", "UNIT_PITCHES_MM", "rack_height",
     "Opening", "OPENING_FACES", "OPENING_SERVICES", "VerticalManager",
     "roof_openings", "with_managers",
-    "RackType", "Role", "rack_report", "free_positions", "check", "device_type",
-    "device_types", "elevation",
-    "module_type", "module_types",
+    "RackType", "Role", "rack_report", "check", "free_positions", "nearest_free",
+    "device_type", "device_types", "elevation", "module_type", "module_types",
     "port_map", "rack_type", "rack_types", "roles",
 ]  # fmt: skip

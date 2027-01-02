@@ -75,6 +75,7 @@ from .shapes import (
     Group,
     Line,
     Meta,
+    Picture,
     Polygon,
     Polyline,
     Rect,
@@ -634,10 +635,10 @@ def parts(drawing: Drawing) -> Iterator[Part]:
     yield from visit(drawing.items, IDENTITY, "0", ("", "", ()))
 
 
-_SKIP = {"meta", "title", "style", "layer"}
+_SKIP = {"meta", "title", "style", "layer", "data"}  # a picture's ``data`` is its look
 _XY = {Rect: (("x", "y"),), Circle: (("cx", "cy"),), Ring: (("cx", "cy"),),
        Arc: (("cx", "cy"),), Text: (("x", "y"),), Line: (("x1", "y1"), ("x2", "y2")),
-       Dim: (("x1", "y1"), ("x2", "y2")), Earth: (("x", "y"),)}  # fmt: skip
+       Dim: (("x1", "y1"), ("x2", "y2")), Earth: (("x", "y"),), Picture: (("x", "y"),)}  # fmt: skip
 
 
 def _placed(shape: Any, t: Transform) -> tuple[Any, Transform]:
@@ -701,6 +702,8 @@ def signature(p: Part, drawing: Drawing, *, tolerance: float = 0.01) -> tuple:
                 s.background, s.shadow, s.scales, s.material)  # fmt: skip
     elif isinstance(shape, Dim):
         look = (_round(drawing.font, tolerance),)
+    elif isinstance(shape, Picture):
+        look = (shape.sha256,)
     return (type(shape).__name__, geometry, matrix, look)
 
 
@@ -1096,7 +1099,7 @@ def _owned_both(old: tuple[Part, ...], new: tuple[Part, ...]) -> bool:
 def _corners(p: Part) -> list[tuple[float, float]]:
     """Points on a part that follow it through a move, turn or scale, in a fixed order."""
     it = p.shape
-    if isinstance(it, Rect):
+    if isinstance(it, (Rect, Picture)):
         pts = [(it.x, it.y), (it.x + it.w, it.y), (it.x + it.w, it.y + it.h), (it.x, it.y + it.h)]
     elif isinstance(it, (Circle, Ring)):
         r = it.r if isinstance(it, Circle) else it.r_outer
@@ -1360,6 +1363,10 @@ def recolor(p: Part, drawing: Drawing, role: str, *, fill: bool = True) -> list:
         return [replace(it, stroke=color, bore="#ffffff" if role == "same" else _tint(color),
                         edge=color if it.edge else None, cad_color=True, layer="0",
                         meta=Meta(), title="", style="")]  # fmt: skip
+    if isinstance(it, Picture):  # its box, crossed: a picture can't take one color
+        style, (x0, y0, x1, y1) = f"diff-{role}-line", (it.x, it.y, it.x + it.w, it.y + it.h)
+        return [Rect(it.x, it.y, it.w, it.h, style=style),
+                Line(x0, y0, x1, y1, style=style), Line(x0, y1, x1, y0, style=style)]  # fmt: skip
     s = drawing.style(it)
     if isinstance(it, Text):
         return [replace(it, color=None, style=f"diff-{role}-line", layer="0", meta=Meta())]

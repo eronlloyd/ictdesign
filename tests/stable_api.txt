@@ -568,7 +568,10 @@ ictdesign.cabling.constructions.hex_points(n, pitch)
 ictdesign.cabling.constructions.rings(count, unit_mm)
 ictdesign.cabling.constructions.sources(found)
 ictdesign.cabling.constructions.unit_fill_mm(n, core_mm)
+ictdesign.cabling.crossconnect.CORD_LENGTHS_M
+ictdesign.cabling.crossconnect.cord_length_m(way_m, *, slack_m=)
 ictdesign.cabling.crossconnect.cross_connect(plant, racks, *, face=, title=)
+ictdesign.cabling.crossconnect.drawn_length_m(plant, racks, cable, *, face=)
 ictdesign.cabling.details.breakout_detail(doc, connection)
 ictdesign.cabling.details.breakouts(doc)
 ictdesign.cabling.details.cassette_detail(doc, device)
@@ -699,11 +702,16 @@ ictdesign.cabling.patching.CrossConnect(racks, plant, name=, lines=)
 ictdesign.cabling.patching.CrossConnect.details()
 ictdesign.cabling.patching.CrossConnect.drawing(face=)
 ictdesign.cabling.patching.CrossConnect.trace()
+ictdesign.cabling.patching.cords_after(plant, cable, count)
+ictdesign.cabling.patching.cords_between(plant, a, b, *, length=)
+ictdesign.cabling.patching.cords_from(plant, a, b, count=)
 ictdesign.cabling.patching.describe(xc)
 ictdesign.cabling.patching.describe_cable(cable)
 ictdesign.cabling.patching.describe_end(terms)
 ictdesign.cabling.patching.diagnose(text)
+ictdesign.cabling.patching.fits(plant, cable)
 ictdesign.cabling.patching.parse(text)
+ictdesign.cabling.patching.ports_for(plant, port)
 ictdesign.cabling.polarity.ARRAY_TYPES
 ictdesign.cabling.polarity.Adapter(keying=)
 ictdesign.cabling.polarity.Adapter.faces()
@@ -977,8 +985,10 @@ ictdesign.design.compare(before, after)
 ictdesign.design.connect(design, line)
 ictdesign.design.cross_connect(design)
 ictdesign.design.disconnect(design, cable)
+ictdesign.design.extract(design, racks)
 ictdesign.design.from_layout(layout)
 ictdesign.design.from_text(text, *, name=)
+ictdesign.design.insert(design, piece, racks=)
 ictdesign.design.into_layout(design, layout)
 ictdesign.design.move(design, device, position, *, rack=, face=)
 ictdesign.design.place(design, rack, device_type, position, *, face=, name=)
@@ -986,6 +996,7 @@ ictdesign.design.remove_basis(design, reference)
 ictdesign.design.remove_device(design, name)
 ictdesign.design.remove_rack(design, name)
 ictdesign.design.remove_space(design, name)
+ictdesign.design.swap_device(design, device, device_type)
 ictdesign.design.to_text(design)
 ictdesign.draw.ANNOTATIONS
 ictdesign.draw.Anchor(name, x, y, direction=, connector=, gender=, accepts=, polarity=, layer=, title=)
@@ -1027,6 +1038,10 @@ ictdesign.draw.Material.rgb()
 ictdesign.draw.Meta(id=, kind=, data=, state=, state_label=, href=)
 ictdesign.draw.Meta.of(id=, kind=, **data)
 ictdesign.draw.PAPER
+ictdesign.draw.Picture(x, y, w, h, data, layer=, title=, meta=)
+ictdesign.draw.Picture.media_type
+ictdesign.draw.Picture.sha256
+ictdesign.draw.Picture.size_px
 ictdesign.draw.Polygon(points, fill=, stroke=, width=, dash=, layer=, title=, style=, meta=)
 ictdesign.draw.Polyline(points, stroke=, width=, dash=, layer=, title=, style=, meta=)
 ictdesign.draw.RACK_UNIT_MM
@@ -1044,6 +1059,7 @@ ictdesign.draw.TextShadow(color=, dx=, dy=)
 ictdesign.draw.Transform(a=, b=, c=, d=, e=, f=)
 ictdesign.draw.Transform.apply(x, y)
 ictdesign.draw.Transform.determinant
+ictdesign.draw.Transform.inverse()
 ictdesign.draw.Transform.is_identity
 ictdesign.draw.Transform.is_similarity
 ictdesign.draw.Transform.mirror_x()
@@ -1237,6 +1253,7 @@ ictdesign.draw.dxf.SEP
 ictdesign.draw.dxf.STYLED
 ictdesign.draw.dxf.block_name(c)
 ictdesign.draw.dxf.complex_pattern(pattern, text, size)
+ictdesign.draw.dxf.dxf_pictures(drawing)
 ictdesign.draw.dxf.layer_name(name)
 ictdesign.draw.dxf.part_tags(doc)
 ictdesign.draw.dxf.read_parts(source)
@@ -1477,6 +1494,10 @@ ictdesign.draw.shapes.Material(color=, transparency=, edges=)
 ictdesign.draw.shapes.Material.rgb()
 ictdesign.draw.shapes.Meta(id=, kind=, data=, state=, state_label=, href=)
 ictdesign.draw.shapes.Meta.of(id=, kind=, **data)
+ictdesign.draw.shapes.Picture(x, y, w, h, data, layer=, title=, meta=)
+ictdesign.draw.shapes.Picture.media_type
+ictdesign.draw.shapes.Picture.sha256
+ictdesign.draw.shapes.Picture.size_px
 ictdesign.draw.shapes.Polygon(points, fill=, stroke=, width=, dash=, layer=, title=, style=, meta=)
 ictdesign.draw.shapes.Polyline(points, stroke=, width=, dash=, layer=, title=, style=, meta=)
 ictdesign.draw.shapes.Rect(x, y, w, h, fill=, stroke=, width=, rx=, layer=, title=, style=, dash=, meta=)
@@ -1730,6 +1751,7 @@ ictdesign.draw.transform.SVG_DIGITS
 ictdesign.draw.transform.Transform(a=, b=, c=, d=, e=, f=)
 ictdesign.draw.transform.Transform.apply(x, y)
 ictdesign.draw.transform.Transform.determinant
+ictdesign.draw.transform.Transform.inverse()
 ictdesign.draw.transform.Transform.is_identity
 ictdesign.draw.transform.Transform.is_similarity
 ictdesign.draw.transform.Transform.mirror_x()
@@ -1904,6 +1926,7 @@ ictdesign.lines.LineError
 ictdesign.lines.Word(text, start, end)
 ictdesign.lines.cut(text, at)
 ictdesign.lines.fields(text)
+ictdesign.lines.next_name(name, taken)
 ictdesign.lines.strip(text, start, end)
 ictdesign.lines.suggest(word, choices)
 ictdesign.lines.unquote(value)
@@ -5841,6 +5864,7 @@ ictdesign.spaces.racks.elevation(rack, faces=, *, report=, ports=, see_through=,
 ictdesign.spaces.racks.free_positions(rack, device_type, *, face=)
 ictdesign.spaces.racks.module_type(slug)
 ictdesign.spaces.racks.module_types()
+ictdesign.spaces.racks.nearest_free(rack, device_type, device, way=, *, face=)
 ictdesign.spaces.racks.port_map(front, rear)
 ictdesign.spaces.racks.rack_height(rt)
 ictdesign.spaces.racks.rack_report(rack)

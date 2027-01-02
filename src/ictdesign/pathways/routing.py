@@ -386,7 +386,9 @@ class CablePlan:
     def __str__(self) -> str:
         full = max((s for s in self.segments if s.fill_pct is not None),
                    key=lambda s: s.fill_pct or 0.0, default=None)  # fmt: skip
-        worst = f"; the fullest, {full.key}, {full.fill_pct:.1f} %" if full else ""
+        worst = (
+            f"; the fullest, {full.key}, {fmt(full.fill_pct or 0.0, 'fill_pct')}" if full else ""
+        )
         found = len(self.problems)
         return (f"{len(self.cables)} cables routed over {len(self.segments)} segments{worst}; "
                 f"{found} problem{'' if found == 1 else 's'}")  # fmt: skip

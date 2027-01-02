@@ -34,12 +34,14 @@ from .lower import (
     NO_META,
     ClipOp,
     GroupOp,
+    ImageOp,
     PathOp,
     TextOp,
     as_rect,
     lower,
     lower_items,
 )
+from .pictures import media_type
 from .shapes import Anchor, Component, Group, Meta, Slot, Style
 from .text import (
     FONT_FILE,
@@ -669,6 +671,8 @@ class _Renderer:
                 out.append(_text(op, attrs, titled(getattr(op.source, "title", ""), meta)))
             elif isinstance(op, GroupOp):
                 self.group(op, out)
+            elif isinstance(op, ImageOp):
+                out.append(_image(op))
             else:
                 self.clip(op, out)
             if href:
@@ -846,6 +850,18 @@ def _d(segments) -> str:
 def _on_circle(cx: float, cy: float, r: float, degrees: float) -> tuple[float, float]:
     a = math.radians(degrees)
     return cx + r * math.cos(a), cy - r * math.sin(a)
+
+
+def _image(op: ImageOp) -> str:
+    """A picture, its file inside the SVG."""
+    it = op.source
+    meta, title = getattr(it, "meta", NO_META), getattr(it, "title", "")
+    data = base64.b64encode(op.data).decode("ascii")
+    return (
+        f'<image x="{_f(op.x)}" y="{_f(op.y)}" width="{_f(op.w)}" height="{_f(op.h)}"'
+        f' preserveAspectRatio="none" href="data:{media_type(op.data)};base64,{data}"'
+        f"{_HIDDEN[op.hidden]}{_meta_attrs(meta)}" + _close("image", titled(title, meta))
+    )
 
 
 def _text(op: TextOp, attrs: str, title: str = "") -> str:

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..cabling.cables import CableLine, Compartment, FillError, merge_lines
-from ..precision import at_least, within
+from ..precision import at_least, fmt, within
 from ..units import in2_to_mm2, in_to_mm
 from . import pull as pulling
 from .sizes import TRADE_SIZES
@@ -232,7 +232,7 @@ class ConduitFillResult:
     def __str__(self) -> str:
         said = "within" if self.passes else "over"
         return (f"{self.conduit_label} {self.size}: {self.total_count} cables, "
-                f"{self.fill_pct:.1f} % full, {said} the limits "
+                f"{fmt(self.fill_pct, 'fill_pct')} full, {said} the limits "
                 f"({self.limit_pct:g} % here)")  # fmt: skip
 
     @property

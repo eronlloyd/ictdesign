@@ -169,6 +169,7 @@ def test_docs_images_are_up_to_date():
         "guides/gb300_cluster.py",
         "guides/telecom_room.py",
         "guides/pon_neighborhood.py",
+        "guides/animation.py",
         "capacity/plan.py",
         "floor/sample_floors.py",
         "charts/charts.py",
@@ -351,12 +352,14 @@ CONSOLE = re.compile(r"```console\n(.*?)```", re.S)
 
 @pytest.mark.parametrize("post", [p for p in POSTS if "```console" in p.read_text()],
                          ids=lambda p: p.name)  # fmt: skip
-def test_commands_in_the_posts_print_what_they_show(post, monkeypatch):
+def test_commands_in_the_posts_print_what_they_show(post, tmp_path, monkeypatch):
     """Each `$ ictutils ...` in a post's console blocks prints what the post shows (``...``
-    stands for lines left out), and `$ echo $?` gives its exit code."""
-    monkeypatch.chdir(ROOT)
+    stands for lines left out), and `$ echo $?` gives its exit code. A post whose commands make
+    their own files runs in an empty folder, so that they don't land in the repository."""
+    text = post.read_text()
+    monkeypatch.chdir(tmp_path if "hall-plan --example" in text else ROOT)
     monkeypatch.setenv("COLUMNS", "100")
-    run_commands(CONSOLE.findall(post.read_text()))
+    run_commands(CONSOLE.findall(text))
 
 
 def test_commands_in_the_takeoff_guide_print_what_they_show(tmp_path, monkeypatch):

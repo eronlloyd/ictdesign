@@ -155,8 +155,7 @@ which depends on the power's sag, not ours, and is checked by hand:
 
 The provisions restate NESC Rules 232, 235 and 238 through USDA RUS bulletins and joint-use
 practice; they are `proposed` until someone checks them against the edition the project
-names, and the licensing check of the
-[outside plant plan](https://github.com/eronlloyd/ictdesign/issues/670) still stands.
+names.
 [Check a design against codes and standards](../../howto/provisions.md) shows how an
 assessment records the points a design sets aside.
 

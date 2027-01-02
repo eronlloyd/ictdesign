@@ -10,6 +10,7 @@ their NetBox ``color`` (else by cable type), and say what they are in their titl
 
 import math
 from dataclasses import dataclass, replace
+from itertools import pairwise
 from typing import cast
 
 from ..draw import (
@@ -28,10 +29,11 @@ from ..draw import (
 from ..draw.route import nudge, orthogonal, simplify
 from ..spaces.keys import cable_key, device_keys, unique_key
 from ..spaces.racks import RACK_WIDTH_MM, Rack, elevation
-from .connections import Plant, Side, Termination
+from .connections import Cable, Plant, Side, Termination
 
 GAP_MM = 160.0  # between racks: the channel cables run in
 TITLE_MM = 40.0  # above each elevation: the rack's name and the run over the top
+CORD_LENGTHS_M = (0.5, 1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0, 20.0, 30.0)  # as cords are often sold
 SPACING_MM = 3.0  # between parallel cables in a channel
 CABLE_COLORS = {"smf": "#d4a017", "mmf": "#2aa3a3", "cat": "#2f6db5", "": "#5f5e58"}
 
@@ -183,4 +185,57 @@ def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
     return d
 
 
-__all__ = ["cross_connect"]
+def drawn_length_m(plant: Plant, racks: list[Rack], cable: Cable, *,
+                   face: str = "front") -> float | None:  # fmt: skip
+    """How long a cable is along the way ``cross_connect`` draws it: sideways to the channel
+    beside the rack, along it and over the tops. It has no slack and no depth, so a cord is ordered
+    longer.
+
+    Parameters
+    ----------
+    plant
+        The devices.
+    racks
+        The racks, in row order.
+    cable
+        The cable; the plant doesn't need to have it.
+    face
+        ``front`` or ``rear``.
+
+    Returns
+    -------
+    float or None
+        The length in meters; the longest run of a cable with several. None when an end is not on
+        that face.
+    """
+    d = cross_connect(Plant(plant.devices, [cable]), racks, face=face)
+    runs = [i.points for i in d.items if isinstance(i, Polyline) and i.meta.kind == "cable"]
+    return max((sum(math.dist(a, b) for a, b in pairwise(r)) / 1000 for r in runs), default=None)
+
+
+def cord_length_m(way_m: float, *, slack_m: float = 0.5) -> float:
+    """The usual cord length to order for a way: the shortest of ``CORD_LENGTHS_M`` that leaves
+    ``slack_m`` over, or whole meters past the longest.
+
+    Parameters
+    ----------
+    way_m
+        The way the cord goes, such as ``drawn_length_m``.
+    slack_m
+        What it should have over, for the depth of the rack and a bend at each end.
+
+    Returns
+    -------
+    float
+        The length in meters.
+
+    Examples
+    --------
+    >>> cord_length_m(0.3), cord_length_m(1.6), cord_length_m(40)
+    (1.0, 3.0, 41.0)
+    """
+    least = way_m + slack_m
+    return next((m for m in CORD_LENGTHS_M if m >= least), float(math.ceil(least)))
+
+
+__all__ = ["CORD_LENGTHS_M", "cord_length_m", "cross_connect", "drawn_length_m"]

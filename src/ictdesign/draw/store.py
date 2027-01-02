@@ -31,10 +31,12 @@ SVG can be compared shape by shape later, not only as a picture.
 (True, 'A', True)
 """
 
+import base64
+import binascii
 import hashlib
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import MISSING, dataclass, fields, is_dataclass
 from pathlib import Path
 from typing import Any
@@ -56,6 +58,7 @@ from .shapes import (
     Line,
     Material,
     Meta,
+    Picture,
     Polygon,
     Polyline,
     Rect,
@@ -94,7 +97,7 @@ DIGITS = STORE_DIGITS  # decimal places kept: a millionth of a drawing unit
 # keeping its old name here (and a migration) so files written before still read.
 TYPES = {cls.__name__: cls for cls in (
     Rect, Circle, Ring, Polygon, Polyline, Curve, Arc, Line, Text, Dim, Earth, Group, Use,
-    Meta, Hatch, Style, Layer, Transform, Anchor, Slot, SimpleLine, SimpleFill, MarkerLine,
+    Meta, Hatch, Style, Layer, Transform, Anchor, Slot, Picture, SimpleLine, SimpleFill, MarkerLine,
     HashLine, ArrowLine, CrossOut, LinePatternFill, PointPatternFill, GradientFill,
     ShapeburstFill, TextBackground, TextShadow, SimpleMarker, Generator,
     DropShadow, OuterGlow, Material,
@@ -148,6 +151,8 @@ def _value(v):
         return _number(v)
     if isinstance(v, tuple | list):
         return [_value(x) for x in v]
+    if isinstance(v, bytes):
+        return hashlib.sha256(v).hexdigest()  # written once under "pictures"
     if isinstance(v, Component):
         return v.name  # placed by name; written once under "components"
     if is_dataclass(v):
@@ -209,7 +214,20 @@ def to_dict(drawing: Drawing) -> dict:
     components = drawing.components()
     if components:
         out["components"] = [_component(c) for c in components]
+    held = [*drawing.items, *(i for c in components for i in c.items),
+            *(i for shapes in drawing.page_parts.values() for i in shapes)]  # fmt: skip
+    if pictures := {it.sha256: it.data for it in _pictures(held)}:
+        out["pictures"] = {k: base64.b64encode(v).decode("ascii") for k, v in pictures.items()}
     return json.loads(_canonical(out))  # sorted keys, as hashed
+
+
+def _pictures(items) -> Iterator[Picture]:
+    """The pictures in ``items`` and their groups; a placed component's are its own."""
+    for it in items:
+        if isinstance(it, Picture):
+            yield it
+        elif isinstance(it, Group):
+            yield from _pictures(it.items)
 
 
 def _component(c: Component) -> dict:
@@ -316,7 +334,8 @@ def _decode(v):
     return v
 
 
-def _build(data: dict, components: dict[str, Component] | None = None):
+def _build(data: dict, components: dict[str, Component] | None = None,
+           pictures: dict[str, bytes] | None = None):  # fmt: skip
     kind = data.get("type")
     cls = TYPES.get(str(kind))
     if cls is None:
@@ -333,7 +352,11 @@ def _build(data: dict, components: dict[str, Component] | None = None):
                                  "components.")  # fmt: skip
             kw[f.name] = components[v]
         elif f.name == "items":
-            kw[f.name] = tuple(_build(x, components) for x in v)
+            kw[f.name] = tuple(_build(x, components, pictures) for x in v)
+        elif f.name == "data" and cls is Picture:
+            if pictures is None or v not in pictures:
+                raise StoreError("A picture's file is not among the drawing's pictures.")
+            kw[f.name] = pictures[v]
         else:
             kw[f.name] = _decode(v)
     unknown = set(data) - {f.name for f in fields(cls)} - {"type"}
@@ -344,6 +367,17 @@ def _build(data: dict, components: dict[str, Component] | None = None):
         return cls(**kw)
     except TypeError as e:
         raise StoreError(f"A stored {kind} is incomplete: {e}") from e
+
+
+def _unpacked(name: str, text: str) -> bytes:
+    """A picture's file, checked against its SHA-256, which names it."""
+    try:
+        data = base64.b64decode(text, validate=True)
+    except (binascii.Error, TypeError, ValueError):
+        data = b""
+    if hashlib.sha256(data).hexdigest() != name:
+        raise StoreError("A picture in the stored drawing is damaged.")
+    return data
 
 
 def from_dict(data: dict) -> Drawing:
@@ -359,9 +393,10 @@ def from_dict(data: dict) -> Drawing:
     Drawing
         The drawing.
     """
+    pictures = {k: _unpacked(k, v) for k, v in data.get("pictures", {}).items()}
     components: dict[str, Component] = {}
     for c in data.get("components", ()):
-        components[c["name"]] = Component(c["name"], tuple(_build(x, components)
+        components[c["name"]] = Component(c["name"], tuple(_build(x, components, pictures)
                                                             for x in c["items"]),
                                           c.get("title", ""))  # fmt: skip
     d = Drawing(view=tuple(data.get("view", (0, 0, 100, 100))))
@@ -371,8 +406,8 @@ def from_dict(data: dict) -> Drawing:
     d.layers = {lay["name"]: _build({k: v for k, v in lay.items() if k != "name"})
                 for lay in data.get("layers", ())}  # fmt: skip
     d.styles = {k: _build(v) for k, v in data.get("styles", {}).items()}
-    d.items = [_build(x, components) for x in data.get("items", ())]
-    d.page_parts = {k: tuple(_build(x, components) for x in v)
+    d.items = [_build(x, components, pictures) for x in data.get("items", ())]
+    d.page_parts = {k: tuple(_build(x, components, pictures) for x in v)
                     for k, v in data.get("page_parts", {}).items()}  # fmt: skip
     d.about = dict(data.get("about", {}))
     return d

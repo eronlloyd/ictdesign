@@ -5,6 +5,7 @@ Every kind of shape is worked out here once, into a tree of
 * ``PathOp``: segments (move, line, arc, close) with a resolved fill, stroke, width and dash
   pattern; a shape's hatch is a ``PathOp`` of strokes after it;
 * ``TextOp``: lines of text on their baselines, with size, anchor, rotation and color;
+* ``ImageOp``: a picture of pixels over a rectangle;
 * ``ClipOp``: a closed path and the primitives it clips;
 * ``GroupOp``: a layer, a ``Group``, a placed component or a shape drawn in several parts,
   with its transform and meta.
@@ -23,7 +24,7 @@ Coordinates are drawing units, y down, in the coordinates of the enclosing ``Gro
 import functools
 import math
 from collections.abc import Iterable, Iterator, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from ..geometry.plan import line_length, point_along
@@ -56,6 +57,7 @@ from .shapes import (
     Group,
     Line,
     Meta,
+    Picture,
     Polygon,
     Polyline,
     Rect,
@@ -145,6 +147,24 @@ class TextOp:
             (self.x + px, self.y + py)
             for px, py in (rot.vector(x, y) for x in (x0, x0 + w) for y in (top, bottom))
         ]
+
+
+@dataclass(frozen=True, slots=True)
+class ImageOp:
+    """A picture stretched over a rectangle: ``data`` is a PNG or JPEG file's bytes."""
+
+    x: float
+    y: float
+    w: float
+    h: float
+    data: bytes = field(repr=False)
+    layer: str = "0"
+    source: object = None
+    hidden: bool = False  # as ``PathOp.hidden``
+
+    def corners(self) -> list[tuple[float, float]]:
+        """The corners of its rectangle."""
+        return [(x, y) for x in (self.x, self.x + self.w) for y in (self.y, self.y + self.h)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -258,7 +278,7 @@ def lower_items(
 def leaves(
     ops: Iterable[object], transform: Transform = IDENTITY
 ) -> Iterator[tuple[object, Transform]]:
-    """Every ``PathOp`` and ``TextOp`` in ``ops`` with its transform to the drawing, in
+    """Every ``PathOp``, ``TextOp`` and ``ImageOp`` in ``ops`` with its transform to the drawing, in
     drawing order, through groups and clips.
 
     Parameters
@@ -271,7 +291,7 @@ def leaves(
     Returns
     -------
     Iterator[tuple[object, Transform]]
-        Each path and text with its transform.
+        Each path, text and picture with its transform.
     """
     for op in ops:
         if isinstance(op, GroupOp):
@@ -762,6 +782,10 @@ class _Lowering:
         out.append(GroupOp("shape", tuple(parts), meta=it.meta, title=it.title, layer=layer,
                            source=it))  # fmt: skip
 
+    def picture(self, it: Picture, layer: str, out: list) -> None:
+        box = (float(it.x), float(it.y), float(it.w), float(it.h))
+        out.append(ImageOp(*box, it.data, layer, source=it))
+
     def label(self, it: Text, layer: str, out: list) -> None:
         s = self.d.style(it, self.theme, state=self.state)
         op = self.text(it.x, it.y, it.text, it.size, s.color, it.anchor, it.rotate, layer, it,
@@ -992,4 +1016,5 @@ _DRAW = {Anchor: _mark, Slot: _mark, Group: _Lowering.group, Use: _Lowering.use,
          Earth: _Lowering.earth, Rect: _Lowering.rect, Circle: _Lowering.circle,
          Polygon: _Lowering.polygon, Polyline: _Lowering.polyline, Curve: _Lowering.curve,
          Arc: _Lowering.arc, Line: _Lowering.line,
-         Ring: _Lowering.ring, Text: _Lowering.label, Dim: _Lowering.dim}  # fmt: skip
+         Ring: _Lowering.ring, Text: _Lowering.label, Dim: _Lowering.dim,
+         Picture: _Lowering.picture}  # fmt: skip
