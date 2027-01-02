@@ -32,6 +32,9 @@ Phase 1 is the physical graph and a deterministic route search:
   kind, each cable on the side it leaves by so it drops off without crossing the cables that
   stay, layers with the first to drop on top, and fill by section between drop-offs;
   ``dressing.section_view`` draws the cross-section at a point (``routing.dressing``);
+* ``fitting_fill.fitting_fills(assignment, layout)`` measures the tees, crosses, risers and
+  waterfalls the cables pass, each at its fullest point, and ``fitting_fill.check`` warns of the
+  ones over their limit (``routing.fitting_fill``);
 * ``branches.branches(assignment, layout, start)`` follows the cables of one rack outward: a
   branch for each tray they turn onto, each cable type a flow of its own, with the tray's fill
   in every step (``routing.branches``); ``branch_views`` draws them over the plan, or unrolled
