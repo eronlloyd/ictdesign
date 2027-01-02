@@ -40,6 +40,7 @@ DGX B200:
 
 ```pycon
 >>> from ictdesign.network.su_cables import su_counts
+>>> # The cords of one SU, and how each count is known
 >>> for c in su_counts("dgx-b200"):
 ...     if c.item.endswith("cord"):
 ...         print(f"{c.fabric:12}{c.item:20}{c.quantity:4}  {c.status}")
@@ -57,6 +58,7 @@ NVIDIA's document, and *calculated* means that it follows from the document's ot
 *Inferred* and *assumed* are weaker, and say so. The reason is kept with the count:
 
 ```pycon
+>>> # Why a count is only inferred
 >>> [c.basis for c in su_counts("dgx-b200") if c.status == "inferred"]
 ['NVIDIA lists 254 node optics but 134 cords, so each cord must serve two ports']
 ```
@@ -70,6 +72,7 @@ Where NVIDIA does give totals, the one-SU counts should multiply up to them:
 
 ```pycon
 >>> from ictdesign.network.su_cables import architectures, published_totals
+>>> # Every total that NVIDIA gives, and how many of them ours match
 >>> totals = [t for slug in architectures() for t in published_totals(slug)]
 >>> len(totals), sum(t.difference == 0 for t in totals)
 (27, 24)
@@ -80,6 +83,7 @@ an optic, need 2,304. NVIDIA hasn't confirmed that, so they stay on the sheets a
 
 ```pycon
 >>> from ictdesign.network.su_cables import open_questions
+>>> # What doesn't add up in one of them
 >>> print(open_questions("dgx-rubin-nvl8")[0])
 The table lists 2,034 leaf optics facing the nodes, but 4,608 cords at two to an optic need 2,304. The B300 Ethernet table follows that rule
 ```
@@ -95,6 +99,7 @@ there are, with `fibers 8`:
 >>> from ictdesign.cabling.assemblies import assembly_drawing
 >>> from ictdesign.cabling.build import parse
 >>> from ictdesign.network.su_cables import su_part_types
+>>> # The cord as one line of text, which is all its drawing needs
 >>> line = su_part_types()["mpo12-mmf-splitter"].assembly
 >>> print(line)
 MPO-12/APC/unpinned → 2 × MPO-12/APC/unpinned, OM4, 30 m, type B, legs 0.5 m, fibers 8, od 3 mm
@@ -117,7 +122,8 @@ routed length with its slack, take the next one up:
 
 ```pycon
 >>> from ictdesign.network.su_cables import cord_part_number
->>> cord_part_number("mpo12-mmf-splitter", 17)  # meters
+>>> # 17 m routed, slack included: the length to order, and its part number
+>>> cord_part_number("mpo12-mmf-splitter", 17)
 (20, '980-9I556-00N020')
 ```
 

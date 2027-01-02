@@ -92,9 +92,28 @@ And what holds them up and joins them:
 
 Each trapeze has two rods, so the rod length follows the drop from the ceiling: raise the trays and it shrinks. Each count is a typical value from [`tray_assemblies.toml`](../../reference/data/tray_assemblies.md) or, for the strut, rods and clamps, [`pathways.trapezes`](../../reference/pathways/trapezes.md), with its source, and needs checking against the product a project buys.
 
-## Not counted yet
+## The ones you have to ask for
 
-Covers, dividers, end caps and bonding jumpers are not counted yet: a layout does not yet say which runs are covered or divided, and where bonding jumpers go depends on the project's grounding design. They are the next rows for the data file.
+A plan can't tell whether a run is covered or divided, so a layout counts those parts once you say so. `fitted` names what goes on a pathway, and [`tray_accessories.toml`](../../reference/data/tray_accessories.md) lists what there is, covers among them:
+
+```pycon
+>>> from dataclasses import replace
+>>> before = {slug: q for q, _, slug, _, _ in bom(lay)}
+>>> # A divider down every tray, and a plate over each open end
+>>> lay.pathways[:] = [replace(w, fitted=("divider", "blind-end")) for w in lay.pathways]
+>>> # What that adds to the list
+>>> for q, unit, slug, name, _ in bom(lay):
+...     if slug not in before:
+...         print(f"{q:>5.4g} {unit:<4} {name}")
+17.33 m    Divider, generic:ladder-18x4
+ 34.4 m    Divider, generic:ladder-12x4
+    3 each Divider, reducing horizontal tee, 457 x 457 x 305 mm, generic:ladder-18x4
+    1 each Divider, horizontal bend 90°, generic:ladder-18x4
+    2 each Blind end, generic:ladder-18x4
+    3 each Blind end, generic:ladder-12x4
+```
+
+Bonding jumpers depend on the project's grounding design, so they are counted only when you ask, with `bom(lay, bonding=True)`. [`pathways.joints`](../../reference/pathways/joints.md) says where each one goes.
 
 ## Learn more
 

@@ -89,4 +89,4 @@ the 8-GPU systems give no Ethernet port count, so you supply one.
   [`data/fabric_cords.toml`](../../reference/data/fabric_cords.md) in the reference.
 - [Plan the fiber for a GPU cluster fabric](../../howto/ai-fabric.md), where the counts come
   from.
-- The plan, with what is still to come: [#705](https://github.com/eronlloyd/ictdesign/issues/705).
+- The plan, and the studies behind it: [#705](https://github.com/eronlloyd/ictdesign/issues/705).

@@ -163,8 +163,9 @@ come from the same site, and [`ifc.osp`](../../reference/ifc/osp.md) writes the 
 an IFC model: chambers, poles and guys, each duct following its profile, the strand sagged
 between its poles and each cable through what it is in.
 
-Reading a GIS (GeoPackage, the Open OSP Schema) into a site is 0.8 work. The plan and what
-is still open are in the [outside plant issue](https://github.com/eronlloyd/ictdesign/issues/670).
+A site is written in Python today: nothing reads one from a GIS yet, such as a GeoPackage in the
+Open OSP Schema. The decisions behind the package are in the
+[outside plant plan](https://github.com/eronlloyd/ictdesign/issues/670).
 
 ## Learn more
 

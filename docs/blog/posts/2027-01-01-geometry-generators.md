@@ -77,8 +77,8 @@ look scales with the sheet and its geometry stays tied to the part.
 
 ## What is still to come
 
-Generators that buffer a shape round its corners, and generators in the 3D view, come later;
-round buffers wait on the geometry work in #529 (milestone 0.7).
+Two things aren't there yet: a generator that buffers a shape with round corners, which waits on
+the [geometry work](https://github.com/eronlloyd/ictdesign/issues/529), and generators in the 3D view.
 
 ## Learn more
 
