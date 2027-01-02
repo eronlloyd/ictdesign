@@ -65,8 +65,9 @@ Cross-connect (check_cross_connect, render "cross-connect"): racks, then a cable
 Design (design_edit, design_check): a JSON document of spaces, racks, devices and cables.
 Start with design_edit(design=null, edits=[...]); pass the design it returns to the next
 call. Ops: add-space, add-rack, place, move, connect, disconnect, remove-space,
-remove-rack, remove-device, add-basis, remove-basis. add-basis pins the edition of a code or
-standard the design is held to (reference "nfpa-70", edition "2023", reason). Problems carry
+remove-rack, remove-device, swap-device, add-basis, remove-basis. swap-device gives a device
+another type and takes out the cables that no longer fit. add-basis pins the edition of a code
+or standard the design is held to (reference "nfpa-70", edition "2023", reason). Problems carry
 the path of the field they are about.
 
 Have a drawing instead? design_from_drawing(data) gives the design an SVG (its text) or a PDF,

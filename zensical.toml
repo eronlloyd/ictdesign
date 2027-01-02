@@ -480,6 +480,7 @@ nav = [
       { "spaces.module_bays" = "reference/spaces/module_bays.md" },
       { "spaces.netbox" = "reference/spaces/netbox.md" },
       { "spaces.placing" = "reference/spaces/placing.md" },
+      { "spaces.placing_cables" = "reference/spaces/placing_cables.md" },
       { "spaces.placing_layout" = "reference/spaces/placing_layout.md" },
       { "spaces.rack_cabling" = "reference/spaces/rack_cabling.md" },
       { "spaces.rack_cooling" = "reference/spaces/rack_cooling.md" },

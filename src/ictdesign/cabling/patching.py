@@ -53,17 +53,20 @@ Line 5: The cable has 2 plugs on end A but lands on 1 port. Land it on 2 ports, 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
+from itertools import islice
 from typing import TYPE_CHECKING
 
 from ..draw import Drawing
 from ..errors import ICTDesignError
 from ..lines import LineError, Word, cut, fields, strip, suggest, unquote
+from ..precision import close
 from ..spaces import rackbuild
 from ..spaces.racks import Rack
-from .assemblies import NETBOX_CABLE_TYPES, Assembly
+from .assemblies import LENGTH_UNITS, NETBOX_CABLE_TYPES, Assembly, assemblies
 from .build import cable_length
-from .connections import CABLE_STATUSES, SIDES, Cable, Plant, Termination
+from .connections import CABLE_STATUSES, SIDES, Cable, Plant, PlantError, Termination
 
 if TYPE_CHECKING:
     from .trace import Trace
@@ -677,6 +680,309 @@ def describe_cable(cable: Cable) -> str:
     return ", ".join(out)
 
 
+def _run(plant: Plant, start: Termination, connectors: int, positions: int,
+         used: set[Termination]) -> tuple[Termination, ...]:  # fmt: skip
+    """The free ports that an end of so many plugs lands on from ``start`` on, in the device's
+    order; none when a port it needs is taken or isn't there."""
+    names = plant.port_names(start.device, start.side)
+    at, lanes = names.index(start.port), connectors * positions
+    found: list[Termination] = []
+    for name in names[at:]:
+        t = replace(start, port=name)
+        if t in used or plant.template(t) != plant.template(start):
+            break
+        found.append(t)
+        # A port a plug, or a port that takes them all (a duplex interface on a duplex cord).
+        if len(found) == connectors or len(found) * plant.positions(start) == lanes:
+            return tuple(found)
+    return ()
+
+
+def _of_length(asm: Assembly, length: float, unit: str) -> Assembly:
+    """An assembly in another length, named for it."""
+    if unit == asm.length_unit and close(asm.length, length):
+        return asm
+    was = f", {asm.length:g} {asm.length_unit}"
+    name = f"{asm.name.removesuffix(was)}, {length:g} {unit}"
+    return replace(asm, slug="", part_number="", name=name, length=length, length_unit=unit)
+
+
+_COPPER = {"8p8c", "110-punch"}  # the ports that plain twisted pair ends on
+_TWISTED_PAIR = ("cat6a", "cat6", "cat5e")
+
+
+def _fitting(plant: Plant, a: Termination, b: Termination, used: set[Termination],
+             length: float | None = None, unit: str = "m") -> Iterator[Cable]:  # fmt: skip
+    """The cables of ``cords_between``, for two ports that are there and free."""
+    for listed in assemblies().values():
+        p = listed.profile
+        for one, other in ((a, b), (b, a)):  # a breakout goes one way round only
+            ends_a = _run(plant, one, p.a_connectors, p.a_positions, used)
+            ends_b = _run(plant, other, p.b_connectors, p.b_positions, used | set(ends_a))
+            if not ends_a or not ends_b:
+                continue
+            asm = listed if length is None else _of_length(listed, length, unit)
+            cable = Cable(ends_a, ends_b, asm, label=asm.label, color=asm.color)
+            if not Plant(plant.devices, [cable]).problems():
+                yield cable
+                break
+    if all(plant.template(t).type in _COPPER for t in (a, b)):  # type: ignore[union-attr]
+        for kind in _TWISTED_PAIR:
+            yield Cable((a,), (b,), type=kind, length=length, length_unit=unit)
+
+
+def fits(plant: Plant, cable: Cable) -> bool:
+    """Whether a cable goes into the ports it ends at, whatever else is in them.
+
+    Parameters
+    ----------
+    plant
+        The devices.
+    cable
+        The cable. It needn't be one of the plant's.
+
+    Returns
+    -------
+    bool
+        Whether the ports are there and take its plugs. Plain twisted pair needs copper ports at
+        both ends.
+
+    Examples
+    --------
+    >>> plant = parse('''
+    ... rack A, generic-4-post-42u
+    ... U40 FP-A1, fiber-enclosure-1u
+    ... U38 SW-A1, switch-48-1u
+    ... ''').plant
+    >>> a, b = Termination("FP-A1", "front", "3"), Termination("SW-A1", "interface", "1")
+    >>> fits(plant, Cable([a], [b], type="cat6a"))
+    False
+    """
+    if not cable.assembly and cable.type in _TWISTED_PAIR:
+        ends = (*cable.a_terminations, *cable.b_terminations)
+        if not all((p := plant.template(t)) is not None and p.type in _COPPER for t in ends):
+            return False
+    return not Plant(plant.devices, [cable]).problems()
+
+
+def cords_between(plant: Plant, a: Termination, b: Termination, *,
+                  length: tuple[float, str] | None = None) -> list[Cable]:  # fmt: skip
+    """The cables that could join two ports: one for each listed assembly whose plugs fit both
+    (``cabling.assemblies``), then, between copper ports, plain twisted pair.
+
+    A cord with several plugs takes the ports after the given one too, when they are free.
+
+    Parameters
+    ----------
+    plant
+        The devices, and the cables already between them.
+    a, b
+        The two ports.
+    length
+        The length of each and its unit, such as ``(2, "m")`` or ``(7, "ft")``; its listed length by
+        default, and none for plain cable.
+
+    Returns
+    -------
+    list[Cable]
+        The cables, none of them added to the plant. Empty when nothing listed fits both.
+
+    Raises
+    ------
+    PlantError
+        A port isn't there or has a cable, both are the same port, or the length isn't above 0.
+
+    Examples
+    --------
+    >>> plant = parse('''
+    ... rack A, generic-4-post-42u
+    ... U40 FP-A1, fiber-enclosure-1u
+    ... U38 SW-A1, switch-48-1u
+    ... ''').plant
+    >>> a, b = Termination("FP-A1", "front", "3"), Termination("SW-A1", "interface", "uplink1")
+    >>> for cable in cords_between(plant, a, b):
+    ...     print(describe_cable(cable))
+    FP-A1 3-4 to SW-A1 interface uplink1, lc-lc-duplex-om4-2m
+    FP-A1 3-4 to SW-A1 interface uplink1, lc-lc-duplex-os2-3m
+    """
+    size, unit = length or (None, "m")
+    if size is not None and not size > 0:
+        raise PlantError("Give a length above 0.")
+    if unit not in LENGTH_UNITS:
+        raise PlantError(f"A length is in {', '.join(LENGTH_UNITS)}, not {unit}.")
+    used = {t for c in plant.cables for t in (*c.a_terminations, *c.b_terminations)}
+    for t in (a, b):
+        if plant.template(t) is None:
+            raise PlantError(f"There is no port {t}.")
+        if t in used:
+            raise PlantError(f"{t} has a cable already. Each port takes one.")
+    if a == b:
+        raise PlantError("A cable cannot end on the same port at both ends.")
+    return list(_fitting(plant, a, b, used, size, unit))
+
+
+def ports_for(plant: Plant, port: Termination) -> list[Termination]:
+    """The free ports that some cable of ``cords_between`` could join to a port.
+
+    Parameters
+    ----------
+    plant
+        The devices, and the cables already between them.
+    port
+        The port, which has no cable yet.
+
+    Returns
+    -------
+    list[Termination]
+        The ports, device by device.
+
+    Raises
+    ------
+    PlantError
+        The port isn't there or has a cable.
+    """
+    used = {t for c in plant.cables for t in (*c.a_terminations, *c.b_terminations)}
+    if plant.template(port) is None:
+        raise PlantError(f"There is no port {port}.")
+    if port in used:
+        raise PlantError(f"{port} has a cable already. Each port takes one.")
+    found = []
+    for device in plant.devices:
+        for side in SIDES:
+            for name in plant.port_names(device, side):
+                t = Termination(device, side, name)
+                if t not in used and t != port and any(_fitting(plant, port, t, used)):
+                    found.append(t)
+    return found
+
+
+def cords_after(plant: Plant, cable: Cable, count: int) -> list[Cable]:
+    """A cable and more like it on the next ports of both ends: ``count`` in all.
+
+    Parameters
+    ----------
+    plant
+        The devices, and the cables already between them, ``cable`` not among them.
+    cable
+        The first one, as ``cords_between`` gives it.
+    count
+        How many in all.
+
+    Returns
+    -------
+    list[Cable]
+        The cables, none of them added to the plant.
+
+    Raises
+    ------
+    PlantError
+        There aren't that many free ports in a row, or ``count`` is under 1.
+
+    Examples
+    --------
+    >>> plant = parse('''
+    ... rack A, generic-4-post-42u
+    ... U40 PP-1, patch-panel-24-1u
+    ... U38 SW-1, switch-48-1u
+    ... ''').plant
+    >>> first = Cable((Termination("PP-1", "front", "5"),),
+    ...               (Termination("SW-1", "interface", "1"),), type="cat6a", length=1)
+    >>> for c in cords_after(plant, first, 2):
+    ...     print(describe_cable(c))
+    PP-1 5 to SW-1 interface 1, cat6a, 1 m
+    PP-1 6 to SW-1 interface 2, cat6a, 1 m
+    """
+    if count < 1:
+        raise PlantError("Ask for 1 cable or more.")
+    found = list(islice(_row(plant, cable), count))
+    if len(found) < count:
+        raise PlantError(f"There are free ports for {len(found)} of these in a row, not {count}.")
+    return found
+
+
+def _row(plant: Plant, cable: Cable) -> Iterator[Cable]:
+    """A cable, and more like it for as long as the next ports of both ends are free and alike."""
+    used = {t for c in plant.cables for t in (*c.a_terminations, *c.b_terminations)}
+    while True:
+        yield cable
+        used |= {*cable.a_terminations, *cable.b_terminations}
+        ends = []
+        for terms in (cable.a_terminations, cable.b_terminations):
+            names = plant.port_names(terms[-1].device, terms[-1].side)
+            at = names.index(terms[-1].port) + 1
+            after = [replace(terms[-1], port=n) for n in names[at : at + len(terms)]]
+            kind = plant.template(terms[-1])
+            if len(after) < len(terms) or any(
+                t in used or plant.template(t) != kind for t in after
+            ):
+                return
+            used |= set(after)
+            ends.append(tuple(after))
+        cable = replace(cable, a_terminations=ends[0], b_terminations=ends[1])
+
+
+def cords_from(plant: Plant, a: str, b: str, count: int | None = None) -> list[Cable]:
+    """Cables from one device to another, on the free ports of both in order: for a panel that is
+    put in beside a switch.
+
+    They start at the first free port of ``a`` that a cable of ``cords_between`` joins to a free
+    port of ``b``, interfaces before the front and the front before the rear, and go on from both.
+
+    Parameters
+    ----------
+    plant
+        The devices, and the cables already between them.
+    a, b
+        The names of the two devices.
+    count
+        How many cables. As many as there are ports for in a row by default.
+
+    Returns
+    -------
+    list[Cable]
+        The cables, none of them added to the plant. Empty when nothing listed joins the two.
+
+    Raises
+    ------
+    PlantError
+        There is no such device, or there aren't ``count`` free ports in a row.
+
+    Examples
+    --------
+    >>> plant = parse('''
+    ... rack A, generic-4-post-42u
+    ... U40 PP-1, patch-panel-24-1u
+    ... U38 SW-1, switch-48-1u
+    ... PP-1 1 to SW-1 interface 1, cat6a, 1 m
+    ... ''').plant
+    >>> cords = cords_from(plant, "SW-1", "PP-1")
+    >>> len(cords), str(cords[0].a_terminations[0]), str(cords[0].b_terminations[0])
+    (23, 'SW-1 interface 2', 'PP-1 front 2')
+    """
+    for name in (a, b):
+        if name not in plant.devices:
+            raise PlantError(f"There is no device “{name}”.")
+    used = {t for c in plant.cables for t in (*c.a_terminations, *c.b_terminations)}
+
+    def free(device: str) -> list[Termination]:
+        ports = (Termination(device, side, name) for side in ("interface", "front", "rear")
+                 for name in plant.port_names(device, side))  # fmt: skip
+        return [t for t in ports if t not in used]
+
+    there, tried = free(b), set()
+    for one in free(a):
+        # Ports of one kind take the same cables, so one of each is tried.
+        if (like := (one.side, plant.template(one))) in tried:
+            continue
+        tried.add(like)
+        for other in there:
+            if one != other and (first := next(_fitting(plant, one, other, used), None)):
+                if count is not None:
+                    return cords_after(plant, first, count)
+                return list(_row(plant, first))
+    return []
+
+
 def describe(xc: CrossConnect) -> str:
     """The canonical text for a cross-connect: its name, each rack (``rackbuild.describe``),
     then a line for each cable; ``parse`` reads it back to an equal one.
@@ -697,4 +1003,5 @@ def describe(xc: CrossConnect) -> str:
     return "\n".join(out)
 
 
-__all__ = ["CrossConnect", "describe", "describe_cable", "describe_end", "diagnose", "parse"]
+__all__ = ["CrossConnect", "cords_after", "cords_from", "cords_between", "describe",
+           "describe_cable", "describe_end", "diagnose", "fits", "parse", "ports_for"]  # fmt: skip

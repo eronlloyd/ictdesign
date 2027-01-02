@@ -51,11 +51,12 @@ never changes what an older design has to meet; ``check`` warns about a pin that
 
 import re
 from collections import Counter
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal
 
 from .errors import ICTDesignError
-from .lines import LineError
+from .lines import LineError, next_name
 from .problems import Problem as BaseProblem
 from .references import Basis
 
@@ -66,8 +67,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 __all__ = [
     "Basis", "Change", "Design", "DesignError", "DeviceRef", "Problem", "RackRef", "Space",
     "add_basis", "add_rack", "add_space", "check", "compare", "connect", "cross_connect",
-    "disconnect", "from_text", "move", "place", "remove_basis", "remove_device",
-    "remove_rack", "remove_space", "to_text",
+    "disconnect", "extract", "from_text", "insert", "move", "place", "remove_basis",
+    "remove_device", "remove_rack", "remove_space", "swap_device", "to_text",
 ]  # fmt: skip
 
 
@@ -366,6 +367,161 @@ def disconnect(design: Design, cable: int) -> Design:
         raise DesignError(f"No cable {cable}; the design has {len(design.cables)}, "
                           "numbered from 0.")  # fmt: skip
     return _next(design, cables=design.cables[:cable] + design.cables[cable + 1 :])
+
+
+def swap_device(design: Design, device: str, device_type: str) -> Design:
+    """The design with another type for a named device, in the same units and on the same face. The
+    cables that don't fit its ports are taken out: ``compare`` lists them.
+
+    >>> d = from_text('''
+    ... rack A, generic-4-post-42u
+    ... U40 PP-1, patch-panel-24-1u
+    ... U38 SW-1, switch-48-1u
+    ... PP-1 1 to SW-1 interface 1, cat6a, 1 m
+    ... ''')
+    >>> len(swap_device(d, "SW-1", "switch-48-poe-1u").cables)
+    1
+    >>> len(swap_device(d, "PP-1", "fiber-enclosure-1u").cables)
+    0
+
+    Parameters
+    ----------
+    design
+        The design.
+    device
+        The device's name.
+    device_type
+        The slug of the new type.
+
+    Returns
+    -------
+    Design
+        The new design. ``check`` says if the new device needs units that are taken.
+
+    Raises
+    ------
+    DesignError
+        No device has that name, or there is no such type.
+    LineError
+        The design's text does not read.
+    """
+    from .cabling.connections import Cable, Plant
+    from .cabling.patching import fits
+    from .spaces.racks import device_types
+
+    if device_type not in device_types():
+        raise DesignError(f"There is no device type “{device_type}”.")
+    i, j = _device_index(design, device)
+    r = design.racks[i]
+    new = replace(r.devices[j], device_type=device_type)
+    r = replace(r, devices=(*r.devices[:j], new, *r.devices[j + 1 :]))
+    after = _next(design, racks=(*design.racks[:i], r, *design.racks[i + 1 :]))
+    was = cross_connect(design).plant
+    plant = Plant({**was.devices, device: device_types()[device_type]}, [])
+
+    def stays(c: Cable) -> bool:
+        ends = {t.device for t in (*c.a_terminations, *c.b_terminations)}
+        return device not in ends or fits(plant, c)
+
+    kept = (line for line, c in zip(design.cables, was.cables, strict=True) if stays(c))
+    return replace(after, cables=tuple(kept))
+
+
+def extract(design: Design, racks: Iterable[str]) -> Design:
+    """Some racks as a design of their own, with what is in them and the cables that stay among
+    them, to keep and ``insert`` again.
+
+    Parameters
+    ----------
+    design
+        The design.
+    racks
+        The names of the racks.
+
+    Returns
+    -------
+    Design
+        The piece, at its first revision.
+
+    Raises
+    ------
+    DesignError
+        A rack is not there.
+    LineError
+        The design's text does not read.
+    """
+    from .cabling.patching import describe_cable
+
+    held = tuple(replace(design.racks[_rack_index(design, n)], space="") for n in racks)
+    inside = {d.name for r in held for d in r.devices}
+    cables = (c for c in cross_connect(design).plant.cables
+              if {t.device for t in (*c.a_terminations, *c.b_terminations)} <= inside)  # fmt: skip
+    return Design(racks=held, cables=tuple(map(describe_cable, cables)))
+
+
+def insert(design: Design, piece: Design, racks: Mapping[str, str] | None = None) -> Design:
+    """The design with the racks of a piece that ``extract`` made, what is in them, and their
+    cables. Devices keep their names, or get the next free ones.
+
+    >>> d = from_text('''
+    ... rack A, generic-4-post-42u
+    ... U40 PP-1, patch-panel-24-1u
+    ... U38 SW-1, switch-48-1u
+    ... PP-1 1 to SW-1 interface 1, cat6a, 1 m
+    ... ''')
+    >>> print(to_text(insert(d, extract(d, ["A"]), {"A": "B"})))
+    rack A, generic-4-post-42u
+    U40 PP-1, patch-panel-24-1u
+    U38 SW-1, switch-48-1u
+    rack B, generic-4-post-42u
+    U40 PP-2, patch-panel-24-1u
+    U38 SW-2, switch-48-1u
+    PP-1 1 to SW-1 interface 1, cat6a, 1 m
+    PP-2 1 to SW-2 interface 1, cat6a, 1 m
+
+    Parameters
+    ----------
+    design
+        The design.
+    piece
+        The racks to put in.
+    racks
+        New names for them. One that isn't given keeps its name.
+
+    Returns
+    -------
+    Design
+        The new design.
+
+    Raises
+    ------
+    DesignError
+        The name of a rack is taken or not valid.
+    LineError
+        The piece's text does not read.
+    """
+    from .cabling.patching import describe_cable
+
+    taken = {d.name for r in design.racks for d in r.devices}
+    names: dict[str, str] = {}
+    for d in (d for r in piece.racks for d in r.devices if d.name):
+        names[d.name] = next_name(d.name, taken) if d.name in taken else d.name
+        taken.add(names[d.name])
+    out, called = list(design.racks), dict(racks or {})
+    for r in piece.racks:
+        name = _name(called.get(r.name, r.name), "rack")
+        if any(name == o.name for o in out):
+            raise DesignError(f"There is a rack “{name}” already.")
+        devices = tuple(replace(d, name=names.get(d.name, "")) for d in r.devices)
+        out.append(replace(r, name=name, space="", devices=devices))
+
+    def of(ends: tuple) -> tuple:
+        return tuple(replace(t, device=names.get(t.device, t.device)) for t in ends)
+
+    cables = (describe_cable(replace(c, a_terminations=of(c.a_terminations),
+                                     b_terminations=of(c.b_terminations)))
+              for c in cross_connect(piece).plant.cables)  # fmt: skip
+    return _next(design, racks=tuple(out), cables=(*design.cables, *cables))
 
 
 def remove_space(design: Design, name: str) -> Design:

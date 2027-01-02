@@ -1023,6 +1023,54 @@ def rack_report(rack: Rack) -> RackReport:
     )
 
 
+def nearest_free(rack: Rack, device_type: DeviceType, device: Device, way: str = "above", *,
+                 face: Face = "front") -> float | None:  # fmt: skip
+    """The position nearest to a device, above or below it, where another would fit.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    device_type
+        What is to go in.
+    device
+        The one to be near, which is on the rails.
+    way
+        ``above`` or ``below``.
+    face
+        The face it goes on.
+
+    Returns
+    -------
+    float | None
+        The position, in whole units from the device, or None when nothing that way is free.
+
+    Examples
+    --------
+    >>> switch = Device(device_type("switch-48-1u"), 40)
+    >>> panel = Device(device_type("patch-panel-24-1u"), 41)
+    >>> rack = Rack(rack_type("generic-4-post-42u"), [switch, panel])
+    >>> nearest_free(rack, device_type("patch-panel-24-1u"), switch)
+    42
+    >>> nearest_free(rack, device_type("ups-2u"), switch, "below")
+    38
+    """
+    if way not in ("above", "below"):
+        raise RackError(f"way is {way!r}; it is above or below.")
+    if device.position is None:
+        raise RackError(f"{device.label} has no position in the rack.")
+    rt, up = rack.rack_type, way == "above"
+    taken = {(face_, s) for d in rack.devices if d.position is not None
+             for face_ in d.faces for s in _slots(d, rt.starting_unit)}  # fmt: skip
+    at = device.top if up else device.position - device_type.u_height
+    while rt.starting_unit <= at and at + device_type.u_height <= rt.top_unit + 1:
+        new = Device(device_type, at, face)
+        if not any((f, s) in taken for f in new.faces for s in _slots(new, rt.starting_unit)):
+            return at
+        at += 1 if up else -1
+    return None
+
+
 check = renamed_function("check", rack_report)  # the old name, until 0.8
 
 
@@ -1618,7 +1666,7 @@ __all__ = ["RackError",
     "RackHeight", "FRAME_ALLOWANCE_MM", "OPEN_U_MM", "UNIT_PITCHES_MM", "rack_height",
     "Opening", "OPENING_FACES", "OPENING_SERVICES", "VerticalManager",
     "roof_openings", "with_managers",
-    "RackType", "Role", "rack_report", "check", "device_type", "device_types", "elevation",
-    "module_type", "module_types",
+    "RackType", "Role", "rack_report", "check", "nearest_free",
+    "device_type", "device_types", "elevation", "module_type", "module_types",
     "port_map", "rack_type", "rack_types", "roles",
 ]  # fmt: skip
