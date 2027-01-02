@@ -71,7 +71,7 @@ from .components import Component, carrier_of, components, fitting_outline, runs
 from .detail import add_pathways
 from .racking import load_kg_per_m
 from .trapezes import carried_mm, rated_kg_per_m
-from .tray_supports import size_for, support
+from .tray_supports import size_for, support, supports
 
 if TYPE_CHECKING:
     from ..draw import Drawing
@@ -525,13 +525,15 @@ class BracketLoad:
     pedestal: str
     load_kn: float
     bracket: str = ""  # a slug of ``data/tray_supports.toml``; "" for the one it is checked as
+    most_kn: float | None = None  # what that one holds; None where no load is published
 
 
 def on_posts(floor: RaisedFloor, layout: Layout,
              parts: Iterable[Component] | None = None) -> list[Component]:  # fmt: skip
-    """A layout's installed pieces with the fiber raceways whose ``held_by`` is ``post-bracket``
-    held by an arm on a pedestal at each row of them, in place of stands. A layout alone does not
-    know where the pedestals are, so ``components`` gives such a raceway stands.
+    """A layout's installed pieces with the pathways whose ``held_by`` is ``post-bracket``, for
+    fiber raceway, or ``post-clamp``, for tray, held by an arm on a pedestal at each row of them,
+    in place of stands. A layout alone does not know where the pedestals are, so ``components``
+    gives such a pathway stands.
 
     Parameters
     ----------
@@ -545,16 +547,18 @@ def on_posts(floor: RaisedFloor, layout: Layout,
     Returns
     -------
     list[Component]
-        The pieces. A raceway too far from the pedestals for the arms keeps its stands.
+        The pieces. A pathway too far from the pedestals for the arms keeps its stands.
     """
     given = components(layout) if parts is None else list(parts)
-    ours = {w.name for w in layout.pathways if w.kind == "underfloor" and w.held_by
+    ours = {w.name: w.held_by for w in layout.pathways if w.kind == "underfloor" and w.held_by
             and support(w.held_by).mount == "post"}  # fmt: skip
     if not ours:
         return given
-    held = [c for c in brackets(floor, [c for c in given if c.pathway in ours])
+    held = [c for c in brackets(floor, [c for c in given if c.pathway in ours], held_by=ours)
             if c.kind == "support"]  # fmt: skip
-    ours -= {c.pathway for c in held if c.mount != _POST_BRACKET}
+    for c in held:
+        if c.mount == "bracket":
+            ours.pop(c.pathway, None)
     return [c for c in given if c.kind != "support" or c.pathway not in ours] + [
         c for c in held if c.pathway in ours]  # fmt: skip
 
@@ -562,9 +566,10 @@ def on_posts(floor: RaisedFloor, layout: Layout,
 _POST_BRACKET = "post-bracket"  # what holds a raceway on one pedestal, in data/tray_supports.toml
 
 
-def _one_post(floor: RaisedFloor, run: Component, at: Point, flat: bool) -> Point | None:
-    """The pedestal beside a raceway whose bracket reaches past it, or None."""
-    kind = support(_POST_BRACKET)
+def _one_post(floor: RaisedFloor, run: Component, at: Point, flat: bool,
+              slug: str) -> Point | None:  # fmt: skip
+    """The pedestal beside a pathway whose bracket reaches past it, or None."""
+    kind = support(slug)
     if run.carrier not in kind.carriers:
         return None
     row = [(p.x_mm, p.y_mm) for p in floor.pedestals
@@ -576,7 +581,8 @@ def _one_post(floor: RaisedFloor, run: Component, at: Point, flat: bool) -> Poin
     return post if gap >= 0 and size_for(kind, run.width_mm, gap) else None
 
 
-def brackets(floor: RaisedFloor, parts: Iterable[Component]) -> list[Component]:
+def brackets(floor: RaisedFloor, parts: Iterable[Component], *,
+             held_by: Mapping[str, str] | None = None) -> list[Component]:  # fmt: skip
     """A layout's installed pieces with the runs under the floor held by brackets on the
     pedestals in place of stands: a pair of them at each two posts a run passes between, or for a
     fiber raceway one arm on the nearer post, where that reaches.
@@ -587,13 +593,16 @@ def brackets(floor: RaisedFloor, parts: Iterable[Component]) -> list[Component]:
         The floor.
     parts
         The pieces, from ``pathways.components.components``.
+    held_by
+        The arm on one pedestal that holds a pathway, by its name, in place of the usual ones, as
+        ``post-clamp`` of ``data/tray_supports.toml`` for a tray.
 
     Returns
     -------
     list[Component]
-        The pieces, each pair of brackets one ``support`` with the ``bracket`` mount, and a
-        raceway's arm one with the ``post-bracket`` mount, for ``trapezes.carried_mm`` and
-        ``bracket_loads``.
+        The pieces, each pair of brackets one ``support`` with the ``bracket`` mount, and an arm on
+        one pedestal one with its own slug as its mount, such as ``post-bracket``, for
+        ``trapezes.carried_mm`` and ``bracket_loads``.
     """
     given = list(parts)
     out = [c for c in given if c.mount != "stand"]
@@ -609,8 +618,9 @@ def brackets(floor: RaisedFloor, parts: Iterable[Component]) -> list[Component]:
         ):
             at = (v, ay, z) if flat else (ax, v, z)
             along = (1.0, 0.0) if flat else (0.0, 1.0)
-            post = _one_post(floor, run, at[:2], flat)
-            mount, end = ("bracket", at) if post is None else (_POST_BRACKET, (*post, z))
+            arm = (held_by or {}).get(run.pathway, _POST_BRACKET)
+            post = _one_post(floor, run, at[:2], flat, arm)
+            mount, end = ("bracket", at) if post is None else (arm, (*post, z))
             out.append(replace(run, key=f"{run.key}:support:{n}", kind="support", mount=mount,
                                points=(at, end), arms=(along,), spools=()))  # fmt: skip
     return out
@@ -659,16 +669,20 @@ def bracket_loads(
     out: list[BracketLoad] = []
     unrated = set()
     for c in held:
-        if c.mount not in ("bracket", _POST_BRACKET):
+        arm = next((s for s in supports() if s.slug == c.mount and s.mount == "post"), None)
+        if c.mount != "bracket" and arm is None:
             continue
         kg_m = load_kg_per_m(c, given.get(c.pathway))
         if rated_kg_per_m(c) is None and c.pathway not in given:
             unrated.add(c.pathway)
         (x, y, _), (ux, _) = c.points[0], c.arms[0]
-        if c.mount == _POST_BRACKET:  # all of it is on the one post
+        if arm is not None:  # all of it is on the one post
             post = min(floor.pedestals, key=lambda p: dist((p.x_mm, p.y_mm), c.points[1][:2]))
             kn = kg_m * length_mm[c.key] / 1000 * STANDARD_GRAVITY / 1000
-            out.append(BracketLoad(c.pathway, post.name, round(kn, 3), _POST_BRACKET))
+            size = size_for(arm, c.width_mm)
+            most = size.load_kg if size else None
+            most_kn = None if most is None else most * STANDARD_GRAVITY / 1000
+            out.append(BracketLoad(c.pathway, post.name, round(kn, 3), c.mount, most_kn))
             continue
         across = [((p.y_mm, y) if ux else (p.x_mm, x), p.name) for p in floor.pedestals
                   if abs((p.x_mm - x) if ux else (p.y_mm - y)) <= COINCIDENT_MM]  # fmt: skip
@@ -715,14 +729,19 @@ def check_brackets(loads: Iterable[BracketLoad], *,
     over: dict[str, list[BracketLoad]] = {}
     unrated: dict[str, BracketLoad] = {}
     for b in loads:
-        if b.bracket:
+        if b.most_kn is not None:
+            if not within(b.load_kn, b.most_kn):
+                over.setdefault(b.pathway, []).append(b)
+        elif b.bracket:
             unrated[b.pathway] = max(unrated.get(b.pathway, b), b, key=lambda b: b.load_kn)
         elif not within(b.load_kn, most):
             over.setdefault(b.pathway, []).append(b)
     return [Problem("bracket", f"{name}: {len(found)} of its brackets carry more than "
-                    f"{load_text(most)}, up to {load_text(max(b.load_kn for b in found))}. Hold it "
+                    f"{load_text(found[0].most_kn or most)}, up to "
+                    f"{load_text(max(b.load_kn for b in found))}. Hold it "
                     "with stands on the slab between them.", tuple(b.pedestal for b in found),
-                    source=rows[bracket_slug]["source"])
+                    source=support(found[0].bracket).source if found[0].bracket
+                    else rows[bracket_slug]["source"])
             for name, found in over.items()] + [
         Problem("bracket-unrated", f"Each bracket of {name} carries up to {load_text(b.load_kn)}, "
                 f"and no load is published for a {b.bracket}: ask its maker.", (b.pedestal,),

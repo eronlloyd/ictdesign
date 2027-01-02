@@ -1,0 +1,568 @@
+# What holds the devices of audiovisual and security systems on a wall, a ceiling, a pole or a floor
+# (#519 phase 6). Read by ictdesign.supports.device_mounts.
+#
+# [[part]]: a part type, as in tray_assemblies.toml: its kind, level and unit.
+# [[mount]]: a way to hold a device: what it goes on (wall, corner, pole, ceiling, ceiling-grid or
+# floor), what it holds (device, display, camera or speaker), and usual_for, the kinds of device
+# that take it when nobody says which (the A/V ones as av_devices.toml names them).
+# [[line]]: quantity of a part in one mount.
+# [[interface]]: the holes in the back of a display, by its size: the pattern, the screws and how
+# many, the largest diagonal and the most weight the interface is made for.
+#
+# Generic names only, no makers' part numbers. Ceiling poles for cameras are in device_poles.toml,
+# and door hardware in security_hardware.toml.
+
+[[part]]
+slug = "device-box-1g"
+name = "Device box, one gang"
+kind = "box"
+level = "accessory"
+source = "Generic: one-gang opening, for a card reader or a keypad (needs validation)"
+
+[[part]]
+slug = "device-box-2g"
+name = "Device box, two gang"
+kind = "box"
+level = "accessory"
+source = "Generic: two-gang opening, for a wall panel or a pass-through (needs validation)"
+
+[[part]]
+slug = "device-box-octagon"
+name = "Ceiling box, 4 in octagon"
+kind = "box"
+level = "accessory"
+source = "Generic: behind a surface camera on a ceiling (needs validation)"
+
+[[part]]
+slug = "display-box"
+name = "Recessed box behind a display, for power and signals"
+kind = "box"
+level = "accessory"
+source = "Generic: keeps the plugs behind a display clear of its bracket (needs validation)"
+
+[[part]]
+slug = "display-bracket-fixed"
+name = "Fixed wall bracket for a display"
+kind = "bracket"
+level = "accessory"
+source = "Generic: plate and two arms in the display's hole pattern (needs validation)"
+
+[[part]]
+slug = "display-bracket-tilt"
+name = "Tilting wall bracket for a display"
+kind = "bracket"
+level = "accessory"
+source = "Generic: plate and two arms in the display's hole pattern (needs validation)"
+
+[[part]]
+slug = "display-bracket-arm"
+name = "Swing arm wall bracket for a display"
+kind = "bracket"
+level = "accessory"
+source = "Generic: for a display that turns to its viewers (needs validation)"
+
+[[part]]
+slug = "display-ceiling-plate"
+name = "Ceiling plate for a display's pole"
+kind = "bracket"
+level = "accessory"
+source = "Generic: holds one pole (needs validation)"
+
+[[part]]
+slug = "display-pole"
+name = "Pole for a display under a ceiling"
+kind = "pole"
+level = "accessory"
+source = "Generic: its length is the project's (needs validation)"
+
+[[part]]
+slug = "camera-bracket-wall"
+name = "Wall arm for a camera"
+kind = "bracket"
+level = "accessory"
+source = "Generic: a dome or box camera out from the wall (needs validation)"
+
+[[part]]
+slug = "camera-adapter-corner"
+name = "Corner adapter for a camera's wall arm"
+kind = "bracket"
+level = "accessory"
+source = "Generic: on an outside corner, so that the camera sees both walls (needs validation)"
+
+[[part]]
+slug = "camera-adapter-pole"
+name = "Pole adapter for a camera's wall arm"
+kind = "bracket"
+level = "accessory"
+source = "Generic: strapped round a pole (needs validation)"
+
+[[part]]
+slug = "camera-junction-box"
+name = "Camera junction box"
+kind = "box"
+level = "accessory"
+source = "Generic: keeps the connector dry and out of sight (needs validation)"
+
+[[part]]
+slug = "camera-kit-recessed"
+name = "Recessed ceiling kit for a dome camera"
+kind = "bracket"
+level = "accessory"
+source = "Generic: ring and clamps for a hole in the ceiling (needs validation)"
+
+[[part]]
+slug = "speaker-back-can"
+name = "Back can for a ceiling loudspeaker"
+kind = "box"
+level = "accessory"
+source = "Generic: encloses the driver over the ceiling (needs validation)"
+
+[[part]]
+slug = "tile-bridge"
+name = "Tile bridge for a device in a suspended ceiling"
+kind = "bracket"
+level = "accessory"
+source = "Generic: carries the device on the grid's tees, not on the tile (needs validation)"
+
+[[part]]
+slug = "safety-cable"
+name = "Safety cable from a ceiling device to the structure"
+kind = "cable"
+level = "accessory"
+source = "Generic: one for each device, as common specifications ask over a suspended ceiling (needs validation)"
+
+[[part]]
+slug = "floor-box-trim"
+name = "Cover and trim ring for a floor box"
+kind = "cover"
+level = "accessory"
+source = "Generic: the floor's finish decides it (needs validation)"
+
+[[part]]
+slug = "strap-stainless"
+name = "Stainless steel strap"
+kind = "strap"
+level = "hardware"
+source = "Generic: two to an adapter (needs validation)"
+
+[[part]]
+slug = "device-screw"
+name = "Device screw, No. 6-32"
+kind = "screw"
+level = "hardware"
+source = "Generic: two hold a device on a one-gang box, four on a two-gang one (needs validation)"
+
+[[part]]
+slug = "wall-anchor"
+name = "Wall anchor or lag screw"
+kind = "anchor"
+level = "hardware"
+source = "Generic: the wall and the load decide the type (needs validation)"
+
+[[part]]
+slug = "ceiling-anchor"
+name = "Anchor into the structure above"
+kind = "anchor"
+level = "hardware"
+source = "Generic: the structure and the load decide the type (needs validation)"
+
+[[part]]
+slug = "display-screw"
+name = "Screw into a display's mounting holes"
+kind = "screw"
+level = "hardware"
+source = "Generic: its thread is the display's (interface rows) (needs validation)"
+
+[[mount]]
+slug = "box-1g"
+name = "One-gang box in a wall"
+on = "wall"
+holds = "device"
+usual_for = ["reader", "keypad", "request-to-exit"]
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "box-1g"
+part = "device-box-1g"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "box-1g"
+part = "device-screw"
+quantity = 2
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "box-1g"
+part = "wall-anchor"
+quantity = 2
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "box-2g"
+name = "Two-gang box in a wall"
+on = "wall"
+holds = "device"
+usual_for = ["scheduler", "control", "backbox"]
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "box-2g"
+part = "device-box-2g"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "box-2g"
+part = "device-screw"
+quantity = 4
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "box-2g"
+part = "wall-anchor"
+quantity = 2
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "floor-box"
+name = "Cover of a floor box"
+on = "floor"
+holds = "device"
+usual_for = ["floor-box"]
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "floor-box"
+part = "floor-box-trim"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "floor-box"
+part = "device-screw"
+quantity = 4
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "display-fixed"
+name = "Display on a fixed wall bracket"
+on = "wall"
+holds = "display"
+usual_for = ["display"]
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-fixed"
+part = "display-bracket-fixed"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-fixed"
+part = "display-screw"
+quantity = 4
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-fixed"
+part = "wall-anchor"
+quantity = 4
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-fixed"
+part = "display-box"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "display-tilt"
+name = "Display on a tilting wall bracket"
+on = "wall"
+holds = "display"
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-tilt"
+part = "display-bracket-tilt"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-tilt"
+part = "display-screw"
+quantity = 4
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-tilt"
+part = "wall-anchor"
+quantity = 4
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-tilt"
+part = "display-box"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "display-arm"
+name = "Display on a swing arm"
+on = "wall"
+holds = "display"
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-arm"
+part = "display-bracket-arm"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-arm"
+part = "display-screw"
+quantity = 4
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-arm"
+part = "wall-anchor"
+quantity = 6
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-arm"
+part = "display-box"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "display-ceiling"
+name = "Display on a pole from the ceiling"
+on = "ceiling"
+holds = "display"
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-ceiling"
+part = "display-ceiling-plate"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-ceiling"
+part = "display-pole"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-ceiling"
+part = "display-bracket-tilt"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-ceiling"
+part = "display-screw"
+quantity = 4
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "display-ceiling"
+part = "ceiling-anchor"
+quantity = 4
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "camera-wall"
+name = "Camera on a wall arm"
+on = "wall"
+holds = "camera"
+usual_for = ["camera"]
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-wall"
+part = "camera-bracket-wall"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-wall"
+part = "camera-junction-box"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-wall"
+part = "wall-anchor"
+quantity = 4
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "camera-corner"
+name = "Camera on an outside corner"
+on = "corner"
+holds = "camera"
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-corner"
+part = "camera-adapter-corner"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-corner"
+part = "camera-bracket-wall"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-corner"
+part = "camera-junction-box"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-corner"
+part = "wall-anchor"
+quantity = 4
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "camera-pole"
+name = "Camera on a pole"
+on = "pole"
+holds = "camera"
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-pole"
+part = "camera-adapter-pole"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-pole"
+part = "camera-bracket-wall"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-pole"
+part = "camera-junction-box"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-pole"
+part = "strap-stainless"
+quantity = 2
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "camera-surface"
+name = "Camera on a ceiling"
+on = "ceiling"
+holds = "camera"
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-surface"
+part = "device-box-octagon"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-surface"
+part = "device-screw"
+quantity = 2
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-surface"
+part = "ceiling-anchor"
+quantity = 2
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "camera-recessed"
+name = "Dome camera in a suspended ceiling"
+on = "ceiling-grid"
+holds = "camera"
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-recessed"
+part = "camera-kit-recessed"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-recessed"
+part = "tile-bridge"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "camera-recessed"
+part = "safety-cable"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[mount]]
+slug = "speaker-grid"
+name = "Loudspeaker in a suspended ceiling"
+on = "ceiling-grid"
+holds = "speaker"
+usual_for = ["speaker"]
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "speaker-grid"
+part = "speaker-back-can"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "speaker-grid"
+part = "tile-bridge"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[line]]
+mount = "speaker-grid"
+part = "safety-cable"
+quantity = 1
+source = "Generic practice (needs validation)"
+
+[[interface]]
+slug = "mis-d"
+pattern = "100 x 100 or 75 x 75 mm"
+screw = "M4"
+screws = 4
+max_diagonal_in = 22.9
+max_weight_kg = 14.0
+source = "VESA Flat Display Mounting Interface (FDMI), MIS-D, as public summaries give it (needs validation)"
+
+[[interface]]
+slug = "mis-e"
+pattern = "200 x 100 mm"
+screw = "M4"
+screws = 4
+max_diagonal_in = 30.9
+max_weight_kg = 22.7
+source = "VESA Flat Display Mounting Interface (FDMI), MIS-E, as public summaries give it (needs validation)"
+
+[[interface]]
+slug = "mis-f"
+pattern = "200 mm steps, from 200 x 200 mm"
+screw = "M6 or M8"
+screws = 4
+max_diagonal_in = 90
+max_weight_kg = 113.6
+source = "VESA Flat Display Mounting Interface (FDMI), MIS-F, as public summaries give it (needs validation)"

@@ -15,8 +15,8 @@ saved with the layout, and counted by the sheet.
 []
 
 ``check`` finds a board that isn't on a wall or runs in front of a door, one that would burn, a
-fire-retardant one whose stamp was painted over, and a riser fastened beside its board instead of
-through it.
+fire-retardant one whose stamp was painted over, and a riser, a pull box or a wall enclosure that is
+beside its board instead of on it.
 """
 
 from __future__ import annotations
@@ -39,6 +39,7 @@ if TYPE_CHECKING:
 __all__ = ["Backboard", "BackboardError", "Piece", "check"]
 
 Point = tuple[float, float]
+_BESIDE_MM = in_to_mm(24)  # a board this near on the same wall was meant for it: ours
 _BEHIND_MM = 25.0  # how far a board may stand from the line of its wall and still be on it
 
 
@@ -191,7 +192,7 @@ def check(layout: Layout) -> list[Problem]:
     -------
     list[Problem]
         Of these kinds: ``backboard-fire``, ``backboard-stamp``, ``backboard-wall``,
-        ``backboard-ceiling``, ``backboard-door`` and ``backboard-riser``.
+        ``backboard-ceiling``, ``backboard-door``, ``backboard-riser`` and ``backboard-box``.
     """
     out: list[Problem] = []
     rules = _rules()
@@ -222,7 +223,7 @@ def check(layout: Layout) -> list[Problem]:
             for k in layout.floor.keepouts
             if k.kind == "door" and _in_front(b, k.outline)
         ]
-    return out + _risers(layout)
+    return out + _risers(layout) + _boxes(layout)
 
 
 def _on_wall(layout: Layout, b: Backboard) -> bool:
@@ -259,7 +260,7 @@ def _risers(layout: Layout) -> list[Problem]:
         half = c.width_mm / 2
         near = [(b, *b.along((wx, wy))) for b in layout.backboards]
         same = [(b, s) for b, s, off in near if abs(off) <= _BEHIND_MM + b.thick_mm
-                and -half - in_to_mm(24) < s < b.length_mm + half + in_to_mm(24)]  # fmt: skip
+                and -half - _BESIDE_MM < s < b.length_mm + half + _BESIDE_MM]  # fmt: skip
         held = any(half - EPS <= s <= b.length_mm - half + EPS
                    and b.low_mm <= z <= b.low_mm + b.high_mm for b, s in same)  # fmt: skip
         if same and not held:
@@ -268,4 +269,44 @@ def _risers(layout: Layout) -> list[Problem]:
                                f"at {fmt(z, 'mm')}, where {b.name} doesn't reach: make the board "
                                "longer or higher, or move the riser onto it.",
                                (b.name, c.pathway), "warning"))  # fmt: skip
+    return out
+
+
+def _boxes(layout: Layout) -> list[Problem]:
+    """Pull boxes and wall enclosures on a wall that has a backboard near them, but not on it. An
+    enclosure has no height in a layout, so it is checked on the plan only."""
+    from ..pathways.drops import PullBox, box_side_mm
+
+    if not layout.backboards:
+        return []
+    found: list[tuple[str, Point, float, float, tuple[float, float] | None]] = []
+    levels = {w.name: w.elevation_mm for w in layout.pathways}
+    for box in layout.pathway_items:
+        if isinstance(box, PullBox) and not box.body and box.pathway in levels:
+            half, z = box_side_mm(layout, box) / 2, levels[box.pathway]
+            found.append((box.tag, (box.x_mm, box.y_mm), half, half, (z - half, z + half)))
+    for e in layout.enclosures:
+        if e.enclosure_type.mounting == "wall":
+            kind = e.enclosure_type
+            half = kind.width_mm / 2
+            deep = max(half, in_to_mm(12))  # its depth isn't in the data: a deep one's
+            found.append((e.tag, (e.x_mm, e.y_mm), half, deep, None))
+    out = []
+    for tag, at, half, deep, high in found:
+        same = []
+        for b in layout.backboards:
+            s, off = b.along(at)
+            top = b.low_mm + b.high_mm
+            level = high is None or (high[1] > b.low_mm - _BESIDE_MM
+                                     and high[0] < top + _BESIDE_MM)  # fmt: skip
+            if (level and -_BEHIND_MM <= off <= deep + b.thick_mm + _BEHIND_MM
+                    and -half - _BESIDE_MM < s < b.length_mm + half + _BESIDE_MM):  # fmt: skip
+                inside = high is None or (high[0] >= b.low_mm - EPS and high[1] <= top + EPS)
+                held = inside and half - EPS <= s <= b.length_mm - half + EPS
+                same.append((b, held))
+        if same and not any(held for _, held in same):
+            b = same[0][0]
+            out.append(Problem("backboard-box", f"{tag} is on the wall beside {b.name}, not all of "
+                               "it on the board: move it onto the board, or make the board longer "
+                               "or higher.", (b.name, tag), "warning"))  # fmt: skip
     return out

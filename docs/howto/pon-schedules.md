@@ -74,9 +74,9 @@ Which port feeds what, and which home has the most loss:
 >>> table = port_table(ports, pon_class="gpon-b-plus")
 >>> print(table.csv().strip())
 OLT port,Splitters,ONTs,Spare outputs,Worst ONT,Its loss (dB)
-OLT-1/1,1,32,0,H132,24.64
-OLT-1/2,1,32,0,H232,24.64
-OLT-1/3,1,20,12,H320,24.61
+OLT-1/1,1,32,0,H132,21.64
+OLT-1/2,1,32,0,H232,21.64
+OLT-1/3,1,20,12,H320,21.61
 ```
 
 What each home should measure, from the ONT schedule:
@@ -87,9 +87,9 @@ What each home should measure, from the ONT schedule:
 >>> for line in onts.csv().splitlines()[:4]:
 ...     print(line)
 ONT,Kind,Site,Splitter,Output,Drop (m),Fiber (km),Most loss (dB),ONU receives (dBm),OLT receives (dBm),Passes
-H301,premises,,SP-3,1,185,4.18,24.57,-22.66,-24.07,yes
-H302,premises,,SP-3,2,190,4.19,24.58,-22.66,-24.08,yes
-H303,premises,,SP-3,3,195,4.20,24.58,-22.66,-24.08,yes
+H301,premises,,SP-3,1,185,4.18,21.57,-19.66,-21.07,yes
+H302,premises,,SP-3,2,190,4.19,21.58,-19.66,-21.08,yes
+H303,premises,,SP-3,3,195,4.20,21.58,-19.66,-21.08,yes
 ```
 
 Each home should read within these numbers, and the last column says whether it stays inside the

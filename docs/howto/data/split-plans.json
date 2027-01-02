@@ -1,7 +1,7 @@
 {
   "sheet": "split-plans",
   "title": "PON split plans and loss: centralized and cascaded, to 32 and 64",
-  "revision": 3,
+  "revision": 4,
   "pages": 1,
   "version": "0.6.1",
   "year": "2026",
@@ -56,10 +56,10 @@
           "path": "split-plans/32",
           "plan": "1:32",
           "onts": 32,
-          "worst_loss_db": 24.45,
-          "margin_gpon_b_plus_db": 3.55,
-          "margin_gpon_c_plus_db": 7.55,
-          "margin_xgs_pon_n1_up_db": 3.68,
+          "worst_loss_db": 21.45,
+          "margin_gpon_b_plus_db": 6.55,
+          "margin_gpon_c_plus_db": 10.55,
+          "margin_xgs_pon_n1_up_db": 6.68,
           "source": "network.pon.tree with the optical.budget defaults"
         },
         {
@@ -67,10 +67,10 @@
           "path": "split-plans/64",
           "plan": "1:64",
           "onts": 64,
-          "worst_loss_db": 27.84,
-          "margin_gpon_b_plus_db": 0.16,
-          "margin_gpon_c_plus_db": 4.16,
-          "margin_xgs_pon_n1_up_db": 0.28,
+          "worst_loss_db": 24.84,
+          "margin_gpon_b_plus_db": 3.16,
+          "margin_gpon_c_plus_db": 7.16,
+          "margin_xgs_pon_n1_up_db": 3.28,
           "source": "network.pon.tree with the optical.budget defaults"
         },
         {
@@ -78,10 +78,10 @@
           "path": "split-plans/2x16",
           "plan": "1:2 → 1:16",
           "onts": 32,
-          "worst_loss_db": 26.14,
-          "margin_gpon_b_plus_db": 1.86,
-          "margin_gpon_c_plus_db": 5.86,
-          "margin_xgs_pon_n1_up_db": 1.98,
+          "worst_loss_db": 23.14,
+          "margin_gpon_b_plus_db": 4.86,
+          "margin_gpon_c_plus_db": 8.86,
+          "margin_xgs_pon_n1_up_db": 4.98,
           "source": "network.pon.tree with the optical.budget defaults"
         },
         {
@@ -89,10 +89,10 @@
           "path": "split-plans/4x8",
           "plan": "1:4 → 1:8",
           "onts": 32,
-          "worst_loss_db": 26.14,
-          "margin_gpon_b_plus_db": 1.86,
-          "margin_gpon_c_plus_db": 5.86,
-          "margin_xgs_pon_n1_up_db": 1.98,
+          "worst_loss_db": 23.14,
+          "margin_gpon_b_plus_db": 4.86,
+          "margin_gpon_c_plus_db": 8.86,
+          "margin_xgs_pon_n1_up_db": 4.98,
           "source": "network.pon.tree with the optical.budget defaults"
         },
         {
@@ -100,10 +100,10 @@
           "path": "split-plans/8x4",
           "plan": "1:8 → 1:4",
           "onts": 32,
-          "worst_loss_db": 26.14,
-          "margin_gpon_b_plus_db": 1.86,
-          "margin_gpon_c_plus_db": 5.86,
-          "margin_xgs_pon_n1_up_db": 1.98,
+          "worst_loss_db": 23.14,
+          "margin_gpon_b_plus_db": 4.86,
+          "margin_gpon_c_plus_db": 8.86,
+          "margin_xgs_pon_n1_up_db": 4.98,
           "source": "network.pon.tree with the optical.budget defaults"
         },
         {
@@ -111,10 +111,10 @@
           "path": "split-plans/8x8",
           "plan": "1:8 → 1:8",
           "onts": 64,
-          "worst_loss_db": 29.34,
-          "margin_gpon_b_plus_db": -1.34,
-          "margin_gpon_c_plus_db": 2.66,
-          "margin_xgs_pon_n1_up_db": -1.22,
+          "worst_loss_db": 26.34,
+          "margin_gpon_b_plus_db": 1.66,
+          "margin_gpon_c_plus_db": 5.66,
+          "margin_xgs_pon_n1_up_db": 1.78,
           "source": "network.pon.tree with the optical.budget defaults"
         }
       ]

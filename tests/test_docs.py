@@ -392,6 +392,8 @@ def test_commands_in_the_tray_study_guide_print_what_they_show(tmp_path, monkeyp
     bare = replace(example(), width_mm=0.0, depth_mm=0.0, racks=(), trays=())
     Path("cables.json").write_text(dumps(bare), encoding="utf-8")
     page = ROOT / "docs" / "howto" / "tray-study-file.md"
+    log = page.read_text().partition("```text\ndate,")[2].partition("```")[0]
+    Path("closed.csv").write_text("date," + log, encoding="utf-8")
     run_commands(CONSOLE.findall(page.read_text()))
 
 

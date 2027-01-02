@@ -31,17 +31,19 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
+from itertools import pairwise
 
 from .._frozen import read_only
 from ..data import by_slug
 from ..errors import ICTDesignError
-from ..precision import within
+from ..precision import fmt, within
 from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m, lb_to_kg, lbf_to_n, psi_to_mpa
 
 __all__ = ["G_N_PER_KG", "SupportError", "Profile", "Rod", "Nut", "AnchorType", "profiles",
            "profile", "rods", "rod", "nut", "anchors", "anchor", "anchor_for",
            "holes", "hole_factor",
-           "lateral_factor", "sag_ratio_default", "modulus_mpa", "uniform_load_kg"]  # fmt: skip
+           "lateral_factor", "sag_ratio_default", "modulus_mpa", "uniform_load_kg",
+           "column_load_kg"]  # fmt: skip
 
 G_N_PER_KG = 9.80665  # standard gravity
 
@@ -263,6 +265,39 @@ def lateral_factor(p: str | Profile, unbraced_mm: float) -> float:
             return fa + (fb - fa) * (unbraced_mm - a) / (b - a)
     raise SupportError(f"{p.name}: no lateral bracing factor past {spans[-1]:.0f} mm. Brace it "
                        "sideways or shorten the span.")  # fmt: skip
+
+
+def column_load_kg(p: str | Profile, height_mm: float) -> float:
+    """The most a channel carries standing up, with its load on its open face, when it is not held
+    sideways for ``height_mm``: read between the published heights, and the first one's load for a
+    shorter post.
+
+    >>> column_load_kg("41x41-12ga", 1000), column_load_kg("41x41-12ga", 2400)
+    (1393.5, 768.4)
+
+    Parameters
+    ----------
+    p
+        The channel, or its slug. Only those in ``data/strut.toml``'s ``column`` rows are rated.
+    height_mm
+        The height it isn't held over. For a post whose top can sway, give twice its height.
+
+    Returns
+    -------
+    float
+        The load, in kilograms.
+    """
+    p = profile(p) if isinstance(p, str) else p
+    row = _find("post rating for strut profile", by_slug("strut", "column"), p.slug)
+    at = [(in_to_mm(h), lb_to_kg(lb))
+          for h, lb in zip(row["heights_in"], row["loads_lb"], strict=True)]  # fmt: skip
+    if height_mm <= at[0][0]:
+        return round(at[0][1], 1)
+    for (a, one), (b, two) in pairwise(at):
+        if within(height_mm, b):
+            return round(one + (two - one) * (height_mm - a) / (b - a), 1)
+    raise SupportError(f"{p.name}: no rating as a post past "
+                       f"{fmt(at[-1][0], 'height_mm', places=0)}.")  # fmt: skip
 
 
 def sag_ratio_default() -> float:

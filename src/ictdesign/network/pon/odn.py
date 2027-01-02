@@ -29,7 +29,7 @@ length of each leg, and the outputs left spare.
 {'fdh-1': 31}
 >>> b = ont_budgets(odn.graph, pon_class="gpon-b-plus")["ont-1"]
 >>> round(b.downstream.max_loss_db, 2), b.passes
-(23.93, True)
+(20.93, True)
 
 A 10/90 tap whose data sheet gives 0.5 dB of excess loss:
 

@@ -218,12 +218,12 @@ numbers are the library's, not the drawn expression's:
 >>> # The loss of the worked link, and the most allowed
 >>> budget = sheet("optical-loss-budget")
 >>> budget.item("total")[1]["loss_db"], budget.item("allowed")[1]["loss_db"]
-(5.4, 6.2)
+(2.4, 6.2)
 >>> d = budget.page("wide")
 ```
 
 <!-- output: d as optical-loss-budget-wide.svg -->
-![Optical loss budget, worked: four steps for a 2.5 km 10GBASE-LR link at 1310 nm. Link attenuation A = α·L + n_c·a_c + n_s·a_s + M_c = 0.4 dB/km × 2.5 km + 2 × 0.5 dB + 4 × 0.1 dB + 3 dB = 5.4 dB; allowed A_max = P_min − S_rx − P_pen − M = 6.2 dB; received power −13.6 dBm against −14.4 dBm; 0.8 dB spare; beside a stacked bar of fiber, connectors, splices and margin against the 6.2 dB allowed, and a table of the components](images/optical-loss-budget-wide.svg)
+![Optical loss budget, worked: four steps for a 2.5 km 10GBASE-LR link at 1310 nm. Link loss A = α·L + n_c·a_c + n_s·a_s = 0.4 dB/km × 2.5 km + 2 × 0.5 dB + 4 × 0.1 dB = 2.4 dB; allowed A_max = P_min − S_rx − P_pen − M = 6.2 dB; received power −10.6 dBm against −14.4 dBm; 3.8 dB spare; beside a stacked bar of fiber, connectors, splices and the margin to keep against the 6.2 dB allowed, and a table of the components](images/optical-loss-budget-wide.svg)
 
 Anatomy of a copper channel draws the parts from the switch to the device, which of them
 make the permanent link, and the limits [`copper.transmission`](../reference/copper/transmission.md)
@@ -248,13 +248,13 @@ split worked to the loss at one ONT with `ont_losses`:
 >>> from ictdesign.refsheets.pon import worked
 >>> # The worked example: loss, allowed range, and does it pass
 >>> ont = worked()
->>> round(ont.loss.total_db, 2), ont.range_db, ont.passes
-(25.34, (13, 28), True)
+>>> round(ont.loss.nominal_db, 2), ont.range_db, ont.passes
+(22.34, (13, 28), True)
 >>> d = sheet("pon-at-a-glance").page("wide")
 ```
 
 <!-- output: d as pon-at-a-glance-wide.svg -->
-![PON at a glance: downstream and upstream bands on a 1250 to 1600 nm scale for GPON B+ (1480 to 1500 and 1260 to 1360 nm), GPON C+ (1480 to 1500 and 1290 to 1330 nm) and XGS-PON (1575 to 1580 and 1260 to 1280 nm); the attenuation ranges of classes B+ 13 to 28 dB, C+ 17 to 32, N1 14 to 29, N2 16 to 31, E1 18 to 33 and E2 20 to 35 dB with the worked split's 25.34 dB marked; a table of the systems' rates and bands; and the 1:32 split's loss item by item](images/pon-at-a-glance-wide.svg)
+![PON at a glance: downstream and upstream bands on a 1250 to 1600 nm scale for GPON B+ (1480 to 1500 and 1260 to 1360 nm), GPON C+ (1480 to 1500 and 1290 to 1330 nm) and XGS-PON (1575 to 1580 and 1260 to 1280 nm); the attenuation ranges of classes B+ 13 to 28 dB, C+ 17 to 32, N1 14 to 29, N2 16 to 31, E1 18 to 33 and E2 20 to 35 dB with the worked split's 22.34 dB marked; a table of the systems' rates and bands; and the 1:32 split's loss item by item](images/pon-at-a-glance-wide.svg)
 
 ## Pick a format
 

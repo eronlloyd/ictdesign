@@ -13,18 +13,21 @@ confirm against the code it is built to and the product it buys (needs validatio
 
 ## `[[rule]]`
 
-8 rows.
+11 rows.
 
-| `slug` | `carriers` | `fraction_of_span` | `within_in` | Source |
-|---|---|---|---|---|
-| span | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | 1 |  | [1] |
-| riser | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | 1 |  | [2] |
-| fitting | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] |  | 24 | [3] |
-| free-end | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] |  | 24 | [4] |
-| riser-wall | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] |  | 24 | [5] |
-| splice | [ladder, ventilated, solid, channel, runway] | 0.25 |  | [6] |
-| conduit-end | [conduit] |  | 36 | [7] |
-| flexible-end | [conduit] |  | 12 | [8] |
+| `slug` | `carriers` | `fraction_of_span` | `within_in` | `from_width_in` | `bend_from_width_in` | `bend_from_deg` | `tee_from_width_in` | `tee_from_depth_in` | `from_radius_in` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|
+| span | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | 1 |  |  |  |  |  |  |  | [1] |
+| riser | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | 1 |  |  |  |  |  |  |  | [2] |
+| fitting | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] |  | 24 |  |  |  |  |  |  | [3] |
+| free-end | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] |  | 24 |  |  |  |  |  |  | [4] |
+| riser-wall | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] |  | 24 |  |  |  |  |  |  | [5] |
+| splice | [ladder, ventilated, solid, channel, runway] | 0.25 |  |  |  |  |  |  |  | [6] |
+| conduit-end | [conduit] |  | 36 |  |  |  |  |  |  | [7] |
+| flexible-end | [conduit] |  | 12 |  |  |  |  |  |  | [8] |
+| fitting-wide | [basket] |  | 18 | 24 |  |  |  |  |  | [9] |
+| basket-fitting-center | [basket] |  |  |  | 12 | 45 | 18 | 4 |  | [10] |
+| fitting-center | [ladder, ventilated, solid] |  |  |  |  |  |  |  | 24 | [11] |
 
 **Sources**
 
@@ -36,3 +39,6 @@ confirm against the code it is built to and the product it buys (needs validatio
 6. NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: splices between a support and the quarter point of the span, not at mid-span (needs validation, pending)
 7. NEC 358.30(A), 344.30(A), 342.30(A), 352.30(A) and 362.30(A): EMT, RMC, IMC, PVC and ENT fastened within 900 mm (3 ft) of each box, cabinet, conduit body or other termination (needs validation, pending)
 8. NEC 348.30(A): flexible metal conduit fastened within 300 mm (12 in) of each box, cabinet, conduit body or other termination (needs validation, pending)
+9. Legrand, Cablofil Wire Mesh Cable Tray Installation Instructions, p. 26: supports within 1 ft 6 in of a cross in 24 in wide tray; for every fitting of a tray that wide is ours (needs validation, pending)
+10. Legrand, Cablofil Wire Mesh Cable Tray Installation Instructions, pp. 25 and 26: a support in the middle of a bend of 45 degrees or more, and of a wye, in tray 12 in wide or more, and a diagonal one under a tee in tray 18 in wide or more and 4 in deep or more (needs validation, pending)
+11. Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. APP-16, NEMA recommended support locations for fittings: one at half the angle of a horizontal elbow, and ones under a tee and a cross at two thirds of the radius from each mouth; one diagonal strut under a tee, and only from a 24 in radius, are ours: check NEMA BI 50016 (needs validation, pending)

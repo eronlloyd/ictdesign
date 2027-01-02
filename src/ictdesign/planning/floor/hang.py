@@ -40,6 +40,7 @@ import math
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
+from typing import TYPE_CHECKING
 
 from ...geometry.plan import Box, Point, bounding_box, boxes_overlap, grow_box, inside
 from ...precision import EPS
@@ -58,8 +59,12 @@ from .open_floor import _corridors
 from .rules import RuleError
 from .walks import _merged, _stands, _whole
 
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ...av.display import Image
+
 __all__ = ["Body", "Overhead", "Solid", "Spot", "blocked_place", "cable_problems", "check_drops",
-           "drop", "drop_loads", "hung_key", "nearest_rack", "open_points", "stations"]  # fmt: skip
+           "display_body", "drop", "drop_loads", "hung_key", "nearest_rack", "open_points",
+           "stations"]  # fmt: skip
 
 CLEAR_MM = 100.0  # the least room beside a device and its rods, to reach the nuts
 DEVICE_MM = 250.0  # a device whose size its type does not give
@@ -579,6 +584,46 @@ def drop(name: str, body: Body, spot: Spot, *, anchor: str = "",
     top = spot.z_mm + body.height_mm
     return trapeze(name, [Tier(top + STRUT_MM, body.long_mm)], top + spot.rod_mm, size=size,
                    anchor=anchor or anchor_for())  # fmt: skip
+
+
+def display_body(name: str, image: Image, weight_kg: float, *, depth_mm: float = 100.0,
+                 bezel_mm: float = 15.0, along: str = "x",
+                 hold: str = "strut") -> Body:  # fmt: skip
+    """A display that hangs from the building, to ``place`` and ``drop`` like any device: a screen
+    over a control room's desks, or at the end of a row.
+
+    >>> from ictdesign.av.display import Image
+    >>> screen = display_body("Status 1", Image.from_diagonal(diagonal_in=55), 25)
+    >>> round(screen.width_mm), round(screen.height_mm)
+    (1248, 715)
+
+    Parameters
+    ----------
+    name
+        The display's name.
+    image
+        Its picture's size (``av.display.Image``).
+    weight_kg
+        Its weight with its mount, from the maker's sheets. Nothing is assumed.
+    depth_mm
+        How deep it is with its mount.
+    bezel_mm
+        Its frame past each side of the picture.
+    along
+        The way its picture runs in plan, ``x`` or ``y``.
+    hold
+        ``strut`` on two rods, or one ``pole`` (``supports.poles``).
+
+    Returns
+    -------
+    Body
+        The display.
+    """
+    if along not in ("x", "y"):
+        raise RuleError(f"{name}: a display runs along x or y, not {along}.")
+    wide, high = (v + 2 * bezel_mm for v in (image.width_mm, image.height_mm))
+    plan = (wide, depth_mm) if along == "x" else (depth_mm, wide)
+    return Body(name, *plan, high, weight_kg, hold)
 
 
 def drop_loads(hung: Iterable[tuple[str, Body, Spot]]) -> list[HungLoad]:

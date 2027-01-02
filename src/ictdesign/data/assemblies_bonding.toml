@@ -1,0 +1,152 @@
+# What a room's bonding is made of, beside its conductors: busbar kits, and the lugs, clamps and taps
+# at the ends of each bond (#519 phase 6). Read by ictdesign.spaces.bonding_parts.
+#
+# [[part]]: a part type, as in tray_assemblies.toml: its kind, level and unit.
+# [[bar]]: a busbar by its role: how high and how thick it is, and lug_pitch_mm, the length of bar
+# one two-hole lug takes.
+# [[line]]: quantity of a part that one of something comes with. of is a busbar's role (PBB, SBB),
+# "lug" (a lug on a busbar or a rack), or "end-" and a kind of bond: what its far end takes.
+#
+# Generic names only, no makers' part numbers. Conductor sizes are in bonding.toml.
+
+[[part]]
+slug = "busbar-insulator"
+name = "Standoff insulator for a bonding busbar"
+kind = "insulator"
+level = "accessory"
+source = "Generic: telecom busbar kits come with two (needs validation)"
+
+[[part]]
+slug = "busbar-bracket"
+name = "Wall bracket for a bonding busbar"
+kind = "bracket"
+level = "accessory"
+source = "Generic: telecom busbar kits come with two (needs validation)"
+
+[[part]]
+slug = "busbar-anchor"
+name = "Anchor for a busbar's wall bracket"
+kind = "anchor"
+level = "hardware"
+source = "Generic: two for each bracket; the wall decides the type (needs validation)"
+
+[[part]]
+slug = "bonding-lug-two-hole"
+name = "Two-hole compression lug"
+kind = "lug"
+level = "accessory"
+source = "Generic: two holes keep a lug from turning loose, the usual practice on a telecom busbar (needs validation)"
+
+[[part]]
+slug = "bonding-bolt-set"
+name = "Bolt, nut and washers for a bonding lug"
+kind = "bolt"
+level = "hardware"
+source = "Generic: one for each hole of a lug (needs validation)"
+
+[[part]]
+slug = "bonding-clamp-pathway"
+name = "Bonding clamp for a tray, runway or conduit"
+kind = "clamp"
+level = "accessory"
+source = "Generic: the clamp listed for the pathway it holds (needs validation)"
+
+[[part]]
+slug = "bonding-clamp-steel"
+name = "Bonding clamp for building steel"
+kind = "clamp"
+level = "accessory"
+source = "Generic: a beam clamp; an exothermic weld is the other common way (needs validation)"
+
+[[part]]
+slug = "bonding-tap"
+name = "Irreversible compression tap"
+kind = "tap"
+level = "accessory"
+source = "Generic: joins a bond to a conductor that runs on, such as a bonding backbone (needs validation)"
+
+[[bar]]
+role = "PBB"
+height_mm = 101.6
+thick_mm = 6.35
+lug_pitch_mm = 38.1
+source = "Generic: 4 in by 1/4 in copper, as common specifications call for after ANSI/TIA-607; a two-hole lug each 1-1/2 in of bar is ours (needs validation)"
+
+[[bar]]
+role = "SBB"
+height_mm = 50.8
+thick_mm = 6.35
+lug_pitch_mm = 38.1
+source = "Generic: 2 in by 1/4 in copper, as common specifications call for after ANSI/TIA-607; a two-hole lug each 1-1/2 in of bar is ours (needs validation)"
+
+[[line]]
+of = "PBB"
+part = "busbar-bracket"
+quantity = 2
+source = "Generic busbar kit (needs validation)"
+
+[[line]]
+of = "PBB"
+part = "busbar-insulator"
+quantity = 2
+source = "Generic busbar kit (needs validation)"
+
+[[line]]
+of = "PBB"
+part = "busbar-anchor"
+quantity = 4
+source = "Two for each bracket (needs validation)"
+
+[[line]]
+of = "SBB"
+part = "busbar-bracket"
+quantity = 2
+source = "Generic busbar kit (needs validation)"
+
+[[line]]
+of = "SBB"
+part = "busbar-insulator"
+quantity = 2
+source = "Generic busbar kit (needs validation)"
+
+[[line]]
+of = "SBB"
+part = "busbar-anchor"
+quantity = 4
+source = "Two for each bracket (needs validation)"
+
+[[line]]
+of = "lug"
+part = "bonding-lug-two-hole"
+quantity = 1
+source = "One for each end on a bar or a rack (needs validation)"
+
+[[line]]
+of = "lug"
+part = "bonding-bolt-set"
+quantity = 2
+source = "One for each of the lug's holes (needs validation)"
+
+[[line]]
+of = "end-pathway"
+part = "bonding-clamp-pathway"
+quantity = 1
+source = "One where the bond meets the pathway (needs validation)"
+
+[[line]]
+of = "end-steel"
+part = "bonding-clamp-steel"
+quantity = 1
+source = "One where the bond meets the steel (needs validation)"
+
+[[line]]
+of = "end-tbb"
+part = "bonding-tap"
+quantity = 1
+source = "One where a room's bond joins the backbone that runs on (needs validation)"
+
+[[line]]
+of = "end-grid"
+part = "bonding-tap"
+quantity = 1
+source = "One where the tie joins the grid, as spaces.raised_floor_bonding counts it (needs validation)"

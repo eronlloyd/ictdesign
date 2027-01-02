@@ -91,7 +91,9 @@ from ..supports.strut import anchor_for
 from ..units import in_to_mm
 from .components import (
     ALONG,
+    BRIDGE,
     END_PIECES,
+    OPEN_TRAYS,
     SNAP_MM,
     Component,
     ComponentError,
@@ -206,13 +208,16 @@ def _sized(c: Component, what: str, label: str, level: str = "element") -> PartT
 
 
 def _kind(what: str) -> str:
-    return re.sub(r"-\d+(x\d+)?$", "", what) or "part"
+    return re.sub(r"-\d+(x\d+)*$", "", what) or "part"
 
 
 def _angle(c: Component) -> int:
     if c.angle_deg is not None:
         return round(c.angle_deg)
     return 90
+
+
+_OPPOSITE = 0.9998  # two arms this near to opposite go straight through, to a degree
 
 
 def _piece(c: Component) -> PartType:
@@ -236,9 +241,36 @@ def _piece(c: Component) -> PartType:
     if c.kind in ("bend", *_VERTICAL_BENDS):
         a = _angle(c)
         return _sized(c, f"{c.kind}-{a}", f"{label} {a}°")
+    if c.carrier in OPEN_TRAYS and c.kind in ("tee", "cross", "reducer"):
+        return _tray_fitting(c, label)
     if c.carrier == "conduit" and c.kind in ("tee", "cross"):  # conduits branch in a box
         return _sized(c, f"junction-box-{_arms(c)}", f"Junction box for {_arms(c)} conduits")
     return _sized(c, c.kind, label)
+
+
+def _tray_fitting(c: Component, label: str) -> PartType:
+    """An open tray's tee, wye, cross or reducer, named as it is ordered: by the widths it joins
+    where they differ, and by the hand of one that isn't the same both ways."""
+    widths = c.arm_widths_mm or (c.width_mm,) * len(c.arms)
+    what, hand = c.kind, ""
+    if c.branch_hand:
+        what, hand = f"wye-{round(c.branch_deg or 0)}-{c.branch_hand}", f", {c.branch_hand} hand"
+        label = f"Horizontal wye {round(c.branch_deg or 0)}°"
+    elif c.arm_offsets_mm:
+        side = "right" if c.arm_offsets_mm[0] > 0 else "left"
+        what, label = f"reducer-{side}", f"{side.capitalize()}-hand reducer"
+    if len({round(w) for w in widths}) < 2:
+        return _sized(c, what, label + hand)
+    if c.kind == "tee":  # the run first, then the branch
+        run = [w for u, w in zip(c.arms, widths, strict=True) if any(
+            u[0] * v[0] + u[1] * v[1] < -_OPPOSITE for v in c.arms)]  # fmt: skip
+        sizes = [*sorted(run, reverse=True), *(list(Counter(widths) - Counter(run)))]
+    else:
+        sizes = sorted(widths, reverse=True)
+    if c.kind != "reducer" and not c.branch_hand:
+        label = f"Reducing {label[0].lower()}{label[1:]}"
+    mm = [str(round(w)) for w in sizes]
+    return _sized(c, f"{what}-{'x'.join(mm)}", f"{label}{hand}, {' x '.join(mm)} mm")
 
 
 def _duct_piece(c: Component, label: str) -> PartType:
@@ -546,6 +578,8 @@ def _along(c: Component) -> list[Line]:
     straight = c.kind in ("segment", "riser")
     for slug in c.fitted:
         row = accessories()[slug]
+        if slug == BRIDGE:
+            out.append(Line(_bridge(c)))
         if row["on"] not in ALONG:
             continue
         what = f"{slug}-straight" if straight else f"{slug}-{c.kind}"
@@ -562,10 +596,40 @@ def _along(c: Component) -> list[Line]:
     return out
 
 
+def _junction_widths(c: Component) -> tuple[float, float]:
+    """The widths of the two trays that meet at a tee or cross, the first arm's line first."""
+    widths = c.arm_widths_mm or (c.width_mm,) * len(c.arms)
+    x, y = c.arms[0]
+    along: list[float] = []
+    across: list[float] = []
+    for (u, v), w in zip(c.arms, widths, strict=True):
+        (along if abs(u * x + v * y) > math.sqrt(0.5) else across).append(w)
+    return max(along), max(across or along)
+
+
+def _bridge(c: Component) -> PartType:
+    """The crossover bridge on a junction: a maker's kit for its two widths, if there is one."""
+    from .bridge_kits import kits_for
+
+    row = accessories()[BRIDGE]
+    one, other = _junction_widths(c)
+    kit = next(iter(kits_for(one, other)), None) if c.kind == "cross" else None
+    if kit:
+        return PartType(kit.slug, f"{row['label']}, {kit.maker} {kit.part}", BRIDGE, "accessory",
+                        source=kit.source)  # fmt: skip
+    wide = "x".join(str(round(w)) for w in sorted((one, other), reverse=True))
+    return PartType(f"generic:{BRIDGE}-{c.kind}-{wide}", f"{row['label']}, {c.kind}, trays "
+                    f"{wide.replace('x', ' and ')} mm wide, made to order", BRIDGE, "accessory",
+                    source=row["source"])  # fmt: skip
+
+
 def _with_fitted(t: AssemblyType, c: Component) -> AssemblyType:
     if not c.fitted:
         return t
     size = f"-{_q(c.length_mm)}mm" if c.kind in ("segment", "riser") else ""
+    if BRIDGE in c.fitted:
+        one, other = _junction_widths(c)
+        size = f"-{round(one)}x{round(other)}mm"
     return replace(t, slug=f"{t.slug}-{'-'.join(c.fitted)}{size}", lines=(*t.lines, *_along(c)))
 
 
@@ -672,7 +736,7 @@ def _bonding(layout: Layout, out: list[Occurrence]) -> list[Occurrence]:
     from .joints import joints
 
     found = joints(layout)
-    return _sliding(out, found)
+    return _sliding(layout, out, found)
 
 
 def at_building_joints(layout: Layout, out: list[Occurrence]) -> list[Occurrence]:
@@ -696,17 +760,37 @@ def at_building_joints(layout: Layout, out: list[Occurrence]) -> list[Occurrence
 
     if not layout.floor.joints:
         return out
-    return _sliding(out, [j for j in joints(layout) if j.kind == BUILDING])
+    return _sliding(layout, out, [j for j in joints(layout) if j.kind == BUILDING])
 
 
-def _sliding(out: list[Occurrence], found: Sequence[Joint]) -> list[Occurrence]:
-    """Parts with the expansion splices and jumpers of some joints."""
+def _guided(layout: Layout, out: list[Occurrence], found: Sequence[Joint]) -> list[Occurrence]:
+    """Parts with a guide in place of each hold-down clip where a tray has to slide, which is at
+    every support between two expansion splices but the middle one."""
+    from .joints import _held
+
+    guide = part_types()["generic:expansion-guide"]
+    slides = {key for key, how in _held(layout, found).items() if how == "guide"}
+
+    def moved(o: Occurrence) -> Occurrence:
+        if o.key not in slides or not isinstance(o.type, AssemblyType):
+            return o
+        lines = tuple(Line(guide, line.quantity) if line.part.kind == "hold-down" else line
+                      for line in o.type.lines)  # fmt: skip
+        return replace(o, type=replace(o.type, slug=f"{o.type.slug}-guide", lines=lines))
+
+    return [moved(o) for o in out]
+
+
+def _sliding(layout: Layout, out: list[Occurrence],
+             found: Sequence[Joint]) -> list[Occurrence]:  # fmt: skip
+    """Parts with the expansion splices, guides and jumpers of some joints."""
     known, kit = part_types(), part_types()["generic:expansion-splice-kit"]
     slides = {j.refs[-1]: Line(kit) for j in found
               if j.kind == "expansion" or (j.kind == "building" and not j.cut)}  # fmt: skip
     out = [replace(o, type=replace(o.type, slug=f"{o.type.slug}-expansion", lines=tuple(
                slides[o.key] if line.part.kind == "splice-kit" else line for line in o.type.lines)))
            if o.key in slides and isinstance(o.type, AssemblyType) else o for o in out]  # fmt: skip
+    out = _guided(layout, out, found)
     for joint in found:
         x, y, z = joint.at
         if joint.cut:

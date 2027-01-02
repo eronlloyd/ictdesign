@@ -66,6 +66,7 @@ from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box, box_covered, boxes_overlap
 from ..precision import COINCIDENT_MM, fmt, within
 from .floor import Box, Keepout, Layout, Pathway, PlacedRack, Point, Space
+from .keys import containment_key, keepout_key, pathway_key, row_key, zone_key
 from .rack_views import STYLES as VIEW_STYLES
 from .rack_views import _face_items, _side_items, frame
 
@@ -314,13 +315,17 @@ def _over_aisle(layout: Layout, c: Containment, box: Box, roof: float,
     for w in over:
         if w.elevation_mm < roof - COINCIDENT_MM and _plan_hits(w, box):
             out.append(Problem("height", f"{c.label} is {roof:g} mm tall and {w.name} runs across "
-                               f"it at {w.elevation_mm:g} mm."))  # fmt: skip
+                               f"it at {w.elevation_mm:g} mm.",
+                               keys=(containment_key(c), pathway_key(w))))  # fmt: skip
     for kind, what in (("sprinkler", "the water"), ("lighting", "the light")):
-        names = [k.name for k in layout.floor.keepouts if c.roof and k.kind == kind
+        under = [k for k in layout.floor.keepouts if c.roof and k.kind == kind
                  and not k.on_floor and boxes_overlap(bounding_box(k.outline), box)]  # fmt: skip
-        if names:
+        if under:
+            names = [k.name for k in under]
             out.append(Problem("height", f"{c.label} has a roof under {', '.join(names)}: it "
-                               f"keeps {what} out of the aisle.", (), "warning"))  # fmt: skip
+                               f"keeps {what} out of the aisle.", (), "warning",
+                               keys=(containment_key(c),
+                                     *(keepout_key(k) for k in under))))  # fmt: skip
     return out
 
 
@@ -342,6 +347,7 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
         The problems found.
     """
     from .floor import Problem
+    from .floor_checks import with_rack_keys
 
     fl = layout.floor
     h = layout.heights or Heights()
@@ -362,16 +368,18 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
             if gap < need or gap < 0:
                 what = "clashes with" if gap < 0 else f"is {gap:g} mm over"
                 want = f"; keep {need:g} mm" if need else ""
-                out.append(Problem("height", f"{w.name} {what} {names[i]}{want}.", (i,)))
+                out.append(Problem("height", f"{w.name} {what} {names[i]}{want}.", (i,),
+                                   keys=(pathway_key(w),)))  # fmt: skip
     aisles = {(a, b): (kind, box) for a, b, kind, _, box in layout.aisles()}
     for c in layout.containment:
         kind, box = aisles.get((c.a, c.b), (None, None))
         if kind is None:
             out.append(Problem("height", f"{c.label} ({c.a}, {c.b}) has no aisle between its "
-                               "rows."))  # fmt: skip
+                               "rows.", keys=(containment_key(c),)))  # fmt: skip
             continue
         if kind != c.kind:
-            out.append(Problem("height", f"{c.label} ({c.a}, {c.b}) closes a {kind} aisle."))
+            out.append(Problem("height", f"{c.label} ({c.a}, {c.b}) closes a {kind} aisle.",
+                               keys=(containment_key(c),)))  # fmt: skip
         roof = c.top_mm(layout)
         tall = [i for i, p in enumerate(layout.racks)
                 if p.group and p.group.slug in (c.a, c.b)
@@ -382,17 +390,20 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
             rows_ = " and ".join(dict.fromkeys(g.name for g in groups if g))
             out.append(Problem("height", f"{which} in {rows_} "
                                f"{'is' if len(tall) == 1 else 'are'} taller than the "
-                               f"{c.label.lower()} ({roof:g} mm).", tuple(tall)))  # fmt: skip
+                               f"{c.label.lower()} ({roof:g} mm).", tuple(tall),
+                               keys=(containment_key(c),)))  # fmt: skip
         if roof > fl.ceiling_mm:
             out.append(Problem("height", f"{c.label} is {roof:g} mm tall, over the "
-                               f"{fl.ceiling_mm:g} mm clear height."))  # fmt: skip
+                               f"{fl.ceiling_mm:g} mm clear height.",
+                               keys=(containment_key(c),)))  # fmt: skip
         if box:
             out += _over_aisle(layout, c, box, roof, over)
     for w in over:
         lid = w.elevation_mm + w.depth_mm
         if w.service != "power" and lid + h.above_pathway_mm > fl.ceiling_mm:
             out.append(Problem("height", f"{w.name} leaves {fl.ceiling_mm - lid:g} mm to the "
-                               f"ceiling; keep {h.above_pathway_mm:g} mm above it."))  # fmt: skip
+                               f"ceiling; keep {h.above_pathway_mm:g} mm above it.",
+                               keys=(pathway_key(w),)))  # fmt: skip
         for k in fl.keepouts:
             if k.on_floor or not any(
                 boxes_overlap(pb, bounding_box(k.outline)) for pb in w.boxes()
@@ -405,7 +416,8 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
             if gap < need or gap < 0:
                 what = "runs through" if gap < 0 else f"is {gap:g} mm from"
                 want = f"; keep {need:g} mm" if need else ""
-                out.append(Problem("height", f"{w.name} {what} {k.name}{want}."))
+                out.append(Problem("height", f"{w.name} {what} {k.name}{want}.",
+                                   keys=(pathway_key(w), keepout_key(k))))  # fmt: skip
     for a_i, a in enumerate(over):
         for b in over[a_i + 1 :]:
             if not stacked(a, b):
@@ -416,9 +428,9 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
             if gap < 0 or gap < need:
                 what = "overlaps" if gap < 0 else f"is {gap:g} mm over"
                 want = f"; keep {need:g} mm between tiers" if need else ""
-                out.append(Problem("height", f"{hi.name} {what} {lo.name}{want}."))
-    out += _check_zones(layout)
-    return out
+                out.append(Problem("height", f"{hi.name} {what} {lo.name}{want}.",
+                                   keys=(pathway_key(hi), pathway_key(lo))))  # fmt: skip
+    return with_rack_keys(layout, out + _check_zones(layout))
 
 
 def _check_zones(layout: Layout) -> list:
@@ -437,19 +449,23 @@ def _check_zones(layout: Layout) -> list:
                 and _z_overlap(w.elevation_mm, w.elevation_mm + w.depth_mm, z.z_min_mm, z.z_max_mm)
             ):
                 out.append(Problem("zone", f"{w.name} ({w.service}) is in {z.name}, "
-                                   f"kept for {zk.label}s."))  # fmt: skip
+                                   f"kept for {zk.label}s.",
+                                   keys=(pathway_key(w), zone_key(z))))  # fmt: skip
         for k in fl.keepouts:
             if k.on_floor or not boxes_overlap(bounding_box(k.outline), b):
                 continue
             if _z_overlap(k.z_min_mm, _keep_top(k, fl.ceiling_mm), z.z_min_mm, z.z_max_mm) and (
                 k.kind not in zk.allows
             ):
-                out.append(Problem("zone", f"{k.name} ({k.kind}) intrudes into {z.name}."))
+                out.append(Problem("zone", f"{k.name} ({k.kind}) intrudes into {z.name}.",
+                                   keys=(keepout_key(k), zone_key(z))))  # fmt: skip
         for i, p in enumerate(layout.racks):
             if boxes_overlap(p.box_mm, b) and _z_overlap(0.0, top_mm(p), z.z_min_mm, z.z_max_mm):
-                out.append(Problem("zone", f"{layout.label(p)} reaches into {z.name}.", (i,)))
+                out.append(Problem("zone", f"{layout.label(p)} reaches into {z.name}.", (i,),
+                                   keys=(zone_key(z),)))  # fmt: skip
         if z.z_max_mm > fl.ceiling_mm:
-            out.append(Problem("zone", f"{z.name} runs above the {fl.ceiling_mm:g} mm ceiling."))
+            out.append(Problem("zone", f"{z.name} runs above the {fl.ceiling_mm:g} mm ceiling.",
+                               keys=(zone_key(z),)))  # fmt: skip
     for i, a in enumerate(zones):
         for other in zones[i + 1 :]:
             if (
@@ -457,7 +473,8 @@ def _check_zones(layout: Layout) -> list:
                 and boxes_overlap(a.box, other.box)
                 and _z_overlap(a.z_min_mm, a.z_max_mm, other.z_min_mm, other.z_max_mm)
             ):
-                out.append(Problem("zone", f"{a.name} and {other.name} overlap."))
+                out.append(Problem("zone", f"{a.name} and {other.name} overlap.",
+                                   keys=(zone_key(a), zone_key(other))))  # fmt: skip
     ict = [z for z in zones if z.kind == "ict-pathway"]
     if ict:
         for w in layout.pathways:
@@ -467,7 +484,8 @@ def _check_zones(layout: Layout) -> list:
                     and w.elevation_mm + w.depth_mm <= z.z_max_mm]  # fmt: skip
             inside = all(box_covered(pb, fits) for pb in _run_boxes(w))
             if not inside:
-                out.append(Problem("zone", f"{w.name} is not wholly inside an ICT pathway zone."))
+                out.append(Problem("zone", f"{w.name} is not wholly inside an ICT pathway zone.",
+                                   keys=(pathway_key(w),)))  # fmt: skip
     return out
 
 
@@ -1133,6 +1151,7 @@ def check_profile(layout: Layout, profile: str | AisleProfile | None = None,
         The problems found.
     """
     from .floor import Problem
+    from .floor_checks import with_rack_keys
 
     prof = profile or layout.profile
     if not prof:
@@ -1140,6 +1159,7 @@ def check_profile(layout: Layout, profile: str | AisleProfile | None = None,
     prof = aisle_profile(prof) if isinstance(prof, str) else prof
     names = names or [layout.label(p) for p in layout.racks]
     src = prof.source
+    row = {p.group.slug: row_key(p.group.name) for p in layout.racks if p.group}
     out: list[Problem] = []
     for a, b, kind, width, _ in layout.aisles():
         least = prof.least(kind)
@@ -1147,21 +1167,23 @@ def check_profile(layout: Layout, profile: str | AisleProfile | None = None,
             out.append(Problem("aisle", f"The {kind} aisle between {a} and {b} is "
                                f"{fmt(width, 'mm')} wide; the {prof.name} profile keeps at least "
                                f"{fmt(least, 'mm')}.",
-                               source=src))  # fmt: skip
+                               source=src, keys=(row[a], row[b])))  # fmt: skip
     if prof.aisle_pitch_mm:
         for a, b, pitch in _pitches(layout):
             if abs(pitch - prof.aisle_pitch_mm) > 25:
                 out.append(Problem("pitch", f"Rows {a} and {b} repeat at {fmt(pitch, 'mm')}, not "
                                    f"the {prof.name} aisle pitch of "
                                    f"{fmt(prof.aisle_pitch_mm, 'mm')}.",
-                                   severity="warning", source=src))  # fmt: skip
+                                   severity="warning", source=src,
+                                   keys=(row[a], row[b])))  # fmt: skip
     rows_ = row_density(layout)
     if prof.peak_kw_per_ft:
         for r in rows_:
             if not within(r.kw_per_ft, prof.peak_kw_per_ft):
                 out.append(Problem("density", f"Row {r.group} is {r.kw_per_ft:,.1f} kW/ft "
                                    f"({r.kw_per_m:,.1f} kW/m), over the {prof.name} peak of "
-                                   f"{prof.peak_kw_per_ft:g} kW/ft.", source=src))  # fmt: skip
+                                   f"{prof.peak_kw_per_ft:g} kW/ft.", source=src,
+                                   keys=(row[r.group],) if r.group in row else ()))  # fmt: skip
     length = sum(r.length_mm for r in rows_)
     if prof.blended_kw_per_ft and length:
         blended = RowDensity("hall", sum(r.racks for r in rows_), sum(r.it_kw for r in rows_),
@@ -1181,7 +1203,8 @@ def check_profile(layout: Layout, profile: str | AisleProfile | None = None,
                 out.append(Problem("ceiling", f"Row {slug} has {len(over)} busways over it under "
                                    f"a {fmt(ceiling, 'mm')} ceiling; the {prof.name} profile needs "
                                    f"{fmt(prof.ceiling_mm, 'mm')} for {prof.ceiling_busways}.",
-                                   tuple(idx), source=src))  # fmt: skip
+                                   tuple(idx), source=src,
+                                   keys=tuple(pathway_key(w) for w in over)))  # fmt: skip
     env = prof.rack
     if env:
         for i, p in enumerate(layout.racks):
@@ -1201,7 +1224,7 @@ def check_profile(layout: Layout, profile: str | AisleProfile | None = None,
                                f"{fmt(env.width_mm, 'mm', unit=False)} "
                                f"× {fmt(env.depth_mm, 'mm')}) puts on its footprint.",
                                source=env.source))  # fmt: skip
-    return out
+    return with_rack_keys(layout, out)
 
 
 def _corners(b: Box) -> list[Point]:

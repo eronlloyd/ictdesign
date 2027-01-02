@@ -43,7 +43,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..geometry.plan import bounding_box
-from ..spaces.keys import keepout_key, pathway_key, rack_key, run_key, space_key
+from ..spaces.keys import (
+    containment_key,
+    keepout_key,
+    pathway_key,
+    rack_key,
+    run_key,
+    space_key,
+    zone_key,
+)
 from .guid import from_uuid, global_id, to_uuid
 from .mapping import SCHEMAS
 from .model import Element, Geometry, IfcModel, IfcModelError, Value, added_parts, ifc_model
@@ -718,9 +726,9 @@ def _keys(layout: Layout) -> dict[tuple[str, str], str]:
         for k in layout.floor.keepouts:
             yield k.kind, k.name, keepout_key(k)
         for c in layout.containment:
-            yield "containment", c.name, f"containment:{c.label}"
+            yield "containment", c.name, containment_key(c)
         for z in layout.zones:
-            yield "coordination zone", z.name, f"zone:{z.name}"
+            yield "coordination zone", z.name, zone_key(z)
 
     found = list(every())
     times = Counter((part, name) for part, name, _ in found)
