@@ -319,7 +319,8 @@ package covers.
   800 V DC from solid state transformers outside it: the settings in the hall's file, the cabinet
   positions you gain without power racks, where the sources stand, and the single line.
 - [Count a hall of fitted racks](hall-of-fitted-racks.md): whole racks placed on a floor as one
-  product each, with power, cooling, connections and materials summed for the building's trades.
+  product each, by hand or by the hall planner, with power, cooling, connections and materials
+  summed for the building's trades.
 - [Check a project's equipment spreadsheet](equipment-spreadsheets.md): a project's equipment list,
   from Excel or CSV, held against the catalog: what differs, what is missing, and the decisions a
   person makes.

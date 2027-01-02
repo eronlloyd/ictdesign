@@ -529,6 +529,7 @@ nav = [
       { "planning.deployment" = "reference/planning/deployment.md" },
       { "planning.fit" = "reference/planning/fit.md" },
       { "planning.fitted_hall" = "reference/planning/fitted_hall.md" },
+      { "planning.fitted_planner" = "reference/planning/fitted_planner.md" },
       { "planning.floor" = "reference/planning/floor.md" },
       { "planning.floor.advice" = "reference/planning/floor/advice.md" },
       { "planning.floor.air_handlers" = "reference/planning/floor/air_handlers.md" },
