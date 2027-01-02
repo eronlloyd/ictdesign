@@ -58,7 +58,7 @@ DOOR_GAP_MM = 300.0
 the far face."""
 
 _KEPT = ("floor", "spaces", "racks", "pathways", "name", "perforated")
-_SETTINGS = ("power_separation_mm", "heights", "profile")
+_SETTINGS = ("power_separation_mm", "heights", "profile", "basis")
 _ORIGIN = ("building", "mirrored_from")
 
 

@@ -45,6 +45,10 @@ never changes what an older design has to meet; ``check`` warns about a pin that
 >>> d.basis[0].id, d.basis[0].reason, check(d)
 ('nfpa-70:2023', 'The edition the state has adopted', [])
 
+A design has no places on a floor. Where a room is laid out as well (``spaces.floor.Layout``), the
+design is a short view of it: ``from_layout`` writes its racks, devices and patch cables as a
+design, and ``into_layout`` puts a design's changes back, keeping all the design doesn't show.
+
 ``from_text`` reads a cross-connect's text into a design, and ``cross_connect`` gives the
 ``patching.CrossConnect`` to draw.
 """
@@ -61,12 +65,15 @@ from .references import Basis
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from .cabling.patching import CrossConnect
+    from .spaces.floor import Layout, PlacedRack
+    from .spaces.racks import Device, DeviceType, RackType
 
 
 __all__ = [
     "Basis", "Change", "Design", "DesignError", "DeviceRef", "Problem", "RackRef", "Space",
-    "add_basis", "add_rack", "add_space", "check", "compare", "connect", "cross_connect",
-    "disconnect", "from_text", "move", "place", "remove_basis", "remove_device",
+    "add_basis", "add_rack", "add_space", "check", "check_patching", "compare", "connect",
+    "cross_connect", "disconnect", "from_layout", "from_text", "into_layout", "move",
+    "place", "remove_basis", "remove_device",
     "remove_rack", "remove_space", "to_text",
 ]  # fmt: skip
 
@@ -691,11 +698,11 @@ def _from_line(e: LineError, paths: list[str]) -> Problem:
     )
 
 
-def _basis(design: Design) -> list[Problem]:
+def _basis(basis: tuple[Basis, ...]) -> list[Problem]:
     from .references import check as check_basis
 
     out = []
-    for p in check_basis(design.basis):
+    for p in check_basis(basis):
         path = str(p.refs[0])  # basis[0]
         out.append(Problem(p.kind, p.message, (path,), p.severity, p.source, path))
     return out
@@ -719,7 +726,7 @@ def check(design: Design) -> list[Problem]:
     list[Problem]
         The problems, errors first.
     """
-    return sorted(_contents(design) + _basis(design), key=lambda p: p.severity != "error")
+    return sorted(_contents(design) + _basis(design.basis), key=lambda p: p.severity != "error")
 
 
 def _contents(design: Design) -> list[Problem]:
@@ -741,6 +748,233 @@ def _contents(design: Design) -> list[Problem]:
                 path = f"racks[{i}].devices[{p.refs[-1]}]" if p.refs else f"racks[{i}]"
                 out.append(Problem(p.kind, p.message, (path,), "warning", p.source, path))
     return out
+
+
+# --- a layout's racks as a design ----------------------------------------------------------------
+
+
+def _type_slug(kind: "RackType | DeviceType") -> str:
+    """What a layout's record calls a type."""
+    return kind.slug or kind.model
+
+
+def _by_name(layout: "Layout") -> "dict[str, PlacedRack]":
+    """The layout's racks by what a design calls them: the name, else the place on the floor."""
+    out: dict[str, PlacedRack] = {}
+    for p in layout.racks:
+        name = p.rack.name or layout.identifier(p) or layout.label(p)
+        if name in out:
+            raise DesignError(f"Two racks of the layout are called “{name}”: name them apart.")
+        out[name] = p
+    return out
+
+
+def from_layout(layout: "Layout") -> Design:
+    """The layout's racks as a design: the spaces they stand in, their devices, its patch cables and
+    the editions it is held to. What a design has no place for stays in the layout alone: where a
+    rack stands, modules in a device, trays and the rest. A type of the designer's own is named by
+    its slug, which ``check`` doesn't know; ``check_patching`` reads the cables with those types.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+
+    Returns
+    -------
+    Design
+        The design, at revision 1.
+
+    Raises
+    ------
+    DesignError
+        Two racks have one name.
+
+    Examples
+    --------
+    >>> from ictdesign.spaces.floor import Floor, Layout, rect
+    >>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
+    >>> room = Layout(Floor("TR-1", rect(0, 0, 3600, 3000)), name="TR-1")
+    >>> switch = Device(device_type("switch-48-1u"), 40, name="SW-1")
+    >>> _ = room.place(Rack(rack_type("generic-4-post-42u"), [switch], name="A"), 1200, 900)
+    >>> print(to_text(from_layout(room)))
+    cross-connect TR-1
+    rack A, generic-4-post-42u
+    U40 SW-1, switch-48-1u
+    """
+    racks, spaces = [], {}
+    for name, p in _by_name(layout).items():
+        if p.space is not None:
+            spaces[p.space.name] = Space(p.space.name, p.space.kind)
+        devices = tuple(DeviceRef(_type_slug(d.device_type), d.position, d.face, d.name)
+                        for d in p.rack.devices)  # fmt: skip
+        racks.append(RackRef(name, _type_slug(p.rack.rack_type), p.space.name if p.space else "",
+                             p.rack.power_budget_w, devices))  # fmt: skip
+    return Design(layout.name, 1, tuple(spaces.values()), tuple(racks),
+                  tuple(layout.patch_cables), tuple(layout.basis))  # fmt: skip
+
+
+def into_layout(design: Design, layout: "Layout") -> "Layout":
+    """The layout with the design's racks, devices, patch cables and basis: what ``from_layout``
+    wrote, after it was edited. Racks and devices are matched by name, so a device that moves keeps
+    its modules, and a type of the designer's own is kept; a new name is a new device. Everything
+    the design doesn't show stays as it is, and a space the design leaves out stays in the
+    layout.
+
+    Parameters
+    ----------
+    design
+        The design.
+    layout
+        The layout it is a view of. It isn't changed.
+
+    Returns
+    -------
+    Layout
+        The new layout.
+
+    Raises
+    ------
+    DesignError
+        The design has a rack or a space that isn't in the layout, or a rack in another space: each
+        needs a place on the floor, so put it in the layout first (``spaces.layout_edits``). Or a
+        rack is left out that other parts of the layout name, or a type is unknown.
+
+    Examples
+    --------
+    >>> from ictdesign.spaces.floor import Floor, Layout, rect
+    >>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
+    >>> room = Layout(Floor("TR-1", rect(0, 0, 3600, 3000)), name="TR-1")
+    >>> switch = Device(device_type("switch-48-1u"), 40, name="SW-1")
+    >>> _ = room.place(Rack(rack_type("generic-4-post-42u"), [switch], name="A"), 1200, 900)
+    >>> d = place(move(from_layout(room), "SW-1", 38), "A", "patch-panel-24-1u", 40, name="PP-1")
+    >>> after = into_layout(connect(d, "PP-1 1 to SW-1 1, cat6a, 1 m"), room)
+    >>> [(x.name, x.position) for x in after.racks[0].rack.devices], after.patch_cables
+    ([('SW-1', 38), ('PP-1', 40)], ['PP-1 1 to SW-1 1, cat6a, 1 m'])
+    """
+    from .spaces.floor import SPACE_KINDS
+
+    out = layout.copy()
+    have = _by_name(out)
+    for what, names in (("rack", [r.name for r in design.racks]),
+                        ("space", [s.name for s in design.spaces]),
+                        ("device", [d.name for r in design.racks for d in r.devices if d.name]),
+                        ):  # fmt: skip
+        if twice := [n for n, k in Counter(names).items() if k > 1]:
+            raise DesignError(f"Two {what}s are named “{twice[0]}”: name them apart.")
+    spaces = {s.name: s for s in out.spaces}
+    for s in design.spaces:
+        if s.name not in spaces:
+            raise DesignError(f"Space “{s.name}” has no place on the floor: draw it in the layout "
+                              "first.")  # fmt: skip
+        if s.kind not in SPACE_KINDS:
+            raise DesignError(f"“{s.kind}” is not a kind of space; use one of "
+                              f"{', '.join(SPACE_KINDS)}.")  # fmt: skip
+        spaces[s.name].kind = s.kind
+    for r in design.racks:
+        if r.name not in have:
+            raise DesignError(f"Rack “{r.name}” has no place on the floor: put it in the layout "
+                              "first.")  # fmt: skip
+        space = have[r.name].space
+        if r.space != (space.name if space else ""):
+            where = space.name if space else "no space"
+            raise DesignError(f"Rack “{r.name}” stands in {where}, not in "
+                              f"{r.space or 'no space'}: move it in the layout.")  # fmt: skip
+    _put_devices(design, have)
+    keys = {r.name for r in design.racks}
+    out.patch_cables = []  # a cable of a rack that goes may stay, for check_patching to report
+    out = _without(out, [p for n, p in have.items() if n not in keys])
+    out.name, out.patch_cables, out.basis = design.name, list(design.cables), design.basis
+    return out
+
+
+def _put_devices(design: Design, have: "dict[str, PlacedRack]") -> None:
+    """Gives the racks the design's devices: the same ones where the design still has them."""
+    from .spaces import racks as R
+
+    made = [d for p in have.values() for d in p.rack.devices]
+    device_types = R.device_types() | {_type_slug(d.device_type): d.device_type for d in made}
+    rack_types = R.rack_types() | {
+        _type_slug(p.rack.rack_type): p.rack.rack_type for p in have.values()}  # fmt: skip
+
+    def known(table: dict, slug: str, what: str):
+        if slug not in table:
+            from .lines import suggest
+
+            raise DesignError(f"“{slug}” is not a {what} of the layout or the catalog. "
+                              f"{suggest(slug, table)}".strip())  # fmt: skip
+        return table[slug]
+
+    named = {d.name: d for d in made if d.name}
+    for r in design.racks:
+        rack = have[r.name].rack
+        spare = [d for d in rack.devices if not d.name]
+
+        found: list[Device | None] = []
+        for exact in (True, False):  # what stays where it is first, then one of a type that moved
+            for i, ref in enumerate(r.devices):
+                if exact:
+                    found.append(named.get(ref.name))
+                if found[i] is not None or ref.name:
+                    continue
+                at = (ref.position, ref.face)
+                old = next((d for d in spare if _type_slug(d.device_type) == ref.device_type
+                            and (not exact or (d.position, d.face) == at)), None)  # fmt: skip
+                found[i] = old
+                spare = [d for d in spare if d is not old]
+        devices = []
+        for ref, old in zip(r.devices, found, strict=True):
+            kind = known(device_types, ref.device_type, "device type")
+            if old is None:
+                devices.append(R.Device(kind, ref.position, ref.face, ref.name))
+            elif _type_slug(old.device_type) == ref.device_type:
+                devices.append(replace(old, position=ref.position, face=ref.face))
+            else:
+                devices.append(replace(old, device_type=kind, position=ref.position, face=ref.face))
+        rack.devices = devices
+        if _type_slug(rack.rack_type) != r.rack_type:
+            rack.rack_type = known(rack_types, r.rack_type, "rack type")
+        rack.power_budget_w = r.power_budget_w
+
+
+def _without(layout: "Layout", gone: "list[PlacedRack]") -> "Layout":
+    from .spaces.floor import LayoutError
+    from .spaces.keys import rack_key
+    from .spaces.layout_edits import remove
+
+    for key in [rack_key(layout, p) for p in gone]:
+        try:
+            layout = remove(layout, key)
+        except LayoutError as e:
+            raise DesignError(str(e)) from None
+    return layout
+
+
+def check_patching(layout: "Layout") -> list[Problem]:
+    """What is wrong with a layout's ``patch_cables``, read onto its own devices with their
+    installed modules (a port cabled twice, plugs that don't fit, a device that isn't there), and
+    with the editions in its ``basis``.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+
+    Returns
+    -------
+    list[Problem]
+        The problems, each at its ``path`` in the layout's record (``patch_cables[1]``).
+    """
+    from .cabling.patching import _patched
+
+    lines = layout.patch_cables
+    bad = [Problem("line", "A cable is one line, with no line breaks, # or | outside quotes.",
+                   (f"patch_cables[{k}]",), path=f"patch_cables[{k}]")
+           for k, c in enumerate(lines) if not c.strip() or not _LINE.match(c)]  # fmt: skip
+    if not bad:
+        paths = [f"patch_cables[{k}]" for k in range(len(lines))]
+        bad = [_from_line(e, paths) for e in _patched([p.rack for p in layout.racks], lines)]
+    return bad + _basis(layout.basis)
 
 
 # --- comparing two designs ---------------------------------------------------------------------

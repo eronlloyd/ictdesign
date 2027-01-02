@@ -143,6 +143,8 @@ _CHECKS = (
     _Check("floor", "spaces.floor_checks.check_layout", lambda layout: True, ""),
     _Check("bonding", "spaces.bonding.plan_check", lambda x: x.bonding, _no("busbars or bonds")),
     _Check("backboards", "spaces.backboards.check", lambda x: x.backboards, _no("backboards")),
+    _Check("patching", "design.check_patching", lambda x: x.patch_cables or x.basis,
+           _no("patch cables or editions it is held to")),
     _Check("containment", "spaces.containment.check_containment", lambda x: x.containment,
            _no("aisle containment")),
     _Check("entrance", "spaces.entrance.check", lambda x: x.entrance, _no("entrance facilities")),

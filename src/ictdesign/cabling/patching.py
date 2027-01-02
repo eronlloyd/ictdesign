@@ -53,6 +53,8 @@ Line 5: The cable has 2 plugs on end A but lands on 1 port. Land it on 2 ports, 
 from __future__ import annotations
 
 import re
+from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -526,7 +528,11 @@ def _read(text: str) -> _Read:
             seen.setdefault(dev.label, n)
     if out.errors:
         return out
-    plant = Plant.from_racks(out.racks)
+    return _land(out, Plant.from_racks(out.racks), cables)
+
+
+def _land(out: _Read, plant: Plant, cables: Sequence[tuple[int, str]]) -> _Read:
+    """Reads the cables' lines, each with its number, onto the devices of a plant."""
     out.plant = plant
     for n, t in cables:
         try:
@@ -540,6 +546,21 @@ def _read(text: str) -> _Read:
         out.lines.append(line)
         plant.cables.append(line.cable)
     return out
+
+
+def _patched(racks: list[Rack], cables: Sequence[str]) -> list[LineError]:
+    """Every problem with the cables' lines between racks that are there already, with the ports
+    of their installed modules. Each error's ``line`` is its cable's, from 1. A device counts when
+    it has a name of its own."""
+    named = [d for r in racks for d in r.devices if d.name]
+    times = Counter(d.name for d in named)
+    plant = Plant({d.name: d.ports_type for d in named if times[d.name] == 1})
+    r = _land(_Read("", racks, None, [], list(cables), []), plant, list(enumerate(cables, 1)))
+    for e in r.errors:
+        for name, n in times.items():
+            if n > 1 and f"No device “{name}”" in e.message:
+                e.hint = f"{n} devices have that name: name them apart."
+    return r.errors or _problems(r)
 
 
 def _checked(text: str) -> tuple[CrossConnect | None, list[LineError]]:

@@ -24,6 +24,7 @@ Things with no name are matched with an equal one first, then with the nearest.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from itertools import pairwise
@@ -366,6 +367,8 @@ def _whole(before: Layout, after: Layout, old: dict, new: dict, shift: Point,
         "schema",
         "building",
         "mirrored_from",
+        "patch_cables",
+        "basis",
     }  # where it was planned is not a change in it
     whole = [_Item({k: v for k, v in d.items() if k not in told}, "layout", "", defaults=x)
              for x, d in ((before, old), (after, new))]  # fmt: skip
@@ -429,6 +432,14 @@ def compare(before: Layout, after: Layout) -> list[LayoutChange]:
             out += [c for pair in told for c in _told([pair[0]], [pair[1]], shift, ("rating_h",))
                     if c.kind == "changed"]  # fmt: skip
         out += _told(a, b, shift)
+    was, now = Counter(before.patch_cables), Counter(after.patch_cables)
+    out += [LayoutChange("removed", "patch cable", c, f"Patch cable {c} is removed.")
+            for c in (was - now).elements()]  # fmt: skip
+    out += [LayoutChange("added", "patch cable", c, f"Patch cable {c} is added.")
+            for c in (now - was).elements()]  # fmt: skip
+    if before.basis != after.basis:
+        out.append(LayoutChange("changed", "layout", after.name, "The editions of the codes and "
+                                "standards it is held to are different."))  # fmt: skip
     return out
 
 
