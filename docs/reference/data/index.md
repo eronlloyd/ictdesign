@@ -38,6 +38,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`cable_functions.toml`](cable_functions.md) | function | 7 |  |
 | [`cable_listings.toml`](cable_listings.md) | listing | 25 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |
+| [`campus.toml`](campus.md) | rule | 5 | provisional |
 | [`capacity.toml`](capacity.md) | fluid, rule | 3 |  |
 | [`ceiling_assumptions.toml`](ceiling_assumptions.md) | assumption | 11 |  |
 | [`ceiling_grids.toml`](ceiling_grids.md) | grid | 6 |  |
@@ -51,7 +52,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule, expansion, movement, body_rule | 55 |  |
 | [`conduit_supports.toml`](conduit_supports.md) | support | 17 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 59 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 67 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 23 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
@@ -94,7 +95,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ipv6_special.toml`](ipv6_special.md) | block | 13 |  |
 | [`jhooks.toml`](jhooks.md) | hook, fastener, tree, open | 39 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
-| [`legibility.toml`](legibility.md) | clearance, picture | 3 |  |
+| [`legibility.toml`](legibility.md) | clearance, color, part_layer, picture | 18 |  |
 | [`light_fixtures.toml`](light_fixtures.md) | light | 3 |  |
 | [`linetypes.toml`](linetypes.md) | linetype | 13 |  |
 | [`linkhealth.toml`](linkhealth.md) | ber, fec, limit, cause | 17 | provisional |

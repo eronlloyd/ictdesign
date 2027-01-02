@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-55 rows.
+63 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -91,6 +91,14 @@ design it checks, matched against applies_to.
 | anchor-suits-structure | pathways | A hanger rod's anchor suits what is over it: a clamp on the flange of a steel… | convention | error | [anchor-structure] | [] | In a slab that stands already the structural engineer chooses the anchor. | [ictdesign.supports.checks.check_anchors, tests/test_trapezes.py::test_the_an… | [] | 2026-12-29 | [10] |
 | support-load-in-full | pathways | A support is checked for the tray's own weight as well as its full rated load… | convention | error | [] | [] | With a cable plan or a weight for each meter given, the cables count at that. | [ictdesign.supports.checks.most_mm, tests/test_trapezes.py::test_what_an_anch… | [] | 2026-12-29 | [10] |
 | racking-base-plate | pathways | A racking post's base plate fits the gap between cabinets, with room for its … | convention | error | [racking-plate] | [] |  | [ictdesign.pathways.racking.in_the_way, tests/test_racking.py::test_base_plat… | [] | 2026-12-29 | [10] |
+| marks-named | drawings | Every color and symbol on a plan or a diagram is named: by a legend entry, or… | convention | warning | [mark-unnamed] | [] | A picture of a part, whose colors are the part's own. | [ictdesign.draw.legibility.check_marks, tests/test_draw_legibility.py::test_a… | [legibility] | 2026-12-18 | [11] |
+| standard-scales | drawings | A view on a sheet is at a scale that a scale rule has; when a drawing doesn't… | convention | warning | [scale-nonstandard] | [] | A view marked NTS (not to scale). | [ictdesign.draw.sheets.SheetSet, tests/test_sheets.py::test_check_finds_a_sca… | [] | 2026-12-18 | [11] |
+| layers-by-discipline | drawings | Structure and the cable in it are on different layers, so a reader can show o… | convention | warning | [part-layer] | [] | A project may give its own layer for each kind of part. | [ictdesign.draw.legibility.check_layers, tests/test_draw_legibility.py::test_… | [legibility] | 2026-12-18 | [11] |
+| zero-vaults | outside-plant | Fiber reaches a campus at three zero vaults or more, each in the right of way… | convention | warning | [zero-vaults, zero-vault-place] | [outside-plant, campus] |  | [ictdesign.spaces.campus.check, tests/test_campus.py::test_a_campus_has_three… | [campus] | 2026-12-18 | [11] |
+| diverse-laterals | outside-plant | A building has two laterals or more, each from its own vault to its own entra… | convention | warning | [lateral-count, lateral-shared, lateral-spacing] | [outside-plant, campus] |  | [ictdesign.spaces.campus.check, tests/test_campus.py::test_laterals_stay_apar… | [campus] | 2026-12-18 | [12] |
+| entrance-sides | outside-plant | A building's entrances are on at most two of its sides, never the side its ge… | convention | warning | [entrance-sides, entrance-yard] | [outside-plant, campus] |  | [ictdesign.spaces.campus.check, tests/test_campus.py::test_entrances_keep_to_… | [campus] | 2026-12-18 | [11] |
+| yard-keep-out | outside-plant | No duct comes within 1.5 m of a generator yard or a tank farm, and the whole … | convention | warning | [yard-clearance] | [outside-plant, campus] |  | [ictdesign.spaces.campus.check, tests/test_campus.py::test_ducts_keep_clear_o… | [campus] | 2026-12-18 | [11] |
+| ring-diversity | outside-plant | The two ways round a backbone ring share no duct route, so that one cut never… | convention | warning | [ring-shared] | [outside-plant, campus] |  | [ictdesign.spaces.campus.check, tests/test_campus.py::test_the_two_ways_round… | [] | 2026-12-18 | [11] |
 
 **Sources**
 
@@ -104,6 +112,8 @@ design it checks, matched against applies_to.
 8. Minimum bend radius by cable type as cited in bend_radius.toml (TIA-568.0, TIA-569); square turns are an ictdesign design convention
 9. The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention
 10. ictdesign convention, from a review of the racking and support checks on 2026-12-29 (needs validation, pending)
+11. ictdesign design convention (designer review, 2026-12-18)
+12. ictdesign design convention (designer review, 2026-12-18), the distance after ANSI/BICSI 002's spacing of diverse entrances (needs validation, pending)
 
 ## `[[profile]]`
 

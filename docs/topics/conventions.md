@@ -122,6 +122,38 @@ On a plan, the arrow at a door that people only leave by points out of the room;
 - **Enforced by:** `ictdesign.spaces.floor.floor_plan`, `tests/test_floor_doors.py::test_an_exits_arrow_points_out`
 - **Source:** ictdesign design convention
 
+### marks-named
+
+Every color and symbol on a plan or a diagram is named: by a legend entry, or by a label on or beside a mark that has it.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** A picture of a part, whose colors are the part's own.
+- **Problem kinds:** `mark-unnamed`
+- **Enforced by:** `ictdesign.draw.legibility.check_marks`, `tests/test_draw_legibility.py::test_a_color_or_symbol_needs_a_legend_entry_or_a_label`, `tests/test_draw_legibility.py::test_a_gray_needs_no_legend_entry`
+- **Data:** `data/legibility.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-18)
+
+### standard-scales
+
+A view on a sheet is at a scale that a scale rule has; when a drawing doesn't fit, take the next smaller one, never a scale of its own.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** A view marked NTS (not to scale).
+- **Problem kinds:** `scale-nonstandard`
+- **Enforced by:** `ictdesign.draw.sheets.SheetSet`, `tests/test_sheets.py::test_check_finds_a_scale_no_rule_has`
+- **Source:** ictdesign design convention (designer review, 2026-12-18)
+
+### layers-by-discipline
+
+Structure and the cable in it are on different layers, so a reader can show or hide either: a duct bank, tray or vault on pathways, a cable or closure on cabling.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** A project may give its own layer for each kind of part.
+- **Problem kinds:** `part-layer`
+- **Enforced by:** `ictdesign.draw.legibility.check_layers`, `tests/test_draw_legibility.py::test_a_cable_on_the_pathway_layer_is_found`
+- **Data:** `data/legibility.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-18)
+
 ## Spaces
 
 ### hall-doors-on-corridors
@@ -530,6 +562,60 @@ A vault wall's windows (knockouts) sit their edge distance from corners, the cei
 - **Enforced by:** `ictdesign.pathways.penetrations.check`, `ictdesign.pathways.vault_hardware.check`
 - **Data:** `data/vault_hardware.toml`
 - **Source:** ictdesign design convention
+
+### zero-vaults
+
+Fiber reaches a campus at three zero vaults or more, each in the right of way of a street outside the boundary, where the access providers can reach it.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** outside-plant, campus
+- **Problem kinds:** `zero-vaults`, `zero-vault-place`
+- **Enforced by:** `ictdesign.spaces.campus.check`, `tests/test_campus.py::test_a_campus_has_three_zero_vaults`, `tests/test_campus.py::test_a_zero_vault_stands_in_a_street`
+- **Data:** `data/campus.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-18)
+
+### diverse-laterals
+
+A building has two laterals or more, each from its own vault to its own entrance, and they stay 20 m apart over their whole length.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** outside-plant, campus
+- **Problem kinds:** `lateral-count`, `lateral-shared`, `lateral-spacing`
+- **Enforced by:** `ictdesign.spaces.campus.check`, `tests/test_campus.py::test_laterals_stay_apart_over_their_whole_length`, `tests/test_campus.py::test_two_laterals_from_one_vault_are_one_way_in`
+- **Data:** `data/campus.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-18), the distance after ANSI/BICSI 002's spacing of diverse entrances (needs validation, pending)
+
+### entrance-sides
+
+A building's entrances are on at most two of its sides, never the side its generator yard or its tanks are on.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** outside-plant, campus
+- **Problem kinds:** `entrance-sides`, `entrance-yard`
+- **Enforced by:** `ictdesign.spaces.campus.check`, `tests/test_campus.py::test_entrances_keep_to_two_sides_and_off_the_yards_side`
+- **Data:** `data/campus.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-18)
+
+### yard-keep-out
+
+No duct comes within 1.5 m of a generator yard or a tank farm, and the whole yard is kept clear: a lateral never threads between two pads.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** outside-plant, campus
+- **Problem kinds:** `yard-clearance`
+- **Enforced by:** `ictdesign.spaces.campus.check`, `tests/test_campus.py::test_ducts_keep_clear_of_a_whole_yard`
+- **Data:** `data/campus.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-18)
+
+### ring-diversity
+
+The two ways round a backbone ring share no duct route, so that one cut never breaks both.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** outside-plant, campus
+- **Problem kinds:** `ring-shared`
+- **Enforced by:** `ictdesign.spaces.campus.check`, `tests/test_campus.py::test_the_two_ways_round_a_ring_share_no_duct`
+- **Source:** ictdesign design convention (designer review, 2026-12-18)
 
 ## Cabling
 
