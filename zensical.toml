@@ -825,6 +825,7 @@ nav = [
       { "ifc.raised" = "reference/ifc/raised.md" },
       { "ifc.read" = "reference/ifc/read.md" },
       { "ifc.site" = "reference/ifc/site.md" },
+      { "ifc.tray_joins" = "reference/ifc/tray_joins.md" },
       { "ifc.tubes" = "reference/ifc/tubes.md" },
       { "ifc.view" = "reference/ifc/view.md" },
       { "ifc.ways" = "reference/ifc/ways.md" },

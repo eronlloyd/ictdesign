@@ -424,8 +424,36 @@ property takes it as its name. Here a row of two cabinets stands under two stack
 
 Cables leave an upper tray over its edge, past the tray below, when it is as wide as that one or
 wider. `find_rack` gives an imported cabinet's key, its GlobalId, from its name.
-[`routing.tray_study`](tray-branches.md) and `branch_plan` take the name itself. Fittings that change level are not read,
-so trays joined by a riser in the model come in apart.
+[`routing.tray_study`](tray-branches.md) and `branch_plan` take the name itself.
+
+Trays at two levels join as well. A riser between them, or a sloping section, is no pathway of its
+own: [`ifc.tray_joins`](../reference/ifc/tray_joins.md) takes the trays at its two ends on to where
+it stands, and a tray that climbs at an angle keeps it as its `climb_deg`. Here a feed near the
+ceiling comes down to the tray over the row:
+
+```pycon
+>>> # A feed 3.3 m up that ends over the row's tray, 2.5 m up
+>>> feed = Pathway("Feed", ((5000, 4500), (5000, 1865)), 450, 3300, carrier="ladder")
+>>> low = Pathway("Row A", ((800, 1865), (8000, 1865)), 610, 2500, carrier="ladder")
+>>> row.pathways = [feed, low]
+>>> _ = row.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="B1"), 4700, 3300)
+>>> model = from_ifc(to_ifc(row))
+>>> [e.name for e in model.elements if e.name.startswith(("Riser", "Vertical"))]
+['Riser, Feed and Row A', 'Vertical outside bend, Feed and Row A', 'Vertical tee, Feed and Row A']
+>>> # The two trays meet in plan, where the riser was
+>>> hall = site_layout(model, racks=True)
+>>> [(w.points, w.elevation_mm) for w in hall.pathways]
+[(((5000.0, 4500.0), (5000.0, 1865.0)), 3300.0), (((800.0, 1865.0), (8000.0, 1865.0)), 2500.0)]
+>>> graph = build(hall)
+>>> route = shortest(graph, find_rack(hall, "B1"), find_rack(hall, "A6"))
+>>> d = iso(graph, [route], title="Hall 1: B1 to A6, down the riser")
+```
+
+<!-- output: d as ifc-tray-levels.svg -->
+![A route from cabinet B1 up to the feed tray, along it, down the riser to the tray over row A and into cabinet A6](images/ifc-tray-levels.svg)
+
+A riser that goes up to another story is left out, and one that comes up from the floor to the end
+of a tray is where that tray starts (`foot_mm`).
 
 ## Re-issue after a change
 
