@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from ictdesign import distill, provisions
-from ictdesign.data import DataError, rows
+from ictdesign.data import DataError
 from ictdesign.distill import apply_review, read_source, review_csv, review_rows, verify
 from ictdesign.provisions import (
     FORMAT,
@@ -20,6 +20,7 @@ from ictdesign.provisions import (
     loads,
     unit_of,
 )
+from ictdesign.spaces.clearances import working_space
 
 # A sample standard written for these tests, in our own words: never a real document's text.
 TEXT = """\
@@ -395,17 +396,18 @@ def test_osha_values_agree_with_the_nec_rows_where_both_give_one():
     """A cross-check against an independent source: the library's NEC 110.26 working space
     rows. Depth and width agree; NEC states headroom as 2.0 m where OSHA states 1.98 m."""
     d = document("osha-1910-303")
-    nec = {r["volts_max"]: r for r in rows("clearances", "working_space")}
-    for volts, row in ((120, nec[150]), (277, nec[600])):
+    for volts in (120, 277):
         for n, cond in ((1, "A"), (2, "B"), (3, "C")):
             ctx = {"voltage_to_ground_v": volts, "condition": cond, "built": "2020-01-01"}
-            assert d.limit("working-space/depth", "depth_mm", ctx).value == row[f"condition{n}_mm"]
+            assert d.limit("working-space/depth", "depth_mm", ctx).value == (
+                working_space(volts, n).front_mm
+            )
         assert (
             d.limit("working-space/width", "width_mm").limit({"equipment_width_mm": 0})
-            == (row["width_mm"])
+            == working_space(volts).width_mm
         )
     head = d.limit("working-space/height", "headroom_mm", {"built": "2020-01-01"})
-    assert head.limit({"equipment_height_mm": 0}) == 1980 != nec[150]["height_mm"]
+    assert head.limit({"equipment_height_mm": 0}) == 1980 != working_space(120).height_mm
 
 
 # Repeated clause numbers

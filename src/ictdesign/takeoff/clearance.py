@@ -61,8 +61,9 @@ def clear(layout: Layout, required: Clearance | str = DEFAULT, *, uncertainty_mm
     layout
         The layout. Its floor's outline is the room's inside face of wall.
     required
-        The clearance to hold it against, or its slug in ``data/clearances.toml``. A side it
-        gives no distance for isn't measured.
+        The clearance to hold it against, or its slug in ``data/clearances.toml``. A code's own
+        limit comes from ``spaces.clearances.provision_clearance``. A side it gives no distance
+        for isn't measured.
     uncertainty_mm
         How far off a measured distance may be, for a layout read from a drawing.
     confidence

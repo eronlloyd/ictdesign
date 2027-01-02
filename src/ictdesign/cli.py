@@ -2192,6 +2192,28 @@ def _quantities_csv(quantities) -> str:
     return text.getvalue()
 
 
+def _required_clearance(args: argparse.Namespace):
+    """The clearance ``--clearance`` names: a slug of data/clearances.toml, or a provision's id
+    with what its limits depend on (``--given``)."""
+    from .spaces.clearances import provision_clearance
+
+    given: dict[str, object] = {}
+    for text in args.given:
+        name, eq, said = text.partition("=")
+        if not eq or not name:
+            raise InputError(f"--given is NAME=VALUE, such as condition=2, not {text!r}")
+        try:
+            given[name] = float(said) if "." in said else int(said)
+        except ValueError:
+            given[name] = said
+    if "/" in args.clearance:
+        return provision_clearance(args.clearance, given)
+    if given:
+        raise InputError("--given goes with a provision's id in --clearance, such as "
+                         "nfpa-70:2023/working-space")  # fmt: skip
+    return args.clearance
+
+
 def _cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .takeoff import markup, recreate
 
@@ -2205,10 +2227,11 @@ def _cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Text
     data = _read_bytes(args.file, stdin)
     if not 0 <= args.tray_above_rack < float("inf"):
         raise InputError("--tray-above-rack is a distance in mm, 0 or more")
+    required = _required_clearance(args)
     t = recreate(data, examples, page=args.page - 1, ratio=args.scale,
                  tray_above_rack_mm=args.tray_above_rack)  # fmt: skip
-    quantities, clears = t.quantities(), t.clearances(args.clearance)
-    problems = t.problems(args.clearance)
+    quantities, clears = t.quantities(), t.clearances(required)
+    problems = t.problems(required)
     for p in problems:
         err.write(f"{args.file}: {p.message}\n")
     files = []
@@ -2216,7 +2239,7 @@ def _cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Text
         _write(args.csv, _quantities_csv(quantities).encode())
         files.append(args.csv)
     if args.markup:
-        _write(args.markup, markup(data, t, required=args.clearance))
+        _write(args.markup, markup(data, t, required=required))
         files.append(args.markup)
     count = {k: sum(c.outcome == k for c in clears) for k in ("met", "missed", "unknown")}
     cal = t.calibration
@@ -2917,7 +2940,16 @@ def parser() -> argparse.ArgumentParser:
         "--clearance",
         default="tia-569-equipment-room",
         metavar="SLUG",
-        help="the clearance to hold the racks against, from data/clearances.toml",
+        help="the clearance to hold the racks against: a slug of data/clearances.toml, or a "
+        "provision's id, such as nfpa-70:2023/working-space",
+    )
+    p.add_argument(
+        "--given",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="what the provision's limits depend on, such as voltage_to_ground_v=277 or "
+        "condition=2; repeat it for each",
     )
     p.add_argument(
         "--csv",

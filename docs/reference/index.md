@@ -115,7 +115,8 @@ each time the docs' images are regenerated. Select one to open the area.
   records.
 - Modules at the top of the package: [`api`](api.md), [`cli`](cli.md),
   [`design`](design.md), [`distill`](distill.md), [`errors`](errors.md), [`identifiers`](identifiers.md),
-  [`lines`](lines.md), [`markups`](markups.md), [`mcp`](mcp.md), [`problems`](problems.md),
+  [`lines`](lines.md), [`markups`](markups.md), [`mcp`](mcp.md),
+  [`new_edition`](new_edition.md), [`problems`](problems.md),
   [`provisions`](provisions.md),
   [`references`](references.md), [`refsheets`](refsheets.md), [`serialize`](serialize.md), [`units`](units.md),
   [`validation`](validation.md) and [`versions`](versions.md).

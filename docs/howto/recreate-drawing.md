@@ -235,6 +235,23 @@ measured is `unknown`, and so is a space with lines in it that nothing explains:
 stand there. Every finding is a warning, since it rests on a detection a person hasn't
 confirmed.
 
+A code's limit works the same way. `provision_clearance` reads it from the
+[provision](provisions.md) that states it, for what you say of the equipment, so a finding cites the
+clause its limit came from. Here is the working space the NEC asks for in front of live parts at
+277 V to ground, held against the same racks:
+
+```pycon
+>>> from ictdesign.spaces.clearances import provision_clearance
+>>> # The depth in front of 480Y/277 V equipment, with a grounded wall facing it
+>>> given = {"voltage_to_ground_v": 277, "condition": 2}
+>>> nec = provision_clearance("nfpa-70:2023/working-space", given)
+>>> nec.front_mm, nec.source
+(1000.0, 'nfpa-70:2023/working-space/depth, 110.26(A)(1)')
+>>> # Every rack that misses it
+>>> [(c.rack, c.clear_mm) for c in t.clearances(nec) if c.outcome == "missed"]
+[('A01', 599.0), ('A02', 599.0)]
+```
+
 `markup` writes the takeoff on the sheet as ordinary PDF markups, for a reviewer to accept or
 reject in Bluebeam Revu or any other PDF editor:
 
@@ -321,10 +338,12 @@ $ ictutils takeoff T-401.pdf --rack 565,360,25,45 --json > takeoff.json
 
 `--markup` writes the marked sheet [shown above](#check-the-clearance), and
 `--fail-on-clearance` makes the exit code 1 when a rack is short of clearance or it can't be told,
-for a job that should stop:
+for a job that should stop. `--clearance` takes another row of the clearances, or a provision's id
+with what its limit depends on:
 
 ```console
-$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --markup marked.pdf --fail-on-clearance
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --markup marked.pdf --fail-on-clearance \
+    --clearance nfpa-70:2023/working-space --given voltage_to_ground_v=277 --given condition=2
 ...
 Wrote marked.pdf
 ...
