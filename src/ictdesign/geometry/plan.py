@@ -271,6 +271,64 @@ def line_spans(polygon: Sequence[Point], v: float, vertical: bool) -> list[tuple
     return list(zip(hits[::2], hits[1::2], strict=False))
 
 
+def _levels(a: Sequence[Point], b: Sequence[Point]) -> list[float]:
+    """Every y where a corner of two polygons lies or their edges cross. Between two of them the
+    spans of ``line_spans`` keep their order, so one line halfway tells for the whole band."""
+    levels = {y for _, y in (*a, *b)}
+    for (ax, ay), (bx, by) in zip(a, (*a[1:], a[0]), strict=True):
+        for (cx, cy), (dx, dy) in zip(b, (*b[1:], b[0]), strict=True):
+            turn = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx)
+            if turn:
+                t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / turn
+                if 0 < t < 1:
+                    levels.add(ay + t * (by - ay))
+    return sorted(levels)
+
+
+def polygon_within(a: Sequence[Point], b: Sequence[Point], *, tol: float = COINCIDENT_MM) -> bool:
+    """Whether polygon ``a`` lies wholly in polygon ``b``, convex or not. An edge they share counts
+    as inside, and so does a part of ``a`` that reaches no more than ``tol`` (mm) past ``b``.
+
+    Parameters
+    ----------
+    a
+        The polygon that should fit, by its corners in order.
+    b
+        The polygon to fit in.
+    tol
+        How far past ``b`` still counts as inside, in mm.
+
+    Returns
+    -------
+    bool
+        Whether it fits.
+
+    Examples
+    --------
+    >>> ell = [(0, 0), (9000, 0), (9000, 4000), (5000, 4000), (5000, 9000), (0, 9000)]
+    >>> polygon_within([(0, 0), (5000, 0), (5000, 9000), (0, 9000)], ell)
+    True
+    >>> polygon_within([(1000, 1000), (8000, 1000), (8000, 8000), (1000, 8000)], ell)
+    False
+    """
+    past = 0.0  # how high the part of ``a`` outside ``b`` is so far
+    for low, high in itertools.pairwise(_levels(a, b)):
+        middle = (low + high) / 2
+        theirs = line_spans(b, middle, False)
+        out = False
+        for x0, x1 in line_spans(a, middle, False):
+            at = x0
+            for q0, q1 in theirs:
+                if q1 > at:
+                    out |= min(q0, x1) - at > tol
+                    at = max(at, q1)
+            out |= x1 - at > tol
+        past = past + high - low if out else 0.0
+        if past > tol:
+            return False
+    return True
+
+
 def polygons_overlap(a: Sequence[Point], b: Sequence[Point], *, tol: float = COINCIDENT_MM) -> bool:
     """Whether two polygons, convex or not, share some area. Polygons that only touch, or whose
     shared part is no wider than ``tol`` (mm), don't: an L-shaped room and the room in its corner
@@ -300,17 +358,7 @@ def polygons_overlap(a: Sequence[Point], b: Sequence[Point], *, tol: float = COI
     """
     if not boxes_overlap(bounding_box(a), bounding_box(b), tol=tol):
         return False
-    # Between two levels where a corner lies or edges cross, the spans keep their order, so one
-    # line halfway tells for the whole band.
-    levels = {y for _, y in (*a, *b)}
-    for (ax, ay), (bx, by) in zip(a, (*a[1:], a[0]), strict=True):
-        for (cx, cy), (dx, dy) in zip(b, (*b[1:], b[0]), strict=True):
-            turn = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx)
-            if turn:
-                t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / turn
-                if 0 < t < 1:
-                    levels.add(ay + t * (by - ay))
-    for low, high in itertools.pairwise(sorted(levels)):
+    for low, high in itertools.pairwise(_levels(a, b)):
         if high - low <= tol:
             continue
         middle = (low + high) / 2

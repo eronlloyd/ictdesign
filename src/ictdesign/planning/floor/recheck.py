@@ -307,8 +307,9 @@ def _in(layout: Layout, room: Layout) -> Layout:
         as_it_was = doors.get(k.source_id) or named.get(k.name)
         if k.kind != "door" or as_it_was is None:
             return k
+        swing = as_it_was if as_it_was.hinge else k  # the newer model may say what nobody gave
         return replace(k, uses=as_it_was.uses, access=as_it_was.access,
-                       hinge=as_it_was.hinge, opens=as_it_was.opens)  # fmt: skip
+                       hinge=swing.hinge, opens=swing.opens)  # fmt: skip
 
     ours = [k for k in layout.floor.keepouts if not _read(k.source_id)]
     floor = replace(layout.floor, outline=room.floor.outline, ceiling_mm=room.floor.ceiling_mm,

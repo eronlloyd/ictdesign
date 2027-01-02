@@ -175,3 +175,74 @@ def test_a_door_is_named_by_its_number_when_the_model_has_one(mark, name):
                       else e for e in model.elements]  # fmt: skip
     doors = [k.name for k in site_layout(model).floor.keepouts if k.kind == "door"]
     assert doors == [name]
+
+
+DOOR_ROWS = [
+    # the x axis of the door's placement, its operation, and the hinge's side and the way it opens
+    ((1.0, 0.0), "SINGLE_SWING_LEFT", ("west", "north")),
+    ((1.0, 0.0), "SINGLE_SWING_RIGHT", ("east", "north")),
+    ((-1.0, 0.0), "SINGLE_SWING_LEFT", ("east", "south")),
+    ((0.0, 1.0), "SINGLE_SWING_LEFT", ("south", "west")),
+    ((0.0, -1.0), "SINGLE_SWING_RIGHT", ("south", "east")),
+    ((1.0, 0.0), "DOUBLE_DOOR_SINGLE_SWING", ("both", "north")),
+    ((1.0, 0.0), "DOUBLE_SWING_LEFT", ("", "")),  # it swings both ways
+    ((1.0, 0.0), "SLIDING_TO_LEFT", ("", "")),
+    ((0.8, 0.6), "SINGLE_SWING_LEFT", ("", "")),  # in a slanted wall
+]
+
+
+def door_model(x_axis, operation, *, on_type=False, schema="IFC4X3_ADD2"):
+    """The architect's model with one door 0.9 m wide, its swing on itself or on its type."""
+    import ifcopenshell.api as api
+
+    from .ifc_architect import architect
+
+    f = architect(schema)
+    new = f.create_entity
+    story = f.by_type("IfcBuildingStorey")[0]
+    door = api.run("root.create_entity", f, ifc_class="IfcDoor", name="D1")
+    at = new("IfcAxis2Placement3D", new("IfcCartesianPoint", (2.0, 2.0, 0.0)),
+             new("IfcDirection", (0.0, 0.0, 1.0)), new("IfcDirection", (*x_axis, 0.0)))  # fmt: skip
+    door.ObjectPlacement = new("IfcLocalPlacement", story.ObjectPlacement, at)
+    pts = [new("IfcCartesianPoint", p) for p in ((0.0, 0.0), (0.9, 0.0), (0.9, 0.1), (0.0, 0.1))]
+    line = new("IfcPolyline", pts + pts[:1])
+    leaf = new("IfcExtrudedAreaSolid", new("IfcArbitraryClosedProfileDef", "AREA", None, line),
+               None, new("IfcDirection", (0.0, 0.0, 1.0)), 2.1)  # fmt: skip
+    body = next(c for c in f.by_type("IfcGeometricRepresentationSubContext")
+                if c.ContextIdentifier == "Body")  # fmt: skip
+    door.Representation = new("IfcProductDefinitionShape", None, None, (
+        new("IfcShapeRepresentation", body, "Body", "SweptSolid", (leaf,)),))  # fmt: skip
+    api.run("spatial.assign_container", f, products=[door], relating_structure=story)
+    if on_type:
+        kind = api.run("root.create_entity", f, ifc_class="IfcDoorType", name="Flush")
+        kind.OperationType = operation
+        door.OperationType = "NOTDEFINED"
+        api.run("type.assign_type", f, related_objects=[door], relating_type=kind)
+    else:
+        door.OperationType = operation
+    return f
+
+
+@pytest.mark.parametrize(("x_axis", "operation", "swing"), DOOR_ROWS)
+def test_a_door_swings_as_its_operation_says(x_axis, operation, swing):
+    """IFC's door opens toward its own y axis, its left and right as seen looking that way."""
+    from ictdesign.ifc.read import from_ifc
+    from ictdesign.ifc.site import site_layout
+
+    lay = site_layout(from_ifc(door_model(x_axis, operation)))
+    (door,) = [k for k in lay.floor.keepouts if k.kind == "door"]
+    assert (door.hinge, door.opens) == swing
+
+
+def test_a_door_takes_its_swing_from_its_type_and_is_drawn_open():
+    from ictdesign.ifc.read import from_ifc
+    from ictdesign.ifc.site import site_layout
+    from ictdesign.spaces.door_swings import leaves
+    from ictdesign.spaces.floor import floor_plan
+
+    lay = site_layout(from_ifc(door_model((1.0, 0.0), "SINGLE_SWING_LEFT", on_type=True)))
+    (door,) = [k for k in lay.floor.keepouts if k.kind == "door"]
+    (leaf,) = leaves(door)
+    # 2 m east and 2 m north of the corner, in a wall 100 mm thick: it opens to the north
+    assert (leaf.hinge, leaf.closed, leaf.open) == ((2000, -2100), (2900, -2100), (2000, -3000))
+    assert any(getattr(p, "style", "") == "door-swing-leaf" for p, *_ in floor_plan(lay).walk())

@@ -406,3 +406,25 @@ def test_a_copy_of_a_layout_shares_nothing_that_can_change():
     assert [p.rack.name for p in first.racks] == ["R1"]
     assert first.outlets[0].tag == "A"
     assert not first.racks[0].rack.devices
+
+
+ELL_FLOOR = ((0, 0), (9000, 0), (9000, 4000), (5000, 4000), (5000, 9000), (0, 9000))
+
+
+@pytest.mark.parametrize(
+    ("room", "said"),
+    [
+        (rect(20000, 20000, 3000, 3000), "TR 1 is not on the floor."),
+        (rect(7000, 1000, 3000, 2000), "TR 1 is not wholly on the floor."),
+        (rect(3000, 2000, 4000, 4000), "TR 1 is not wholly on the floor."),  # past the inner corner
+        (ELL_FLOOR, None),
+        (rect(0, 4000, 5000, 5000), None),
+        (rect(6000, 0, 3090, 4000), None),  # 90 mm into the wall
+        (rect(6000, 0, 3110, 4000), "TR 1 is not wholly on the floor."),
+    ],
+)
+def test_a_room_off_the_floor_is_a_problem(room, said):
+    lay = Layout(Floor("L1", ELL_FLOOR), [Space("telecommunications-room", "TR 1", room)])
+    found = [p for p in lay.check() if p.kind == "floor"]
+    assert [p.message for p in found] == ([said] if said else [])
+    assert all(p.severity == "error" and p.keys for p in found)
