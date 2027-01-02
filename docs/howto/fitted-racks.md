@@ -182,7 +182,8 @@ own name, so `10/net1` is port `net1` of the tray at unit 10:
 ![Front of the MGX example rack with copper cables on the left upright and fiber leaving at the top right, 72 to leaf switches and 2 to the management spine, beside its rear with the four interconnect cartridges](images/fitted-rack-cabling.svg)
 
 That view shows the lanes and hides the counts. `cable_flows` draws the counts: each band is as wide
-as the number of cables in it, at the left what stays in the rack and at the right what leaves it:
+as the number of cables in it, at the left what stays in the rack and at the right what leaves it. It
+is a [Sankey chart](flows.md), whose `keep` holds the equipment in the order it has in the rack:
 
 ```pycon
 >>> from ictdesign.spaces.rack_flows import cable_flows
