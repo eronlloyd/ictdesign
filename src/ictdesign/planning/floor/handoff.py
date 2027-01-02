@@ -290,6 +290,25 @@ def _sizes(made: Finished) -> dict[str, list[float]]:
             "door-off-middle": off}  # fmt: skip
 
 
+def widths(made: Finished) -> dict[str, list[float]]:
+    """The widths a layout uses: of its aisles, in front of and behind the cabinets, and of the
+    corridors between its rows, each width once and the narrowest first.
+
+    Parameters
+    ----------
+    made
+        The layout, as ``hall_results.finish`` made it.
+
+    Returns
+    -------
+    dict[str, list[float]]
+        ``aisles_mm`` and ``corridors_mm``.
+    """
+    sizes = _sizes(made)
+    return {"aisles_mm": sorted({round(v, 1) for v in sizes["aisle-min"]}),
+            "corridors_mm": sorted({round(v, 1) for v in sizes["corridor-min"]})}  # fmt: skip
+
+
 def limit_rows(rules: RuleSet, made: Finished) -> list[LimitRow]:
     """Every rule beside what a layout measures. A limit's number and verdict are the search's own.
 

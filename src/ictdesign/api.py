@@ -32,16 +32,19 @@ from typing import Any
 
 from .errors import ICTDesignError
 from .lines import LineError
+from .precision import fmt
 from .problems import Problem, as_dict
 
 __all__ = [
     "EDITS", "LAYOUT_EDITS", "MAX_FILE_CHARS", "MAX_HALL_M", "MAX_HALL_RACKS", "MAX_ITEMS",
     "MAX_SECONDS", "MAX_TEXT_CHARS", "RENDERS", "TABLES",
     "ApiError",
-    "assembly", "channel", "cross_connect", "design_check", "design_edit", "design_from_drawing",
-    "design_from_layout", "design_from_text", "design_into_layout", "hall_example", "hall_plan",
-    "ip_check", "ip_plan", "layout_check", "layout_edit", "lookup", "power_budget",
-    "rack", "render", "rules", "RULES",
+    "assembly", "channel", "conduit", "cross_connect", "design_check", "design_edit",
+    "design_from_drawing",
+    "design_from_layout", "design_from_text", "design_into_layout", "find", "hall_example",
+    "hall_plan",
+    "ip_check", "ip_plan", "layout_check", "layout_edit", "lookup", "poe",
+    "power_budget", "rack", "render", "rules", "RULES", "tray", "ups",
 ]  # fmt: skip
 
 MAX_TEXT_CHARS = 64_000  # a design's text: a few thousand lines
@@ -907,6 +910,394 @@ def power_budget(preset: str, loss_db: float, margin_db: float | None = None,
                    used_pct=rnd(r.used_pct, 1), passes=r.passes)  # fmt: skip
 
 
+# --- pathways and power ------------------------------------------------------------------------
+
+
+def _plain(row: Any, what: str, takes: tuple[str, ...]) -> dict:
+    """A row of a list argument: an object with no key it doesn't take."""
+    if not isinstance(row, dict):
+        raise ICTDesignError(f"{what} is an object with {', '.join(takes)}.")
+    if extra := [k for k in row if k not in takes]:
+        raise ICTDesignError(f"{what} takes {', '.join(takes)}, not {', '.join(map(str, extra))}.")
+    return row
+
+
+def _amount(value: Any, what: str) -> Any:
+    """A number an agent gave, refused when it is anything else."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise ICTDesignError(f"{what} is a number, not {value!r}.")
+    return value
+
+
+def _whole(value: Any, what: str, most: int = MAX_ITEMS) -> int:
+    """A count from 1 to ``most``."""
+    if _amount(value, what) != int(value) or not 1 <= value <= most:
+        raise ICTDesignError(f"{what} is a whole number from 1 to {most:,}.")
+    return int(value)
+
+
+CABLE_KEYS = ("cable_type", "od_mm", "count", "weight_kg_per_m")
+
+
+def _cables(cables: list[dict]) -> list:
+    """``cabling.cables.CableLine``s from their rows."""
+    from .cabling.cables import MAX_COUNT, CableLine
+
+    if not _items(cables, "cables"):
+        raise ICTDesignError("Give at least one cable.")
+    out = []
+    for i, row in enumerate(cables):
+        what = f"cables[{i}]"
+        row = _plain(row, what, CABLE_KEYS)
+        if (row.get("cable_type") is None) == (row.get("od_mm") is None):
+            raise ICTDesignError(f"{what} has either a cable_type, a slug from "
+                                 'lookup("cable-types"), or its own od_mm.')  # fmt: skip
+        count = _whole(row.get("count", 1), f"{what}.count", MAX_COUNT)
+        weight = row.get("weight_kg_per_m")
+        if weight is not None:
+            _amount(weight, f"{what}.weight_kg_per_m")
+        if row.get("cable_type") is not None:
+            out.append(CableLine.of(str(row["cable_type"]), count, weight_kg_per_m=weight))
+        else:
+            out.append(CableLine.custom(_amount(row["od_mm"], f"{what}.od_mm"), count,
+                                        weight_kg_per_m=weight))  # fmt: skip
+    return out
+
+
+def _lines(lines: list) -> list[dict]:
+    return [{"label": c.label, "od_mm": round(c.od_mm, 2), "count": c.count} for c in lines]
+
+
+def conduit(cables: list[dict], conduit: str = "emt", size: int | None = None) -> dict:
+    """The fill of a conduit (``pathways.conduit.calculate``) against the limit for its number of
+    cables, and the smallest size of its type that takes them.
+
+    Parameters
+    ----------
+    cables
+        The cables, each with a ``cable_type`` (``lookup("cable-types")``) or its own ``od_mm``,
+        and a ``count``.
+    conduit
+        The type of conduit, a key of ``pathways.conduit.CONDUIT_TYPES``.
+    size
+        Its size, as a metric designator; None for the smallest that takes the cables.
+
+    Returns
+    -------
+    dict
+        The fill at that size, the limit and the smallest size that passes, or the problems.
+
+    Examples
+    --------
+    >>> r = conduit([{"cable_type": "cat6a", "count": 42}])
+    >>> r["size"], r["fill_pct"], r["limit_pct"]
+    (78, 33.6, 40.0)
+    """
+    from .pathways import conduit as C
+
+    try:
+        lines = _cables(cables)
+        if conduit not in C.CONDUIT_TYPES:
+            raise ICTDesignError(f"No conduit “{conduit}”: the types are "
+                                 f"{', '.join(C.CONDUIT_TYPES)}.")  # fmt: skip
+        sizes = [*C.CONDUIT_TYPES[conduit].areas_mm2]
+        if size is not None and size not in sizes:
+            raise ICTDesignError(f"No {conduit} of size {size}: the metric designators are "
+                                 f"{', '.join(map(str, sizes))}.")  # fmt: skip
+        smallest = C.calculate(conduit, sizes[-1], lines).min_size
+        r = C.calculate(conduit, size or smallest or sizes[-1], lines)
+    except ApiError:
+        raise
+    except ValueError as e:
+        return _failed(e)
+    problems = []
+    if not r.passes:
+        fix = (f"The smallest that takes them is {smallest}." if smallest else
+               "No size of this type takes them: share them between conduits.")  # fmt: skip
+        problems.append(Problem("fill", f"{r.conduit_label} {r.size} is "
+                                f"{fmt(r.fill_pct, 'fill_pct')} full, over the "
+                                f"{r.limit_pct:g} % limit. {fix}",
+                                source="ictdesign.pathways"))  # fmt: skip
+    return _result(problems, conduit=conduit, label=r.conduit_label, size=r.size,
+                   trade_size_in=r.trade_size, cables=_lines(r.all_lines), count=r.total_count,
+                   fill_pct=round(r.fill_pct, 1), limit_pct=r.limit_pct,
+                   smallest_size=smallest, reference=r.reference, note=r.note)  # fmt: skip
+
+
+def tray(cables: list[dict], width_mm: float, depth_mm: float = 101.6, tray: str = "ladder",
+         standard: str = "tia") -> dict:  # fmt: skip
+    """The fill of a cable tray (``pathways.tray.calculate``), and the cables' weight against a
+    typical working load. For cables routed through a hall's trays, use ``layout_check`` or
+    ``tray_branches``.
+
+    Parameters
+    ----------
+    cables
+        The cables, each with a ``cable_type`` (``lookup("cable-types")``) or its own ``od_mm``,
+        and a ``count``.
+    width_mm
+        The tray's inside width.
+    depth_mm
+        Its usable depth.
+    tray
+        The type of tray, a key of ``pathways.tray.TRAY_TYPES``.
+    standard
+        ``tia`` or ``nec``: whose fill limit.
+
+    Returns
+    -------
+    dict
+        The fill, the limit, the target for a new installation and the narrowest standard width
+        that passes, or the problems. A fill over the target alone is a warning.
+
+    Examples
+    --------
+    >>> r = tray([{"cable_type": "cat6a", "count": 200}], width_mm=304.8)
+    >>> r["ok"], r["fill_pct"], r["limit_pct"], r["target_pct"]
+    (True, 29.5, 50.0, 25.0)
+    """
+    from .pathways import tray as T
+
+    try:
+        lines = _cables(cables)
+        if tray not in T.TRAY_TYPES:
+            raise ICTDesignError(f"No tray “{tray}”: the types are {', '.join(T.TRAY_TYPES)}.")
+        r = T.calculate(standard, tray, _amount(width_mm, "width_mm"),
+                        _amount(depth_mm, "depth_mm"), lines)  # fmt: skip
+    except ApiError:
+        raise
+    except ValueError as e:
+        return _failed(e)
+    problems = []
+    said = f"The tray is {fmt(r.fill_pct, 'fill_pct')} full"
+    if not r.passes:
+        fix = (f"The narrowest standard width that takes them is {r.min_width_mm:g} mm."
+               if r.min_width_mm else "No standard width at this depth takes them.")  # fmt: skip
+        problems.append(Problem("fill", f"{said}, over the {r.limit_pct:g} % limit. {fix}",
+                                source="ictdesign.pathways"))  # fmt: skip
+    elif r.within_target is False:
+        problems.append(Problem("target", f"{said}: within the {r.limit_pct:g} % limit, and over "
+                                f"the {r.target_pct:g} % target for a new installation.",
+                                source="ictdesign.pathways", severity="warning"))  # fmt: skip
+    if not r.load_passes:
+        problems.append(Problem("load", "The cables weigh "
+                                f"{fmt(r.cable_weight_kg_per_m, 'weight_kg')}/m, over the typical "
+                                f"working load of {fmt(r.load_rating_kg_per_m, 'weight_kg')}/m "
+                                f"({r.load_basis}).",
+                                source="ictdesign.pathways"))  # fmt: skip
+    return _result(problems, tray=tray, label=r.tray_label, standard=r.standard_label,
+                   width_mm=r.width_mm, depth_mm=r.depth_mm, cables=_lines(r.lines),
+                   count=r.total_count, fill_pct=round(r.fill_pct, 1), limit_pct=r.limit_pct,
+                   target_pct=r.target_pct,
+                   narrowest_width_mm=None if r.min_width_mm is None else round(r.min_width_mm, 1),
+                   cable_weight_kg_per_m=round(r.cable_weight_kg_per_m, 2),
+                   unweighted_cables=r.unweighted_count,
+                   working_load_kg_per_m=round(r.load_rating_kg_per_m, 1),
+                   load_basis=r.load_basis, reference=r.reference)  # fmt: skip
+
+
+PORT_KEYS = ("name", "count", "pd_class", "draw_w", "length_m", "awg", "priority")
+
+
+def poe(budget_w: float, devices: list[dict], pse: str = "Type 4", method: str = "class",
+        base_w: float = 0) -> dict:  # fmt: skip
+    """A switch's powered devices against its PoE budget (``power.poe.budget``): the demand, what
+    is left, the devices it would turn down, and whether each gets its power over its cable.
+
+    Parameters
+    ----------
+    budget_w
+        The switch's PoE budget.
+    devices
+        The devices, each row with a ``pd_class`` or a ``draw_w``, and optionally a ``name``, a
+        ``count`` of them alike, the ``length_m`` and ``awg`` of their cables, and a ``priority``,
+        higher for those to keep.
+    pse
+        The type of the switch's ports: Type 1 to Type 4.
+    method
+        ``class`` to reserve each port what its class may take, or ``draw`` for what its device
+        takes.
+    base_w
+        What the switch itself draws with no PoE.
+
+    Returns
+    -------
+    dict
+        The demand, the headroom, the ``denied`` devices, and what the switch takes from its
+        supply, or the problems.
+
+    Examples
+    --------
+    >>> r = poe(370, [{"name": "AP", "count": 6, "pd_class": 6, "priority": 1},
+    ...               {"name": "Camera", "count": 2, "pd_class": 4}])
+    >>> r["demand_w"], r["headroom_w"], r["denied"]
+    (420.0, -50.0, ['Camera 2', 'Camera 1'])
+    """
+    from .copper.poe import Port, Switch
+    from .power.poe import METHODS, budget
+
+    try:
+        ports: list[Port] = []
+        for i, row in enumerate(_items(devices, "devices")):
+            what = f"devices[{i}]"
+            given = {k: v for k, v in _plain(row, what, PORT_KEYS).items() if v is not None}
+            name = str(given.pop("name", "") or f"Device {i + 1}")
+            count = _whole(given.pop("count", 1), f"{what}.count")
+            for k, v in given.items():
+                _amount(v, f"{what}.{k}")
+            if len(ports) + count > MAX_ITEMS:
+                raise ApiError(f"devices has more than {MAX_ITEMS:,} devices in all.")
+            ports += [Port(f"{name} {n}" if count > 1 else name, **given)
+                      for n in range(1, count + 1)]  # fmt: skip
+        if method not in METHODS:
+            raise ICTDesignError(f"method is {' or '.join(METHODS)}, not {method!r}.")
+        switch = Switch("The switch", _amount(budget_w, "budget_w"), pse, _amount(base_w, "base_w"))
+        r = budget(switch, ports, method=method)
+    except ApiError:
+        raise
+    except ValueError as e:
+        return _failed(e)
+    problems = [Problem("poe", f, source="ictdesign.power") for f in r.failures]
+    return _result(problems, budget_w=budget_w, method=method, devices=len(r.ports),
+                   demand_w=r.demand_w, headroom_w=r.headroom_w, denied=[*r.denied],
+                   denied_count=len(r.denied), ac_input_w=r.ac_input_w, ups_va=r.ups_va,
+                   heat_btu_per_h=r.heat_btu_per_h)  # fmt: skip
+
+
+BATTERY_KEYS = ("cells", "strings", "minutes", "watts_per_cell", "end_v_per_cell")
+
+
+def ups(loads_w: list[float], module_kw: float, module_kva: float | None = None, modules: int = 1,
+        redundancy: str = "N", power_factor: float | None = None,
+        efficiency: list[list[float]] | None = None, battery: dict | None = None,
+        runtime_target_min: float | None = None) -> dict:  # fmt: skip
+    """A UPS against its loads (``power.ups.calculate``): the share of its usable capacity with the
+    spare modules out, the heat it leaves in the room and how long its battery holds.
+
+    Parameters
+    ----------
+    loads_w
+        The loads.
+    module_kw
+        What one power module carries. A rack UPS is one module.
+    module_kva
+        The same in kVA; ``module_kw`` when left out.
+    modules
+        How many modules it has.
+    redundancy
+        N, N+1, N+2, 2N or 2N+1.
+    power_factor
+        The loads' power factor; the library's planning value when left out.
+    efficiency
+        The maker's curve: the share of the load (0.5 for half) and the efficiency there, a pair for
+        each point. The heat needs it.
+    battery
+        The maker's discharge table: ``cells`` in a string, ``strings``, the ``minutes`` with the
+        ``watts_per_cell`` at each, and ``end_v_per_cell``. The runtime needs it.
+    runtime_target_min
+        The runtime the design needs, at the battery's end of life.
+
+    Returns
+    -------
+    dict
+        The load, the capacity, the heat and the runtime, new and at end of life, or the problems.
+        ``heat_w`` or ``runtime_min`` is null when its data wasn't given.
+
+    Examples
+    --------
+    >>> r = ups([6000, 1500], module_kw=10, efficiency=[[0.5, 0.945], [1, 0.95]])
+    >>> r["ok"], r["utilization_pct"], r["heat_btu_per_h"], r["runtime_min"]
+    (True, 75.0, 1418.0, None)
+    """
+    from .copper.poe import DEFAULT_POWER_FACTOR
+    from .power.batteries import Battery, DischargeTable
+    from .power.ups import Ups, calculate
+
+    try:
+        loads = [_amount(v, f"loads_w[{i}]") for i, v in enumerate(_items(loads_w, "loads_w"))]
+        if not loads or min(loads) < 0 or not sum(loads):
+            raise ICTDesignError("Give the loads in watts, each 0 or more and some above 0.")
+        kva = _amount(module_kw if module_kva is None else module_kva, "module_kva")
+        curve = None
+        if efficiency is not None:
+            curve = tuple(_pair(p, f"efficiency[{i}]")
+                          for i, p in enumerate(_items(efficiency, "efficiency")))  # fmt: skip
+        cells = None
+        if battery is not None:
+            b = _plain(battery, "battery", BATTERY_KEYS)
+            if lacks := [k for k in BATTERY_KEYS if k != "strings" and k not in b]:
+                raise ICTDesignError(f"battery needs {', '.join(lacks)}.")
+            rows = [tuple(_amount(v, f"battery.{k}[{i}]")
+                          for i, v in enumerate(_items(b[k], f"battery.{k}")))
+                    for k in ("minutes", "watts_per_cell")]  # fmt: skip
+            end_v = _amount(b["end_v_per_cell"], "battery.end_v_per_cell")
+            table = DischargeTable(rows[0], rows[1], end_v)
+            cells = Battery("The battery", _whole(b["cells"], "battery.cells"), table,
+                            _whole(b.get("strings", 1), "battery.strings"))  # fmt: skip
+        u = Ups("The UPS", _amount(module_kw, "module_kw"), kva, _whole(modules, "modules"),
+                redundancy, efficiency=curve, battery=cells)  # fmt: skip
+        if runtime_target_min is not None:
+            _amount(runtime_target_min, "runtime_target_min")
+        pf = DEFAULT_POWER_FACTOR if power_factor is None else _amount(power_factor, "power_factor")
+        r = calculate(u, loads, power_factor=pf, runtime_target_min=runtime_target_min)
+    except ApiError:
+        raise
+    except ValueError as e:
+        return _failed(e)
+
+    def rnd(v: float | None) -> float | None:
+        return None if v is None else round(v, 1)
+
+    return _result([Problem("ups", f, source="ictdesign.power") for f in r.failures],
+                   load_w=r.load_w, load_va=rnd(r.load_va), power_factor=pf,
+                   capacity_kw=u.capacity_kw, capacity_kva=u.capacity_kva,
+                   utilization_pct=r.utilization_pct, module_pct=r.module_pct,
+                   failed_module_pct=r.failed_module_pct, efficiency=r.efficiency,
+                   input_w=rnd(r.input_w), heat_w=rnd(r.heat_w), heat_btu_per_h=r.heat_btu_per_h,
+                   runtime_min=rnd(r.runtime_min),
+                   runtime_aged_min=rnd(r.runtime_aged_min))  # fmt: skip
+
+
+def _pair(point: Any, what: str) -> tuple[float, float]:
+    if not isinstance(point, list | tuple) or len(point) != 2:
+        raise ICTDesignError(f"{what} is a pair: a share of the load and the efficiency there.")
+    return _amount(point[0], what), _amount(point[1], what)
+
+
+# --- the library itself ------------------------------------------------------------------------
+
+
+def find(query: str, limit: int = 10) -> dict:
+    """The library's public functions and classes by what they do, for a program that can run
+    Python too: how each is imported and called, whether its module is stable
+    (``stability``), and its page in the docs.
+
+    Parameters
+    ----------
+    query
+        Words to look for in a name, its module and its summary, such as ``conduit fill``.
+    limit
+        The most to return.
+
+    Returns
+    -------
+    dict
+        The best first: those with the most of the words, and with them in their own names.
+
+    Examples
+    --------
+    >>> found = find("route cables")["found"][0]
+    >>> found["import"], found["level"]
+    ('from ictdesign.pathways.routing import route_cables', 'stable')
+    """
+    from ._find import search
+
+    if not _text(query, "query").strip():
+        raise ApiError("Say what to find in a few words, such as “conduit fill”.")
+    rows = search(query)[: max(1, min(int(limit), 50))]
+    return {"query": query, "found": [e.to_dict() for e in rows]}
+
+
 # --- network -----------------------------------------------------------------------------------
 
 
@@ -1037,10 +1428,11 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
     Returns
     -------
     dict
-        The layouts, best first, with what each goal and limit measures; the most pods the room
-        could hold; how many plans broke each limit; notes on the best layout; and whether the
-        search ``finished`` in its time. A hall that can't be read, or no layout that meets the
-        rules, is a problem.
+        The layouts, best first, with what each goal and limit measures and the widths of its
+        aisles and corridors; every value the best one rests on that nobody confirmed
+        (``assumed``), with who to ask; the most pods the room could hold; how many plans broke each
+        limit; notes on the best layout; and whether the search ``finished`` in its time. A
+        hall that can't be read, or no layout that meets the rules, is a problem.
 
     Examples
     --------
@@ -1052,11 +1444,12 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
     from time import monotonic
 
     from .geometry.plan import polygon_area
+    from .planning.floor.assumptions import assumptions
     from .planning.floor.hall_file import loads
     from .planning.floor.hall_results import finish, plan, results
+    from .planning.floor.handoff import widths
     from .planning.floor.rules import loads as rules_from
     from .planning.floor.search import search
-    from .precision import fmt
 
     hall, rules = _text(hall, "hall"), _text(rules, "rules")
     try:
@@ -1137,6 +1530,12 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
             if len(said["svg"]) > MAX_SVG_CHARS:
                 raise ApiError(f"The drawing is {len(said['svg']):,} characters, past "
                                f"{MAX_SVG_CHARS:,}: leave svg out.")  # fmt: skip
+    for layout, done in zip(said.get("layouts", ()), made, strict=False):
+        layout.update(widths(done))
+    if made:
+        said["assumed"] = [{"what": v.what, "name": v.name, "value": v.value, "unit": v.unit,
+                            "ask": v.ask, "source": v.source}
+                           for v in assumptions(file, made[0], by).assumed]  # fmt: skip
     return _result(wrong, finished=found.finished, **_clean(said))
 
 

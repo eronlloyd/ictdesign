@@ -1,0 +1,61 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "cables": {
+        "items": {
+          "properties": {
+            "cable_type": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "od_mm": {
+              "type": "number"
+            },
+            "weight_kg_per_m": {
+              "type": "number"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "conduit": {
+        "default": "emt",
+        "enum": [
+          "emt",
+          "rmc",
+          "pvc40",
+          "pvc80",
+          "imc",
+          "ent",
+          "fmc"
+        ],
+        "type": "string"
+      },
+      "size": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      }
+    },
+    "required": [
+      "cables"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}

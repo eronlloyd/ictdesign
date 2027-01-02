@@ -1,0 +1,63 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "cables": {
+        "items": {
+          "properties": {
+            "cable_type": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "od_mm": {
+              "type": "number"
+            },
+            "weight_kg_per_m": {
+              "type": "number"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "depth_mm": {
+        "default": 101.6,
+        "type": "number"
+      },
+      "standard": {
+        "default": "tia",
+        "enum": [
+          "nec",
+          "tia"
+        ],
+        "type": "string"
+      },
+      "tray": {
+        "default": "ladder",
+        "enum": [
+          "ladder",
+          "basket",
+          "solid",
+          "raceway"
+        ],
+        "type": "string"
+      },
+      "width_mm": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "cables",
+      "width_mm"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}

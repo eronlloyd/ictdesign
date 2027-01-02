@@ -76,6 +76,13 @@ Have a drawing instead? design_from_drawing(data) gives the design an SVG (its t
 DXF or PNG (base64) carries, when it was drawn with its design inside. For a large file, run
 the command `ictutils design FILE -o design.json` where you can, rather than send it.
 
+Conduit, tray, PoE and UPS (check_conduit, check_tray, check_poe, check_ups): plain arguments.
+    check_conduit(cables=[{"cable_type": "cat6a", "count": 42}]) gives the smallest EMT
+    check_tray(cables=[{"od_mm": 7.5, "count": 200}], width_mm=304.8)
+    check_poe(budget_w=740, devices=[{"name": "AP", "count": 6, "pd_class": 6, "priority": 1},
+        {"name": "Camera", "count": 12, "pd_class": 4}])
+    check_ups(loads_w=[6000, 1500], module_kw=10)
+
 Floor layout (layout_edit, layout_check): a JSON record of a floor with what stands on it, in mm,
 x to the east and y to the south from the north-west corner. Start with layout_edit(layout=null,
 edits=[...]) and pass what the result holds under layout to the next call. An edit for each op:
@@ -101,6 +108,11 @@ the cables between racks. Start from tray_study_example(), put in the person's o
 tray_branches(study, start=["MDA"]) for how full each tray is as the cables branch out, or with
 point={"tray": ..., "x_mm": ..., "y_mm": ...} for what passes one place. The fill limits it uses
 await validation: say so.
+
+Not here: copper channel limits, branch circuits, IFC and NetBox files, sheet sets, splice plans,
+PON and wireless. Don't work them out yourself. Where you can run Python, find("words") gives the
+library's own function for them, with its import line, how it is called and its docs page;
+otherwise say that the server can't tell. https://www.ictdesign.dev/llms.txt lists the docs.
 
 Name things as the identifier rules say (resource ictdesign://rules/identifiers, the
 TIA-606 forms such as 1DC.AD02-35:01), and see ictdesign://rules/polarity for the TIA-568.3
@@ -129,6 +141,18 @@ TOOLS: dict[str, tuple[Any, str]] = {
                             "problem, and each cable's NetBox fields."),
     "power_budget": (api.power_budget, "Whether an optical equipment preset works over a "
                      "path with a given loss, with its margin."),
+    "check_conduit": (api.conduit, "The fill of a conduit with the cables you give, its limit, and "
+                      "the smallest size that takes them. Leave size out to get that one."),
+    "check_tray": (api.tray, "The fill of a cable tray with the cables you give, against the limit "
+                   "and the target for a new installation, the narrowest width that takes them, "
+                   "and their weight."),
+    "check_poe": (api.poe, "A switch's PoE budget against its powered devices: the demand, what is "
+                  "left, and the devices it would deny."),
+    "check_ups": (api.ups, "A UPS against its loads: how full it is with its spare modules out, "
+                  "its heat, and its runtime from the battery's own table."),
+    "find": (api.find, "Search the library's public Python functions by words: each one's import "
+             "line, arguments, stability and docs page. For an agent that can run Python too, and "
+             "for what no other tool here does."),
     "plan_ip": (api.ip_plan, "Allocate subnets from a parent block for named needs (hosts "
                 "or a prefix length, optional VLAN and site), with growth and gateways."),
     "check_ip": (api.ip_check, "Check subnets you bring: overlaps, outside the parent, "
@@ -174,6 +198,8 @@ _LOSS = "without a design margin: the preset's budget is compared with the link'
 _XC = ("The racks and their devices, a line each, then a cable a line: 'rack A, "
        "generic-4-post-42u', 'U40 FP-A1, fiber-enclosure-1u', 'FP-A1 1-2 to FP-A1 3-4, "
        "lc-lc-duplex-om4-2m'.")  # fmt: skip
+_CABLES = ("The cables, each an object with a count and either a cable_type, a slug from "
+           "lookup('cable-types') such as cat6a, or its own od_mm.")  # fmt: skip
 _DESIGN = ("The document itself: what a result of design_edit, design_from_text or "
            "design_from_drawing holds under design, not the whole result.")  # fmt: skip
 _LAYOUT = ("The record itself: what a result of layout_edit holds under layout, not the whole "
@@ -210,6 +236,46 @@ ARGS: dict[str, dict[str, str]] = {
         "loss_db": f"The path's loss in dB, {_LOSS}.",
         "margin_db": "A margin to hold back from the budget, in dB. Null for the preset's own.",
         "penalty_db": "A path penalty to add, in dB. Null for the preset's own.",
+    },
+    "check_conduit": {
+        "cables": _CABLES,
+        "conduit": "The type of conduit.",
+        "size": "Its size as a metric designator, such as 53 for 2 in. Null for the smallest that "
+                "takes the cables.",
+    },
+    "check_tray": {
+        "cables": _CABLES,
+        "width_mm": "The tray's inside width, such as 304.8 for 12 in.",
+        "depth_mm": "Its usable depth, such as 101.6 for 4 in.",
+        "tray": "The type of tray.",
+        "standard": "Whose fill limit: tia, with a target for a new installation too, or nec.",
+    },
+    "check_poe": {
+        "budget_w": "The switch's PoE budget, from its data sheet.",
+        "devices": "The powered devices, each an object with a pd_class or a draw_w. Give devices "
+                   "that are alike as one row with a count.",
+        "pse": "The type of the switch's ports: Type 1 (15.4 W) to Type 4 (90 W).",
+        "method": "class to reserve each port what its class may take, as a switch does by "
+                  "default; draw for what its device takes.",
+        "base_w": "What the switch itself draws with no PoE, for its supply, UPS and heat.",
+    },
+    "check_ups": {
+        "loads_w": "The loads in watts, such as [6000, 1500].",
+        "module_kw": "What one power module carries, in kW. A rack UPS is one module.",
+        "module_kva": "The same in kVA. Null when it is the same as module_kw.",
+        "modules": "How many power modules it has, the spares too.",
+        "redundancy": "How many of its modules are spares.",
+        "power_factor": "The loads' power factor. Null for the library's planning value.",
+        "efficiency": "The maker's efficiency curve, as pairs of the share of the load and the "
+                      "efficiency there: [[0.5, 0.945], [1, 0.95]]. Null if unknown: then no heat.",
+        "battery": "The maker's discharge table. Null if unknown: then there is no runtime. Don't "
+                   "make one up.",
+        "runtime_target_min": "The minutes the design needs at the battery's end of life. Null for "
+                              "no target.",
+    },
+    "find": {
+        "query": "A few words for what it does, such as 'splice plan' or 'duct bank section'.",
+        "limit": "The most to return, up to 50.",
     },
     "plan_ip": {
         "parent": "The block to divide, such as 10.20.0.0/22.",
@@ -280,6 +346,31 @@ _SUBNET = {
     "reserved": {"type": "integer", "description": "Addresses its routers take: 1 for a gateway, "
                  "3 for a redundant pair, 0 for none."},
 }  # fmt: skip
+_CABLE = {
+    "cable_type": {**TEXT, "description": "A typical cable, by its slug."},
+    "od_mm": {**NUMBER, "description": "Its own outside diameter, in place of a cable_type."},
+    "count": {"type": "integer", "description": "How many of them. 1 when left out."},
+    "weight_kg_per_m": {**NUMBER, "description": "The weight of one, in place of the typical one."},
+}  # fmt: skip
+_POWERED = {
+    "name": {**TEXT, "description": "What to call it, such as AP. A number is added to each of "
+             "several alike."},
+    "count": {"type": "integer", "description": "How many alike. 1 when left out."},
+    "pd_class": {"type": "integer", "description": "Its power class, 0 to 8."},
+    "draw_w": {**NUMBER, "description": "What it draws. Its class is worked out if not given."},
+    "length_m": {**NUMBER, "description": "Its horizontal cable's length. 90 when left out."},
+    "awg": {"type": "integer", "description": "Its cable's conductor size. 24 when left out."},
+    "priority": {"type": "integer", "description": "Higher for those to keep when power is short. "
+                 "0 when left out."},
+}  # fmt: skip
+_BATTERY = {
+    "cells": {"type": "integer", "description": "Cells in series in a string."},
+    "strings": {"type": "integer", "description": "Strings in parallel. 1 when left out."},
+    "minutes": {"type": "array", "items": NUMBER, "description": "The table's times, rising."},
+    "watts_per_cell": {"type": "array", "items": NUMBER,
+                       "description": "The watts per cell at each of the times, falling."},
+    "end_v_per_cell": {**NUMBER, "description": "The voltage per cell the table ends at."},
+}  # fmt: skip
 _NEED = {
     **_SUBNET,
     "network": {**TEXT, "description": "An existing network to keep, in place of a new one."},
@@ -292,6 +383,10 @@ _NEED = {
 def _shapes() -> dict[tuple[str, str], dict[str, Any]]:
     """What an argument takes beyond its type: a fixed list of values, or its items' keys."""
     from .optical.budget import POWER_PRESETS
+    from .pathways.conduit import CONDUIT_TYPES
+    from .pathways.tray import STANDARDS, TRAY_TYPES
+    from .power.poe import METHODS
+    from .power.ups import REDUNDANCY
     from .spaces.floor import SPACE_KINDS
     from .spaces.layout_edits import PARTS
 
@@ -302,6 +397,16 @@ def _shapes() -> dict[tuple[str, str], dict[str, Any]]:
     return {
         ("lookup", "table"): {"enum": list(api.TABLES)},
         ("power_budget", "preset"): {"enum": list(POWER_PRESETS)},
+        ("check_conduit", "cables"): rows(_CABLE),
+        ("check_conduit", "conduit"): {"enum": list(CONDUIT_TYPES)},
+        ("check_tray", "cables"): rows(_CABLE),
+        ("check_tray", "tray"): {"enum": list(TRAY_TYPES)},
+        ("check_tray", "standard"): {"enum": list(STANDARDS)},
+        ("check_poe", "devices"): rows(_POWERED),
+        ("check_poe", "pse"): {"enum": [f"Type {n}" for n in range(1, 5)]},
+        ("check_poe", "method"): {"enum": list(METHODS)},
+        ("check_ups", "redundancy"): {"enum": list(REDUNDANCY)},
+        ("check_ups", "battery"): {"properties": _BATTERY},
         ("plan_ip", "gateway"): {"enum": ["first", "last"]},
         ("plan_ip", "needs"): rows(_NEED, "name"),
         ("check_ip", "subnets"): rows(
