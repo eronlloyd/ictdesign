@@ -3079,6 +3079,10 @@ def ifc_model(
     m.elements += contained + _racking_elements(layout, schema, _r(down or 0.0))
     m.elements += _service_elements(layout, schema)
     m.elements += _backboard_elements(layout, schema)
+    if layout.outlets or layout.consolidation_points or layout.devices:
+        from .outlets import outlet_elements
+
+        m.elements += outlet_elements(layout, schema)
     if bonding:
         m.elements += _jumpers(layout, schema)
     if raised_floor is not None:
@@ -3130,20 +3134,17 @@ def left_out(layout: Layout) -> dict[str, int]:
 
     Examples
     --------
-    >>> from ictdesign.cabling.devices import Device
+    >>> from ictdesign.spaces.bonding import Busbar
     >>> from ictdesign.spaces.floor import Floor, Layout, rect
     >>> layout = Layout(Floor("Level 1", rect(0, 0, 9000, 6000)))
-    >>> layout.devices.append(Device("CAM-1", 3000, 3000, type="camera-fixed"))
+    >>> layout.bonding.append(Busbar("SBB-1", 3000, 3000))
     >>> left_out(layout)
-    {'devices': 1}
+    {'busbars and bonds': 1}
     """
     from ..pathways.drops import Drop, Sleeve, SurfaceRaceway
 
     items = layout.pathway_items
     counts = {
-        "outlets": len(layout.outlets),
-        "consolidation points": len(layout.consolidation_points),
-        "devices": len(layout.devices),
         "drops": sum(isinstance(i, Drop) for i in items),
         "surface raceways": sum(isinstance(i, SurfaceRaceway) for i in items),
         "sleeves without a product": sum(isinstance(i, Sleeve) and not i.product for i in items),

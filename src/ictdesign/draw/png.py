@@ -38,7 +38,7 @@ MAX_PIXELS = 40_000_000  # of the supersampled canvas, about 160 MB as RGBA
 _ARC_TOLERANCE = 0.1  # pixels an arc's flattened segments may stray from the curve
 
 
-DPI = 200.0  # pixels an inch, unless a caller says otherwise
+_DPI = 200.0  # pixels an inch, unless a caller says otherwise
 LONGEST_PX = 4000  # the longer side of a picture of a drawing too large for its own scale
 
 
@@ -51,7 +51,7 @@ def _pillow():
 
 def to_image(
     drawing: Drawing,
-    dpi: float = DPI,
+    dpi: float = _DPI,
     *,
     theme: dict[str, Style] | None = None,
     background: str | None = "#ffffff",
@@ -376,12 +376,12 @@ def page_png(drawing: Drawing) -> bytes:
     """
     _, _, w, h = drawing.view
     per_inch = 25.4 if drawing.units == "mm" else 1.0
-    if w * h * (DPI / per_inch) ** 2 <= MAX_PIXELS:
+    if w * h * (_DPI / per_inch) ** 2 <= MAX_PIXELS:
         return png_file(drawing)
     return png_file(drawing, width_px=max(1, round(LONGEST_PX * w / max(w, h))))
 
 
-def png_file(drawing: Drawing, dpi: float = DPI, theme: dict[str, Style] | None = None,
+def png_file(drawing: Drawing, dpi: float = _DPI, theme: dict[str, Style] | None = None,
              background: str | None = "#ffffff", supersample: int = 2, font: str | None = None,
              width_px: int | None = None, *, compress_level: int = 6, optimize: bool = False,
              palette: bool = False, text: dict[str, str] | None = None,

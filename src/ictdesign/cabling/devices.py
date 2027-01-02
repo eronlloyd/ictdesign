@@ -386,6 +386,7 @@ def services(layout: Layout, *, rules: str = "commercial") -> list[Service]:
     out = []
     for d in layout.devices:
         o = outlets.get(d.outlet)
+        n: int | None
         for i, jack in enumerate(d.jacks):
             port = o.jacks[jack - 1].link if o is not None and jack <= len(o.jacks) else ""
             if d.switch and d.switch_port is not None:

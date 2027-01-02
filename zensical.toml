@@ -840,6 +840,7 @@ nav = [
       { "ifc.mesh" = "reference/ifc/mesh.md" },
       { "ifc.model" = "reference/ifc/model.md" },
       { "ifc.osp" = "reference/ifc/osp.md" },
+      { "ifc.outlets" = "reference/ifc/outlets.md" },
       { "ifc.racks" = "reference/ifc/racks.md" },
       { "ifc.raised" = "reference/ifc/raised.md" },
       { "ifc.read" = "reference/ifc/read.md" },
