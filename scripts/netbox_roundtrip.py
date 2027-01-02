@@ -12,6 +12,10 @@ type, every cable's two ends and each part's id (``netbox.with_ids``) with
 
 The slug ``ipam-campus`` instead loads a two-site address plan (``network.ipam``): its VLAN
 groups, VLANs, prefixes and gateway addresses, compared with ``network.ipam.netbox.counts``.
+
+The slug ``fitted-rack`` loads three whole racks of ``spaces.fitted_racks``, with their module
+bays, module types, power ports and feeds, and the kits of ``spaces.rack_mounting``, and
+compares every field it sent with what NetBox kept.
 """
 
 import json
@@ -27,8 +31,14 @@ from ictdesign.network import ipam
 from ictdesign.network.ipam import netbox as ipam_netbox
 from ictdesign.network.netbox import counts, superpod_build, to_netbox
 from ictdesign.network.rail import superpods
+from ictdesign.spaces.fitted_racks import FittedRack, Placed, fitted_rack, fitted_to_netbox
+from ictdesign.spaces.rack_equipment import equipment
+from ictdesign.spaces.rack_mounting import mounting_to_netbox
+from ictdesign.spaces.rack_products import rack_product
+from ictdesign.spaces.racks import Device, Rack, device_type
 
 IPAM = "ipam-campus"  # the address plan's round trip, beside the generations
+FITTED = "fitted-rack"  # whole racks with their modules, power and cables
 
 URL = os.environ.get("NETBOX_URL", "http://localhost:8000").rstrip("/")
 TOKEN = os.environ.get("NETBOX_TOKEN", "")
@@ -230,17 +240,184 @@ def ipam_round_trip() -> int:
     return 1 if diff else 0
 
 
+# A fitted rack's objects, in the order they are created: where each goes in the API, what names
+# one, and which of its fields name another object, by which field of it.
+_TYPE = {"manufacturer": "slug"}
+_PARENT = {"device_type": "slug", "module_type": "model"}
+RACK_PARTS = {
+    "manufacturers": ("dcim/manufacturers/", "slug", {}),
+    "custom_fields": ("extras/custom-fields/", "name", {}),
+    "rack_types": ("dcim/rack-types/", "slug", _TYPE),
+    "device_types": ("dcim/device-types/", "slug", _TYPE),
+    "module_types": ("dcim/module-types/", "model", _TYPE),
+    "power_port_templates": ("dcim/power-port-templates/", "", _PARENT),
+    "console_port_templates": ("dcim/console-port-templates/", "", _PARENT),
+    "interface_templates": ("dcim/interface-templates/", "", _PARENT),
+    "module_bay_templates": ("dcim/module-bay-templates/", "", _PARENT),
+    "device_roles": ("dcim/device-roles/", "slug", {}),
+    "racks": ("dcim/racks/", "", {"site": "slug", "rack_type": "slug"}),
+    "devices": ("dcim/devices/", "", {"device_type": "slug", "role": "slug", "site": "slug"}),
+    "power_feeds": ("dcim/power-feeds/", "", {}),
+}
+
+
+def fitted_cases() -> list[FittedRack]:
+    """A cabled MGX rack, and two Open Racks with what it lacks: shelves that hold modules, AC and
+    DC feeds and signal jacks, in units of 48 mm, in a standard and a wide frame."""
+    shelves = (Placed(1, equipment("chassis-2ou"), load_w=3000),
+               Placed(20, equipment("battery-shelf-15kw")),
+               Placed(24, equipment("power-shelf-72kw")))  # fmt: skip
+    orv3 = FittedRack(rack_product("orv3", {"busbar": 1}), shelves, "Open Rack", "open-rack")
+    wide = FittedRack(rack_product("orw"), (Placed(4, equipment("power-shelf-160kw-hvdc")),),
+                      "Open Rack Wide", "open-rack-wide")  # fmt: skip
+    return [fitted_rack("mgx-1.2-cabled"), orv3, wide]
+
+
+def load_mounting(rack: str, device: str) -> list[str]:
+    """Give a loaded device the kit that holds it and its rack some doors, and compare them."""
+    cabinet = rack_product("cabinet-42u", {"side-panel": 2})
+    server = Device(device_type("server-2u"), 10, name=device)
+    data = mounting_to_netbox(Rack(cabinet.rack_type(), [server], name=rack), cabinet)
+    path, roles = "dcim/inventory-item-roles/", data["inventory_item_roles"]
+    create(path, missing(path, roles, "slug"))
+    (at,) = call("GET", f"dcim/devices/?name={device}")["results"]
+    items = data["inventory_items"]
+    made = create("dcim/inventory-items/", [
+        {**i, "device": at["id"], "role": {"slug": i["role"]},
+         "manufacturer": {"slug": i["manufacturer"]}} for i in items])  # fmt: skip
+    (row,) = data["racks"]
+    kept_rack = call("PATCH", f"dcim/racks/{at['rack']['id']}/", {"comments": row["comments"]})
+    pairs = [*zip(items, made, strict=True), (row, kept_rack)]
+    return [f"{i['name']}: {x}" for i, got in pairs for x in kept(i, got)]
+
+
+def load_rack(data: dict, racks: dict, panel: int) -> list[tuple[dict, dict]]:
+    """Create a fitted rack's objects, and give each row with what NetBox made of it."""
+    made = []
+    new: set[str] = set()  # the types this rack brought; the templates of the others are there
+    for kind, (path, key, refs) in RACK_PARTS.items():
+        rows = data.get(kind, [])
+        if key:
+            rows = missing(path, rows, key)
+            new |= {r[key] for r in rows}
+        elif kind.endswith("_templates"):
+            rows = [r for r in rows if r.get("device_type", r.get("module_type")) in new]
+        sent = []
+        for r in rows:
+            row = {k: {refs[k]: v} if k in refs else v for k, v in r.items()}
+            if "rack" in row:
+                row["rack"] = racks[row["rack"]]
+            if kind == "power_feeds":
+                row["power_panel"] = panel
+            sent.append(row)
+        got = create(path, sent) if sent else []
+        if kind == "racks":
+            racks.update({r["name"]: r["id"] for r in got})
+        made += list(zip(rows, got, strict=True))
+    return made
+
+
+def kept(sent: dict, got: dict) -> list[str]:
+    """The fields NetBox holds another value of than it was sent."""
+    bad = []
+    for k, v in sent.items():
+        have = got.get(k)
+        if isinstance(have, dict) and not isinstance(v, dict):
+            have = next((have[x] for x in ("value", "slug", "model", "name")
+                         if have.get(x) == v), have)  # fmt: skip
+        elif isinstance(v, dict) and isinstance(have, dict):
+            have = {x: have.get(x) for x in v}
+        same = have == v
+        if not same and isinstance(v, int | float) and not isinstance(v, bool):
+            try:
+                same = float(have) == float(v)
+            except (TypeError, ValueError):
+                same = False
+        if not same:
+            bad.append(f"{k}: sent {v!r}, got {have!r}")
+    return bad
+
+
+def fitted_round_trip() -> int:
+    """Load each of ``fitted_cases`` on one site, and compare it with what was sent."""
+    if call("GET", f"dcim/sites/?slug={FITTED}")["count"]:
+        print(f"{FITTED}: site {FITTED} exists; skipped", flush=True)
+        return 0
+    t0, failed = time.time(), 0
+    site = call("POST", "dcim/sites/", {"name": FITTED, "slug": FITTED, "status": "planned"})["id"]
+    panel = call("POST", "dcim/power-panels/", {"site": site, "name": "PNL-1"})["id"]
+    racks: dict[str, int] = {}
+    for n, rack in enumerate(fitted_cases(), 1):
+        data = fitted_to_netbox(rack, f"R{n:02}", FITTED, power_panel="PNL-1")
+        made = load_rack(data, racks, panel)
+        names = {d["name"] for d in data["devices"]}
+
+        def here(path: str, names: set = names) -> dict:
+            return {(x["device"]["name"], x["name"]): x for x in every(f"{path}?site_id={site}")
+                    if x["device"]["name"] in names}  # fmt: skip
+
+        bays, types = here("dcim/module-bays/"), {m["model"]: m["id"]
+                                                  for m in every("dcim/module-types/")}  # fmt: skip
+        create("dcim/modules/", [
+            {"device": bays[m["device"], m["module_bay"]]["device"]["id"], "status": m["status"],
+             "module_bay": bays[m["device"], m["module_bay"]]["id"],
+             "module_type": types[m["module_type"]]} for m in data["modules"]])  # fmt: skip
+        ports = here("dcim/interfaces/")
+
+        def ends(terms: list[dict], ports: dict = ports) -> list[dict]:
+            return [{"object_type": t["object_type"],
+                     "object_id": ports[t["device"], t["name"]]["id"]} for t in terms]  # fmt: skip
+
+        cables = [
+            {
+                **c,
+                "a_terminations": ends(c["a_terminations"]),
+                "b_terminations": ends(c["b_terminations"]),
+            }
+            for c in data["cables"]
+        ]
+        got = create("dcim/cables/", cables) if cables else []
+        made += [({k: v for k, v in c.items() if "terminations" not in k}, g)
+                 for c, g in zip(cables, got, strict=True)]  # fmt: skip
+        bad = [f"{r.get('name') or r.get('slug') or r.get('model')}: {x}" for r, g in made
+               for x in kept(r, g) if not x.startswith(
+                   ("rack:", "power_panel:"))]  # fmt: skip
+        power = here("dcim/power-ports/")
+        want = Counter()
+        for t, per in Counter(d["device_type"] for d in data["devices"]).items():
+            want["power"] += per * sum(p.get("device_type") == t
+                                       for p in data["power_port_templates"])  # fmt: skip
+        for m in data["modules"]:
+            want["power"] += sum(p.get("module_type") == m["module_type"]
+                                 for p in data["power_port_templates"])  # fmt: skip
+        if want["power"] != len(power):
+            bad.append(f"power ports: want {want['power']}, got {len(power)}")
+        if n == 1:
+            bad += load_mounting("R01", data["devices"][0]["name"])
+        print(f"{rack.slug}: {len(data['devices'])} devices, {len(data['modules'])} modules, "
+              f"{len(power)} power ports, {len(data['power_feeds'])} feeds, {len(cables)} cables: "
+              f"{'differs' if bad else 'same'}", flush=True)  # fmt: skip
+        for b in bad[:20]:
+            print(f"  {b}")
+        failed += bool(bad)
+    print(f"{FITTED}: {time.time() - t0:.0f} s", flush=True)
+    return 1 if failed else 0
+
+
 def main(argv: list[str]) -> int:
     sus = 1
     if "--sus" in argv:
         i = argv.index("--sus")
         sus = int(argv[i + 1])
         argv = argv[:i] + argv[i + 2 :]
-    slugs = argv or [*superpods(), IPAM]
+    slugs = argv or [*superpods(), IPAM, FITTED]
     failed = 0
     for slug in slugs:
         if slug == IPAM:
             failed += ipam_round_trip()
+            continue
+        if slug == FITTED:
+            failed += fitted_round_trip()
             continue
         t0 = time.time()
         data = with_ids(to_netbox(superpod_build(slug, sus), site=f"{slug} {sus} SU"))

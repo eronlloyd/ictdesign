@@ -1,5 +1,5 @@
-"""Every GPU cluster generation, and an address plan (#391), loaded into a live NetBox and read
-back (#194, #303).
+"""Every GPU cluster generation, an address plan (#391) and whole fitted racks (#1041), loaded into
+a live NetBox and read back (#194, #303).
 
 Deselected by default. With a NetBox at ``NETBOX_URL`` and a write token in ``NETBOX_TOKEN``,
 ``pytest --netbox=one`` runs the representative generation and ``--netbox=all`` runs them all.
@@ -25,7 +25,9 @@ REPRESENTATIVE = "dgx-vera-rubin-nvl72"
     "slug",
     [pytest.param(s, marks=pytest.mark.netbox(one=s == REPRESENTATIVE)) for s in superpods()]
     # The address plan (network.ipam): small, so pull requests run it too.
-    + [pytest.param("ipam-campus", marks=pytest.mark.netbox(one=True))],
+    + [pytest.param("ipam-campus", marks=pytest.mark.netbox(one=True))]
+    # Racks with their modules, power and mounting kits (spaces.fitted_racks): small too.
+    + [pytest.param("fitted-rack", marks=pytest.mark.netbox(one=True))],
 )
 def test_round_trip(slug):
     run = subprocess.run(
