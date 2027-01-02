@@ -564,7 +564,7 @@ def _chain_nodes(graph: Graph) -> frozenset[str]:
     return graph._ways["chain"]
 
 
-def _key(state, label):
+def _key(state: Any, label: Any) -> tuple[Any, Any]:
     """The heap's order: the cost's parts in the tie order, then the node ids."""
     cost, path = label
     if isinstance(cost, Cost):

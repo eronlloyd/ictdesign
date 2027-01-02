@@ -87,6 +87,7 @@ from .diverse import Diverse, Failure, diverse, fail
 from .explain import Alternative, Narrative, explain
 from .graph import ALGORITHM_VERSION, Edge, Graph, Node, RoutingError, build
 from .horizontal import CeilingZone, HookRun, Horizontal
+from .ranked import ranked
 from .rules import Barrier, Finding, Plenum, Rules
 from .search import Cost, Route, shortest
 from .verify import verify, verify_assignment
@@ -109,4 +110,4 @@ __all__ = ["ALGORITHM_VERSION", "Alternative", "Assignment", "Barrier", "BendPoi
            "Rules", "RoutingError", "assign", "bends", "build", "congestion", "congestion_map",
            "diverse", "explain", "fail",
            "fill_frames", "fills", "horizontal_frames", "horizontal_plan", "iso", "loss_db", "plan",
-           "shortest", "slack_plan", "verify", "verify_assignment"]  # fmt: skip
+           "ranked", "shortest", "slack_plan", "verify", "verify_assignment"]  # fmt: skip

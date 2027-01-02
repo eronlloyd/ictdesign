@@ -5,9 +5,11 @@
 * the rules it applied, each with its kind and source;
 * what the rules took out of the search, and why;
 * the route, its cost and what the rules found on it;
-* the best **alternatives**: for each component the route uses, the best route that avoids
-  it, kept when it differs, cheapest first; each says the part of the tie order it lost on
-  (violations, cost, length, mated pairs, penetrations, hops, node ids) and by how much.
+* the best **alternatives**: the routes that came next, cheapest first (``routing.ranked``),
+  each with the first component of the winner it keeps off, then the components it can't do
+  without; each says the part of the tie order it lost on (violations, cost, length, mated
+  pairs, penetrations, hops, node ids) and by how much. With a ``max_length_mm`` they are the
+  best route that avoids each component in turn, so a runner-up may be missing.
 
 The same request always gives the same narrative, word for word.
 
@@ -27,14 +29,16 @@ from typing import Any
 
 from ..precision import fmt
 from .graph import Graph, RoutingError
+from .ranked import ranked
 from .search import Cost, Route, edge_cost, shortest
 
 
 @dataclass(frozen=True, slots=True)
 class Alternative:
-    """A route the winner beat: what it ``avoids`` (the component key it was asked to keep
-    off), the ``route`` (None when there is none), and the part of the order it ``lost_on``
-    with how much worse it is there (``by``). ``lost_on`` is ``pruned`` when the only way
+    """A route the winner beat: what it ``avoids`` (the first of the winner's component keys it
+    keeps off, or "" when it takes another way through the same ones), the
+    ``route`` (None when there is none), and the part of the order it ``lost_on`` with how much
+    worse it is there (``by``). ``lost_on`` is ``pruned`` when the only way
     round it is a route the rules rule out."""
 
     avoids: str
@@ -93,7 +97,9 @@ class Narrative:
                              f"ruled out at "
                              f"{x.avoids}.")  # fmt: skip
             else:
-                what = "The shortest" if x.avoids == "nothing" else f"Avoiding {x.avoids}"
+                what = f"Avoiding {x.avoids}" if x.avoids else "Another way through the same trays"
+                if x.avoids == "nothing":
+                    what = "The shortest"
                 lines.append(f"{what}: {fmt(x.route.length_mm / 1000, 'length_m')}, lost on "
                              f"{x.lost_on.replace('_', ' ')} by {x.by}.")  # fmt: skip
                 lines += [f"  {_what(f)}: {f.message}" for f in x.route.findings]
@@ -164,6 +170,13 @@ def explain(graph: Graph, a: str, b: str, *, alternatives: int = 3, **kw: Any) -
                 pruned_alts.append(Alternative("nothing", scored, *_lost_on(win, scored)))
     seen = {win.nodes, *(x.route.nodes for x in pruned_alts if x.route)}
     found: list[Alternative] = []
+    if alternatives and kw.get("max_length_mm") is None:
+        keyed = {k: v for k, v in kw.items() if k != "max_length_mm"}
+        for alt in ranked(graph, a, b, alternatives + 1, **keyed)[1:]:
+            if alt.nodes not in seen:
+                seen.add(alt.nodes)
+                off = next((k for k in win.keys if k not in alt.keys), "")
+                found.append(Alternative(off, alt, *_lost_on(win, alt)))
     for key in win.keys:
         if key in graph.nodes and graph.nodes[key].kind == "rack":  # it can't avoid its ends
             continue
@@ -182,9 +195,9 @@ def explain(graph: Graph, a: str, b: str, *, alternatives: int = 3, **kw: Any) -
             continue
         seen.add(alt.nodes)
         found.append(Alternative(key, alt, *_lost_on(win, alt)))
-    ranked = sorted(found, key=lambda x: (x.route is None, x.route.cost if x.route else Cost(),
+    order = sorted(found, key=lambda x: (x.route is None, x.route.cost if x.route else Cost(),
                                           x.route.nodes if x.route else (), x.avoids))  # fmt: skip
-    return Narrative(win, applied, pruned, tuple(pruned_alts + ranked)[:alternatives])
+    return Narrative(win, applied, pruned, tuple(pruned_alts + order)[:alternatives])
 
 
 __all__ = ["Alternative", "Narrative", "explain"]
