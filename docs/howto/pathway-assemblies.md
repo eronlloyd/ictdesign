@@ -85,13 +85,13 @@ side, and each rod runs from the ceiling to just under the strut:
 >>> for q, unit, slug, name, level in bom(lay):
 ...     print(f"{q:>5.4g} {unit:<4} {slug}")
     9 each generic:basket-12x4-straight
-7.823 m    generic:strut-41x41-12ga-slotted
-19.36 m    generic:rod-3-8
-   28 each generic:hold-down-clip
+8.382 m    generic:strut-41x41-12ga-slotted
+20.74 m    generic:rod-3-8
+   30 each generic:hold-down-clip
    32 each generic:basket-splice-kit
-   28 each generic:beam-clamp-3-8
-   56 each generic:hex-nut-3-8
-   56 each generic:square-washer-3-8
+   30 each generic:beam-clamp-3-8
+   60 each generic:hex-nut-3-8
+   60 each generic:square-washer-3-8
    10 each generic:basket-field-bend-kit
 ```
 
@@ -135,14 +135,14 @@ these are made up:
 >>> order = buy(bom(lay), products)
 >>> for x in order.lines:
 ...     print(x.packs, "x", x.pack.vendor_part, f"for {x.quantity:.4g}", x.product.unit)
-7 x R-3M for 19.36 m
-2 x N-50 for 56 each
+7 x R-3M for 20.74 m
+2 x N-50 for 60 each
 >>> # The total leaves out what has no product yet
 >>> order.priced.totals, len(order.unmatched)
 ({'USD': Decimal('98.50')}, 7)
 ```
 
-`buy` takes the cheapest pack when each has a price, two boxes of 50 here rather than 56 single
+`buy` takes the cheapest pack when each has a price, two boxes of 50 here rather than 60 single
 nuts. Rod is taken end to end, so buy more where the offcuts are too short to use.
 
 An assembly that comes built is a product too. [`needs`](../reference/parts/products.md) counts the
