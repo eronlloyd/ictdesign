@@ -16,8 +16,8 @@ can reach, and lists what to settle before the first trench.
 ...         f"{homes:5} homes: {len(net.fdhs)} hubs, {len(net.splitters)} splitters, "
 ...         f"{net.olts} OLTs, {loss_db:.1f} dB at worst"
 ...     )
-  500 homes: 4 hubs, 20 splitters, 2 OLTs, 25.7 dB at worst
- 1000 homes: 8 hubs, 41 splitters, 4 OLTs, 26.0 dB at worst
+  500 homes: 4 hubs, 20 splitters, 2 OLTs, 22.7 dB at worst
+ 1000 homes: 8 hubs, 41 splitters, 4 OLTs, 23.0 dB at worst
 ```
 
 The hubs, splitters and OLTs double, and the worst loss barely moves. The [how-to guide for a
@@ -36,15 +36,15 @@ km       1:8    1:16    1:32    1:64
 >>> for km in (2, 5, 10, 15, 20):
 ...     area = plan_area("One hub", 125, distance_m=km * 1000, take_rate_pct=60, pon_class="xgs-pon-n1")
 ...     print(f"{km:2}  " + "".join(f"{o.margin_db:8.1f}" for o in area.options))
- 2      12.1     8.6     5.2     1.8
- 5      10.6     7.2     3.8     0.4
-10       8.3     4.8     1.4    -2.0
-15       5.9     2.4    -0.9    -4.3
-20       3.6     0.1    -3.3    -6.7
+ 2      15.1    11.6     8.2     4.8
+ 5      13.7    10.2     6.8     3.4
+10      11.3     7.8     4.4     1.0
+15       8.9     5.4     2.1    -1.3
+20       6.6     3.1    -0.3    -3.7
 ```
 
-Each number is the margin in decibels, and a negative one doesn't work. This table is a
-first estimate. The finished design counts more splices and its attenuator, so it reaches less:
+Each number is the margin in decibels, and a negative one doesn't work. Keep about 3 dB
+of it for repairs and aging. This table is a first estimate. The finished design counts more splices and its attenuator, so it reaches less:
 
 ```pycon
 >>> from ictdesign.network.pon import port_reach
@@ -54,10 +54,10 @@ first estimate. The finished design counts more splices and its attenuator, so i
 >>> reach = port_reach(net.odns[longest.name].graph, longest.olt_port, pon_class="xgs-pon-n1")
 >>> far = reach.onts["ONT-P-0418"]
 >>> far.fiber_km, far.limit, round(far.spare_km, 1)
-(1.8376, 'power budget', 6.5)
+(1.8376, 'power budget', 12.8)
 ```
 
-The farthest home could be 6.5 km farther, so about 8 km from the central office. Past that, first
+The farthest home could be 12.8 km farther, so about 14 km from the central office, with nothing kept for repairs. Past that, first
 leave out the attenuator, since a long path no longer needs one. Then there are three more answers:
 split less, buy optics of a higher class, or put a small OLT nearer to the homes.
 

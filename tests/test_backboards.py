@@ -6,10 +6,12 @@ from dataclasses import replace
 import pytest
 
 from ictdesign import serialize
+from ictdesign.cabling.enclosures import Enclosure
 from ictdesign.draw import to_svg
 from ictdesign.ifc import ifc_model
 from ictdesign.pathways import systems
 from ictdesign.pathways.components import components
+from ictdesign.pathways.drops import PullBox
 from ictdesign.pathways.moves import check_moves
 from ictdesign.pathways.pull_status import pull_run
 from ictdesign.planning.floor.quantities import quantities
@@ -219,3 +221,43 @@ def test_only_the_first_piece_of_a_split_riser_keeps_its_foot():
                                 product="conduit:emt-53", foot_mm=200))  # fmt: skip
     systems.create(lay, "Riser", ["C-1"]).between((3000, 500), (4000, 500)).elevate(2200)
     assert [w.foot_mm for w in lay.pathways] == [200, None, None]
+
+
+def _boxed(x_mm=0.0, y_mm=1200.0, up_mm=1500.0, size_mm=300.0):
+    """A room with a conduit up the middle of its west wall's board, and a pull box on it."""
+    room = Layout(Floor("TR-1", rect(0, 0, 3600, 2400), ceiling_mm=3300))
+    room.backboards.append(Backboard("BB-1", (0, 1800), (0, 600)))  # 152 to 2,591 mm high
+    room.pathways.append(Pathway("C-1", ((x_mm, 0), (x_mm, 2400)), elevation_mm=up_mm,
+                                 product="conduit:emt-53"))  # fmt: skip
+    room.pathway_items.append(PullBox("PB-1", x_mm, y_mm, "C-1", size_mm))
+    return room
+
+
+@pytest.mark.parametrize(("where", "found"), [
+    ({}, []),
+    ({"y_mm": 750}, []),  # its edge on the board's end
+    ({"y_mm": 740}, ["backboard-box"]),
+    ({"y_mm": 200}, ["backboard-box"]),  # 24 in from the board, less than half a box
+    ({"y_mm": 600 - 150 - 610}, []),  # further: it was never meant for the board
+    ({"up_mm": 2500}, ["backboard-box"]),  # over its top
+    ({"up_mm": 3250, "size_mm": 80}, []),  # well over it, at the ceiling
+    ({"x_mm": 1800}, []),  # out in the room
+    ({"y_mm": 300, "x_mm": 3600}, []),  # on the other wall
+])  # fmt: skip
+def test_a_pull_box_is_on_the_board_or_away_from_it(where, found):
+    assert _kinds(_boxed(**where)) == found
+
+
+def test_a_wall_enclosure_is_checked_on_the_plan():
+    room = _boxed()
+    room.enclosures.append(Enclosure("TE-1", 100, 1200, "te-wall-6u"))
+    assert check(room) == []
+    room.enclosures.append(Enclosure("TE-2", 100, 2000, "te-wall-6u"))
+    [p] = check(room)
+    assert (p.kind, p.refs, p.warning) == ("backboard-box", ("BB-1", "TE-2"), True)
+
+
+def test_a_conduit_body_needs_no_board():
+    room = _boxed(y_mm=300)
+    room.pathway_items[0] = PullBox("LB-1", 0, 300, "C-1", body="LB")
+    assert check(room) == []

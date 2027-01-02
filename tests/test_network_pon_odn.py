@@ -123,8 +123,9 @@ def test_tapped_builder():
     onts = [n for n, a in t.graph.nodes.items() if a["role"] == "ont"]
     assert len(onts) == 24
     assert t.graph.nodes["tap-2"]["site"] == "CLOSURE 2"
-    # A 10 % tap and a 1:8 lose more than B+ allows; C+ has room.
-    tight = pon.port_reach(t.graph, pon_class="gpon-b-plus", write=False)
+    # A 10 % tap and a 1:8 leave B+ less than the 3 dB to keep; C+ has room.
+    assert pon.port_reach(t.graph, pon_class="gpon-b-plus", write=False).passes
+    tight = pon.port_reach(t.graph, pon_class="gpon-b-plus", margin_db=3, write=False)
     assert tight.onts["ont-1"].limit == "power budget" and not tight.onts["ont-1"].passes
     assert pon.port_reach(t.graph, pon_class="gpon-c-plus", write=False).passes
     with pytest.raises(PonError):

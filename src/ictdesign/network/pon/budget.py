@@ -2,12 +2,13 @@
 
 ``ont_budgets`` walks each path from the OLT to an ONT, as ``ont_losses`` does, and works out
 two losses at each direction's wavelength: the most the path can lose (fiber, connectors,
-splices, the most ITU-T G.671 clause 6.6 lets each splitter lose, and the cable margin) and the
-least (the splitters' G.671 minimum, and fiber at ``min_fiber_db_per_km``, with no connector,
-splice or margin allowance). From the class's launch powers it gives the lowest and highest
-mean power each receiver sees: the lowest against the sensitivity and path penalty, the highest
-against the overload. The least loss is also checked against the class's minimum attenuation: a
-path that loses less needs an attenuator, even where the receiver copes.
+splices and the most ITU-T G.671 clause 6.6 lets each splitter lose) and the least (the splitters'
+G.671 minimum, and fiber at ``min_fiber_db_per_km``, with no connector or splice). From the
+class's launch powers it gives the lowest and highest mean power each receiver sees: the lowest
+against the sensitivity and path penalty, the highest against the overload. The least loss is also
+checked against the class's minimum attenuation: a path that loses less needs an attenuator, even
+where the receiver copes. The cable margin is kept for repairs and aging, not lost:
+``keeps_margin`` says whether a path that works also has it.
 
 >>> from ictdesign.network.pon import gpon, ont_budgets
 >>> plan = gpon([8, 4], feeder_m=2000, distribution_m=[400], drop_m=60)
@@ -15,9 +16,9 @@ path that loses less needs an attenuator, even where the receiver copes.
 >>> b.downstream.wavelength_nm, b.upstream.wavelength_nm
 (1577, 1270)
 >>> round(b.downstream.rx_min_dbm, 2), round(b.downstream.sensitivity_margin_db, 2)
-(-23.34, 3.66)
+(-20.34, 6.66)
 >>> round(b.upstream.rx_min_dbm, 2), round(b.upstream.sensitivity_margin_db, 2)
-(-21.76, 3.24)
+(-18.76, 6.24)
 >>> round(b.min_loss_db, 2), b.passes
 (13.6, False)
 >>> b.problems[0]
@@ -60,7 +61,24 @@ class LinkBudget:
 
     @property
     def max_loss_db(self) -> float:
-        return self.max_loss.total_db
+        """The most the path itself can lose, without the cable margin."""
+        return self.max_loss.nominal_db
+
+    @property
+    def design_margin_db(self) -> float:
+        """The cable margin the design wants to keep."""
+        return self.max_loss.margin_db
+
+    @property
+    def spare_db(self) -> float:
+        """What the path leaves of this direction's budget: the least of the room under the
+        class maximum and the power above the sensitivity (negative: short)."""
+        return min(self.sensitivity_margin_db, self.link.max_loss_db - self.max_loss_db)
+
+    @property
+    def keeps_margin(self) -> bool:
+        """Whether the direction passes and still has the cable margin to spare."""
+        return self.passes and at_least(self.spare_db, self.design_margin_db)
 
     @property
     def rx_min_dbm(self) -> float:
@@ -146,6 +164,16 @@ class OntBudget:
     def passes(self) -> bool:
         return not self.problems
 
+    @property
+    def spare_db(self) -> float:
+        """What the path leaves of the budget, in whichever direction leaves less."""
+        return min(self.downstream.spare_db, self.upstream.spare_db)
+
+    @property
+    def keeps_margin(self) -> bool:
+        """Whether the path passes and still has the cable margin to spare both ways."""
+        return self.passes and self.downstream.keeps_margin and self.upstream.keeps_margin
+
 
 def ont_budgets(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plus",
                 connectors_per_splitter: int = 2, end_connectors: int = 2,
@@ -159,7 +187,8 @@ def ont_budgets(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-pl
     ``min_insertion_loss_db``, else its ``insertion_loss_db``; for an unbalanced splitter or
     tap, its port's ``port_min_loss_db``, else ``port_loss_db``) and fiber at
     ``min_fiber_db_per_km``, which is 0 unless you know the cable's lowest coefficient, so the
-    overload check errs safe. With ``write`` the ONT nodes get ``rx_downstream_dbm`` and
+    overload check errs safe. ``margin_db`` is the cable margin to keep: it never makes a path
+    fail (``OntBudget.keeps_margin``). With ``write`` the ONT nodes get ``rx_downstream_dbm`` and
     ``rx_upstream_dbm`` (the lowest power each receiver sees) and ``budget_passes``."""
     cls = path_class(pon_class)
     try:

@@ -12,11 +12,11 @@ its loss and margin. The losses are written back on the ONT nodes (``loss_db``, 
 >>> len([n for n, a in plan.nodes.items() if a["role"] == "ont"])
 32
 >>> losses = ont_losses(plan)
->>> round(losses["ont-1"].loss.total_db, 2), losses["ont-1"].passes
-(25.34, True)
+>>> round(losses["ont-1"].loss.nominal_db, 2), losses["ont-1"].passes
+(22.34, True)
 >>> xgs = ont_losses(plan, pon_class="xgs-pon-n1-up", write=False)
->>> round(xgs["ont-1"].loss.total_db, 2), round(xgs["ont-1"].margin_db, 2)
-(25.76, 3.24)
+>>> round(xgs["ont-1"].loss.nominal_db, 2), round(xgs["ont-1"].margin_db, 2)
+(22.76, 6.24)
 """
 
 import itertools
@@ -109,7 +109,7 @@ def gpon(splits: Sequence[int], feeder_m: float, *, distribution_m: Sequence[flo
 
 @dataclass(frozen=True, slots=True)
 class OntLoss:
-    """The path from the OLT to one ONT, its link attenuation, and the class's range."""
+    """The path from the OLT to one ONT, its loss, and the class's range."""
 
     ont: Hashable
     path: tuple[Hashable, ...]
@@ -118,13 +118,19 @@ class OntLoss:
 
     @property
     def margin_db(self) -> float:
-        """Attenuation left before the class maximum (negative: over)."""
-        return self.range_db[1] - self.loss.total_db
+        """What the path's own loss leaves of the class maximum (negative: over)."""
+        return self.range_db[1] - self.loss.nominal_db
 
     @property
     def passes(self) -> bool:
+        """Whether the path's own loss is within the class's range."""
         low, high = self.range_db
-        return at_least(self.loss.total_db, low) and within(self.loss.total_db, high)
+        return at_least(self.loss.nominal_db, low) and within(self.loss.nominal_db, high)
+
+    @property
+    def keeps_margin(self) -> bool:
+        """Whether the path passes and still has the cable margin to spare."""
+        return self.passes and at_least(self.margin_db, self.loss.margin_db)
 
 
 def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plus",
@@ -132,17 +138,16 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
                end_connectors: int = 2, splices_per_run: int = 2,
                margin_db: float = DEFAULT_MARGIN_DB,
                write: bool = True) -> dict[Hashable, OntLoss]:  # fmt: skip
-    """The link attenuation from ``root`` to every ONT (``role == "ont"``): fiber over the path's
-    ``length_m``, ``splices_per_run`` on each run (or the leg's own ``splices``), a connector
-    pair at each end, ``connectors_per_splitter`` at each splitter and a leg's own
-    ``connectors``, the splitters' insertion loss (the most
-    ITU-T G.671 clause 6.6 allows a ``split`` of ``"1:n"`` or ``"2:n"`` at the wavelength, for
-    the node's ``reach``, or its own ``insertion_loss_db``: a tap or an unbalanced splitter,
-    which G.671 sets no values for, needs one), plus the cable margin; checked against the
-    attenuation range of ``pon_class`` (``gpon-b-plus``, ``gpon-c-plus``, ``xgs-pon-n1`` …;
-    ``-up`` for the upstream), at ``wavelength_nm`` (the class's own by default: 1490 nm for
-    GPON downstream, 1577 nm for XGS-PON, 1270 nm for its upstream). With ``write`` the
-    results go on the ONT nodes as ``loss_db``, ``margin_db`` and ``passes``.
+    """The loss from ``root`` to every ONT (``role == "ont"``): fiber over the path's ``length_m``,
+    ``splices_per_run`` on each run (or the leg's own ``splices``), a connector pair at each end,
+    ``connectors_per_splitter`` at each splitter and a leg's own ``connectors``, the splitters'
+    insertion loss (the most ITU-T G.671 clause 6.6 allows a ``split`` of ``"1:n"`` or ``"2:n"`` at
+    the wavelength, for the node's ``reach``, or its own ``insertion_loss_db``: a tap or an
+    unbalanced splitter, which G.671 sets no values for, needs one); checked against the
+    attenuation range of ``pon_class`` (``gpon-b-plus``, ``gpon-c-plus``, ``xgs-pon-n1`` …; ``-up``
+    for the upstream), at ``wavelength_nm`` (the class's own by default: 1490 nm for GPON
+    downstream, 1577 nm for XGS-PON, 1270 nm for its upstream). With ``write`` the results go on
+    the ONT nodes as ``loss_db``, ``margin_db`` and ``passes``.
 
     Parameters
     ----------
@@ -161,7 +166,8 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
     splices_per_run
         The splices on each run (a leg's own ``splices``, from ``Odn``, wins).
     margin_db
-        The cable margin.
+        The cable margin to keep, which ``OntLoss.keeps_margin`` reports; it isn't counted as
+        loss.
     write
         Whether to write the results on the ONT nodes.
 
@@ -184,7 +190,7 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
                           margin_db=margin_db, budget_db=high)  # fmt: skip
         out[n] = OntLoss(n, path, loss, (low, high))
         if write:
-            g.nodes[n].update(loss_db=round(loss.total_db, 2),
+            g.nodes[n].update(loss_db=round(loss.nominal_db, 2),
                               margin_db=round(out[n].margin_db, 2),
                               passes=out[n].passes)  # fmt: skip
     return out
@@ -218,7 +224,7 @@ def _paths(g: Graph, root: Hashable) -> dict[Hashable, tuple[tuple[Hashable, ...
 def _path_loss(g: Graph, path, meters: float, wavelength_nm: int, *,
                connectors_per_splitter: int, end_connectors: int, splices_per_run: int,
                margin_db: float, budget_db: float) -> LossResult:  # fmt: skip
-    """The most a path loses: fiber, connectors, splices, splitters and margin."""
+    """The most a path loses: fiber, connectors, splices and splitters."""
     losses = _splitter_losses(g, path, wavelength_nm)
     edges = _edge_map(g)
     legs = [edges[a, b] for a, b in itertools.pairwise(path)]

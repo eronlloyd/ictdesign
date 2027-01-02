@@ -572,7 +572,7 @@ def loss_chart(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
                  value_axis=Axis("ONTs"), category_title="Most loss on the path (dB, bin start)",
                  title=f"Worst-case loss of {len(b)} ONTs ({cls.slug})",
                  notes=(f"Class range {cls.min_loss_db:g} to {cls.max_loss_db:g} dB. Fiber, "
-                        "splices, connectors, the G.671 most a splitter may lose, and margin.",
+                        "splices, connectors and the G.671 most a splitter may lose.",
                         _notice(year)),
                  width_mm=200, height_mm=100)  # fmt: skip
     return c.drawing()

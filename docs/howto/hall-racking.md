@@ -59,8 +59,8 @@ frames the closed aisles too, so close them first:
 ...     )
 corridor 200 posts, 21.9 t, 681 kg on a post, 2 hung, hss-4x4x3/16
 corridor 294 posts, 19.8 t, 331 kg on a post, 2 hung, hss-3x3x3/16
-pod      294 posts, 17.5 t, 331 kg on a post, 37 hung, hss-3x3x3/16
-pod      200 posts, 13.8 t, 357 kg on a post, 38 hung, hss-3x3x3/16
+pod      294 posts, 17.5 t, 331 kg on a post, 38 hung, hss-3x3x3/16
+pod      200 posts, 13.8 t, 357 kg on a post, 39 hung, hss-3x3x3/16
 ```
 
 A choice that fails a check is never in the list. The order is the fewest tray supports still hung from the

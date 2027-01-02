@@ -115,3 +115,7 @@ TIA-607 is a paid standard, so the TBB table and the minimum sizes are as publis
 specifications reproduce them, and each row is flagged to be checked against the standard
 ([#178](https://github.com/eronlloyd/ictdesign/issues/178)).
 [Schematics](../topics/schematics.md#identifiers-and-bonding) covers the bonding symbols.
+
+To buy it, [`spaces.bonding_parts`](../reference/spaces/bonding_parts.md) counts the busbar kits,
+conductors, lugs, clamps and taps of a room's floor plan, and finds a busbar with no room for its
+lugs: see [Make assemblies and count them in one bill](assemblies.md#count-the-bonding).

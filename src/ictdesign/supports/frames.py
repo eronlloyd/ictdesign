@@ -27,7 +27,14 @@ holds every member its rod passes through, so one pair of rods carries every tie
 
 Other ways to hold a member: a ``Joint`` hangs it under another member with channel nuts, a
 hanger's ``hung_from`` hangs the rod from a member instead of the structure, and a ``Seat``
-fixes the member straight to the structure. ``supports.checks`` checks the loads.
+fixes the member straight to the structure. A ``Post`` stands under it, on the floor or on a
+cabinet, and ``stand`` puts a pair of posts under every tier:
+
+>>> s = stand("S1", (Tier(2400, 600),), braced=True)
+>>> [m.name for m in s.members], [p.name for p in s.posts]
+(['tier-1'], ['post-1', 'post-2'])
+
+``supports.checks`` checks the loads.
 """
 
 from __future__ import annotations
@@ -36,13 +43,14 @@ import math
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from ..parts.assembly import Line, PartType
 from ..precision import PARALLEL, snap
 from .strut import Profile, SupportError, anchor, hole_factor, nut, profile, rod
 
-__all__ = ["Member", "Hanger", "Joint", "Seat", "Frame", "Tier", "trapeze", "anchor_part",
-           "cut_list"]  # fmt: skip
+__all__ = ["Member", "Hanger", "Joint", "Seat", "Post", "Frame", "Tier", "trapeze", "stand",
+           "anchor_part", "cut_list"]  # fmt: skip
 
 _TOL_MM = 1.0  # how far off a member's axis a rod still passes through it
 OVERHANG_MM = 127.0  # a trapeze strut past each side of what it carries: 5 in (trapeze-width)
@@ -158,6 +166,45 @@ class Seat:
 
 
 @dataclass(frozen=True, slots=True)
+class Post:
+    """A length of channel standing up at a plan point, from ``bottom_mm`` to ``top_mm``. It holds
+    each member that passes it: bolted to its side with ``nuts`` channel nuts of a ``size``, or
+    lying on its top. ``stands_on`` says what is under its base. ``braced`` says that its top is
+    held sideways, by a wall or by trays fixed to one; a top that can sway makes the post carry
+    only what one twice its height would."""
+
+    name: str
+    x_mm: float
+    y_mm: float
+    bottom_mm: float
+    top_mm: float
+    profile: str = "41x41-12ga"
+    hole: str = "slotted"
+    stands_on: str = "floor"
+    braced: bool = False
+    nuts: int = 2
+    size: str = "1/2"
+
+    def __post_init__(self):
+        hole_factor(self.hole)
+        nut(self.size, self.section.gauge)
+        if self.top_mm <= self.bottom_mm:
+            raise SupportError(f"{self.name}: a post's top must be above its bottom.")
+        if self.nuts < 1:
+            raise SupportError(f"{self.name}: a post needs at least one nut for each member.")
+
+    @property
+    def length_mm(self) -> float:
+        """Its cut length."""
+        return self.top_mm - self.bottom_mm
+
+    @property
+    def section(self) -> Profile:
+        """Its channel profile."""
+        return profile(self.profile)
+
+
+@dataclass(frozen=True, slots=True)
 class Frame:
     """Members with what holds them. It counts as an assembly of its ``parts``."""
 
@@ -166,10 +213,11 @@ class Frame:
     hangers: tuple[Hanger, ...] = ()
     joints: tuple[Joint, ...] = ()
     seats: tuple[Seat, ...] = ()
+    posts: tuple[Post, ...] = ()
     kind: str = field(default="strut-frame", init=False)
 
     def __post_init__(self):
-        names = Counter(p.name for p in (*self.members, *self.hangers, *self.seats))
+        names = Counter(p.name for p in (*self.members, *self.hangers, *self.seats, *self.posts))
         twice = [n for n, count in names.items() if count > 1]
         if twice:
             raise SupportError(f"{self.name}: {', '.join(twice)} is named twice.")
@@ -185,6 +233,9 @@ class Frame:
         for s in self.seats:
             if not 0 <= s.at_mm <= self.member(s.member).length_mm + _TOL_MM:
                 raise SupportError(f"{self.name}: {s.name} is off the end of {s.member}.")
+        for p in self.posts:
+            if not any(p in (q for _, q in self.posted_on(m.name)) for m in self.members):
+                raise SupportError(f"{self.name}: {p.name} holds no member.")
         self.order()
 
     def member(self, name: str) -> Member:
@@ -219,6 +270,16 @@ class Frame:
                 out.append((int(t) if t == int(t) else t, h))
         return sorted(out, key=lambda p: (p[0], p[1].name))
 
+    def posted_on(self, member: str) -> list[tuple[float, Post]]:
+        """The posts that hold a member, each with how far along the member it is."""
+        m = self.member(member)
+        out = []
+        for p in self.posts:
+            t = m.along(p.x_mm, p.y_mm)
+            if t is not None and p.bottom_mm < m.underside_mm <= p.top_mm + _TOL_MM:
+                out.append((t, p))
+        return sorted(out, key=lambda q: (q[0], q[1].name))
+
     def holders(self, member: str) -> list[str]:
         """The members a member hangs from, by a joint or a rod."""
         found = [j.on for j in self.joints if j.member == member]
@@ -243,7 +304,7 @@ class Frame:
 
     def parts(self) -> tuple[Line, ...]:
         """Its channel and rod by length, anchors, nuts and washers. A rod has a nut and a
-        square washer above and below each member it holds."""
+        square washer above and below each member it holds, and a post has a base."""
         length: dict[PartType, float] = {}
         count: dict[PartType, int] = {}
 
@@ -265,24 +326,44 @@ class Frame:
                 add(anchor_part(h.anchor, h.size), 1)
         for s in self.seats:
             add(anchor_part(s.anchor, s.size), 1)
+        for q in self.posts:
+            p = _channel(q)
+            length[p] = length.get(p, 0) + q.length_mm / 1000
+            add(PartType("generic:strut-post-base", "Post base for strut channel", "post-base",
+                         "accessory"), 1)  # fmt: skip
         for m in self.members:
             for _, h in self.hung_on(m.name):
                 for kind, label in (("hex-nut", "Hex nut"), ("square-washer", "Square washer")):
                     add(PartType(f"generic:{kind}-{_flat(h.size)}", f"{label}, {h.size} in", kind,
                                  "hardware"), 2)  # fmt: skip
-        for j in self.joints:
-            add(_nut(j.size), j.nuts)
-            add(PartType(f"generic:strut-bolt-{_flat(j.size)}", f"Hex bolt, {j.size} in",
-                         "strut-bolt", "hardware"), j.nuts)  # fmt: skip
+        bolted = [(j.size, j.nuts) for j in self.joints]
+        bolted += [(q.size, q.nuts) for m in self.members for _, q in self.posted_on(m.name)]
+        for size, nuts in bolted:
+            add(_nut(size), nuts)
+            add(PartType(f"generic:strut-bolt-{_flat(size)}", f"Hex bolt, {size} in",
+                         "strut-bolt", "hardware"), nuts)  # fmt: skip
         return (*(Line(p, round(q, 4)) for p, q in length.items()),
                 *(Line(p, n) for p, n in count.items()))  # fmt: skip
+
+
+class _Channel(Protocol):
+    """A length of channel: a member, a post, or a bracket's arm."""
+
+    @property
+    def section(self) -> Profile: ...
+
+    @property
+    def hole(self) -> str: ...
+
+    @property
+    def length_mm(self) -> float: ...
 
 
 def _flat(size: str) -> str:
     return size.replace("/", "-")
 
 
-def _channel(m: Member) -> PartType:
+def _channel(m: _Channel) -> PartType:
     s = m.section
     holes = "" if m.hole == "solid" else f", {m.hole.replace('-', ' ')}"
     return PartType(f"generic:strut-{s.slug}-{m.hole}", s.name + holes, "strut",
@@ -373,6 +454,61 @@ def trapeze(name: str, tiers: Sequence[Tier], top_mm: float, *, profile: str = "
     return Frame(name, members, hangers)
 
 
+def stand(name: str, tiers: Sequence[Tier], bottom_mm: float = 0.0, *,
+          bars_mm: Sequence[float] = (0.0,), stands_on: str = "floor", braced: bool = False,
+          profile: str = "41x41-12ga", post: str = "41x41-12ga",
+          hole: str = "slotted") -> Frame:  # fmt: skip
+    """A frame that stands on posts: a strut under each tier between two posts, centered on the
+    origin along x, as a trapeze is.
+
+    It stands on the floor, or on the top of a cabinet with
+    ``bottom_mm`` its height and two places in ``bars_mm``, one near its front and one near its
+    back:
+
+    >>> top = stand("R1", (Tier(2600, 450),), 2200, bars_mm=(-400, 400), stands_on="cabinet")
+    >>> [m.name for m in top.members], len(top.posts)
+    (['tier-1-1', 'tier-1-2'], 4)
+
+    Parameters
+    ----------
+    name
+        The frame's name.
+    tiers
+        Its levels; every strut is as long as the widest needs.
+    bottom_mm
+        The height its posts stand at.
+    bars_mm
+        Where each pair of posts is, along y.
+    stands_on
+        What is under the posts.
+    braced
+        The posts' tops are held sideways, by a wall or by trays fixed to one. A taller one needs
+        that.
+    profile, post, hole
+        The struts' channel, the posts', and the hole pattern of both.
+
+    Returns
+    -------
+    Frame
+        The frame, its struts ``tier-1``, ``tier-2`` from the top and its posts ``post-1``,
+        ``post-2`` from the start of the struts; with more than one place in ``bars_mm`` each has
+        the place's number after it.
+    """
+    if not tiers or not bars_mm:
+        raise SupportError(f"{name}: a stand needs at least one tier and one pair of posts.")
+    half = max(t.width_mm for t in tiers) / 2 + OVERHANG_MM
+    levels = sorted(tiers, key=lambda t: -t.z_mm)
+    members, posts = [], []
+    for k, y in enumerate(bars_mm, 1):
+        end = f"-{k}" if len(bars_mm) > 1 else ""
+        members += [Member(f"tier-{i}{end}", (-half, y), (half, y), t.z_mm, profile, hole)
+                    for i, t in enumerate(levels, 1)]  # fmt: skip
+        for i, x in enumerate((INSET_MM - half, half - INSET_MM), 1):
+            posts.append(Post(f"post-{i}{end}", x, y, bottom_mm, levels[0].z_mm, post, hole,
+                              stands_on, braced))  # fmt: skip
+    return Frame(name, tuple(members), posts=tuple(posts))
+
+
 def _cut_mm(length_mm: float) -> int:
     """A length to cut, up to the next whole mm, float noise aside."""
     return math.ceil(snap(length_mm))
@@ -384,7 +520,8 @@ def cut_list(frames: Iterable[Frame]) -> list[tuple[int, str, int]]:
     channel: Counter = Counter()
     rod_cuts: Counter = Counter()
     for f in frames:
-        channel.update((_channel(m).name, _cut_mm(m.length_mm)) for m in f.members)
+        cuts: tuple[_Channel, ...] = (*f.members, *f.posts)
+        channel.update((_channel(m).name, _cut_mm(m.length_mm)) for m in cuts)
         rod_cuts.update((rod(h.size).name, _cut_mm(h.length_mm)) for h in f.hangers)
     rows = []
     for c in (channel, rod_cuts):
