@@ -1,0 +1,61 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "drawing": {
+        "default": "",
+        "type": "string"
+      },
+      "phase": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "point": {
+        "anyOf": [
+          {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "start": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "study": {
+        "additionalProperties": true,
+        "type": "object"
+      }
+    },
+    "required": [
+      "study"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}

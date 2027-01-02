@@ -90,6 +90,12 @@ numbers and call hall_plan(hall, rules). Every value in the example is made up: 
 the person for theirs. A room from a building model, a large hall, or advice on which rule to
 change needs the command `ictutils hall-plan`.
 
+Tray study (tray_study_example, tray_branches): a JSON document of racks, trays, assemblies and
+the cables between racks. Start from tray_study_example(), put in the person's own, and call
+tray_branches(study, start=["MDA"]) for how full each tray is as the cables branch out, or with
+point={"tray": ..., "x_mm": ..., "y_mm": ...} for what passes one place. The fill limits it uses
+await validation: say so.
+
 Name things as the identifier rules say (resource ictdesign://rules/identifiers, the
 TIA-606 forms such as 1DC.AD02-35:01), and see ictdesign://rules/polarity for the TIA-568.3
 polarity methods.
@@ -145,6 +151,12 @@ TOOLS: dict[str, tuple[Any, str]] = {
                   "columns and doors: the best layouts under the rules, what each goal and limit "
                   "measures, the most pods the room could hold, notes on cable lengths, "
                   "containment and equipment routes, and a floor plan as SVG when svg is true."),
+    "tray_study_example": (api.tray_study_example, "A small made-up hall's racks, trays and "
+                           "cables, as a JSON tray study to change and give to tray_branches."),
+    "tray_branches": (api.tray_branches, "Follow cables from racks, or from a point on a tray, "
+                      "through every tray they branch onto: each branch's cables by type, its fill "
+                      "step by step against the limit, where cables join and leave, and what is "
+                      "over. Draws it as SVG too, over the floor plan or as a Sankey diagram."),
 }  # fmt: skip
 
 _PLAN_CHANNEL = """\

@@ -24,6 +24,7 @@ work, the MCP server stops waiting on a call after ``MAX_SECONDS``, and drawings
 inline as SVG text (``render``).
 """
 
+import json
 import math
 from dataclasses import fields, is_dataclass
 from typing import Any
@@ -1041,6 +1042,115 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
                 raise ApiError(f"The drawing is {len(said['svg']):,} characters, past "
                                f"{MAX_SVG_CHARS:,}: leave svg out.")  # fmt: skip
     return _result(wrong, finished=found.finished, **_clean(said))
+
+
+# --- trays -------------------------------------------------------------------------------------
+
+TRAY_DRAWINGS = ("", "plan", "diagram")
+
+
+def tray_study_example() -> dict:
+    """A small made-up hall's trays and cables to change and give to ``tray_branches``.
+
+    Returns
+    -------
+    dict
+        ``study``, a tray study document (``routing.tray_records``).
+
+    Examples
+    --------
+    >>> tray_study_example()["study"]["racks"][0]["name"]
+    'HDA'
+    """
+    from .routing.tray_records import example_text
+
+    return _result([], study=json.loads(example_text()))
+
+
+def tray_branches(study: dict, start: list[str] | None = None, point: dict | None = None,
+                  phase: int | None = None, drawing: str = "") -> dict:  # fmt: skip
+    """How full each tray is as cables branch out from racks, or from a point on a tray
+    (``routing.branches``). ``tray_study_example`` gives a study to start from.
+
+    Parameters
+    ----------
+    study
+        The racks, trays, assemblies, routes and cables: a tray study document
+        (``routing.tray_records``).
+    start
+        The racks to follow cables from, by name; the study's own ``starts`` by default.
+    point
+        A point on a tray to start from instead: ``{"tray": "Row A", "x_mm": 4000, "y_mm": 1935}``.
+        Every cable that passes it is followed both ways.
+    phase
+        The trays as this phase leaves them; with everything in by default.
+    drawing
+        ``plan`` to draw the flows over the floor plan, ``diagram`` by distance; none by default.
+
+    Returns
+    -------
+    dict
+        The ``branches`` in order of distance, each with its cables by flow, its fill step by step,
+        where racks join it and where its cables leave; the fill ``rule``; the study's ``notes``;
+        and its problems, such as a tray over its limit or a cable too short.
+
+    Examples
+    --------
+    >>> r = tray_branches(tray_study_example()["study"], ["MDA"])
+    >>> [(b["tray"], b["cables"], b["status"]) for b in r["branches"]][:2]
+    [('MDA feed', 764, 'over'), ('West avenue', 254, 'ok')]
+    """
+    from .draw.svg import to_svg
+    from .routing.branch_views import branch_diagram, branch_plan
+    from .routing.branches import TrayPoint, worst
+    from .routing.tray_records import TrayRecords, run
+
+    if drawing not in TRAY_DRAWINGS:
+        raise ApiError(f"drawing is plan or diagram, or empty for none, not {drawing!r}.")
+    if start and point:
+        raise ApiError("Give start or point, not both.")
+    for what in ("racks", "trays", "assemblies", "routes", "cables", "coils"):
+        if isinstance(rows := study.get(what), list):
+            _items(rows, what)
+    if point and (missing := {"tray", "x_mm", "y_mm"} - point.keys()):
+        raise ApiError(f"point needs a tray, x_mm and y_mm: {', '.join(sorted(missing))} missing.")
+    try:
+        case = run(TrayRecords.from_dict(study))
+        at: Any = start or list(case.starts)
+        if point:
+            at = TrayPoint(str(point["tray"]), float(point["x_mm"]), float(point["y_mm"]))
+        tree = case.study.branches(at, phase=phase)
+    except (ICTDesignError, ValueError, TypeError) as e:
+        return _failed(e)
+
+    def shares(x: Any) -> list[dict]:
+        return [{"flow": s.flow, "cables": s.count, "fill_pct": s.fill_pct} for s in x.shares]
+
+    def meters(mm: float) -> float:
+        return round(mm / 1000, 2)
+
+    out = [{
+        "branch": b.number, "from": b.parent, "tray": b.pathway, "heading": b.heading,
+        "width_mm": b.width_mm, "depth_mm": b.depth_mm, "tray_tiers": b.tiers,
+        "cables": b.count, "flows": shares(b), "status": worst(b),
+        "steps": [{"from_m": meters(s.start_mm), "to_m": meters(s.end_mm), "cables": s.count,
+                   "other_cables": s.others, "fill_pct": s.fill_pct, "limit_pct": s.limit_pct,
+                   "target_pct": s.target_pct, "status": s.status} for s in b.steps],
+        "joins": [{"rack": tree.name(j.rack), "at_m": meters(j.at_mm), "cables": j.count}
+                  for j in b.joins],
+        "exits": [{"to": tree.name(x.to), "branch": x.branch, "at_m": meters(x.at_mm),
+                   "cables": x.count} for x in b.exits],
+    } for b in tree.branches]  # fmt: skip
+    said: dict[str, Any] = {"start": tree.name(tree.start), "rule": tree.rule, "branches": out,
+                            "notes": list(case.notes)}  # fmt: skip
+    if drawing:
+        d = (branch_plan(case.study.layout, tree, title=f"{case.records.name}: {said['start']}")
+             if drawing == "plan" else branch_diagram(tree))  # fmt: skip
+        said["svg"] = to_svg(d, standalone=True)
+        if len(said["svg"]) > MAX_SVG_CHARS:
+            raise ApiError(f"The drawing is {len(said['svg']):,} characters, past "
+                           f"{MAX_SVG_CHARS:,}: leave drawing out.")  # fmt: skip
+    return _result(list(case.problems), **_clean(said))
 
 
 # --- drawings ----------------------------------------------------------------------------------

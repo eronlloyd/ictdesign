@@ -3282,7 +3282,7 @@ ictdesign.pathways.ductbank.TRADE_SIZES
 ictdesign.pathways.ductbank.calculate(inp)
 ictdesign.pathways.ductbank.position_name(row, column)
 ictdesign.pathways.elevation.RouteLeg(pathway, start, end, at_mm, length_mm, elevation_mm, width_mm, depth_mm, fill_pct, turn=)
-ictdesign.pathways.elevation.route_elevation(layout, plan, cable, *, title=, supports=)
+ictdesign.pathways.elevation.route_elevation(layout, plan, cable, *, title=, supports=, paths=, coils=)
 ictdesign.pathways.elevation.route_legs(layout, plan, cable, parts=)
 ictdesign.pathways.firestop.Construction(slug, name, wall, floor, source)
 ictdesign.pathways.firestop.FirestopError
