@@ -15,7 +15,8 @@ the rooms with a capacity plan:
   no use. Its tenant is the ``IfcZone`` it is in, when it is in just one;
 * columns, walls, doors, beams, ducts, pipes, lights, sprinklers, electrical and cooling
   equipment as ``Keepout``\\s of their kind, with their height range above the floor (so a
-  duct is overhead), and spaces or openings named as shafts as ``shaft`` keepouts;
+  duct is overhead), a door with the way it swings when its ``OperationType`` says so, and
+  spaces or openings named as shafts as ``shaft`` keepouts;
 * the building's expansion joints (``Floor.joints``): an element named as one is a joint, and a gap
   in the slab or two lines of columns close together is a likely one (``ifc.building_joints``);
 * each existing ``IfcCableCarrierSegment`` as a ``Pathway`` along its long side, with its
@@ -55,12 +56,15 @@ from __future__ import annotations
 import hashlib
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from ..geometry.plan import Point, bounding_box
+from ..spaces.door_swings import PAIR
 from .building_joints import Footprint, find_joints, named, named_gap
-from .model import Element, Geometry, IfcModel
+from .model import Element, ElementType, Geometry, IfcModel
 from .read import IfcReadError
 from .tray_joins import Solid, join_trays, slope_deg, stands
 
@@ -345,8 +349,9 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
         bottom = s.bottom if s.bottom > 1.0 else 0.0
         top = None if s.top >= ceiling - 1.0 else s.top
         tag = _mark(e) if kind == "door" else ""
+        hinge, opens = _swing(e, types.get(e.type_key), s.outline) if kind == "door" else ("", "")
         keepouts.append(Keepout(tag or e.name or kind.capitalize(), s.outline, kind, bottom, top,
-                                source_id=e.key))  # fmt: skip
+                                source_id=e.key, hinge=hinge, opens=opens))  # fmt: skip
     if slabs:
         outline = max(slabs, key=lambda s: abs(_area(s.outline))).outline
     else:
@@ -439,6 +444,37 @@ def _pathway(e: Element, s: _Shape, model: IfcModel, widths: set[float]) -> Path
                    kind="overhead" if s.bottom > 0 else "underfloor", service=service,
                    depth_mm=_r(s.top - s.bottom), carrier=_carrier(e),
                    source_id=e.key)  # fmt: skip
+
+
+SQUARE_DEG = 1.0  # a door turned no further than this stands square to the building
+
+# a door's own operation types whose leaves swing one way, and the side their hinges are on, as
+# seen looking the way the door opens
+_HINGES = {"SINGLE_SWING_LEFT": -1, "SINGLE_SWING_RIGHT": 1, "DOUBLE_DOOR_SINGLE_SWING": 0}
+
+
+def _swing(e: Element, t: ElementType | None, outline: Sequence[Point]) -> tuple[str, str]:
+    """The side a door's hinge is on and the way it opens, as ``spaces.door_swings`` has them, or
+    two empty words when the model doesn't say or the door can't be said that way.
+
+    IFC has a door open toward the y axis of its own placement, and names left and right as seen
+    looking that way, so its x axis points right."""
+    for said in (e, t):
+        operation = str(dict(said.attributes).get("OperationType", "")) if said else ""
+        if operation and operation not in ("NOTDEFINED", "USERDEFINED"):
+            break
+    if operation not in _HINGES:
+        return "", ""
+    x, y = e.x_axis
+    if max(abs(x), abs(y)) < math.cos(math.radians(SQUARE_DEG)):  # in a slanted wall
+        return "", ""
+    along = ("east" if x > 0 else "west") if abs(x) > abs(y) else ("north" if y > 0 else "south")
+    x0, y0, x1, y1 = bounding_box(outline)
+    if (x1 - x0 > y1 - y0) != (along in ("east", "west")):  # its shape isn't a door's in a wall
+        return "", ""
+    opens = {"east": "north", "north": "west", "west": "south", "south": "east"}[along]
+    other = {"east": "west", "west": "east", "north": "south", "south": "north"}[along]
+    return {-1: other, 1: along, 0: PAIR}[_HINGES[operation]], opens
 
 
 def _mark(e: Element) -> str:

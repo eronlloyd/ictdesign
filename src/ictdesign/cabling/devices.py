@@ -31,9 +31,19 @@ rack are ``spaces.racks.Device``.
 ('PH-1', '2TR.A01-35:01', 'SW1', 1)
 >>> b = poe_budget(lay)["SW1"]
 >>> b.demand_w, b.headroom_w
-(7.0, 363.0)
+(6.7, 363.3)
 >>> check(lay)
 []
+
+A device can say which network it belongs to, and a switch which one its ports are on. ``check``
+then finds a device on the wrong one, and ``check_networks`` compares them with an address plan
+(``network.ipam``):
+
+>>> lay.switches[0].network = "Staff"
+>>> lay.devices[0].network = "Phones"
+>>> lay.devices[0].switch, lay.devices[0].switch_port = "SW1", 1
+>>> [p.message for p in check(lay)]
+['Device PH-1 is on the network Phones, but port 1 of SW1 is on Staff.']
 """
 
 from dataclasses import dataclass, field
@@ -51,13 +61,15 @@ from ..schedules import csv_text
 from ..spaces.floor import Layout
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..network.ipam import Plan
     from ..power.poe import BudgetResult
 
 
 __all__ = ["KINDS", "MOUNTINGS", "USE_OF", "DeviceError", "DeviceType", "device_types",
            "device_type", "Device", "AccessSwitch", "Service", "services", "device_space",
            "switch_ports", "poe_budget",
-           "Problem", "check", "SCHEDULE_HEADER", "schedule", "schedule_csv", "schedule_table",
+           "Problem", "check", "networks", "check_networks", "SCHEDULE_HEADER", "schedule",
+           "schedule_csv", "schedule_table",
            "POE_HEADER", "poe_schedule", "poe_table"]  # fmt: skip
 
 KINDS = ("phone", "camera", "access-control", "display", "computer", "printer", "building",
@@ -183,7 +195,9 @@ class Device:
     slug or a ``DeviceType`` of the user's own), plugged into ``jacks`` (counted from 1) of
     the outlet tagged ``outlet``. ``switch`` and ``switch_port`` patch it to a switch port;
     left empty, ``services`` picks the next free port of a switch in the rack its cable
-    reaches. ``draw_w`` is what this one draws, where it is known (None: its type's)."""
+    reaches. ``draw_w`` is what this one draws, where it is known (None: its type's). ``network``
+    names the network it belongs to, such as ``"Public PCs"``: the one its own port is on, for an
+    access point that carries others over the air."""
 
     tag: str
     x_mm: float
@@ -196,6 +210,7 @@ class Device:
     switch: str = ""
     switch_port: int | None = None
     draw_w: float | None = None
+    network: str = field(default="", kw_only=True)
 
     def __post_init__(self):
         if not self.tag:
@@ -244,7 +259,8 @@ class Device:
 class AccessSwitch:
     """A PoE access switch in the floor's rack named ``rack`` (its name or grid location), with
     ``ports`` access ports, a PoE ``budget_w``, its ``pse`` type and its own draw without PoE
-    (``base_w``)."""
+    (``base_w``). ``network`` names the network its ports are on, and ``port_networks`` the ports
+    on another, by number."""
 
     tag: str
     rack: str
@@ -252,18 +268,39 @@ class AccessSwitch:
     budget_w: float = 740.0
     pse: str | int = "Type 4"
     base_w: float = 0.0
+    network: str = field(default="", kw_only=True)
+    port_networks: dict[int, str] = field(default_factory=dict, kw_only=True)
 
     def __post_init__(self):
         if not self.tag:
             raise DeviceError("A switch needs a tag.")
         if self.ports < 1:
             raise DeviceError(f"Switch {self.tag} needs at least one port.")
+        for n in self.port_networks:
+            if not 1 <= n <= self.ports:
+                raise DeviceError(f"Switch {self.tag} has {self.ports} ports, so port {n} can't be "
+                                  "on a network.")  # fmt: skip
         self.poe  # noqa: B018 (refuses a bad PSE type or budget at once)
 
     @property
     def poe(self) -> Switch:
         """Its PoE budget as a ``copper.poe.Switch``."""
         return Switch(self.tag, self.budget_w, self.pse, self.base_w)
+
+    def network_of(self, port: int) -> str:
+        """The network a port is on.
+
+        Parameters
+        ----------
+        port
+            The port's number, from 1.
+
+        Returns
+        -------
+        str
+            The network's name, empty when the switch doesn't say.
+        """
+        return self.port_networks.get(port, self.network)
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,7 +341,8 @@ def services(layout: Layout, *, rules: str = "commercial") -> list[Service]:
     """Every cable of every device in ``layout.devices``, patched to a switch port. A device
     that names its ``switch`` and ``switch_port`` keeps them (its later cables on the ports
     after it); the others take the next free port, in device order, of the first switch in the
-    rack their panel port is in.
+    rack their panel port is in. A device that names its ``network`` takes no port that is on
+    another.
 
     Parameters
     ----------
@@ -330,34 +368,35 @@ def services(layout: Layout, *, rules: str = "commercial") -> list[Service]:
                 range(d.switch_port, d.switch_port + len(d.jacks))
             )
 
-    def free(rack: str) -> tuple[str, int | None]:
+    def port_on(s: AccessSwitch, network: str) -> int | None:
+        """The switch's next free port that may serve a network, taken."""
+        for n in range(1, s.ports + 1):
+            if n not in taken[s.tag] and (not network or s.network_of(n) in ("", network)):
+                taken[s.tag].add(n)
+                return n
+        return None
+
+    def free(rack: str, network: str) -> tuple[str, int | None]:
         names = racks.get(rack, {rack})
         for s in layout.switches:
-            if s.rack in names:
-                used = taken[s.tag]
-                n = next((n for n in range(1, s.ports + 1) if n not in used), None)
-                if n is not None:
-                    used.add(n)
-                    return s.tag, n
+            if s.rack in names and (n := port_on(s, network)) is not None:
+                return s.tag, n
         return "", None
 
     out = []
     for d in layout.devices:
         o = outlets.get(d.outlet)
+        n: int | None
         for i, jack in enumerate(d.jacks):
             port = o.jacks[jack - 1].link if o is not None and jack <= len(o.jacks) else ""
             if d.switch and d.switch_port is not None:
                 sw, n = d.switch, d.switch_port + i
             elif d.switch:
-                sw, n = d.switch, None
+                sw = d.switch
                 s = next((s for s in layout.switches if s.tag == d.switch), None)
-                if s is not None:
-                    used = taken[s.tag]
-                    n = next((n for n in range(1, s.ports + 1) if n not in used), None)
-                    if n is not None:
-                        used.add(n)
+                n = port_on(s, d.network) if s is not None else None
             elif port:
-                sw, n = free(_rack_of(port))
+                sw, n = free(_rack_of(port), d.network)
             else:
                 sw, n = "", None
             out.append(
@@ -409,7 +448,7 @@ def poe_budget(
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong with the devices or switches of a layout: its ``kind`` (``duplicate``,
-    ``outlet``, ``jack``, ``ports``, ``use``, ``switch``, ``switch-port``, ``pse``,
+    ``outlet``, ``jack``, ``ports``, ``use``, ``switch``, ``switch-port``, ``network``, ``pse``,
     ``budget``), a ``message`` and what it concerns (``refs``: device and switch tags)."""
 
 
@@ -418,8 +457,8 @@ def check(layout: Layout, *, method: str = "class", rules: str = "commercial") -
     outlet or jack that isn't there or that another device already uses, devices with fewer
     jacks than their type takes, jacks not cabled, a device on an outlet meant for another use
     (a warning), switches that aren't in a rack of the floor, devices no switch serves, switch
-    ports used twice or past the last, devices whose class the switch's PSE type can't give,
-    and switches over their PoE budget.
+    ports used twice or past the last, devices on a port of another network,
+    devices whose class the switch's PSE type can't give, and switches over their PoE budget.
 
     Parameters
     ----------
@@ -493,14 +532,16 @@ def check(layout: Layout, *, method: str = "class", rules: str = "commercial") -
             continue
         if not sv.switch:
             out.append(Problem(
-                "switch", f"Device {d.tag}: no switch with a free port is in the rack of "
+                "switch", f"Device {d.tag}: no switch with a free port"
+                f"{f' for the network {d.network}' if d.network else ''} is in the rack of "
                 f"{sv.panel_port}.", (d.tag,)))  # fmt: skip
             continue
         s = switches[sv.switch]
         if sv.switch_port is None or sv.switch_port > s.ports:
-            out.append(Problem(
-                "switch-port", f"Switch {s.tag} has {s.ports} ports; {d.tag} needs another.",
-                (s.tag, d.tag)))  # fmt: skip
+            short = (f"Switch {s.tag} has no free port for the network {d.network}, which {d.tag} "
+                     "is on." if sv.switch_port is None and d.network else
+                     f"Switch {s.tag} has {s.ports} ports; {d.tag} needs another.")  # fmt: skip
+            out.append(Problem("switch-port", short, (s.tag, d.tag)))
             continue
         key = (s.tag, sv.switch_port)
         if key in ports and ports[key] != d.tag:
@@ -508,6 +549,11 @@ def check(layout: Layout, *, method: str = "class", rules: str = "commercial") -
                 "switch-port", f"Port {sv.switch_port} of {s.tag} serves both {ports[key]} and "
                 f"{d.tag}.", (s.tag, ports[key], d.tag)))  # fmt: skip
         ports[key] = d.tag
+        on = s.network_of(sv.switch_port)
+        if d.network and on and d.network != on:
+            out.append(Problem(
+                "network", f"Device {d.tag} is on the network {d.network}, but port "
+                f"{sv.switch_port} of {s.tag} is on {on}.", (s.tag, d.tag)))  # fmt: skip
         if sv.powered and d.pd_class is not None:
             pse = pse_type(s.pse)
             if d.pd_class > pse.max_class:
@@ -521,6 +567,81 @@ def check(layout: Layout, *, method: str = "class", rules: str = "commercial") -
                 "budget", f"Switch {tag}: PoE demand is {b.demand_w:g} W against a "
                 f"{b.switch.budget_w:g} W budget; it would deny {', '.join(b.denied)}.",
                 (tag, *(n.split(" (")[0] for n in b.denied))))  # fmt: skip
+    return out
+
+
+def networks(layout: Layout) -> dict[str, list[str]]:
+    """The devices on each network: the one a device names, or else the one its switch port is on.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    dict[str, list[str]]
+        The devices' tags by network, in order of their names. Those on none are under ``""``.
+    """
+    switches = {s.tag: s for s in layout.switches}
+    on = {d.tag: d.network for d in layout.devices}
+    for sv in services(layout):
+        if not on[sv.device] and sv.switch in switches and sv.switch_port is not None:
+            on[sv.device] = switches[sv.switch].network_of(sv.switch_port)
+    return {name: [tag for tag, n in on.items() if n == name] for name in sorted(set(on.values()))}
+
+
+def check_networks(layout: Layout, plan: "Plan") -> list[Problem]:
+    """What doesn't agree between the networks of a layout's devices and switches and an address
+    plan: a network the plan has no subnet for, a subnet with fewer addresses than it has devices,
+    and devices on no network (a warning). A subnet with no device here is no problem: another
+    floor may have them.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    plan
+        The address plan, such as ``network.ipam.allocate`` makes. Its subnets go by the same names
+        as the networks.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
+
+    Examples
+    --------
+    >>> from ictdesign.network.ipam import Need, allocate
+    >>> from ictdesign.spaces.floor import Floor, Layout, rect
+    >>> floor = Layout(Floor("Level 1", rect(0, 0, 9000, 6000)))
+    >>> floor.devices.append(Device("PC-1", 1000, 1000, network="Public PCs"))
+    >>> floor.devices.append(Device("PC-2", 2000, 1000, network="Pubic PCs"))
+    >>> plan = allocate("10.1.0.0/24", [Need("Public PCs", hosts=24, vlan=30)])
+    >>> [p.message for p in check_networks(floor, plan)]
+    ['The address plan has no subnet for the network Pubic PCs, which PC-2 is on.']
+    """
+    subnets = {s.name: s for s in plan.subnets}
+    out: list[Problem] = []
+    on = networks(layout)
+    for name, tags in on.items():
+        many = len(tags)
+        who = tags[0] if many == 1 else f"{many} devices"
+        verb = "is" if many == 1 else "are"
+        if not name:
+            out.append(Problem("network", f"On no network: {', '.join(tags)}.", tuple(tags),
+                               "warning"))  # fmt: skip
+        elif name not in subnets:
+            out.append(Problem("network", f"The address plan has no subnet for the network {name}, "
+                               f"which {who} {verb} on.", tuple(tags)))  # fmt: skip
+        elif many > subnets[name].capacity:
+            out.append(Problem("network", f"{many} devices are on the network {name}, and its "
+                               f"subnet {subnets[name].network} has addresses for "
+                               f"{subnets[name].capacity}.", tuple(tags)))  # fmt: skip
+    for s in layout.switches:
+        for name in sorted({s.network, *s.port_networks.values()} - {"", *subnets, *on}):
+            out.append(Problem("network", f"The address plan has no subnet for the network {name}, "
+                               f"which ports of {s.tag} are on.", (s.tag,)))  # fmt: skip
     return out
 
 

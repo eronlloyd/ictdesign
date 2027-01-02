@@ -39,3 +39,17 @@ def test_another_ending_is_refused_and_writes_nothing(drawing, tmp_path, name):
     with pytest.raises(DrawingError, match=r"use \.svg, \.pdf, \.png or \.dxf"):
         drawing.save(tmp_path / name)
     assert not (tmp_path / name).exists()
+
+
+def test_a_floor_plan_at_real_size_saves_as_a_picture(tmp_path):
+    """A floor of 26 by 18 m is far past what 200 dots an inch allow."""
+    from PIL import Image
+
+    from ictdesign.draw.png import LONGEST_PX
+    from ictdesign.spaces.floor import Floor, Layout, floor_plan, rect
+
+    d = floor_plan(Layout(Floor("Level 1", rect(0, 0, 18000, 26000))))
+    d.save(tmp_path / "plan.png")
+    with Image.open(tmp_path / "plan.png") as img:
+        assert img.height == LONGEST_PX
+        assert img.width == pytest.approx(LONGEST_PX * d.view[2] / d.view[3], abs=1)

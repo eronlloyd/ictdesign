@@ -38,6 +38,10 @@ MAX_PIXELS = 40_000_000  # of the supersampled canvas, about 160 MB as RGBA
 _ARC_TOLERANCE = 0.1  # pixels an arc's flattened segments may stray from the curve
 
 
+_DPI = 200.0  # pixels an inch, unless a caller says otherwise
+LONGEST_PX = 4000  # the longer side of a picture of a drawing too large for its own scale
+
+
 def _pillow():
     try:
         import PIL  # noqa: F401
@@ -47,7 +51,7 @@ def _pillow():
 
 def to_image(
     drawing: Drawing,
-    dpi: float = 200.0,
+    dpi: float = _DPI,
     *,
     theme: dict[str, Style] | None = None,
     background: str | None = "#ffffff",
@@ -348,7 +352,36 @@ def to_image(
     return img
 
 
-def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | None = None,
+def page_png(drawing: Drawing) -> bytes:
+    """The drawing as a PNG file at ``png_file``'s own scale, or ``LONGEST_PX`` along its longer
+    side when that would be over the limit, as a floor plan at real size is.
+
+    Parameters
+    ----------
+    drawing
+        The drawing; its ``view`` is the area drawn.
+
+    Returns
+    -------
+    bytes
+        The file.
+
+    Examples
+    --------
+    >>> from ictdesign.draw import Drawing, Rect
+    >>> room = Drawing()  # 9 by 6 m, in mm
+    >>> data = page_png(room.add(Rect(0, 0, 9000, 6000)).fit(0))
+    >>> int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    (4000, 2667)
+    """
+    _, _, w, h = drawing.view
+    per_inch = 25.4 if drawing.units == "mm" else 1.0
+    if w * h * (_DPI / per_inch) ** 2 <= MAX_PIXELS:
+        return png_file(drawing)
+    return png_file(drawing, width_px=max(1, round(LONGEST_PX * w / max(w, h))))
+
+
+def png_file(drawing: Drawing, dpi: float = _DPI, theme: dict[str, Style] | None = None,
              background: str | None = "#ffffff", supersample: int = 2, font: str | None = None,
              width_px: int | None = None, *, compress_level: int = 6, optimize: bool = False,
              palette: bool = False, text: dict[str, str] | None = None,

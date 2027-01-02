@@ -581,9 +581,10 @@ ictdesign.cabling.details.cassette_detail(doc, device)
 ictdesign.cabling.details.cassettes(doc)
 ictdesign.cabling.details.needed(doc, sheet, *, devices=)
 ictdesign.cabling.details.port_patch(doc, device, *, start=, count=)
-ictdesign.cabling.devices.AccessSwitch(tag, rack, ports=, budget_w=, pse=, base_w=)
+ictdesign.cabling.devices.AccessSwitch(tag, rack, ports=, budget_w=, pse=, base_w=, *, network=, port_networks=)
+ictdesign.cabling.devices.AccessSwitch.network_of(port)
 ictdesign.cabling.devices.AccessSwitch.poe
-ictdesign.cabling.devices.Device(tag, x_mm, y_mm, type=, outlet=, jacks=, height_mm=, space=, switch=, switch_port=, draw_w=)
+ictdesign.cabling.devices.Device(tag, x_mm, y_mm, type=, outlet=, jacks=, height_mm=, space=, switch=, switch_port=, draw_w=, *, network=)
 ictdesign.cabling.devices.Device.device_type
 ictdesign.cabling.devices.Device.kind
 ictdesign.cabling.devices.Device.pd_class
@@ -599,9 +600,11 @@ ictdesign.cabling.devices.SCHEDULE_HEADER
 ictdesign.cabling.devices.Service(device, jack, outlet, panel_port, length_m, switch, switch_port, powered)
 ictdesign.cabling.devices.USE_OF
 ictdesign.cabling.devices.check(layout, *, method=, rules=)
+ictdesign.cabling.devices.check_networks(layout, plan)
 ictdesign.cabling.devices.device_space(layout, d)
 ictdesign.cabling.devices.device_type(slug)
 ictdesign.cabling.devices.device_types(kind=)
+ictdesign.cabling.devices.networks(layout)
 ictdesign.cabling.devices.poe_budget(layout, *, method=, cord_m=, rules=)
 ictdesign.cabling.devices.poe_schedule(layout, *, method=)
 ictdesign.cabling.devices.poe_table(layout, *, text_mm=, title=, method=)
@@ -1450,10 +1453,12 @@ ictdesign.draw.pens.SEP
 ictdesign.draw.pens.TYPE_CHECKING
 ictdesign.draw.pens.repen(items, drawing, table, by_layer=, t=, layer=)
 ictdesign.draw.png.FONT_FILE
+ictdesign.draw.png.LONGEST_PX
 ictdesign.draw.png.MAX_PIXELS
 ictdesign.draw.png.PngError
 ictdesign.draw.png.SEP
 ictdesign.draw.png.TYPE_CHECKING
+ictdesign.draw.png.page_png(drawing)
 ictdesign.draw.png.png_file(drawing, dpi=, theme=, background=, supersample=, font=, width_px=, *, compress_level=, optimize=, palette=, text=, design=)
 ictdesign.draw.png.png_files(drawings, workers=, **options)
 ictdesign.draw.png.to_image(drawing, dpi=, *, theme=, background=, supersample=, font=, width_px=)
@@ -2735,7 +2740,7 @@ ictdesign.network.wireless.rfof.receiver(slug)
 ictdesign.network.wireless.rfof.receivers()
 ictdesign.network.wireless.rfof.transmitter(slug)
 ictdesign.network.wireless.rfof.transmitters()
-ictdesign.network.wireless.wifi.AccessPoint(tag, x_mm, y_mm, type=, outlet=, jacks=, height_mm=, space=, switch=, switch_port=, draw_w=)
+ictdesign.network.wireless.wifi.AccessPoint(tag, x_mm, y_mm, type=, outlet=, jacks=, height_mm=, space=, switch=, switch_port=, draw_w=, *, network=)
 ictdesign.network.wireless.wifi.AccessPoint.ap_type
 ictdesign.network.wireless.wifi.AccessPoint.bands_ghz()
 ictdesign.network.wireless.wifi.AccessPoint.radios

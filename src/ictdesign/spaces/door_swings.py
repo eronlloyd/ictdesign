@@ -1,9 +1,9 @@
 """Which way the doors of a floor swing, for the plans that draw them.
 
-A building model read by ``ifc.site`` says where each door is and how wide, and not yet which way
-it swings. ``hang_doors`` adds that from the architect's door schedule: the side of the opening its
-hinge is on, and the way it opens. ``floor_plan`` then draws the leaf standing open and the arc it
-swings through.
+A building model read by ``ifc.site`` says where each door is and how wide, and which way it swings
+when the model has the door's operation. ``hang_doors`` adds the swing, or corrects it, from the
+architect's door schedule: the side of the opening its hinge is on, and the way it opens.
+``floor_plan`` then draws the leaf standing open and the arc it swings through.
 
 >>> from ictdesign.spaces.door_swings import hang_doors
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, rect
