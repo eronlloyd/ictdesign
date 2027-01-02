@@ -216,16 +216,18 @@ what is in it. A program that finds them different MUST say so and MUST NOT choo
 
 ### 5.1 The room: `room-plan`
 
-A rectangular room, seen from above with north up. Things in it are placed by **statements**, as
+A room, seen from above with north up. Things in it are placed by **statements**, as
 a designer says them ("6 in from the right side of R1"), and coordinates are worked out from
 those. So the record says why a thing is where it is, and moving R1 moves what stands beside it.
 
 | Field | Holds | |
 | --- | --- | --- |
 | `name` | the room's name | required |
-| `width_mm`, `depth_mm` | its size inside, east to west and north to south | required |
+| `width_mm`, `depth_mm` | its size inside, east to west and north to south; with an `outline`, the size of the rectangle around it | required |
+| `outline` | its corners in order, each east and south of that rectangle's northwest corner, in millimeters, for a room that isn't a rectangle | |
+| `tiles` | its floor **tiles** | |
 | `doors` | the doors, each a **door** | |
-| `items` | what stands on the floor, each an **item** | |
+| `items` | what stands on the floor or runs over it, each an **item** | |
 | `rules` | distances to keep, each a **rule** | |
 | `dropped` | rules the designer dropped, kept with the reason; they are not checked | |
 | `guides` | lines to place things from, like chalk lines, each a **guide** | |
@@ -238,9 +240,9 @@ A **door**:
 | Field | Holds | |
 | --- | --- | --- |
 | `name` | its name | required |
-| `wall` | the wall it is in: `north`, `south`, `east` or `west` | required |
+| `wall` | the wall it is in: `north`, `south`, `east` or `west`, or the number of a wall in a room with an outline | required |
 | `width_mm` | the width of the opening | required |
-| `offset_mm`, `from_wall` | how far it is from a wall beside it, and which | required |
+| `offset_mm`, `from_wall` | how far it is from a wall beside it, and which; along a numbered wall, from the end that the compass direction names | required |
 | `swing` | `in` or `out` | |
 | `hinge` | the side its hinges are on | |
 
@@ -249,12 +251,14 @@ An **item**:
 | Field | Holds | |
 | --- | --- | --- |
 | `name` | its name | required |
-| `kind` | `rack`, `panel` (electrical) or `box` (anything else) | |
+| `kind` | `rack`, `panel` (electrical), `tray` (a straight run overhead) or `box` (anything else) | |
 | `rack_type` | for a rack, the slug of its type, which gives its size | |
-| `width_mm`, `depth_mm` | for a panel or a box, its size across the front and front to back | |
-| `facing` | the way its front faces: `north`, `south`, `east` or `west` | |
+| `width_mm`, `depth_mm` | for a panel or a box, its size across the front and front to back; for a tray, `width_mm` alone | |
+| `carrier` | for a tray, what it is, such as `ladder` | |
+| `elevation_mm` | for a tray, the height of its bottom above the floor | |
+| `facing` | the way its front faces, or the way a tray runs: `north`, `south`, `east` or `west` | |
 | `clearance` | the space to keep clear: the slug of a published clearance, or a distance for each side | |
-| `at` | two **statements**, one side to side and one front to back | |
+| `at` | two **statements**, one side to side and one front to back; for a tray three, its two ends and one across it | |
 | `reason` | why it has that clearance | |
 
 A **statement**, which says where an edge is:
@@ -262,7 +266,7 @@ A **statement**, which says where an edge is:
 | Field | Holds | |
 | --- | --- | --- |
 | `edge` | `front`, `rear`, `left` or `right` of the item as seen from its front, or its `center` or `middle` line; for a guide, empty or a compass direction | required |
-| `to` | what it is measured from: a wall (`north wall`), the `room`, an item or a guide | required |
+| `to` | what it is measured from: a wall (`north wall`, or `wall 3` in a room with an outline), the `room`, a column, row or one of its tiles (`tile AC`, `tile 05`, `tile AC05`), an item or a guide | required |
 | `to_edge` | the edge of that item | |
 | `distance_mm` | the distance; without one, the two are in line | |
 | `reason` | why | |
@@ -270,6 +274,12 @@ A **statement**, which says where an edge is:
 A **rule** has the `item` and a `statement` with the least distance to keep. A **guide** has a
 `name` and a statement, `at`. A **lock** has the `name` of an item or guide and a `reason`.
 A **fire rating** has the `wall` it is about, `rating_h` in hours and a `reason`.
+
+The **tiles** have a size, `width_mm` and `depth_mm`, and one of them, `first`, has its northwest corner
+`x_mm` from the west wall and `y_mm` from the north. Columns are lettered to the east from `AA`, and
+rows numbered to the south from `01`.
+
+The walls of an `outline` are numbered from 1: wall 1 runs from the first corner to the second.
 
 **D-2. A plan always works out.** Names of items, doors and guides MUST be unique in the room, and
 use only letters, digits, dots, dashes and underscores, 40 at most. An item or guide MUST NOT be

@@ -46,9 +46,10 @@ side, its plan or a solid view, ``fitted_views`` all of them on one drawing, and
 from collections import Counter
 from dataclasses import dataclass, replace
 from functools import cache
-from typing import Any
+from typing import Any, cast
 
 from .._frozen import read_only
+from ..cabling.build import NETBOX_FIELD
 from ..data import rows
 from ..draw import (
     INK,
@@ -86,12 +87,17 @@ from .rack_equipment import (
 )
 from .rack_products import RackProduct, rack_parts, rack_product
 from .rack_products import check as _check_product
-from .racks import RackError
+from .racks import Airflow, Device, DeviceType, Rack, RackError, roles
 from .solids import Solid
 
 __all__ = ["RACK_VIEWS", "Placed", "FittedRack", "fitted_racks", "fitted_rack",
            "fitted_elevation", "fitted_view", "fitted_views", "fitted_isometric",
            "fitted_solids", "fitted_to_netbox"]  # fmt: skip
+
+
+# The role of each kind of part in spaces.racks, which colors it in a drawing.
+_ROLES = {"compute": "server", "switch": "network", "power-shelf": "power",
+          "battery-shelf": "power", "psu": "power", "bbu": "power"}  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -277,6 +283,51 @@ class FittedRack:
     def bom(self, racks: int = 1) -> list[tuple]:
         """The bill of materials of ``racks`` of them, as ``parts.assembly.bom`` gives it."""
         return _bom([Occurrence("rack", self.assembly_type(), quantity=racks)])
+
+    def as_rack(self, name: str = "") -> Rack:
+        """The rack with its equipment as ``spaces.racks`` knows it, to place on a floor. Its rack
+        type is the whole product: it has this rack's slug, so a saved floor still says which
+        product stands there, and ``planning.fitted_hall`` counts a hall of them.
+
+        Each piece is a device type with the weight and the load it has here; one that is not
+        known is left out, so see ``check`` too.
+
+        Parameters
+        ----------
+        name
+            The rack's name on the floor.
+
+        Returns
+        -------
+        Rack
+            A rack with a device for each piece.
+
+        Examples
+        --------
+        >>> rack = fitted_rack("mgx-1.2-example").as_rack("A01")
+        >>> rack.rack_type.slug, rack.rack_type.outer_depth_mm, len(rack.devices)
+        ('mgx-1.2-example', 1200.0, 41)
+        """
+        pitch = self.product.frame.pitch(self.unit)
+        kind = replace(self.product.rack_type(pitch.unit), model=self.name, slug=self.slug,
+                       source=self.source)  # fmt: skip
+        types: dict[tuple, DeviceType] = {}
+        used: Counter[str] = Counter()
+        devices = []
+        for p in self.placed:
+            e, key = p.item, (p.item, p.draws_w, p.weighs_kg)
+            if key not in types:
+                used[e.slug] += 1  # the same part with another load is a type of its own
+                slug = e.slug if used[e.slug] == 1 else f"{e.slug}-{used[e.slug]}"
+                _, high, deep = e.size_mm()
+                flow = cast("Airflow | None", e.airflow or None)
+                types[key] = DeviceType(
+                    e.name, pitch.units_for(high), airflow=flow,
+                    depth_mm=deep, weight_kg=p.weighs_kg, maximum_draw=p.draws_w,
+                    role=roles().get(_ROLES.get(e.kind, "")), slug=slug, source=e.source,
+                    interfaces=e.ports)  # fmt: skip
+            devices.append(Device(types[key], p.unit, name=p.name))
+        return Rack(kind, devices, name)
 
     def busbar_current_a(self) -> list[float]:
         """The current in the busbar at the top of each unit, from unit 1 up, in A. Every
@@ -840,20 +891,29 @@ def _control_templates(e: Equipment, owner: dict[str, str], prefix: str = "") ->
             for c in e.controls for n in c.names()]  # fmt: skip
 
 
+# NetBox refuses a value for a custom field it does not have, so the records define the two used.
+_FIELDS = {
+    "unit_mm": ("Unit height (mm)", "decimal", "dcim.racktype",
+                "Height of one rack unit: 44.45 mm, or 48 mm in an Open Rack"),
+    NETBOX_FIELD: ("ictdesign assembly", "text", "dcim.cable",
+                   "The cable assembly, as ictdesign.cabling.build reads it"),
+}  # fmt: skip
+
+
 def fitted_to_netbox(rack: FittedRack, name: str, site: str, *, status: str = "planned",
                      power_panel: str = "") -> dict[str, list[dict[str, Any]]]:  # fmt: skip
     """The rack and everything in it as NetBox objects, in the order they are created, in the
-    shape of its REST API: ``manufacturers``, ``rack_types``, ``device_types``, ``module_types``,
-    ``power_port_templates``, ``console_port_templates``, ``interface_templates``,
-    ``module_bay_templates``, ``racks``, ``device_roles``, ``devices``, ``modules``, ``cables``
-    and ``power_feeds``. They refer to each other by slug, model or name, as
-    ``spaces.netbox.to_netbox`` does.
+    shape of its REST API: ``custom_fields``, ``manufacturers``, ``rack_types``,
+    ``device_types``, ``module_types``, ``power_port_templates``, ``console_port_templates``,
+    ``interface_templates``, ``module_bay_templates``, ``racks``, ``device_roles``, ``devices``,
+    ``modules``, ``cables`` and ``power_feeds``. They refer to each other by slug, model or name,
+    as ``spaces.netbox.to_netbox`` does.
 
     Units are the rack's own: NetBox counts positions and has no unit height, so a rack of 44 OU
-    is 44 units high, with the unit in custom field ``unit_mm``. A device type is the part in
-    those units, and its slug ends in the unit. NetBox has no rail width for an Open Rack Wide,
-    so it gets the widest, 23 in. Send the data with pynetbox or the REST API: this only
-    shapes it.
+    is 44 units high, with the unit in custom field ``unit_mm``, which ``custom_fields`` defines.
+    A device type is the part in those units, and its slug ends in the unit. NetBox has no rail
+    width for an Open Rack Wide, so it gets the widest, 23 in. Send the data with pynetbox or the
+    REST API: this only shapes it.
 
     The kind of power goes in each power port's description, as NetBox has no field for it there,
     and in ``power_feeds``: with a ``power_panel``, one feed for each input from outside the rack
@@ -976,7 +1036,11 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *, status: str = "p
              if (spec := _input_for(p.item, c.kind)) and power_panel
              for port in (_POWER_KINDS[c.kind].format(n=n)
                           for n in range(1, c.quantity + 1))]  # fmt: skip
+    used = {f: _FIELDS[f] for r in (rack_type, *cables) for f in r.get("custom_fields", ())}
     return {
+        "custom_fields": [
+            {"name": f, "label": label, "type": kind, "object_types": [what], "description": says}
+            for f, (label, kind, what, says) in used.items()],
         "manufacturers": [{"name": "Generic", "slug": "generic"}],
         "rack_types": [rack_type], "device_types": types, "module_types": list(modules.values()),
         "power_port_templates": ports, "console_port_templates": consoles,

@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(81, ['25-pair-color-code', 'a-door-wired', 'aerial-clearances'])
+(82, ['25-pair-color-code', 'a-door-wired', 'aerial-clearances'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -77,6 +77,7 @@ from .osp_cables import osp_cables_compared
 from .osp_symbols import outside_plant_symbols
 from .otdr import reading_an_otdr_trace
 from .pathways import horizontal_pathways
+from .placement import placing_by_statements
 from .pluggables import breakouts, plug_id_card, rf_connectors, transceiver_names
 from .poe import poe_at_a_glance
 from .poe_bundles import poe_bundle_limits
@@ -184,6 +185,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "rail-optimized-fabrics": rail_optimized_fabrics,
     "fiber-per-gpu": fiber_per_gpu,
     "rack-anatomy": rack_anatomy,
+    "placing-by-statements": placing_by_statements,
     "bonding-riser": bonding_and_grounding_riser,
     "duct-banks": duct_banks,
     "ai-interconnects": ai_interconnects,
@@ -273,7 +275,7 @@ __all__ = [
     "leaf_spine_fabrics",
     "rail_optimized_fabrics",
     "fiber_per_gpu",
-    "rack_anatomy",
+    "rack_anatomy", "placing_by_statements",
     "bonding_and_grounding_riser",
     "duct_banks",
 ]  # fmt: skip

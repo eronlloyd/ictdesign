@@ -208,7 +208,7 @@ The next page follows the cables out from each rack in `starts`, one chart to a 
 <!-- output: d as tray-density-profile.svg -->
 ![The report's fourth page: three charts of fill along the way from the MDA to the end of rows A, B and C, all starting with the same overfull tray](images/tray-density-profile.svg)
 
-The last says whose cables fill the two fullest trays. When one is over, it tries changes that could
+The next says whose cables fill the two fullest trays. When one is over, it tries changes that could
 clear it and runs the study again with each:
 
 ```pycon
@@ -217,6 +217,64 @@ clear it and runs the study again with each:
 
 <!-- output: d as tray-density-who.svg -->
 ![The report's fifth page: the two overfull trays divided by the cabinet each cable goes to, and a table of four changes that would clear the first](images/tray-density-who.svg)
+
+Four more pages help a hall that is built and run in parts. Name its pods, or its rows or a tenant's
+cage, in the file with the racks of each, `*` standing for any letters:
+
+```json
+"pods": [
+  {"name": "Row A", "racks": ["A*"]},
+  {"name": "Row B", "racks": ["B*"]}
+]
+```
+
+The first is a seating chart ([`routing.density_maps`](../reference/routing/density_maps.md)): every
+rack as one square, set out as on the floor, with the number of cables that land in it:
+
+```pycon
+>>> # Every rack and the cables that land in it
+>>> d = pages[5]
+```
+
+<!-- output: d as tray-density-seating.svg -->
+![The report's sixth page: a square for each rack of rows A, B and C, the HDA and the MDA, with its cables counted, and the fill of the tray over each row](images/tray-density-seating.svg)
+
+Each pod's tray is then cut where it is fullest over its own racks, with every cable to scale
+([`routing.density_pods`](../reference/routing/density_pods.md)):
+
+```pycon
+>>> # The tray at each pod's door, cut
+>>> d = pages[6]
+```
+
+<!-- output: d as tray-density-doors.svg -->
+![The report's seventh page: the trays over rows A, B and C cut open with every cable drawn to scale, row A past the line where its limit is](images/tray-density-doors.svg)
+
+The trays from each start rack are also drawn as a subway map. A line is as wide as the number of
+cables in it, its color is the share of the tray's limit in use, and each stop is where a pod takes
+its cables. Distances aren't to scale:
+
+```pycon
+>>> # The trays from the MDA, a stop for each pod
+>>> d = pages[7]
+```
+
+<!-- output: d as tray-density-subway.svg -->
+![The report's eighth page: a wide red line from the MDA, 187% of its limit, that splits into row A, over its limit, row B and row C](images/tray-density-subway.svg)
+
+With more than one `phase`, the last page shows when the fullest tray runs out, and what there is to
+decide before that phase goes in:
+
+```pycon
+>>> # The buildout, phase by phase
+>>> d = pages[8]
+```
+
+<!-- output: d as tray-density-phases.svg -->
+![The report's ninth page: three bars that climb from 60% to 187% of the MDA feed's limit, what to decide before phase 2, and a row of figures for each phase](images/tray-density-phases.svg)
+
+A file that [`study_files`](../reference/planning/floor/study_file.md) writes for a planned hall
+names its pods already.
 
 ### The drawing set
 

@@ -115,9 +115,7 @@ def test_a_door_in_a_wall_that_meets_the_rooms_is_not_the_rooms():
 
 
 def test_a_door_in_a_partition_is_named_as_left_out():
-    assert door(7000, 3500, 900, 100).left_out == (
-        "D1 (door) is not in one of the room's four walls.",
-    )
+    assert door(7000, 3500, 900, 100).left_out == ("D1 (door) is not in one of the room's walls.",)
 
 
 def test_nothing_in_the_room_is_left_out_without_a_word():
@@ -153,17 +151,10 @@ def test_a_round_column_takes_the_square_around_it():
     assert positions(plan)["C1"] == pytest.approx((1000, 1000, 1400, 1400))
 
 
-@pytest.mark.parametrize(
-    "outline",
-    [
-        ((6000, 2000), (10000, 2000), (10000, 5000), (8000, 5000), (8000, 4000), (6000, 4000)),
-        ((6000, 2000), (10000, 2010), (9990, 5010), (5990, 5000)),
-    ],
-    ids=["an L", "a little turned"],
-)
-def test_a_room_that_isnt_a_square_rectangle_is_refused(outline):
-    with pytest.raises(PlanError, match="not a rectangle square to the building"):
-        from_layout(site(outline=outline), "TR 1.01")
+def test_a_room_that_is_a_little_turned_is_refused():
+    turned = ((6000, 2000), (10000, 2010), (9990, 5010), (5990, 5000))
+    with pytest.raises(PlanError, match="stands at an angle to the building"):
+        from_layout(site(outline=turned), "TR 1.01")
 
 
 def test_a_rooms_corners_may_be_off_by_the_noise_of_a_model():

@@ -18,6 +18,7 @@ from ictdesign.routing.tray_records import (
     StudyAssembly,
     StudyCable,
     StudyEnd,
+    StudyPod,
     TrayRecords,
     example,
     layout_of,
@@ -56,7 +57,22 @@ def _big_hall():
         if n not in starts
     )
     cord = (StudyAssembly(CORD, "8P8C → 8P8C, Cat6A, 60 m"),)
-    return run(TrayRecords("Big hall", cord, cables, starts=starts), lay)
+    pods = tuple(
+        StudyPod(f"Pod {i // 14 + 1}", tuple(names[i : i + 14])) for i in range(0, len(names), 14)
+    )
+    return run(TrayRecords("Big hall", cord, cables, starts=starts, pods=pods), lay)
+
+
+def _many_kinds():
+    """Seven kinds of cable in twelve phases, more than there are colors or bars for."""
+    made = tuple(StudyAssembly(f"Cord {i}", "8P8C → 8P8C, Cat6A, 60 m") for i in range(7))
+    cables = tuple(
+        StudyCable(
+            made[i % 7].name, StudyEnd(rack="MDA"), StudyEnd(rack=r), quantity=30, phase=i + 1
+        )
+        for i, r in enumerate([f"{row}{n}" for row in "AB" for n in range(1, 7)])
+    )
+    return run(replace(example(), assemblies=made, cables=cables, routes=(), coils=(), devices=()))
 
 
 CASES = {
@@ -65,6 +81,8 @@ CASES = {
     "over, one phase": lambda: _case(800),
     "two tray tiers": lambda: _case(800, tray_tier=2),
     "big hall": _big_hall,
+    "many kinds": _many_kinds,
+    "a block of cables": lambda: _case(1300),
 }
 
 
@@ -127,6 +145,73 @@ def test_a_tray_within_its_limit_says_what_room_is_left():
     words = _page(_case(600), "Who fills")
     assert "Room left before the limit" in words
     assert any("about 68 more of Cat 6A cord" in w and "25% target" in w for w in words)
+
+
+def _row(words: list[str], name: str) -> list[str]:
+    """A pod's words on the page of pod doors, to where its tray is cut."""
+    i = words.index(name)
+    return words[i : next(k for k in range(i, len(words)) if words[k].startswith("Cut in ")) + 1]
+
+
+def test_a_pods_door_is_its_tray_where_it_is_fullest():
+    """Row A carries 216 cords at 7.62 mm, 144 at 3 mm and 2 trunks at 10.7 mm: 9,850 + 1,018 +
+    180 mm² in 60,960 mm², 18.1%."""
+    words = _page(run(example()), "What hangs")
+    assert _row(words, "Row A") == [
+        "Row A", "18.1% fill", "112% of its limit, OVER", "216 × Cat 6A cord, 7.6 mm",
+        "144 × MPO-12 cord, 3 mm", "2 × 144F trunk, 10.7 mm", "Cut in Row A"]  # fmt: skip
+
+
+def test_a_pod_far_along_a_tray_is_cut_there_and_not_where_the_tray_starts():
+    """Both pods are under Row B. The one at its end sees only its own cables."""
+    cables = tuple(
+        StudyCable(CORD, StudyEnd(rack="MDA"), StudyEnd(rack=r), quantity=100) for r in ("B1", "B6")
+    )
+    pods = (StudyPod("Near", ("B1",)), StudyPod("Far", ("B6",)))
+    words = _page(run(replace(example(), cables=cables, coils=(), pods=pods)), "What hangs")
+    assert "200 × Cat 6A cord, 7.6 mm" in _row(words, "Near")
+    assert "100 × Cat 6A cord, 7.6 mm" in _row(words, "Far")
+
+
+def test_pods_with_the_same_at_their_door_are_drawn_once():
+    cables = tuple(
+        StudyCable(CORD, StudyEnd(rack="MDA"), StudyEnd(rack=f"{r}{i}"), quantity=10)
+        for r in "ABC"
+        for i in range(1, 7)
+    )
+    words = _page(run(replace(example(), cables=cables, routes=(), coils=())), "What hangs")
+    assert sum(w.endswith("% fill") for w in words) == 1
+    assert "Row A, Row B and Row C" in words
+    assert any(w.startswith("Cut in ") and w.endswith("the others are alike") for w in words)
+
+
+def test_a_report_without_pods_or_phases_has_no_page_for_them():
+    titles = [d.title for d in density_pages(run(replace(_case(5).records, pods=())))]
+    assert not [t for t in titles if t.startswith(("What hangs", "Phase by phase"))]
+
+
+def test_the_buildout_says_which_phase_goes_over_and_by_how_much():
+    """400 cords are 59.8% of the limit and 300 more make 104.7%: 32 too many (668 fit)."""
+    cables = tuple(
+        StudyCable(CORD, StudyEnd(rack="MDA"), StudyEnd(rack="B3"), quantity=n, phase=q)
+        for q, n in ((1, 400), (2, 300))
+    )
+    words = _page(run(replace(example(), cables=cables, coils=())), "Phase by phase")
+    assert "What to decide before phase 2" in words
+    assert "Phase 1 uses 60% of the limit, and phase 2 adds 45%." in words
+    assert " ".join(words).count("That is 32 of phase 2’s 300 × Cat 6A cord more than fit.") == 1
+    assert "60%" in words and "105% OVER" in words
+    fits = replace(example(), cables=(cables[0], replace(cables[1], quantity=100)), coils=())
+    assert "Every phase fits" in _page(run(fits), "Phase by phase")
+
+
+def test_a_pod_names_racks_that_are_there_once():
+    pods = (StudyPod("One", ("A*", "Z9")), StudyPod("Two", ("A1",)), StudyPod("Two", ("B*",)))
+    with pytest.raises(RoutingError) as e:
+        run(replace(example(), pods=pods))
+    assert "pods[0].racks[1]: there is no Z9" in str(e.value)
+    assert "pods[1]: A1 is in One already" in str(e.value)
+    assert "pods" in str(e.value) and "Two" in str(e.value)
 
 
 def test_the_pdf_is_the_same_every_time():

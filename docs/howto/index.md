@@ -318,6 +318,12 @@ package covers.
 - [Feed a hall at medium voltage](feed-a-hall-at-medium-voltage.md): feed a planned hall's cabinets
   800 V DC from solid state transformers outside it: the settings in the hall's file, the cabinet
   positions you gain without power racks, where the sources stand, and the single line.
+- [Count a hall of fitted racks](hall-of-fitted-racks.md): whole racks placed on a floor as one
+  product each, by hand or by the hall planner, with power, cooling, connections and materials
+  summed for the building's trades.
+- [Check a project's equipment spreadsheet](equipment-spreadsheets.md): a project's equipment list,
+  from Excel or CSV, held against the catalog: what differs, what is missing, and the decisions a
+  person makes.
 - [Make assemblies and count them in one bill](assemblies.md): make a type of your own from parts,
   place it, and put it in one bill of materials with the trays, racks, bonding, panels and cameras
   of a room.
@@ -364,6 +370,8 @@ package covers.
 - [Plan a room from the building's model](room-from-building.md): start a telecom room from the
   architect's model, place racks in it, put them back in the building, and check them against the
   next issue.
+- [Place racks by statements](place-racks-by-statements.md): lay out a telecom room by saying where
+  each rack and tray stands, move one and see the rest follow, and check clearances.
 - [Plan a large GB200 hall](plan-a-large-hall.md): a large GB200 hall of 12-unit pods from its two
   files: how many pods fit around 40 columns, how full the trays are, and what moving both MDAs into
   the first pod does to them.
@@ -548,6 +556,8 @@ package covers.
   a pipeline on an error.
 - [Design with an agent through MCP](mcp-server.md): the `ictdesign-mcp` server connected to a
   client, a design built and checked step by step, the evaluation set and the security notes.
+- [Test how well an AI agent uses the library](test-an-agent.md): twelve tasks for an AI agent that
+  has never seen the library, graded against the library's own answers.
 - [Write cabling and racks as text](text.md): assemblies, channels and racks as lines of text that
   read back into models, with errors that say how to fix them.
 - [Check a design against codes and standards](provisions.md): requirements and recommendations as

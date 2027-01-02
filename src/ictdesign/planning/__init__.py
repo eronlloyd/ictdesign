@@ -17,6 +17,10 @@
   ``floor.rules``, rule files that judge and rank hall designs (#980).
 * ``power_cooling``: CDUs, power racks and busways on a hall's plan, with the load of each row
   and pod against what feeds it, and the heat density of each pod (#980).
+* ``fitted_hall``: whole fitted racks on a floor, with their load, heat, coolant, connections
+  and materials summed by row, room and product (#1041).
+* ``fitted_planner``: fitted racks as the cabinets of the hall planner, and its layouts sorted by
+  what the building can power and cool (#1041).
 * ``structural_loads``: what a hall's cabinets, the equipment rolling in and the trays overhead
   put on its floor and roof, held against their ratings (#980).
 * ``trays``: the cable tray an AI fabric takes per route class, sized per MW of IT load like

@@ -13,6 +13,10 @@ which trays are close to it or over, where that is on the floor, and what would 
    end of each row, drawn like a road's elevation profile.
 5. **Who fills the fullest trays**: their cables by the cabinet they go to, against the limit, and
    the changes that would clear an overfull one, each run through the study again.
+6. Where the study names its pods: **the hall as a seating chart**, the cables that land in each
+   rack; **what hangs at each pod's door**; **the trays as a subway map**, a stop for each pod; and,
+   where it has more than one phase, **phase by phase** (``routing.density_maps``,
+   ``routing.density_pods``).
 
 Every page measures the same thing: the *share of the limit*, the fill divided by that tray's own
 limit, so 100% is full whether the limit is 50% fill or the 16% that lets a pulling grip pass. The
@@ -22,10 +26,12 @@ numbered drawings behind it are ``routing.tray_report``'s sheet set.
 >>> for page in density_pages(run(example())):
 ...     print(page.title)
 What the fill limit is, and why it matters
-2 of 6 trays are over their limit
+2 of 5 trays are over their limit
 Bottleneck map
 Fill along the way from MDA
 Who fills MDA feed
+What hangs at each pod’s door
+Phase by phase: when the trays run out
 """
 
 from __future__ import annotations
@@ -33,6 +39,7 @@ from __future__ import annotations
 import itertools
 import math
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
@@ -63,6 +70,7 @@ SHARE_COLORS = ((25.0, "#cde2fb"), (50.0, "#9ec5f4"), (75.0, "#5598e7"), (100.0,
 _CABLE = "#257de0"
 _REST = "Others"  # the cables of a grouped tray that do not end at the rack most of them share
 _MOST_SHARE = 250.0  # charts are cut off here; the figure beside the bar is not
+_KEYED = 8  # phases named one by one in a key
 _MOST_CABLES = 1200  # drawn one by one in the first page's trays
 _WIDEST_MM, _WIDTH_STEP_MM = 914.4, 152.4  # tray widths: every 6 in up to 36 in (NEMA VE 1)
 
@@ -156,8 +164,9 @@ def _listed(names: list[str], most: int = 6) -> str:
     return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
 
 
-def _trays(study: TrayStudy) -> list[_Tray]:
-    """Every tray tier with cables at its worst stretch, those over first, then by share."""
+def _trays(study: TrayStudy, within: Callable[[_Tray], bool] | None = None) -> list[_Tray]:
+    """Every tray tier with cables at its worst stretch, those over first, then by share. Only the
+    stretches ``within`` picks, if it is given."""
     worst: dict[tuple[str, int], _Tray] = {}
     stacks = study.stacks
     for s in study.stretches():
@@ -166,6 +175,8 @@ def _trays(study: TrayStudy) -> list[_Tray]:
             continue
         name = f"{f.pathway}, tray tier {f.tier}" if stacks[f.pathway] > 1 else f.pathway
         t = _Tray(name, s, limit_share(f))
+        if within is not None and not within(t):
+            continue
         was = worst.get((f.pathway, f.tier))
         if was is None or (t.over, t.share) > (was.over, was.share):
             worst[f.pathway, f.tier] = t
@@ -199,7 +210,17 @@ def _phases(study: TrayStudy) -> dict[int, str]:
 
 
 def _phase_key(p: _Page, x: float, y: float, shades: dict[int, str]) -> float:
-    """The phases' shades from ``x`` on; returns where the next entry goes."""
+    """The phases' shades from ``x`` on; returns where the next entry goes. Many phases are one
+    row of shades, from the first to the last."""
+    if len(shades) > _KEYED:
+        first, last = f"Phase {min(shades)}", f"{max(shades)}"
+        p.text(x, y, first, 2.7)
+        x += text_width(first, 2.7) + 1.5
+        for color in shades.values():
+            p.box(x, y - 2.6, 3.4, 3.2, color)
+            x += 3.4
+        p.text(x + 1.5, y, last, 2.7)
+        return x + 6.2 + text_width(last, 2.7)
     for phase, color in shades.items():
         p.box(x, y - 2.6, 3.4, 3.2, color)
         p.text(x + 4.8, y, f"Phase {phase}", 2.7)
@@ -1042,12 +1063,17 @@ def density_pages(case: TrayCase) -> list[Drawing]:
         The pages, in order.
     """
     from ..refsheets.layout import notice
+    from .density_maps import backbone_pages, seating_pages
+    from .density_pods import door_pages, phase_page
 
     trays = _trays(case.study)
     pages = [_limit_page(case, trays), _summary_page(case, trays), *_map_pages(case, trays)]
     pages += [_way_page(case, s) for s in case.starts]
     if trays:
         pages.append(_who_page(case, trays))
+    pages += [*seating_pages(case), *door_pages(case), *backbone_pages(case)]
+    if buildout := phase_page(case):
+        pages.append(buildout)
     for i, p in enumerate(pages, 1):
         p.text(_MARGIN, _FOOT, notice(), 2.5, _MUTED)
         p.text(_MARGIN + _WIDTH, _FOOT, f"Page {i} of {len(pages)}", 2.5, _MUTED, "end")

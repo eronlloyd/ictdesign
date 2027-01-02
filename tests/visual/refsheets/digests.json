@@ -444,6 +444,15 @@
     "letter": "90ed8ad26c104680598743d6e4475c0c91ca711ffe92cc9be47995098cf643da",
     "a4": "1cb5afd124d0c9f8467dfe434b6c4d29f88d2b0fc1ce75755c9738c96a23a70b"
   },
+  "placing-by-statements": {
+    "wide": "384a89ec970af15953a34448e1432dc3d0c2b07fc9001140864751d9d70dc4d7",
+    "letter": "ff76b727392f7d57e8a282139cbd8e1e9f0749f1879cdfd221bc44d3861ef71b",
+    "a4": "5281eb980b44583df5356ddad12b6dc66a3443c533a5f3a53190b59d9bf30d12"
+  },
+  "placing-by-statements/room": {
+    "letter": "ec475d35a7e5211f27e5e07ce01611fa773a892faa9ade1c7279742093a35d4f",
+    "a4": "58b67c4a53399c915890a2291cdd89a3029cd9fe578cfcc9c3d63737ade05486"
+  },
   "plug-id-card": {
     "letter-portrait": "77243aaf72ece5da83eec04cc0a852ac1edd15b0af8c7e5e9e3e48293f09b6cf",
     "a4-portrait": "cdbab4ae20ef6c9b220b80e23dad8b3ebbe89bf8d3b911527867f5e5de8ff8cf"

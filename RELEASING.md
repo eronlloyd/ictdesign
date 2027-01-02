@@ -52,7 +52,10 @@ list into the release pull request's description:
    `docs/blog/images/cards/<slug>.png` at about 500 px wide (see *Link preview cards* in
    `docs/contributing.md`). Its notice carries the post's year.
 7. **Lock file.** If a local uv rewrote the `revision` in `uv.lock`, put it back.
-8. **Checks.** `uv run pytest -q` (the docs doctests included) and CI are green.
+8. **Checks.** `uv run pytest -q` (the docs doctests included) and CI are green. For a
+   minor version, also [test an agent](docs/howto/test-an-agent.md) on the release branch
+   (`--release git+https://github.com/eronlloyd/ictdesign@release/0.0`) and compare its score
+   with the last release's. It doesn't hold the release.
 9. **Merge** to `main`. On the merge commit, check the version, its changelog section, and that
    `changelog.d/` holds only its README: a pull request merged after the release pull request
    leaves its fragment there, and it belongs in this version's section.

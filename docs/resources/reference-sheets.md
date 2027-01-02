@@ -531,6 +531,18 @@ A conduit takes 53% of its area for one cable, 31% for two and 40% for three or 
 - **Data:** [JSON](../howto/data/horizontal-pathways.json) · [Cables per EMT size CSV](../howto/data/horizontal-pathways-counts.csv)
 - **To be verified:** NEC Chapter 9, the edition the AHJ has adopted; ANSI/TIA-569 pathway rules (#571); J-hook figures, against the product bought (#1092)
 
+### Placing racks by statements
+
+r1 · 1 page
+
+[![Table of the lines of a room plan: “room TR-1, 12 ft x 10 ft”, East to west, then north to south; “outline 0 in x 0 in, 12 ft x 0 in, ...”, Corners of any other outline; “door D1, south wall, 36 in, 12 in from east wall”, Then: swings in, hinge east; “tiles 24 in x 24 in, AC05 at 6 in from west wall, ...”, A tile's northwest corner; “guide G1, 48 in from north wall”, A line to place things from; “rack R1, generic-2-post-45u, facing south”, Then: clearance front 36 in; “panel LP-1, 20 in x 6 in, facing west”, Has NEC working space in front; “box UPS-1, 24 in x 30 in, facing south”, Anything else on the floor; “tray T1, ladder, 12 in wide, 90 in above floor, facing east”, Faces along its run; “keep R1 front 48 in from south wall”, A least distance, checked; “lock R1”, No edit moves it; “fire-rated north wall, 1 h”, Shown on the plan. Table of statements: “left 6 in from R1 right”, A gap to another item; “front aligned with R1 front”, In line with another item; “rear 24 in from north wall”, A distance from a wall; “front 36 in from wall 3”, A wall of a room with an outline; “center aligned with room center”, In the middle of the room; “front aligned with G1”, On a guide; “left aligned with tile AC west”, On a side of a column of tiles; “front 2 in from tile 05 north”, Off a row of tiles; “left 6 in from R1 right, because they share a manager”, Why, kept with the plan. A room drawn from statements: two racks side by side with a tray over them from the west wall, and the 36 in kept clear in front. The edges of a rack: front, rear, left, right, and its center and middle lines. What is checked: Overlaps, walls, door swings, error; NEC 110.26 working space, error; Tray too low for a rack under it, error; Other clearances, warning; Distances you asked to keep, warning.](sheets/placing-by-statements.png){ loading=lazy }](sheets/placing-by-statements-letter.pdf)
+
+Say where a rack stands, and it stays true when what it stands by moves.
+
+- **Print:** [PDF, US Letter](sheets/placing-by-statements-letter.pdf) · [PDF, ISO A4](sheets/placing-by-statements-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/placing-by-statements.png) · [SVG](sheets/placing-by-statements.svg)
+- **Data:** [JSON](../howto/data/placing-by-statements.json) · [Lines of a room plan CSV](../howto/data/placing-by-statements-lines.csv) · [Statements that place something CSV](../howto/data/placing-by-statements-statements.csv)
+
 ### Pulling cable through conduit: tension, bends and which end to feed
 
 r3 · 1 page

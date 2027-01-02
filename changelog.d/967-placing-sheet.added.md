@@ -1,0 +1,1 @@
+A reference sheet, *Placing racks by statements*, with every line and statement of a `spaces.placing` room plan, and a how-to, [Place racks by statements](docs/howto/place-racks-by-statements.md): a room with its racks, floor tiles and trays, and a room that isn't a rectangle (#967).

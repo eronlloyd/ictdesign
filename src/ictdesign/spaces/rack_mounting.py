@@ -199,7 +199,7 @@ def mounting_to_netbox(
     NetBox has nowhere to list the parts of a rack itself: a ``product``'s doors, panels and
     other options go in the rack's comments. Screws and cage nuts are left out, as they are
     counted for an order and not tracked. NetBox 4.3 and later deprecate inventory items in
-    favor of modules, so check that your release still has them.
+    favor of modules, so check that your release still has them (4.7.8 does).
 
     Parameters
     ----------
