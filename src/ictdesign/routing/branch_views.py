@@ -36,7 +36,7 @@ from ..precision import EPS, at_least, close, fmt
 from ..spaces.floor import Layout
 from ..spaces.floor_plan import floor_plan
 from ..spaces.keys import rack_name
-from .branches import Branch, Branches, Step, TrayTier
+from .branches import Branch, Branches, Step, TrayTier, _key
 from .graph import Node, RoutingError
 
 FLOW_COLORS = ("#257de0", "#ee7fac", "#00b894", "#6a4ce2", "#8d6e63", "#0b7285", "#94b447")
@@ -147,7 +147,15 @@ def _groups(
                     if any(v.size_mm for v in tiers) else 1 / b.tiers)  # fmt: skip
         area = per * s.other_pct or b.width_mm
         od = math.sqrt(4 * area / s.others / math.pi)
-        out.append(("Not from the start", _OTHERS, s.others, od, s.other_pct))
+        out.append(
+            (
+                "Other cables" if len(tree.starts) != 1 else "Not from the start",
+                _OTHERS,
+                s.others,
+                od,
+                s.other_pct,
+            )
+        )
     return out
 
 
@@ -187,10 +195,9 @@ class _Cards:
                 self.packs[b.number].append((got, *pack))
 
     def _where(self, b: Branch) -> str:
-        start = self.tree.name(self.tree.start)
         stack = f"{b.tiers} × " if b.tiers > 1 else ""
         return (f"{stack}{b.width_mm:.0f} × {b.depth_mm:.0f} mm, {b.start_mm / 1000:.1f} m "
-                f"from {start}")  # fmt: skip
+                f"from {self.tree.datum}")  # fmt: skip
 
     def _tray_h(self, b: Branch, tier: int) -> float:
         deep = _size_mm(b, b.steps[0].tiers[tier - 1])[1]
@@ -430,17 +437,14 @@ class _Plan:
         self.hair_mm, self.thin = hair_mm, False  # the least width drawn, and whether it was used
         self.rank = {f: n for n, f in enumerate(tree.flows)}
         self.spans: dict[tuple[int, int], tuple[dict, dict[int, Span]]] = {}
+        self.on: dict[tuple, list] = {}  # the cables on each run, by the node they enter it by
+        for b in tree.branches:
+            for c in b._cables:
+                on, last, _ = c.at[b.number]
+                for e, here, _ in b._edges[on : last + 1]:
+                    self.on.setdefault((_key(e), here), []).append((b.number, c))
         for b in tree.branches:
             self._lay(b)
-
-    def tail(self, b: Branch, c) -> tuple[int, int]:
-        """The last run of ``c`` on ``b`` (its index in the branch's edges, and in ``c``'s)."""
-        first = b._edges[0]
-        for i, j in c.runs:
-            e, here = c.edges[i]
-            if e is first[0] and here == first[1]:
-                return j - i, j
-        raise RoutingError("A cable is not on its branch.")  # pragma: no cover
 
     def side(self, c, j: int) -> int:
         """The side cable ``c`` leaves by after its edge ``j``: -1 left, 1 right, 0 straight
@@ -458,17 +462,22 @@ class _Plan:
     def _lay(self, b: Branch) -> None:
         keyed = []
         for c in b._cables:
-            last, j = self.tail(b, c)
+            on, last, j = c.at[b.number]
             side = self.side(c, j)
             keyed.append(
-                ((c.tier, self.rank[c.flow], side, last * -side, c.far, c.request.name), c, last)
+                (
+                    (c.tier, self.rank[c.flow], side, last * -side, c.far, c.request.name),
+                    c,
+                    on,
+                    last,
+                )
             )
         keyed.sort(key=lambda x: x[0])
-        for k, (e, _, at) in enumerate(b._edges):
+        for k, (e, node, at) in enumerate(b._edges):
             if e.kind != "run":
                 continue
             step = next(s for s in reversed(b.steps) if s.start_mm <= at)
-            here = [c for _, c, last in keyed if last >= k]
+            here = [c for _, c, on, last in keyed if on <= k <= last]
             own = sum(c.request.cable.area_total_mm2 for c in here)
             limit = step.limit_pct or 2 * step.fill_pct or 100.0
             width = b.width_mm * self.width_factor
@@ -476,6 +485,18 @@ class _Plan:
             other = whole * step.other_pct / step.fill_pct if step.fill_pct else 0.0
             per = (whole - other) / own
             x = -whole / 2
+            # other branches on this run are drawn in color too: those that go the same way lie
+            # beside this one, in their order, and those that come the other way at the far side
+            beside = [0.0, 0.0, 0.0]
+            for m, c in self.on[_key(e), node]:
+                beside[(m > b.number) + 1 if m != b.number else 0] += (
+                    c.request.cable.area_total_mm2 * per)  # fmt: skip
+            _, lower, higher = beside
+            facing = sum(c.request.cable.area_total_mm2 * per
+                         for _, c in self.on.get((_key(e), e.other(node)), ()))  # fmt: skip
+            if b.tiers > 1:  # a stack keeps each tray tier's room
+                lower = higher = facing = 0.0
+            x += lower
             out: dict[str, Span] = {}
             gray: dict[int, Span] = {}  # each tray tier's cables from elsewhere, beside its own
             for v in step.tiers:
@@ -485,7 +506,8 @@ class _Plan:
                         out[c.request.name] = (x, x + w)
                         x += w
                 if v.others:
-                    w = width * v.other_pct / b.tiers / limit
+                    w = width * v.other_pct / b.tiers / limit - lower - higher - facing
+                    x, w = x + higher, max(w, 0.0)
                     gray[v.number] = (x, x + w)
                     x += w
             self.spans[b.number, k] = (out, gray)
@@ -607,22 +629,30 @@ def _draw_flows(
             joined = last is not None and last == k - 1
             if last is not None and not joined:  # through a fitting of the same tray
                 pts = _plan_line([(x, n) for x, n, _ in b._edges[last + 1 : k]])
-                for f, v, cs in _by_tier(on, tree.flows):
+                through = [c for c in on if c.at[b.number][0] < k]
+                for f, v, cs in _by_tier(through, tree.flows):
                     band(f, v, pts, lay.span(b.number, last, cs), lay.span(b.number, k, cs), f)
             pts = _plan_line([(e, here)])
             for v, gray in others.items():
+                if gray[1] - gray[0] < EPS:
+                    continue
                 n = step.tiers[v - 1].others
                 band("others", v, pts, gray, gray, f"{n} cables not from the start")
             for f, v, cs in _by_tier(on, tree.flows):
                 now = lay.span(b.number, k, cs)
-                was = lay.span(b.number, last, cs) if joined and last is not None else now
+                before = [c for c in cs if c.at[b.number][0] < k]  # the rest join here
+                was = (
+                    lay.span(b.number, last, before)
+                    if joined and before and last is not None
+                    else now
+                )
                 n = sum(c.request.cable.count for c in cs)
                 band(f, v, pts, was, now, f"{_name(b)}: {n:,} {f}", blend=300.0)
             last = k
         # where they leave: to the next branch, or down to a rack
         gone: dict[tuple, list] = {}
         for c in b._cables:
-            stop, j = lay.tail(b, c)
+            _, stop, j = c.at[b.number]
             nxt = next((r[0] for r in c.runs if r[0] > j), None)
             to = c.edges[nxt][0].pathway if nxt is not None else c.far
             way = c.edges[nxt][1] if nxt is not None else ""
@@ -642,16 +672,22 @@ def _draw_flows(
                      else _narrow(a))  # fmt: skip
                 n = sum(x.request.cable.count for x in mine)
                 band(f, v, pts, a, z, f"{n:,} {f} to {tree.name(to)}")
-    for b in tree.branches:  # up from the start rack
-        if b.parent is None:
-            c = b._cables[0]
+    for b in tree.branches:  # up from each start rack
+        if b.parent is not None:
+            continue
+        up: dict[tuple[int, str], list] = {}
+        for c in b._cables:
+            if c.runs[0][0]:  # from a point on a tray there is nothing to go up
+                up.setdefault((c.at[b.number][0], c.near), []).append(c)
+        for (on_run, _), group in up.items():
+            c = group[0]
             first = c.runs[0][0]
             pts = _plan_line(c.edges[:first])
             (px, py), (qx, qy) = _plan_line(c.edges[first : first + 1])[:2]
             far = math.dist((px, py), (qx, qy))  # on into the tray a little, so the ends meet
             pts.append((px + (qx - px) / far, py + (qy - py) / far))
-            for f, v, cs in _by_tier(b._cables, tree.flows):
-                z = lay.span(b.number, 0, cs)
+            for f, v, cs in _by_tier(group, tree.flows):
+                z = lay.span(b.number, on_run, cs)
                 band(f, v, pts, z, z, f)  # as wide as in the tray from the first
     d.add(*trays)
     d.add(*bands)
@@ -662,7 +698,7 @@ def _densities(d: Drawing, lay: _Plan, b: Branch, u: float) -> list[Box]:
     """The fill of branch ``b`` from each drop to the next, as bands beside its tray on the side
     away from the drops, one for each tray tier, the lowest nearest the tray; returns their
     boxes. A band is colored by its status and labeled where there is room."""
-    turns = sum(lay.side(c, lay.tail(b, c)[1]) for c in b._cables)
+    turns = sum(lay.side(c, c.at[b.number][2]) for c in b._cables)
     way = -1 if turns >= 0 else 1  # right of the way it goes is positive
     edge = b.width_mm * lay.width_factor / 2 + 0.25 * u
     boxes: list[Box] = []
@@ -748,14 +784,15 @@ def _key_box(d: Drawing, tree: Branches, colors, u: float, notes, place) -> None
     """The key: each flow with its cables in all, then what the drawing's sizes mean, in a box
     whose corner ``place(w, h)`` gives."""
     totals = dict.fromkeys(tree.flows, 0)
-    for b in tree.branches:
-        if b.parent is None:
-            for s in b.shares:
-                totals[s.flow] += s.count
-    rows = [(colors[f], f"{f}: {n:,} from {tree.name(tree.start)}")
+    every = {c.request.name: c for b in tree.branches if b.parent is None for c in b._cables}
+    for c in every.values():
+        totals[c.flow] += c.request.cable.count
+    way = "from" if tree.starts else "through"
+    rows = [(colors[f], f"{f}: {n:,} {way} {tree.name(tree.start)}")
             for f, n in totals.items()]  # fmt: skip
     if any(s.others for b in tree.branches for s in b.steps):
-        rows.append((_OTHERS, "Cables not from the start, in the same trays"))
+        rows.append((_OTHERS, "Cables not from the start, in the same trays"
+                     if len(tree.starts) == 1 else "Other cables in the same trays"))  # fmt: skip
     rows += [(STATUS_COLORS[k], _WORDS[k]) for k in STATUS_COLORS]
     notes = [_rule(tree), *notes]
     texts = [t for _, t in rows] + list(notes)
@@ -1013,11 +1050,12 @@ _LANE = 20.0  # the tallest tray's height on the page, at its fill limit, mm
 
 
 class _Strand:
-    """Cables of one flow that leave the tree at one place: ``at_mm`` is where they leave the
-    branch being drawn."""
+    """Cables of one flow that leave the tree at one place, and came onto it at one place:
+    ``joined_mm`` along its first tray. ``exit`` is where they leave the branch being drawn."""
 
     def __init__(self, flow: str, cables, exit_, own: bool):
         self.flow, self.cables, self.exit, self.own = flow, cables, exit_, own
+        self.near, self.joined_mm = cables[0].near, cables[0].joined_mm
         self.area = sum(c.request.cable.area_total_mm2 for c in cables)
 
 
@@ -1063,7 +1101,9 @@ class _Unrolled:
         gone = {id(c) for s in out for c in s.cables}
         for x in sorted((x for x in b.exits if x.branch is None), key=lambda x: -x.at_mm):
             here = [c for c in b._cables if id(c) not in gone and c.far == x.to]
-            own += [_Strand(f, cs, x, True) for f, cs in _by_flow(here, self.tree.flows)]
+            for come in sorted({(c.joined_mm, c.near) for c in here}):
+                mine = [c for c in here if (c.joined_mm, c.near) == come]
+                own += [_Strand(f, cs, x, True) for f, cs in _by_flow(mine, self.tree.flows)]
         return out + sorted(own, key=lambda s: self.rank[s.flow])
 
 
@@ -1159,7 +1199,13 @@ def branch_diagram(
     if _gripped(tree):
         notes.append("Red mark in a section: the limit that lets a pulling grip pass.")
     _key_box(d, tree, colors, u, notes, place)
-    left = max(text_width(start, 1.2 * u), 4 * u) + 1.5 * u
+    begin = start
+    if len(tree.starts) > 1:  # the racks the first cables of each tray come from
+        nears = {c.near for b in tree.branches if b.parent is None
+                 for c in b._cables if c.joined_mm == b.start_mm}  # fmt: skip
+        begin = ", ".join(tree.name(x) for x in tree.starts if x in nears)
+    begin = truncate(begin, 1.2 * u, 14 * u)
+    left = max(text_width(begin, 1.2 * u), 4 * u) + 1.5 * u if tree.starts else 2 * u
     far = max(b.end_mm for b in tree.branches)
     scale = (width_mm - left - 5 * u) / far
 
@@ -1182,6 +1228,8 @@ def branch_diagram(
     for b in plan.lanes:
         strands = plan.strands[b.number]
         drops = [x for x in b.exits if x.branch is None]
+        joins = [next((n for n, p in enumerate(b.steps) if p.start_mm == s.joined_mm), 0)
+                 if b.joins else 0 for s in strands]  # fmt: skip
         # drops too close to letter apart share a label
         named: list[list] = []
         for x in drops:
@@ -1192,19 +1240,20 @@ def branch_diagram(
         labels = [", ".join(tree.name(x.to) for x in g)
                   + f" · {sum(x.count for x in g):,}" for g in named]  # fmt: skip
         labels = [truncate(t, u, 16 * u) for t in labels]
-        tall = max((text_width(t, u) for t in labels), default=0.0)
+        come = [truncate(f"{tree.name(x.rack)} joins · {x.count:,}", u, 16 * u) for x in b.joins]
+        tall = max((text_width(t, u) for t in [*labels, *come]), default=0.0)
         xs, xe = x_of(b.start_mm), x_of(b.end_mm)
         cy = y + u
         marks.append(("bubble", xs + 0.95 * u, cy, b.number))
         size = f"{b.width_mm:.0f} × {b.depth_mm:.0f} mm tray"
         size += f" × {b.tiers} tray tiers" if b.tiers > 1 else ""
         marks.append(("title", xs + 2.4 * u, cy, f"{_name(b)}: {b.count:,} cables, {size}, "
-                      f"{b.start_mm / 1000:.1f} m from {start}"))  # fmt: skip
+                      f"{b.start_mm / 1000:.1f} m from {tree.datum}"))  # fmt: skip
         depths = [sum(s.area_mm2 for s in p.shares) + p.other_pct * per_pct[b.number]
                   for p in b.steps]  # fmt: skip
         tray = limits[b.number] * k
         rise = max(max(depths) * k, tray)
-        base = y + 2.6 * u + (tall + 2.6 * u if drops else 0.6 * u) + rise
+        base = y + 2.6 * u + (tall + 2.6 * u if drops or come else 0.6 * u) + rise
         floors[b.number] = base
         trays.append(Rect(xs, base - tray, max(xe - xs, 0.5), tray, style="branch-tray"))
         goal = b.steps[0].target_pct
@@ -1214,14 +1263,14 @@ def branch_diagram(
         # every strand's heights in every step it reaches
         spans: list[list[Span]] = [[] for _ in strands]
         gray: list[Span] = []
-        for p in b.steps:
+        for i, p in enumerate(b.steps):
             at = 0.0
             put = False
             for n, s in enumerate(strands):
                 if s.own and not put:
                     gray.append((at, at + p.other_pct * per_pct[b.number] * k))
                     at, put = gray[-1][1], True
-                if s.exit.at_mm > p.start_mm:
+                if s.exit.at_mm > p.start_mm and i >= joins[n]:
                     spans[n].append((at, at + s.area * k))
                     at += s.area * k
             if not put:
@@ -1229,9 +1278,10 @@ def branch_diagram(
         starts = [x_of(p.start_mm) for p in b.steps]
         ease = [min(3.0, (x_of(p.end_mm) - x_of(p.start_mm)) / 2) for p in b.steps]
 
-        def shape(got, end, base=base, starts=starts, ease=ease):
-            low = _band([(x, base - g[0], t) for x, g, t in zip(starts, got, ease)], end)  # noqa: B905 (a strand may leave before the last step)
-            up = _band([(x, base - g[1], t) for x, g, t in zip(starts, got, ease)], end)  # noqa: B905 (as above)
+        def shape(got, end, on=0, base=base, starts=starts, ease=ease):
+            steps = list(zip(starts, ease, strict=True))[on:]
+            low = _band([(x, base - g[0], t) for (x, t), g in zip(steps, got)], end)  # noqa: B905 (a strand may leave before the last step)
+            up = _band([(x, base - g[1], t) for (x, t), g in zip(steps, got)], end)  # noqa: B905 (as above)
             return tuple(up + low[::-1])
 
         entry[b.number] = {id(s.cables): (base - g[0][0], base - g[0][1])
@@ -1239,24 +1289,42 @@ def branch_diagram(
         if any(hi - lo > 0 for lo, hi in gray):
             bands.append(Polygon(shape(gray, xe), fill=_OTHERS, layer="branches/flows/others",
                                  title="Cables not from the start"))  # fmt: skip
-        for (_, _, flow), block in itertools.groupby(
-                zip(strands, spans, strict=True),
-                key=lambda m: (m[0].own, m[0].exit.branch, m[0].flow)):  # fmt: skip
-            members = list(block)
+        for (_, _, flow, on), block in itertools.groupby(
+                zip(strands, spans, joins, strict=True),
+                key=lambda m: (m[0].own, m[0].exit.branch, m[0].flow, m[2])):  # fmt: skip
+            members = [m[:2] for m in block]
             got = []  # the block's heights in each step, over the strands still in it
             for i in range(max(len(g) for _, g in members)):
                 here = [g[i] for _, g in members if len(g) > i]
                 got.append((min(h[0] for h in here), max(h[1] for h in here)))
             n = sum(c.request.cable.count for s, _ in members for c in s.cables)
-            bands.append(Polygon(shape(got, x_of(max(s.exit.at_mm for s, _ in members))),
+            bands.append(Polygon(shape(got, x_of(max(s.exit.at_mm for s, _ in members)), on),
                                  fill=colors[flow], layer=f"branches/flows/{_slug(flow)}",
                                  title=f"{_name(b)}: {n:,} {flow}"))  # fmt: skip
         for s, got in zip(strands, spans, strict=True):
             if s.exit.branch is not None:
                 leave.setdefault((b.number, s.exit.branch), {})[id(s.cables)] = (
                     base - got[-1][0], base - got[-1][1])  # fmt: skip
+        tip = base - rise - 1.6 * u
+        for join, text in zip(b.joins, come, strict=True):  # down from a further rack
+            ex, r = x_of(join.at_mm), 0.8
+            for s, got in reversed(list(zip(strands, spans, strict=True))):
+                if s.near != join.rack or s.joined_mm != join.at_mm:
+                    continue
+                a, z = got[0]
+                w = max(z - a, 0.25)
+                r += w / 2
+                mid = base - (a + z) / 2
+                turn = [(ex - r * math.sin(math.radians(t)),
+                         mid - r + r * math.cos(math.radians(t)))
+                        for t in range(0, 91, 15)]  # fmt: skip
+                bands.append(Polygon(tuple(_ribbon([*turn, (ex - r, tip)], (-w / 2, w / 2),
+                                                   (-w / 2, w / 2))), fill=colors[s.flow],
+                                     layer=f"branches/flows/{_slug(s.flow)}",
+                                     title=f"{s.flow} from {tree.name(join.rack)}"))  # fmt: skip
+                r += w / 2
+            marks.append(("drop", ex - (0.8 + r) / 2, tip - 0.4 * u, text))
         for g, text in zip(named, labels, strict=True):
-            tip = base - rise - 1.6 * u
             for x in g:
                 mine = [(s, got[-1]) for s, got in zip(strands, spans, strict=True)
                         if s.own and s.exit is x]  # fmt: skip
@@ -1284,14 +1352,18 @@ def branch_diagram(
     # from the start rack and from branch to branch
     first = plan.lanes[0].number
     roots = plan._children(None)
-    stock = sum(s.area for b in roots for s in plan.strands[b.number]) * k
+    # a further rack's cables come onto the tray along the way, not from the block at its start
+    first_on = {b.number: [s for s in plan.strands[b.number]
+                           if not b.joins or s.joined_mm == b.start_mm] for b in roots}  # fmt: skip
+    stock = sum(s.area for b in roots for s in first_on[b.number]) * k
     at = floors[first]
-    d.add(Rect(left - 1.2 * u, at - stock, 1.2 * u, stock, fill=_INK, layer="branches/labels"),
-          Text(left - 1.7 * u, at - stock / 2, start, 1.2 * u, anchor="end",
-               style="branch-label"))  # fmt: skip
-    for b in roots:
+    if tree.starts:  # a point on a tray is already on it
+        d.add(Rect(left - 1.2 * u, at - stock, 1.2 * u, stock, fill=_INK, layer="branches/labels"),
+              Text(left - 1.7 * u, at - stock / 2, begin, 1.2 * u, anchor="end",
+                   style="branch-label"))  # fmt: skip
+    for b in roots if tree.starts else ():
         heights: dict[int, Span] = {}
-        for s in sorted(plan.strands[b.number], key=lambda s: plan.rank[s.flow]):
+        for s in sorted(first_on[b.number], key=lambda s: plan.rank[s.flow]):
             heights[id(s.cables)] = (at, at - s.area * k)
             at -= s.area * k
         leave[0, b.number] = heights
@@ -1300,7 +1372,8 @@ def branch_diagram(
         b = tree.branch(child)
         xa = x_of(plan._leaves(b)) if parent else left
         joined: list[list] = []  # strands of a flow side by side at both ends go as one
-        for s in sorted(plan.strands[child], key=lambda s: -heights[id(s.cables)][0]):
+        on = plan.strands[child] if parent else first_on[child]
+        for s in sorted(on, key=lambda s: -heights[id(s.cables)][0]):
             lo, hi = heights[id(s.cables)], entry[child][id(s.cables)]
             n = sum(c.request.cable.count for c in s.cables)
             was = joined[-1] if joined else None
@@ -1309,7 +1382,7 @@ def branch_diagram(
                 joined[-1] = [s.flow, (was[1][0], lo[1]), (was[2][0], hi[1]), was[3] + n]
             else:
                 joined.append([s.flow, lo, hi, n])
-        ends = entry[child].values()
+        ends = [entry[child][id(s.cables)] for s in on]
         bundle = ((max(g[0] for g in heights.values()), min(g[1] for g in heights.values())),
                  (max(g[0] for g in ends), min(g[1] for g in ends)))  # fmt: skip
         for flow, lo, hi, n in joined:
@@ -1321,7 +1394,7 @@ def branch_diagram(
             tx = x_of(t * 1000)
             d.add(Line(tx, grid_top, tx, bottom, style="branch-grid"),
                   Text(tx, bottom + 0.9 * u, f"{t:g} m", u, style="branch-note"))  # fmt: skip
-    d.add(Text(x_of(0), bottom + 2.4 * u, f"Distance along the cable from {start}", u,
+    d.add(Text(x_of(0), bottom + 2.4 * u, f"Distance along the cable from {tree.datum}", u,
                anchor="start", style="branch-note"))  # fmt: skip
     d.add(*trays, *links, *bands)
     for kind, *m in marks:

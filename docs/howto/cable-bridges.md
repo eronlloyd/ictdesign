@@ -155,6 +155,82 @@ It also checks each side's fill, that every cable and pulling head is low enough
 bend over the plate's edges, and that the spools fit in the fitting and leave the straight cables their
 width.
 
+## Find the congested crossings of any layout
+
+`at_junctions` does the same at every tee and cross of a layout, from [the cables routed through
+it](tray-routing.md):
+
+```pycon
+>>> from ictdesign.pathways.bridges import at_junctions
+>>> from ictdesign.pathways.routing import Cable, route_cables
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> # Five cabinets, one at each end of the trays
+>>> room = Layout(Floor("TR", rect(0, 0, 8000, 7000), ceiling_mm=3500))
+>>> cabinets = {
+...     "W": (700, 2500),
+...     "E": (7300, 2500),
+...     "N": (2500, 700),
+...     "S": (2500, 6300),
+...     "T": (5500, 6300),
+... }
+>>> for name, (x, y) in cabinets.items():
+...     _ = room.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name=name), x, y)
+>>> # Two trays that cross, and a branch. The row's tray has bridges fitted
+>>> row = Pathway(
+...     "Row",
+...     ((400, 2500), (7600, 2500)),
+...     457.2,
+...     2600,
+...     product="generic:basket-18x4",
+...     fitted=("crossover-bridge",),
+... )
+>>> backbone = Pathway(
+...     "Backbone", ((2500, 400), (2500, 6600)), 609.6, 2600, product="generic:basket-24x4"
+... )
+>>> branch = Pathway("Branch", ((5500, 2500), (5500, 6600)), 304.8, 2600, product="generic:basket-12x4")
+>>> room.pathways += [row, backbone, branch]
+>>> # The bundles that run through them
+>>> plan = route_cables(
+...     room,
+...     [
+...         Cable("Along the row", "W", "E", cords(900)),
+...         Cable("Backbone", "N", "S", cords(1500)),
+...         Cable("Turning", "W", "S", cords(200)),
+...         Cable("Down the branch", "E", "T", cords(600)),
+...     ],
+... )
+>>> # Where is a bridge worth it?
+>>> for b in at_junctions(room, plan):
+...     print(b.proposal.reason, [kit.part for kit in b.kits])
+Two flows cross in Backbone at Row and fill its middle 30.8%: from 25% a bridge is worth a look. ['RHXB600-450KIT']
+```
+
+Nothing has to cross at the tee, so no bridge is proposed there.
+
+Proposing changes nothing in the layout. To put bridges in, name `crossover-bridge` in a pathway's
+`fitted`, as the row's tray has above. Every level tee and cross of that tray then gets one, in place of
+any cover. It is drawn in the 3D model and its IFC export, and counted: a maker's kit where one is made
+for the two widths, and otherwise a plate made to order.
+
+```pycon
+>>> from ictdesign.ifc.model import ifc_model
+>>> from ictdesign.ifc.view import model_view
+>>> from ictdesign.pathways.assemblies import bom
+>>> for quantity, unit, part, name, level in bom(room):
+...     if "bridge" in name:
+...         print(quantity, name)
+1 Crossover bridge, Legrand Cablofil RHXB600-450KIT
+1 Crossover bridge, tee, trays 457 and 305 mm wide, made to order
+>>> # The model in 3D, without the room itself
+>>> model = ifc_model(room, detail="fine")
+>>> model.spaces = []
+>>> d = model_view(model, azimuth_deg=30, elevation_deg=40, labels=False)
+```
+
+<!-- output: d as cable-bridges-fitted.svg -->
+![Two wire trays that cross over a room's cabinets and one that branches off, with a plate on top of the cross and another on top of the tee](images/cable-bridges-fitted.svg)
+
 ## Find the congested crossings of a hall
 
 [`planning.floor.pod_bridges`](../reference/planning/floor/pod_bridges.md) goes through every crossing of

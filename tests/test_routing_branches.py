@@ -1,6 +1,7 @@
 """Tray branches (#969): the tree of trays from a start rack, flow by flow, and its drawings."""
 
 import dataclasses
+import itertools
 import math
 import random
 
@@ -16,12 +17,13 @@ from ictdesign.routing.branch_views import (
     FLOW_COLORS,
     _Cards,
     _colors,
+    _Plan,
     branch_diagram,
     branch_plan,
     branch_section,
     verdict,
 )
-from ictdesign.routing.branches import branches, worst
+from ictdesign.routing.branches import TrayPoint, branches, worst
 from ictdesign.routing.catalog import _cab, _room, _tray, hall
 from ictdesign.routing.graph import RoutingError
 from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
@@ -302,3 +304,101 @@ def test_a_verdict_names_the_limit_it_is_over_or_under(plant):
     assert said(51.0, "over") == "OVER the 50% limit"
     assert said(20.0, "over", 16.1) == "OVER the 16.1% limit for a pulling grip"
     assert said(10.0, "ok", 16.1) == "Under the 16.1% limit for a pulling grip"
+
+
+def _pair(starts, ends, rows=3, cabs=8):
+    """Cables from each of ``starts`` to each of ``ends`` in a hall, assigned."""
+    lay = hall(rows, cabs)
+    reqs = [Request(f"{s}-{e}", f"rack:{s}", f"rack:{e}", CAT6A) for s in starts for e in ends]
+    return lay, assign(build(lay), lay, reqs)
+
+
+def test_racks_on_one_tray_make_one_branch_that_each_joins():
+    lay, a = _pair(("R000", "R001", "R002"), ("R005", "R006"))
+    tree = branches(a, lay, ["R000", "R001", "R002"])
+    (b,) = tree.branches
+    assert tree.starts == ("rack:R000", "rack:R001", "rack:R002")
+    assert [(j.rack, j.count) for j in b.joins] == [("rack:R001", 48), ("rack:R002", 48)]
+    assert b.count == 48 and max(s.count for s in b.steps) == 144
+    assert [(x.to, x.count) for x in b.exits] == [("rack:R005", 72), ("rack:R006", 72)]
+    assert all(s.others == 0 for s in b.steps)
+    one = branches(a, lay, "R000").branches[0]  # the same distances and fills as from the first
+    assert (b.start_mm, b.end_mm) == (one.start_mm, one.end_mm)
+    assert [s.fill_pct for s in b.steps] == [s.fill_pct for s in one.steps]
+    assert all(s.start_mm in {t.start_mm for t in b.steps} for s in one.steps)
+    assert b.joins[0].at_mm in {s.start_mm for s in b.steps}
+
+
+def test_the_order_racks_are_named_in_changes_no_branch():
+    lay, a = _pair(("R000", "R001"), ("R005", "R103", "R205"))
+    one = branches(a, lay, ["R000", "R001"])
+    other = branches(a, lay, ["rack:R001", "R000", "R001"])
+    assert one.branches == other.branches
+    total = {c.request.name for b in one.branches for c in b._cables}
+    assert len(total) == 6
+
+
+def test_a_cable_between_two_starts_is_followed_once():
+    lay, a = _pair(("R000",), ("R003",))
+    tree = branches(a, lay, ["R003", "R000"])
+    assert [(b.heading, b.count) for b in tree.branches] == [("west", 24)]
+    assert [x.to for x in tree.branches[0].exits] == ["rack:R000"]
+
+
+def test_a_point_on_a_tray_is_followed_both_ways():
+    lay, a = _pair(("R000", "R001"), ("R004", "R103"))
+    spine = next(w for w in lay.pathways if w.name == "Spine")
+    x = spine.points[0][0]
+    tree = branches(a, lay, TrayPoint("Spine", x + 100, 3200))
+    assert tree.starts == () and tree.datum == "the point"
+    first = [b for b in tree.branches if b.parent is None]
+    assert sorted((b.heading, b.count, b.start_mm) for b in first) == [
+        ("north", 48, 0), ("south", 48, 0)]  # fmt: skip
+    whole = next(p.route for p in a.placed if p.request.name == "R000-R103")
+    gone = [x.at_mm for b in tree.branches for x in b.exits if x.to in (whole.a, whole.b)]
+    runs = [k for k, e in enumerate(whole.edges) if e.kind == "run"]
+    between = whole.edges[runs[0] : runs[-1] + 1]  # the two ways are all of it, but the drops
+    assert sum(gone) == sum(e.length_mm for e in between)
+    svg = to_svg(branch_diagram(tree)) + to_svg(branch_plan(lay, tree))
+    assert "48 through Spine at" in svg
+
+
+def test_starts_that_lead_nowhere_are_refused():
+    lay, a = _pair(("R000",), ("R003",))
+    for start, says in (
+        ([], "at least one"),
+        (TrayPoint("Row 9", 0, 0), "no pathway Row 9"),
+        (TrayPoint("Row 0", 7000, 1700), "No cable runs along Row 0"),
+        (TrayPoint("Spine", 1000, 3200), "No cable runs along Spine"),
+    ):
+        with pytest.raises(RoutingError, match=says):
+            branches(a, lay, start)
+
+
+def test_branches_that_share_a_tray_lie_side_by_side_on_the_plan():
+    """R000's cables go east and R005's west on one tray: no band covers another's."""
+    lay, a = _pair(("R000", "R005"), ("R003", "R101"))
+    tree = branches(a, lay, ["R000", "R005"])
+    lanes = _Plan(tree, 1.0, 1.0)
+    seen = {}
+    for b in tree.branches:
+        for k, (e, here, _) in enumerate(b._edges):
+            if e.kind == "run":
+                own, _ = lanes.spans[b.number, k]
+                flip = 1 if here == e.a else -1
+                seen.setdefault(id(e), []).extend(
+                    sorted((flip * p, flip * q)) for p, q in own.values()
+                )
+    shared = 0
+    for got in seen.values():
+        got.sort()
+        shared += len(got) > 1
+        assert all(p[1] <= q[0] + 1e-6 for p, q in itertools.pairwise(got))
+    assert shared
+
+
+def test_the_diagram_shows_who_joins_a_tray():
+    lay, a = _pair(("R000", "R001", "R002"), ("R005", "R006"))
+    svg = to_svg(branch_diagram(branches(a, lay, ["R000", "R001", "R002"])))
+    assert "R001 joins · 48" in svg and "from its first rack" in svg
+    assert "Cat 6A UTP: 144 from R000, R001, R002" in svg

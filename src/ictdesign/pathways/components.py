@@ -19,7 +19,8 @@ conduit as ``conduit:emt-27``, a type of ``pathways.conduit`` and its metric des
   between runs of different widths is a ``bend`` at the narrower width and a ``reducer`` on the
   wider run (``fitting:...:reducer``), as NEMA VE 1 makes no reducing elbow, so each fitting's
   rails meet its runs. ``check_widths`` finds the reducers no one asked for,
-  and ``check_fittings`` the runs too short for the sweeps at their ends;
+  ``check_fittings`` the runs too short for the sweeps at their ends, and ``check_ends`` the
+  trays that stop just short of another and so don't join it;
 * a change of level where a pathway ends over (or under) another of the same service and kind
   at another elevation: a ``vertical-outside-bend`` at the upper level turning down, a
   ``riser`` (a vertical straight section), and a ``vertical-inside-bend`` at the lower level,
@@ -107,7 +108,7 @@ __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "DROPS_OUT", "Product", "Compo
            "ComponentError", "Material", "along", "products", "product", "carrier_of",
            "components", "fill", "material_of", "material_key", "fitting_radius",
            "sweep_radius", "section_length", "rods",
-           "check_supports", "check_fittings", "accessories", "flare_mm",
+           "check_supports", "check_ends", "check_fittings", "accessories", "flare_mm",
            "check_power_trays", "check_waterfalls", "check_widths", "runs", "fitting_outline",
            "SupportLoad", "support_loads",
            "SNAP_MM",
@@ -291,10 +292,10 @@ def accessories() -> dict[str, dict]:
     made for, each with a ``source``.
 
     >>> sorted(accessories())  # doctest: +NORMALIZE_WHITESPACE
-    ['blind-end', 'bottom-drop-out', 'cover', 'cover-ventilated', 'cut-in-tee', 'divider',
-     'downspout', 'end-elbow', 'hinged-splice', 'island-tee', 'side-downspout-12',
-     'side-downspout-24', 'side-exit-12', 'side-exit-2', 'side-exit-2-low', 'side-exit-4',
-     'side-panels', 'solid-bottom', 'trumpet-flare']
+    ['blind-end', 'bottom-drop-out', 'cover', 'cover-ventilated', 'crossover-bridge',
+     'cut-in-tee', 'divider', 'downspout', 'end-elbow', 'hinged-splice', 'island-tee',
+     'side-downspout-12', 'side-downspout-24', 'side-exit-12', 'side-exit-2',
+     'side-exit-2-low', 'side-exit-4', 'side-panels', 'solid-bottom', 'trumpet-flare']
     """
     return data.by_slug("tray_accessories", "accessory")
 
@@ -324,6 +325,17 @@ def _exit_width_mm(fitted: tuple[str, ...], usual_mm: float, prod: Product) -> f
     from .raceways import opening_mm
 
     return _r(opening_mm(fitted[0], prod.width_mm, prod.depth_mm)[0])
+
+
+BRIDGE = "crossover-bridge"
+
+
+def _with_bridge(c: Component) -> Component:
+    """A level tee or cross with a crossover bridge on it, in place of any cover."""
+    if c.kind not in ("tee", "cross") or c.carrier not in accessories()[BRIDGE]["carriers"]:
+        return c
+    others = (a for a in c.fitted if accessories()[a]["on"] != "top")
+    return replace(c, fitted=(*others, BRIDGE))
 
 
 ALONG = ("top", "bottom", "sides", "middle")  # where an accessory runs along the whole tray
@@ -2170,6 +2182,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     out = [replace(c, fitted=(*c.fitted, "hinged-splice")) if c.key in hinges else c for c in out]
     cuts_in = {"fitting:" + "+".join(sorted(n.names)) for n in nodes.values() if n.cut_in}
     out = [replace(c, fitted=(*c.fitted, "cut-in-tee")) if c.key in cuts_in else c for c in out]
+    bridged = {name for name, slugs in fitted.items() if BRIDGE in slugs}
+    out = [_with_bridge(c) if bridged.intersection(c.pathways) else c for c in out]
     met = [(*n.point, n.z) for n in cut_nodes]
     met += [c.points[0] for c in out if c.kind == "waterfall"]
     for w in layout.pathways:
@@ -3237,6 +3251,112 @@ width, or change it at a tee or a cross.
             "it at a tee or a cross.",
             (c.key, *(w.name for w in met)), "warning"))  # fmt: skip
     return out
+
+
+_JOIN_NO_TRAY = ("jhook", "conduit", "pipe", "busway", "busbar")
+
+
+def check_ends(layout: Layout) -> list:
+    """Tray ends that stop just short of another tray, as ``ictdesign.problems.Placed`` warnings of
+    kind ``tray-near-miss``, each placed at the end.
+
+    Two trays join where their centerlines meet, so an end drawn to the other tray's side, or a
+    little off it, looks joined on a plan and isn't: it gets no tee, and no cable can pass from
+    one to the other. An end is near when it points at a tray at its own level and service and
+    the gap to that tray's centerline is no more than half the two widths together. An end that
+    joins a tray at another level is left alone, and so are conduits, J-hooks, pipes and
+    busways, which don't join trays.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+
+    Returns
+    -------
+    list
+        A warning for each place where two trays nearly meet, with the point to bring them to.
+
+    Examples
+    --------
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+    >>> hall = Layout(Floor("Hall", rect(0, 0, 9000, 9000)))
+    >>> hall.pathways += [
+    ...     Pathway("Main", ((1000, 1000), (1000, 8000)), 600),
+    ...     Pathway("Row A", ((1300, 4000), (8000, 4000)), 300),
+    ... ]
+    >>> for p in check_ends(hall):
+    ...     print(p.message)
+    Row A stops 300 mm short of Main's centerline, so the two trays don't join: bring Row A to \
+(1000, 4000).
+    """
+    from ..problems import Placed
+
+    carriers = {w.name: carrier_of(w) for w in layout.pathways}
+    ways = [w for w in layout.pathways if carriers[w.name][0] not in _JOIN_NO_TRAY]
+    linked = [(k.point, k.ends) for k in _links(layout, carriers)]
+    out, seen = [], set()
+    for w in ways:
+        for v, end, prev in ((0, w.points[0], w.points[1]),
+                             (len(w.points) - 1, w.points[-1], w.points[-2])):  # fmt: skip
+            if ((v == 0 and w.foot_mm is not None) or _meets_level(layout, carriers, w, end)
+                    or any(o is w and math.dist(at, end) <= _EPS for at, o in linked)):  # fmt: skip
+                continue
+            near = [
+                (gap, o, at, where)
+                for o in ways
+                if o is not w and joins(o.service) == joins(w.service)
+                and abs(o.elevation_mm - w.elevation_mm) <= _EPS
+                for gap, at, where in _ahead(end, _unit(prev, end), o,
+                                             carriers[w.name][1].outer_mm / 2,
+                                             carriers[o.name][1].outer_mm / 2)
+            ]  # fmt: skip
+            if not near:
+                continue
+            gap, o, at, where = min(near, key=lambda n: (n[0], n[1].name))
+            pair = frozenset((w.name, o.name))
+            if where != "side" and pair in seen:
+                continue  # the same gap, from the other tray's end
+            seen.add(pair)
+            move = f"{w.name} and {o.name}" if where == "corner" else w.name
+            mark = "centerline" if where == "side" else "end"
+            out.append(Placed(
+                "tray-near-miss",
+                f"{w.name} stops {fmt(round(gap), 'mm')} short of {o.name}'s "
+                f"{mark}, so the two trays don't join: bring {move} to "
+                f"({at[0]:.0f}, {at[1]:.0f}).",
+                (f"{w.name}:v{v}", w.name, o.name), "warning",
+                at_mm=(end[0], end[1], w.elevation_mm)))  # fmt: skip
+    return out
+
+
+def _ahead(end, way, o: Pathway, half_mm: float, other_half_mm: float):
+    """Where a tray that ends at ``end``, going ``way``, would meet tray ``o`` if it went on a
+    little: the gap, the point, and whether that is at ``o``'s ``side``, at its ``end`` or at a
+    ``corner`` that both must move to, for each of its runs within reach."""
+    reach = half_mm + other_half_mm
+    for a, b in pairwise(o.points):
+        ux, uy = _unit(a, b)
+        length = math.dist(a, b)
+        dx, dy = a[0] - end[0], a[1] - end[1]
+        den = way[0] * uy - way[1] * ux
+        if abs(den) <= PARALLEL:  # in line with it, or beside it
+            for p, first in ((a, True), (b, False)):
+                facing = (ux * way[0] + uy * way[1] > 0) is first
+                if not facing or p not in (o.points[0], o.points[-1]):
+                    continue
+                px, py = p[0] - end[0], p[1] - end[1]
+                gap, off = px * way[0] + py * way[1], abs(px * way[1] - py * way[0])
+                if -_EPS <= gap <= reach and off < min(half_mm, other_half_mm):
+                    yield math.hypot(px, py), p, "end"
+            continue
+        gap = (dx * uy - dy * ux) / den
+        t = (dx * way[1] - dy * way[0]) / den  # how far along the run, from a
+        past = max(-t, t - length, 0.0)  # how far beyond the run's own end
+        corner = (a if t < 0 else b) in (o.points[0], o.points[-1])
+        if -_EPS <= gap <= reach and (past <= _EPS or (past <= half_mm and corner)):
+            at = (end[0] + gap * way[0], end[1] + gap * way[1])
+            yield math.hypot(gap, past), at, "corner" if past > _EPS else "side"
 
 
 def _compass(x: float, y: float) -> str:

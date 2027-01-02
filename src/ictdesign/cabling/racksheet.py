@@ -30,6 +30,9 @@ an end on the sheet, following the rack sheet's rules:
   any departure from the defaults; ``RackSheet.table()`` and ``schedule_csv()`` give the
   patching schedule of the connections on the sheet.
 
+Give it ``routes`` (``pathways.trace_routes``) and every badge, flag and schedule row of a cable
+that leaves its rack says which pathways it takes and how long that is.
+
 Identifiers come from the record (``Trace.identifier`` and ``Trace.label``, rule ID-1), so a
 flag, a badge and a schedule row name a port the same way. ``RackSheet.problems`` reports what
 the drawing breaks: a line over equipment (C-1), a route over its turn budget (G-1), and a
@@ -60,7 +63,7 @@ track pitch (V-2).
 import csv
 import io
 import math
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import Any
@@ -89,9 +92,8 @@ from ..draw.transform import Transform
 from ..errors import ICTDesignError, UnknownNameError
 from ..spaces.racks import DeviceType, PortTemplate, rack_types
 from . import details
-from .assemblies import assemblies
 from .splices import jacket
-from .trace import SCHEDULE_COLUMNS, Problem, Trace, port
+from .trace import SCHEDULE_COLUMNS, Problem, Trace, _assembly, port
 
 
 class RackSheetError(ICTDesignError):
@@ -128,7 +130,7 @@ class RackSheet:
     """A drawn rack sheet: the ``drawing`` (in millimeters, full size, to print at ``scale``),
     each drawn connection's route by connection index, the net flags, the schedule ``rows``
     of the connections on the sheet, what the drawing breaks, and the devices that need a
-    port-patch detail sheet (V-2)."""
+    port-patch detail sheet (V-2). A sheet drawn with ``routes`` has each row's ``route``."""
 
     drawing: Drawing
     scale: Scale
@@ -138,10 +140,15 @@ class RackSheet:
     problems: list[Problem] = field(default_factory=list)
     details: list[str] = field(default_factory=list)
 
+    @property
+    def _routed(self) -> bool:
+        return any("route" in r for r in self.rows)
+
     def schedule_csv(self) -> str:
         """The patching schedule of the connections on the sheet as CSV (rule S-4)."""
         out = io.StringIO()
-        w = csv.DictWriter(out, SCHEDULE_COLUMNS, lineterminator="\n")
+        more = ("route",) if self._routed else ()
+        w = csv.DictWriter(out, (*SCHEDULE_COLUMNS, *more), lineterminator="\n")
         w.writeheader()
         for row in self.rows:
             w.writerow({k: "" if v is None else v for k, v in row.items()})
@@ -156,6 +163,10 @@ class RackSheet:
         rows = [(r["id"], r["kind"], r["a"], r["b"], r["assembly"], r["media"], r["plane"],
                  r["polarity"], f"{r['length_m']:g} m" if r["length_m"] else "", r["status"])
                 for r in self.rows]  # fmt: skip
+        if self._routed:
+            cols.append(Column("Route", 60))
+            routed = [(*row, r["route"]) for row, r in zip(rows, self.rows, strict=True)]
+            return Table("Patching schedule", cols, routed, size)
         return Table("Patching schedule", cols, rows, size)
 
 
@@ -323,7 +334,8 @@ class _Zone:
 def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
                faces: tuple[str, ...] = ("front", "rear"), scale: str | Scale = "1:10",
                pitch_mm: float = _PITCH_MM, text_mm: float = TEXT_MM, bus: str = "top",
-               crossings: str = "case", title: str = "") -> RackSheet:  # fmt: skip
+               crossings: str = "case", title: str = "",
+               routes: Mapping[str, object] | None = None) -> RackSheet:  # fmt: skip
     """The rack sheet of ``racks`` (identifiers, as the record writes them or without their
     space: ``"AD02"`` for ``1DC.AD02``, when no other rack has that name; all the record's
     racks when None), showing ``faces``, to print at ``scale`` with tracks ``pitch_mm`` apart
@@ -352,6 +364,9 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
         ``case`` or ``break``.
     title
         The title.
+    routes
+        The way each connection takes outside its rack, by its identifier, as its badge is to
+        say it: a ``pathways.trace_routes.TraceRoute``, or text.
 
     Returns
     -------
@@ -378,6 +393,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     pitch, text = pitch_mm * k, text_mm * k
     entries = _racks(doc, racks)
     rows = doc.schedule()
+    ways = {k: str(v) for k, v in (routes or {}).items()}
     colors = doc.plane_colors()
     plant = doc.plant()
     types = rack_types()
@@ -484,7 +500,8 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
 
     # Flags and badges in the label zones beside the gutters.
     line_h = text * 1.2
-    item_h = 2 * line_h + text * 0.3
+    tall = 3 if any(r["id"] in ways for i, r in enumerate(rows) if i in ends) else 2
+    item_h = tall * line_h + text * 0.3
     zones = {(n, side): _Zone(pitch) for n in range(len(cols)) for side in ("left", "right")}
     heights = [rt.u_height * rt.unit_mm for rt in (types[c.rack_type_slug] for c in cols)]
     tallest = max(heights)
@@ -501,7 +518,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
         for e in ends[i]:
             here_terms, there_terms = (c.a, c.b) if e.is_a else (c.b, c.a)
             at, to = doc.identifier(here_terms[0]), doc.identifier(there_terms[0])
-            lines = [f"to {to}", rows[i]["id"]]
+            lines = [f"to {to}", rows[i]["id"], *filter(None, [ways.get(rows[i]["id"])])]
             w = max(text_width(x, text) for x in lines) + text * 0.8 + item_h / 2
             slot = zones[(e.col, e.side)].place(e.lane_y, item_h, zone_lo, zone_hi)
             if slot is None:  # pragma: no cover - the zone is unbounded on one side
@@ -511,7 +528,8 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     for i in live:
         if kinds[i] == "flag":
             continue
-        lines = [rows[i]["id"], _spec(doc, i, rows[i])]
+        lines = [rows[i]["id"], _spec(doc, i, rows[i]),
+                 *filter(None, [ways.get(rows[i]["id"])])]  # fmt: skip
         w = max(text_width(x, text) for x in lines) + text * 0.8
         if kinds[i] == "row":  # on its bus run, in a band beside the bus
             bus_badges.append((i, lines, w))
@@ -634,17 +652,17 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
         return -d if bus == "top" else tallest + d
 
     # Routes.
-    routes: dict[int, list[Point]] = {}
+    drawn: dict[int, list[Point]] = {}
     for i in live:
         if kinds[i] == "rack":
             a, b = ends[i]
             gx = track_x(a)
-            routes[i] = simplify([port_pt(a), (gx, a.lane_y), (gx, b.lane_y), port_pt(b)])
+            drawn[i] = simplify([port_pt(a), (gx, a.lane_y), (gx, b.lane_y), port_pt(b)])
         elif kinds[i] == "row":
             a, b = ends[i]
             by = bus_y(bus_track[i])
             ga, gb = track_x(a), track_x(b)
-            routes[i] = simplify([port_pt(a), (ga, a.lane_y), (ga, by), (gb, by),
+            drawn[i] = simplify([port_pt(a), (ga, a.lane_y), (ga, by), (gb, by),
                                   (gb, b.lane_y), port_pt(b)])  # fmt: skip
     flag_routes: list[tuple[int, list[Point], _End, float, list[str], float]] = []
     for e, slot, lines, w in flag_items:
@@ -662,7 +680,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     for col in cols:
         for d in col.devices.values():
             boxes.append(((col.x + num_w, d.y, RACK_WIDTH_MM, d.h), col.x, d.name))
-    for i, pts in [*routes.items(), *((r[0], r[1]) for r in flag_routes)]:
+    for i, pts in [*drawn.items(), *((r[0], r[1]) for r in flag_routes)]:
         mine = {(cols[e.col].x, e.dev) for e in ends[i]}
         own = [b for b, cx, name in boxes if (cx, name) not in mine]
         if over_equipment(pts, own):
@@ -703,7 +721,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
         items.append(Circle(cx, by, _DOT_MM * k / 2, fill=MUTED, stroke=None,
                             layer="cabling/labels"))  # fmt: skip
         items += _badge(cx - w / 2, yb, w, item_h, lines, text, i)
-    paths = list(routes.items())
+    paths = list(drawn.items())
     paths += [(i, pts) for i, pts, *_ in flag_routes]
     items += _lines(paths, rows, styles, style_of, k, crossings)
     for i, pts, e, _slot, lines, w in flag_routes:
@@ -715,7 +733,7 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
         dot = _DOT_MM * k / 2
         stroke = styles[style_of[i]].stroke
         items.append(Circle(x0, y0, dot, fill=stroke, stroke=None, layer="cabling"))
-        if i in routes:
+        if i in drawn:
             items.append(Circle(x1, y1, dot, fill=stroke, stroke=None, layer="cabling"))
 
     # Title, graphic scale and notes (S-1, S-5).
@@ -736,14 +754,16 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
         items.append(Text(0, y, line, text, MUTED, anchor="start", layer="notes"))
         y += text * 1.4
     view = (-text, top_y - text * 2, width + 2 * text, y - top_y + text * 2)
-    desc = (f"{_count(len(routes), 'routed connection')} and "
+    desc = (f"{_count(len(drawn), 'routed connection')} and "
             f"{_count(len(flag_routes), 'net flag')} on {_count(len(entries), 'rack')}, "
             f"{' and '.join(faces)}, at {s.label}.")  # fmt: skip
     drawing = Drawing(view=view, units="mm", stroke=_WEIGHTS_MM["duplex"] * k, font=text,
                       title=head, desc=desc, styles=styles, layers=standard_layers())  # fmt: skip
     drawing.add(*items)
     sheet_rows = [rows[i] for i in sorted(ends)]
-    return RackSheet(drawing, s, {i: tuple(p) for i, p in routes.items()}, flags, sheet_rows,
+    if tall == 3:
+        sheet_rows = [{**r, "route": ways.get(r["id"], "")} for r in sheet_rows]
+    return RackSheet(drawing, s, {i: tuple(p) for i, p in drawn.items()}, flags, sheet_rows,
                      problems, details)  # fmt: skip
 
 
@@ -890,7 +910,7 @@ def _spec(doc: Trace, i: int, row: dict) -> str:
     """K-5: a connection's specification as text: connector and polish, media, polarity,
     length, and its jacket color in words (K-2)."""
     c = doc.connections[i]
-    asm = assemblies().get(c.assembly) if c.assembly else None
+    asm = _assembly(c.assembly)
     kind = c.type or (asm.type if asm else "")
     bits = []
     if asm:
@@ -958,20 +978,12 @@ def _badge(x: float, y: float, w: float, h: float, lines: list[str], text: float
     """K-5: a connection's identifier and specification, on white, beside its gutter."""
     out: list = [Rect(x, y - h / 2, w, h, fill="#ffffff", stroke=MUTED, width=text * 0.04,
                       layer="cabling/labels")]  # fmt: skip
-    out.append(
-        Text(
-            x + text * 0.4,
-            y - text * 0.6,
-            lines[0],
-            text,
-            INK,
-            anchor="start",
-            layer="cabling/labels",
-            meta=Meta.of(id=f"badge-{i}", kind="badge"),
-        )
-    )
-    out.append(Text(x + text * 0.4, y + text * 0.6, lines[1], text, MUTED, anchor="start",
-                    layer="cabling/labels"))  # fmt: skip
+    at = [y + (k - (len(lines) - 1) / 2) * text * 1.2 for k in range(len(lines))]
+    out.append(Text(x + text * 0.4, at[0], lines[0], text, INK, anchor="start",
+                    layer="cabling/labels",
+                    meta=Meta.of(id=f"badge-{i}", kind="badge")))  # fmt: skip
+    out += [Text(x + text * 0.4, ty, line, text, MUTED, anchor="start", layer="cabling/labels")
+            for ty, line in zip(at[1:], lines[1:], strict=True)]  # fmt: skip
     return out
 
 
@@ -987,8 +999,9 @@ def _flag(tip: Point, side: str, w: float, h: float, lines: list[str], text: flo
     return [
         Polygon(pts, fill="#ffffff", stroke=style.stroke, width=0.25 * k, layer="cabling/labels",
                 meta=Meta.of(id=f"flag-{i}-{side}-{round(y)}", kind="flag")),
-        Text(tx, y - text * 0.6, lines[0], text, INK, anchor="start", layer="cabling/labels"),
-        Text(tx, y + text * 0.6, lines[1], text, MUTED, anchor="start", layer="cabling/labels"),
+        *(Text(tx, y + (n - (len(lines) - 1) / 2) * text * 1.2, line, text,
+               MUTED if n else INK, anchor="start", layer="cabling/labels")
+          for n, line in enumerate(lines)),
     ]  # fmt: skip
 
 

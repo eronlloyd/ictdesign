@@ -72,7 +72,7 @@ from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 from ..units import in_to_mm
 
-ALGORITHM_VERSION = 12  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 13  # bumped whenever the same layout would give a different graph or route
 
 _HOOK_SWEEP_MM = 304.8  # the bend of a bundle between the hooks at a corner: a design default
 
