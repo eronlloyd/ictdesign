@@ -94,7 +94,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ipv6_special.toml`](ipv6_special.md) | block | 13 |  |
 | [`jhooks.toml`](jhooks.md) | hook, fastener, tree, open | 39 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
-| [`legibility.toml`](legibility.md) | clearance | 2 |  |
+| [`legibility.toml`](legibility.md) | clearance, picture | 3 |  |
 | [`light_fixtures.toml`](light_fixtures.md) | light | 3 |  |
 | [`linetypes.toml`](linetypes.md) | linetype | 13 |  |
 | [`linkhealth.toml`](linkhealth.md) | ber, fec, limit, cause | 17 | provisional |

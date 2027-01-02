@@ -13,13 +13,15 @@ the bundled fonts (``draw.text``), as in the SVG and PDF, unless ``font`` names 
 b'\\x89PNG\\r\\n\\x1a\\n'
 """
 
+import functools
+import io
 import itertools
 import math
 from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
 from .drawing import SEP, Drawing, hex6
-from .lower import ClipOp, GroupOp, PathOp, TextOp, flatten, lower
+from .lower import ClipOp, GroupOp, ImageOp, PathOp, TextOp, flatten, lower
 from .shapes import Style
 from .text import FONT_FILE, runs, text_width
 from .transform import Transform
@@ -263,6 +265,8 @@ def to_image(
                     continue
                 if op is None:
                     pts, pad = inside[0], 0.0
+                elif isinstance(op, ImageOp):
+                    pts, pad = op.corners(), 0.0
                 elif isinstance(op, TextOp):
                     pts, pad = op.corners(), max(op.halo_width, op.size / 4)
                 else:
@@ -305,6 +309,10 @@ def to_image(
                 mask = Image.new("L", area.size, 0)
                 ImageDraw.Draw(mask).polygon([(x - x0, y - y0) for x, y in edge], fill=255)
                 img.paste(area, (x0, y0), mask)
+            elif isinstance(op, ImageOp):
+                box = box_of(px(t, op.corners()))
+                if box is not None:
+                    _paste(img, op, t, box)
             elif isinstance(op, TextOp):
                 text(t, op)
             else:
@@ -464,6 +472,40 @@ def png_files(drawings: list[Drawing], workers: int | None = None, **options: An
 def _png_file(options: dict, drawing: Drawing) -> bytes:
     """``png_file`` with its options first, for a worker process."""
     return png_file(drawing, **options)
+
+
+@functools.lru_cache(maxsize=4)
+def _decoded(data: bytes):
+    from PIL import Image
+
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            return img.convert("RGBA")
+    except OSError as e:
+        raise PngError(f"A picture in the drawing is damaged: {e}") from e
+
+
+def _paste(img, op: ImageOp, t: Transform, box: tuple[int, int, int, int]) -> None:
+    """A picture drawn on ``img`` within ``box``, which holds it; ``t`` takes its coordinates to
+    the image's pixels."""
+    from PIL import Image
+
+    src = _decoded(op.data)
+    across = math.hypot(*t.vector(op.w / src.width, 0))  # how large one of its pixels is here
+    down = math.hypot(*t.vector(0, op.h / src.height))
+    if across <= 0 or down <= 0:
+        return
+    by = max(1, int(1 / across)), max(1, int(1 / down))
+    if max(by) > 1:  # many of its pixels to one here: their average, not one of them
+        src = src.reduce(by)
+    sx, sy = src.width / op.w, src.height / op.h
+    back = (Transform(sx, 0, 0, sy, -op.x * sx, -op.y * sy) @ t.inverse()
+            @ Transform.translate(*box[:2]))  # fmt: skip
+    size = box[2] - box[0], box[3] - box[1]
+    drawn = src.transform(size, Image.Transform.AFFINE,
+                          (back.a, back.c, back.e, back.b, back.d, back.f),
+                          resample=Image.Resampling.BICUBIC)  # fmt: skip
+    img.alpha_composite(drawn, box[:2])
 
 
 def _turned(font, row: str, anchor: str, angle: float):
