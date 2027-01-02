@@ -987,6 +987,9 @@ Vera Rubin over one path:
 144F trunks, 25 %     1,280 cables: 36 in tray on 5
 1,728F ribbon, 25 %     107 cables: 36 in tray on 1
 3,456F ribbon, 25 %      54 cables: 30 in tray on 1
+>>> # What the last one takes in rack units of patch housings, at each end
+>>> [(f.label, f.end, f.rack_units) for f in p.patch_fields]
+[('spine links', 'rows', 288), ('spine links', 'spines', 288), ('Ethernet uplinks', 'rows', 36), ('Ethernet uplinks', 'spines', 36)]
 
 ```
 
@@ -999,8 +1002,8 @@ high-count ribbon takes the path to one tray tier, and it has costs:
   the hall needs their indoor-listed siblings, and a 1,728-fiber cable bends no tighter than
   302 mm, which the path's fittings have to allow.
 - **Patch fields.** About 166,000 lit fibers end at each patch field, plus the front-end
-  uplinks. At a few hundred fibers a rack unit that is several racks at each end. This is
-  our estimate; the planner doesn't count patch field rack units yet.
+  uplinks. The planner [puts them in](../../howto/tray-capacity.md#size-the-patch-fields) 324U of
+  4U housings, which is eight racks at each end.
 - **Loss.** Two more mated pairs on every link, about 1 dB at our planning figure.
 - **Install.** Ribbon this size is spliced or pre-terminated into high-density frames,
   not plugged.
@@ -1059,7 +1062,7 @@ flags what that costs: the cable we have data for is listed for outdoor use, so 
 its indoor-listed sibling; its 302 mm bend radius has to clear the tray's fittings; and two
 patch fields add two mated pairs, about 1 dB at our planning loss a connection, to every
 link's channel. The patch fields also take rack units and ports at both ends, which the
-planner doesn't count yet. Trunks pay off at high fiber counts, on a route with room for their
+plan lists under `patch_fields`. Trunks pay off at high fiber counts, on a route with room for their
 bends, where the optic's loss budget has the margin.
 
 ### Pulled, not placed: the pulling grip
@@ -1171,9 +1174,8 @@ The rack loads are design maxima; a hall planned on average load gets more MW pe
 
 The fiber scaling factor, `Derating`, `switch_racks()`, the pulling grip check, the
 [patch fields](../../howto/tray-capacity.md#size-the-patch-fields) at both ends of a trunk and the
-per-route planner ship in 0.7, with a tray capacity planner on the tools site to follow. Next on
-the list: a follow-up post on what co-packaged optics do to the factor, as switches shed their
-transceivers and NVLink starts to leave the rack on fiber. See the [roadmap](../../roadmap.md).
+per-route planner ship in 0.7. A follow-up post looks at what co-packaged optics do to the factor, as
+switches shed their transceivers. For the rest, see the [roadmap](../../roadmap.md).
 
 ## Learn more
 

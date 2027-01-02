@@ -38,7 +38,7 @@ braced: 37.6 kg pulls on the top
 ```
 
 The weight is 60 kg and the pull is 209 kg, because the arm is a lever with a 90 mm plate at its short end. An
-anchor picked for the weight of the tray is three times too weak. A brace is a few dollars of channel, and takes
+anchor picked for the weight of the tray is three times too weak. A brace is one more piece of channel, and takes
 most of the pull away.
 
 ## Strong enough isn't the same as steady
