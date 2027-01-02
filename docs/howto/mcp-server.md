@@ -132,6 +132,21 @@ U40 FP-B1, fiber-enclosure-1u
 FP-A1 1-2 to FP-B1 1-2, lc-lc-duplex-om4-2m
 ```
 
+An edit that is not in the form its op takes comes back with a hint that is. The tool's schema lists
+the keys of each op, and the server's guide has an example of every one:
+
+```pycon
+>>> from ictdesign import api
+>>> # An edit with no position
+>>> edit = {"op": "place", "rack": "A", "device_type": "server-2u"}
+>>> p = api.design_edit(None, [edit])["problems"][0]
+>>> p["message"]
+'place needs position.'
+>>> # The same edit, written out in full
+>>> print(p["hint"])
+Such as {"op": "place", "rack": "A", "device_type": "server-2u", "position": 40}
+```
+
 A problem points at its field in the document by its `path`. Here the next cable lands a
 duplex cord on one port:
 
