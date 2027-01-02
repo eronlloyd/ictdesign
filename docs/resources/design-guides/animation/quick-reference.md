@@ -34,6 +34,21 @@ The guide on one page: the order of work, the steps, the timings and what to che
 Parts are chosen by id (`"rack:A2"`, `"*:A2"`), or by `kind`, `style` or `layer`. The [reference
 page](../../../reference/draw/animate.md) has every setting.
 
+## In the workbench
+
+| To do | Press |
+| --- | --- |
+| Point, circle, name | `A`, `C`, `L`, then draw and **Add** |
+| Move a cabinet, or bring it in | `P`: start on it, or end on it |
+| The camera | `Z`, or zoom in and **Set camera here**. Then **Zoom out** |
+| Put a mark at a moment | Move the slider there first |
+| More time to read | **Edit the step**, *Pause after it* |
+| Ask your agent | `N` at a place, or the line under the drawing |
+| Put a tool down | `Escape` |
+| Keep it | **Download**, the `.ict` file |
+
+[The Animation page](workbench.md) starts from the beginning.
+
 ## How long
 
 | What | Seconds |

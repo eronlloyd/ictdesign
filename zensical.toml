@@ -1259,6 +1259,13 @@ nav = [
           { "The story first" = "resources/design-guides/animation/story.md" },
           { "The drawing it ends on" = "resources/design-guides/animation/drawing.md" },
         ] },
+        { "In the workbench" = [
+          { "The Animation page" = "resources/design-guides/animation/workbench.md" },
+          { "The marks, one by one" = "resources/design-guides/animation/workbench-marks.md" },
+          { "Steps and time" = "resources/design-guides/animation/workbench-steps.md" },
+          { "With your agent" = "resources/design-guides/animation/workbench-agent.md" },
+          { "Out of it, and back" = "resources/design-guides/animation/workbench-files.md" },
+        ] },
         { "Making it move" = [
           { "Choosing the motion" = "resources/design-guides/animation/motions.md" },
           { "Setting the pace" = "resources/design-guides/animation/pace.md" },

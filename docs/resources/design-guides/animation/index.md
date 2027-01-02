@@ -9,8 +9,8 @@ for each decision on the way.
 ## Who it is for
 
 Designers, trainers and engineers who have a drawing and somebody to explain it to. You don't need to have animated
-anything before. The guide is about what to show, in what order and for how long. Two how-to guides have the tools
-themselves: [animate a drawing](../../../howto/animate.md) lists every kind of step, and [explain a design step by
+anything before, and you don't have to write code. The guide is about what to show, in what order and for how long. Two how-to
+guides have the library's tools: [animate a drawing](../../../howto/animate.md) lists every kind of step, and [explain a design step by
 step](../../../howto/explain-in-steps.md) keeps the steps as data.
 
 ## The example
@@ -34,37 +34,50 @@ two ends, something that is installed in an order, and a change that shows it wo
 - 2 · [The story first](story.md): one question, one reader and a script.
 - 3 · [The drawing it ends on](drawing.md): less on it, and a name for every part.
 
-**Part 2. Making it move**
+**Part 2. In the workbench, by hand**
 
-- 4 · [Choosing the motion](motions.md): what each kind of motion says.
-- 5 · [Setting the pace](pace.md): how long, how far apart, and how long to hold.
-- 6 · [Leading the eye](attention.md): arrows, light and the camera, one at a time.
+- 4 · [The Animation page](workbench.md): open a design, draw on it, and it plays.
+- 5 · [The marks, one by one](workbench-marks.md): arrow, circle, label, path and camera.
+- 6 · [Steps and time](workbench-steps.md): captions, order, seconds and pauses.
+- 7 · [With your agent](workbench-agent.md): say what to change, and choose between options.
+- 8 · [Out of the workbench, and back](workbench-files.md): the files, and finishing in code.
 
-**Part 3. Making it last**
+**Part 3. Making it move**
 
-- 7 · [Keeping the steps as data](steps.md): captions, checks, and a design that changes.
-- 8 · [Motion that everyone can follow](everyone.md): less motion, no flashes, and words.
-- 9 · [Where it plays](outputs.md): a page, a chat, a talk and paper.
+- 9 · [Choosing the motion](motions.md): what each kind of motion says.
+- 10 · [Setting the pace](pace.md): how long, how far apart, and how long to hold.
+- 11 · [Leading the eye](attention.md): arrows, light and the camera, one at a time.
 
-**Part 4. The finished animation**
+**Part 4. Making it last**
 
-- 10 · [Reviewing it](review.md): a storyboard, and a first draft put right.
-- 11 · [The finished animation](finished.md): all of it, in one piece of code.
+- 12 · [Keeping the steps as data](steps.md): captions, checks, and a design that changes.
+- 13 · [Motion that everyone can follow](everyone.md): less motion, no flashes, and words.
+- 14 · [Where it plays](outputs.md): a page, a chat, a talk and paper.
+
+**Part 5. The finished animation**
+
+- 15 · [Reviewing it](review.md): a storyboard, and a first draft put right.
+- 16 · [The finished animation](finished.md): all of it, in one piece of code.
 
 The [quick reference](quick-reference.md) has the steps, the timings and a checklist on one page.
 
-## How to work through it
+## Two ways through it
 
-Take the pages in order, with Python open beside them:
+**By hand, with no code.** Draw on a design in the workbench and it plays. Read pages 1 and 2, then all of Part 2. Parts 3 and 5 are
+worth reading too: what to move, how fast and how to review it are the same however you make it, and you can skip the code in them.
+
+**In code.** For an animation that has to come out the same for many designs, or with numbers taken from them. Take the pages in
+order, with Python open beside them:
 
 1. [Install ictdesign](../../../intro/install.md) with the extra for images: `pip install "ictdesign[png]"`.
-2. Make a folder, and put [`new-link.json`](../../../blog/files/new-link.json) in it. That is the drawing that the pages
-   start from; [page 3](drawing.md) makes it step by step.
+2. Make a folder, and put [`new-link.json`](../../../blog/files/new-link.json) and
+   [`link-racks.ict`](../../../blog/files/link-racks.ict) in it. They are the drawing and the design that the pages start from.
+   For page 8, add [`link-racks-animated.ict`](../../../blog/files/link-racks-animated.ict).
 3. Run each page's code as you read. To see an animation as a file of your own, give its timeline a name and open the file
    in a browser: `story.save("story.svg")`.
 4. Each page ends with something to try. Change one number, save again and look.
 
-Short of time? Read pages 1, 4 and 6, and then the [quick reference](quick-reference.md).
+Short of time? Read pages 1, 4 and 9, and then the [quick reference](quick-reference.md).
 
 ---
 

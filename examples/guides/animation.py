@@ -5,14 +5,17 @@ animation on a line of time, and the equipment room with a new link that every p
 
 Writes ``anatomy.svg``, with its credit, notice and license in the file's metadata, and
 ``new-link.json``, the drawing that the page *The drawing it ends on* makes step by step and offers
-to download. The guide's other images are drawn by its own code blocks
-(``scripts/docs_outputs.py``).
+to download, and ``link-racks.ict``, the design that the pages on the workbench start from. The
+guide's other images are drawn by its own code blocks (``scripts/docs_outputs.py``), but for the
+pictures of the workbench (``wb-*.png``), which were taken from it on 2027-01-02.
 """
 
 import sys
 from dataclasses import replace
 from pathlib import Path
 
+from ictdesign import package
+from ictdesign.design import from_text
 from ictdesign.draw import MUTED, Circle, Drawing, Line, Meta, Rect, Style, Text, svg_file
 from ictdesign.draw.store import Revision, dumps
 from ictdesign.refsheets.layout import CREDIT, LICENSE_URL, notice
@@ -21,6 +24,18 @@ from ictdesign.spaces.floor_plan import floor_plan
 from ictdesign.spaces.racks import Rack, rack_type
 from ictdesign.spaces.routes import route
 
+RACKS = """\
+cross-connect New link
+rack A2, generic-wall-cabinet-12u
+U11 SW-A2, switch-48-1u
+U8 FP-A2, fiber-enclosure-1u
+rack B2, generic-wall-cabinet-12u
+U11 SW-B2, switch-48-1u
+U8 FP-B2, fiber-enclosure-1u
+SW-A2 uplink1 to FP-A2 1-2, lc-lc-duplex-om4-2m
+FP-A2 11-12 to FP-B2 11-12, 2 × LC/UPC → 2 × LC/UPC, OM4, 10 m
+FP-B2 1-2 to SW-B2 uplink1, lc-lc-duplex-om4-2m
+"""  # as on the page "The Animation page"
 YEAR = "2027"  # when the guide was written
 INK, PAPER = "#1f2933", "#f4f3ef"
 PART, CALLOUT, WORDS = "#1b64be", "#c2410c", "#4a5b6d"
@@ -116,9 +131,13 @@ def files() -> dict[str, bytes]:
 
 
 def downloads() -> dict[str, bytes]:
-    """The drawing that the guide's pages start from, as a stored revision."""
+    """The drawing that the guide's pages start from, as a stored revision, and the design that its
+    pages on the workbench open there. (``link-racks-animated.ict`` was saved by the workbench.)"""
     revision = Revision("A", issued="2027-01-02", note="A new link, from A2 to B2")
-    return {"new-link.json": (dumps(scene(), revision, indent=1) + "\n").encode()}
+    return {
+        "new-link.json": (dumps(scene(), revision, indent=1) + "\n").encode(),
+        "link-racks.ict": package.dumps(package.package("New link", from_text(RACKS))),
+    }
 
 
 if __name__ == "__main__":

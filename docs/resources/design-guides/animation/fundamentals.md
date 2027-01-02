@@ -43,7 +43,7 @@ people should be able to **take it in**. So:
 - **Motion has to mean something.** A cable draws itself along its route because that is how it is pulled. A cabinet
   that spins into place says nothing, and people will wonder what it meant.
 - **Motion has to be slow and simple enough to follow.** A moving picture is gone before anybody can check it. Everything
-  in Part 2 is about this.
+  in Part 3 is about this.
 
 The same research found that breaking a change into stages helps, and that too many stages make it worse. Four good steps
 beat twelve small ones.
