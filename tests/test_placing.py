@@ -2,6 +2,7 @@
 
 import pytest
 
+from ictdesign import problems
 from ictdesign.draw.svg import to_svg
 from ictdesign.spaces import placing
 from ictdesign.spaces.placing import (
@@ -848,3 +849,30 @@ def test_arranging_as_edits_is_one_revision():
     ])  # fmt: skip
     assert now.revision == 2
     assert [i.name for i in now.items] == ["R1", "R2", "R3", "R4", "R5"]
+
+
+def test_a_problem_has_the_distance_the_limit_and_the_space_to_keep_clear():
+    plan = placing.from_text(
+        "room A, 12 ft x 12 ft\nrack R1, generic-2-post-45u, facing south, clearance front 36 in\n"
+        "  rear 12 in from north wall\n  left 30 in from west wall\n"
+        "box B, 12 in x 12 in\n"
+        "  rear 30 in from R1 front\n  left 30 in from west wall\n"
+    )
+    [p] = [p for p in placing.check(plan) if p.kind == "clearance"]
+    assert isinstance(p, problems.Problem)
+    assert (p.refs, p.measured_to) == (("R1",), "B")
+    assert (p.value_mm, p.limit_mm) == (pytest.approx(762), pytest.approx(914.4))
+    r1 = placing.positions(plan)["R1"]
+    assert p.space_mm == pytest.approx((r1[0], r1[3], r1[2], r1[3] + 914.4))
+    assert problems.as_dict(p)["value_mm"] == pytest.approx(762)
+
+
+def test_a_problem_that_is_not_about_a_distance_has_none():
+    plan = placing.from_text(
+        "room A, 12 ft x 12 ft\nbox B, 24 in x 24 in\n"
+        "  rear 12 in from north wall\n  left 30 in from west wall\n"
+        "box C, 24 in x 24 in\n"
+        "  rear 12 in from north wall\n  left 40 in from west wall\n"
+    )
+    [p] = placing.check(plan)
+    assert (p.kind, p.value_mm, p.limit_mm, p.space_mm) == ("overlap", None, None, None)

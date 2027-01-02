@@ -22,8 +22,8 @@ $ pip install "ictdesign[pdf,markups]"
 
     The sheets here imitate a vector PDF exported from Revit. The only real sheets tried are four
     telecom room plans plotted from AutoCAD: their racks, rooms, rack heights and ladder trays
-    came out right, but one door of four was missed. No real Revit file has been measured
-    yet. [What a real export does differently](#what-a-real-revit-export-does-differently)
+    came out right, with all four doors. Clearances that a section mark or an open door crosses
+    are left unknown. No real Revit file has been measured yet. [What a real export does differently](#what-a-real-revit-export-does-differently)
     lists what to expect.
 
 ## The sheet
@@ -387,6 +387,41 @@ mistake, a clearance reported as met that isn't:
 >>> # No clearance passed that should have failed
 >>> r.outcomes, r.outcomes_agree, r.false_met, r.perfect
 (12, 12, 0, True)
+```
+
+## Practice on an AutoCAD-style sheet
+
+Technology sheets are often drafted in AutoCAD, and look different.
+[`autocad_sheet`](../reference/takeoff/autocad.md) makes up one of those: filled walls with a
+plywood lining, an alcove, racks that look the same from both sides with an arrow at the front,
+dashed clearance zones, a busbar and a panel on the walls, and the trays on a plan of their own.
+
+```pycon
+>>> from ictdesign.takeoff import autocad_sheet
+>>> # Another made-up room, drawn the way AutoCAD users often draw them
+>>> a = autocad_sheet(3)
+>>> room = page_png(a.pdf, 0, dpi=60)
+```
+
+<!-- output: room as takeoff-autocad.png -->
+![A synthetic sheet T-401 in the style of an AutoCAD plot: a telecom room with filled gray walls, an alcove, four open racks with an arrow at the front of each and dashed clearance zones, beside an overhead plan of the same room with its ladder trays and above an elevation of the racks](images/takeoff-autocad.png)
+
+The plan names no rack, so the takeoff numbers them itself. The arrows give the fronts:
+
+```pycon
+>>> # One rack of the plan is the example; an arrow shows which side is its front
+>>> ta = recreate(a.pdf, [Example("rack", a.example, facing="west")])
+>>> for rack in ta.layout.racks:
+...     print(rack.rack.name, rack.facing)
+rack 1 west
+rack 2 west
+rack 3 west
+rack 4 west
+>>> # The trays come from the overhead plan, laid over the floor plan
+>>> len(ta.layout.pathways)
+2
+>>> score(ta, a).perfect
+True
 ```
 
 To try it on a sheet of your own, `strip(pdf)` takes the part map, layers and names out of a PDF

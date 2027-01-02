@@ -151,9 +151,9 @@ def test_a_round_column_takes_the_square_around_it():
     assert positions(plan)["C1"] == pytest.approx((1000, 1000, 1400, 1400))
 
 
-def test_a_room_that_is_a_little_turned_is_refused():
+def test_a_room_with_no_two_walls_square_to_each_other_is_refused():
     turned = ((6000, 2000), (10000, 2010), (9990, 5010), (5990, 5000))
-    with pytest.raises(PlanError, match="stands at an angle to the building"):
+    with pytest.raises(PlanError, match="no two walls square to each other"):
         from_layout(site(outline=turned), "TR 1.01")
 
 

@@ -13,6 +13,7 @@ one.
 (6, 6, 0, 6, 12)
 """
 
+import math
 from dataclasses import dataclass
 
 from ..spaces.floor import Pathway
@@ -81,6 +82,16 @@ def _same_tray(a: Pathway, b: Pathway) -> bool:
         for p, q in ((a0, b0), (a1, b1)))  # fmt: skip
 
 
+def _same_wall(takeoff: Takeoff, mine: int, answer: RevitSheet, true: int) -> bool:
+    """Whether two wall numbers mean one wall: a turned sheet's outline may start at another
+    corner, which numbers its walls from there."""
+    a, b = takeoff.layout.floor.outline, answer.layout.floor.outline
+    if not a or not b:
+        return mine == true
+    ends = [(r[n - 1], r[n % len(r)]) for r, n in ((a, mine), (b, true))]
+    return all(math.dist(p, q) <= 60 for p, q in zip(*ends, strict=True))
+
+
 def score(takeoff: Takeoff, answer: RevitSheet) -> Score:
     """How the takeoff of a synthetic sheet compares with its answer.
 
@@ -114,7 +125,8 @@ def score(takeoff: Takeoff, answer: RevitSheet) -> Score:
     matched = [(true[i], mine[pairs[i]]) for i in racks if i in pairs]
     off = max((max(abs(a.x_mm - b.x_mm), abs(a.y_mm - b.y_mm)) for a, b in matched), default=0.0)
     door = answer.openings[0]
-    door_right = any(o.wall == door.wall and o.hinge == door.hinge and o.swing == door.swing
+    door_right = any(_same_wall(takeoff, o.wall, answer, door.wall)
+                     and o.hinge == door.hinge and o.swing == door.swing
                      and abs((o.offset_mm or 0) - (door.offset_mm or 0)) <= 50
                      and abs(o.width_mm - door.width_mm) <= 25
                      for o in takeoff.openings) and len(takeoff.openings) == 1  # fmt: skip

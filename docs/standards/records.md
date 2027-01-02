@@ -78,17 +78,18 @@ True
 | Planning graph | `ictdesign.graph` | [`planning.graphs.Graph`](../reference/planning/graphs.md) |
 | PON distribution network | `ictdesign.odn` | [`network.pon.odn.Odn`](../reference/network/pon/odn.md) |
 | Module type | `ictdesign.module-type` | [`spaces.racks.ModuleType`](../reference/spaces/racks.md) |
+| Parts of a project | `ictdesign.project-parts` | [`spaces.project_parts.ProjectParts`](../reference/spaces/project_parts.md) |
 | Assembly type | `ictdesign.assembly-type` | [`parts.assembly.AssemblyType`](../reference/parts/assembly.md) |
 | Outside plant records | `ictdesign.osp-records` | [`cabling.osp_records.OspRecords`](../reference/cabling/osp_records.md) |
 | Room plan | `ictdesign.room-plan` | [`spaces.placing.RoomPlan`](../reference/spaces/placing.md) |
 | Design | `ictdesign.design` | [`design.Design`](../reference/design.md) |
 | Markups on a design | `ictdesign.markups` | [`markups.design.DesignMarkups`](../reference/markups/design.md) |
 | Sequence that explains a drawing | `ictdesign.sequence` | [`draw.sequence.Sequence`](../reference/draw/sequence.md) |
+| Tracked items of a design | `ictdesign.tracker` | [`tracking.Tracker`](../reference/tracking.md) |
 | Version of a design | `ictdesign.version` | [`versions.Version`](../reference/versions.md) |
 | Tray study | `ictdesign.tray-study` | [`routing.tray_records.TrayRecords`](../reference/routing/tray_records.md) |
 | Layout of a whole floor | `ictdesign.layout` | [`spaces.floor.Layout`](../reference/spaces/floor.md) |
 | Module of repeatable infrastructure | `ictdesign.module` | [`modules.stamps.Module`](../reference/modules/stamps.md) |
-| Parts of a project | `ictdesign.project-parts` | [`spaces.project_parts.ProjectParts`](../reference/spaces/project_parts.md) |
 
 ## Saving and loading
 
@@ -232,6 +233,7 @@ schema until its `format` and `schema` are added.
 [odn](../schemas/odn-1.schema.json) ·
 [design](../schemas/design-1.schema.json) ·
 [module type](../schemas/module-type-1.schema.json) ·
+[project parts](../schemas/project-parts-1.schema.json) ·
 [osp records](../schemas/osp-records-1.schema.json) ·
 [tray study](../schemas/tray-study-1.schema.json) ·
 [room plan](../schemas/room-plan-1.schema.json) ·
@@ -239,8 +241,9 @@ schema until its `format` and `schema` are added.
 [version](../schemas/version-1.schema.json) ·
 [layout](../schemas/layout-1.schema.json) ·
 [module](../schemas/module-1.schema.json) ·
-[project parts](../schemas/project-parts-1.schema.json) ·
 [sequence](../schemas/sequence-1.schema.json)
+[sequence](../schemas/sequence-1.schema.json) ·
+[tracker](../schemas/tracker-1.schema.json)
 
 ```pycon
 >>> from ictdesign.serialize import json_schema, schema_file

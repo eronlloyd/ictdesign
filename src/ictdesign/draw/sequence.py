@@ -704,7 +704,8 @@ def _played(sequence: Sequence, drawing: Drawing, captions: bool, data: Data | N
                       stay_s=end - began - fade)  # fmt: skip
         moments.append(Moment(step.name, began, end, tuple(starts),
                               tuple(end if e is None else e for e in ends), now))  # fmt: skip
-        now = end + (_GONE_S if held or words else 0.0)
+        # A caption takes its time on a page too, so the steps play then with or without them drawn
+        now = end + (_GONE_S if held or step.caption.strip() else 0.0)
     t._until(max(now, t.end_s))
     return t, moments
 

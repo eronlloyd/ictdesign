@@ -88,6 +88,7 @@ MODELS: dict[str, tuple[str, int]] = {
     "device-type": ("ictdesign.spaces.racks:DeviceType", 1),
     "port-template": ("ictdesign.spaces.racks:PortTemplate", 1),
     "module-type": ("ictdesign.spaces.racks:ModuleType", 1),
+    "project-parts": ("ictdesign.spaces.project_parts:ProjectParts", 1),
     "splice-plan": ("ictdesign.cabling.splices:SplicePlan", 1),
     "assembly": ("ictdesign.cabling.assemblies:Assembly", 1),
     "assembly-type": ("ictdesign.parts.assembly:AssemblyType", 1),
@@ -104,10 +105,10 @@ MODELS: dict[str, tuple[str, int]] = {
     "room-plan": ("ictdesign.spaces.placing:RoomPlan", 1),
     "markups": ("ictdesign.markups.design:DesignMarkups", 1),
     "sequence": ("ictdesign.draw.sequence:Sequence", 1),
+    "tracker": ("ictdesign.tracking:Tracker", 1),
     "version": ("ictdesign.versions:Version", 1),
     "layout": ("ictdesign.spaces.floor:Layout", 1),
     "module": ("ictdesign.modules.stamps:Module", 1),
-    "project-parts": ("ictdesign.spaces.project_parts:ProjectParts", 1),
     "campus": ("ictdesign.spaces.campus:Campus", 1),
 }
 

@@ -848,7 +848,7 @@ class _Kept:
         for nothing in (", hinge='', opens=''", ", uses=(), access=''", ", under=False",
                         ", tier=()", ", upper=()", ", building=None, mirrored_from=''",
                         ", together=()", ", check_in=None", ", joints=()",
-                        ", block=''", ", backbone_trays=1", ", beside=''",
+                        ", turned_deg=0.0", ", block=''", ", backbone_trays=1", ", beside=''",
                         ", over_rows=None", ", behind_mm=0", ", rear_door=()",
                         ", rear_door_kw=None", ", rear_door_rise_c=None", ", rear_door_mm=None",
                         ", rear_door_kg=None", ", building_rise_c=None",

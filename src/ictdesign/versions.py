@@ -583,8 +583,9 @@ def _list(numbers: list[int]) -> str:
 
 def diff(old: Package, new: Package) -> list[Change]:
     """What is different in ``new``, in words: what moved in the room or on the floor, which
-    devices and cables came and went, which markups were left or closed. Records of other kinds,
-    and other files, are only said to be different. Versions are left out.
+    devices and cables came and went, which markups and tracked items were left or closed.
+    Records of other kinds, and other files, are only said to be different. Versions are left
+    out.
 
     Parameters
     ----------
@@ -676,4 +677,20 @@ def _markups(a: Any, b: Any) -> list[tuple[str, str, str]]:
     return out
 
 
-_TELL = {"room-plan": _room, "layout": _floor, "design": _racks, "markups": _markups}
+def _tracked(a: Any, b: Any) -> list[tuple[str, str, str]]:
+    old = {i.number: i for i in a.items}
+    out = [("removed", str(n), f"Item {n} is taken out.")
+           for n in sorted(old.keys() - {i.number for i in b.items})]  # fmt: skip
+    for i in b.items:
+        n, was = str(i.number), old.get(i.number)
+        if was is None:
+            out.append(("added", n, f"Item {n} is added: “{i.title}”"))
+        elif was.status != i.status:
+            out.append(("changed", n, f"Item {n} is {i.status}."))
+        elif was != i:
+            out.append(("changed", n, f"Item {n} has news: its history is different."))
+    return out
+
+
+_TELL = {"room-plan": _room, "layout": _floor, "design": _racks, "markups": _markups,
+         "tracker": _tracked}  # fmt: skip

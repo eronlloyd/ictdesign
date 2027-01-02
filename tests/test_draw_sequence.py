@@ -13,6 +13,7 @@ from ictdesign.draw.sequence import (
     Value,
     Waypoint,
     check,
+    moments,
     script,
     stills,
     timeline,
@@ -312,3 +313,13 @@ def test_a_look_stays_until_a_step_with_another():
         timeline(s, trays())
     builtin = Sequence(steps=(Step("a", "A", look="monochrome"),))
     assert check(builtin, trays()) == []
+
+
+def test_steps_play_at_the_same_moments_with_their_captions_elsewhere():
+    """A page that shows the captions itself asks for a drawing without them."""
+    s = Sequence(
+        "Two", (Step("a", "First", (ENDS,)), Step("b", "Then", (ENDS,)), Step("c", "Last"))
+    )
+    with_, without = (timeline(s, a_link(), captions=c) for c in (True, False))
+    assert with_.end_s == without.end_s
+    assert moments(s, a_link())[-1].end_s <= without.end_s

@@ -199,7 +199,8 @@ def _n(count: int, word: str) -> str:
 def _checked(part: str, name: str, problems: Iterable[Problem]) -> list[Result]:
     """A check's results: one for each problem, or one that says it passed."""
     out = [Result(part, name, "failed", p.message, p.severity,
-                  tuple(r for r in p.refs if isinstance(r, str)), p.kind, p.source)
+                  tuple(r for r in p.refs if isinstance(r, str)) or getattr(p, "keys", ()),
+                  p.kind, p.source)
            for p in problems]  # fmt: skip
     return out or [Result(part, name, "passed")]
 
@@ -300,6 +301,7 @@ def validate(design: "Package | Layout | Any", *, rules: Iterable["Document"] = 
     from .spaces.floor import Layout
     from .spaces.placing import RoomPlan
     from .spaces.placing import check as check_room
+    from .tracking import Tracker
     from .versions import Version
 
     whole = design if isinstance(design, pk.Package) else None
@@ -316,7 +318,7 @@ def validate(design: "Package | Layout | Any", *, rules: Iterable["Document"] = 
             out += _checked(part, "design", check_design(record))
         elif isinstance(record, RoomPlan):
             out += _checked(part, "room", check_room(record))
-        elif not isinstance(record, Version | DesignMarkups):  # kept beside the design, not in it
+        elif not isinstance(record, Version | DesignMarkups | Tracker):  # kept beside it
             unchecked.append(part or type(record).__name__)
     if not out:
         raise ValidationError("There is nothing here to validate: it needs a floor layout, a room "

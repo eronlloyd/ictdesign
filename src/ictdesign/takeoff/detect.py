@@ -224,6 +224,18 @@ def _pose(p: Point, turns: int, mirror: bool) -> Point:
     return x, y
 
 
+def _same_turned(signature: list[Segment]) -> bool:
+    """Whether a symbol looks the same turned half round, so that it doesn't show its front. A
+    plotter's rounding can make one way round fit a copy a little better than the other. Pieces
+    drawn over a longer line, as the dashes of a clearance zone are, don't belong to the symbol."""
+    lines = Linework(signature)
+    own = [s for s in signature
+           if Linework([t for t in signature if t.length_mm > 1.5 * s.length_mm]
+                       ).covered(s, look=False) < 0.95]  # fmt: skip
+    return all(lines.covered(Segment(_pose(s.a, 2, False), _pose(s.b, 2, False), s.width_mm,
+                                     s.color)) >= 0.95 for s in own)  # fmt: skip
+
+
 def _ends(s: Segment) -> tuple[Point, Point]:
     """Its ends in one order whichever way it was drawn: left first, or top first."""
     if abs(s.a[0] - s.b[0]) <= TOL_MM:
@@ -292,6 +304,7 @@ class SignatureDetector:
         cx, cy = min(xs) + w / 2, min(ys) + h / 2
         signature = [Segment((s.a[0] - cx, s.a[1] - cy), (s.b[0] - cx, s.b[1] - cy),
                              s.width_mm, s.color) for s in lines]  # fmt: skip
+        same = _same_turned(signature)
         out = []
         by_look: dict[tuple, list[tuple[float, Point, Point]]] = defaultdict(list)
         for s in work.segments:
@@ -303,7 +316,7 @@ class SignatureDetector:
             for px, py in self._places(posed, by_look):
                 d = self._check(work, e, posed, (px, py), half, turns, mirror)
                 if d.confidence >= self.min_confidence:
-                    out.append(d)
+                    out.append(_ambiguous(d) if same else d)
         return out
 
     @staticmethod

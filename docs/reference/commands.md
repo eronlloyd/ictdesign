@@ -231,6 +231,7 @@ Find the best layouts of a data hall, from one TOML file.
 | `--study` *STUDY* | with --out, also write the best layout as the file tray-study reads, with the cables of these cabinets: 'P01-*' for pod 1, '*' for all |
 | `--handoff` | with --out, also write a sheet for each person who has to agree (PDF), and every value the plan assumes, with who confirms it (CSV) |
 | `--sheets` | with --out, also write the best layout as a numbered drawing set (PDF): a cover, an index, plans, sections, schedules and the hand-off sheets |
+| `--explain` | with --out, also write an animation that explains the best layout: what limits it, its rules, its problems and what is still to confirm (SVG) |
 | `--quiet` | don't say how far the search is |
 | `--example` *EXAMPLE* | write an example hall and its rules there, to start from |
 

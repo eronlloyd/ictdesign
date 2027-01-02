@@ -32,7 +32,7 @@ from ictdesign.takeoff import (
 )
 from ictdesign.takeoff.elevations import rack_heights
 from ictdesign.takeoff.page import Label, Segment, Sheet
-from ictdesign.takeoff.recreate import _filled_room
+from ictdesign.takeoff.recreate import _filled_room, _Notes
 from ictdesign.takeoff.revit import PROBLEMS, RevitSheetError
 from ictdesign.takeoff.scale import Evidence, evidence, length_mm, settle
 from ictdesign.takeoff.trays import find_trays, repeats
@@ -669,4 +669,4 @@ def test_a_gap_in_line_walls_is_refused_and_not_closed_by_furniture():
     s = revit_sheet(5)
     sheet = read_sheet(s.pdf)
     racks = [d for d in takeoff(s).detections if d.kind == "rack"]
-    assert _filled_room(sheet, racks) is None
+    assert _filled_room(sheet, racks, _Notes.of(sheet)) is None

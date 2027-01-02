@@ -318,6 +318,7 @@ def test_the_standard_names_every_model():
         ("5.2", "design"),
         ("5.3", "markups"),
         ("5.5", "sequence"),
+        ("5.6", "tracker"),
         ("6.", "version"),
     ],
 )

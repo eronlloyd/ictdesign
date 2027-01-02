@@ -29,12 +29,14 @@ and ``markup`` writes it on the sheet for a reviewer.
 import itertools
 import math
 import re
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal, NamedTuple
 
+from ..geometry.plan import polygon_area
 from ..precision import fmt
 from ..problems import Problem
 from ..spaces.clearances import Clearance
@@ -73,10 +75,16 @@ _OPPOSITE = {"south": "north", "north": "south", "east": "west", "west": "east"}
 _LONG_MULTIPLE = 1.4  # a wall's face is at least this long, in lengths of a rack symbol
 _RACK_TAG = re.compile(r"[A-Z]{1,4}[-. ]?\d{1,3}[A-Z]?")
 _ARROW_MM = 5.0  # how far off a rack its front arrow may be drawn
+_REVEAL = 0.6  # the deepest doorway closed across its face, in lengths of a rack symbol
+_HATCH_MM = 3.0  # how far apart on paper a hatch's lines are at most
+_HATCH_REACH_MM = 10.0  # how far along its slope a hatch's next line may be
+_HATCH_LINES = 6  # a hatch has this many lines or more
 _SLIT_MM = 1.0  # a room is never this narrow on paper
 _TICK_END_MM = 2.5  # how far a dimension line may run on past its last tick
 _LINING_MM = 1.5  # how far off a solid wall its lining may be drawn
 _SOLID_SHARE = 0.35  # a room with solid walls has at least this much of them
+_DASH_MM = 4.0  # a dash is no longer than this
+_SHALLOW_MM = 0.8  # the least depth of a box on a wall, such as a busbar or a panel
 _SOLID_EDGE_MM = 3.0  # shorter ones are an arrowhead's or a letter's
 _POINT_MM = 0.1  # how far off on paper a line may be read
 _FLAT_MM2 = 0.001  # twice the area of three points this small: they are in line
@@ -232,11 +240,16 @@ def _levels(values: list[float]) -> list[float]:
 def _spans(lines: list[Segment], axis: int, bridge: float) -> dict[float, list[Point]]:
     """The level (axis 0) or upright (axis 1) lines as drawn spans on each merged coordinate,
     gaps up to ``bridge`` closed."""
-    own = [s for s in lines if abs(s.a[1 - axis] - s.b[1 - axis]) <= TOL_MM and s.length_mm > 0.15]
+    own = sorted(((s.a[1 - axis] + s.b[1 - axis]) / 2, min(s.a[axis], s.b[axis]),
+                  max(s.a[axis], s.b[axis])) for s in lines
+                 if abs(s.a[1 - axis] - s.b[1 - axis]) <= TOL_MM
+                 and s.length_mm > 0.15)  # fmt: skip
+    places = [at for at, _, _ in own]
     out: dict[float, list[Point]] = {}
-    for at in _levels([(s.a[1 - axis] + s.b[1 - axis]) / 2 for s in own]):
-        spans = sorted((min(s.a[axis], s.b[axis]), max(s.a[axis], s.b[axis])) for s in own
-                       if abs((s.a[1 - axis] + s.b[1 - axis]) / 2 - at) <= 2 * TOL_MM)  # fmt: skip
+    for at in _levels(places):
+        first, last = at - 2 * TOL_MM, at + 2 * TOL_MM
+        near = own[bisect_left(places, first) : bisect_right(places, last)]
+        spans = sorted((lo, hi) for _, lo, hi in near)
         joined: list[Point] = []
         for lo, hi in spans:
             if joined and lo <= joined[-1][1] + bridge:
@@ -249,29 +262,50 @@ def _spans(lines: list[Segment], axis: int, bridge: float) -> dict[float, list[P
 
 def _room(sheet: Sheet, racks: list[Detection], pen: float) -> tuple[Point, ...] | None:
     """The outline round the racks that lines at least about ``pen`` wide close, or None."""
-    lines = [s for s in sheet.segments if s.width_mm >= pen * 0.95]
+    lines = [s for s in sheet.segments if s.width_mm >= pen * 0.95
+             and min(abs(s.a[0] - s.b[0]), abs(s.a[1] - s.b[1])) <= TOL_MM]  # fmt: skip
     bridge = _DOORWAY_MULTIPLE * max(max(d.box_mm[2:]) for d in racks)
     return _closed(sheet, racks, _spans(lines, 0, bridge), _spans(lines, 1, bridge))
 
 
 def _closed(sheet: Sheet, racks: list[Detection], level: dict[float, list[Point]],
             upright: dict[float, list[Point]], slit_mm: float = 0.0,
+            solids: Sequence[Sequence[Point]] = (),
             ) -> tuple[Point, ...] | None:  # fmt: skip
     """The outline round the racks that level and upright spans close, or None. Nothing passes
-    a gap narrower than ``slit_mm``, such as the one between a wall and its lining."""
+    a gap narrower than ``slit_mm``, such as the one between a wall and its lining, or through
+    one of the ``solids``."""
     if len(level) < 2 or len(upright) < 2:
         return None
     ends = [e for spans in level.values() for s in spans for e in s]
     tops = [e for spans in upright.values() for s in spans for e in s]
     xs, ys = _levels([*upright, *ends]), _levels([*level, *tops])
 
-    def drawn(spans: dict[float, list[Point]], at: float, lo: float, hi: float) -> bool:
+    beside: dict[tuple[int, float], list[Point]] = {}
+
+    def drawn(axis: int, at: float, lo: float, hi: float) -> bool:
+        if (axis, at) not in beside:
+            beside[axis, at] = [s for k, v in (level, upright)[axis].items()
+                                if abs(k - at) <= 3 * TOL_MM for s in v]  # fmt: skip
         mid = (lo + hi) / 2
-        return any(abs(k - at) <= 3 * TOL_MM and any(a <= mid <= b for a, b in v)
-                   for k, v in spans.items())  # fmt: skip
+        return any(a <= mid <= b for a, b in beside[axis, at])
 
     def cell(p: Point) -> tuple[int, int]:
         return (sum(x <= p[0] for x in xs) - 1, sum(y <= p[1] for y in ys) - 1)
+
+    fills = [(f, box) for f in solids if max((box := _bounds(f))[2:]) >= _SOLID_EDGE_MM]
+    columns: dict[int, list[tuple[Sequence[Point], Box]]] = {}
+
+    def filled(at: tuple[int, int]) -> bool:
+        i, j = at
+        if not (0 <= i < len(xs) - 1 and 0 <= j < len(ys) - 1):
+            return False
+        x, y = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
+        if i not in columns:
+            # A solid as wide as the column: an arrowhead in it is no wall.
+            columns[i] = [(f, b) for f, b in fills if b[0] <= xs[i] + TOL_MM
+                          and xs[i + 1] - TOL_MM <= b[0] + b[2]]  # fmt: skip
+        return any(by <= y <= by + h and _within((x, y), f) for f, (_, by, _, h) in columns[i])
 
     start = cell(racks[0].center_mm)
     seen, todo = {start}, [start]
@@ -280,11 +314,11 @@ def _closed(sheet: Sheet, racks: list[Detection], level: dict[float, list[Point]
         if not (0 <= i < len(xs) - 1 and 0 <= j < len(ys) - 1):
             return None  # it leaks out of the drawing: this pen closes nothing round the racks
         x0, x1, y0, y1 = xs[i], xs[i + 1], ys[j], ys[j + 1]
-        for step, walled in (((i - 1, j), drawn(upright, x0, y0, y1)),
-                             ((i + 1, j), drawn(upright, x1, y0, y1)),
-                             ((i, j - 1), drawn(level, y0, x0, x1)),
-                             ((i, j + 1), drawn(level, y1, x0, x1))):  # fmt: skip
-            if not walled and step not in seen:
+        for step, walled in (((i - 1, j), drawn(1, x0, y0, y1)),
+                             ((i + 1, j), drawn(1, x1, y0, y1)),
+                             ((i, j - 1), drawn(0, y0, x0, x1)),
+                             ((i, j + 1), drawn(0, y1, x0, x1))):  # fmt: skip
+            if not walled and step not in seen and not filled(step):
                 seen.add(step)
                 todo.append(step)
     if slit_mm:
@@ -362,19 +396,73 @@ def _solid_share(sheet: Sheet, outline: Sequence[Point]) -> float:
     return along / total
 
 
-def _long_lines(sheet: Sheet, racks: list[Detection], axis: int) -> dict[float, list[Point]]:
+def _dashes(sheet: Sheet, axis: int) -> set[Segment]:
+    """The level (axis 0) or upright (axis 1) strokes that are dashes of a dashed line."""
+    rows: dict[tuple[int, tuple], list[Segment]] = defaultdict(list)
+    for s in sheet.segments:
+        if s.length_mm <= _DASH_MM and abs(s.a[1 - axis] - s.b[1 - axis]) <= TOL_MM:
+            rows[round(s.a[1 - axis] / TOL_MM), s.style].append(s)
+    out = set()
+    for (at, style), row in rows.items():
+        near = [s for k in (at - 1, at, at + 1) for s in rows.get((k, style), ())]
+        los = sorted(min(s.a[axis], s.b[axis]) for s in near)
+        his = sorted(max(s.a[axis], s.b[axis]) for s in near)
+
+        def any_in(at: list[float], lo: float, hi: float) -> bool:
+            n = bisect_right(at, lo)
+            return n < len(at) and at[n] < hi
+
+        for s in row:  # as _dash says it, by looking up what follows and what leads
+            lo, hi = sorted((s.a[axis], s.b[axis]))
+            if any_in(los, hi + 0.3, hi + 2.5) or any_in(his, lo - 2.5, lo - 0.3):
+                out.add(s)
+    return out
+
+
+class _Notes(NamedTuple):
+    """What on a sheet is drawn in long lines but is no wall: dimensions, by their ticks, and
+    the leaves of open doors, by their swings. Found once for a sheet."""
+
+    marks: dict[tuple[int, int], list[Point]]  # by the square millimeter they are in
+    arcs: list["_Arc"]
+
+    @classmethod
+    def of(cls, sheet: Sheet) -> "_Notes":
+        marks: dict[tuple[int, int], list[Point]] = defaultdict(list)
+        for m in ticks(sheet):
+            marks[math.floor(m[0]), math.floor(m[1])].append(m)
+        return cls(dict(marks), _quarter_circles(sheet))
+
+    def dimension(self, s: Segment, axis: int) -> bool:
+        """Whether a line runs from tick to tick."""
+        reach = math.ceil(_TICK_END_MM)
+
+        def ticked(e: Point) -> bool:
+            i, j = math.floor(e[0]), math.floor(e[1])
+            return any(abs(m[1 - axis] - s.a[1 - axis]) <= 0.2
+                       and abs(m[axis] - e[axis]) <= _TICK_END_MM
+                       for dx in range(-reach, reach + 1) for dy in range(-reach, reach + 1)
+                       for m in self.marks.get((i + dx, j + dy), ()))  # fmt: skip
+
+        return s.length_mm > 5 and ticked(s.a) and ticked(s.b)
+
+    def leaf(self, s: Segment) -> bool:
+        """Whether a line is a side of an open door: from the end of its swing to the wall."""
+        return any(0.95 * c.radius <= s.length_mm <= 1.25 * c.radius
+                   and min(math.dist(p, e) for p in (s.a, s.b) for e in c.ends) <= 0.06 * c.radius
+                   for c in self.arcs)  # fmt: skip
+
+
+def _long_lines(
+    sheet: Sheet, racks: list[Detection], axis: int, notes: _Notes
+) -> dict[float, list[Point]]:
     """What may be a wall's face where no pen tells walls apart: the lines much longer than a
     rack and the edges of solids, with the shorter pieces in line beside them, by coordinate."""
     symbol = max(max(d.box_mm[2:]) for d in racks)
-    marks = ticks(sheet)
-
-    def dimension(s: Segment) -> bool:
-        return s.length_mm > 5 and all(
-            any(abs(m[1 - axis] - s.a[1 - axis]) <= 0.2 and abs(m[axis] - e[axis]) <= _TICK_END_MM
-                for m in marks) for e in (s.a, s.b))  # fmt: skip
-
-    lines = [s for s in sheet.segments
-             if not any(_holds(d.box_mm, s) for d in racks) and not dimension(s)]  # fmt: skip
+    dashes = _dashes(sheet, axis)  # a clearance zone's or a hidden edge's, never a wall's
+    lines = [s for s in sheet.segments if s not in dashes
+             and not any(_holds(d.box_mm, s) for d in racks)
+             and not notes.dimension(s, axis) and not notes.leaf(s)]  # fmt: skip
     edges = _solid_edges(sheet)
     solid = [(k, *span) for k, spans in _spans(edges, axis, 0.0).items() for span in spans]
     reach = _DOORWAY_MULTIPLE * symbol
@@ -394,11 +482,11 @@ def _long_lines(sheet: Sheet, racks: list[Detection], axis: int) -> dict[float, 
     return out
 
 
-def _filled_room(sheet: Sheet, racks: list[Detection]) -> tuple[Point, ...] | None:
+def _filled_room(sheet: Sheet, racks: list[Detection], notes: _Notes) -> tuple[Point, ...] | None:
     """The room inside solid walls, as AutoCAD sheets often draw them: closed by long lines and
     solids' edges, with the narrowest doorways bridged that close it. An alcove wider than the
     door stays part of the room."""
-    level, upright = (_long_lines(sheet, racks, axis) for axis in (0, 1))
+    level, upright = (_long_lines(sheet, racks, axis, notes) for axis in (0, 1))
     symbol = max(max(d.box_mm[2:]) for d in racks)
     widest = _DOORWAY_MULTIPLE * symbol
 
@@ -420,29 +508,41 @@ def _filled_room(sheet: Sheet, racks: list[Detection]) -> tuple[Point, ...] | No
             out[at] = joined
         return out
 
+    found: list[tuple[Point, ...]] = []
     for n in range(10):
         gap = widest * n / 9
         outline = _closed(sheet, racks, bridged(level, upright, gap),
-                          bridged(upright, level, gap), _SLIT_MM)  # fmt: skip
-        if outline is not None and min(_bounds(outline)[2:]) > symbol:
-            return outline if _solid_share(sheet, outline) >= _SOLID_SHARE else None
-    return None
+                          bridged(upright, level, gap), _SLIT_MM, sheet.solids)  # fmt: skip
+        if outline is None or min(_bounds(outline)[2:]) <= symbol:
+            continue
+        # A doorway first closed across its back is closed across the face of the wall instead.
+        if not found or (polygon_area(found[0]) - polygon_area(outline)
+                         <= _REVEAL * symbol * widest):  # fmt: skip
+            found.append(outline)
+    if not found:
+        return None
+    best = min(found, key=polygon_area)
+    return best if _solid_share(sheet, best) >= _SOLID_SHARE else None
 
 
-def _find_room(sheet: Sheet, racks: list[Detection]) -> _Room:
+def _find_room(sheet: Sheet, racks: list[Detection], notes: _Notes) -> _Room:
     """The room round the racks: closed by the heaviest line weight that closes one, else by
     solid walls."""
     pens = sorted({round(s.width_mm, 3) for s in sheet.segments if s.length_mm > 5}, reverse=True)
     symbol = max(max(d.box_mm[2:]) for d in racks)
+    filled = _filled_room(sheet, racks, notes) if sheet.solids else None
     for pen in pens:
         outline = _room(sheet, racks, pen)
         if outline is None:
             continue
         _x, _y, w, h = _bounds(outline)
-        if min(w, h) > symbol:  # not a rack's own outline
-            return _Room(outline, pen, pen)
-    if sheet.solids and (outline := _filled_room(sheet, racks)) is not None:
-        return _Room(outline, min(pens), math.inf)
+        if min(w, h) <= symbol:  # a rack's own outline
+            continue
+        if filled and _solid_share(sheet, outline) < _solid_share(sheet, filled) - TOL_MM:
+            break  # the pen closed across a wall: where walls are filled, those are surer
+        return _Room(outline, pen, pen)
+    if filled is not None:
+        return _Room(filled, min(pens), math.inf)
     raise TakeoffError("No wall lines close a room round the racks. A room with sloping or "
                        "curved walls, or one open to a corridor, isn't read yet.")  # fmt: skip
 
@@ -473,11 +573,11 @@ def _holds(box: Box, s: Segment, slack: float = 0.2) -> bool:
 def _dash(s: Segment, group: list[Segment]) -> bool:
     """Whether a stroke is one dash of a dashed line: something overhead or hidden. Another of
     much the same length follows or leads it in line, a small gap away."""
-    if s.length_mm > 4:
+    if s.length_mm > _DASH_MM:
         return False
     ux, uy = (s.b[0] - s.a[0]) / s.length_mm, (s.b[1] - s.a[1]) / s.length_mm
     for t in group:
-        if t is s or t.length_mm > 4:
+        if t is s or t.length_mm > _DASH_MM:
             continue
         ends = [((p[0] - s.a[0]) * ux + (p[1] - s.a[1]) * uy,
                  abs((p[0] - s.a[0]) * uy - (p[1] - s.a[1]) * ux)) for p in (t.a, t.b)]  # fmt: skip
@@ -489,24 +589,91 @@ def _dash(s: Segment, group: list[Segment]) -> bool:
     return False
 
 
+def _hatching(group: list[Segment]) -> set[Segment]:
+    """The strokes of a hatched area: sloping, parallel, close together and evenly spaced. A
+    drafter fills a zone with them; they are no object's outline."""
+    out: set[Segment] = set()
+    slopes: dict[int, list[tuple[float, float, Segment]]] = defaultdict(list)
+    for s in group:
+        turn = math.degrees(math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0])) % 180
+        for slope in (45, 135):
+            if abs(turn - slope) <= 5:
+                u, v = math.cos(math.radians(slope)), math.sin(math.radians(slope))
+                mid = (s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2
+                slopes[slope].append((mid[1] * u - mid[0] * v, mid[0] * u + mid[1] * v, s))
+    for rows in slopes.values():
+        if len(rows) < _HATCH_LINES:
+            continue
+        for at, along, s in rows:
+            near = [o - at for o, a, _ in rows if abs(o - at) <= 2 * _HATCH_MM + 0.1
+                    and abs(a - along) <= _HATCH_REACH_MM]  # fmt: skip
+            if any(0.3 <= abs(g) <= _HATCH_MM and any(
+                    abs(h - k * g) <= 0.1 for h in near)
+                   for g in near for k in (-1, 2)):  # fmt: skip
+                out.add(s)
+    return out
+
+
+def _mounted(lines: list[Segment], walls_: list[Segment]) -> list[Box]:
+    """The boxes that stand against a wall of the room: two lines out from the wall and one that
+    joins their ends. The wall, or its lining, is the fourth side, and may hide the box's own."""
+    out = []
+    for axis in (0, 1):
+        faces, sides = _spans(lines, axis, 2 * TOL_MM), _spans(lines, 1 - axis, 2 * TOL_MM)
+        for wall in walls_:
+            at = wall.a[1 - axis]
+            if abs(at - wall.b[1 - axis]) > TOL_MM:
+                continue
+            ends = sorted((wall.a[axis], wall.b[axis]))
+            for face, spans in faces.items():
+                deep = abs(face - at)
+                if not _SHALLOW_MM <= deep:
+                    continue
+                near, far = sorted((face, at))
+                out_from = [
+                    v
+                    for v, runs in sides.items()
+                    if any(
+                        lo <= near + 0.3 + (_LINING_MM if near == at else 0)
+                        and hi >= far - 0.3 - (_LINING_MM if far == at else 0)
+                        for lo, hi in runs
+                    )
+                ]
+                for lo, hi in spans:
+                    if lo < ends[0] - 0.3 or hi > ends[1] + 0.3 or hi - lo < _SHALLOW_MM:
+                        continue
+                    if all(any(abs(v - e) <= 0.3 for v in out_from) for e in (lo, hi)):
+                        out.append((lo, near, hi - lo, far - near) if axis == 0
+                                   else (near, lo, far - near, hi - lo))  # fmt: skip
+    return out
+
+
 def _rectangles(sheet: Sheet, room: Sequence[Point], known: list[Detection], wall_pen: float,
-                cut_pen: float,
+                cut_pen: float, explained: Collection[Segment] = (),
                 ) -> tuple[list[Detection], list[Segment]]:  # fmt: skip
     """Closed rectangles in the room that are no known symbol, the outermost of each, and the
     linework left over that nothing explains: not a wall, a floor pattern or a dashed line. One
-    drawn at ``cut_pen`` or heavier is cut by the view, as a column is."""
+    drawn at ``cut_pen`` or heavier is cut by the view, as a column is. What hangs on a wall,
+    as a panel or a busbar does, counts with its wall for a side (``_mounted``). The
+    ``explained`` strokes are left out."""
     x, y, w, h = _bounds(room)
     inside = Linework(sheet.segments).inside((x, y, w, h))
 
     def of_known(s: Segment) -> bool:
         return any(_holds(d.box_mm, s) for d in known)
 
+    def in_room(s: Segment) -> bool:
+        """Not behind a wall, where an outline with an alcove leaves its box some corners."""
+        mid = ((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2)
+        return any(_within((mid[0] + dx, mid[1] + dy), room)
+                   for dx, dy in ((0, 0), (0.2, 0), (-0.2, 0), (0, 0.2), (0, -0.2)))  # fmt: skip
+
     edges = [Segment(a, b, wall_pen, "") for a, b in itertools.pairwise((*room, room[0]))]
     walls_ = Linework(edges)
     looks: dict[tuple, list[Segment]] = defaultdict(list)
     for s in inside:
         on_wall = s.width_mm >= wall_pen * 0.95 and walls_.covered(s, look=False) > 0.9
-        if not of_known(s) and not on_wall:
+        if not of_known(s) and not on_wall and s not in explained:
             looks[s.style].append(s)
     out: list[Detection] = []
     loose: list[Segment] = []
@@ -515,7 +682,8 @@ def _rectangles(sheet: Sheet, room: Sequence[Point], known: list[Detection], wal
         upright = _spans(group, 1, 2 * TOL_MM)
         if _regular(sorted(level)) and _regular(sorted(upright)):
             continue
-        loose += [s for s in group if not _dash(s, group)]
+        hatched = _hatching(group)
+        loose += [s for s in group if s not in hatched and not _dash(s, group)]
         for (y0, tops), (y1, feet) in itertools.combinations(sorted(level.items()), 2):
             if y1 - y0 < 3:
                 continue
@@ -531,6 +699,7 @@ def _rectangles(sheet: Sheet, room: Sequence[Point], known: list[Detection], wal
                 cut = style[0] >= cut_pen * 0.95
                 out.append(Detection("column" if cut else "unidentified",
                                      (x0, y0, x1 - x0, y1 - y0), method="rectangle"))  # fmt: skip
+    out += [Detection("unidentified", b, method="rectangle") for b in _mounted(loose, edges)]
     out.sort(key=lambda d: -d.box_mm[2] * d.box_mm[3])
     kept: list[Detection] = []
     for d in out:
@@ -539,7 +708,7 @@ def _rectangles(sheet: Sheet, room: Sequence[Point], known: list[Detection], wal
                    and k.box_mm[1] <= cy <= k.box_mm[1] + k.box_mm[3] for k in kept):  # fmt: skip
             kept.append(replace(d, name=word_in(d.box_mm, sheet)))
     left = [s for s in join(loose) if not any(_holds(k.box_mm, s) for k in kept)
-            and walls_.covered(s, look=False) < 0.9]  # fmt: skip
+            and walls_.covered(s, look=False) < 0.9 and in_room(s)]  # fmt: skip
     return kept, left
 
 
@@ -676,14 +845,16 @@ def _type_of(width_mm: float, depth_mm: float, notes: list[str]) -> RackType:
                     source="Measured on the drawing")  # fmt: skip
 
 
-def _front(d: Detection, sheet: Sheet) -> Detection:
+def _front(d: Detection, sheet: Sheet) -> tuple[Detection, set[Segment]]:
     """A rack whose symbol looks the same turned round, faced to the side that has the front
-    arrow: two short equal strokes that meet on the rack's middle line, just off its edge."""
+    arrow: two short equal strokes that meet on the rack's middle line, just off its edge. Gives
+    the arrow's strokes too."""
     w, h = d.box_mm[2:]
     cx, cy = d.center_mm
     k = 0 if d.facing in ("north", "south") else 1  # the axis along the rack's width
     half, middle = (h if k == 0 else w) / 2, (cx, cy)
     sides = set()
+    arrow: set[Segment] = set()
     short = [s for s in sheet.segments if 0.8 <= s.length_mm <= 5
              and all(abs(p[k] - middle[k]) <= 4 for p in (s.a, s.b))
              and all(half < abs(p[1 - k] - middle[1 - k]) <= half + _ARROW_MM for p in (s.a, s.b))
@@ -695,11 +866,12 @@ def _front(d: Detection, sheet: Sheet) -> Detection:
                             and abs(end[1 - k] - end2[1 - k]) <= 0.3)  # fmt: skip
                 if mirrored and math.dist(tip, tip2) <= 0.2 and abs(tip[k] - middle[k]) <= 0.3:
                     sides.add(tip[1 - k] > middle[1 - k])
+                    arrow |= {s, t}
     if len(sides) != 1:
-        return d
+        return d, set()
     after = sides.pop()
     facing = ("south" if after else "north") if k == 0 else ("east" if after else "west")
-    return replace(d, facing=facing, ambiguous=False)
+    return replace(d, facing=facing, ambiguous=False), arrow
 
 
 def _heights(sheet: Sheet, layout: Layout, box: Box, cal: Calibration,
@@ -819,9 +991,11 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
     most: list[Detection] = []
     left = sorted(racks, key=lambda d: any(overlap(d.box_mm, e.box_mm) > 0.5 for e in examples))
     failed: TakeoffError | None = None
+    sight = _Notes.of(sheet)
     while left:
         try:
-            room = _find_room(sheet, left[:1])
+            # Round this rack; the others' outlines are told from walls by knowing them.
+            room = _find_room(sheet, [left[0], *(d for d in found if d is not left[0])], sight)
         except TakeoffError as e:
             failed = e
             left = left[1:]
@@ -835,7 +1009,10 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
     outline = best.outline
     box = _bounds(outline)
     elsewhere = [d for d in found if not _within(d.center_mm, outline)]
-    here = [_front(d, sheet) if d.ambiguous else d for d in found if d not in elsewhere]
+    fronts = [_front(d, sheet) if d.ambiguous else (d, set())
+              for d in found if d not in elsewhere]  # fmt: skip
+    here = [d for d, _ in fronts]
+    arrows = {s for _, strokes in fronts for s in strokes}
 
     sizes = {(round(w, 2), round(h, 2)) if d.facing in ("north", "south")
              else (round(h, 2), round(w, 2)) for d in most for w, h in (d.box_mm[2:],)}  # fmt: skip
@@ -847,7 +1024,7 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
     def to_model(p: Point) -> Point:
         return (p[0] - box[0]) * cal.ratio, (p[1] - box[1]) * cal.ratio
 
-    others, loose = _rectangles(sheet, outline, here, best.pen, best.cut_pen)
+    others, loose = _rectangles(sheet, outline, here, best.pen, best.cut_pen, arrows)
     notes: list[str] = ["North taken as up the page; facings are on the page."]
     floor = Floor("Recreated room", tuple((round(x), round(y)) for x, y in map(to_model, outline)))
     layout = Layout(floor, name=f"Recreated from page {page + 1}")
@@ -885,6 +1062,7 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
         notes.append("Kept clear of but not identified: " + ", ".join(unknown) + ".")
     # Trays are looked for in the room only: a legend's or an elevation's lines are none.
     runs, pairs = find_trays(sheet, box, cal.ratio)
+    pairs, zones = ([r for r in pairs if _beside(r, here) is b] for b in (False, True))
     shift = (0.0, 0.0)
     if not runs:
         runs, shift = _overhead(sheet, box, cal.ratio, notes)
@@ -894,7 +1072,7 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
         return min(max(mx, 0.0), box[2] * cal.ratio), min(max(my, 0.0), box[3] * cal.ratio)
 
     trays = _trays(runs, layout, cal.ratio, from_view, tray_above_rack_mm, notes)
-    loose = [s for s in loose if not any(r.holds(s) for r in (*runs, *pairs))]
+    loose = [s for s in loose if not any(r.holds(s) for r in (*runs, *pairs, *zones))]
     for r in pairs:
         long = fmt(r.length_mm * cal.ratio / 1000, "length_m", places=1)
         notes.append(f"Two dashed lines {round(r.width_mm * cal.ratio / 5) * 5} mm apart and "
@@ -912,6 +1090,15 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
                  "neither.")  # fmt: skip
     return Takeoff(layout, tuple(openings), tuple(detections), tuple(elsewhere), box, cal, page,
                    tuple(notes), names, tuple(loose), trays, heights)  # fmt: skip
+
+
+def _beside(pair: TrayRun, racks: Sequence[Detection]) -> bool:
+    """Whether a pair of dashed lines runs along the two faces of a row of racks: the edges of
+    the clearance zones before and behind it, not something overhead."""
+    k = 1 if pair.level else 0
+    lo, hi = pair.box_mm[k], pair.box_mm[k] + pair.box_mm[2 + k]
+    return any(abs(d.box_mm[k] - lo) <= 0.3 and abs(d.box_mm[k] + d.box_mm[2 + k] - hi) <= 0.3
+               for d in racks)  # fmt: skip
 
 
 def _overhead(sheet: Sheet, box: Box, ratio: float, notes: list[str]
