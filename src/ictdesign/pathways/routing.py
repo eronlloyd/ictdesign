@@ -70,14 +70,16 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..routing.bends import BendPoint
     from ..routing.search import Route as RoutingRoute
     from ..spaces.floor import Layout
-    from ..spaces.routes import Route
+    from ..spaces.routes import Leg, Route
     from .bends import Point3
+    from .breakouts import PlacedBreakout
 
 __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "Problem", "RoutedCable", "RoutingError",
            "SegmentFill", "Stretch", "TRACE_LINES", "bend_radius", "cables_from_trace",
            "fill_plan", "fit_bends",
            "route_cables"]  # fmt: skip
 
+LEG_OD_MM = 2.0  # a breakout leg's outside diameter; design default, needs validation
 _DAM_PCT = 50.0  # a bundle deeper than this share of the tray's depth dams cables dropping out
 STATUSES = ("ok", "dense", "over", "unsized")
 
@@ -355,13 +357,17 @@ class SegmentFill:
 class CablePlan:
     """Cables routed through a layout: the routed ``cables`` in the order given, a
     ``SegmentFill`` for every segment that carries any, in the order of
-    ``pathways.components``, the ``problems`` found, and the fill ``standard`` used."""
+    ``pathways.components``, the ``problems`` found, and the fill ``standard`` used.
+
+    ``laid`` holds the cables as they lie in the trays, which the segments name: the same ones,
+    but each breakout given to ``route_cables`` as its trunk, up to the fan-out, and its legs."""
 
     cables: tuple[RoutedCable, ...]
     segments: tuple[SegmentFill, ...]
     problems: tuple[Problem, ...] = ()
     standard: str = "tia"
     labels: dict = field(default_factory=dict, compare=False, repr=False)  # rack labels
+    laid: tuple[RoutedCable, ...] = field(default=(), compare=False, repr=False)
 
     def cable(self, name: str) -> RoutedCable:
         """The routed cable of that name."""
@@ -464,6 +470,25 @@ def _passes(legs, segs, fits):
     return seg_keys, fit_keys, spans
 
 
+def _parted(runs: Sequence[Leg], fan: PlacedBreakout) -> tuple[list[Leg], list[Leg]]:
+    """A way through the trays cut where a breakout's body lies in it: the part its trunk runs,
+    and the part a leg does. A body in a bend or a drop cuts it at the nearest point."""
+    cuts = []
+    for i, leg in enumerate(runs):
+        size = math.dist(leg.start, leg.end)
+        if leg.pathway == fan.pathway and size:
+            ux, uy = _unit2(leg.start, leg.end)
+            t = (fan.body[0] - leg.start[0]) * ux + (fan.body[1] - leg.start[1]) * uy
+            t = min(max(t, 0.0), size)
+            at = (leg.start[0] + ux * t, leg.start[1] + uy * t)
+            cuts.append((math.dist(at, fan.body), i, at))
+    if not cuts:
+        return list(runs), []
+    _, i, at = min(cuts)
+    return ([*runs[:i], replace(runs[i], end=at)],
+            [replace(runs[i], start=at), *runs[i + 1:]])  # fmt: skip
+
+
 def route_cables(
     layout: Layout,
     cables: Sequence[Cable],
@@ -473,6 +498,8 @@ def route_cables(
     lanes: Mapping[str, Sequence[Lane]] | None = None,
     radius_kits: Mapping[str, float] | None = None,
     dam_pct: float = _DAM_PCT,
+    breakouts: Mapping[str, PlacedBreakout] | None = None,
+    leg_od_mm: float = LEG_OD_MM,
 ) -> CablePlan:
     """Route every cable through the layout's pathways by the shortest route
     (``spaces.routes``) and work out the fill of every tray segment it passes through.
@@ -499,8 +526,13 @@ def route_cables(
     lanes). Where that bundle is deeper than ``dam_pct`` percent of the tray's depth, the
     dropping cables pile up over it: a ``cable-dam`` warning. The bundle's depth is its cables'
     cross-section spread over the width it lies in; this is a design heuristic, not a
-    standard's rule."""
-    from ..spaces.keys import rack_key
+    standard's rule.
+
+    ``breakouts`` gives the cables that are breakouts, by name, as ``pathways.breakouts`` or
+    ``pathways.trace_routes`` places them. Such a cable fills the trays as far as its fan-out
+    body, and from there on each of its legs does, ``leg_od_mm`` across, to its own rack. In the
+    fills and the problems they are named *B1 leg 1*, *B1 leg 2* and so on after the cable. In
+    ``cables`` it stays one cable, with the way to its first leg's rack."""
     from ..spaces.routes import network, traced
 
     if dense_pct is not None and not (math.isfinite(dense_pct) and 0 < dense_pct <= 100):
@@ -508,9 +540,15 @@ def route_cables(
     if not (math.isfinite(dam_pct) and 0 < dam_pct <= 100):
         raise RoutingError("dam_pct must be more than 0 and at most 100.")
     names = [c.name for c in cables]
+    fans = dict(breakouts or {})
+    names += [f"{k} leg {n}" for k, fan in fans.items() for n in range(1, len(fan.legs) + 1)]
     for n in names:
         if names.count(n) > 1:
             raise RoutingError(f"Two cables are named {n!r}; give each its own name.")
+    if lost := [n for n in fans if n not in names]:
+        raise RoutingError(f"No cable is named {lost[0]!r}, which breakouts places.")
+    if fans and not (math.isfinite(leg_od_mm) and leg_od_mm > 0):
+        raise RoutingError("leg_od_mm must be more than 0.")
     lanes = {k: tuple(v) for k, v in (lanes or {}).items() if v}
     known = {w.name for w in layout.pathways}
     for k, ls in lanes.items():
@@ -529,6 +567,7 @@ def route_cables(
     falls = {(c.mount, c.pathway): c.key for c in parts if c.kind == "waterfall"}
     net = network(layout)
     routed: list[RoutedCable] = []
+    laid: list[RoutedCable] = []  # the same, each breakout as its trunk and its legs
     labels: dict[int, str] = {}
     along_: dict[tuple[str, str], tuple[float, float]] = {}
     for cable in cables:
@@ -542,13 +581,26 @@ def route_cables(
         seg_keys, _, spans = _passes(runs, segs, fits)
         fit_keys, turns = _fittings(found)
         first, last = runs[0].pathway if runs else "", runs[-1].pathway if runs else ""
-        wf = [falls[k] for k in ((rack_key(layout, layout.racks[ia]), first),
-                                 (rack_key(layout, layout.racks[ib]), last))
-              if k in falls]  # fmt: skip
+        wf = _falls(falls, layout, ia, first) + _falls(falls, layout, ib, last)
         for i in (ia, ib):
             labels[i] = layout.label(layout.racks[i])
-        routed.append(RoutedCable(cable, r, tuple(seg_keys), tuple(fit_keys), tuple(wf),
+        routed.append(RoutedCable(cable, r, tuple(seg_keys), tuple(fit_keys), wf,
                                   turns, (first, last), found))  # fmt: skip
+        fan = fans.get(cable.name)
+        if fan is None:
+            laid.append(routed[-1])
+        else:
+            if fan.a != ia:
+                raise RoutingError(f"{cable.name} starts at {labels[ia]}, but its breakout at "
+                                   f"{layout.label(layout.racks[fan.a])}.")  # fmt: skip
+            seg_keys, near, spans = _passes(_parted(runs, fan)[0], segs, fits)
+            laid.append(replace(routed[-1], segments=tuple(seg_keys), fittings=tuple(near),
+                                waterfalls=_falls(falls, layout, ia, first),
+                                bends=tuple(k for k in turns if k in near),
+                                drops=(first, "")))  # fmt: skip
+            legs, leg_spans = _legs(layout, cable, fan, leg_od_mm, net, segs, fits, falls)
+            laid += legs
+            along_ |= leg_spans
         for k, span in spans.items():
             along_[(cable.name, k)] = span
     fills: list[SegmentFill] = []
@@ -556,7 +608,7 @@ def route_cables(
     for c in parts:
         if c.kind != "segment":
             continue
-        through = [rc.cable for rc in routed if c.key in rc.segments]
+        through = [rc.cable for rc in laid if c.key in rc.segments]
         if not through:
             continue
         stretches = _stretches(c, through, along_, standard, dense_pct, lanes.get(c.pathway, ()))
@@ -565,9 +617,45 @@ def route_cables(
                                  worst.count, worst.result, worst.fill_pct, worst.limit_pct,
                                  worst.dense_pct, worst.status, stretches))  # fmt: skip
         problems += _problems(c, stretches, standard, dense_pct)
-    problems += _bend_problems(routed, parts, layout, radius_kits or {})
-    problems += _dams(routed, parts, layout, along_, lanes, dam_pct)
-    return CablePlan(tuple(routed), tuple(fills), tuple(problems), standard, labels)
+    problems += _bend_problems(laid, parts, layout, radius_kits or {})
+    problems += _dams(laid, parts, layout, along_, lanes, dam_pct)
+    return CablePlan(tuple(routed), tuple(fills), tuple(problems), standard, labels,
+                     tuple(laid))  # fmt: skip
+
+
+def _falls(falls: Mapping[tuple[str, str], str], layout: Layout, rack: int,
+           pathway: str) -> tuple[str, ...]:  # fmt: skip
+    """The waterfall a cable takes from ``pathway`` to a rack, if there is one."""
+    from ..spaces.keys import rack_key
+
+    key = falls.get((rack_key(layout, layout.racks[rack]), pathway))
+    return () if key is None else (key,)
+
+
+def _legs(layout: Layout, cable: Cable, fan: PlacedBreakout, od_mm: float, net: Any,
+          segs: dict[str, list[Component]], fits: list[Component],
+          falls: Mapping[tuple[str, str], str],
+          ) -> tuple[list[RoutedCable], dict[tuple[str, str], tuple[float, float]]]:  # fmt: skip
+    """A breakout's legs as cables of their own from its body on, and where each runs along every
+    segment it passes."""
+    from ..spaces.routes import traced
+
+    out: list[RoutedCable] = []
+    spans: dict[tuple[str, str], tuple[float, float]] = {}
+    for n, leg in enumerate(fan.legs, 1):
+        line = CableLine.custom(od_mm, leg.connectors, label=f"{cable.line.label} leg")
+        one = Cable(f"{cable.name} leg {n}", fan.a, leg.rack, line, lane=cable.lane)
+        r, runs, found = traced(layout, fan.a, leg.rack, 0.0, net)
+        beyond = _parted(runs, fan)[1]
+        seg_keys, near, own = _passes(beyond, segs, fits)
+        turns = _fittings(found)[1]
+        last = beyond[-1].pathway if beyond else ""
+        bends = tuple(k for k in turns if k in near)
+        out.append(RoutedCable(one, r, tuple(seg_keys), tuple(near),
+                               _falls(falls, layout, leg.rack, last),
+                               bends, ("", last), found))  # fmt: skip
+        spans |= {(one.name, k): span for k, span in own.items()}
+    return out, spans
 
 
 # The cable each kind of TRACE connection is routed as, by its schedule media, unless the
@@ -871,7 +959,9 @@ def _drop_problems(routed: list[RoutedCable]) -> list[Problem]:
     at: dict[tuple[str, int], list[tuple[RoutedCable, BendPoint]]] = {}
     for rc in routed:
         for b in rc.bend_points() if rc.path is not None else ():
-            if b.kind == "drop" and b.risk == "tight":
+            # a breakout's trunk leaves the tray only at its start, and a leg only at its end
+            end = 0 if b.distance_mm < rc.route.length_m * 500 else 1
+            if b.kind == "drop" and b.risk == "tight" and rc.drops[end]:
                 at.setdefault((b.plane, b.radius_mm or 0), []).append((rc, b))
     out = []
     for (plane, radius_mm), found in sorted(at.items(), key=lambda kv: kv[0]):

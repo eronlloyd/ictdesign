@@ -907,8 +907,25 @@ These are the fills that the route elevation shows, since both come from the sam
 bundle is drawn in the gutter of the manager it comes down.
 
 `route_schedule_csv(doc, routes)` gives the whole patching schedule with the routes, for a
-spreadsheet. The tray fill counts a breakout as its trunk, as far as its first leg's rack; it does
-not count its other legs beyond there.
+spreadsheet.
+
+Give `route_cables` the breakouts too, so that the tray fill counts the trunk as far as the
+fan-out and each leg from there to its own cabinet. Without them, a breakout counts as one cable to
+its first leg's rack, and the trays beyond miss its other legs. `leg_od_mm` is a leg's diameter:
+
+```pycon
+>>> # The same cables, with the breakout's legs in the fill
+>>> plan = route_cables(wide, found, breakouts=fans, leg_od_mm=2.0)
+>>> # Where the breakout lies in the row's tray, piece by piece from its left end
+>>> for s in plan.segments:
+...     for piece in s.stretches if s.pathway == "Row A" else ():
+...         if b1 := [n for n in piece.cables if n.startswith("B1")]:
+...             print(f"{piece.start_mm / 1000:.2f} to {piece.end_mm / 1000:.2f} m:", ", ".join(b1))
+2.70 to 3.30 m: B1 leg 3
+3.30 to 3.90 m: B1 leg 2, B1 leg 3
+3.90 to 3.96 m: B1 leg 1, B1 leg 2, B1 leg 3
+3.96 to 8.16 m: B1
+```
 
 ## Learn more
 
