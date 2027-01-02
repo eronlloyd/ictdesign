@@ -355,6 +355,9 @@ package covers.
 - [Cool a planned hall with rear doors](rear-doors-and-coolant-loops.md): put a rear-door cooler
   behind each hot cabinet of a planned hall, run the building's water over the rows, and see the
   heat and flow of every pod's coolant loops.
+- [Plan a room from the building's model](room-from-building.md): start a telecom room from the
+  architect's model, place racks in it, put them back in the building, and check them against the
+  next issue.
 - [Plan a large GB200 hall](plan-a-large-hall.md): a large GB200 hall of 12-unit pods from its two
   files: how many pods fit around 40 columns, how full the trays are, and what moving both MDAs into
   the first pod does to them.

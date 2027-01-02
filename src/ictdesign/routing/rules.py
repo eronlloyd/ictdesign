@@ -164,6 +164,37 @@ def _gap(a, b) -> float:
     return math.hypot(dx, dy)
 
 
+def _strips(points, half: float) -> list[tuple[tuple[float, float], ...]]:
+    """The ground each straight of a way covers, ``half`` wide to each side and past its ends."""
+    out: list[tuple[tuple[float, float], ...]] = []
+    for p, q in itertools.pairwise(points):
+        n = math.dist(p[:2], q[:2])
+        ux, uy = ((q[0] - p[0]) / n, (q[1] - p[1]) / n) if n else (1.0, 0.0)
+        ax, ay, bx, by = ux * half, uy * half, -uy * half, ux * half  # along it, and across
+        out.append((
+            (p[0] - ax - bx, p[1] - ay - by), (q[0] + ax - bx, q[1] + ay - by),
+            (q[0] + ax + bx, q[1] + ay + by), (p[0] - ax + bx, p[1] - ay + by)))  # fmt: skip
+    return out
+
+
+def _apart(a, b) -> float:
+    """How far apart two convex outlines are in plan; 0 where they touch or overlap."""
+    sides = [[*zip(x, (*x[1:], x[0]), strict=True)] for x in (a, b)]
+    if (inside(a[0], b) or inside(b[0], a)
+            or any(_cross(*s, *t) for s in sides[0] for t in sides[1])):  # fmt: skip
+        return 0.0
+    return min(_to_side(p, *t) for x, other in ((a, sides[1]), (b, sides[0]))
+               for p in x for t in other)  # fmt: skip
+
+
+def _to_side(p, a, b) -> float:
+    """From point ``p`` to the nearest point of the line from ``a`` to ``b``."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n2 = dx * dx + dy * dy
+    t = min(max(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / n2, 0.0), 1.0) if n2 else 0.0
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
 @dataclass
 class Rules:
     """The rules for routing ``cable_listing`` (its NEC listing: ``cmp``, ``cmr``, ``cm``,
@@ -234,16 +265,35 @@ class Rules:
         row = self.rows["entrance-length"]
         if self.cable_listing in row["listings"]:
             limit = _length(row, "length")
-            if route.length_mm > limit:
+            lead_mm, tag = self._from_entrance(route)
+            length_mm = route.length_mm + lead_mm
+            if length_mm > limit:
+                far = fmt(lead_mm / 1000, "length_m", places=1)
+                lead = f" ({far} of it from {tag}'s point of entrance to the cabinet)"
+                lead = lead if tag else ""
                 out.append(Finding("entrance-length", "problem", route.a,
                                    "An unlisted outside plant cable runs "
-                                   f"{fmt(route.length_mm / 1000, 'length_m', places=1)} inside; "
-                                   f"it may run "
-                                   f"{fmt(limit / 1000, 'length_m')} from its entrance, so it "
-                                   f"needs a "
-                                   "listed cable or a transition there.",
+                                   f"{fmt(length_mm / 1000, 'length_m', places=1)} inside{lead}; "
+                                   f"it may run {fmt(limit / 1000, 'length_m')} from its "
+                                   "entrance, so it needs a listed cable or a transition there.",
                                    row["source"], severity=_severity(row)))  # fmt: skip
         return out
+
+    def _from_entrance(self, route: Route) -> tuple[float, str]:
+        """The shortest way from a point of entrance to the nearer end of ``route``: along an
+        entrance conduit (``spaces.entrance``) and straight on to the cabinet, in mm, and the
+        conduit's tag. 0 and "" in a layout with no entrance conduit."""
+        from ..spaces.entrance import EntranceConduit
+
+        points = route.points()
+        ways = [
+            (sum(math.dist(a, b) for a, b in itertools.pairwise(c.points))
+             + math.dist(c.points[-1], end[:2]), c.tag)
+            for c in self.layout.entrance
+            if isinstance(c, EntranceConduit) and not c.spare
+            for end in (points[0], points[-1])
+        ]  # fmt: skip
+        return min(ways, default=(0.0, ""))
 
     def _judge(self, e: Edge):
         w = self._pathway(e.pathway)
@@ -281,6 +331,9 @@ class Rules:
                 if p.service != "power":
                     continue
                 plan = min(_gap(_box(e, half), b) for b in p.boxes())
+                if plan < sep:  # the boxes may be closer than the trays, which may run at an angle
+                    plan = min(_apart(a, b) for a in _strips(e.points, half)
+                               for b in _strips(p.points, p.width_mm / 2))  # fmt: skip
                 z = e.points[0][2]
                 lo, hi = sorted(((z, depth), (p.elevation_mm, p.depth_mm)))
                 vertical = max(hi[0] - (lo[0] + lo[1]), 0.0)

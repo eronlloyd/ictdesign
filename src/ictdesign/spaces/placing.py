@@ -642,16 +642,16 @@ def _alike(a: object, b: object) -> bool:
     return a == b
 
 
+def _door_said(d: Door) -> str:
+    return (f"{d.wall} wall, {fmt(d.width_mm, exact=True)}, {fmt(d.offset_mm, exact=True)} from "
+            f"{d.from_wall} wall, swings {d.swing}, hinge {d.hinge}")  # fmt: skip
+
+
 def to_text(plan: RoomPlan) -> str:
     """The plan as text that ``from_text`` reads back the same (the revision is not in it)."""
     w, d = fmt(plan.width_mm, exact=True), fmt(plan.depth_mm, exact=True)
     out = [f"room {plan.name}, {w} x {d}"]
-    out += [
-        f"door {o.name}, {o.wall} wall, {fmt(o.width_mm, exact=True)}, "
-        f"{fmt(o.offset_mm, exact=True)} from {o.from_wall} wall, swings {o.swing}, "
-        f"hinge {o.hinge}"
-        for o in plan.doors
-    ]
+    out += [f"door {o.name}, {_door_said(o)}" for o in plan.doors]
     out += [f"fire-rated {f.wall} wall, {f.rating_h:g} h{_because(f.reason)}"
             for f in plan.fire_ratings]  # fmt: skip
     out += [f"guide {g.name}, {g}{_because(g.at.reason)}" for g in plan.guides]
@@ -1855,6 +1855,18 @@ def _clear(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple
     return out
 
 
+def _door_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
+    was, now = ({d.name: d for d in p.doors} for p in (before, after))
+    out = [Change("room", n, f"Door {n} is removed.") for n in was if n not in now]
+    for n, d in now.items():
+        if n not in was:
+            out.append(Change("room", n, f"Door {n} is added: {_door_said(d)}."))
+        elif not _alike(d, was[n]):
+            out.append(Change("room", n, f"Door {n} is now {_door_said(d)}. "
+                              f"It was {_door_said(was[n])}."))  # fmt: skip
+    return out
+
+
 def _item_changes(a: Item, b: Item) -> list[Change]:
     """How an item itself is different, wherever it stands."""
     out = []
@@ -2009,8 +2021,7 @@ def compare(before: RoomPlan, after: RoomPlan) -> Comparison:
     if (before.width_mm, before.depth_mm) != (after.width_mm, after.depth_mm):
         out.append(Change("room", "", f"The room becomes {fmt(after.width_mm)} by "
                           f"{fmt(after.depth_mm)}."))  # fmt: skip
-    if before.doors != after.doors:
-        out.append(Change("room", "", "The doors are different."))
+    out += _door_changes(before, after)
     out += [Change("removed", n, f"{n} is removed.") for n in old if n not in new]
     # Centers, so that turning a rack in place is not also a move.
     shift = {n: tuple((now[n][k] + now[n][k + 2] - was[n][k] - was[n][k + 2]) / 2 for k in (0, 1))
