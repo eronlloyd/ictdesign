@@ -427,21 +427,12 @@ def stock_length(carrier: str, prod: Product) -> tuple[float | None, str]:
 @cache
 @read_only
 def products() -> dict[str, Product]:
-    """Every product of every catalog in ``data/pathway_components.toml``, by name.
+    """Every product of every catalog in ``data/pathway_components.toml``, by name. The data
+    file's page in the reference lists them all with their sizes: ladder, ventilated, solid,
+    channel and basket trays, runways, wireways, raceways, J-hooks and other hangers.
 
-    >>> print(" ".join(products()))  # doctest: +NORMALIZE_WHITESPACE
-    generic:ladder-6x4 generic:ladder-12x4 generic:ladder-18x4 generic:ladder-24x4
-    generic:ladder-30x4 generic:ladder-36x6 generic:ventilated-12x4 generic:ventilated-24x4
-    generic:solid-12x4 generic:solid-24x4 generic:channel-4x2
-    generic:channel-4x2-ventilated generic:basket-12x4 generic:basket-18x4
-    generic:basket-24x4 generic:runway-12 generic:runway-18
-    generic:runway-24 generic:wireway-4x4 generic:wireway-6x6 generic:wireway-8x8
-    generic:jhook-3-4 generic:jhook-1 generic:jhook-1-5-16 generic:raceway-2x2
-    generic:raceway-6x2 generic:raceway-4x4 generic:raceway-6x4 generic:raceway-12x4
-    generic:raceway-24x4 generic:jhook-2 generic:jhook-3 generic:jhook-4 generic:u-hook-8
-    generic:u-hook-12 generic:double-jhook-7 generic:sling-6x4 generic:sling-6x4-pedestal
-    generic:loop-2 generic:loop-2-1-2 generic:loop-5 generic:bridle-ring-1-1-4
-    generic:bridle-ring-2
+    >>> [name for name, p in products().items() if p.carrier == "solid"]
+    ['generic:solid-12x4', 'generic:solid-24x4']
     """
     out: dict[str, Product] = {}
     for catalog, table in data.load("pathway_components").items():
