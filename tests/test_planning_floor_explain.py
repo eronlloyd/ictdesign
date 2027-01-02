@@ -3,10 +3,13 @@
 import dataclasses
 import doctest
 import re
+import subprocess
+import sys
 
 import pytest
 
 from ictdesign.cli import main
+from ictdesign.draw import _credit
 from ictdesign.draw.sequence import Action, Step, check, moments
 from ictdesign.planning.floor import explain as module
 from ictdesign.planning.floor.explain import explain, parts_of
@@ -36,6 +39,21 @@ def full(plan):  # noqa: F811 (the fixture of the other module)
 
 def test_the_docs_example():
     assert doctest.testmod(module).failed == 0
+    assert doctest.testmod(_credit).failed == 0
+
+
+def test_it_needs_no_reference_sheets():
+    """A browser's copy of the library is sent without them."""
+    code = """if True:
+        import sys
+        sys.modules["ictdesign.refsheets"] = None  # importing it fails
+        from ictdesign.planning.floor.explain import explain
+        from ictdesign.planning.floor.hall_file import example
+        from ictdesign.planning.floor.search import search
+        hall = example()
+        told = explain(hall, search(**hall.request(), target_value=8))
+        assert b"CC BY 4.0" in told.svg()"""
+    subprocess.run([sys.executable, "-c", code], check=True)
 
 
 def test_every_step_plays(one, full):

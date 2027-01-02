@@ -35,10 +35,10 @@ from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
 from ...draw import Drawing, Rect
+from ...draw._credit import credited
 from ...draw.sequence import Action, Step, script, timeline
 from ...draw.sequence import Sequence as Story
 from ...precision import fmt
-from ...refsheets.layout import credited
 from ..scorecard import count_limits
 from .assumptions import assumptions
 from .diverse_paths import add_shared_trays, diverse_paths
